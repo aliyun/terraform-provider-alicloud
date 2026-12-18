@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -62,7 +62,7 @@ func resourceAliCloudEsaOriginCaCertificate() *schema.Resource {
 
 func resourceAliCloudEsaOriginCaCertificateCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "UploadOriginCaCertificate"
 	var request map[string]interface{}
@@ -102,7 +102,7 @@ func resourceAliCloudEsaOriginCaCertificateCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudEsaOriginCaCertificateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaOriginCaCertificate(d.Id())
@@ -135,7 +135,7 @@ func resourceAliCloudEsaOriginCaCertificateRead(d *schema.ResourceData, meta int
 
 func resourceAliCloudEsaOriginCaCertificateDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteOriginCaCertificate"
 	var request map[string]interface{}

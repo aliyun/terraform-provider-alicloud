@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -35,7 +35,7 @@ func ResourceTag() *schema.Resource {
 }
 
 func ResourceTagCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateTag"
 	request := make(map[string]interface{})
@@ -63,7 +63,7 @@ func ResourceTagCreate(d *schema.ResourceData, meta interface{}) error {
 	return ResourceTagRead(d, meta)
 }
 func ResourceTagRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dmService := NewDmService(client)
 	object, err := dmService.DescribeDirectMailTag(d.Id())
 	if err != nil {
@@ -78,7 +78,7 @@ func ResourceTagRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func ResourceTagUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -111,7 +111,7 @@ func ResourceTagUpdate(d *schema.ResourceData, meta interface{}) error {
 	return ResourceTagRead(d, meta)
 }
 func ResourceTagDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteTag"
 	var response map[string]interface{}
 	var err error

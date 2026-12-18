@@ -16,7 +16,8 @@ import (
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cs"
@@ -63,7 +64,7 @@ var csTestSignVersion sync.Map
 // csTestClientForRegion rebuilds the package-level sweeper client on the
 // exported connectivity API: the flat-suite sharedClientForRegion is not
 // reachable from this package.
-func csTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func csTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	var accessKey, secretKey string
 	if accessKey = os.Getenv("ALICLOUD_ACCESS_KEY"); accessKey == "" {
 		return nil, fmt.Errorf("empty ALICLOUD_ACCESS_KEY")
@@ -73,8 +74,8 @@ func csTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -95,7 +96,7 @@ func csTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 	}
 	conf.Credential = credential
 
-	return connectivity.NewClient(&conf)
+	return tfclient.NewClient(&conf)
 }
 
 func init() {
@@ -245,7 +246,7 @@ func sweepAll() bool {
 
 // sweepSlb mirrors (SlbService).sweepSlb from the flat layout's
 // service_alicloud_common_test.go on the exported connectivity client.
-func sweepSlb(client *connectivity.AliyunClient, id string) error {
+func sweepSlb(client *tfclient.AliyunClient, id string) error {
 	if id == "" {
 		return nil
 	}
@@ -297,7 +298,7 @@ func sweepSlb(client *connectivity.AliyunClient, id string) error {
 
 // sweepSecurityGroup mirrors (EcsService).sweepSecurityGroup from the flat
 // layout's service_alicloud_common_test.go on the exported connectivity client.
-func sweepSecurityGroup(client *connectivity.AliyunClient, id string) error {
+func sweepSecurityGroup(client *tfclient.AliyunClient, id string) error {
 	if id == "" {
 		return nil
 	}
@@ -315,7 +316,7 @@ func sweepSecurityGroup(client *connectivity.AliyunClient, id string) error {
 
 // sweepVpc mirrors (VpcService).sweepVpc from the flat layout's
 // service_alicloud_common_test.go on the exported connectivity client.
-func sweepVpc(client *connectivity.AliyunClient, id string) error {
+func sweepVpc(client *tfclient.AliyunClient, id string) error {
 	if id == "" {
 		return nil
 	}
@@ -330,7 +331,7 @@ func sweepVpc(client *connectivity.AliyunClient, id string) error {
 
 // sweepVSwitch mirrors (VpcService).sweepVSwitch from the flat layout's
 // service_alicloud_common_test.go on the exported connectivity client.
-func sweepVSwitch(client *connectivity.AliyunClient, id string) error {
+func sweepVSwitch(client *tfclient.AliyunClient, id string) error {
 	var err error
 	if id == "" {
 		return nil
@@ -361,7 +362,7 @@ func sweepVSwitch(client *connectivity.AliyunClient, id string) error {
 
 // sweepNatGateway mirrors (VpcService).sweepNatGateway from the flat layout's
 // service_alicloud_common_test.go on the exported connectivity client.
-func sweepNatGateway(client *connectivity.AliyunClient, id string) error {
+func sweepNatGateway(client *tfclient.AliyunClient, id string) error {
 	if id == "" {
 		return nil
 	}
@@ -383,7 +384,7 @@ func sweepNatGateway(client *connectivity.AliyunClient, id string) error {
 // resource_alicloud_log_project_test.go on the exported connectivity client;
 // the original rebuilt its own client via sharedClientForRegion, but the
 // sweeper already holds an equivalent client, so it is passed in directly.
-func sweepLogProjectsWithPrefixAndSuffix(client *connectivity.AliyunClient, prefixes, suffixes []string) error {
+func sweepLogProjectsWithPrefixAndSuffix(client *tfclient.AliyunClient, prefixes, suffixes []string) error {
 	raw, err := client.WithLogClient(func(slsClient *sls.Client) (interface{}, error) {
 		return slsClient.ListProject()
 	})
@@ -452,7 +453,7 @@ func TestAccAliCloudCSKubernetes_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csKubernetesBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -476,7 +477,7 @@ func TestAccAliCloudCSKubernetes_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.KubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -700,7 +701,7 @@ func TestAccAliCloudCSKubernetes_prepaid(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csKubernetesBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -722,7 +723,7 @@ func TestAccAliCloudCSKubernetes_prepaid(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.KubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -811,7 +812,7 @@ func TestAccAliCloudCSKubernetes_collectionOrder(t *testing.T) {
 	})
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -825,7 +826,7 @@ func TestAccAliCloudCSKubernetes_collectionOrder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.KubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1141,7 +1142,7 @@ func TestAccAliCloudCSKubernetes_kms(t *testing.T) {
 	})
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1155,7 +1156,7 @@ func TestAccAliCloudCSKubernetes_kms(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.KubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.KubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1513,7 +1514,7 @@ func TestAccAliCloudCSKubernetes_StateMigrationV0ToV1(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes.default"
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

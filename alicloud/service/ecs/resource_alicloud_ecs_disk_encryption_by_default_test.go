@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -20,7 +20,7 @@ func TestAccAliCloudEcsDiskEncryptionByDefault_basic12733(t *testing.T) {
 	resourceId := "alicloud_ecs_disk_encryption_by_default.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskEncryptionByDefaultMap12733)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsDiskEncryptionByDefault")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -75,7 +75,7 @@ func TestAccAliCloudEcsDiskEncryptionByDefault_basic12733_twin(t *testing.T) {
 	resourceId := "alicloud_ecs_disk_encryption_by_default.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskEncryptionByDefaultMap12733)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsDiskEncryptionByDefault")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -114,7 +114,7 @@ func TestAccAliCloudEcsDiskEncryptionByDefault_basic12735_twin(t *testing.T) {
 	resourceId := "alicloud_ecs_disk_encryption_by_default.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskEncryptionByDefaultMap12733)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsDiskEncryptionByDefault")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

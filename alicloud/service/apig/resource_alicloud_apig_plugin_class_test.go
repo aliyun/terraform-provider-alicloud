@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	apig "github.com/aliyun/terraform-provider-alicloud/alicloud/service/apig"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudApigPluginClass_basic12944(t *testing.T) {
 	resourceId := "alicloud_apig_plugin_class.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigPluginClassMap12944)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigPluginClass")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

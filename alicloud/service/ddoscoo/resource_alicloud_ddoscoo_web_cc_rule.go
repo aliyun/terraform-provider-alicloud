@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -165,7 +165,7 @@ func ResourceDdoscooWebCcRule() *schema.Resource {
 
 func resourceAliCloudDdosCooWebCcRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ConfigWebCCRuleV2"
 	var request map[string]interface{}
@@ -319,7 +319,7 @@ func resourceAliCloudDdosCooWebCcRuleCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudDdosCooWebCcRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddosCooServiceV2 := NewService(client)
 
 	objectRaw, err := ddosCooServiceV2.DescribeDdosCooWebCcRule(d.Id())
@@ -417,7 +417,7 @@ func resourceAliCloudDdosCooWebCcRuleRead(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudDdosCooWebCcRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -570,7 +570,7 @@ func resourceAliCloudDdosCooWebCcRuleUpdate(d *schema.ResourceData, meta interfa
 
 func resourceAliCloudDdosCooWebCcRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteWebCCRuleV2"
 	var request map[string]interface{}

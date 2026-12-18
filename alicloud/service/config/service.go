@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,16 +15,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-func NewConfigService(client *connectivity.AliyunClient) *ConfigService {
+func NewConfigService(client *tfclient.AliyunClient) *ConfigService {
 	return &ConfigService{client: client}
 }
 
-func NewConfigServiceV2(client *connectivity.AliyunClient) *ConfigServiceV2 {
+func NewConfigServiceV2(client *tfclient.AliyunClient) *ConfigServiceV2 {
 	return &ConfigServiceV2{client: client}
 }
 
 type ConfigService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s *ConfigService) DescribeConfigRule(id string) (object map[string]interface{}, err error) {
@@ -595,7 +595,7 @@ func (s *ConfigService) DescribeConfigAggregateDelivery(id string) (object map[s
 }
 
 type ConfigServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // DescribeConfigRule <<< Encapsulated get interface for Config Rule.

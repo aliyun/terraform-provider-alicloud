@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
@@ -28,7 +29,7 @@ func TestAccAliCloudCenTransitRouterCidr_basic0(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAlicloudCenTransitRouterCidrMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTransitRouterCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -157,7 +158,7 @@ func TestUnitAlicloudCenTransitRouterCidr(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// ListTransitRouterCidr
 		"CidrLists": []interface{}{
@@ -192,7 +193,7 @@ func TestUnitAlicloudCenTransitRouterCidr(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -242,7 +243,7 @@ func TestUnitAlicloudCenTransitRouterCidr(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -351,7 +352,7 @@ func TestUnitAlicloudCenTransitRouterCidr(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -405,7 +406,7 @@ func TestAccAliCloudCenTransitRouterCidr_basic10544(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterCidrMap10544)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTransitRouterCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -414,7 +415,7 @@ func TestAccAliCloudCenTransitRouterCidr_basic10544(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenTransitRouterCidrBasicDependence10544)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -492,7 +493,7 @@ func TestAccAliCloudCenTransitRouterCidr_basic10385(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterCidrMap10385)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTransitRouterCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -501,7 +502,7 @@ func TestAccAliCloudCenTransitRouterCidr_basic10385(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenTransitRouterCidrBasicDependence10385)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -579,7 +580,7 @@ func TestAccAliCloudCenTransitRouterCidr_basic4525(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_cidr.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterCidrMap4525)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTransitRouterCidr")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -588,7 +589,7 @@ func TestAccAliCloudCenTransitRouterCidr_basic4525(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenTransitRouterCidrBasicDependence4525)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

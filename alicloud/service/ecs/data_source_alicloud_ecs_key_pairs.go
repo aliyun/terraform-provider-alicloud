@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -131,7 +131,7 @@ func dataSourceAliCloudEcsKeyPairs() *schema.Resource {
 }
 
 func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "DescribeKeyPairs"
 	request := make(map[string]interface{})
@@ -275,7 +275,7 @@ func dataSourceAliCloudEcsKeyPairsRead(d *schema.ResourceData, meta interface{})
 	return nil
 }
 
-func getInstances(client *connectivity.AliyunClient, id string) (instances []map[string]interface{}, err error) {
+func getInstances(client *tfclient.AliyunClient, id string) (instances []map[string]interface{}, err error) {
 	var response map[string]interface{}
 	action := "DescribeInstances"
 

@@ -15,7 +15,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cloudapi"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -387,7 +387,7 @@ func ResourceApi() *schema.Resource {
 }
 
 func ResourceApiCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request, err := buildAliyunApiArgs(d, meta)
 	request.RegionId = client.RegionId
 	if err != nil {
@@ -416,7 +416,7 @@ func ResourceApiCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceApiRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 	apiGatewayServiceV2 := ApiGatewayServiceV2{client}
 	objectRaw, err := apiGatewayServiceV2.DescribeApiGatewayApi(d.Id())
@@ -500,7 +500,7 @@ func ResourceApiRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceApiUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := cloudapi.CreateModifyApiRequest()
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -601,7 +601,7 @@ func ResourceApiUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceApiDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 	request := cloudapi.CreateDeleteApiRequest()
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -1056,7 +1056,7 @@ func getStageNameList(d *schema.ResourceData, cloudApiService CloudApiService) (
 
 func updateApiStages(d *schema.ResourceData, stageNames *schema.Set, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 
 	// Deploy to all stages in the user's stage_names list

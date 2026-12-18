@@ -7,7 +7,7 @@ import (
 	"time"
 
 	adbSdk "github.com/aliyun/alibaba-cloud-sdk-go/services/adb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -55,7 +55,7 @@ func ResourceAdbConnection() *schema.Resource {
 }
 
 func ResourceAdbConnectionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 	dbClusterId := d.Get("db_cluster_id").(string)
 	prefix := d.Get("connection_prefix").(string)
@@ -102,7 +102,7 @@ func ResourceAdbConnectionCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceAdbConnectionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 	object, err := adbService.DescribeAdbConnection(d.Id())
 
@@ -127,7 +127,7 @@ func ResourceAdbConnectionRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAdbConnectionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 
 	split := strings.Split(d.Id(), COLON_SEPARATED)

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudCSKubernetesPolicyInstance_basic(t *testing.T) {
 	resourceID := "alicloud_cs_kubernetes_policy_instance.default"
 	ra := acctest.ResourceAttrInit(resourceID, AliCloudCSKubernetesPolicyInstanceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceID, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckPolicyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -26,7 +27,7 @@ func TestAccAliCloudCSKubernetesPolicyInstance_basic(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceID, name, AliCloudCSKubernetesPolicyInstanceBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.ManagedKubernetesSupportedRegions)
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -195,7 +196,7 @@ func TestAccAliCloudCSKubernetesPolicyInstance_collectionOrder(t *testing.T) {
 	resourceID := "alicloud_cs_kubernetes_policy_instance.default"
 	ra := acctest.ResourceAttrInit(resourceID, AliCloudCSKubernetesPolicyInstanceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceID, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckPolicyInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -204,7 +205,7 @@ func TestAccAliCloudCSKubernetesPolicyInstance_collectionOrder(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceID, name, AliCloudCSKubernetesPolicyInstanceBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.ManagedKubernetesSupportedRegions)
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

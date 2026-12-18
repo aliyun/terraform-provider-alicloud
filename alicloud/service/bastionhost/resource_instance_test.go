@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/yundun_bastionhost"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bastionhost"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,7 +20,7 @@ func TestAccAliCloudBastionhostInstance_basic(t *testing.T) {
 	resourceId := "alicloud_bastionhost_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, bastionhostInstanceBasicMap)
 	serviceFunc := func() interface{} {
-		return bastionhost.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return bastionhost.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -334,7 +334,7 @@ func TestAccAliCloudBastionhostInstance_PublicAccess(t *testing.T) {
 	resourceId := "alicloud_bastionhost_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, bastionhostInstanceBasicMap)
 	serviceFunc := func() interface{} {
-		return bastionhost.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return bastionhost.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

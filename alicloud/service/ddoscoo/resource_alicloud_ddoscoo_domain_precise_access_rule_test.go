@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ddoscoo"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudDdosCooDomainPreciseAccessRule_basic12326(t *testing.T) {
 	resourceId := "alicloud_ddoscoo_domain_precise_access_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooDomainPreciseAccessRuleMap12326)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddoscoo.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddoscoo.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosCooDomainPreciseAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudDdosCooDomainPreciseAccessRule_basic12326(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosCooDomainPreciseAccessRuleBasicDependence12326)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},
@@ -119,7 +120,7 @@ func TestAccAliCloudDdosCooDomainPreciseAccessRule_basic12326_twin(t *testing.T)
 	resourceId := "alicloud_ddoscoo_domain_precise_access_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooDomainPreciseAccessRuleMap12326)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddoscoo.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddoscoo.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosCooDomainPreciseAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -128,7 +129,7 @@ func TestAccAliCloudDdosCooDomainPreciseAccessRule_basic12326_twin(t *testing.T)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosCooDomainPreciseAccessRuleBasicDependence12326)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},

@@ -14,7 +14,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/config"
@@ -46,7 +47,7 @@ func testSweepConfigRuleByPrefixes(region string, prefixes []string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting AliCloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	request := make(map[string]interface{})
 	var response map[string]interface{}
@@ -119,7 +120,7 @@ func TestAccAliCloudConfigRule_basic(t *testing.T) {
 	resourceId := "alicloud_config_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConfigRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -128,7 +129,7 @@ func TestAccAliCloudConfigRule_basic(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigRuleBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.CloudConfigSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, tfconfig.CloudConfigSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -279,7 +280,7 @@ func TestAccAliCloudConfigRule_status(t *testing.T) {
 	resourceId := "alicloud_config_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConfigRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -288,7 +289,7 @@ func TestAccAliCloudConfigRule_status(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigRuleBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.CloudConfigSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, tfconfig.CloudConfigSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -347,7 +348,7 @@ func TestAccAliCloudConfigRule_fixbug(t *testing.T) {
 	resourceId := "alicloud_config_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConfigRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -356,7 +357,7 @@ func TestAccAliCloudConfigRule_fixbug(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigRuleBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.CloudConfigSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, tfconfig.CloudConfigSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -476,7 +477,7 @@ func SkipTestAccAliCloudConfigRule_basic1(t *testing.T) {
 	resourceId := "alicloud_config_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConfigRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -485,7 +486,7 @@ func SkipTestAccAliCloudConfigRule_basic1(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigRuleBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.CloudConfigSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, tfconfig.CloudConfigSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -658,7 +659,7 @@ func TestAccAliCloudConfigRule_regression(t *testing.T) {
 	resourceId := "alicloud_config_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigRuleMap3019)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConfigRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -760,7 +761,7 @@ func TestAccAliCloudConfigRule_basic3019(t *testing.T) {
 	resourceId := "alicloud_config_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigRuleMap3019)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeConfigRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1026,7 +1027,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*client.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// GetConfigRule
 		"ConfigRule": map[string]interface{}{
@@ -1081,7 +1082,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*connectivity.AliyunClient, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "NewConfigClient", func(_ *client.AliyunClient) (*client.AliyunClient, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -1101,7 +1102,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 	errorCodes := []string{"NonRetryableError", "Throttling", "nil"}
 	for index, errorCode := range errorCodes {
 		retryIndex := index - 1 // a counter used to cover retry scenario; the same below
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "DoRequest", func(_ *connectivity.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "DoRequest", func(_ *client.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			if *action == "CreateConfigRule" {
 				switch errorCode {
 				case "NonRetryableError":
@@ -1136,7 +1137,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*connectivity.AliyunClient, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "NewConfigClient", func(_ *client.AliyunClient) (*client.AliyunClient, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -1195,7 +1196,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 	errorCodes = []string{"NonRetryableError", "Throttling", "nil"}
 	for index, errorCode := range errorCodes {
 		retryIndex := index - 1
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "DoRequest", func(_ *connectivity.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "DoRequest", func(_ *client.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			if *action == "UpdateConfigRule" {
 				switch errorCode {
 				case "NonRetryableError":
@@ -1246,7 +1247,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 	errorCodes = []string{"NonRetryableError", "Throttling", "nil"}
 	for index, errorCode := range errorCodes {
 		retryIndex := index - 1
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "DoRequest", func(_ *connectivity.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "DoRequest", func(_ *client.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			if *action == "StopConfigRules" {
 				switch errorCode {
 				case "NonRetryableError":
@@ -1298,7 +1299,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 	errorCodes = []string{"NonRetryableError", "Throttling", "nil"}
 	for index, errorCode := range errorCodes {
 		retryIndex := index - 1
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "DoRequest", func(_ *connectivity.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "DoRequest", func(_ *client.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			if *action == "ActiveConfigRules" {
 				switch errorCode {
 				case "NonRetryableError":
@@ -1335,7 +1336,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 	errorCodes = []string{"NonRetryableError", "Throttling", "nil", "ConfigRuleNotExists", "Invalid.ConfigRuleId.Value", "{}"}
 	for index, errorCode := range errorCodes {
 		retryIndex := index - 1
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "DoRequest", func(_ *connectivity.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "DoRequest", func(_ *client.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			if *action == "GetConfigRule" {
 				switch errorCode {
 				case "{}", "ConfigRuleNotExists", "Invalid.ConfigRuleId.Value":
@@ -1363,7 +1364,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*connectivity.AliyunClient, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "NewConfigClient", func(_ *client.AliyunClient) (*client.AliyunClient, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -1377,7 +1378,7 @@ func TestUnitAliCloudConfigRule(t *testing.T) {
 	errorCodes = []string{"NonRetryableError", "Throttling", "nil", "ConfigRuleNotExists"}
 	for index, errorCode := range errorCodes {
 		retryIndex := index - 1
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "DoRequest", func(_ *connectivity.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "DoRequest", func(_ *client.AliyunClient, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			if *action == "DeleteConfigRules" {
 				switch errorCode {
 				case "NonRetryableError", "ConfigRuleNotExists":

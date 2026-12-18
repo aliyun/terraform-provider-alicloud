@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	aligreen "github.com/aliyun/terraform-provider-alicloud/alicloud/service/aligreen"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudAligreenImageLib_basic7332(t *testing.T) {
 	resourceId := "alicloud_aligreen_image_lib.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenImageLibMap7332)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenImageLib")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -107,7 +107,7 @@ func TestAccAliCloudAligreenImageLib_basic7317(t *testing.T) {
 	resourceId := "alicloud_aligreen_image_lib.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenImageLibMap7317)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenImageLib")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -196,7 +196,7 @@ func TestAccAliCloudAligreenImageLib_basic7332_twin(t *testing.T) {
 	resourceId := "alicloud_aligreen_image_lib.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenImageLibMap7332)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenImageLib")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -245,7 +245,7 @@ func TestAccAliCloudAligreenImageLib_basic7317_twin(t *testing.T) {
 	resourceId := "alicloud_aligreen_image_lib.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenImageLibMap7317)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenImageLib")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -294,7 +294,7 @@ func TestAccAliCloudAligreenImageLib_basic7332_raw(t *testing.T) {
 	resourceId := "alicloud_aligreen_image_lib.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenImageLibMap7332)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenImageLib")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -353,7 +353,7 @@ func TestAccAliCloudAligreenImageLib_basic7317_raw(t *testing.T) {
 	resourceId := "alicloud_aligreen_image_lib.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenImageLibMap7317)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenImageLib")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -414,7 +414,7 @@ func TestAccAliCloudAligreenImageLib_collectionOrder(t *testing.T) {
 	resourceId := "alicloud_aligreen_image_lib.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenImageLibMap7332)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenImageLib")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -80,7 +80,7 @@ func ResourceSolutionInstance() *schema.Resource {
 }
 
 func resourceSolutionInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "CreateSolutionInstance"
 	var response map[string]interface{}
 	query := make(map[string]interface{})
@@ -147,7 +147,7 @@ func resourceSolutionInstanceCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceSolutionInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ebsServiceV2 := NewEbsServiceV2(client)
 
 	objectRaw, err := ebsServiceV2.DescribeEbsSolutionInstance(d.Id())
@@ -174,7 +174,7 @@ func resourceSolutionInstanceRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceSolutionInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -263,7 +263,7 @@ func resourceSolutionInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 func resourceSolutionInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSolutionInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}

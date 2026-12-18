@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +17,7 @@ func TestAccAliCloudRamRoleAttachment_basic0(t *testing.T) {
 	resourceId := "alicloud_ram_role_attachment.default"
 	ra := resourceAttrInit(resourceId, AliCloudRamRoleAttachmentMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewRamService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRoleAttachment")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -52,7 +52,7 @@ func TestAccAliCloudRamRoleAttachment_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_ram_role_attachment.default"
 	ra := resourceAttrInit(resourceId, AliCloudRamRoleAttachmentMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewRamService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewRamService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeRamRoleAttachment")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

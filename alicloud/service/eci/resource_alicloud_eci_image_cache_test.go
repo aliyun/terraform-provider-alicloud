@@ -8,7 +8,8 @@ import (
 
 	eciclient "github.com/aliyun/alibaba-cloud-sdk-go/services/eci"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eci"
@@ -30,7 +31,7 @@ func testSweepEciImageCache(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	queryRequest := eciclient.CreateDescribeImageCachesRequest()
 	var allCaches []eciclient.DescribeImageCachesImageCache0
 
@@ -67,11 +68,11 @@ func testSweepEciImageCache(region string) error {
 
 func TestAccAliCloudEciImageCache_basic(t *testing.T) {
 	var v eciclient.DescribeImageCachesImageCache0
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EciContainerGroupRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EciContainerGroupRegions)
 	resourceId := "alicloud_eci_image_cache.default"
 	ra := acctest.ResourceAttrInit(resourceId, EciOpenapiImageCacheMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciImageCache")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

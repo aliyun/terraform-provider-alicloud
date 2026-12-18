@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -109,7 +109,7 @@ func resourceAlicloudCmsMetricRuleBlackList() *schema.Resource {
 }
 
 func resourceAlicloudCmsMetricRuleBlackListCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := make(map[string]interface{})
 	var err error
 
@@ -182,7 +182,7 @@ func resourceAlicloudCmsMetricRuleBlackListCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAlicloudCmsMetricRuleBlackListRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 
 	object, err := cmsService.DescribeCmsMetricRuleBlackList(d.Id())
@@ -235,7 +235,7 @@ func resourceAlicloudCmsMetricRuleBlackListRead(d *schema.ResourceData, meta int
 }
 
 func resourceAlicloudCmsMetricRuleBlackListUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var err error
 	d.Partial(true)
@@ -367,7 +367,7 @@ func resourceAlicloudCmsMetricRuleBlackListUpdate(d *schema.ResourceData, meta i
 }
 
 func resourceAlicloudCmsMetricRuleBlackListDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 
 	request := map[string]interface{}{

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -1016,7 +1016,7 @@ func resourceAlicloudDcdnEr() *schema.Resource {
 }
 
 func resourceAliCloudDcdnErCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateRoutine"
 	request := make(map[string]interface{})
@@ -1917,7 +1917,7 @@ func resourceAliCloudDcdnErCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliCloudDcdnErRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dcdnService := DcdnService{client}
 
 	object, err := dcdnService.DescribeDcdnEr(d.Id())
@@ -2840,7 +2840,7 @@ func resourceAliCloudDcdnErRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceAliCloudDcdnErUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -3749,7 +3749,7 @@ func resourceAliCloudDcdnErUpdate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliCloudDcdnErDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteRoutine"
 	var response map[string]interface{}
 

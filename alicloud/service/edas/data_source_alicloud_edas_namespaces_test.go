@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudEdasNamespacesDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EdasSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EdasSupportedRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudEdasNamespacesDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_edas_namespace.default.id}"]`,

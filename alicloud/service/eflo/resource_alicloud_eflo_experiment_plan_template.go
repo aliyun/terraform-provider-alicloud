@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -135,7 +135,7 @@ func ResourceExperimentPlanTemplate() *schema.Resource {
 
 func resourceExperimentPlanTemplateCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateExperimentPlanTemplate"
 	var request map[string]interface{}
@@ -232,7 +232,7 @@ func resourceExperimentPlanTemplateCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceExperimentPlanTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	efloServiceV2 := EfloServiceV2{client}
 
 	objectRaw, err := efloServiceV2.DescribeEfloExperimentPlanTemplate(d.Id())
@@ -314,7 +314,7 @@ func resourceExperimentPlanTemplateRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceExperimentPlanTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -412,7 +412,7 @@ func resourceExperimentPlanTemplateUpdate(d *schema.ResourceData, meta interface
 
 func resourceExperimentPlanTemplateDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteExperimentPlanTemplate"
 	var request map[string]interface{}
 	var response map[string]interface{}

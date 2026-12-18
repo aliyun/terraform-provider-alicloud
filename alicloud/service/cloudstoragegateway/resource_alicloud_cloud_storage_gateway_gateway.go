@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -100,7 +100,7 @@ func ResourceAliCloudCloudStorageGatewayGateway() *schema.Resource {
 }
 
 func ResourceAliCloudCloudStorageGatewayGatewayCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateGateway"
@@ -205,7 +205,7 @@ func ResourceAliCloudCloudStorageGatewayGatewayCreate(d *schema.ResourceData, me
 }
 
 func ResourceAliCloudCloudStorageGatewayGatewayRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 
 	object, err := sgwService.DescribeCloudStorageGatewayGateway(d.Id())
@@ -245,7 +245,7 @@ func ResourceAliCloudCloudStorageGatewayGatewayRead(d *schema.ResourceData, meta
 }
 
 func ResourceAliCloudCloudStorageGatewayGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -390,7 +390,7 @@ func ResourceAliCloudCloudStorageGatewayGatewayDelete(d *schema.ResourceData, me
 		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	action := "DeleteGateway"
 	var response map[string]interface{}

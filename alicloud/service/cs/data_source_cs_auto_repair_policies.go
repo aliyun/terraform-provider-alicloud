@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -110,7 +110,7 @@ func DataSourceAutoRepairPolicies() *schema.Resource {
 }
 
 func dataSourceAutoRepairPoliciesRead(d *schema.ResourceData, meta interface{}) error {
-	client, clientErr := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, clientErr := meta.(*client.AliyunClient).NewRoaCsClient()
 	if clientErr != nil {
 		return errs.WrapError(clientErr)
 	}

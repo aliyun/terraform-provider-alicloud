@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -314,7 +315,7 @@ func resourceNodeCreate(d *schema.ResourceData, meta interface{}) error {
 		installPai = true
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	paymentType := "Subscription"
 	if v, ok := d.GetOk("payment_type"); ok && v.(string) != "" {
 		paymentType = fmt.Sprint(v)
@@ -477,7 +478,7 @@ func resourceNodeCreate(d *schema.ResourceData, meta interface{}) error {
 							return retry.RetryableError(err)
 						}
 					}
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -674,7 +675,7 @@ func resourceNodeCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceNodeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	efloServiceV2 := EfloServiceV2{client}
 
 	objectRaw, err := efloServiceV2.DescribeEfloNode(d.Id())
@@ -804,7 +805,7 @@ func resourceNodeRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceNodeUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -941,7 +942,7 @@ func resourceNodeUpdate(d *schema.ResourceData, meta interface{}) error {
 							return retry.RetryableError(err)
 						}
 					}
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -1210,7 +1211,7 @@ func resourceNodeUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceNodeDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	enableDelete := false
 	if v, ok := d.GetOkExists("payment_type"); ok {
 		if helper.InArray(fmt.Sprint(v), []string{"Subscription"}) {
@@ -1294,7 +1295,7 @@ func resourceNodeDelete(d *schema.ResourceData, meta interface{}) error {
 							return retry.RetryableError(err)
 						}
 					}
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -1365,7 +1366,7 @@ func resourceNodeDelete(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 
-func getProductCodeAndType(instanceID string, timeout time.Duration, client *connectivity.AliyunClient) (string, string, error) {
+func getProductCodeAndType(instanceID string, timeout time.Duration, client *tfclient.AliyunClient) (string, string, error) {
 	var productCode, productType string
 
 	request := map[string]interface{}{"InstanceIDs": instanceID}
@@ -1412,7 +1413,7 @@ func getInstanceList(response interface{}) ([]interface{}, bool) {
 	return instances, ok
 }
 
-func isInstallPai(instanceId string, timeout time.Duration, client *connectivity.AliyunClient) (bool, error) {
+func isInstallPai(instanceId string, timeout time.Duration, client *tfclient.AliyunClient) (bool, error) {
 	productCode, _, err := getProductCodeAndType(instanceId, timeout, client)
 	if err != nil {
 		return false, err

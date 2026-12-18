@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -47,7 +47,7 @@ func ResourceHostAccountShareKeyAttachment() *schema.Resource {
 }
 
 func resourceHostAccountShareKeyAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AttachHostAccountsToHostShareKey"
 	request := make(map[string]interface{})
@@ -79,7 +79,7 @@ func resourceHostAccountShareKeyAttachmentCreate(d *schema.ResourceData, meta in
 	return resourceHostAccountShareKeyAttachmentRead(d, meta)
 }
 func resourceHostAccountShareKeyAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	yundunBastionhostService := NewService(client)
 	_, err := yundunBastionhostService.DescribeBastionhostHostAccountShareKeyAttachment(d.Id())
 	if err != nil {
@@ -100,7 +100,7 @@ func resourceHostAccountShareKeyAttachmentRead(d *schema.ResourceData, meta inte
 	return nil
 }
 func resourceHostAccountShareKeyAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
 		return errs.WrapError(err)

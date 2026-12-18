@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -63,7 +63,7 @@ func resourceAlicloudCrVpcEndpointLinkedVpc() *schema.Resource {
 }
 
 func resourceAlicloudCrVpcEndpointLinkedVpcCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 	var response map[string]interface{}
 	action := "CreateInstanceVpcEndpointLinkedVpc"
@@ -112,7 +112,7 @@ func resourceAlicloudCrVpcEndpointLinkedVpcCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAlicloudCrVpcEndpointLinkedVpcRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 
 	object, err := crService.DescribeCrVpcEndpointLinkedVpc(d.Id())
@@ -151,7 +151,7 @@ func resourceAlicloudCrVpcEndpointLinkedVpcUpdate(d *schema.ResourceData, meta i
 }
 
 func resourceAlicloudCrVpcEndpointLinkedVpcDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 	action := "DeleteInstanceVpcEndpointLinkedVpc"
 	var response map[string]interface{}

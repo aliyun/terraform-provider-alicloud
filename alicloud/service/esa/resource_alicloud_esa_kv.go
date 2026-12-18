@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func resourceAliCloudEsaKv() *schema.Resource {
 
 func resourceAliCloudEsaKvCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	invalidCreate := false
 	if _, ok := d.GetOk("url"); ok {
 		invalidCreate = true
@@ -167,7 +167,7 @@ func resourceAliCloudEsaKvCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceAliCloudEsaKvRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaKv(d.Id())
@@ -190,7 +190,7 @@ func resourceAliCloudEsaKvRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAliCloudEsaKvUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -280,7 +280,7 @@ func resourceAliCloudEsaKvUpdate(d *schema.ResourceData, meta interface{}) error
 
 func resourceAliCloudEsaKvDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.SplitN(d.Id(), ":", 2)
 	action := "DeleteKv"
 	var request map[string]interface{}

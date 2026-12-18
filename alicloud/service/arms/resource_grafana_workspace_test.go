@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/arms"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic0(t *testing.T) {
 	resourceId := "alicloud_arms_grafana_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsGrafanaWorkspaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsGrafanaWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -209,7 +210,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_arms_grafana_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsGrafanaWorkspaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsGrafanaWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -267,7 +268,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic9473(t *testing.T) {
 	resourceId := "alicloud_arms_grafana_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsGrafanaWorkspaceMap9473)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsGrafanaWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -276,7 +277,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic9473(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudArmsGrafanaWorkspaceBasicDependence9473)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -442,7 +443,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic5667(t *testing.T) {
 	resourceId := "alicloud_arms_grafana_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsGrafanaWorkspaceMap5667)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsGrafanaWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -451,7 +452,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic5667(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudArmsGrafanaWorkspaceBasicDependence5667)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -603,7 +604,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic5591(t *testing.T) {
 	resourceId := "alicloud_arms_grafana_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsGrafanaWorkspaceMap5591)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsGrafanaWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -612,7 +613,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic5591(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudArmsGrafanaWorkspaceBasicDependence5591)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -756,7 +757,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic5241(t *testing.T) {
 	resourceId := "alicloud_arms_grafana_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsGrafanaWorkspaceMap5241)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsGrafanaWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -765,7 +766,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic5241(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudArmsGrafanaWorkspaceBasicDependence5241)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -917,7 +918,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic4414(t *testing.T) {
 	resourceId := "alicloud_arms_grafana_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsGrafanaWorkspaceMap4414)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsGrafanaWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -926,7 +927,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic4414(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudArmsGrafanaWorkspaceBasicDependence4414)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1078,7 +1079,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic4029(t *testing.T) {
 	resourceId := "alicloud_arms_grafana_workspace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsGrafanaWorkspaceMap4029)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsGrafanaWorkspace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1087,7 +1088,7 @@ func TestAccAliCloudArmsGrafanaWorkspace_basic4029(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudArmsGrafanaWorkspaceBasicDependence4029)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

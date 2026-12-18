@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -53,7 +53,7 @@ func testAccCheckCmsEventNotifyPolicyWithoutResponsePlan(resourceId string) reso
 		if got := rs.Primary.Attributes["response_plan_id"]; got != "" {
 			return fmt.Errorf("response_plan_id = %q without a response plan, want empty", got)
 		}
-		object, err := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient)).DescribeCmsEventNotifyPolicy(rs.Primary.ID)
+		object, err := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient)).DescribeCmsEventNotifyPolicy(rs.Primary.ID)
 		if err != nil {
 			return err
 		}
@@ -80,7 +80,7 @@ func testAccCheckCmsEventNotifyPolicyWebhookReceiver(resourceId, webhookResource
 		if !ok {
 			return fmt.Errorf("can't find resource by id: %s", resourceId)
 		}
-		object, err := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient)).DescribeCmsEventNotifyPolicy(rs.Primary.ID)
+		object, err := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient)).DescribeCmsEventNotifyPolicy(rs.Primary.ID)
 		if err != nil {
 			return err
 		}
@@ -160,7 +160,7 @@ func testAccCheckCmsEventNotifyPolicyWebhookAbsent(resourceId string) resource.T
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
-		response, err := acctest.Provider.Meta().(*connectivity.AliyunClient).RoaWithContext(
+		response, err := acctest.Provider.Meta().(*client.AliyunClient).RoaWithContext(
 			ctx, "GET", "Cms", "2024-03-30", "/webhooks",
 			map[string]*string{"webhookIds": helper.StringPointer(string(encoded))}, nil, nil,
 		)
@@ -217,7 +217,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12980(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -334,7 +334,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_withoutResponsePlan(t *testing.T) {
 		"update_time": acctest.CHECKSET,
 	})
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -455,7 +455,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12981(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12981)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -633,7 +633,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12982(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12982)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -793,7 +793,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12983(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12983)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1003,7 +1003,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12984(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12984)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1233,7 +1233,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12985(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12985)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1442,7 +1442,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12986(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12986)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1690,7 +1690,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12987(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12987)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1983,7 +1983,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12988(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12988)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2297,7 +2297,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12989(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12989)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2621,7 +2621,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_basic12990(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12990)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3056,7 +3056,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_groupingKeysOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3167,7 +3167,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_routesOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3312,7 +3312,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_routesFilterSettingConditionsOrder(t *t
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3443,7 +3443,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_routesDayInWeekOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3554,7 +3554,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_routesChannelsOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3675,7 +3675,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_routesChannelsReceiversOrder(t *testing
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3786,7 +3786,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_customTemplateEntriesOrder(t *testing.T
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3905,7 +3905,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_restoreActionIdsOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4019,7 +4019,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_alertActionIdsOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4133,7 +4133,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_escalationIdOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4247,7 +4247,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_workspaceUuidsOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4377,7 +4377,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_tagSelectorConditionsOrder(t *testing.T
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4495,7 +4495,7 @@ func TestAccAliCloudCmsEventNotifyPolicy_subscriptionFilterSettingConditionsOrde
 	resourceId := "alicloud_cms_event_notify_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsEventNotifyPolicyMap12980)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsEventNotifyPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

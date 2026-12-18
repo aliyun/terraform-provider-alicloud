@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -151,7 +151,7 @@ func ResourceEventBridgeRule() *schema.Resource {
 }
 
 func resourceAliCloudEventBridgeRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateRule"
 	request := make(map[string]interface{})
@@ -278,7 +278,7 @@ func eventBridgeRuleServiceDefaultParam(resourceKey, value string) bool {
 }
 
 func resourceAliCloudEventBridgeRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventBridgeService := EventbridgeService{client}
 
 	object, err := eventBridgeService.DescribeEventBridgeRule(d.Id())
@@ -420,7 +420,7 @@ func resourceAliCloudEventBridgeRuleRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudEventBridgeRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventBridgeService := EventbridgeService{client}
 	var response map[string]interface{}
 	d.Partial(true)
@@ -663,7 +663,7 @@ func resourceAliCloudEventBridgeRuleUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudEventBridgeRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventBridgeService := EventbridgeService{client}
 	action := "DeleteRule"
 	var response map[string]interface{}

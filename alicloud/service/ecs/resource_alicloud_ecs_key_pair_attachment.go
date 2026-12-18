@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -61,7 +61,7 @@ func resourceAliCloudEcsKeyPairAttachment() *schema.Resource {
 }
 
 func resourceAliCloudEcsKeyPairAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	var response map[string]interface{}
 	action := "AttachKeyPair"
@@ -120,7 +120,7 @@ func resourceAliCloudEcsKeyPairAttachmentCreate(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudEcsKeyPairAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 
 	object, err := ecsService.DescribeEcsKeyPairAttachment(d.Id())
@@ -151,7 +151,7 @@ func resourceAliCloudEcsKeyPairAttachmentRead(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudEcsKeyPairAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DetachKeyPair"
 	var response map[string]interface{}
 	var err error

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Drds service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Drds",
+		Name:     "Drds",
+		Category: "Distributed Relational Database Service (DRDS)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_drds_instance",

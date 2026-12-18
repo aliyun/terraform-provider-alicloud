@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -119,7 +119,7 @@ func TestAccAliCloudDirectMailDomainsDataSource_basic0(t *testing.T) {
 
 	preCheck := func() {
 		acctest.PreCheck(t)
-		acctest.PreCheckWithRegions(t, true, connectivity.DmSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
 	}
 
 	aliCloudDirectMailDomainsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, nameRegexConf, keyWordConf, statusConf, allConf)
@@ -273,7 +273,7 @@ func TestAccAliCloudDirectMailDomainsDataSource_basic1(t *testing.T) {
 
 	preCheck := func() {
 		acctest.PreCheck(t)
-		acctest.PreCheckWithRegions(t, true, connectivity.DmSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
 	}
 
 	aliCloudDirectMailDomainsDetailCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsDetailConf, nameRegexDetailConf, keyWordDetailConf, statusDetailConf, allDetailConf)

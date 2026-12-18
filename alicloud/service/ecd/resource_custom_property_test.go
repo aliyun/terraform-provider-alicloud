@@ -15,7 +15,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -41,7 +41,7 @@ func testSweepEcdCustomProperty(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -112,7 +112,7 @@ func TestAccAliCloudECDCustomProperty_basic0(t *testing.T) {
 	resourceId := "alicloud_ecd_custom_property.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDCustomPropertyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewEdsUserService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewEdsUserService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcdCustomProperty")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -191,7 +191,7 @@ func TestAccAliCloudECDCustomProperty_basic1(t *testing.T) {
 	resourceId := "alicloud_ecd_custom_property.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDCustomPropertyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewEdsUserService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewEdsUserService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcdCustomProperty")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -274,7 +274,7 @@ func TestUnitAlicloudECDCustomProperty(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Properties": []interface{}{
 			map[string]interface{}{
@@ -311,7 +311,7 @@ func TestUnitAlicloudECDCustomProperty(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEdsuserClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewEdsuserClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       ecdString("loadEndpoint error"),
 			Data:       ecdString("loadEndpoint error"),
@@ -361,7 +361,7 @@ func TestUnitAlicloudECDCustomProperty(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEdsuserClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewEdsuserClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       ecdString("loadEndpoint error"),
 			Data:       ecdString("loadEndpoint error"),
@@ -470,7 +470,7 @@ func TestUnitAlicloudECDCustomProperty(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEdsuserClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewEdsuserClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       ecdString("loadEndpoint error"),
 			Data:       ecdString("loadEndpoint error"),

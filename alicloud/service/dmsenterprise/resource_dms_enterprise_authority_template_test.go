@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	dmsenterprise "github.com/aliyun/terraform-provider-alicloud/alicloud/service/dmsenterprise"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,12 +15,12 @@ import (
 // Test DMSEnterprise AuthorityTemplate. >>> Resource test cases, automatically generated.
 // Case 4696
 func TestAccAliCloudDMSEnterpriseAuthorityTemplate_basic4696(t *testing.T) {
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.DMSEnterpriseSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, config.DMSEnterpriseSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_dms_enterprise_authority_template.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudDMSEnterpriseAuthorityTemplateMap4696)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dmsenterprise.NewDMSEnterpriseServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dmsenterprise.NewDMSEnterpriseServiceV2(tfacctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDMSEnterpriseAuthorityTemplate")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -144,12 +145,12 @@ data "alicloud_dms_user_tenants" "default" {
 
 // Case 4696  twin
 func TestAccAliCloudDMSEnterpriseAuthorityTemplate_basic4696_twin(t *testing.T) {
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.DMSEnterpriseSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, config.DMSEnterpriseSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_dms_enterprise_authority_template.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudDMSEnterpriseAuthorityTemplateMap4696)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dmsenterprise.NewDMSEnterpriseServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dmsenterprise.NewDMSEnterpriseServiceV2(tfacctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDMSEnterpriseAuthorityTemplate")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

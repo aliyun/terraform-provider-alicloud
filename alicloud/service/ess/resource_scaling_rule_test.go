@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	essservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ess"
 	tfcacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -80,7 +80,7 @@ func TestAccAliCloudEssScalingRule_basic(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -196,7 +196,7 @@ func TestAccAliCloudEssScalingRule_target_tracking_rule_basic(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -320,7 +320,7 @@ func TestAccAliCloudEssScalingRule_target_tracking_rule_cloudMonitor(t *testing.
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -394,7 +394,7 @@ func TestAccAliCloudEssScalingRule_predictive_rule_basic(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -500,7 +500,7 @@ func TestAccAliCloudEssScalingRule_target_tracking_rule_alarm_dimension(t *testi
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -569,7 +569,7 @@ func TestAccAliCloudEssScalingRule_target_tracking_rule_alarm_hybrid_metrics_upd
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -718,7 +718,7 @@ func TestAccAliCloudEssScalingRule_target_tracking_rule_alarm_hybrid_metrics_cre
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -784,7 +784,7 @@ func TestAccAliCloudEssScalingRule_step_rule_basic(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -872,7 +872,7 @@ func TestAccAliCloudEssScalingRuleMulti(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -916,7 +916,7 @@ func TestAccAliCloudEssScalingSimpleRule_minAdjustmentMagnitude(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -990,7 +990,7 @@ func TestAccAliCloudEssScalingStepRule_minAdjustmentMagnitude(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1079,7 +1079,7 @@ func TestAccAliCloudEssScalingTargetRule_scaleInEvaluationCountAndScaleOutEvalua
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1161,7 +1161,7 @@ func TestAccAliCloudEssScalingTargetRule_scaleInEvaluationCountAndScaleOutEvalua
 	})
 }
 func testAccCheckEssScalingRuleDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	essService := essservice.NewEssService(client)
 
 	for _, rs := range s.RootModule().Resources {

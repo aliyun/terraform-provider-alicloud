@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -79,7 +79,7 @@ func dataSourceAlicloudCenBandwidthLimits() *schema.Resource {
 }
 
 func dataSourceAlicloudCenBandwidthLimitsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	instanceIds := make([]string, 0)
 	if v, ok := d.GetOk("instance_ids"); ok {
@@ -102,7 +102,7 @@ func dataSourceAlicloudCenBandwidthLimitsRead(d *schema.ResourceData, meta inter
 	return cenInterRegionBandwidthLimitsAttributes(d, allCenBwLimits)
 }
 
-func getCenBandwidthLimits(client *connectivity.AliyunClient, instanceId string) ([]map[string]interface{}, error) {
+func getCenBandwidthLimits(client *tfclient.AliyunClient, instanceId string) ([]map[string]interface{}, error) {
 	action := "DescribeCenInterRegionBandwidthLimits"
 	request := map[string]interface{}{
 		"RegionId":   client.RegionId,

@@ -10,7 +10,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -203,7 +203,7 @@ func resourceAliCloudEcsImage() *schema.Resource {
 
 func resourceAliCloudEcsImageCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateImage"
 	var request map[string]interface{}
@@ -317,7 +317,7 @@ func resourceAliCloudEcsImageCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudEcsImageRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := ecsServiceV2.DescribeEcsImage(d.Id())
@@ -410,7 +410,7 @@ func resourceAliCloudEcsImageRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliCloudEcsImageUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -522,7 +522,7 @@ func resourceAliCloudEcsImageUpdate(d *schema.ResourceData, meta interface{}) er
 
 func resourceAliCloudEcsImageDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeImageById(d.Id())
 	if err != nil {
@@ -598,7 +598,7 @@ func resourceAliCloudEcsImageDelete(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudImageRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	ecsService := Service{client}
 	object, err := ecsService.DescribeImageById(d.Id())

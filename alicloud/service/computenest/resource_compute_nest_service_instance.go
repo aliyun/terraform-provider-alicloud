@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -154,7 +154,7 @@ func ResourceServiceInstance() *schema.Resource {
 }
 
 func resourceServiceInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	computeNestService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateServiceInstance"
@@ -278,7 +278,7 @@ func resourceServiceInstanceCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceServiceInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	computeNestService := NewService(client)
 
 	object, err := computeNestService.DescribeServiceInstance(d.Id())
@@ -356,7 +356,7 @@ func resourceServiceInstanceRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceServiceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	computeNestService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -410,7 +410,7 @@ func resourceServiceInstanceUpdate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceServiceInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	computeNestService := NewService(client)
 	action := "DeleteServiceInstances"
 	var response map[string]interface{}

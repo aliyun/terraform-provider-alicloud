@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -50,7 +50,7 @@ func ResourceBackend() *schema.Resource {
 }
 
 func ResourceBackendCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := make(map[string]interface{})
 	var err error
 
@@ -97,7 +97,7 @@ func ResourceBackendCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceBackendRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 
 	object, err := cloudApiService.DescribeApiGatewayBackend(d.Id())
@@ -116,7 +116,7 @@ func ResourceBackendRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceBackendUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	update := false
 	request := map[string]interface{}{
@@ -159,7 +159,7 @@ func ResourceBackendUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceBackendDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 
 	request := map[string]interface{}{

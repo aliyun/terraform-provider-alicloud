@@ -14,7 +14,7 @@ import (
 	roacs "github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -543,7 +543,7 @@ func ResourceCSKubernetes() *schema.Resource {
 }
 
 func resourceCSKubernetesCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	csService := CsService{client}
 	invoker := helper.NewInvoker()
 
@@ -634,7 +634,7 @@ func resourceCSKubernetesUpdate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func migrateCluster(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	csService := CsService{client}
 	oldValue, newValue := d.GetChange("cluster_spec")
 	o, ok := oldValue.(string)
@@ -669,7 +669,7 @@ func migrateCluster(d *schema.ResourceData, meta interface{}) error {
 func modifyCluster(d *schema.ResourceData, meta interface{}, invoker *helper.Invoker) error {
 	updated := false
 	request := &roacs.ModifyClusterRequest{}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	csClient, err := client.NewRoaCsClient()
 	csService := CsService{client}
 
@@ -821,7 +821,7 @@ func modifyCluster(d *schema.ResourceData, meta interface{}, invoker *helper.Inv
 }
 
 func resourceCSKubernetesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	csService := CsService{client}
 
 	object, err := csService.DescribeCsKubernetes(d.Id())
@@ -1054,8 +1054,8 @@ func resourceCSKubernetesRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceCSKubernetesDelete(d *schema.ResourceData, meta interface{}) error {
-	csService := CsService{meta.(*connectivity.AliyunClient)}
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	csService := CsService{meta.(*client.AliyunClient)}
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceName, "InitializeClient", err)
 	}
@@ -1112,7 +1112,7 @@ func resourceCSKubernetesDelete(d *schema.ResourceData, meta interface{}) error 
 }
 
 func buildKubernetesArgs(d *schema.ResourceData, meta interface{}) (*aliyungocs.DelicatedKubernetesClusterCreationRequest, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	vpcService := VpcService{client}
 
@@ -1494,7 +1494,7 @@ func flattenMaintenanceWindowConfigRoa(config *roacs.MaintenanceWindow) (m []map
 
 // getApiServerSlbID gets cluster's API server SLB ID.
 func getApiServerSlbID(d *schema.ResourceData, meta interface{}) (string, error) {
-	rosClient, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	rosClient, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return "", err
 	}
@@ -1591,7 +1591,7 @@ func FlattenRRSAMetadata(meta string) ([]map[string]interface{}, error) {
 }
 
 func fetchMasterNodes(d *schema.ResourceData, meta interface{}) []map[string]interface{} {
-	csClient, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	csClient, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return nil
 	}
@@ -1666,7 +1666,7 @@ func CsNodePrivateIp(ipAddress []string) string {
 }
 
 func fetchWorkerNodes(d *schema.ResourceData, meta interface{}) []map[string]interface{} {
-	csClient, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	csClient, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		log.Printf("[WARN] failed to initialize ACK client while reading worker nodes for cluster %s: %s", d.Id(), err)
 		return nil

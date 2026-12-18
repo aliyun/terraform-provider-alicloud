@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	essservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ess"
 	tfcacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -16,7 +17,7 @@ import (
 func TestAccAliCloudEssServerGroupAttachment_basic_alb(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	resourceId := "alicloud_ess_server_group_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
 	}
@@ -67,7 +68,7 @@ func TestAccAliCloudEssServerGroupAttachment_basic_alb(t *testing.T) {
 func TestAccAliCloudEssServerGroupAttachment_nonForceAttach_alb(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	resourceId := "alicloud_ess_server_group_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
@@ -119,7 +120,7 @@ func TestAccAliCloudEssServerGroupAttachment_nonForceAttach_alb(t *testing.T) {
 func TestAccAliCloudEssServerGroupAttachment_basic_nlb(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	resourceId := "alicloud_ess_server_group_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
@@ -171,7 +172,7 @@ func TestAccAliCloudEssServerGroupAttachment_basic_nlb(t *testing.T) {
 func TestAccAliCloudEssServerGroupAttachment_basic_gwlb(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	resourceId := "alicloud_ess_server_group_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
@@ -219,7 +220,7 @@ func TestAccAliCloudEssServerGroupAttachment_basic_gwlb(t *testing.T) {
 func TestAccAliCloudEssServerGroupAttachment_nonForceAttach_nlb(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	resourceId := "alicloud_ess_server_group_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
@@ -271,7 +272,7 @@ func TestAccAliCloudEssServerGroupAttachment_nonForceAttach_nlb(t *testing.T) {
 func TestAccAliCloudEssServerGroupAttachment_nonForceAttach_mutil(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	resourceId := "alicloud_ess_server_group_attachment.default.1"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
@@ -315,7 +316,7 @@ func TestAccAliCloudEssServerGroupAttachment_nonForceAttach_mutil(t *testing.T) 
 }
 
 func testAccCheckEssServerGroupsDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	essService := essservice.NewEssService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_ess_scaling_group" {

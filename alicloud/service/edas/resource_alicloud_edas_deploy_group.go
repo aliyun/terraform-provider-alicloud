@@ -8,7 +8,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/edas"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -41,7 +41,7 @@ func resourceAlicloudEdasDeployGroup() *schema.Resource {
 }
 
 func resourceAlicloudEdasDeployGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	appId := d.Get("app_id").(string)
@@ -80,7 +80,7 @@ func resourceAlicloudEdasDeployGroupCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudEdasDeployGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	strs, err := helper.ParseResourceId(d.Id(), 3)
@@ -107,7 +107,7 @@ func resourceAlicloudEdasDeployGroupRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudEdasDeployGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	request := edas.CreateDeleteDeployGroupRequest()

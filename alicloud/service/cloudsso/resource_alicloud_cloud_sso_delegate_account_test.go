@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	cloudsso "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudsso"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudCloudSSODelegateAccount_basic11151(t *testing.T) {
 	resourceId := "alicloud_cloud_sso_delegate_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudSSODelegateAccountMap11151)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudsso.NewCloudSSOServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudsso.NewCloudSSOServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudSSODelegateAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudCloudSSODelegateAccount_basic11151(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCloudSSODelegateAccountBasicDependence11151)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.CloudSsoSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CloudSsoSupportRegions)
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

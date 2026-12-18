@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -212,7 +212,7 @@ func ResourceDedicatedPropreHost() *schema.Resource {
 
 func resourceDedicatedPropreHostCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateMyBase"
 	var request map[string]interface{}
@@ -348,7 +348,7 @@ func resourceDedicatedPropreHostCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceDedicatedPropreHostRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cddcServiceV2 := NewServiceV2(client)
 
 	objectRaw, err := cddcServiceV2.DescribeDedicatedPropreHost(d.Id())

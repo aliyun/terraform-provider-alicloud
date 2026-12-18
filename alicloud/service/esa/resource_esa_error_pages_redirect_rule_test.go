@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-sdk/v2/helper/acctest"
@@ -781,7 +781,7 @@ func TestAccAliCloudEsaErrorPagesRedirectRule_globalConfig12504(t *testing.T) {
 // what makes a no-op Delete (one that returns nil without issuing the RPC)
 // fail the suite: the resource would still exist and be reported here.
 func testAccCheckEsaErrorPagesRedirectRuleDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_esa_error_pages_redirect_rule" {
 			continue

@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -39,7 +39,7 @@ func resourceRamRoleAttachment() *schema.Resource {
 }
 
 func resourceInstanceRoleAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramService := ram.NewRamService(client)
 
 	instanceIds := convert.ConvertListToJsonString(d.Get("instance_ids").(*schema.Set).List())
@@ -78,7 +78,7 @@ func resourceInstanceRoleAttachmentRead(d *schema.ResourceData, meta interface{}
 		return errs.WrapError(err)
 	}
 	roleName := parts[0]
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramService := ram.NewRamService(client)
 	object, err := ramService.DescribeRamRoleAttachment(d.Id())
 	if err != nil {
@@ -102,7 +102,7 @@ func resourceInstanceRoleAttachmentRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceInstanceRoleAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ramService := ram.NewRamService(client)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

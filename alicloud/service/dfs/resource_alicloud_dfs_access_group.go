@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -54,7 +54,7 @@ func ResourceAccessGroup() *schema.Resource {
 
 func resourceAccessGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAccessGroup"
 	var request map[string]interface{}
@@ -94,7 +94,7 @@ func resourceAccessGroupCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAccessGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dfsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := dfsServiceV2.DescribeDfsAccessGroup(d.Id())
@@ -116,7 +116,7 @@ func resourceAccessGroupRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAccessGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -161,7 +161,7 @@ func resourceAccessGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceAccessGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAccessGroup"
 	var request map[string]interface{}
 	var response map[string]interface{}

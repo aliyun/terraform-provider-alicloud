@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eventbridge"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -30,7 +31,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11700(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11700)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -39,7 +40,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11700(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11700)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -126,7 +127,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11700_referer_twin(t *testing.
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11700)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -135,7 +136,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11700_referer_twin(t *testing.
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11700)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -180,7 +181,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11700_ip_twin(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11700)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -189,7 +190,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11700_ip_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11700)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -249,7 +250,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11692(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11692)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -258,7 +259,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11692(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11692)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -333,7 +334,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11692_twin(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11692)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -342,7 +343,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11692_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11692)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -419,7 +420,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11678(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11678)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -428,7 +429,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11678(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11678)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -497,7 +498,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11678_twin(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11678)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -506,7 +507,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11678_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11678)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -569,7 +570,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11691(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11691)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -578,7 +579,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11691(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11691)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -648,7 +649,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11691_twin(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11691)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -657,7 +658,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11691_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11691)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -733,7 +734,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11693(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11693)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -742,7 +743,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11693(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11693)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -824,7 +825,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11693_twin(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11693)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -833,7 +834,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11693_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11693)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -905,7 +906,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11694(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11694)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -914,7 +915,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11694(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11694)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -967,7 +968,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11694_twin(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11694)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -976,7 +977,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11694_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11694)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1072,7 +1073,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11695(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11695)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1081,7 +1082,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11695(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11695)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1150,7 +1151,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11695_twin(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11695)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1159,7 +1160,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11695_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11695)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1218,7 +1219,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11707(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11707)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1227,7 +1228,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11707(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11707)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1336,7 +1337,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11707_twin(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_source_v2.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeEventSourceV2Map11707)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventSource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1345,7 +1346,7 @@ func TestAccAliCloudEventBridgeEventSourceV2_basic11707_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(ResourceId, name, AliCloudEventBridgeEventSourceV2BasicDependence11707)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

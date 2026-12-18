@@ -9,7 +9,8 @@ import (
 // V2 (2023-05-22) and V1 (2019-11-11) API helpers live in service.go.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "clickhouse",
+		Name:     "clickhouse",
+		Category: "ClickHouse",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_click_house_account", Factory: ResourceClickHouseAccount},
 			{TypeName: "alicloud_click_house_backup_policy", Factory: ResourceClickHouseBackupPolicy},

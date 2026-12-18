@@ -16,7 +16,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,9 +43,9 @@ func init() {
 // is not one of the supported regions, it falls back to the backup
 // APSouthEast1 (or the first supported region) before building the client via
 // actiontrailTestClientForRegion.
-func actiontrailTestClientForRegionWithBackendRegions(region string, supported bool, regions []connectivity.Region) (*connectivity.AliyunClient, error) {
+func actiontrailTestClientForRegionWithBackendRegions(region string, supported bool, regions []config.Region) (*tfclient.AliyunClient, error) {
 	find := false
-	backupRegion := string(connectivity.APSouthEast1)
+	backupRegion := string(config.APSouthEast1)
 	backupRegionFind := false
 	for _, r := range regions {
 		if region == string(r) {
@@ -79,7 +80,7 @@ func actiontrailTestClientForRegionWithBackendRegions(region string, supported b
 }
 
 func testSweepActionTrailHistoryDeliveryJob(region string) error {
-	rawClient, err := actiontrailTestClientForRegionWithBackendRegions(region, true, connectivity.ActiontrailSupportRegions)
+	rawClient, err := actiontrailTestClientForRegionWithBackendRegions(region, true, config.ActiontrailSupportRegions)
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
@@ -158,11 +159,11 @@ func testSweepActionTrailHistoryDeliveryJob(region string) error {
 
 func SkipTestAccAlicloudActiontrailHistoryDeliveryJob_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ActiontrailSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ActiontrailSupportRegions)
 	resourceId := "alicloud_actiontrail_history_delivery_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudActionTrailHistoryDeliveryJobMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeActiontrailHistoryDeliveryJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -291,7 +292,7 @@ func TestUnitAlicloudActiontrailHistoryDeliveryJob(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewActiontrailClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewActiontrailClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -343,7 +344,7 @@ func TestUnitAlicloudActiontrailHistoryDeliveryJob(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewActiontrailClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewActiontrailClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -448,7 +449,7 @@ func TestAccAliCloudActionTrailHistoryDeliveryJob_basic12075(t *testing.T) {
 	resourceId := "alicloud_actiontrail_history_delivery_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudActionTrailHistoryDeliveryJobMap12075)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActionTrailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActionTrailServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeActionTrailHistoryDeliveryJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -457,7 +458,7 @@ func TestAccAliCloudActionTrailHistoryDeliveryJob_basic12075(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudActionTrailHistoryDeliveryJobBasicDependence12075)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

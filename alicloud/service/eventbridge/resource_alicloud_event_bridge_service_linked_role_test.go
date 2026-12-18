@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eventbridge"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -15,7 +15,7 @@ func TestAccAliCloudEventBridgeServiceLinkedRole_basic0(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_service_linked_role.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeServiceLinkedRoleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventbridgeService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventbridgeService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeServiceLinkedRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

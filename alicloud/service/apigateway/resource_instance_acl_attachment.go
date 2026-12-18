@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -49,7 +49,7 @@ func ResourceInstanceAclAttachment() *schema.Resource {
 }
 
 func ResourceInstanceAclAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "EnableInstanceAccessControl"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -83,7 +83,7 @@ func ResourceInstanceAclAttachmentCreate(d *schema.ResourceData, meta interface{
 }
 
 func ResourceInstanceAclAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	apiGatewayServiceV2 := ApiGatewayServiceV2{client}
 
 	objectRaw, err := apiGatewayServiceV2.DescribeApiGatewayInstanceAclAttachmentAttribute(d.Id())
@@ -111,7 +111,7 @@ func ResourceInstanceAclAttachmentRead(d *schema.ResourceData, meta interface{})
 }
 
 func ResourceInstanceAclAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DisableInstanceAccessControl"
 	var request map[string]interface{}
 	var response map[string]interface{}

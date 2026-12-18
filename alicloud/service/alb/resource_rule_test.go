@@ -10,12 +10,11 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -29,7 +28,7 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 	resourceId := "alicloud_alb_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbRule", []string{"direction"}...)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -559,7 +558,7 @@ func TestAccAliCloudALBRule_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_alb_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbRule", []string{"direction"}...)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -648,7 +647,7 @@ func TestAccAliCloudALBRule_basic1(t *testing.T) {
 	resourceId := "alicloud_alb_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbRule", []string{"direction"}...)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -757,7 +756,7 @@ func TestAccAliCloudALBRule_basic2(t *testing.T) {
 	resourceId := "alicloud_alb_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbRule", []string{"direction"}...)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -845,7 +844,7 @@ func TestAccAliCloudALBRule_removeHeader(t *testing.T) {
 	resourceId := "alicloud_alb_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbRule", []string{"direction"}...)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -979,7 +978,7 @@ func TestAccAliCloudALBRule_trafficMirror(t *testing.T) {
 	resourceId := "alicloud_alb_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbRule", []string{"direction"}...)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1118,7 +1117,7 @@ func TestAccAliCloudALBRule_basicStickySession(t *testing.T) {
 	resourceId := "alicloud_alb_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbRule", []string{"direction"}...)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1272,7 +1271,7 @@ func TestAccAliCloudALBRule_redirectConfigDefaults(t *testing.T) {
 	resourceId := "alicloud_alb_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbRule", []string{"direction"}...)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1678,20 +1677,15 @@ func AliCloudALBRuleBasicDependenceStickySession(name string) string {
 `, name)
 }
 
-// TestUnitAliCloudAlbRuleDeleteRetryPolicy covers the reported deletion-retry
-// regression hermetically: Delete (DeleteRule) must retry the transient
-// VIP-config status code -22031 (VipConfigStatusNotSupport), which
-// DeleteListener already retries, within the delete timeout, and keep failing
-// fast on terminal errors. Every RPC is served from a gomonkey patch, so the
-// assertions always run in CI without cloud credentials. GetRetryTimeout is
-// patched too, following resource_resource_group_test.go: the region-only
-// client leaves the unexported config nil, and the patched delete path calls
-// GetRetryTimeout before the first RPC.
+// TestUnitAliCloudAlbRuleDeleteRetryPolicy checks Delete (DeleteRule) retries
+// the transient -22031 VipConfigStatusNotSupport code within the delete
+// timeout and fails fast on terminal errors. RpcPost is patched, so this runs
+// in CI without cloud credentials.
 func TestUnitAliCloudAlbRuleDeleteRetryPolicy(t *testing.T) {
 	p := map[string]*schema.Resource{
 		"alicloud_alb_rule": alb.ResourceRule(),
 	}
-	rawClient := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	rawClient := &client.AliyunClient{RegionId: "cn-hangzhou"}
 	deleteNormalResponse := map[string]interface{}{}
 	failedResponse := func(errorCode string) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
@@ -1706,7 +1700,7 @@ func TestUnitAliCloudAlbRuleDeleteRetryPolicy(t *testing.T) {
 		d, _ := schema.InternalMap(p["alicloud_alb_rule"].Schema).Data(nil, nil)
 		d.SetId("MockRuleId")
 		deleteCalls := 0
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost", func(_ *client.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 			switch apiName {
 			case "DeleteRule":
 				deleteCalls++
@@ -1718,14 +1712,8 @@ func TestUnitAliCloudAlbRuleDeleteRetryPolicy(t *testing.T) {
 				return nil, fmt.Errorf("unexpected api %s", apiName)
 			}
 		})
-		patches.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "GetRetryTimeout", func(_ *connectivity.AliyunClient, _ time.Duration) time.Duration {
-			// Keep the delete timeout comfortably above one write-policy
-			// backoff (up to 3s of jitter) so the transient retry is never
-			// cut short by the operation context.
-			return 30 * time.Second
-		})
+		defer patches.Reset()
 		err := p["alicloud_alb_rule"].Delete(d, rawClient)
-		patches.Reset()
 		assert.Nil(t, err)
 		assert.Equal(t, 2, deleteCalls)
 	})
@@ -1734,7 +1722,7 @@ func TestUnitAliCloudAlbRuleDeleteRetryPolicy(t *testing.T) {
 		d, _ := schema.InternalMap(p["alicloud_alb_rule"].Schema).Data(nil, nil)
 		d.SetId("MockRuleId")
 		deleteCalls := 0
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost", func(_ *client.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 			switch apiName {
 			case "DeleteRule":
 				deleteCalls++
@@ -1743,11 +1731,8 @@ func TestUnitAliCloudAlbRuleDeleteRetryPolicy(t *testing.T) {
 				return nil, fmt.Errorf("unexpected api %s", apiName)
 			}
 		})
-		patches.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "GetRetryTimeout", func(_ *connectivity.AliyunClient, _ time.Duration) time.Duration {
-			return 30 * time.Second
-		})
+		defer patches.Reset()
 		err := p["alicloud_alb_rule"].Delete(d, rawClient)
-		patches.Reset()
 		assert.NotNil(t, err)
 		assert.Equal(t, 1, deleteCalls)
 	})

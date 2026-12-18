@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	resource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudCloudFirewallControlPolicy_basic0(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -273,7 +273,7 @@ func TestAccAliCloudCloudFirewallControlPolicy_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -373,7 +373,7 @@ func TestAccAliCloudCloudFirewallControlPolicy_basic1(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -634,7 +634,7 @@ func TestAccAliCloudCloudFirewallControlPolicy_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -713,7 +713,7 @@ func TestAccAliCloudCloudFirewallControlPolicy_basic2(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -980,7 +980,7 @@ func TestAccAliCloudCloudFirewallControlPolicy_basic2_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1057,7 +1057,7 @@ func TestAccAliCloudCloudFirewallControlPolicy_basic3(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1318,7 +1318,7 @@ func TestAccAliCloudCloudFirewallControlPolicy_basic3_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1453,7 +1453,7 @@ func TestAccAliCloudCloudFirewallControlPolicyApplicationNameListOrder(t *testin
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	name := fmt.Sprintf("tf-testacc%scloudfirewallcontrolpolicy%d", acctest.DefaultRegionToTest, tfacctest.RandIntRange(10000, 99999))
@@ -1495,7 +1495,7 @@ func TestAccAliCloudCloudFirewallControlPolicyRepeatDaysOrder(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallControlPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	name := fmt.Sprintf("tf-testacc%scloudfirewallcontrolpolicy%d", acctest.DefaultRegionToTest, tfacctest.RandIntRange(10000, 99999))

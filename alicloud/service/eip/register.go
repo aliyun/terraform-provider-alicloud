@@ -6,7 +6,8 @@ import (
 
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Eip",
+		Name:     "Eip",
+		Category: "Elastic IP Address (EIP)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_eip_address",

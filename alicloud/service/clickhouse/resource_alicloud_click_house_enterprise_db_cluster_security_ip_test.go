@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/clickhouse"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudClickHouseEnterpriseDbClusterSecurityIP_basic10562(t *testin
 	resourceId := "alicloud_click_house_enterprise_db_cluster_security_ip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDbClusterSecurityIPMap10562)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDbClusterSecurityIP")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudClickHouseEnterpriseDbClusterSecurityIP_basic10562(t *testin
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDbClusterSecurityIPBasicDependence10562)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

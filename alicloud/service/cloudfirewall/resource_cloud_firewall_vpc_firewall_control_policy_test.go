@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	resource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic_no_order(t *test
 	resourceId := "alicloud_cloud_firewall_vpc_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallVpcFirewallControlPolicyMap11929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -25,7 +26,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic_no_order(t *test
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallVpcFirewallControlPolicyBasicDependence11929)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -77,7 +78,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic11929(t *testing.
 	resourceId := "alicloud_cloud_firewall_vpc_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallVpcFirewallControlPolicyMap11929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -86,7 +87,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic11929(t *testing.
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallVpcFirewallControlPolicyOrderDependence11929)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -312,7 +313,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic11929_twin0(t *te
 	resourceId := "alicloud_cloud_firewall_vpc_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallVpcFirewallControlPolicyMap11929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -321,7 +322,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic11929_twin0(t *te
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallVpcFirewallControlPolicyBasicDependence11929)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -394,7 +395,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic11929_twin1(t *te
 	resourceId := "alicloud_cloud_firewall_vpc_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallVpcFirewallControlPolicyMap11929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -403,7 +404,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic11929_twin1(t *te
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallVpcFirewallControlPolicyBasicDependence11929)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -539,7 +540,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic12022(t *testing.
 	resourceId := "alicloud_cloud_firewall_vpc_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallVpcFirewallControlPolicyMap12022)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -548,7 +549,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic12022(t *testing.
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallVpcFirewallControlPolicyBasicDependence12022)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -758,7 +759,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic12022_twin0(t *te
 	resourceId := "alicloud_cloud_firewall_vpc_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallVpcFirewallControlPolicyMap12022)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -767,7 +768,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic12022_twin0(t *te
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallVpcFirewallControlPolicyBasicDependence12022)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -840,7 +841,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic12022_twin1(t *te
 	resourceId := "alicloud_cloud_firewall_vpc_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallVpcFirewallControlPolicyMap12022)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -849,7 +850,7 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicy_basic12022_twin1(t *te
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallVpcFirewallControlPolicyBasicDependence12022)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -969,14 +970,14 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicyApplicationNameListOrde
 	resourceId := "alicloud_cloud_firewall_vpc_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallVpcFirewallControlPolicyMap12022)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	name := fmt.Sprintf("tf-testacc%scloudfirewallvpcfirewallcontrolpolicy%d", acctest.DefaultRegionToTest, tfacctest.RandIntRange(10000, 99999))
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallVpcFirewallControlPolicyBasicDependence12022)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1024,14 +1025,14 @@ func TestAccAliCloudCloudFirewallVpcFirewallControlPolicyRepeatDaysOrder(t *test
 	resourceId := "alicloud_cloud_firewall_vpc_firewall_control_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallVpcFirewallControlPolicyMap11929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewallControlPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	name := fmt.Sprintf("tf-testacc%scloudfirewallvpcfirewallcontrolpolicy%d", acctest.DefaultRegionToTest, tfacctest.RandIntRange(10000, 99999))
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallVpcFirewallControlPolicyBasicDependence11929)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

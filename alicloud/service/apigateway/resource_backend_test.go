@@ -17,7 +17,7 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -29,7 +29,7 @@ func TestAccAliCloudApiGatewayBackend_basic0(t *testing.T) {
 	resourceId := "alicloud_api_gateway_backend.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayBackendMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayBackend")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -84,7 +84,7 @@ func TestAccAliCloudApiGatewayBackend_basic1(t *testing.T) {
 	resourceId := "alicloud_api_gateway_backend.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayBackendMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayBackend")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -154,7 +154,7 @@ func TestAccAliCloudApiGatewayBackend_basic2(t *testing.T) {
 	resourceId := "alicloud_api_gateway_backend.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayBackendMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayBackend")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -226,7 +226,7 @@ func TestUnitAlicloudApiGatewayBackend(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// DescribeBackendList
 		"BackendInfoList": []interface{}{
@@ -265,7 +265,7 @@ func TestUnitAlicloudApiGatewayBackend(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewApigatewayClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewApigatewayClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    tea.String("loadEndpoint error"),
 			Data:    tea.String("loadEndpoint error"),
@@ -321,7 +321,7 @@ func TestUnitAlicloudApiGatewayBackend(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewApigatewayClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewApigatewayClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    tea.String("loadEndpoint error"),
 			Data:    tea.String("loadEndpoint error"),
@@ -416,7 +416,7 @@ func TestUnitAlicloudApiGatewayBackend(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewApigatewayClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewApigatewayClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    tea.String("loadEndpoint error"),
 			Data:    tea.String("loadEndpoint error"),

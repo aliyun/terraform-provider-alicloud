@@ -16,7 +16,8 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -223,7 +224,7 @@ func TestUnitDlfNextCatalogTimeoutPolicy(t *testing.T) {
 	}
 }
 
-func catalogCreateWireClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func catalogCreateWireClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -235,12 +236,12 @@ func catalogCreateWireClient(t *testing.T, handler http.HandlerFunc) *connectivi
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatalf("build client: %v", err)
 	}

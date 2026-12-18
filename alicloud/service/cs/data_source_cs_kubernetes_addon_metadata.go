@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -69,7 +69,7 @@ func DescribeClusterAddonMetadata(d *schema.ResourceData, meta interface{}) (*Co
 	name := d.Get("name").(string)
 	version := d.Get("version").(string)
 
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return nil, err
 	}

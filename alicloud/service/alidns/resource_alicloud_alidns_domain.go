@@ -6,7 +6,7 @@ import (
 	"time"
 
 	alidnssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alidns"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -76,7 +76,7 @@ func resourceAlicloudAlidnsDomain() *schema.Resource {
 }
 
 func resourceAlicloudAlidnsDomainCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := alidnssdk.CreateAddDomainRequest()
 	request.DomainName = d.Get("domain_name").(string)
@@ -105,7 +105,7 @@ func resourceAlicloudAlidnsDomainCreate(d *schema.ResourceData, meta interface{}
 	return resourceAlicloudAlidnsDomainUpdate(d, meta)
 }
 func resourceAlicloudAlidnsDomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsService := NewAlidnsService(client)
 	object, err := alidnsService.DescribeAlidnsDomain(d.Id())
 	if err != nil {
@@ -139,7 +139,7 @@ func resourceAlicloudAlidnsDomainRead(d *schema.ResourceData, meta interface{}) 
 	return nil
 }
 func resourceAlicloudAlidnsDomainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsService := NewAlidnsService(client)
 	d.Partial(true)
 
@@ -192,7 +192,7 @@ func resourceAlicloudAlidnsDomainUpdate(d *schema.ResourceData, meta interface{}
 	return resourceAlicloudAlidnsDomainRead(d, meta)
 }
 func resourceAlicloudAlidnsDomainDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := alidnssdk.CreateDeleteDomainRequest()
 	request.DomainName = d.Id()
 	if v, ok := d.GetOk("lang"); ok {

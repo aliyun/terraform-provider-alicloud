@@ -4,14 +4,14 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAliCloudCloudSSOServiceDataSource(t *testing.T) {
 	resourceId := "data.alicloud_cloud_sso_service.current"
 	testAccCheck := acctest.ResourceAttrInit(resourceId, map[string]string{}).ResourceAttrMapUpdateSet()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudSsoSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudSsoSupportRegions)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)

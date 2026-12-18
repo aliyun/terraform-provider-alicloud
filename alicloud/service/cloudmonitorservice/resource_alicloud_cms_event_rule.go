@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -254,7 +254,7 @@ func resourceAliCloudCloudMonitorServiceEventRule() *schema.Resource {
 }
 
 func resourceAliCloudCloudMonitorServiceEventRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "PutEventRule"
 	request := make(map[string]interface{})
@@ -333,7 +333,7 @@ func resourceAliCloudCloudMonitorServiceEventRuleCreate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudCloudMonitorServiceEventRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 	cloudMonitorServiceServiceV2 := CloudMonitorServiceServiceV2{client}
 
@@ -595,7 +595,7 @@ func resourceAliCloudCloudMonitorServiceEventRuleRead(d *schema.ResourceData, me
 }
 
 func resourceAliCloudCloudMonitorServiceEventRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	d.Partial(true)
@@ -913,7 +913,7 @@ func resourceAliCloudCloudMonitorServiceEventRuleUpdate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudCloudMonitorServiceEventRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteEventRules"
 	var response map[string]interface{}
 	var err error

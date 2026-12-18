@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -31,7 +31,7 @@ func TestAccAliCloudAutoProvisioningGroup(t *testing.T) {
 	resourceId := "alicloud_auto_provisioning_group.default"
 	ra := resourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeAutoProvisioningGroup")
 	rac := resourceAttrCheckInit(rc, ra)
@@ -259,7 +259,7 @@ func TestAccAliCloudAutoProvisioningGroup_valid(t *testing.T) {
 	resourceId := "alicloud_auto_provisioning_group.default"
 	ra := resourceAttrInit(resourceId, basicMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeAutoProvisioningGroup")
 	rac := resourceAttrCheckInit(rc, ra)

@@ -5,7 +5,7 @@ import (
 	"log"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cms"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -57,7 +57,7 @@ func resourceAlicloudCmsAlarmContact() *schema.Resource {
 }
 
 func resourceAlicloudCmsAlarmContactCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := cms.CreatePutContactRequest()
 	request.ContactName = d.Get("alarm_contact_name").(string)
@@ -100,7 +100,7 @@ func resourceAlicloudCmsAlarmContactCreate(d *schema.ResourceData, meta interfac
 	return resourceAlicloudCmsAlarmContactRead(d, meta)
 }
 func resourceAlicloudCmsAlarmContactRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 	object, err := cmsService.DescribeCmsAlarmContact(d.Id())
 	if err != nil {
@@ -122,7 +122,7 @@ func resourceAlicloudCmsAlarmContactRead(d *schema.ResourceData, meta interface{
 	return nil
 }
 func resourceAlicloudCmsAlarmContactUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	update := false
 	request := cms.CreatePutContactRequest()
 	request.ContactName = d.Id()
@@ -168,7 +168,7 @@ func resourceAlicloudCmsAlarmContactUpdate(d *schema.ResourceData, meta interfac
 	return resourceAlicloudCmsAlarmContactRead(d, meta)
 }
 func resourceAlicloudCmsAlarmContactDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := cms.CreateDeleteContactRequest()
 	request.ContactName = d.Id()
 	raw, err := client.LegacySdkRpc(request, "/", cms.CreateDeleteContactResponse())

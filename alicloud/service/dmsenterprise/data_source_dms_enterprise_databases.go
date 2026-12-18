@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -127,7 +127,7 @@ func dataSourceAlicloudDmsEnterpriseDatabases() *schema.Resource {
 }
 
 func dataSourceAlicloudDmsEnterpriseDatabasesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := map[string]interface{}{
 		"RegionId": client.RegionId,

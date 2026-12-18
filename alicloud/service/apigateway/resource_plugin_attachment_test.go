@@ -8,7 +8,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/apigateway"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cloudapi"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -20,7 +20,7 @@ func SkipTestAccAlicloudApiGatewayPluginAttachment(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayPluginAttachmentBasicMap)
 
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 

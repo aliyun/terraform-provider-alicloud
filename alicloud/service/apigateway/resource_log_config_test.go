@@ -15,7 +15,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -37,7 +37,7 @@ func testSweepApiGatewayLogConfig(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testacc",
 		"tf_testacc",
@@ -116,7 +116,7 @@ func TestAccAliCloudApiGatewayLogConfig_basic0(t *testing.T) {
 	resourceId := "alicloud_api_gateway_log_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, ResourceLogConfigMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApiGatewayLogConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

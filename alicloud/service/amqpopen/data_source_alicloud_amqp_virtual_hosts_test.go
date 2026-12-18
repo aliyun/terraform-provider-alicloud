@@ -5,13 +5,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudAmqpVirtualHostsDataSource(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	rand := tfacctest.RandInt()
 	resourceId := "data.alicloud_amqp_virtual_hosts.default"
 	name := fmt.Sprintf("tf-testacc-amqpvirtualhost%v", rand)

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Cloudauth service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Cloudauth",
+		Name:     "Cloudauth",
+		Category: "Cloudauth",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_cloudauth_face_config",

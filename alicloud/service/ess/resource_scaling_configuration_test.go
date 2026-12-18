@@ -11,7 +11,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	essservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ess"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	tfcacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -26,7 +27,7 @@ func TestAccAliCloudEssScalingConfiguration_override(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -36,7 +37,7 @@ func TestAccAliCloudEssScalingConfiguration_override(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -96,7 +97,7 @@ func TestAccAliCloudEssScalingConfiguration_other(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -106,7 +107,7 @@ func TestAccAliCloudEssScalingConfiguration_other(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -170,7 +171,7 @@ func TestAccAliCloudEssScalingConfiguration_credit_specification(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"cn-beijing"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"cn-beijing"})
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -180,7 +181,7 @@ func TestAccAliCloudEssScalingConfiguration_credit_specification(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -236,7 +237,7 @@ func TestAccAliCloudEssScalingConfiguration_imageName(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -245,7 +246,7 @@ func TestAccAliCloudEssScalingConfiguration_imageName(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -299,7 +300,7 @@ func TestAccAliCloudEssScalingConfiguration_imageId(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -309,7 +310,7 @@ func TestAccAliCloudEssScalingConfiguration_imageId(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -369,7 +370,7 @@ func TestAccAliCloudEssScalingConfiguration_kms(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -379,7 +380,7 @@ func TestAccAliCloudEssScalingConfiguration_kms(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -437,7 +438,7 @@ func TestAccAliCloudEssScalingConfiguration_Update(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -447,7 +448,7 @@ func TestAccAliCloudEssScalingConfiguration_Update(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -776,7 +777,7 @@ func TestAccAliCloudEssScalingConfiguration_UpdateSystemDiskSize(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -786,7 +787,7 @@ func TestAccAliCloudEssScalingConfiguration_UpdateSystemDiskSize(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -934,7 +935,7 @@ func TestAccAliCloudEssScalingConfiguration_PerformanceLevel(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.pl"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -944,7 +945,7 @@ func TestAccAliCloudEssScalingConfiguration_PerformanceLevel(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1109,7 +1110,7 @@ func TestAccAliCloudEssScalingConfiguration_CustomPrioritiesCreate(t *testing.T)
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.pl"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -1119,7 +1120,7 @@ func TestAccAliCloudEssScalingConfiguration_CustomPrioritiesCreate(t *testing.T)
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1181,7 +1182,7 @@ func TestAccAliCloudEssScalingConfiguration_CustomPrioritiesModify(t *testing.T)
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.pl"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -1191,7 +1192,7 @@ func TestAccAliCloudEssScalingConfiguration_CustomPrioritiesModify(t *testing.T)
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1262,7 +1263,7 @@ func TestAccAliCloudEssScalingConfiguration_EnchanceCreate(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.pl"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -1272,7 +1273,7 @@ func TestAccAliCloudEssScalingConfiguration_EnchanceCreate(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1362,7 +1363,7 @@ func TestAccAliCloudEssScalingConfiguration_ResourcePoolOptions_PoolTags(t *test
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.pl"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -1372,7 +1373,7 @@ func TestAccAliCloudEssScalingConfiguration_ResourcePoolOptions_PoolTags(t *test
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1551,7 +1552,7 @@ func TestAccAliCloudEssScalingConfiguration_ResourcePoolOptions_PoolIds(t *testi
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.pl"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -1561,7 +1562,7 @@ func TestAccAliCloudEssScalingConfiguration_ResourcePoolOptions_PoolIds(t *testi
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1728,7 +1729,7 @@ func TestAccAliCloudEssScalingConfiguration_DedicatedHostClusterId_HttpEndpoint_
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipi"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
@@ -1739,7 +1740,7 @@ func TestAccAliCloudEssScalingConfiguration_DedicatedHostClusterId_HttpEndpoint_
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1845,7 +1846,7 @@ func TestAccAliCloudEssScalingConfiguration_DedicatedHostClusterId_HttpEndpoint(
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipi"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
@@ -1856,7 +1857,7 @@ func TestAccAliCloudEssScalingConfiguration_DedicatedHostClusterId_HttpEndpoint(
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -1963,7 +1964,7 @@ func TestAccAliCloudEssScalingConfiguration_Enchance(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.pl"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -1973,7 +1974,7 @@ func TestAccAliCloudEssScalingConfiguration_Enchance(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -2185,7 +2186,7 @@ func TestAccAliCloudEssScalingConfiguration_Multi(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default.9"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -2195,7 +2196,7 @@ func TestAccAliCloudEssScalingConfiguration_Multi(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -3186,7 +3187,7 @@ func TestAccAliCloudEssScalingConfiguration_InstancePatternInfo(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipi"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -3196,7 +3197,7 @@ func TestAccAliCloudEssScalingConfiguration_InstancePatternInfo(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -3454,7 +3455,7 @@ func TestAccAliCloudEssScalingConfiguration_OnlyInstancePatternInfo(t *testing.T
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipi"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":        acctest.CHECKSET,
 		"security_group_id":       acctest.CHECKSET,
@@ -3464,7 +3465,7 @@ func TestAccAliCloudEssScalingConfiguration_OnlyInstancePatternInfo(t *testing.T
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -3689,7 +3690,7 @@ func TestAccAliCloudEssScalingConfiguration_InstancePatternInfo_InstanceTypeFami
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipi"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -3699,7 +3700,7 @@ func TestAccAliCloudEssScalingConfiguration_InstancePatternInfo_InstanceTypeFami
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -3911,7 +3912,7 @@ func TestAccAliCloudEssScalingConfiguration_InstancePatternInfo_CpuAndRange(t *t
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipi"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -3921,7 +3922,7 @@ func TestAccAliCloudEssScalingConfiguration_InstancePatternInfo_CpuAndRange(t *t
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4184,7 +4185,7 @@ func TestAccAliCloudEssScalingConfiguration_NetworkInterfaces(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipi"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -4194,7 +4195,7 @@ func TestAccAliCloudEssScalingConfiguration_NetworkInterfaces(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4292,7 +4293,7 @@ func TestAccAliCloudEssScalingConfiguration_InstanceTypeOverride(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipi"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -4302,7 +4303,7 @@ func TestAccAliCloudEssScalingConfiguration_InstanceTypeOverride(t *testing.T) {
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4379,7 +4380,7 @@ func TestAccAliCloudEssScalingConfiguration_userDataTagsConvergence(t *testing.T
 	var v ess.ScalingConfiguration
 	var scalingConfigurationId string
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":  acctest.CHECKSET,
 		"instance_type":     acctest.CHECKSET,
@@ -4389,7 +4390,7 @@ func TestAccAliCloudEssScalingConfiguration_userDataTagsConvergence(t *testing.T
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4575,7 +4576,7 @@ func TestAccAliCloudEssScalingConfiguration_userDataTagsConvergence(t *testing.T
 // body exactly as the common API decoded it, so a test can assert the service
 // response instead of the values the provider wrote into state.
 func essScalingConfigurationRawResponse(t *testing.T, scalingConfigurationId string) map[string]interface{} {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	response, err := essservice.NewEssService(client).DescribeEssScalingConfigurationByCommonApi(scalingConfigurationId)
 	if err != nil {
 		t.Fatalf("failed to describe scaling configuration %s: %s", scalingConfigurationId, err)
@@ -4587,7 +4588,7 @@ func essScalingConfigurationRawResponse(t *testing.T, scalingConfigurationId str
 // request with exactly the supplied parameters, including empty strings and empty
 // JSON documents, which the typed SDK request may drop.
 func sendModifyEssScalingConfigurationRaw(scalingConfigurationId string, parameters map[string]interface{}) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	request := map[string]interface{}{
 		"RegionId":               client.RegionId,
 		"ScalingConfigurationId": scalingConfigurationId,
@@ -4625,7 +4626,7 @@ func probeEssScalingConfigurationClearSemantics(t *testing.T, scalingConfigurati
 	// The tag APIs are scoped to scaling groups, so a scaling configuration has
 	// no untag endpoint either; the probe records the rejection instead of
 	// claiming that an untag call was silently ignored.
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	untagRequest := map[string]interface{}{
 		"RegionId":     client.RegionId,
 		"ResourceType": "scalingconfiguration",
@@ -4666,7 +4667,7 @@ func essTagList(response map[string]interface{}) interface{} {
 // the ACK cluster autoscaler writing user_data and tags directly through the
 // ESS API, bypassing Terraform and its state entirely.
 func modifyEssScalingConfigurationOutOfBand(t *testing.T, scalingConfigurationId, userData string, tags map[string]string) {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 
 	tagPairs := make([]string, 0, len(tags))
 	for key, value := range tags {
@@ -4724,7 +4725,7 @@ func essUserDataMatches(remote, submitted string) bool {
 // are deleted remotely; an empty document is ignored by the service, which is
 // why the last tag cannot be removed this way.
 func modifyEssScalingConfigurationTagsOutOfBand(t *testing.T, scalingConfigurationId string, tags map[string]string) {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 
 	tagPairs := make([]string, 0, len(tags))
 	for key, value := range tags {
@@ -4796,7 +4797,7 @@ func resourceEssScalingConfigurationUserDataTagsDependence(name string) string {
 func TestAccAliCloudEssScalingConfiguration_TypeListOrderConvergence(t *testing.T) {
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":     acctest.CHECKSET,
 		"instance_types.#":     "2",
@@ -4805,7 +4806,7 @@ func TestAccAliCloudEssScalingConfiguration_TypeListOrderConvergence(t *testing.
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4895,7 +4896,7 @@ func TestAccAliCloudEssScalingConfiguration_TypeListOrderConvergence(t *testing.
 func TestAccAliCloudEssScalingConfiguration_InstancePatternInfoOrder(t *testing.T) {
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id":        acctest.CHECKSET,
 		"security_group_id":       acctest.CHECKSET,
@@ -4905,7 +4906,7 @@ func TestAccAliCloudEssScalingConfiguration_InstancePatternInfoOrder(t *testing.
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -4985,14 +4986,14 @@ func TestAccAliCloudEssScalingConfiguration_InstancePatternInfoOrder(t *testing.
 func TestAccAliCloudEssScalingConfiguration_NetworkInterfaceSecurityGroupOrder(t *testing.T) {
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
 		"override":         "false",
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -5090,7 +5091,7 @@ func resourceEssScalingConfigurationTypeListOrderDependence(name string) string 
 func TestAccAliCloudEssScalingConfiguration_NetworkInterfaceIPv6Transition(t *testing.T) {
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipv6"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
 		"instance_type":    acctest.CHECKSET,
@@ -5098,7 +5099,7 @@ func TestAccAliCloudEssScalingConfiguration_NetworkInterfaceIPv6Transition(t *te
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5213,7 +5214,7 @@ func TestAccAliCloudEssScalingConfiguration_NetworkInterfaceIPv6Transition(t *te
 func TestAccAliCloudEssScalingConfiguration_NetworkInterfaceIPv6Negative(t *testing.T) {
 	var v ess.ScalingConfiguration
 	resourceId := "alicloud_ess_scaling_configuration.ipv6_negative"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
 		"instance_type":    acctest.CHECKSET,
@@ -5221,7 +5222,7 @@ func TestAccAliCloudEssScalingConfiguration_NetworkInterfaceIPv6Negative(t *test
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

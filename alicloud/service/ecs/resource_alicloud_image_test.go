@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -22,7 +22,7 @@ func TestAccAliCloudECSImageBasic(t *testing.T) {
 	ra := resourceAttrInit(resourceId, testAccImageCheckMap)
 
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeImageById")
 	rac := resourceAttrCheckInit(rc, ra)
@@ -123,7 +123,7 @@ func TestAccAliCloudECSImageBasic1(t *testing.T) {
 	ra := resourceAttrInit(resourceId, testAccImageCheckMap)
 
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeImageById")
 	rac := resourceAttrCheckInit(rc, ra)
@@ -171,7 +171,7 @@ func TestAccAliCloudECSImageBasic2(t *testing.T) {
 	ra := resourceAttrInit(resourceId, testAccImageCheckMap)
 
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeImageById")
 	rac := resourceAttrCheckInit(rc, ra)
@@ -396,7 +396,7 @@ func TestAccAliCloudECSImageBasic7009(t *testing.T) {
 	resourceId := "alicloud_image.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsImageMap7009)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsImage")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

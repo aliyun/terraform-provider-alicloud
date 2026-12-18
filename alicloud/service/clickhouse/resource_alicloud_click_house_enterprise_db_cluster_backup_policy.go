@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -52,7 +52,7 @@ func ResourceClickHouseEnterpriseDbClusterBackupPolicy() *schema.Resource {
 
 func resourceAliCloudClickHouseEnterpriseDbClusterBackupPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateBackupPolicy"
 	var request map[string]interface{}
@@ -92,7 +92,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterBackupPolicyCreate(d *schema.R
 }
 
 func resourceAliCloudClickHouseEnterpriseDbClusterBackupPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	clickHouseServiceV2 := NewService(client)
 
 	objectRaw, err := clickHouseServiceV2.DescribeClickHouseEnterpriseDbClusterBackupPolicy(d.Id())
@@ -115,7 +115,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterBackupPolicyRead(d *schema.Res
 }
 
 func resourceAliCloudClickHouseEnterpriseDbClusterBackupPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -163,7 +163,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterBackupPolicyUpdate(d *schema.R
 
 func resourceAliCloudClickHouseEnterpriseDbClusterBackupPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteBackupPolicy"
 	var request map[string]interface{}
 	var response map[string]interface{}

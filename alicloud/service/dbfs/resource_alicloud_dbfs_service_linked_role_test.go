@@ -10,7 +10,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dbfs"
@@ -24,10 +25,10 @@ func TestAccAliCloudDBFSServiceLinkedRole_basic0(t *testing.T) {
 	var v map[string]interface{}
 	t.Skip("This resource has been deprecated since v1.279.0 and will be removed in the future. See: https://help.aliyun.com/en/dbfs/")
 	resourceId := "alicloud_dbfs_service_linked_role.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.DBFSSystemSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.DBFSSystemSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDbfsEventServiceLinkedRoleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dbfs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dbfs.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDbfsServiceLinkedRole")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -85,7 +86,7 @@ func TestUnitAlicloudDBFSServiceLinkedRole(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"DbfsLinkedRole": true,
 	}
@@ -125,7 +126,7 @@ func TestUnitAlicloudDBFSServiceLinkedRole(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewDbfsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewDbfsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -193,7 +194,7 @@ func TestUnitAlicloudDBFSServiceLinkedRole(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewResourcemanagerClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewResourcemanagerClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),

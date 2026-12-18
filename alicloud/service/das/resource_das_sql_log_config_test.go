@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/das"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -13,11 +14,11 @@ import (
 
 func TestAccAliCloudDasSqlLogConfig_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_das_sql_log_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDasSqlLogConfigMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return das.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return das.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDasSqlLogConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

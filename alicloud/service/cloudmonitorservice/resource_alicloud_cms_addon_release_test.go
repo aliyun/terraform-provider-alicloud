@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -21,7 +22,7 @@ func TestAccAliCloudCmsAddonRelease_basic8556(t *testing.T) {
 	resourceId := "alicloud_cms_addon_release.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCmsAddonReleaseMap8556)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAddonRelease")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -31,7 +32,7 @@ func TestAccAliCloudCmsAddonRelease_basic8556(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -238,7 +239,7 @@ func TestAccAliCloudCmsAddonRelease_basic8556_twin(t *testing.T) {
 	resourceId := "alicloud_cms_addon_release.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCmsAddonReleaseMap8556)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAddonRelease")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -248,7 +249,7 @@ func TestAccAliCloudCmsAddonRelease_basic8556_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),

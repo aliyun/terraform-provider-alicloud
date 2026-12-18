@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -17,7 +17,7 @@ import (
 )
 
 type AlikafkaServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // DescribeAlikafkaTopic <<< Encapsulated get interface for Alikafka Topic.

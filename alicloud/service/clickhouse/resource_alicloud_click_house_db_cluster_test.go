@@ -8,7 +8,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/clickhouse"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -28,7 +29,7 @@ func testSweepClickhouseDbCLuster(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -92,12 +93,12 @@ func TestAccAliCloudClickHouseDBCluster_basic0(t *testing.T) {
 	// 25.3/Basic/S8 is orderable in cn-shanghai (proven by backup_policy R ACC);
 	// VbrSupportRegions (cn-hangzhou) test-account VPC quota is exhausted, so use
 	// ClickHouseBackupPolicySupportRegions instead. No production logic changed.
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ClickHouseBackupPolicySupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ClickHouseBackupPolicySupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -208,12 +209,12 @@ func TestAccAliCloudClickHouseDBCluster_basic0(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_basic1(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -305,12 +306,12 @@ func TestAccAliCloudClickHouseDBCluster_basic1(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_basic2(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -386,13 +387,13 @@ func TestAccAliCloudClickHouseDBCluster_basic2(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_basic3(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	acctest.PreCheckPrePaidResources(t)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -461,12 +462,12 @@ func TestAccAliCloudClickHouseDBCluster_basic3(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_VpcId(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -518,12 +519,12 @@ func TestAccAliCloudClickHouseDBCluster_VpcId(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_ClusterVersion(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -688,12 +689,12 @@ func TestAccAliCloudClickHouseDBCluster_ClusterVersion(t *testing.T) {
 //}
 
 func TestAccAliCloudClickHouseDBCluster_AutoRenew(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -768,12 +769,12 @@ func TestAccAliCloudClickHouseDBCluster_AutoRenew(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_multiZone(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -834,12 +835,12 @@ func TestAccAliCloudClickHouseDBCluster_multiZone(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_ResourceGroup(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -903,12 +904,12 @@ func TestAccAliCloudClickHouseDBCluster_ResourceGroup(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_ResourceGroup1(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -972,12 +973,12 @@ func TestAccAliCloudClickHouseDBCluster_ResourceGroup1(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_OpenPublicConnection(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1049,12 +1050,12 @@ func TestAccAliCloudClickHouseDBCluster_OpenPublicConnection(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseDBCluster_ColdStorage(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseDBClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -47,7 +47,7 @@ func ResourceAlicloudCloudStorageGatewayGatewaySmbUser() *schema.Resource {
 }
 
 func ResourceAlicloudCloudStorageGatewayGatewaySmbUserCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateGatewaySMBUser"
@@ -87,7 +87,7 @@ func ResourceAlicloudCloudStorageGatewayGatewaySmbUserCreate(d *schema.ResourceD
 }
 
 func ResourceAlicloudCloudStorageGatewayGatewaySmbUserRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	_, err := sgwService.DescribeCloudStorageGatewayGatewaySmbUser(d.Id())
 	if err != nil {
@@ -108,7 +108,7 @@ func ResourceAlicloudCloudStorageGatewayGatewaySmbUserRead(d *schema.ResourceDat
 }
 
 func ResourceAlicloudCloudStorageGatewayGatewaySmbUserDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

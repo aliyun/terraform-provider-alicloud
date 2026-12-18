@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dfs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudDfsVscMountPoint_basic5268(t *testing.T) {
 	resourceId := "alicloud_dfs_vsc_mount_point.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDfsVscMountPointMap5268)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dfs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dfs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDfsVscMountPoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudDfsVscMountPoint_basic5268(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -100,7 +101,7 @@ func TestAccAliCloudDfsVscMountPoint_basic5268_twin(t *testing.T) {
 	resourceId := "alicloud_dfs_vsc_mount_point.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDfsVscMountPointMap5268)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dfs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dfs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDfsVscMountPoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -110,7 +111,7 @@ func TestAccAliCloudDfsVscMountPoint_basic5268_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

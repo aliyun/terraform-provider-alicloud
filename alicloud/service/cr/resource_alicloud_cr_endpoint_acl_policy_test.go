@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	crsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -20,7 +20,7 @@ func TestAccAliCloudCREndpointAclPolicy_basic0(t *testing.T) {
 	resourceId := "alicloud_cr_endpoint_acl_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCREndpointAclPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrEndpointAclPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -77,7 +77,7 @@ func TestAccAliCloudCREndpointAclPolicy_basic1(t *testing.T) {
 	resourceId := "alicloud_cr_endpoint_acl_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCREndpointAclPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrEndpointAclPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -212,7 +212,7 @@ func TestAccAliCloudCrInternetEndpoint_loopbackAclPolicy(t *testing.T) {
 // Any other error, or a living entry on a living instance, still fails the
 // check so real dangling resources are never masked.
 func testAccCheckCrLoopbackAclPolicyDestroy(s *terraform.State) error {
-	service := crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	service := crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_cr_endpoint_acl_policy" {
 			continue
@@ -281,7 +281,7 @@ func testAccCheckCrLoopbackAclEntryCount(t *testing.T, resourceId string) resour
 		if instanceId == "" {
 			return fmt.Errorf("instance_id attribute is empty for resource %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		request := map[string]interface{}{
 			"InstanceId":   instanceId,
 			"EndpointType": "internet",

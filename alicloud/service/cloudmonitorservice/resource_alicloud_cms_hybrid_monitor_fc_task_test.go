@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
@@ -26,10 +27,10 @@ import (
 func TestAccAliCloudCloudMonitorServiceHybridMonitorFcTask_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cms_hybrid_monitor_fc_task.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudMonitorServiceSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudMonitorServiceSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceHybridMonitorFcTaskMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsHybridMonitorFcTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -88,10 +89,10 @@ resource "alicloud_cms_namespace" "default" {
 func TestAccAliCloudCloudMonitorServiceHybridMonitorFcTask_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cms_hybrid_monitor_fc_task.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudMonitorServiceSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudMonitorServiceSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceHybridMonitorFcTaskMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsHybridMonitorFcTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -163,7 +164,7 @@ func TestUnitAccAlicloudCmsHybridMonitorFcTask(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"TaskList": []interface{}{
 			map[string]interface{}{
@@ -207,7 +208,7 @@ func TestUnitAccAlicloudCmsHybridMonitorFcTask(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -257,7 +258,7 @@ func TestUnitAccAlicloudCmsHybridMonitorFcTask(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -356,7 +357,7 @@ func TestUnitAccAlicloudCmsHybridMonitorFcTask(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),

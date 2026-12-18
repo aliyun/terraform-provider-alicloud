@@ -15,7 +15,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bailian"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -366,7 +367,7 @@ func bailianModelsProbeStringList(object map[string]interface{}, key string) []s
 // the given local stub, mirroring the vvpNamespaceTestClient pattern so the
 // pagination and empty-result ListModels paths run against the real transport
 // without the cloud.
-func bailianModelsStubClient(t *testing.T, server *httptest.Server) *connectivity.AliyunClient {
+func bailianModelsStubClient(t *testing.T, server *httptest.Server) *client.AliyunClient {
 	t.Helper()
 	t.Setenv("NO_PROXY", "127.0.0.1")
 	t.Setenv("no_proxy", "127.0.0.1")
@@ -377,7 +378,7 @@ func bailianModelsStubClient(t *testing.T, server *httptest.Server) *connectivit
 		t.Fatalf("build credential failed: %v", err)
 	}
 	endpoints := new(sync.Map)
-	config := connectivity.Config{
+	config := config.Config{
 		AccessKey:            "test-access-key-id",
 		SecretKey:            "test-access-key-secret",
 		Credential:           credential,
@@ -388,7 +389,7 @@ func bailianModelsStubClient(t *testing.T, server *httptest.Server) *connectivit
 		Endpoints:            endpoints,
 		SignVersion:          new(sync.Map),
 	}
-	client, err := connectivity.NewClient(&config)
+	client, err := client.NewClient(&config)
 	if err != nil {
 		t.Fatalf("build client failed: %v", err)
 	}

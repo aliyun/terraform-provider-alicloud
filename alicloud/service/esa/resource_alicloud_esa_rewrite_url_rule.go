@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -84,7 +84,7 @@ func resourceAliCloudEsaRewriteUrlRule() *schema.Resource {
 
 func resourceAliCloudEsaRewriteUrlRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRewriteUrlRule"
 	var request map[string]interface{}
@@ -147,7 +147,7 @@ func resourceAliCloudEsaRewriteUrlRuleCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudEsaRewriteUrlRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaRewriteUrlRule(d.Id())
@@ -178,7 +178,7 @@ func resourceAliCloudEsaRewriteUrlRuleRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudEsaRewriteUrlRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -273,7 +273,7 @@ func resourceAliCloudEsaRewriteUrlRuleUpdate(d *schema.ResourceData, meta interf
 
 func resourceAliCloudEsaRewriteUrlRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteRewriteUrlRule"
 	var request map[string]interface{}

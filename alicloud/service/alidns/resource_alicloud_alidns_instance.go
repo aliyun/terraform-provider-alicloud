@@ -6,7 +6,8 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -81,7 +82,7 @@ func resourceAlicloudAlidnsInstance() *schema.Resource {
 }
 
 func resourceAlicloudAlidnsInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var endpoint string
 	var err error
@@ -129,7 +130,7 @@ func resourceAlicloudAlidnsInstanceCreate(d *schema.ResourceData, meta interface
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = "dns_dns_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -146,7 +147,7 @@ func resourceAlicloudAlidnsInstanceCreate(d *schema.ResourceData, meta interface
 	return resourceAlicloudAlidnsInstanceRead(d, meta)
 }
 func resourceAlicloudAlidnsInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsService := NewAlidnsService(client)
 	object, err := alidnsService.DescribeAlidnsInstance(d.Id())
 	if err != nil {

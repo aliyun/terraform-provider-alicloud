@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -123,20 +123,20 @@ func cenCrossAccountProviderFactories() (map[string]func() (*schema.Provider, er
 // cenCrossAccountClientByAK returns the *AliyunClient from the provider whose
 // AK matches wantAK, falling back to the first configured provider. The
 // returned client is nil only if no providers have been configured yet.
-func cenCrossAccountClientByAK(providers []*schema.Provider, wantAK string) *connectivity.AliyunClient {
+func cenCrossAccountClientByAK(providers []*schema.Provider, wantAK string) *client.AliyunClient {
 	for _, p := range providers {
 		meta := p.Meta()
 		if meta == nil {
 			continue
 		}
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		if client.AccessKey == wantAK {
 			return client
 		}
 	}
 	for _, p := range providers {
 		if meta := p.Meta(); meta != nil {
-			return meta.(*connectivity.AliyunClient)
+			return meta.(*client.AliyunClient)
 		}
 	}
 	return nil

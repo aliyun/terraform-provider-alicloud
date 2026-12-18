@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -128,7 +128,7 @@ func dataSourceAliCloudCrArtifactSubscriptionRules() *schema.Resource {
 }
 
 func dataSourceAliCloudCrArtifactSubscriptionRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var objects []map[string]interface{}
 
@@ -247,7 +247,7 @@ func dataSourceAliCloudCrArtifactSubscriptionRuleRead(d *schema.ResourceData, me
 }
 
 func dataSourceAliCloudCrArtifactSubscriptionRuleReadDescription(d *schema.ResourceData, id string, object map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	crServiceV2 := CrServiceV2{client}
 	getResp, err := crServiceV2.DescribeCrArtifactSubscriptionRule(id)

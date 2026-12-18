@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	ddosbgp "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ddosbgp"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
@@ -78,7 +78,7 @@ func TestAccAliCloudDdosbgpInstanceDataSource_basic(t *testing.T) {
 	}
 	preCheck := func() {
 		acctest.PreCheckWithTime(t, []int{15})
-		acctest.PreCheckWithRegions(t, true, connectivity.DdosbgpSupportedRegions)
+		acctest.PreCheckWithRegions(t, true, config.DdosbgpSupportedRegions)
 	}
 	ddosbgpInstanceCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, nameRegexConf, idsConf, allConf)
 }
@@ -153,7 +153,7 @@ func TestAccAliCloudDdosbgpInstanceDataSource_readOnly(t *testing.T) {
 		FakeMapFunc:  fakeReadOnlyMapFunc,
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.DdosbgpSupportedRegions)
+		acctest.PreCheckWithRegions(t, true, config.DdosbgpSupportedRegions)
 	}
 	checkInfo.DataSourceTestCheckWithPreCheck(t, tfacctest.RandInt(), preCheck, nameRegexConf)
 }

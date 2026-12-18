@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudCenTransitRouterEcrAttachment_basic5366(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_ecr_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterEcrAttachmentMap5366)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenTransitRouterEcrAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -26,7 +27,7 @@ func TestAccAliCloudCenTransitRouterEcrAttachment_basic5366(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.CheckoutSupportedRegions(t, true, connectivity.CenTRSupportRegions)
+			acctest.CheckoutSupportedRegions(t, true, config.CenTRSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -207,7 +208,7 @@ func TestAccAliCloudCenTransitRouterEcrAttachment_basic5366_twin(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_ecr_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterEcrAttachmentMap5366)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenTransitRouterEcrAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -217,7 +218,7 @@ func TestAccAliCloudCenTransitRouterEcrAttachment_basic5366_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.CheckoutSupportedRegions(t, true, connectivity.CenTRSupportRegions)
+			acctest.CheckoutSupportedRegions(t, true, config.CenTRSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -265,7 +266,7 @@ func TestAccAliCloudCenTransitRouterEcrAttachment_basic5366_raw(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_ecr_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterEcrAttachmentMap5366)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenTransitRouterEcrAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -275,7 +276,7 @@ func TestAccAliCloudCenTransitRouterEcrAttachment_basic5366_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.CheckoutSupportedRegions(t, true, connectivity.CenTRSupportRegions)
+			acctest.CheckoutSupportedRegions(t, true, config.CenTRSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

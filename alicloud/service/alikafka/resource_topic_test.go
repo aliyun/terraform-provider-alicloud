@@ -10,7 +10,8 @@ import (
 
 	alikafkasdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alikafka"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	alikafka "github.com/aliyun/terraform-provider-alicloud/alicloud/service/alikafka"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -31,7 +32,7 @@ func testSweepAlikafkaTopic(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting AliCloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -117,7 +118,7 @@ func TestAccAliCloudAlikafkaTopic_basic10065(t *testing.T) {
 	resourceId := "alicloud_alikafka_topic.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlikafkaTopicMap10065)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlikafkaTopic")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -126,7 +127,7 @@ func TestAccAliCloudAlikafkaTopic_basic10065(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAlikafkaTopicBasicDependence10065)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -223,7 +224,7 @@ func TestAccAliCloudAlikafkaTopic_basic10065_twin(t *testing.T) {
 	resourceId := "alicloud_alikafka_topic.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlikafkaTopicMap10065)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlikafkaTopic")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -232,7 +233,7 @@ func TestAccAliCloudAlikafkaTopic_basic10065_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAlikafkaTopicBasicDependence10065)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -280,7 +281,7 @@ func TestAccAliCloudAlikafkaTopic_basic10066(t *testing.T) {
 	resourceId := "alicloud_alikafka_topic.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlikafkaTopicMap10065)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlikafkaTopic")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -289,7 +290,7 @@ func TestAccAliCloudAlikafkaTopic_basic10066(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAlikafkaTopicBasicDependence10065)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -408,7 +409,7 @@ func TestAccAliCloudAlikafkaTopic_basic10066_twin(t *testing.T) {
 	resourceId := "alicloud_alikafka_topic.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlikafkaTopicMap10065)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlikafkaTopic")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -417,7 +418,7 @@ func TestAccAliCloudAlikafkaTopic_basic10066_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAlikafkaTopicBasicDependence10065)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -467,7 +468,7 @@ func TestAccAliCloudAlikafkaTopic_multi(t *testing.T) {
 	resourceId := "alicloud_alikafka_topic.default.5"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlikafkaTopicMap10065)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlikafkaTopic")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -476,7 +477,7 @@ func TestAccAliCloudAlikafkaTopic_multi(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAlikafkaTopicBasicDependence10065)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -669,7 +670,7 @@ func TestAccAliCloudAlikafkaTopic_serverlessConfigs(t *testing.T) {
 	resourceId := "alicloud_alikafka_topic.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlikafkaTopicServerlessConfigsMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlikafkaTopic")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -690,7 +691,7 @@ func TestAccAliCloudAlikafkaTopic_serverlessConfigs(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -93,7 +93,7 @@ func ResourceAscript() *schema.Resource {
 
 func resourceAscriptCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAScripts"
 	var request map[string]interface{}
@@ -186,7 +186,7 @@ func resourceAscriptCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAscriptRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	albServiceV2 := AlbServiceV2{client}
 
 	objectRaw, err := albServiceV2.DescribeAlbAScript(d.Id())
@@ -243,7 +243,7 @@ func resourceAscriptRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAscriptUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -349,7 +349,7 @@ func resourceAscriptUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceAscriptDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAScripts"
 	var request map[string]interface{}
 	var response map[string]interface{}

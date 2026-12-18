@@ -14,7 +14,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 
 	crsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/cr"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -29,7 +30,7 @@ func init() {
 
 func testSweepCRNamespace(region string) error {
 	// skip not supported region
-	for _, r := range connectivity.CRNoSupportedRegions {
+	for _, r := range config.CRNoSupportedRegions {
 		if region == string(r) {
 			log.Printf("[INFO] testSweepCRNamespace skipped not supported region: %s", region)
 			return nil
@@ -40,7 +41,7 @@ func testSweepCRNamespace(region string) error {
 	if err != nil {
 		return errs.WrapError(fmt.Errorf("error getting Alicloud client: %s", err))
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -114,7 +115,7 @@ func TestAccAliCloudCRNamespace_Basic(t *testing.T) {
 	resourceId := "alicloud_cr_namespace.default"
 	ra := acctest.ResourceAttrInit(resourceId, crNamespaceMap)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -126,7 +127,7 @@ func TestAccAliCloudCRNamespace_Basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.CRNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.CRNoSupportedRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -62,7 +62,7 @@ func ResourceContextStoreApiKey() *schema.Resource {
 
 func resourceContextStoreApiKeyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	agentSpace := d.Get("agent_space")
 	contextStoreName := d.Get("context_store_name")
@@ -120,7 +120,7 @@ func resourceContextStoreApiKeyCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceContextStoreApiKeyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	agentloopService := NewService(client)
 
 	objectRaw, err := agentloopService.DescribeContextStoreApiKey(d.Id())
@@ -154,7 +154,7 @@ func resourceContextStoreApiKeyRead(d *schema.ResourceData, meta interface{}) er
 
 func resourceContextStoreApiKeyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	agentSpace := parts[0]
 	contextStoreName := parts[1]

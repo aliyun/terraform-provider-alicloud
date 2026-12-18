@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -237,7 +237,7 @@ type explicitProxyConfigsPageFetcher func(ctx context.Context, pageNumber int) (
 // stops on a short page or once TotalCount items were read; the max-pages
 // guard turns a pagination that never terminates into an error instead of a
 // silently partial result.
-func listExplicitProxyConfigs(ctx context.Context, client *connectivity.AliyunClient) ([]map[string]interface{}, int64, error) {
+func listExplicitProxyConfigs(ctx context.Context, client *tfclient.AliyunClient) ([]map[string]interface{}, int64, error) {
 	// One read deadline covers every page, so a stalled endpoint cannot extend
 	// the read beyond the declared budget.
 	readCtx, cancel := context.WithTimeout(ctx, explicitProxyConfigReadTimeout)

@@ -8,7 +8,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,7 +21,7 @@ func TestAccAliCloudALBServerGroup_basic0(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -30,7 +31,7 @@ func TestAccAliCloudALBServerGroup_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -376,7 +377,7 @@ func TestAccAliCloudALBServerGroup_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -386,7 +387,7 @@ func TestAccAliCloudALBServerGroup_basic0_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -469,7 +470,7 @@ func TestAccAliCloudALBServerGroup_basic1(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -479,7 +480,7 @@ func TestAccAliCloudALBServerGroup_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -658,7 +659,7 @@ func TestAccAliCloudALBServerGroup_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -668,7 +669,7 @@ func TestAccAliCloudALBServerGroup_basic1_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -751,7 +752,7 @@ func TestAccAliCloudALBServerGroup_basic2(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -761,7 +762,7 @@ func TestAccAliCloudALBServerGroup_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -870,7 +871,7 @@ func TestAccAliCloudALBServerGroup_basic2_twin(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -880,7 +881,7 @@ func TestAccAliCloudALBServerGroup_basic2_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1003,7 +1004,7 @@ func TestAccAliCloudALBServerGroup_basic3(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1044,7 +1045,7 @@ func TestAccAliCloudALBServerGroup_basic3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1168,7 +1169,7 @@ func TestAccAliCloudALBServerGroup_basic4(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1177,7 +1178,7 @@ func TestAccAliCloudALBServerGroup_basic4(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependence4)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1267,7 +1268,7 @@ func TestAccAliCloudALBServerGroup_stickySessionOmittedInstance(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1277,7 +1278,7 @@ func TestAccAliCloudALBServerGroup_stickySessionOmittedInstance(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1355,7 +1356,7 @@ func TestAccAliCloudALBServerGroup_stickySessionOmittedIp(t *testing.T) {
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1365,7 +1366,7 @@ func TestAccAliCloudALBServerGroup_stickySessionOmittedIp(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1408,7 +1409,7 @@ func TestAccAliCloudALBServerGroup_stickySessionServerWithoutCookie(t *testing.T
 	resourceId := "alicloud_alb_server_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbServerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1418,7 +1419,7 @@ func TestAccAliCloudALBServerGroup_stickySessionServerWithoutCookie(t *testing.T
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

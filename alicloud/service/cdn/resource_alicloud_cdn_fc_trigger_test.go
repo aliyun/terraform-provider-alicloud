@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cdn"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudCDNFcTrigger_basic0(t *testing.T) {
 	resourceId := "alicloud_cdn_fc_trigger.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCDNFcTriggerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCdnFcTrigger")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

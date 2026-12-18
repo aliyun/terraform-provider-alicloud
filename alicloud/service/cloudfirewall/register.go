@@ -10,7 +10,8 @@ import (
 // plus the plugin-framework types added after the migration.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "CloudFirewall",
+		Name:     "CloudFirewall",
+		Category: "Cloud Firewall",
 		Resources: []conns.Resource{
 			{
 				TypeName: "alicloud_cloud_firewall_asset",

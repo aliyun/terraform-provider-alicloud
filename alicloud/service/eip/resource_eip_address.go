@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -184,7 +184,7 @@ func resourceAliCloudEipAddress() *schema.Resource {
 
 func resourceAliCloudEipAddressCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AllocateEipAddress"
 	var request map[string]interface{}
@@ -306,7 +306,7 @@ func resourceAliCloudEipAddressCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudEipAddressRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eipService := NewService(client)
 
 	objectRaw, err := eipService.DescribeEipAddress(d.Id())
@@ -408,7 +408,7 @@ func resourceAliCloudEipAddressRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudEipAddressUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -615,7 +615,7 @@ func resourceAliCloudEipAddressDelete(d *schema.ResourceData, meta interface{}) 
 			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
 		}
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ReleaseEipAddress"
 	var request map[string]interface{}
 	var response map[string]interface{}

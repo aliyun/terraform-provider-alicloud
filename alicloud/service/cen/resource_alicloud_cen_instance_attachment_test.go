@@ -12,7 +12,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
@@ -40,7 +40,7 @@ func testSweepCenInstanceAttachment(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -130,7 +130,7 @@ func TestAccAliCloudCenInstanceAttachment_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, CenInstanceAttachmentBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeCenInstanceAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -403,7 +403,7 @@ func testAccCheckCenInstanceAttachmentExistsWithProviders(n string, instance *cb
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*tfclient.AliyunClient)
 			cbnService := cen.NewCbnService(client)
 			childInstance, err := cbnService.DescribeCenInstanceAttachment(rs.Primary.ID)
 			if err != nil {
@@ -436,7 +436,7 @@ func testAccCheckCenInstanceAttachmentDestroyWithProviders(providers *[]*schema.
 }
 
 func testAccCheckCenInstanceAttachmentDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*tfclient.AliyunClient)
 	cbnService := cen.NewCbnService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -458,7 +458,7 @@ func testAccCheckCenInstanceAttachmentDestroyWithProvider(s *terraform.State, pr
 	return nil
 }
 
-func deleteCenInstancAttachmet(id string, client *connectivity.AliyunClient) error {
+func deleteCenInstancAttachmet(id string, client *tfclient.AliyunClient) error {
 	parts, err := helper.ParseResourceId(id, 4)
 	if err != nil {
 		return errs.WrapError(err)

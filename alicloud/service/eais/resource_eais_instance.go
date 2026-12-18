@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -110,7 +110,7 @@ func ResourceEaisInstance() *schema.Resource {
 
 func ResourceEaisInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if helper.InArray(fmt.Sprint(d.Get("category")), []string{"eais", ""}) {
 		action := "CreateEai"
 		var request map[string]interface{}
@@ -290,7 +290,7 @@ func ResourceEaisInstanceCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceEaisInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eaisServiceV2 := EaisServiceV2{client}
 
 	objectRaw, err := eaisServiceV2.DescribeEaisInstance(d.Id())
@@ -319,7 +319,7 @@ func ResourceEaisInstanceRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceEaisInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -447,7 +447,7 @@ func ResourceEaisInstanceDelete(d *schema.ResourceData, meta interface{}) error 
 		}
 	}
 	if enableDelete {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		action := "DeleteEai"
 		var request map[string]interface{}
 		var response map[string]interface{}
@@ -488,7 +488,7 @@ func ResourceEaisInstanceDelete(d *schema.ResourceData, meta interface{}) error 
 		}
 	}
 	if enableDelete {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		action := "DeleteEaisEi"
 		var request map[string]interface{}
 		var response map[string]interface{}

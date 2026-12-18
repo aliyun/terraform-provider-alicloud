@@ -8,7 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -204,7 +204,7 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 }
 
 func ResourceAdbDbClusterLakeVersionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 	var response map[string]interface{}
 	var err error
@@ -330,7 +330,7 @@ func ResourceAdbDbClusterLakeVersionCreate(d *schema.ResourceData, meta interfac
 }
 
 func ResourceAdbDbClusterLakeVersionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 
 	object, err := adbService.DescribeAdbDbClusterLakeVersion(d.Id())
@@ -390,7 +390,7 @@ func ResourceAdbDbClusterLakeVersionRead(d *schema.ResourceData, meta interface{
 }
 
 func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 	var response map[string]interface{}
 	var err error
@@ -682,7 +682,7 @@ func ResourceAdbDbClusterLakeVersionDelete(d *schema.ResourceData, meta interfac
 		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply) or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDBCluster"
 	var response map[string]interface{}
 	var err error

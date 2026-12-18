@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -52,7 +52,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_basic11709(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11709)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -120,7 +120,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_basic11709_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11709)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -190,7 +190,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_basic11710(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11709)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -258,7 +258,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_basic11710_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11709)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -310,7 +310,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_basic11711(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11711)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -374,7 +374,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_basic11711_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11711)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -444,7 +444,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_basic11712(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11711)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -508,7 +508,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_basic11712_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11711)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -573,7 +573,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_paymentTypeChange(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11709)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -662,7 +662,7 @@ func TestAccAliCloudCloudFirewallInstanceV2_paymentTypeChangeWithReplacement(t *
 	resourceId := "alicloud_cloud_firewall_instance_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallInstanceV2Map11709)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

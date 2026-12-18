@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -16,12 +17,12 @@ import (
 )
 
 type EfloServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewEfloServiceV2 constructs an EfloServiceV2 bound to client. The client field
 // is unexported, so split-package tests build the value through this helper.
-func NewEfloServiceV2(client *connectivity.AliyunClient) *EfloServiceV2 {
+func NewEfloServiceV2(client *tfclient.AliyunClient) *EfloServiceV2 {
 	return &EfloServiceV2{client: client}
 }
 
@@ -211,7 +212,7 @@ func (s *EfloServiceV2) DescribeNodeQueryAvailableInstances(d *schema.ResourceDa
 						return retry.RetryableError(err)
 					}
 				}
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -1612,7 +1613,7 @@ func (s *EfloServiceV2) DescribeHyperNodeQueryAvailableInstances(d *schema.Resou
 					request["ProductCode"] = "bccluster"
 					request["ProductType"] = "bccluster_computinginstance_public_intl"
 				}
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

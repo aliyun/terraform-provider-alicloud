@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -134,7 +134,7 @@ func ResourceDiskReplicaPair() *schema.Resource {
 
 func resourceDiskReplicaPairCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDiskReplicaPair"
 	var request map[string]interface{}
@@ -213,7 +213,7 @@ func resourceDiskReplicaPairCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceDiskReplicaPairRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ebsServiceV2 := NewEbsServiceV2(client)
 
 	objectRaw, err := ebsServiceV2.DescribeEbsDiskReplicaPair(d.Id())
@@ -249,7 +249,7 @@ func resourceDiskReplicaPairRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceDiskReplicaPairUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -447,7 +447,7 @@ func resourceDiskReplicaPairUpdate(d *schema.ResourceData, meta interface{}) err
 
 func resourceDiskReplicaPairDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDiskReplicaPair"
 	var request map[string]interface{}
 	var response map[string]interface{}

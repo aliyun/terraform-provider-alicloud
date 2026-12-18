@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -51,7 +51,7 @@ func resourceAlicloudCrChartNamespace() *schema.Resource {
 }
 
 func resourceAlicloudCrChartNamespaceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateChartNamespace"
 	request := make(map[string]interface{})
@@ -86,7 +86,7 @@ func resourceAlicloudCrChartNamespaceCreate(d *schema.ResourceData, meta interfa
 	return resourceAlicloudCrChartNamespaceRead(d, meta)
 }
 func resourceAlicloudCrChartNamespaceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 	object, err := crService.DescribeCrChartNamespace(d.Id())
 	if err != nil {
@@ -108,7 +108,7 @@ func resourceAlicloudCrChartNamespaceRead(d *schema.ResourceData, meta interface
 	return nil
 }
 func resourceAlicloudCrChartNamespaceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -155,7 +155,7 @@ func resourceAlicloudCrChartNamespaceUpdate(d *schema.ResourceData, meta interfa
 	return resourceAlicloudCrChartNamespaceRead(d, meta)
 }
 func resourceAlicloudCrChartNamespaceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

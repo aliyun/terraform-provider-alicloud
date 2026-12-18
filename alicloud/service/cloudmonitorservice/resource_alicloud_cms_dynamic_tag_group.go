@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -73,7 +73,7 @@ func resourceAliCloudCmsDynamicTagGroup() *schema.Resource {
 }
 
 func resourceAliCloudCmsDynamicTagGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 	var response map[string]interface{}
 	action := "CreateDynamicTagGroup"
@@ -138,7 +138,7 @@ func resourceAliCloudCmsDynamicTagGroupCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudCmsDynamicTagGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 
 	object, err := cmsService.DescribeCmsDynamicTagGroup(d.Id())
@@ -196,7 +196,7 @@ func resourceAliCloudCmsDynamicTagGroupRead(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudCmsDynamicTagGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 	action := "DeleteDynamicTagGroup"
 	var response map[string]interface{}

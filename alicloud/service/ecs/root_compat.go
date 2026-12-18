@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -161,7 +161,7 @@ func ecsTagIgnored(t ecs.Tag) bool {
 	return false
 }
 
-func setVolumeTags(client *connectivity.AliyunClient, resourceType tftags.TagResourceType, d *schema.ResourceData) error {
+func setVolumeTags(client *tfclient.AliyunClient, resourceType tftags.TagResourceType, d *schema.ResourceData) error {
 	ecsService := Service{client}
 	if d.HasChange("volume_tags") {
 		request := ecs.CreateDescribeDisksRequest()

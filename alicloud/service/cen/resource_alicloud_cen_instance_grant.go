@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -44,7 +44,7 @@ func resourceAlicloudCenInstanceGrant() *schema.Resource {
 }
 
 func resourceAlicloudCenInstanceGrantCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenId := d.Get("cen_id").(string)
 	ownerId := d.Get("cen_owner_id").(string)
 	regionId := client.RegionId
@@ -85,7 +85,7 @@ func resourceAlicloudCenInstanceGrantCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAlicloudCenInstanceGrantRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
@@ -110,7 +110,7 @@ func resourceAlicloudCenInstanceGrantRead(d *schema.ResourceData, meta interface
 }
 
 func resourceAlicloudCenInstanceGrantDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 
 	parts, err := helper.ParseResourceId(d.Id(), 3)

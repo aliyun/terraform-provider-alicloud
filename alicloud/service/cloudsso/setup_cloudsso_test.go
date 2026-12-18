@@ -5,7 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -50,7 +51,7 @@ func TestMain(m *testing.M) {
 // first region where the CloudSSO API is reachable, proving the account has
 // enterprise CloudSSO access.
 func cloudSsoEnterpriseRegion() (string, bool) {
-	for _, r := range connectivity.CloudSsoSupportRegions {
+	for _, r := range config.CloudSsoSupportRegions {
 		rawClient, err := sweep.SharedClientForRegion(string(r))
 		if err != nil {
 			// Missing credentials or client setup failure: not a capability
@@ -58,7 +59,7 @@ func cloudSsoEnterpriseRegion() (string, bool) {
 			log.Printf("[INFO] CloudSSO probe: client setup failed for region %s: %T: %v", r, err, err)
 			continue
 		}
-		client := rawClient.(*connectivity.AliyunClient)
+		client := rawClient.(*client.AliyunClient)
 		_, rpcErr := client.RpcPost("cloudsso", "2021-05-15", "ListDirectories", nil, map[string]interface{}{}, true)
 		if rpcErr == nil {
 			return string(r), true

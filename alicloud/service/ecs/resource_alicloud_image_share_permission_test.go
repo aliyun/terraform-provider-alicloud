@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -19,7 +19,7 @@ func TestAccAliCloudECSImageSharePermission(t *testing.T) {
 	resourceId := "alicloud_image_share_permission.default"
 	ra := resourceAttrInit(resourceId, testAccImageSharePermissionCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeImageShareByImageId")
 	rac := resourceAttrCheckInit(rc, ra)

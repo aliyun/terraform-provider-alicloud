@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eventbridge"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -23,11 +24,11 @@ import (
 
 func TestAccAliCloudEventBridgeConnection_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EventBridgeConnectionSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EventBridgeConnectionSupportRegions)
 	ResourceId := "alicloud_event_bridge_connection.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeConnectionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -311,11 +312,11 @@ func TestAccAliCloudEventBridgeConnection_basic0(t *testing.T) {
 
 func TestAccAliCloudEventBridgeConnection_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EventBridgeConnectionSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EventBridgeConnectionSupportRegions)
 	ResourceId := "alicloud_event_bridge_connection.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AliCloudEventBridgeConnectionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventBridgeServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeConnection")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

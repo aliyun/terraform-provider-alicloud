@@ -19,7 +19,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -49,7 +50,7 @@ type reservedInstancesHarness struct {
 	objectType tftypes.Object
 }
 
-func newReservedInstancesHarness(t *testing.T, client *connectivity.AliyunClient) *reservedInstancesHarness {
+func newReservedInstancesHarness(t *testing.T, client *tfclient.AliyunClient) *reservedInstancesHarness {
 	t.Helper()
 	ctx := context.Background()
 	dataSource := ecs.NewReservedInstancesDataSource()
@@ -106,7 +107,7 @@ func (h *reservedInstancesHarness) readSuccess(t *testing.T, overrides map[strin
 	return state
 }
 
-func reservedInstancesTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func reservedInstancesTestClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -121,7 +122,7 @@ func reservedInstancesTestClient(t *testing.T, handler http.HandlerFunc) *connec
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
@@ -131,7 +132,7 @@ func reservedInstancesTestClient(t *testing.T, handler http.HandlerFunc) *connec
 	return client
 }
 
-func reservedInstancesRawStatusZeroClient(t *testing.T) (*connectivity.AliyunClient, *int32) {
+func reservedInstancesRawStatusZeroClient(t *testing.T) (*tfclient.AliyunClient, *int32) {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -167,7 +168,7 @@ func reservedInstancesRawStatusZeroClient(t *testing.T) (*connectivity.AliyunCli
 	endpoints := new(sync.Map)
 	endpoint := listener.Addr().String()
 	t.Setenv("NO_PROXY", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,

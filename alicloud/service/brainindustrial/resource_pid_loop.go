@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,7 +70,7 @@ func ResourcePidLoop() *schema.Resource {
 }
 
 func resourcePidLoopCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreatePidLoop"
 	request := make(map[string]interface{})
@@ -109,7 +109,7 @@ func resourcePidLoopCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourcePidLoopRead(d, meta)
 }
 func resourcePidLoopRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 	object, err := service.DescribePidLoop(d.Id())
 	if err != nil {
@@ -131,7 +131,7 @@ func resourcePidLoopRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourcePidLoopUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -188,7 +188,7 @@ func resourcePidLoopUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourcePidLoopRead(d, meta)
 }
 func resourcePidLoopDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePidLoop"
 	var response map[string]interface{}
 	var err error

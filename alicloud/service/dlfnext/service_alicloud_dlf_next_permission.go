@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -18,10 +18,10 @@ import (
 // batch so this file stays compilable alongside the parallel catalog delivery
 // before both changes reach master.
 type permissionService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func newPermissionService(client *connectivity.AliyunClient) *permissionService {
+func newPermissionService(client *tfclient.AliyunClient) *permissionService {
 	return &permissionService{client: client}
 }
 
@@ -291,7 +291,7 @@ func permissionStringValue(v interface{}) string {
 // FindPermissionByIdentity returns the remote permission object matching the
 // given identity fields, or nil when absent. It is the exported read path the
 // acceptance checks use to verify the real ListPermissions state.
-func FindPermissionByIdentity(ctx context.Context, client *connectivity.AliyunClient, catalogId, principal, resourceType, database, table, function, view, access string) (map[string]interface{}, error) {
+func FindPermissionByIdentity(ctx context.Context, client *tfclient.AliyunClient, catalogId, principal, resourceType, database, table, function, view, access string) (map[string]interface{}, error) {
 	service := newPermissionService(client)
 	identity := permissionIdentity{
 		catalogId:    catalogId,
@@ -320,7 +320,7 @@ func FindPermissionByIdentity(ctx context.Context, client *connectivity.AliyunCl
 // FindPermissionByIdentityPage returns every permission of one resource type
 // in a catalog. The acceptance cleanup uses it to revoke what a failed test
 // left behind before dropping its fixture catalog.
-func FindPermissionByIdentityPage(ctx context.Context, client *connectivity.AliyunClient, catalogId, resourceType string) ([]interface{}, error) {
+func FindPermissionByIdentityPage(ctx context.Context, client *tfclient.AliyunClient, catalogId, resourceType string) ([]interface{}, error) {
 	service := newPermissionService(client)
 	return listAllPermissions(ctx, func(filterResourceType, token string, maxResults int) ([]interface{}, string, error) {
 		return service.ListPermissionsWithTimeout(ctx, catalogId, filterResourceType, token, maxResults, permissionReadTimeout)

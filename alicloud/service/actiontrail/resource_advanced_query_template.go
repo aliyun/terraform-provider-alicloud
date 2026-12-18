@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -47,7 +47,7 @@ func ResourceAdvancedQueryTemplate() *schema.Resource {
 
 func ResourceAdvancedQueryTemplateCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAdvancedQueryTemplate"
 	var request map[string]interface{}
@@ -85,7 +85,7 @@ func ResourceAdvancedQueryTemplateCreate(d *schema.ResourceData, meta interface{
 }
 
 func ResourceAdvancedQueryTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	actiontrailServiceV2 := NewActiontrailServiceV2(client)
 
 	objectRaw, err := actiontrailServiceV2.DescribeActiontrailAdvancedQueryTemplate(d.Id())
@@ -106,7 +106,7 @@ func ResourceAdvancedQueryTemplateRead(d *schema.ResourceData, meta interface{})
 }
 
 func ResourceAdvancedQueryTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -155,7 +155,7 @@ func ResourceAdvancedQueryTemplateUpdate(d *schema.ResourceData, meta interface{
 
 func ResourceAdvancedQueryTemplateDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAdvancedQueryTemplate"
 	var request map[string]interface{}
 	var response map[string]interface{}

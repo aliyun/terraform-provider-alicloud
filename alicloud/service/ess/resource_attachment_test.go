@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	essservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ess"
 	tfcacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -238,7 +238,7 @@ func testAccCheckEssAttachmentExists(n string, d *ess.ScalingGroup) resource.Tes
 			return fmt.Errorf("No ESS attachment ID is set")
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		essService := essservice.NewEssService(client)
 		group, err := essService.DescribeEssScalingGroup(rs.Primary.ID)
 		if err != nil {
@@ -261,7 +261,7 @@ func testAccCheckEssAttachmentExists(n string, d *ess.ScalingGroup) resource.Tes
 }
 
 func testAccCheckEssAttachmentDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	essService := essservice.NewEssService(client)
 
 	for _, rs := range s.RootModule().Resources {

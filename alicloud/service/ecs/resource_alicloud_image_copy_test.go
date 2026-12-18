@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -152,7 +152,7 @@ func testAccCheckECSImageCopyDestroyWithProviders(providers *[]*schema.Provider)
 }
 
 func testAccCheckECSImageCopyDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	ecsService := ecssvc.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -190,7 +190,7 @@ func testAccCheckECSImageCopyExistsWithProviders(n string, image *ecs.Image, pro
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			ecsService := ecssvc.NewService(client)
 
 			resp, err := ecsService.DescribeImageById(rs.Primary.ID)

@@ -7,7 +7,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	crsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +18,7 @@ func TestAccAliCloudCrArtifactSubscriptionRule_basic(t *testing.T) {
 	resourceId := "alicloud_cr_artifact_subscription_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCrArtifactSubscriptionRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrArtifactSubscriptionRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -97,7 +98,7 @@ func TestAccAliCloudCrArtifactSubscriptionRule_basic(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

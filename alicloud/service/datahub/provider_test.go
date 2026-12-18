@@ -6,7 +6,8 @@ import (
 
 	"github.com/aliyun/aliyun-datahub-sdk-go/datahub"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	datahubsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/datahub"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -34,7 +35,7 @@ func TestAccAliCloudProviderDatahub(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, datahubProjectBasicMap)
 
 	serviceFunc := func() interface{} {
-		return datahubsvc.NewDatahubService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return datahubsvc.NewDatahubService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -50,7 +51,7 @@ func TestAccAliCloudProviderDatahub(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DatahubSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.DatahubSupportedRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,

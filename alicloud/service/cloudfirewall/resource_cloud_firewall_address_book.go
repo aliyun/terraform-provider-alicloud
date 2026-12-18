@@ -6,7 +6,8 @@ import (
 	"strings"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -382,7 +383,7 @@ func flattenCloudFirewallAddressBookAssetRegionResourceTypes(src interface{}) []
 }
 
 func resourceAddressBookCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	var endpoint string
@@ -443,7 +444,7 @@ func resourceAddressBookCreate(d *schema.ResourceData, meta interface{}) error {
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -463,7 +464,7 @@ func resourceAddressBookCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAddressBookRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudfwService := NewService(client)
 
 	object, err := cloudfwService.DescribeCloudFirewallAddressBook(d.Id())
@@ -543,7 +544,7 @@ func resourceAddressBookRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAddressBookUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	update := false
 
@@ -642,7 +643,7 @@ func resourceAddressBookUpdate(d *schema.ResourceData, meta interface{}) error {
 					wait()
 					return retry.RetryableError(err)
 				} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-					endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+					endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -661,7 +662,7 @@ func resourceAddressBookUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAddressBookDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAddressBook"
 	var response map[string]interface{}
 	var err error
@@ -687,7 +688,7 @@ func resourceAddressBookDelete(d *schema.ResourceData, meta interface{}) error {
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

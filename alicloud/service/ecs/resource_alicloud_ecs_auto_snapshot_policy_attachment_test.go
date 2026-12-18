@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudEcsAutoSnapshotPolicyAttachment_basic0(t *testing.T) {
 	resourceId := "alicloud_ecs_auto_snapshot_policy_attachment.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsAutoSnapshotPolicyAttachmentMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsAutoSnapshotPolicyAttachment")
 	rac := resourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)

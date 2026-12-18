@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,7 +42,7 @@ func resourceAlicloudDcdnWafDomain() *schema.Resource {
 }
 
 func resourceAlicloudDcdnWafDomainCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "BatchSetDcdnWafDomainConfigs"
 	request := make(map[string]interface{})
@@ -74,7 +74,7 @@ func resourceAlicloudDcdnWafDomainCreate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudDcdnWafDomainRead(d, meta)
 }
 func resourceAlicloudDcdnWafDomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dcdnService := DcdnService{client}
 	object, err := dcdnService.DescribeDcdnWafDomain(d.Id())
 	if err != nil {
@@ -91,7 +91,7 @@ func resourceAlicloudDcdnWafDomainRead(d *schema.ResourceData, meta interface{})
 	return nil
 }
 func resourceAlicloudDcdnWafDomainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 
@@ -125,7 +125,7 @@ func resourceAlicloudDcdnWafDomainUpdate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudDcdnWafDomainRead(d, meta)
 }
 func resourceAlicloudDcdnWafDomainDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "BatchSetDcdnWafDomainConfigs"
 	var response map[string]interface{}
 	var err error

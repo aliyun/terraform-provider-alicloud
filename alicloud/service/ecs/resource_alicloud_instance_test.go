@@ -14,7 +14,8 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -28,7 +29,7 @@ func TestAccAliCloudECSInstanceBasic(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -39,7 +40,7 @@ func TestAccAliCloudECSInstanceBasic(t *testing.T) {
 	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceInstanceBasicConfigDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.EcsClassicSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcsClassicSupportedRegions)
 			acctest.PreCheckWithAccountSiteType(t, DomesticSite)
 			testAccClassicNetworkResources(t)
 		},
@@ -376,7 +377,7 @@ func TestAccAliCloudECSInstanceImportedAttributeDiff(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -406,7 +407,7 @@ func TestAccAliCloudECSInstanceImportedAttributeDiff(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -479,7 +480,7 @@ func checkInstanceRamRoleWire(t *testing.T, resourceId, expectedRole string) res
 			return fmt.Errorf("cannot find resource %s in state", resourceId)
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		request := ecs.CreateDescribeInstanceRamRoleRequest()
 		request.RegionId = client.RegionId
 		request.InstanceIds = fmt.Sprintf(`["%s"]`, rs.Primary.ID)
@@ -516,7 +517,7 @@ func TestAccAliCloudECSInstanceRoleNameImport(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -527,7 +528,7 @@ func TestAccAliCloudECSInstanceRoleNameImport(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -573,7 +574,7 @@ func TestAccAliCloudECSInstanceRoleNameUnsetImport(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -584,7 +585,7 @@ func TestAccAliCloudECSInstanceRoleNameUnsetImport(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -633,7 +634,7 @@ func TestAccAliCloudECSInstanceVpc(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -644,7 +645,7 @@ func TestAccAliCloudECSInstanceVpc(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -1117,7 +1118,7 @@ func TestAccAliCloudECSInstanceMultiSecurityGroups(t *testing.T) {
 		"security_groups.#": "2",
 	})
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -1128,7 +1129,7 @@ func TestAccAliCloudECSInstanceMultiSecurityGroups(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -1203,7 +1204,7 @@ func TestAccAliCloudECSInstancePrepaid(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -1214,7 +1215,7 @@ func TestAccAliCloudECSInstancePrepaid(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -1670,7 +1671,7 @@ func TestAccAliCloudECSInstancePrepaidAll(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -1683,7 +1684,7 @@ func TestAccAliCloudECSInstancePrepaidAll(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -1818,7 +1819,7 @@ func TestAccAliCloudECSInstanceDataDisks(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceDataDisksCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -1829,7 +1830,7 @@ func TestAccAliCloudECSInstanceDataDisks(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -1976,7 +1977,7 @@ func TestAccAliCloudECSInstanceSpotInstanceLimit(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -1988,7 +1989,7 @@ func TestAccAliCloudECSInstanceSpotInstanceLimit(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 			acctest.PreCheckWithAccountSiteType(t, DomesticSite)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2032,7 +2033,7 @@ func TestAccAliCloudECSInstanceMulti(t *testing.T) {
 	resourceId := "alicloud_instance.default.9"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -2043,7 +2044,7 @@ func TestAccAliCloudECSInstanceMulti(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2084,7 +2085,7 @@ func TestAccAliCloudECSInstanceHpcCluster(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -2102,7 +2103,7 @@ func TestAccAliCloudECSInstanceHpcCluster(t *testing.T) {
 			// cn-shanghai SCC zone. Keep the region list to Shanghai so the
 			// precheck redirects the run there instead of picking a region where
 			// the instance_type_family datasource comes back empty.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Shanghai})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2192,7 +2193,7 @@ func TestAccAliCloudECSInstanceSecondaryIps(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -2205,7 +2206,7 @@ func TestAccAliCloudECSInstanceSecondaryIps(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2275,7 +2276,7 @@ func TestAccAliCloudECSInstanceSecondaryIpCount(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	rc := resourceCheckInit(resourceId, &v, func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := resourceAttrCheckInit(rc, ra)
 
@@ -2287,7 +2288,7 @@ func TestAccAliCloudECSInstanceSecondaryIpCount(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2381,7 +2382,7 @@ func TestAccAliCloudECSInstance_DeploymentSetID(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -2393,7 +2394,7 @@ func TestAccAliCloudECSInstance_DeploymentSetID(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2469,7 +2470,7 @@ func TestAccAliCloudECSInstance_StatusUpdated(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -2482,7 +2483,7 @@ func TestAccAliCloudECSInstance_StatusUpdated(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2569,7 +2570,7 @@ func TestAccAliCloudECSInstanceMetadataOptions(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -2582,7 +2583,7 @@ func TestAccAliCloudECSInstanceMetadataOptions(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2684,7 +2685,7 @@ func TestAccAliCloudECSInstanceIpv6AddressesCount(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -2697,7 +2698,7 @@ func TestAccAliCloudECSInstanceIpv6AddressesCount(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -2760,7 +2761,7 @@ func TestAccAliCloudECSInstanceIpv6Addresses(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -2771,7 +2772,7 @@ func TestAccAliCloudECSInstanceIpv6Addresses(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -3547,7 +3548,7 @@ func TestAccAliCloudECSInstance_OperatorType(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -3560,7 +3561,7 @@ func TestAccAliCloudECSInstance_OperatorType(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -3688,7 +3689,7 @@ func TestAccAliCloudECSInstance_AutoSnapshotPolicyId(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -3701,7 +3702,7 @@ func TestAccAliCloudECSInstance_AutoSnapshotPolicyId(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -3865,7 +3866,7 @@ func TestAccAliCloudECSInstanceSystemDisk(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -3878,7 +3879,7 @@ func TestAccAliCloudECSInstanceSystemDisk(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -3964,7 +3965,7 @@ func TestAccAliCloudECSInstanceMaintenance(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -3977,7 +3978,7 @@ func TestAccAliCloudECSInstanceMaintenance(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -4118,7 +4119,7 @@ func TestAccAliCloudInstanceNetworkEncryption(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -4131,7 +4132,7 @@ func TestAccAliCloudInstanceNetworkEncryption(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Shanghai, connectivity.Hongkong})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai, config.Hongkong})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -4197,7 +4198,7 @@ func TestAccAliCloudInstanceNetworkEncryption(t *testing.T) {
 						mutationErr = fmt.Errorf("instance ID is empty before external update")
 						return
 					}
-					client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+					client := acctest.Provider.Meta().(*client.AliyunClient)
 					request := map[string]interface{}{
 						"RegionId":                client.RegionId,
 						"InstanceId":              instanceId,
@@ -4242,7 +4243,7 @@ func TestAccAliCloudInstanceImageOptionsAndKmsPassword(t *testing.T) {
 		"status": "Running",
 	})
 	rc := resourceCheckInit(resourceId, &v, func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -4257,7 +4258,7 @@ func TestAccAliCloudInstanceImageOptionsAndKmsPassword(t *testing.T) {
 		if rs == nil || rs.Primary == nil || rs.Primary.ID == "" {
 			return fmt.Errorf("instance ID is missing from state")
 		}
-		service := ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		instance, err := service.DescribeInstance(rs.Primary.ID)
 		if err != nil {
 			return err
@@ -4271,7 +4272,7 @@ func TestAccAliCloudInstanceImageOptionsAndKmsPassword(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Shanghai})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -4336,7 +4337,7 @@ func TestAccAliCloudInstanceDataDiskSnapshot(t *testing.T) {
 		"data_disks.#": "1",
 	})
 	rc := resourceCheckInit(resourceId, &v, func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -4346,7 +4347,7 @@ func TestAccAliCloudInstanceDataDiskSnapshot(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Shanghai})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -4379,7 +4380,7 @@ func TestAccAliCloudInstanceDataDiskSnapshot(t *testing.T) {
 						if rs == nil || rs.Primary == nil || rs.Primary.ID == "" {
 							return fmt.Errorf("instance ID is missing from state")
 						}
-						service := ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+						service := ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 						disks, err := service.DescribeDisksByType(rs.Primary.ID, DiskTypeData)
 						if err != nil {
 							return err
@@ -4415,7 +4416,7 @@ func TestAccAliCloudInstanceDedicatedBlockStorageCluster(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, map[string]string{"status": "Running"})
 	rc := resourceCheckInit(resourceId, &v, func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -4430,12 +4431,12 @@ func TestAccAliCloudInstanceDedicatedBlockStorageCluster(t *testing.T) {
 				t.Skip("ALICLOUD_ECS_TEST_STORAGE_CLUSTER_ID and ALICLOUD_ECS_TEST_STORAGE_CLUSTER_REGION must identify an existing test cluster")
 			}
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(region)})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(region)})
 			rawClient, err := sharedClientForRegion(region)
 			if err != nil {
 				t.Fatalf("cannot initialize the storage cluster precheck: %s", err)
 			}
-			service := ecssvc.NewEbsService(rawClient.(*connectivity.AliyunClient))
+			service := ecssvc.NewEbsService(rawClient.(*client.AliyunClient))
 			cluster, err := service.DescribeEbsDedicatedBlockStorageCluster(clusterId)
 			if err != nil {
 				t.Fatalf("cannot read the required test storage cluster: %s", err)
@@ -4494,7 +4495,7 @@ func TestAccAliCloudECSInstanceDedicatedHostId(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -4509,7 +4510,7 @@ func TestAccAliCloudECSInstanceDedicatedHostId(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(rac.checkResourceDestroy(), func(s *terraform.State) error {
@@ -4565,7 +4566,7 @@ func TestAccAliCloudECSInstance_LaunchTemplate(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -4576,7 +4577,7 @@ func TestAccAliCloudECSInstance_LaunchTemplate(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -4652,7 +4653,7 @@ func TestAccAliCloudECSInstanceNetworkInterface0(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -4663,7 +4664,7 @@ func TestAccAliCloudECSInstanceNetworkInterface0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -4769,7 +4770,7 @@ func TestAccAliCloudECSInstanceNetworkInterface1(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -4780,7 +4781,7 @@ func TestAccAliCloudECSInstanceNetworkInterface1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -4932,7 +4933,7 @@ func TestAccAliCloudECSInstanceCpuOptionsAccelerators(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -4943,7 +4944,7 @@ func TestAccAliCloudECSInstanceCpuOptionsAccelerators(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -4995,7 +4996,7 @@ func TestAccAliCloudECSInstanceDataDisksReorder(t *testing.T) {
 		"data_disks.#": "3",
 	})
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -5006,7 +5007,7 @@ func TestAccAliCloudECSInstanceDataDisksReorder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -5141,7 +5142,7 @@ func TestAccAliCloudECSInstanceNetworkInterface2(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -5152,7 +5153,7 @@ func TestAccAliCloudECSInstanceNetworkInterface2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -5245,7 +5246,7 @@ func TestAccAliCloudECSInstanceNetworkInterface3(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -5256,7 +5257,7 @@ func TestAccAliCloudECSInstanceNetworkInterface3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -5354,13 +5355,13 @@ func TestAccAliCloudECSInstancePrivatePool(t *testing.T) {
 		t.Skip("TF_ACC is not set")
 	}
 	acctest.PreCheck(t)
-	acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+	acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 	privatePoolId := testAccInstancePrivatePoolId(t)
 	var v ecs.Instance
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -5373,7 +5374,7 @@ func TestAccAliCloudECSInstancePrivatePool(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -5463,7 +5464,7 @@ func testAccInstancePrivatePoolId(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("cannot initialize the private pool precheck: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	service := ecssvc.NewService(client)
 	dataSource := dataSourceAlicloudEcsElasticityAssurances()
 	data := schema.TestResourceDataRaw(t, dataSource.Schema, map[string]interface{}{"status": "Active"})
@@ -6125,7 +6126,7 @@ func TestAccAliCloudECSInstanceImageUpdateReplace(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceImageUpdateCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -6183,7 +6184,7 @@ func TestAccAliCloudECSInstanceImageUpdateInPlace(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceImageUpdateCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -6412,7 +6413,7 @@ func TestAccAliCloudECSInstanceTagsRemoval(t *testing.T) {
 		"tags.%": NOSET,
 	})
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -6595,7 +6596,7 @@ func TestAccAliCloudECSInstanceManagedHostId(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -6608,7 +6609,7 @@ func TestAccAliCloudECSInstanceManagedHostId(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),
@@ -6700,7 +6701,7 @@ func TestAccAliCloudECSInstanceManagedHostIdConflict(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -6729,7 +6730,7 @@ func TestAccAliCloudECSInstanceAdditionalAttributes(t *testing.T) {
 	resourceId := "alicloud_instance.default"
 	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -6740,7 +6741,7 @@ func TestAccAliCloudECSInstanceAdditionalAttributes(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.checkResourceDestroy(),

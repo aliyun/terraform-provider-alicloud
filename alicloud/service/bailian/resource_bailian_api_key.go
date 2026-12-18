@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -699,19 +699,19 @@ func bailianUpdateNeedsTempEnable(eff, state bailianApiKeyResourceModel) bool {
 
 // bailianEnableApiKey calls EnableApiKey (PUT .../enable). The API errors with
 // ApiKey.Already.Enabled when the key is already enabled; treat that as success.
-func bailianEnableApiKey(client *connectivity.AliyunClient, id string) error {
+func bailianEnableApiKey(client *tfclient.AliyunClient, id string) error {
 	return bailianRoaPutNoBody(client, "/modelstudio/apikeys/"+id+"/enable", []string{"ApiKey.Already.Enabled"})
 }
 
 // bailianDisableApiKey calls DisableApiKey (PUT .../disable).
-func bailianDisableApiKey(client *connectivity.AliyunClient, id string) error {
+func bailianDisableApiKey(client *tfclient.AliyunClient, id string) error {
 	return bailianRoaPutNoBody(client, "/modelstudio/apikeys/"+id+"/disable", []string{"ApiKey.Already.Disabled"})
 }
 
 // bailianResetApiKey calls ResetApiKey (PUT .../reset) and returns the new
 // plaintext apiKeyValue. The API rejects a disabled key with
 // ResetFailed.ApiKeyDisabled.
-func bailianResetApiKey(client *connectivity.AliyunClient, id string) (types.String, error) {
+func bailianResetApiKey(client *tfclient.AliyunClient, id string) (types.String, error) {
 	// ResetApiKey is a non-idempotent rotation and its API contract offers no
 	// idempotency/client token (PUT /modelstudio/apikeys/{id}/reset declares
 	// no ClientToken and PlainApiKey is only returned once upon reset), so a
@@ -738,7 +738,7 @@ func bailianResetApiKey(client *connectivity.AliyunClient, id string) (types.Str
 
 // bailianUpdateApiKey calls UpdateApiKey (PUT /modelstudio/apikeys/{id}). The
 // description is a query parameter; auth is the formData body.
-func bailianUpdateApiKey(client *connectivity.AliyunClient, id string, plan bailianApiKeyResourceModel) error {
+func bailianUpdateApiKey(client *tfclient.AliyunClient, id string, plan bailianApiKeyResourceModel) error {
 	action := "/modelstudio/apikeys/" + id
 	query := bailianQuery("description", plan.Description.ValueString())
 	body := bailianBuildAuth(plan)

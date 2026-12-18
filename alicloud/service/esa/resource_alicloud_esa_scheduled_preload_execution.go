@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func resourceAliCloudEsaScheduledPreloadExecution() *schema.Resource {
 
 func resourceAliCloudEsaScheduledPreloadExecutionCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateScheduledPreloadExecutions"
 	var request map[string]interface{}
@@ -132,7 +132,7 @@ func resourceAliCloudEsaScheduledPreloadExecutionCreate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudEsaScheduledPreloadExecutionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaScheduledPreloadExecution(d.Id())
@@ -157,7 +157,7 @@ func resourceAliCloudEsaScheduledPreloadExecutionRead(d *schema.ResourceData, me
 }
 
 func resourceAliCloudEsaScheduledPreloadExecutionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -212,7 +212,7 @@ func resourceAliCloudEsaScheduledPreloadExecutionUpdate(d *schema.ResourceData, 
 
 func resourceAliCloudEsaScheduledPreloadExecutionDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteScheduledPreloadExecution"
 	var request map[string]interface{}

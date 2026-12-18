@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	ecs "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -15,7 +15,7 @@ func TestAccAliCloudECSPrefixList_basic0(t *testing.T) {
 	resourceId := "alicloud_ecs_prefix_list.default"
 	ra := resourceAttrInit(resourceId, AlicloudECSPrefixListMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsPrefixList")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

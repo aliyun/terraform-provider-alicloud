@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func resourceAliCloudCenTransitRouteTableAggregation() *schema.Resource {
 
 func resourceAliCloudCenTransitRouteTableAggregationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateTransitRouteTableAggregation"
 	var request map[string]interface{}
@@ -132,7 +132,7 @@ func resourceAliCloudCenTransitRouteTableAggregationCreate(d *schema.ResourceDat
 }
 
 func resourceAliCloudCenTransitRouteTableAggregationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenServiceV2 := NewCenServiceV2(client)
 
 	objectRaw, err := cenServiceV2.DescribeCenTransitRouteTableAggregation(d.Id())
@@ -163,7 +163,7 @@ func resourceAliCloudCenTransitRouteTableAggregationRead(d *schema.ResourceData,
 }
 
 func resourceAliCloudCenTransitRouteTableAggregationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -237,7 +237,7 @@ func resourceAliCloudCenTransitRouteTableAggregationUpdate(d *schema.ResourceDat
 
 func resourceAliCloudCenTransitRouteTableAggregationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), "#")
 	if len(parts) != 2 {
 		parts = strings.Split(d.Id(), ":")

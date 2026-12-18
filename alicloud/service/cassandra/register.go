@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Cassandra service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Cassandra",
+		Name:     "Cassandra",
+		Category: "Cassandra",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_cassandra_cluster", Factory: ResourceCassandraCluster},
 			{TypeName: "alicloud_cassandra_data_center", Factory: ResourceCassandraDataCenter},

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -282,7 +282,7 @@ func ResourceRoute() *schema.Resource {
 
 func resourceRouteCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	httpApiId := d.Get("http_api_id")
 	action := fmt.Sprintf("/v1/http-apis/%s/routes", httpApiId)
@@ -438,7 +438,7 @@ func resourceRouteCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceRouteRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	apigServiceV2 := NewService(client)
 
 	objectRaw, err := apigServiceV2.DescribeApigRoute(d.Id())
@@ -605,7 +605,7 @@ func resourceRouteRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceRouteUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -777,7 +777,7 @@ func resourceRouteUpdate(d *schema.ResourceData, meta interface{}) error {
 // already deployed route is tolerated by the API, so this call is safe to
 // repeat on every create/update while `deploy` is set.
 func deployApigRoute(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	if len(parts) != 2 {
 		return errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", d.Id(), 2, len(parts)))
@@ -872,7 +872,7 @@ func apigRouteDomainIdsConfigured(raw cty.Value) bool {
 // publishable domain, BatchDeployHttpApiRoutes accepts the request but the
 // route never reaches the Deployed state.
 func bindApigRouteDefaultDomains(d *schema.ResourceData, meta interface{}, httpApiId, routeId string) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	apigServiceV2 := NewService(client)
 	object, err := apigServiceV2.DescribeApigRoute(d.Id())
 	if err != nil {
@@ -915,7 +915,7 @@ func bindApigRouteDefaultDomains(d *schema.ResourceData, meta interface{}, httpA
 
 func resourceRouteDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	httpApiId := parts[0]
 	routeId := parts[1]

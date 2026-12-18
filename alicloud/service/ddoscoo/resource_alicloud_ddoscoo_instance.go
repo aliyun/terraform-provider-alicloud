@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -133,7 +134,7 @@ func ResourceDdoscooInstance() *schema.Resource {
 }
 
 func resourceAliCloudDdoscooInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddoscooService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -261,7 +262,7 @@ func resourceAliCloudDdoscooInstanceCreate(d *schema.ResourceData, meta interfac
 				return retry.RetryableError(err)
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -286,7 +287,7 @@ func resourceAliCloudDdoscooInstanceCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudDdoscooInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddosCooServiceV2 := NewService(client)
 
 	objectRaw, err := ddosCooServiceV2.DescribeDdosCooInstance(d.Id())
@@ -343,7 +344,7 @@ func resourceAliCloudDdoscooInstanceRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudDdoscooInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddosCooServiceV2 := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -458,7 +459,7 @@ func resourceAliCloudDdoscooInstanceUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudDdoscooInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ReleaseInstance"
 	var response map[string]interface{}
 	var err error

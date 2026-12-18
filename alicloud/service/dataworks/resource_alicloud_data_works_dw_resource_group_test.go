@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dataworks"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudDataWorksDwResourceGroup_basic8964(t *testing.T) {
 	resourceId := "alicloud_data_works_dw_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDataWorksDwResourceGroupMap8964)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dataworks.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dataworks.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDataWorksDwResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudDataWorksDwResourceGroup_basic8964(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDataWorksDwResourceGroupBasicDependence8964)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shenzhen"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shenzhen"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

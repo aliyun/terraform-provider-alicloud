@@ -5,7 +5,7 @@ import (
 
 	roacs "github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -99,7 +99,7 @@ func resourceCSKubernetesPermissionsCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceCSKubernetesPermissionsRead(d *schema.ResourceData, meta interface{}) error {
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceName, "InitializeClient", err)
 	}
@@ -189,7 +189,7 @@ func resourceCSKubernetesPermissionsDelete(d *schema.ResourceData, meta interfac
 }
 
 func manageUserPermissions(mode, uid string, meta interface{}, permissions []interface{}) error {
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceName, "InitializeClient", err)
 	}

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/clickhouse"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudClickHouseEnterpriseDBCluster_basic10560(t *testing.T) {
 	resourceId := "alicloud_click_house_enterprise_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDBClusterMap10560)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDBCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudClickHouseEnterpriseDBCluster_basic10560(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDBClusterBasicDependence10560)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -167,7 +168,7 @@ func TestAccAliCloudClickHouseEnterpriseDBCluster_basic10226(t *testing.T) {
 	resourceId := "alicloud_click_house_enterprise_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDBClusterMap10226)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDBCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -176,7 +177,7 @@ func TestAccAliCloudClickHouseEnterpriseDBCluster_basic10226(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDBClusterBasicDependence10226)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -273,7 +274,7 @@ func TestAccAliCloudClickHouseEnterpriseDbCluster_basic12419(t *testing.T) {
 	resourceId := "alicloud_click_house_enterprise_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDbClusterMap12419)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -282,7 +283,7 @@ func TestAccAliCloudClickHouseEnterpriseDbCluster_basic12419(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDbClusterBasicDependence12419)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -521,7 +522,7 @@ func TestAccAliCloudClickHouseEnterpriseDbCluster_basic10560(t *testing.T) {
 	resourceId := "alicloud_click_house_enterprise_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDbClusterMap10560)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -530,7 +531,7 @@ func TestAccAliCloudClickHouseEnterpriseDbCluster_basic10560(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDbClusterBasicDependence10560)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -721,7 +722,7 @@ func TestAccAliCloudClickHouseEnterpriseDbCluster_basic10226(t *testing.T) {
 	resourceId := "alicloud_click_house_enterprise_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDbClusterMap10226)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -730,7 +731,7 @@ func TestAccAliCloudClickHouseEnterpriseDbCluster_basic10226(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDbClusterBasicDependence10226)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

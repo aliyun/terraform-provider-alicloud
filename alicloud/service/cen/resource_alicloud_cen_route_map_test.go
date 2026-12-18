@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -20,7 +20,7 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_same_region(t *testing.T) {
 	resourceId := "alicloud_cen_route_map.default"
 	ra := acctest.ResourceAttrInit(resourceId, cenRouteMapBasicMap)
 	serviceFunc := func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &routeMap, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -178,7 +178,7 @@ func TestAccAliCloudCenRouteMap_basic_transit_router_route_table_id(t *testing.T
 	resourceId := "alicloud_cen_route_map.default"
 	ra := acctest.ResourceAttrInit(resourceId, cenRouteMapBasicMap)
 	serviceFunc := func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &routeMap, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -411,7 +411,7 @@ func TestAccAliCloudCenRouteMap_multi(t *testing.T) {
 	resourceId := "alicloud_cen_route_map.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, cenRouteMapBasicMap)
 	serviceFunc := func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &routeMap, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -581,7 +581,7 @@ resource "alicloud_cen_transit_router" "default" {
 }
 
 func testAccCheckCenRouteMapDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	cbnService := cen.NewCbnService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -617,7 +617,7 @@ func testAccCheckCenRouteMapAttachmentDestroyWithProviders(providers *[]*schema.
 }
 
 func testAccCheckCenRouteMapAttachmentDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	cenService := cen.NewCenService(client)
 
 	for _, rs := range s.RootModule().Resources {

@@ -10,7 +10,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
@@ -738,7 +738,7 @@ func resourceAlicloudEssEciScalingConfiguration() *schema.Resource {
 
 func resourceAliyunEssEciScalingConfigurationCreate(d *schema.ResourceData, meta interface{}) error {
 	// Ensure instance_type is generation three
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateEciScalingConfiguration"
 	request := make(map[string]interface{})
@@ -1080,7 +1080,7 @@ func resourceAliyunEssEciScalingConfigurationCreate(d *schema.ResourceData, meta
 }
 
 func resourceAliyunEssEciScalingConfigurationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	o, err := essService.DescribeEssEciScalingConfiguration(d.Id())
 	if err != nil {
@@ -1465,7 +1465,7 @@ func resourceAliyunEssEciScalingConfigurationRead(d *schema.ResourceData, meta i
 }
 
 func resourceAliyunEssEciScalingConfigurationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	d.Partial(true)
 
@@ -1966,7 +1966,7 @@ func resourceAliyunEssEciScalingConfigurationUpdate(d *schema.ResourceData, meta
 }
 
 func resourceAliyunEssEciScalingConfigurationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	var err error
 

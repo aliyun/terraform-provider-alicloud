@@ -13,7 +13,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cloudapi"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -26,7 +27,7 @@ func init() {
 }
 
 func testSweepApiGatewayApp(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, false, connectivity.ApiGatewayNoSupportedRegions) {
+	if sweep.SweepPreCheckWithRegions(region, false, config.ApiGatewayNoSupportedRegions) {
 		log.Printf("[INFO] Skipping API Gateway unsupported region: %s", region)
 		return nil
 	}
@@ -34,7 +35,7 @@ func testSweepApiGatewayApp(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testacc",
@@ -91,7 +92,7 @@ func SkipTestAccAlicloudApigatewayApp_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, apigatewayAppBasicMap)
 
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -197,7 +198,7 @@ func TestAccAliCloudApiGatewayApp_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayAppCheckMap)
 
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -328,7 +329,7 @@ func TestAccAliCloudApiGatewayApp_complete(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayAppCheckMap)
 
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -380,7 +381,7 @@ func SkipTestAccAlicloudApigatewayApp_multi(t *testing.T) {
 	resourceId := "alicloud_api_gateway_app.default.9"
 	ra := acctest.ResourceAttrInit(resourceId, apigatewayAppBasicMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

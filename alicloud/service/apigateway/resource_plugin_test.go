@@ -21,7 +21,8 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -39,7 +40,7 @@ func init() {
 }
 
 func testSweepApiGatewayPlugin(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.ApiGatewaySupportRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.ApiGatewaySupportRegions) {
 		log.Printf("[INFO] Skipping Api Gateway Plugin unsupported region: %s", region)
 		return nil
 	}
@@ -48,7 +49,7 @@ func testSweepApiGatewayPlugin(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	aliyunClient := rawClient.(*connectivity.AliyunClient)
+	aliyunClient := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -120,10 +121,10 @@ func testSweepApiGatewayPlugin(region string) error {
 func TestAccAliCloudApiGatewayPlugin_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_api_gateway_plugin.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ApiGatewaySupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ApiGatewaySupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -186,10 +187,10 @@ variable "name" {
 func TestAccAliCloudApiGatewayPlugin_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_api_gateway_plugin.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ApiGatewaySupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ApiGatewaySupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -335,7 +336,7 @@ func TestUnitAccAlicloudApiGatewayPlugin(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Plugins": map[string]interface{}{
 			"PluginAttribute": []interface{}{
@@ -378,7 +379,7 @@ func TestUnitAccAlicloudApiGatewayPlugin(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewApigatewayClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewApigatewayClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -428,7 +429,7 @@ func TestUnitAccAlicloudApiGatewayPlugin(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewApigatewayClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewApigatewayClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -544,7 +545,7 @@ func TestUnitAccAlicloudApiGatewayPlugin(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewApigatewayClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewApigatewayClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -598,7 +599,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6792(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6792)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -608,7 +609,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6792(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -725,7 +726,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6789(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6789)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -851,7 +852,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6793(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6793)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -977,7 +978,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6796(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6796)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1103,7 +1104,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6791(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6791)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1229,7 +1230,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6799(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6799)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1355,7 +1356,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6794(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6794)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1481,7 +1482,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6798(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6798)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1607,7 +1608,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6795(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6795)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1733,7 +1734,7 @@ func TestAccAliCloudApiGatewayPlugin_basic5922(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap5922)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1889,7 +1890,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6797(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6797)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2015,7 +2016,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6788(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6788)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2141,7 +2142,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6787(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6787)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2267,7 +2268,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6790(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6790)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2393,7 +2394,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6792_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6792)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2403,7 +2404,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6792_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -2447,7 +2448,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6789_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6789)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2500,7 +2501,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6793_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6793)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2553,7 +2554,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6796_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6796)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2606,7 +2607,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6791_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6791)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2659,7 +2660,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6799_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6799)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2712,7 +2713,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6794_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6794)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2765,7 +2766,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6798_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6798)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2818,7 +2819,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6795_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6795)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2871,7 +2872,7 @@ func TestAccAliCloudApiGatewayPlugin_basic5922_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap5922)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2924,7 +2925,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6797_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6797)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2977,7 +2978,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6788_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6788)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3030,7 +3031,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6787_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6787)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3083,7 +3084,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6790_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6790)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3136,7 +3137,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6792_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6792)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3146,7 +3147,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6792_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -3183,7 +3184,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6789_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6789)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3229,7 +3230,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6793_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6793)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3275,7 +3276,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6796_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6796)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3321,7 +3322,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6791_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6791)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3367,7 +3368,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6799_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6799)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3413,7 +3414,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6794_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6794)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3459,7 +3460,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6798_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6798)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3505,7 +3506,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6795_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6795)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3551,7 +3552,7 @@ func TestAccAliCloudApiGatewayPlugin_basic5922_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap5922)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3623,7 +3624,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6797_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6797)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3669,7 +3670,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6788_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6788)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3715,7 +3716,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6787_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6787)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3761,7 +3762,7 @@ func TestAccAliCloudApiGatewayPlugin_basic6790_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_plugin.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayPluginMap6790)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApiGatewayPlugin")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

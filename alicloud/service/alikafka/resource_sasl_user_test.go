@@ -9,7 +9,7 @@ import (
 
 	alikafkasdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alikafka"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alikafka"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -32,7 +32,7 @@ func testSweepAlikafkaSaslUser(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting AliCloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -115,7 +115,7 @@ func TestAccAliCloudAliKafkaSaslUser_basic0(t *testing.T) {
 	resourceId := "alicloud_alikafka_sasl_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAliKafkaSaslUserMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAliKafkaSaslUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -167,7 +167,7 @@ func TestAccAliCloudAliKafkaSaslUser_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_alikafka_sasl_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAliKafkaSaslUserMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAliKafkaSaslUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -211,7 +211,7 @@ func TestAccAliCloudAliKafkaSaslUser_basic1(t *testing.T) {
 	resourceId := "alicloud_alikafka_sasl_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAliKafkaSaslUserMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAliKafkaSaslUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -272,7 +272,7 @@ func TestAccAliCloudAliKafkaSaslUser_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_alikafka_sasl_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAliKafkaSaslUserMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAliKafkaSaslUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

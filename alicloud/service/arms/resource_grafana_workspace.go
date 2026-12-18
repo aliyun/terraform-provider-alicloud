@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -100,7 +100,7 @@ func ResourceGrafanaWorkspace() *schema.Resource {
 
 func ResourceGrafanaWorkspaceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateGrafanaWorkspace"
 	var request map[string]interface{}
@@ -176,7 +176,7 @@ func ResourceGrafanaWorkspaceCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func ResourceGrafanaWorkspaceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	armsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := armsServiceV2.DescribeArmsGrafanaWorkspace(d.Id())
@@ -205,7 +205,7 @@ func ResourceGrafanaWorkspaceRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourceGrafanaWorkspaceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -321,7 +321,7 @@ func ResourceGrafanaWorkspaceUpdate(d *schema.ResourceData, meta interface{}) er
 
 func ResourceGrafanaWorkspaceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteGrafanaWorkspace"
 	var request map[string]interface{}
 	var response map[string]interface{}

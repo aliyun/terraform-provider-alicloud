@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/aliyun/aliyun-datahub-sdk-go/datahub"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -27,13 +27,13 @@ const (
 
 // DatahubService wraps the datahub API calls used by the resources of this package.
 type DatahubService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewDatahubService is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the acceptance
 // tests) build values with it.
-func NewDatahubService(client *connectivity.AliyunClient) *DatahubService {
+func NewDatahubService(client *tfclient.AliyunClient) *DatahubService {
 	return &DatahubService{client: client}
 }
 

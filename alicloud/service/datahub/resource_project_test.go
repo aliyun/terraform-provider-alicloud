@@ -7,7 +7,8 @@ import (
 
 	"github.com/aliyun/aliyun-datahub-sdk-go/datahub"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	datahubsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/datahub"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -26,7 +27,7 @@ func init() {
 }
 
 func testSweepDatahubProject(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.DatahubSupportedRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.DatahubSupportedRegions) {
 		log.Printf("[INFO] Skipping Datahub unsupported region: %s", region)
 		return nil
 	}
@@ -34,7 +35,7 @@ func testSweepDatahubProject(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	// List projects
 	raw, err := client.WithDataHubClient(func(dataHubClient datahub.DataHubApi) (interface{}, error) {
@@ -119,7 +120,7 @@ func TestAccAliCloudDatahubProject_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, datahubProjectBasicMap)
 
 	serviceFunc := func() interface{} {
-		return datahubsvc.NewDatahubService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return datahubsvc.NewDatahubService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -133,7 +134,7 @@ func TestAccAliCloudDatahubProject_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DatahubSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.DatahubSupportedRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -178,7 +179,7 @@ func TestAccAliCloudDatahubProject_multi(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, datahubProjectBasicMap)
 
 	serviceFunc := func() interface{} {
-		return datahubsvc.NewDatahubService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return datahubsvc.NewDatahubService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -192,7 +193,7 @@ func TestAccAliCloudDatahubProject_multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DatahubSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.DatahubSupportedRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -230,7 +231,7 @@ func testAccCheckDatahubProjectExist(n string) resource.TestCheckFunc {
 			return fmt.Errorf("no Datahub project ID is set")
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		_, err := client.WithDataHubClient(func(dataHubClient datahub.DataHubApi) (interface{}, error) {
 			return dataHubClient.GetProject(rs.Primary.ID)
 		})

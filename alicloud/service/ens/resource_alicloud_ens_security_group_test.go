@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ens"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudEnsSecurityGroup_basic5107(t *testing.T) {
 	resourceId := "alicloud_ens_security_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsSecurityGroupMap5107)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsSecurityGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -112,7 +112,7 @@ func TestAccAliCloudEnsSecurityGroup_basic5107_twin(t *testing.T) {
 	resourceId := "alicloud_ens_security_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsSecurityGroupMap5107)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsSecurityGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -154,7 +154,7 @@ func TestAccAliCloudEnsSecurityGroup_permissions5108(t *testing.T) {
 	resourceId := "alicloud_ens_security_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsSecurityGroupMap5108)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsSecurityGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

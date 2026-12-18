@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	dmsenterprise "github.com/aliyun/terraform-provider-alicloud/alicloud/service/dmsenterprise"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func SkipTestAccAlicloudDms_enterpriseLogicDatabase_basic1887(t *testing.T) {
 	resourceId := "alicloud_dms_enterprise_logic_database.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudDms_enterpriseLogicDatabaseMap1887)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dmsenterprise.NewDmsEnterpriseService(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dmsenterprise.NewDmsEnterpriseService(tfacctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDmsEnterpriseLogicDatabase")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

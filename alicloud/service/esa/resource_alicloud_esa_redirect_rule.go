@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -85,7 +85,7 @@ func resourceAliCloudEsaRedirectRule() *schema.Resource {
 
 func resourceAliCloudEsaRedirectRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRedirectRule"
 	var request map[string]interface{}
@@ -140,7 +140,7 @@ func resourceAliCloudEsaRedirectRuleCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudEsaRedirectRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaRedirectRule(d.Id())
@@ -171,7 +171,7 @@ func resourceAliCloudEsaRedirectRuleRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudEsaRedirectRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -245,7 +245,7 @@ func resourceAliCloudEsaRedirectRuleUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudEsaRedirectRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteRedirectRule"
 	var request map[string]interface{}

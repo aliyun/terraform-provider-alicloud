@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudECDImagesDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdUserSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdUserSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudEcdImagesDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_ecd_image.default.id}"]`,

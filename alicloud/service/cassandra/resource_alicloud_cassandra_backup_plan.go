@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -61,7 +61,7 @@ func ResourceCassandraBackupPlan() *schema.Resource {
 }
 
 func resourceAlicloudCassandraBackupPlanCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateBackupPlan"
 	request := make(map[string]interface{})
@@ -101,7 +101,7 @@ func resourceAlicloudCassandraBackupPlanCreate(d *schema.ResourceData, meta inte
 	return resourceAlicloudCassandraBackupPlanRead(d, meta)
 }
 func resourceAlicloudCassandraBackupPlanRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cassandraService := Service{client}
 	object, err := cassandraService.DescribeCassandraBackupPlan(d.Id())
 	if err != nil {
@@ -129,7 +129,7 @@ func resourceAlicloudCassandraBackupPlanRead(d *schema.ResourceData, meta interf
 	return nil
 }
 func resourceAlicloudCassandraBackupPlanUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -180,7 +180,7 @@ func resourceAlicloudCassandraBackupPlanUpdate(d *schema.ResourceData, meta inte
 	return resourceAlicloudCassandraBackupPlanRead(d, meta)
 }
 func resourceAlicloudCassandraBackupPlanDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

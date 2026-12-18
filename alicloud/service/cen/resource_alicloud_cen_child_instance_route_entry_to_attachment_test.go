@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,12 +18,12 @@ func TestAccAliCloudCenChildInstanceRouteEntryToAttachment_basic1977(t *testing.
 	resourceId := "alicloud_cen_child_instance_route_entry_to_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenChildInstanceRouteEntryToAttachmentMap1977)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenChildInstanceRouteEntryToAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CenChildInstanceRouteEntryToAttachmentSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CenChildInstanceRouteEntryToAttachmentSupportRegions)
 	name := fmt.Sprintf("tf-testacc%sCenChildInstanceRouteEntryToAttachment%d", acctest.DefaultRegionToTest, rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenChildInstanceRouteEntryToAttachmentBasicDependence1977)
 	resource.Test(t, resource.TestCase{

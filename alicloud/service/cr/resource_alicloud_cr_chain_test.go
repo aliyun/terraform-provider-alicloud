@@ -15,7 +15,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cr_ee"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -33,7 +34,7 @@ func testSweepCRChain(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -169,10 +170,10 @@ func testSweepCRChain(region string) error {
 func TestAccAliCloudCRChain_basic(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cr_chain.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CRSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CRSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCRChainMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrChain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

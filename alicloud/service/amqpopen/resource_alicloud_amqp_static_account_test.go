@@ -15,7 +15,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/amqpopen"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -35,7 +36,7 @@ func TestAccAliCloudOnsStaticAccount_basic1775(t *testing.T) {
 	resourceId := "alicloud_amqp_static_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudOnsStaticAccountMap1775)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAmqpStaticAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -491,7 +492,7 @@ func amqpStaticAccountUnitTestRemovedMarker() string {
 // real AliyunClient, so the regressions below drive the actual Diff/Apply
 // protocol path — including endpoint resolution, signing and error
 // classification — without contacting any cloud account.
-func amqpStaticAccountUnitTestClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
+func amqpStaticAccountUnitTestClient(t *testing.T, serverURL string) *client.AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
@@ -501,12 +502,12 @@ func amqpStaticAccountUnitTestClient(t *testing.T, serverURL string) *connectivi
 	endpoint := strings.TrimPrefix(serverURL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

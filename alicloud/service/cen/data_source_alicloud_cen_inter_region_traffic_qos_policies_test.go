@@ -6,14 +6,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAlicloudCenInterRegionTrafficQosPoliciesDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	allConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudCenInterRegionTrafficQosPoliciesDataSourceName(rand, map[string]string{
 			"ids":                            `["${alicloud_cen_inter_region_traffic_qos_policy.default.id}"]`,

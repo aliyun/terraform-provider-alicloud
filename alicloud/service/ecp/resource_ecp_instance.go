@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -125,7 +125,7 @@ func ResourceEcpInstance() *schema.Resource {
 }
 
 func resourceEcpInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecpService := NewService(client)
 	var response map[string]interface{}
 	action := "RunInstances"
@@ -214,7 +214,7 @@ func resourceEcpInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEcpInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecpService := NewService(client)
 
 	object, err := ecpService.DescribeEcpInstance(d.Id())
@@ -254,7 +254,7 @@ func resourceEcpInstanceRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEcpInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecpService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -406,7 +406,7 @@ func resourceEcpInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteInstances"
 	var response map[string]interface{}
 	var err error

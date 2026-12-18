@@ -15,7 +15,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +40,7 @@ func testSweepCmsEventRules(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -132,7 +132,7 @@ func TestAccAliCloudCloudMonitorServiceEventRule_basic0(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -395,7 +395,7 @@ func TestAccAliCloudCloudMonitorServiceEventRule_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -630,7 +630,7 @@ func TestUnitAliCloudCloudMonitorServiceEventRule(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// DescribeEventRuleList
 		"EventRules": map[string]interface{}{
@@ -680,7 +680,7 @@ func TestUnitAliCloudCloudMonitorServiceEventRule(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -730,7 +730,7 @@ func TestUnitAliCloudCloudMonitorServiceEventRule(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -862,7 +862,7 @@ func TestUnitAliCloudCloudMonitorServiceEventRule(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -915,7 +915,7 @@ func TestAccAliCloudCmsEventRule_contactParametersOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -987,7 +987,7 @@ func TestAccAliCloudCmsEventRule_webhookParametersOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1063,7 +1063,7 @@ func TestAccAliCloudCmsEventRule_fcParametersOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1139,7 +1139,7 @@ func TestAccAliCloudCmsEventRule_slcParametersOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1215,7 +1215,7 @@ func TestAccAliCloudCmsEventRule_mnsParametersOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1287,7 +1287,7 @@ func TestAccAliCloudCmsEventRule_openApiParametersOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1371,7 +1371,7 @@ func TestAccAliCloudCmsEventRule_eventPatternNameListOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1430,7 +1430,7 @@ func TestAccAliCloudCmsEventRule_eventPatternLevelListOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1489,7 +1489,7 @@ func TestAccAliCloudCmsEventRule_eventPatternEventTypeListOrder(t *testing.T) {
 	resourceId := "alicloud_cms_event_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCloudMonitorServiceEventRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsEventRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

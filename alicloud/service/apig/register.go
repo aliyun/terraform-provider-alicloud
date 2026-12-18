@@ -10,7 +10,8 @@ import (
 // previously maintained inline in alicloud/provider.go.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "APIG",
+		Name:     "APIG",
+		Category: "Cloud Native API Gateway (APIG)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_apig_secret", Factory: ResourceSecret},
 			{TypeName: "alicloud_apig_policy", Factory: ResourcePolicy},

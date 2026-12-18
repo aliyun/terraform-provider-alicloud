@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alidns"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudAlidnsCloudGtmMonitorTemplate_basic12684(t *testing.T) {
 	resourceId := "alicloud_alidns_cloud_gtm_monitor_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsCloudGtmMonitorTemplateMap12684)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsCloudGtmMonitorTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -100,7 +100,7 @@ func TestAccAliCloudAlidnsCloudGtmMonitorTemplate_basic12685(t *testing.T) {
 	resourceId := "alicloud_alidns_cloud_gtm_monitor_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsCloudGtmMonitorTemplateMap12685)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsCloudGtmMonitorTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -217,7 +217,7 @@ func TestAccAliCloudAlidnsCloudGtmMonitorTemplate_basic12690(t *testing.T) {
 	resourceId := "alicloud_alidns_cloud_gtm_monitor_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsCloudGtmMonitorTemplateMap12690)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsCloudGtmMonitorTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -345,7 +345,7 @@ func TestAccAliCloudAlidnsCloudGtmMonitorTemplate_basic12691(t *testing.T) {
 	resourceId := "alicloud_alidns_cloud_gtm_monitor_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsCloudGtmMonitorTemplateMap12691)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsCloudGtmMonitorTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -435,7 +435,7 @@ func TestAccAliCloudAlidnsCloudGtmMonitorTemplate_failureRateEnum(t *testing.T) 
 	resourceId := "alicloud_alidns_cloud_gtm_monitor_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsCloudGtmMonitorTemplateMapFailureRateEnum)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsCloudGtmMonitorTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -6,7 +6,7 @@
 package eci_test
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 )
 
@@ -24,7 +24,7 @@ func eciTestClientForRegion(region string) (interface{}, error) {
 // eciTestSweepPreCheckWithRegions mirrors the root-package
 // testSweepPreCheckWithRegions gate; it is not reachable from a service test
 // package.
-func eciTestSweepPreCheckWithRegions(region string, supported bool, regions []connectivity.Region) bool {
+func eciTestSweepPreCheckWithRegions(region string, supported bool, regions []config.Region) bool {
 	find := false
 	for _, r := range regions {
 		if region == string(r) {

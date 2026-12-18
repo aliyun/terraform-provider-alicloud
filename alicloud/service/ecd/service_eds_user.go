@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -15,11 +15,11 @@ import (
 )
 
 type EdsUserService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewEdsUserService is the exported constructor used by tests in this package.
-func NewEdsUserService(client *connectivity.AliyunClient) *EdsUserService {
+func NewEdsUserService(client *tfclient.AliyunClient) *EdsUserService {
 	return &EdsUserService{client: client}
 }
 

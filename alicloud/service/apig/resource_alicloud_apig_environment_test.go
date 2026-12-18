@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	apig "github.com/aliyun/terraform-provider-alicloud/alicloud/service/apig"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudApigEnvironment_basic9198(t *testing.T) {
 	resourceId := "alicloud_apig_environment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigEnvironmentMap9198)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigEnvironment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudApigEnvironment_basic9198(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigEnvironmentBasicDependence9198)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -120,7 +121,7 @@ func TestAccAliCloudApigEnvironment_basic9015(t *testing.T) {
 	resourceId := "alicloud_apig_environment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigEnvironmentMap9015)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigEnvironment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -129,7 +130,7 @@ func TestAccAliCloudApigEnvironment_basic9015(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigEnvironmentBasicDependence9015)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -221,7 +222,7 @@ func TestAccAliCloudApigEnvironment_basic7097(t *testing.T) {
 	resourceId := "alicloud_apig_environment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigEnvironmentMap7097)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigEnvironment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -230,7 +231,7 @@ func TestAccAliCloudApigEnvironment_basic7097(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigEnvironmentBasicDependence7097)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

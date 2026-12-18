@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -85,7 +85,7 @@ func ResourceSaslAcl() *schema.Resource {
 
 func resourceSaslAclCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAcl"
 	var request map[string]interface{}
@@ -149,7 +149,7 @@ func resourceSaslAclCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceSaslAclRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alikafkaServiceV2 := NewAlikafkaServiceV2(client)
 
 	objectRaw, err := alikafkaServiceV2.DescribeAlikafkaSaslAcl(d.Id())
@@ -183,7 +183,7 @@ func resourceSaslAclUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceSaslAclDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteAcl"
 	var request map[string]interface{}

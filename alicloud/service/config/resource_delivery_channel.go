@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -70,7 +70,7 @@ func ResourceDeliveryChannel() *schema.Resource {
 }
 
 func ResourceDeliveryChannelCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	action := "PutDeliveryChannel"
@@ -117,7 +117,7 @@ func ResourceDeliveryChannelCreate(d *schema.ResourceData, meta interface{}) err
 	return ResourceDeliveryChannelRead(d, meta)
 }
 func ResourceDeliveryChannelRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configService := NewConfigService(client)
 	object, err := configService.DescribeConfigDeliveryChannel(d.Id())
 	if err != nil {
@@ -142,7 +142,7 @@ func ResourceDeliveryChannelRead(d *schema.ResourceData, meta interface{}) error
 	return nil
 }
 func ResourceDeliveryChannelUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configService := NewConfigService(client)
 	object, err := configService.DescribeConfigDeliveryChannel(d.Id())
 	if err != nil {

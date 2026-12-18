@@ -6,7 +6,7 @@ import (
 
 	roaCS "github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -73,7 +73,7 @@ func DataSourceCSClusterCredential() *schema.Resource {
 }
 
 func dataSourceCSClusterCredentialRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	roaClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return errs.WrapError(err)
@@ -91,7 +91,7 @@ func dataSourceCSClusterCredentialRead(d *schema.ResourceData, meta interface{})
 }
 
 func CsClusterAuthDescriptionAttributes(d *schema.ResourceData, meta interface{}, cluster *roaCS.DescribeClusterDetailResponseBody) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	roaClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return errs.WrapError(err)

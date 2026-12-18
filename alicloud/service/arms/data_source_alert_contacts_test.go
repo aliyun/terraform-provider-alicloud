@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -107,7 +107,7 @@ func TestAccAliCloudARMSAlertContactsDataSource(t *testing.T) {
 	}
 	preCheck := func() {
 		acctest.PreCheck(t)
-		acctest.PreCheckWithRegions(t, true, connectivity.ARMSSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.ARMSSupportRegions)
 	}
 	ArmsAlertContactsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, nameRegexConf, nameConf, idsConf, emailConf, phoneNumConf, allConf)
 }

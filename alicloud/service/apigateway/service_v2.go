@@ -10,13 +10,13 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 type ApiGatewayServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // DescribeApiGatewayInstance <<< Encapsulated get interface for ApiGateway Instance.

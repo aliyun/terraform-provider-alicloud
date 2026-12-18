@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -20,10 +20,10 @@ import (
 // event subscription. It owns its client instead of extending the CloudMonitor
 // service type, so the subscription can live in the Cms product package.
 type SubscriptionService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewSubscriptionService(client *connectivity.AliyunClient) *SubscriptionService {
+func NewSubscriptionService(client *tfclient.AliyunClient) *SubscriptionService {
 	return &SubscriptionService{client: client}
 }
 
@@ -164,7 +164,7 @@ func subscriptionRetryable(err error) bool {
 	if err == nil {
 		return false
 	}
-	var transportErr *connectivity.RoaTransportError
+	var transportErr *tfclient.RoaTransportError
 	if stderrors.As(err, &transportErr) {
 		return true
 	}
@@ -213,8 +213,8 @@ func subscriptionWriteOutcomeUnknown(ctx context.Context, err error) bool {
 	// Only failures after a request was sent and decode failures carry an
 	// unknown outcome. Endpoint, credential and proxy configuration failures
 	// happen before any request and are definitive client-side errors.
-	var transportErr *connectivity.RoaTransportError
-	var decodeErr *connectivity.RoaResponseDecodeError
+	var transportErr *tfclient.RoaTransportError
+	var decodeErr *tfclient.RoaResponseDecodeError
 	return stderrors.As(err, &transportErr) || stderrors.As(err, &decodeErr)
 }
 

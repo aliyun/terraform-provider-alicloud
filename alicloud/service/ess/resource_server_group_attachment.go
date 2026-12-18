@@ -11,7 +11,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -87,7 +87,7 @@ func resourceAliyunEssServerGroupAttachmentCreate(d *schema.ResourceData, meta i
 		}
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := ess.CreateAttachServerGroupsRequest()
 	request.RegionId = client.RegionId
 	request.ScalingGroupId = scalingGroupId
@@ -154,7 +154,7 @@ func resourceAliyunEssServerGroupAttachmentUpdate(d *schema.ResourceData, meta i
 }
 
 func resourceAliyunEssServerGroupAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	strs, _ := helper.ParseResourceId(d.Id(), 4)
 	scalingGroupId, serverGroupId, typeAttribute, port := strs[0], strs[1], strs[2], strs[3]
@@ -194,7 +194,7 @@ func resourceAliyunEssServerGroupAttachmentRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliyunEssServerGroupAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := ess.CreateDetachServerGroupsRequest()
 	request.RegionId = client.RegionId
 	strs, _ := helper.ParseResourceId(d.Id(), 4)

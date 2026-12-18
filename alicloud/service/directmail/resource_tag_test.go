@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +39,7 @@ func init() {
 }
 
 func testSweepDirectMailTag(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.DmSupportRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.DmSupportRegions) {
 		log.Printf("[INFO] Skipping Direct Mail Tag unsupported region: %s", region)
 		return nil
 	}
@@ -47,7 +48,7 @@ func testSweepDirectMailTag(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tfTestAcc",
 	}
@@ -117,11 +118,11 @@ func testSweepDirectMailTag(region string) error {
 
 func TestAccAliCloudDirectMailTag_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.DmSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.DmSupportRegions)
 	resourceId := "alicloud_direct_mail_tag.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDirectMailTagMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return directmail.NewDmService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return directmail.NewDmService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDirectMailTag")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -186,7 +187,7 @@ variable "name" {
 
 func TestUnitAlicloudDirectMailTag(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
-	acctest.CheckoutSupportedRegions(t, true, connectivity.DmSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.DmSupportRegions)
 	dInit, _ := schema.InternalMap(p["alicloud_direct_mail_tag"].Schema).Data(nil, nil)
 	dExisted, _ := schema.InternalMap(p["alicloud_direct_mail_tag"].Schema).Data(nil, nil)
 	dInit.MarkNewResource()
@@ -208,7 +209,7 @@ func TestUnitAlicloudDirectMailTag(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// QueryTagByParam
 		"data": map[string]interface{}{
@@ -243,7 +244,7 @@ func TestUnitAlicloudDirectMailTag(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewDmClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewDmClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    helper.String("loadEndpoint error"),
 			Data:    helper.String("loadEndpoint error"),
@@ -294,7 +295,7 @@ func TestUnitAlicloudDirectMailTag(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewDmClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewDmClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    helper.String("loadEndpoint error"),
 			Data:    helper.String("loadEndpoint error"),
@@ -389,7 +390,7 @@ func TestUnitAlicloudDirectMailTag(t *testing.T) {
 		}
 	}
 
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewDmClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewDmClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    helper.String("loadEndpoint error"),
 			Data:    helper.String("loadEndpoint error"),

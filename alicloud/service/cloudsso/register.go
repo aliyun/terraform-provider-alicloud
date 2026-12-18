@@ -9,7 +9,8 @@ import (
 // from the flat alicloud root package into this split-layout product package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "cloudsso",
+		Name:     "cloudsso",
+		Category: "Cloud SSO",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_cloud_sso_access_assignment", Factory: resourceAliCloudCloudSSOAccessAssignment},
 			{TypeName: "alicloud_cloud_sso_access_configuration", Factory: resourceAliCloudCloudSsoAccessConfiguration},

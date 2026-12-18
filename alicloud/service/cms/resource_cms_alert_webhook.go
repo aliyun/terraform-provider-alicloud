@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -401,8 +401,8 @@ func alertWebhookWriteOutcomeUnknown(ctx context.Context, err error) bool {
 		}
 		return subscriptionThrottled(err)
 	}
-	var transportErr *connectivity.RoaTransportError
-	var decodeErr *connectivity.RoaResponseDecodeError
+	var transportErr *client.RoaTransportError
+	var decodeErr *client.RoaResponseDecodeError
 	return stderrors.As(err, &transportErr) || stderrors.As(err, &decodeErr)
 }
 
@@ -501,7 +501,7 @@ func alertWebhookLogValue(value interface{}) interface{} {
 			return typed
 		}
 	}
-	return connectivity.RedactLogValue(value)
+	return client.RedactLogValue(value)
 }
 
 func alertWebhookTotal(value interface{}) (int64, bool, error) {

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudCenTransitRouteTableAggregation_basic0(t *testing.T) {
 	resourceId := "alicloud_cen_transit_route_table_aggregation.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAlicloudCenTransitRouteTableAggregationMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenTransitRouteTableAggregation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -88,7 +88,7 @@ func TestAccAliCloudCenTransitRouteTableAggregation_basic10402(t *testing.T) {
 	resourceId := "alicloud_cen_transit_route_table_aggregation.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouteTableAggregationMap10402)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenTransitRouteTableAggregation")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

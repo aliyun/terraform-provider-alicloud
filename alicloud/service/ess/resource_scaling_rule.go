@@ -10,7 +10,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
@@ -246,7 +246,7 @@ func resourceAliyunEssScalingRuleCreate(d *schema.ResourceData, meta interface{}
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	raw, err := client.RpcPost("Ess", "2014-08-28", "CreateScalingRule", nil, request, true)
 
@@ -260,7 +260,7 @@ func resourceAliyunEssScalingRuleCreate(d *schema.ResourceData, meta interface{}
 
 func resourceAliyunEssScalingRuleRead(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	_, ok := d.GetOk("alarm_dimension")
 	var object map[string]interface{}
@@ -354,7 +354,7 @@ func resourceAliyunEssScalingRuleDelete(d *schema.ResourceData, meta interface{}
 		d.SetId(parts[1])
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	request := ess.CreateDeleteScalingRuleRequest()
 	request.ScalingRuleId = d.Id()
@@ -380,7 +380,7 @@ func resourceAliyunEssScalingRuleUpdate(d *schema.ResourceData, meta interface{}
 		d.SetId(parts[1])
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{
 		"ScalingRuleId": d.Id(),
 		"RegionId":      client.RegionId,
@@ -553,7 +553,7 @@ func resourceAliyunEssScalingRuleUpdate(d *schema.ResourceData, meta interface{}
 }
 
 func buildAlicloudEssScalingRuleArgs(d *schema.ResourceData, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{
 		"ScalingGroupId":  d.Get("scaling_group_id"),
 		"ScalingRuleType": d.Get("scaling_rule_type"),

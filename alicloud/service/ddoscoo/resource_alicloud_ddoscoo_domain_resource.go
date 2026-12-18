@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -186,7 +186,7 @@ func ResourceDdoscooDomainResource() *schema.Resource {
 
 func resourceAliCloudDdosCooDomainResourceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDomainResource"
 	var request map[string]interface{}
@@ -250,7 +250,7 @@ func resourceAliCloudDdosCooDomainResourceCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudDdosCooDomainResourceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddosCooServiceV2 := NewService(client)
 
 	objectRaw, err := ddosCooServiceV2.DescribeDdosCooDomainResource(d.Id())
@@ -363,7 +363,7 @@ func resourceAliCloudDdosCooDomainResourceRead(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudDdosCooDomainResourceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -761,7 +761,7 @@ func resourceAliCloudDdosCooDomainResourceUpdate(d *schema.ResourceData, meta in
 
 func resourceAliCloudDdosCooDomainResourceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDomainResource"
 	var request map[string]interface{}
 	var response map[string]interface{}

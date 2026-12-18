@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -17,17 +17,17 @@ import (
 
 // NewEventbridgeService is the exported constructor for the legacy v1
 // EventbridgeService, used by acceptance tests in the external test package.
-func NewEventbridgeService(client *connectivity.AliyunClient) *EventbridgeService {
+func NewEventbridgeService(client *tfclient.AliyunClient) *EventbridgeService {
 	return &EventbridgeService{client: client}
 }
 
 // NewEventBridgeServiceV2 is the exported constructor for EventBridgeServiceV2.
-func NewEventBridgeServiceV2(client *connectivity.AliyunClient) *EventBridgeServiceV2 {
+func NewEventBridgeServiceV2(client *tfclient.AliyunClient) *EventBridgeServiceV2 {
 	return &EventBridgeServiceV2{client: client}
 }
 
 type EventbridgeService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s *EventbridgeService) DescribeEventBridgeEventBus(id string) (object map[string]interface{}, err error) {
@@ -249,7 +249,7 @@ func (s *EventbridgeService) DescribeEventBridgeEventSource(id string) (object m
 }
 
 type EventBridgeServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s *EventBridgeServiceV2) DescribeEventBridgeConnection(id string) (object map[string]interface{}, err error) {

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudsso"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -13,11 +14,11 @@ import (
 
 func TestAccAliCloudCloudSSOSCIMServerCredential_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudSsoSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudSsoSupportRegions)
 	resourceId := "alicloud_cloud_sso_scim_server_credential.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudSSOSCIMServerCredentialMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudSsoScimServerCredential")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -73,11 +74,11 @@ func TestAccAliCloudCloudSSOSCIMServerCredential_basic0(t *testing.T) {
 
 func TestAccAliCloudCloudSSOSCIMServerCredential_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudSsoSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudSsoSupportRegions)
 	resourceId := "alicloud_cloud_sso_scim_server_credential.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudSSOSCIMServerCredentialMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudSsoScimServerCredential")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

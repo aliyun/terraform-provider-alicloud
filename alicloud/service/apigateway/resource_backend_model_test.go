@@ -7,7 +7,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/apigateway"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +17,7 @@ func TestAccAliCloudApiGatewayBackendModel_basic0(t *testing.T) {
 	resourceId := "alicloud_api_gateway_backend_model.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayBackendModelMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApiGatewayBackendModel")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -98,7 +98,7 @@ func TestAccAliCloudApiGatewayBackendModel_vpcFullChain(t *testing.T) {
 	resourceId := "alicloud_api_gateway_backend_model.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayBackendModelMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApiGatewayBackendModel")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

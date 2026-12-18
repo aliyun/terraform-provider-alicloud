@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfconvert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -59,7 +59,7 @@ func resourceAliCloudDMSEnterpriseAuthorityTemplate() *schema.Resource {
 
 func resourceAliCloudDMSEnterpriseAuthorityTemplateCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAuthorityTemplate"
 	var request map[string]interface{}
@@ -99,7 +99,7 @@ func resourceAliCloudDMSEnterpriseAuthorityTemplateCreate(d *schema.ResourceData
 }
 
 func resourceAliCloudDMSEnterpriseAuthorityTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dMSEnterpriseServiceV2 := DMSEnterpriseServiceV2{client}
 
 	objectRaw, err := dMSEnterpriseServiceV2.DescribeDMSEnterpriseAuthorityTemplate(d.Id())
@@ -136,7 +136,7 @@ func resourceAliCloudDMSEnterpriseAuthorityTemplateRead(d *schema.ResourceData, 
 }
 
 func resourceAliCloudDMSEnterpriseAuthorityTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -182,7 +182,7 @@ func resourceAliCloudDMSEnterpriseAuthorityTemplateUpdate(d *schema.ResourceData
 
 func resourceAliCloudDMSEnterpriseAuthorityTemplateDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteAuthorityTemplate"
 	var request map[string]interface{}

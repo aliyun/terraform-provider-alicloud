@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -112,7 +112,7 @@ func ResourceEndpointConnector() *schema.Resource {
 
 func resourceEndpointConnectorCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	agentSpace := d.Get("agent_space")
 	action := fmt.Sprintf("/api/v1/endpoint-connectors/%s", agentSpace)
@@ -169,7 +169,7 @@ func resourceEndpointConnectorCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceEndpointConnectorRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	agentloopService := NewService(client)
 
 	objectRaw, err := agentloopService.DescribeEndpointConnector(d.Id())
@@ -311,7 +311,7 @@ func flattenAgentloopEndpointConnectorProperties(raw interface{}, configured map
 }
 
 func resourceEndpointConnectorUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -403,7 +403,7 @@ func resourceEndpointConnectorUpdate(d *schema.ResourceData, meta interface{}) e
 
 func resourceEndpointConnectorDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	agentSpace := parts[0]
 	connectorId := parts[1]

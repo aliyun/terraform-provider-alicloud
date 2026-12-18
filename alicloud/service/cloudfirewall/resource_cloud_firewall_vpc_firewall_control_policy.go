@@ -6,7 +6,8 @@ import (
 	"strings"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -184,7 +185,7 @@ func ResourceCloudFirewallVpcFirewallControlPolicy() *schema.Resource {
 
 func resourceVpcFirewallControlPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVpcFirewallControlPolicy"
 	var request map[string]interface{}
@@ -270,7 +271,7 @@ func resourceVpcFirewallControlPolicyCreate(d *schema.ResourceData, meta interfa
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -290,7 +291,7 @@ func resourceVpcFirewallControlPolicyCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceVpcFirewallControlPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeCloudFirewallVpcFirewallControlPolicy(d.Id())
@@ -368,7 +369,7 @@ func resourceVpcFirewallControlPolicyRead(d *schema.ResourceData, meta interface
 }
 
 func resourceVpcFirewallControlPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -525,7 +526,7 @@ func resourceVpcFirewallControlPolicyUpdate(d *schema.ResourceData, meta interfa
 					wait()
 					return retry.RetryableError(err)
 				} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-					endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+					endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -544,7 +545,7 @@ func resourceVpcFirewallControlPolicyUpdate(d *schema.ResourceData, meta interfa
 
 func resourceVpcFirewallControlPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteVpcFirewallControlPolicy"
 	var request map[string]interface{}
@@ -567,7 +568,7 @@ func resourceVpcFirewallControlPolicyDelete(d *schema.ResourceData, meta interfa
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dataworks"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -30,7 +31,7 @@ func TestAccAliCloudDataWorksDiAlarmRule_basic8956(t *testing.T) {
 	resourceId := "alicloud_data_works_di_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDataWorksDiAlarmRuleMap8956)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dataworks.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dataworks.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDataWorksDiAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -39,7 +40,7 @@ func TestAccAliCloudDataWorksDiAlarmRule_basic8956(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDataWorksDiAlarmRuleBasicDependence8956)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-chengdu"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-chengdu"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

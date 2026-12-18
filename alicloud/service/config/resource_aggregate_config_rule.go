@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -137,7 +137,7 @@ func ResourceAggregateConfigRule() *schema.Resource {
 }
 
 func ResourceAggregateConfigRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	action := "CreateAggregateConfigRule"
@@ -209,7 +209,7 @@ func ResourceAggregateConfigRuleCreate(d *schema.ResourceData, meta interface{})
 }
 
 func ResourceAggregateConfigRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configService := NewConfigService(client)
 	object, err := configService.DescribeConfigAggregateConfigRule(d.Id())
 	if err != nil {
@@ -262,7 +262,7 @@ func ResourceAggregateConfigRuleRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func ResourceAggregateConfigRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	configService := NewConfigService(client)
 	d.Partial(true)
@@ -403,7 +403,7 @@ func ResourceAggregateConfigRuleUpdate(d *schema.ResourceData, meta interface{})
 }
 
 func ResourceAggregateConfigRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

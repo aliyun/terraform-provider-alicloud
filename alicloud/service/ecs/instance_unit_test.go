@@ -17,7 +17,8 @@ import (
 	"testing"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/features"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -69,7 +70,7 @@ func TestUnitAliCloudInstanceImageUpdateForcesNew(t *testing.T) {
 			config := sdktf.NewResourceConfigRaw(map[string]interface{}{
 				"image_id": testCase.configImageId,
 			})
-			client := &connectivity.AliyunClient{
+			client := &client.AliyunClient{
 				Features: features.Features{
 					EcsInstance: features.EcsInstance{ReplaceOnImageUpdate: testCase.replaceEnabled},
 				},
@@ -178,7 +179,7 @@ func TestUnitAliCloudInstanceManagedHostId(t *testing.T) {
 		t.Fatalf("build credential failed: %v", err)
 	}
 	endpoints := new(sync.Map)
-	config := connectivity.Config{
+	config := config.Config{
 		AccessKey:            "test-access-key-id",
 		SecretKey:            "test-access-key-secret",
 		Credential:           credential,
@@ -189,7 +190,7 @@ func TestUnitAliCloudInstanceManagedHostId(t *testing.T) {
 		Endpoints:            endpoints,
 		SignVersion:          new(sync.Map),
 	}
-	rawClient, err := connectivity.NewClient(&config)
+	rawClient, err := client.NewClient(&config)
 	if err != nil {
 		t.Fatalf("build client failed: %v", err)
 	}

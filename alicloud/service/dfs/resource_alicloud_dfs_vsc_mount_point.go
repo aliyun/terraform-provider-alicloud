@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -88,7 +88,7 @@ func ResourceVscMountPoint() *schema.Resource {
 
 func resourceVscMountPointCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVscMountPoint"
 	var request map[string]interface{}
@@ -129,7 +129,7 @@ func resourceVscMountPointCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceVscMountPointRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dfsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := dfsServiceV2.DescribeDfsVscMountPoint(d.Id())
@@ -189,7 +189,7 @@ func resourceVscMountPointRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceVscMountPointUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -264,7 +264,7 @@ func resourceVscMountPointUpdate(d *schema.ResourceData, meta interface{}) error
 
 func resourceVscMountPointDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteVscMountPoint"
 	var request map[string]interface{}

@@ -18,7 +18,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -52,7 +53,7 @@ type RolePolicy struct {
 }
 
 type VpcService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s *VpcService) DescribeVSwitch(id string) (v vpc.DescribeVSwitchAttributesResponse, err error) {
@@ -103,7 +104,7 @@ func (s *VpcService) DescribeVSwitchWithTeadsl(id string) (object map[string]int
 }
 
 type RamService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewRamService mirrors NewService/NewServiceV2/NewEbsService: the migrated
@@ -111,7 +112,7 @@ type RamService struct {
 // RamService via a struct literal because the client field is unexported, so
 // it uses this constructor, exactly as the same-package root layout used
 // RamService{client}.
-func NewRamService(client *connectivity.AliyunClient) *RamService {
+func NewRamService(client *tfclient.AliyunClient) *RamService {
 	return &RamService{client: client}
 }
 
@@ -220,7 +221,7 @@ func (s *RamService) ParseRolePolicyDocument(policyDocument string) (RolePolicy,
 }
 
 type OssService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s *OssService) WaitForOssBucketObject(bucket *oss.Bucket, id string, status Status, timeout int) error {
@@ -243,7 +244,7 @@ func (s *OssService) WaitForOssBucketObject(bucket *oss.Bucket, id string, statu
 }
 
 type KmsService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s *KmsService) Decrypt(ciphertextBlob string, encryptionContext map[string]interface{}) (plaintext string, err error) {
@@ -287,7 +288,7 @@ func (s *KmsService) Decrypt(ciphertextBlob string, encryptionContext map[string
 // BssOpenApiService is a local compat copy of the root bss-open-api service;
 // the ecs instance_types data source calls GetInstanceTypePrice for price lookups.
 type BssOpenApiService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 const ModulesSizeLimit = 50
@@ -340,7 +341,7 @@ func (s *BssOpenApiService) GetInstanceTypePrice(productCode, productType, payme
 					return retry.RetryableError(err)
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -383,14 +384,14 @@ func (s *BssOpenApiService) GetInstanceTypePrice(productCode, productType, payme
 // to verify a dedicated block storage cluster. Cross-product, behavior-preserving
 // copy per stock-method-disposition; uses the shared leaf aliases and SDK.
 type EbsService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewEbsService mirrors NewService/NewServiceV2: the migrated ECS instance
 // test (external package ecs_test) cannot construct EbsService via a struct
 // literal because the client field is unexported, so it uses this constructor,
 // exactly as the same-package root layout used EbsService{client}.
-func NewEbsService(client *connectivity.AliyunClient) *EbsService {
+func NewEbsService(client *tfclient.AliyunClient) *EbsService {
 	return &EbsService{client: client}
 }
 

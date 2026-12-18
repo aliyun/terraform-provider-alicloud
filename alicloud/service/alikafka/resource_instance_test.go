@@ -8,7 +8,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alikafka"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudAlikafkaInstance_basic(t *testing.T) {
 	resourceId := "alicloud_alikafka_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, alikafkaInstanceBasicMap)
 	serviceFunc := func() interface{} {
-		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeAliKafkaInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -260,7 +261,7 @@ func TestAccAliCloudAlikafkaInstance_convert(t *testing.T) {
 	resourceId := "alicloud_alikafka_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, alikafkaInstanceBasicMap)
 	serviceFunc := func() interface{} {
-		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeAliKafkaInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -343,7 +344,7 @@ func TestAccAliCloudAlikafkaInstance_prepaid(t *testing.T) {
 	resourceId := "alicloud_alikafka_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, alikafkaInstanceBasicMap)
 	serviceFunc := func() interface{} {
-		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeAliKafkaInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -415,7 +416,7 @@ func TestAccAliCloudAlikafkaInstance_VpcId(t *testing.T) {
 	resourceId := "alicloud_alikafka_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, alikafkaInstanceBasicMap)
 	serviceFunc := func() interface{} {
-		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeAliKafkaInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -527,11 +528,11 @@ func TestAccAliCloudAlikafkaInstance_VpcId(t *testing.T) {
 
 func TestAccAliCloudAlikafkaInstance_Serverless(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_alikafka_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, alikafkaInstanceServerlessMap)
 	serviceFunc := func() interface{} {
-		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeAliKafkaInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -628,11 +629,11 @@ func TestAccAliCloudAlikafkaInstance_Serverless(t *testing.T) {
 
 func SkipTestAccAliCloudAlikafkaInstance_Confluent(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_alikafka_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, alikafkaInstanceServerlessMap)
 	serviceFunc := func() interface{} {
-		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeAliKafkaInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

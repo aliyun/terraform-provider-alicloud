@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -294,7 +294,7 @@ func resourceAliCloudCloudMonitorServiceSiteMonitor() *schema.Resource {
 
 func resourceAliCloudCloudMonitorServiceSiteMonitorCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateSiteMonitor"
 	var request map[string]interface{}
@@ -518,7 +518,7 @@ func resourceAliCloudCloudMonitorServiceSiteMonitorCreate(d *schema.ResourceData
 }
 
 func resourceAliCloudCloudMonitorServiceSiteMonitorRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudMonitorServiceServiceV2 := CloudMonitorServiceServiceV2{client}
 
 	objectRaw, err := cloudMonitorServiceServiceV2.DescribeCloudMonitorServiceSiteMonitor(d.Id())
@@ -640,7 +640,7 @@ func resourceAliCloudCloudMonitorServiceSiteMonitorRead(d *schema.ResourceData, 
 }
 
 func resourceAliCloudCloudMonitorServiceSiteMonitorUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -935,7 +935,7 @@ func resourceAliCloudCloudMonitorServiceSiteMonitorUpdate(d *schema.ResourceData
 
 func resourceAliCloudCloudMonitorServiceSiteMonitorDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSiteMonitors"
 	var request map[string]interface{}
 	var response map[string]interface{}

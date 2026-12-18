@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -21,7 +21,7 @@ import (
 // necessary local copy, no behavior change). Root bare aliases are qualified
 // to the errs/logs/helper leaf packages they already resolve to.
 type KmsService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // Decrypt mirrors alicloud.KmsService.Decrypt (service_alicloud_kms.go:124).

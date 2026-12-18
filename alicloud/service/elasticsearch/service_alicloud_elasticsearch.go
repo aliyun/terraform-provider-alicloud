@@ -10,7 +10,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/responses"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/elasticsearch"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -20,13 +21,13 @@ import (
 )
 
 type ElasticsearchService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewElasticsearchService constructs an ElasticsearchService bound to the
 // shared connectivity client; acceptance tests use it from the external
 // elasticsearch_test package.
-func NewElasticsearchService(client *connectivity.AliyunClient) *ElasticsearchService {
+func NewElasticsearchService(client *tfclient.AliyunClient) *ElasticsearchService {
 	return &ElasticsearchService{client: client}
 }
 func (s *ElasticsearchService) DescribeElasticsearchInstance(id string) (object map[string]interface{}, err error) {
@@ -409,7 +410,7 @@ func (s *ElasticsearchService) getActionType(actionType bool) string {
 }
 
 func updateDescription(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "UpdateDescription"
 
 	content := make(map[string]interface{})
@@ -437,7 +438,7 @@ func updateDescription(d *schema.ResourceData, meta interface{}) error {
 }
 
 func updateInstanceTags(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 
 	oraw, nraw := d.GetChange("tags")
@@ -507,7 +508,7 @@ func updateInstanceTags(d *schema.ResourceData, meta interface{}) error {
 }
 
 func updateInstanceChargeType(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var err error
 	action := "UpdateInstanceChargeType"
 
@@ -540,7 +541,7 @@ func updateInstanceChargeType(d *schema.ResourceData, meta interface{}) error {
 }
 
 func renewInstance(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var err error
 	action := "RenewInstance"
 
@@ -567,7 +568,7 @@ func renewInstance(d *schema.ResourceData, meta interface{}) error {
 }
 
 func setRenewalInstance(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "SetRenewal"
 	var renewalResponse map[string]interface{}
 	var err error
@@ -612,7 +613,7 @@ func setRenewalInstance(d *schema.ResourceData, meta interface{}) error {
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				setRenewalReq["ProductType"] = "elasticsearchpre_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -627,7 +628,7 @@ func setRenewalInstance(d *schema.ResourceData, meta interface{}) error {
 }
 
 func updateDataNodeAmount(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 	var err error
 	action := "UpdateInstance"
@@ -670,7 +671,7 @@ func updateDataNodeAmount(d *schema.ResourceData, meta interface{}) error {
 }
 
 func updateDataNodeSpec(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 	var err error
 	action := "UpdateInstance"
@@ -721,7 +722,7 @@ func updateDataNodeSpec(d *schema.ResourceData, meta interface{}) error {
 }
 
 func updateMasterNode(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 	var err error
 	action := "UpdateInstance"
@@ -780,7 +781,7 @@ func updateMasterNode(d *schema.ResourceData, meta interface{}) error {
 }
 
 func updatePassword(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 	var err error
 	action := "UpdateAdminPassword"
@@ -853,7 +854,7 @@ func filterWhitelist(destIPs []string, localIPs *schema.Set) []string {
 }
 
 func updateClientNode(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 	var err error
 	action := "UpdateInstance"
@@ -907,7 +908,7 @@ func updateClientNode(d *schema.ResourceData, meta interface{}) error {
 }
 
 func updateWarmNode(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 
 	content := make(map[string]interface{})
@@ -956,7 +957,7 @@ func updateWarmNode(d *schema.ResourceData, meta interface{}) error {
 }
 
 func updateKibanaNode(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 	var err error
 	action := "UpdateInstance"
@@ -1005,7 +1006,7 @@ func updateKibanaNode(d *schema.ResourceData, meta interface{}) error {
 }
 
 func openHttps(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 	var err error
 	action := "OpenHttps"
@@ -1045,7 +1046,7 @@ func openHttps(d *schema.ResourceData, meta interface{}) error {
 }
 
 func closeHttps(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	elasticsearchService := ElasticsearchService{client}
 	var err error
 	action := "CloseHttps"

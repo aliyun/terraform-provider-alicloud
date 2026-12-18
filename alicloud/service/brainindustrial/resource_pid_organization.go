@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +38,7 @@ func ResourcePidOrganization() *schema.Resource {
 }
 
 func resourcePidOrganizationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreatePidOrganization"
 	request := make(map[string]interface{})
@@ -72,7 +72,7 @@ func resourcePidOrganizationCreate(d *schema.ResourceData, meta interface{}) err
 	return resourcePidOrganizationRead(d, meta)
 }
 func resourcePidOrganizationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 	object, err := service.DescribePidOrganization(d.Id())
 	if err != nil {
@@ -87,7 +87,7 @@ func resourcePidOrganizationRead(d *schema.ResourceData, meta interface{}) error
 	return nil
 }
 func resourcePidOrganizationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	if d.HasChange("pid_organization_name") {
@@ -116,7 +116,7 @@ func resourcePidOrganizationUpdate(d *schema.ResourceData, meta interface{}) err
 	return resourcePidOrganizationRead(d, meta)
 }
 func resourcePidOrganizationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePidOrganization"
 	var response map[string]interface{}
 	var err error

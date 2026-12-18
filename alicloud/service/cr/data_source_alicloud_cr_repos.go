@@ -10,7 +10,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	crsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/cr"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -138,7 +138,7 @@ func dataSourceAlicloudCRRepos() *schema.Resource {
 	}
 }
 func dataSourceAlicloudCRReposRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	invoker := helper.NewInvoker()
 
 	getRepoListRequest := crsdk.CreateGetRepoListRequest()

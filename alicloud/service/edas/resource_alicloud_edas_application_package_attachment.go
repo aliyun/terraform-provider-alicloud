@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/edas"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -53,7 +53,7 @@ func resourceAlicloudEdasApplicationPackageAttachment() *schema.Resource {
 }
 
 func resourceAlicloudEdasApplicationPackageAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	appId := d.Get("app_id").(string)
@@ -105,7 +105,7 @@ func resourceAlicloudEdasApplicationPackageAttachmentCreate(d *schema.ResourceDa
 }
 
 func resourceAlicloudEdasApplicationPackageAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	regionId := client.RegionId
@@ -139,7 +139,7 @@ func resourceAlicloudEdasApplicationPackageAttachmentRead(d *schema.ResourceData
 }
 
 func resourceAlicloudEdasApplicationPackageAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	regionId := client.RegionId

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -62,7 +62,7 @@ func ResourceDataSourceSharedRule() *schema.Resource {
 
 func resourceDataSourceSharedRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDataSourceSharedRule"
 	var request map[string]interface{}
@@ -102,7 +102,7 @@ func resourceDataSourceSharedRuleCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceDataSourceSharedRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dataWorksServiceV2 := NewService(client)
 
 	objectRaw, err := dataWorksServiceV2.DescribeDataWorksDataSourceSharedRule(d.Id())
@@ -139,7 +139,7 @@ func resourceDataSourceSharedRuleRead(d *schema.ResourceData, meta interface{}) 
 
 func resourceDataSourceSharedRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteDataSourceSharedRule"
 	var request map[string]interface{}

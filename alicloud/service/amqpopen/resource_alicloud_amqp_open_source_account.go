@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -58,7 +58,7 @@ func ResourceAmqpOpenSourceAccount() *schema.Resource {
 
 func resourceAliCloudAmqpOpenSourceAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateOpenSourceAccount"
 	var request map[string]interface{}
@@ -103,7 +103,7 @@ func resourceAliCloudAmqpOpenSourceAccountCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudAmqpOpenSourceAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	amqpServiceV2 := NewAmqpServiceV2(client)
 
 	objectRaw, err := amqpServiceV2.DescribeAmqpOpenSourceAccount(d.Id())
@@ -124,7 +124,7 @@ func resourceAliCloudAmqpOpenSourceAccountRead(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudAmqpOpenSourceAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -172,7 +172,7 @@ func resourceAliCloudAmqpOpenSourceAccountUpdate(d *schema.ResourceData, meta in
 
 func resourceAliCloudAmqpOpenSourceAccountDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteOpenSourceAccount"
 	var request map[string]interface{}

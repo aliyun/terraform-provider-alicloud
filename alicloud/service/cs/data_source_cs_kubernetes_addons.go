@@ -6,7 +6,7 @@ import (
 	"sort"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -149,7 +149,7 @@ func describeAvailableAddons(d *schema.ResourceData, meta interface{}) (map[stri
 		return nil, err
 	}
 
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return nil, err
 	}

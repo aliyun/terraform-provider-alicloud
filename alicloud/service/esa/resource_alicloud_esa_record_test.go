@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudESARecordresource_Record_srv_test(t *testing.T) {
 	resourceId := "alicloud_esa_record.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESARecordresource_Record_srv_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaRecord")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudESARecordresource_Record_srv_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -124,7 +125,7 @@ func TestAccAliCloudESARecordresource_Record_smimea_test(t *testing.T) {
 	resourceId := "alicloud_esa_record.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESARecordresource_Record_smimea_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaRecord")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -135,7 +136,7 @@ func TestAccAliCloudESARecordresource_Record_smimea_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -230,7 +231,7 @@ func TestAccAliCloudESARecordresource_Record_test_cname(t *testing.T) {
 	resourceId := "alicloud_esa_record.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESARecordresource_Record_test_cnameMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaRecord")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -241,7 +242,7 @@ func TestAccAliCloudESARecordresource_Record_test_cname(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -417,7 +418,7 @@ func TestAccAliCloudESARecordresource_Record_cert_test(t *testing.T) {
 	resourceId := "alicloud_esa_record.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESARecordresource_Record_cert_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaRecord")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -428,7 +429,7 @@ func TestAccAliCloudESARecordresource_Record_cert_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -523,7 +524,7 @@ func TestAccAliCloudESARecordresource_Record_sshfp_test(t *testing.T) {
 	resourceId := "alicloud_esa_record.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESARecordresource_Record_sshfp_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaRecord")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -534,7 +535,7 @@ func TestAccAliCloudESARecordresource_Record_sshfp_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -627,7 +628,7 @@ func TestAccAliCloudESARecordresource_Record_caa_test(t *testing.T) {
 	resourceId := "alicloud_esa_record.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESARecordresource_Record_caa_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaRecord")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -638,7 +639,7 @@ func TestAccAliCloudESARecordresource_Record_caa_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

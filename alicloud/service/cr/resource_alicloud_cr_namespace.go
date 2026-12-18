@@ -7,7 +7,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	crsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/cr"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -43,7 +43,7 @@ func resourceAlicloudCRNamespace() *schema.Resource {
 }
 
 func resourceAlicloudCRNamespaceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	namespaceName := d.Get("name").(string)
 
@@ -71,7 +71,7 @@ func resourceAlicloudCRNamespaceCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAlicloudCRNamespaceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	if d.HasChange("auto_create") || d.HasChange("default_visibility") {
 		payload := &crUpdateNamespaceRequestPayload{}
@@ -99,7 +99,7 @@ func resourceAlicloudCRNamespaceUpdate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAlicloudCRNamespaceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 
 	object, err := crService.DescribeCrNamespace(d.Id())
@@ -125,7 +125,7 @@ func resourceAlicloudCRNamespaceRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAlicloudCRNamespaceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 
 	request := crsdk.CreateDeleteNamespaceRequest()

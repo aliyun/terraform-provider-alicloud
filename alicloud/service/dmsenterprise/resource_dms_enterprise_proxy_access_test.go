@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	dmsenterprise "github.com/aliyun/terraform-provider-alicloud/alicloud/service/dmsenterprise"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,12 +18,12 @@ func TestAccAliCloudDmsProxyAccess_basic2036(t *testing.T) {
 	resourceId := "alicloud_dms_enterprise_proxy_access.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AlicloudDmsProxyAccessMap2036)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dmsenterprise.NewDmsEnterpriseService(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dmsenterprise.NewDmsEnterpriseService(tfacctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDmsEnterpriseProxyAccess")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := acctest.RandIntRange(10000, 99999)
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.DMSEnterpriseProxyAccessSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, config.DMSEnterpriseProxyAccessSupportRegions)
 	name := fmt.Sprintf("tf-testacc%sDmsProxyAccess%d", tfacctest.DefaultRegionToTest, rand)
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AlicloudDmsProxyAccessBasicDependence2036)
 	resource.Test(t, resource.TestCase{

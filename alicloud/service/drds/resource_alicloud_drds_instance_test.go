@@ -15,7 +15,8 @@ import (
 	drdssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/drds"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/drds"
@@ -32,7 +33,7 @@ func init() {
 }
 
 func testSweepDRDSInstances(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.DrdsSupportedRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.DrdsSupportedRegions) {
 		log.Printf("[INFO] Skipping DRDS Instance unsupported region: %s", region)
 		return nil
 	}
@@ -40,7 +41,7 @@ func testSweepDRDSInstances(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -121,7 +122,7 @@ func testSweepDRDSInstances(region string) error {
 // original context so the caller skips acting on it, matching the original
 // behavior. Only the VpcId path is needed because the DRDS sweeper always passes
 // an empty vswitchId.
-func needSweepVpc(client *connectivity.AliyunClient, vpcId string) (bool, error) {
+func needSweepVpc(client *tfclient.AliyunClient, vpcId string) (bool, error) {
 	if vpcId == "" {
 		return false, nil
 	}
@@ -164,7 +165,7 @@ func needSweepVpc(client *connectivity.AliyunClient, vpcId string) (bool, error)
 // RPC transport is pointed at an in-process httptest server, mirroring the
 // rds/agentloop unit-test construction. This keeps needSweepVpc exercisable as
 // a plain `go test` without gomonkey binary patching or real cloud credentials.
-func drdsNeedSweepVpcTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func drdsNeedSweepVpcTestClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -176,12 +177,12 @@ func drdsNeedSweepVpcTestClient(t *testing.T, handler http.HandlerFunc) *connect
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,7 +304,7 @@ func TestAccAliCloudDRDSInstance_Vpc(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, drdsInstancebasicMap)
 
 	serviceFunc := func() interface{} {
-		return drds.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return drds.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -317,7 +318,7 @@ func TestAccAliCloudDRDSInstance_Vpc(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DrdsSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.DrdsSupportedRegions)
 		},
 		// module name
 		Providers:    acctest.SDKProviders,
@@ -375,7 +376,7 @@ func TestAccAliCloudDRDSInstance_Multi(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, drdsInstancebasicMap)
 
 	serviceFunc := func() interface{} {
-		return drds.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return drds.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -389,7 +390,7 @@ func TestAccAliCloudDRDSInstance_Multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -424,7 +425,7 @@ func TestAccAliCloudDRDSInstance_VpcId(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, drdsInstancebasicMap)
 
 	serviceFunc := func() interface{} {
-		return drds.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return drds.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -438,7 +439,7 @@ func TestAccAliCloudDRDSInstance_VpcId(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -498,7 +499,7 @@ func TestAccAliCloudDRDSInstance_MySQLVersion(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, drdsInstancebasicMap)
 
 	serviceFunc := func() interface{} {
-		return drds.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return drds.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -512,7 +513,7 @@ func TestAccAliCloudDRDSInstance_MySQLVersion(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,

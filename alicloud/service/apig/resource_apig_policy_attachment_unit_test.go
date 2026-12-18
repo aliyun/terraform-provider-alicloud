@@ -13,7 +13,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	sdkErrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -996,7 +997,7 @@ const (
 // (status, body, delay) answer and reports when it finished answering on
 // the returned channel, so a test can prove the server's verdict arrived
 // after Create had already returned.
-func newPolicyAttachmentCreateUnitClient(t *testing.T, create func() (int, string, time.Duration)) (*connectivity.AliyunClient, *policyAttachmentCreateRequestLog, <-chan time.Time) {
+func newPolicyAttachmentCreateUnitClient(t *testing.T, create func() (int, string, time.Duration)) (*tfclient.AliyunClient, *policyAttachmentCreateRequestLog, <-chan time.Time) {
 	t.Helper()
 	requests := &policyAttachmentCreateRequestLog{}
 	postDone := make(chan time.Time, 4)
@@ -1034,12 +1035,12 @@ func newPolicyAttachmentCreateUnitClient(t *testing.T, create func() (int, strin
 		t.Fatalf("build unit credential: %s", err)
 	}
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatalf("build unit client: %s", err)
 	}
@@ -1051,7 +1052,7 @@ func newPolicyAttachmentCreateUnitClient(t *testing.T, create func() (int, strin
 // resource through the Framework Configure hook and returns the resource
 // together with the schema and the object type used to build the plan and
 // inspect the written state.
-func newPolicyAttachmentCreateUnitResource(t *testing.T, client *connectivity.AliyunClient) (*policyAttachmentResource, fwschema.Schema, tftypes.Object) {
+func newPolicyAttachmentCreateUnitResource(t *testing.T, client *tfclient.AliyunClient) (*policyAttachmentResource, fwschema.Schema, tftypes.Object) {
 	t.Helper()
 	r := &policyAttachmentResource{}
 	var configureResp fwresource.ConfigureResponse
@@ -1282,13 +1283,13 @@ func TestUnitAliCloudApigPolicyAttachmentCreateInTimeLostResponseControl(t *test
 		t.Fatalf("build unit credential: %s", err)
 	}
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "https",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 		ClientConnectTimeout: 3000,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatalf("build unit client: %s", err)
 	}

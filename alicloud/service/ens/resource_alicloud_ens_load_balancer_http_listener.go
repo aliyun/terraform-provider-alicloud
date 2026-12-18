@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -167,7 +167,7 @@ func ResourceEnsLoadBalancerHttpListener() *schema.Resource {
 }
 
 func resourceEnsLoadBalancerHttpListenerCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateLoadBalancerHTTPListener"
 	var request map[string]interface{}
@@ -259,7 +259,7 @@ func resourceEnsLoadBalancerHttpListenerCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceEnsLoadBalancerHttpListenerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsLoadBalancerHttpListener(d.Id())
@@ -352,7 +352,7 @@ func resourceEnsLoadBalancerHttpListenerRead(d *schema.ResourceData, meta interf
 }
 
 func resourceEnsLoadBalancerHttpListenerUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	attributeChanged := d.HasChanges([]string{
@@ -450,7 +450,7 @@ func resourceEnsLoadBalancerHttpListenerUpdate(d *schema.ResourceData, meta inte
 }
 
 func resourceEnsLoadBalancerHttpListenerDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	action := "DeleteLoadBalancerHTTPListener"

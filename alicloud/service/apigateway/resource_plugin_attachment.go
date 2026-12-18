@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -54,7 +54,7 @@ func ResourcePluginAttachment() *schema.Resource {
 }
 
 func ResourcePluginAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AttachPlugin"
 	request := make(map[string]interface{})
@@ -87,7 +87,7 @@ func ResourcePluginAttachmentCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func ResourcePluginAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 
 	_, err := cloudApiService.DescribeApiGatewayPluginAttachment(d.Id())
@@ -113,7 +113,7 @@ func ResourcePluginAttachmentRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourcePluginAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 4)
 	if err != nil {
 		return errs.WrapError(err)

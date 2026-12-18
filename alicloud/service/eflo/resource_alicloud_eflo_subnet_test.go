@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eflo"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,11 +15,11 @@ import (
 // Case 1
 func TestAccAliCloudEfloSubnet_basic2581(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EfloSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EfloSupportRegions)
 	resourceId := "alicloud_eflo_subnet.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEfloSubnetMap2581)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eflo.NewEfloService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eflo.NewEfloService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEfloSubnet")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -68,11 +69,11 @@ func TestAccAliCloudEfloSubnet_basic2581(t *testing.T) {
 
 func TestAccAliCloudEfloSubnet_basic2582(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EfloSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EfloSupportRegions)
 	resourceId := "alicloud_eflo_subnet.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEfloSubnetMap2581)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eflo.NewEfloService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eflo.NewEfloService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEfloSubnet")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

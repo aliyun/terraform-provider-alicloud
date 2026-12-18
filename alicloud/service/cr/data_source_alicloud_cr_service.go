@@ -8,7 +8,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -49,7 +50,7 @@ func dataSourceAlicloudCrServiceRead(d *schema.ResourceData, meta interface{}) e
 			"Password": d.Get("password"),
 		},
 	}
-	conn, err := meta.(*connectivity.AliyunClient).NewTeaRoaCommonClient(connectivity.OpenCrService)
+	conn, err := meta.(*client.AliyunClient).NewTeaRoaCommonClient(config.OpenCrService)
 	if err != nil {
 		return errs.WrapError(err)
 	}

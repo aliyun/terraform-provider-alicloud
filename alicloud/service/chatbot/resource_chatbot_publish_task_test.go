@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	chatbot "github.com/aliyun/terraform-provider-alicloud/alicloud/service/chatbot"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -13,11 +14,11 @@ import (
 
 func TestAccAliCloudChatbotPublishTask_basic2099(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ChatbotSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ChatbotSupportRegions)
 	resourceId := "alicloud_chatbot_publish_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudChatbotPublishTaskMap2099)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return chatbot.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return chatbot.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeChatbotPublishTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

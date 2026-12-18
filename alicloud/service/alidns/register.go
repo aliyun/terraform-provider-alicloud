@@ -8,7 +8,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // aliases that share the alidns implementation factories.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Alidns",
+		Name:     "Alidns",
+		Category: "Alidns",
 		SDKResources: []conns.SDKResource{
 			// alidns
 			{TypeName: "alicloud_alidns_cloud_gtm_instance_config", Factory: resourceAliCloudAlidnsCloudGtmInstanceConfig},

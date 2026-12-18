@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	resource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -13,11 +14,11 @@ import (
 
 func TestAccAliCloudCloudfirewallVpcFirewall_basic(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallVpcFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallVpcFirewallSupportRegions)
 	resourceId := "alicloud_cloud_firewall_vpc_firewall.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudfirewallVpcFirewallMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewall")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -283,11 +284,11 @@ resource "alicloud_route_entry" "peer2" {
 // across both steps; only the inner local_route_entry_list is reordered.
 func TestAccAliCloudCloudfirewallVpcFirewall_localRouteEntryListOrder(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallVpcFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallVpcFirewallSupportRegions)
 	resourceId := "alicloud_cloud_firewall_vpc_firewall.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudfirewallVpcFirewallMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewall")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -381,11 +382,11 @@ func TestAccAliCloudCloudfirewallVpcFirewall_localRouteEntryListOrder(t *testing
 // reordered. Each cidr_table member keeps its inner local_route_entry_list order.
 func TestAccAliCloudCloudfirewallVpcFirewall_localVpcCidrTableListOrder(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallVpcFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallVpcFirewallSupportRegions)
 	resourceId := "alicloud_cloud_firewall_vpc_firewall.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudfirewallVpcFirewallMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewall")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -469,11 +470,11 @@ func TestAccAliCloudCloudfirewallVpcFirewall_localVpcCidrTableListOrder(t *testi
 // only the inner peer_route_entry_list is reordered.
 func TestAccAliCloudCloudfirewallVpcFirewall_peerRouteEntryListOrder(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallVpcFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallVpcFirewallSupportRegions)
 	resourceId := "alicloud_cloud_firewall_vpc_firewall.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudfirewallVpcFirewallMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewall")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -567,11 +568,11 @@ func TestAccAliCloudCloudfirewallVpcFirewall_peerRouteEntryListOrder(t *testing.
 // reordered. Each cidr_table member keeps its inner peer_route_entry_list order.
 func TestAccAliCloudCloudfirewallVpcFirewall_peerVpcCidrTableListOrder(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallVpcFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallVpcFirewallSupportRegions)
 	resourceId := "alicloud_cloud_firewall_vpc_firewall.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudfirewallVpcFirewallMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallVpcFirewall")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)

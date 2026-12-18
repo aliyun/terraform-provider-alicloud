@@ -1,9 +1,9 @@
 package bssopenapi
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
-func NewBssOpenApiService(client *connectivity.AliyunClient) *BssOpenApiService {
+func NewBssOpenApiService(client *tfclient.AliyunClient) *BssOpenApiService {
 	return &BssOpenApiService{client: client}
 }

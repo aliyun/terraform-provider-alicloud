@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudstoragegateway"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudCloudStorageGatewayGateway_basic0(t *testing.T) {
 	resourceId := "alicloud_cloud_storage_gateway_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudStorageGatewayGatewayMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudStorageGatewayGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -125,7 +125,7 @@ func TestAccAliCloudCloudStorageGatewayGateway_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_storage_gateway_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudStorageGatewayGatewayMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudStorageGatewayGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -182,7 +182,7 @@ func TestAccAliCloudCloudStorageGatewayGateway_basic1(t *testing.T) {
 	resourceId := "alicloud_cloud_storage_gateway_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudStorageGatewayGatewayMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudStorageGatewayGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -247,7 +247,7 @@ func TestAccAliCloudCloudStorageGatewayGateway_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_storage_gateway_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudStorageGatewayGatewayMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudStorageGatewayGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -298,7 +298,7 @@ func TestAccAliCloudCloudStorageGatewayGateway_basic2(t *testing.T) {
 	resourceId := "alicloud_cloud_storage_gateway_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudStorageGatewayGatewayMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudStorageGatewayGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -370,7 +370,7 @@ func TestAccAliCloudCloudStorageGatewayGateway_basic2_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_storage_gateway_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudStorageGatewayGatewayMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudStorageGatewayGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

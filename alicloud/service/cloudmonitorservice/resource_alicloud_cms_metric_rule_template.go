@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -193,7 +193,7 @@ func resourceAliCloudCmsMetricRuleTemplate() *schema.Resource {
 }
 
 func resourceAliCloudCmsMetricRuleTemplateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateMetricRuleTemplate"
 	request := make(map[string]interface{})
@@ -335,7 +335,7 @@ func resourceAliCloudCmsMetricRuleTemplateCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudCmsMetricRuleTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 
 	object, err := cmsService.DescribeCmsMetricRuleTemplate(d.Id())
@@ -478,7 +478,7 @@ func resourceAliCloudCmsMetricRuleTemplateRead(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudCmsMetricRuleTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	d.Partial(true)
@@ -726,7 +726,7 @@ func resourceAliCloudCmsMetricRuleTemplateUpdate(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudCmsMetricRuleTemplateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteMetricRuleTemplate"
 	var response map[string]interface{}
 	var err error

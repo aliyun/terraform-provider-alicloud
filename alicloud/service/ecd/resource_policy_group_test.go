@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecd"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,7 +21,7 @@ func TestAccAliCloudECDPolicyGroup_basic0(t *testing.T) {
 	resourceId := "alicloud_ecd_policy_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDPolicyGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -30,7 +31,7 @@ func TestAccAliCloudECDPolicyGroup_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -373,7 +374,7 @@ func TestAccAliCloudECDPolicyGroup_basic1(t *testing.T) {
 	resourceId := "alicloud_ecd_policy_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDPolicyGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -383,7 +384,7 @@ func TestAccAliCloudECDPolicyGroup_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -471,7 +472,7 @@ func TestAccAliCloudECDPolicyGroup_basic2(t *testing.T) {
 	resourceId := "alicloud_ecd_policy_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDPolicyGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -481,7 +482,7 @@ func TestAccAliCloudECDPolicyGroup_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -557,7 +558,7 @@ func TestAccAliCloudECDPolicyGroup_basic3(t *testing.T) {
 	resourceId := "alicloud_ecd_policy_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDPolicyGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -567,7 +568,7 @@ func TestAccAliCloudECDPolicyGroup_basic3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -747,7 +748,7 @@ func TestAccAliCloudECDPolicyGroup_domainResolveRule(t *testing.T) {
 	resourceId := "alicloud_ecd_policy_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDPolicyGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -757,7 +758,7 @@ func TestAccAliCloudECDPolicyGroup_domainResolveRule(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -929,7 +930,7 @@ func TestAccAliCloudECDPolicyGroup_domainListRemoval(t *testing.T) {
 	resourceId := "alicloud_ecd_policy_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDPolicyGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -939,7 +940,7 @@ func TestAccAliCloudECDPolicyGroup_domainListRemoval(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1078,7 +1079,7 @@ func TestAccAliCloudECDPolicyGroup_domainUnmanagedUpdate(t *testing.T) {
 	// No baseline attributes: the imported policy group has a generated name.
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1093,7 +1094,7 @@ func TestAccAliCloudECDPolicyGroup_domainUnmanagedUpdate(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 			unmanagedId = createPolicyGroupWithDomainList(t, name)
 			t.Cleanup(func() {
 				deletePolicyGroupIfExists(t, unmanagedId)
@@ -1183,7 +1184,7 @@ func TestAccAliCloudECDPolicyGroup_domainUnmanagedRefresh(t *testing.T) {
 	resourceId := "alicloud_ecd_policy_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDPolicyGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1194,7 +1195,7 @@ func TestAccAliCloudECDPolicyGroup_domainUnmanagedRefresh(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1251,7 +1252,7 @@ func testAccCheckEcdPolicyGroupDomainControl(resourceId, wantDomainList string) 
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("resource %s has no ID in state", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		object, err := ecd.NewService(client).DescribeEcdPolicyGroup(rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("reading the policy group %s from the service: %s", rs.Primary.ID, err)
@@ -1280,7 +1281,7 @@ func testAccCheckEcdPolicyGroupDomainControlDisabled(resourceId string) resource
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("resource %s has no ID in state", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		object, err := ecd.NewService(client).DescribeEcdPolicyGroup(rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("reading the policy group %s from the service: %s", rs.Primary.ID, err)
@@ -1311,7 +1312,7 @@ func testAccCheckEcdPolicyGroupDomainResolveRules(resourceId string, wantDomains
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("resource %s has no ID in state", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		object, err := ecd.NewService(client).DescribeEcdPolicyGroup(rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("reading the policy group %s from the service: %s", rs.Primary.ID, err)
@@ -1381,12 +1382,12 @@ func deletePolicyGroupIfExists(t *testing.T, id string) {
 
 // ecdTestPolicyGroupClient builds a client from the test environment; the
 // provider metadata is not configured yet when PreCheck runs.
-func ecdTestPolicyGroupClient(t *testing.T) *connectivity.AliyunClient {
+func ecdTestPolicyGroupClient(t *testing.T) *client.AliyunClient {
 	rawClient, err := ecdTestClientForRegion(acctest.DefaultRegionToTest)
 	if err != nil {
 		t.Fatalf("failed to build an ECD client: %s", err)
 	}
-	client, ok := rawClient.(*connectivity.AliyunClient)
+	client, ok := rawClient.(*client.AliyunClient)
 	if !ok {
 		t.Fatalf("unexpected ECD client type %T", rawClient)
 	}
@@ -1403,7 +1404,7 @@ func TestAccAliCloudECDPolicyGroup_domainDriftReenable(t *testing.T) {
 	resourceId := "alicloud_ecd_policy_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDPolicyGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1414,7 +1415,7 @@ func TestAccAliCloudECDPolicyGroup_domainDriftReenable(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1543,7 +1544,7 @@ func TestAccAliCloudECDPolicyGroup_domainResolveRuleGuard(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		Steps: []resource.TestStep{
@@ -1579,7 +1580,7 @@ func TestAccAliCloudECDPolicyGroup_policyGroupNameComputed(t *testing.T) {
 	resourceId := "alicloud_ecd_policy_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdPolicyGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1589,7 +1590,7 @@ func TestAccAliCloudECDPolicyGroup_policyGroupNameComputed(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1626,7 +1627,7 @@ func TestAccAliCloudECDPolicyGroup_domainFormSwitchGuard(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EcdSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcdSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		Steps: []resource.TestStep{

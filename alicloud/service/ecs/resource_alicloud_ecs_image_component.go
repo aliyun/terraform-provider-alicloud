@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -84,7 +84,7 @@ func resourceAliCloudEcsImageComponent() *schema.Resource {
 
 func resourceAliCloudEcsImageComponentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateImageComponent"
 	var request map[string]interface{}
@@ -143,7 +143,7 @@ func resourceAliCloudEcsImageComponentCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudEcsImageComponentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := ecsServiceV2.DescribeEcsImageComponent(d.Id())
@@ -188,7 +188,7 @@ func resourceAliCloudEcsImageComponentRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudEcsImageComponentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -235,7 +235,7 @@ func resourceAliCloudEcsImageComponentUpdate(d *schema.ResourceData, meta interf
 
 func resourceAliCloudEcsImageComponentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteImageComponent"
 	var request map[string]interface{}
 	var response map[string]interface{}

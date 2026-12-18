@@ -12,7 +12,7 @@ import (
 
 	roacs "github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -75,7 +75,7 @@ func ResourceCSKubernetesPolicyInstance() *schema.Resource {
 }
 
 func resourceCSKubernetesPolicyInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client, clientErr := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, clientErr := meta.(*client.AliyunClient).NewRoaCsClient()
 	if clientErr != nil {
 		return errs.WrapError(clientErr)
 	}
@@ -142,7 +142,7 @@ func resourceCSKubernetesPolicyInstanceCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceCSKubernetesPolicyInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ackServiceV2 := AckServiceV2{client}
 	csClient, clientErr := client.NewRoaCsClient()
 	if clientErr != nil {
@@ -274,7 +274,7 @@ func policyParameterValueForState(value interface{}) (string, error) {
 }
 
 func resourceCSKubernetesPolicyInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client, clientErr := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, clientErr := meta.(*client.AliyunClient).NewRoaCsClient()
 	if clientErr != nil {
 		return errs.WrapError(clientErr)
 	}
@@ -340,7 +340,7 @@ func resourceCSKubernetesPolicyInstanceUpdate(d *schema.ResourceData, meta inter
 	return resourceCSKubernetesPolicyInstanceRead(d, meta)
 }
 func resourceCSKubernetesPolicyInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client, clientErr := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, clientErr := meta.(*client.AliyunClient).NewRoaCsClient()
 	if clientErr != nil {
 		errs.WrapError(clientErr)
 	}

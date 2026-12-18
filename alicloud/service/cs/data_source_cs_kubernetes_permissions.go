@@ -5,7 +5,7 @@ import (
 
 	roacs "github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -59,7 +59,7 @@ func DataSourceCSKubernetesPermissions() *schema.Resource {
 }
 
 func dataCSKubernetesPermissionsRead(d *schema.ResourceData, meta interface{}) error {
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceName, "InitializeClient", err)
 	}

@@ -12,7 +12,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -144,7 +145,7 @@ func testAccCheckAlicloudCmsEventRulesDataSourceName(rand int, attrMap map[strin
 // cmsEventRulesTestClient points a credential-free AliyunClient's CMS RPC
 // transport at an in-process httptest server, so the data source Read runs
 // against canned DescribeEventRuleList responses without touching the cloud.
-func cmsEventRulesTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func cmsEventRulesTestClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -158,12 +159,12 @@ func cmsEventRulesTestClient(t *testing.T, handler http.HandlerFunc) *connectivi
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatalf("build client: %v", err)
 	}
@@ -173,7 +174,7 @@ func cmsEventRulesTestClient(t *testing.T, handler http.HandlerFunc) *connectivi
 
 // cmsEventRulesFixtureServer answers every DescribeEventRuleList call with the
 // given EventRule list and records how many requests reached the wire.
-func cmsEventRulesFixtureServer(t *testing.T, eventRules interface{}) (*connectivity.AliyunClient, *int32) {
+func cmsEventRulesFixtureServer(t *testing.T, eventRules interface{}) (*tfclient.AliyunClient, *int32) {
 	t.Helper()
 	var calls int32
 	client := cmsEventRulesTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
@@ -205,7 +206,7 @@ func cmsEventRulesDataSource(t *testing.T) *schema.Resource {
 	return nil
 }
 
-func readCmsEventRules(t *testing.T, client *connectivity.AliyunClient, raw map[string]interface{}) (*schema.ResourceData, error) {
+func readCmsEventRules(t *testing.T, client *tfclient.AliyunClient, raw map[string]interface{}) (*schema.ResourceData, error) {
 	t.Helper()
 	dataSource := cmsEventRulesDataSource(t)
 	d := schema.TestResourceDataRaw(t, dataSource.Schema, raw)

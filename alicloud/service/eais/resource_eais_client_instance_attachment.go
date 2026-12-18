@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -69,7 +69,7 @@ func ResourceEaisClientInstanceAttachment() *schema.Resource {
 
 func ResourceEaisClientInstanceAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if helper.InArray(fmt.Sprint(d.Get("category")), []string{"eais", ""}) {
 		action := "AttachEai"
 		var request map[string]interface{}
@@ -151,7 +151,7 @@ func ResourceEaisClientInstanceAttachmentCreate(d *schema.ResourceData, meta int
 }
 
 func ResourceEaisClientInstanceAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eaisServiceV2 := EaisServiceV2{client}
 
 	objectRaw, err := eaisServiceV2.DescribeEaisClientInstanceAttachment(d.Id())
@@ -175,7 +175,7 @@ func ResourceEaisClientInstanceAttachmentRead(d *schema.ResourceData, meta inter
 }
 
 func ResourceEaisClientInstanceAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -256,7 +256,7 @@ func ResourceEaisClientInstanceAttachmentDelete(d *schema.ResourceData, meta int
 		enableDelete = true
 	}
 	if enableDelete {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		parts := strings.Split(d.Id(), ":")
 		action := "DetachEai"
 		var request map[string]interface{}
@@ -298,7 +298,7 @@ func ResourceEaisClientInstanceAttachmentDelete(d *schema.ResourceData, meta int
 		}
 	}
 	if enableDelete {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		parts := strings.Split(d.Id(), ":")
 		action := "DetachEaisEi"
 		var request map[string]interface{}

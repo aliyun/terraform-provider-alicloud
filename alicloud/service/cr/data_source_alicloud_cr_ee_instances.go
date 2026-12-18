@@ -12,7 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cr_ee"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -117,7 +117,7 @@ func dataSourceAlicloudCrEEInstances() *schema.Resource {
 }
 
 func dataSourceAlicloudCrEEInstancesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := &CrService{client}
 	crServiceV2 := CrServiceV2{client}
 	pageNo := 1

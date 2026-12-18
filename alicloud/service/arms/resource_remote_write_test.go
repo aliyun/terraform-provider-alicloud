@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/arms"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func SkipTestAccAliCloudArmsRemoteWrite_basic0(t *testing.T) {
 	resourceId := "alicloud_arms_remote_write.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudArmsRemoteWriteMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsRemoteWrite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

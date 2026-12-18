@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -179,7 +179,7 @@ func resourceAlicloudAlidnsAccessStrategy() *schema.Resource {
 }
 
 func resourceAlicloudAlidnsAccessStrategyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddDnsGtmAccessStrategy"
 	request := make(map[string]interface{})
@@ -275,7 +275,7 @@ func resourceAlicloudAlidnsAccessStrategyCreate(d *schema.ResourceData, meta int
 	return resourceAlicloudAlidnsAccessStrategyRead(d, meta)
 }
 func resourceAlicloudAlidnsAccessStrategyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsService := NewAlidnsService(client)
 	object, err := alidnsService.DescribeAlidnsAccessStrategy(d.Id())
 	if err != nil {
@@ -370,7 +370,7 @@ func resourceAlicloudAlidnsAccessStrategyRead(d *schema.ResourceData, meta inter
 	return nil
 }
 func resourceAlicloudAlidnsAccessStrategyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 
@@ -516,7 +516,7 @@ func resourceAlicloudAlidnsAccessStrategyUpdate(d *schema.ResourceData, meta int
 	return resourceAlicloudAlidnsAccessStrategyRead(d, meta)
 }
 func resourceAlicloudAlidnsAccessStrategyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDnsGtmAccessStrategy"
 	var response map[string]interface{}
 	var err error

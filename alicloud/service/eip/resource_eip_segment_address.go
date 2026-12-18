@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -81,7 +81,7 @@ func resourceAliCloudEipSegmentAddress() *schema.Resource {
 
 func resourceAliCloudEipSegmentAddressCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AllocateEipSegmentAddress"
 	var request map[string]interface{}
@@ -141,7 +141,7 @@ func resourceAliCloudEipSegmentAddressCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudEipSegmentAddressRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eipService := NewService(client)
 
 	objectRaw, err := eipService.DescribeEipSegmentAddress(d.Id())
@@ -177,7 +177,7 @@ func resourceAliCloudEipSegmentAddressUpdate(d *schema.ResourceData, meta interf
 
 func resourceAliCloudEipSegmentAddressDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ReleaseEipSegmentAddress"
 	var request map[string]interface{}
 	var response map[string]interface{}

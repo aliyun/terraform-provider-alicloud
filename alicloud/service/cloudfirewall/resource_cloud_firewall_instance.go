@@ -7,7 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -202,7 +203,7 @@ func ResourceCloudFirewallInstance() *schema.Resource {
 }
 
 func resourceInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudfwService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -342,7 +343,7 @@ func resourceInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
 				request["Parameter"] = parameterMapList
 
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -367,7 +368,7 @@ func resourceInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudfwService := NewService(client)
 	cloudFirewallServiceV2 := NewService(client)
 
@@ -415,7 +416,7 @@ func resourceInstanceRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFireWallService := NewService(client)
 	var response map[string]interface{}
 	d.Partial(true)
@@ -475,7 +476,7 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 					return retry.RetryableError(err)
 				}
 				if errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					setRenewalReq["ProductCode"] = "cfw"
 					setRenewalReq["ProductType"] = "cfw_pre_intl"
 
@@ -639,7 +640,7 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 
 					modifyInstanceRequest["Parameter"] = parameterMapList
 
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -732,7 +733,7 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 					wait()
 					return retry.RetryableError(err)
 				} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-					endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+					endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -759,7 +760,7 @@ func resourceInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 		return nil
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ReleasePostInstance"
 	var response map[string]interface{}
 	var err error
@@ -777,7 +778,7 @@ func resourceInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

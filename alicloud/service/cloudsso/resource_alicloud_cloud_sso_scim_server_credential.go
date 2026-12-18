@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -63,7 +63,7 @@ func resourceAliCloudCloudSsoScimServerCredential() *schema.Resource {
 }
 
 func resourceAliCloudCloudSsoScimServerCredentialCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateSCIMServerCredential"
 	request := make(map[string]interface{})
@@ -116,7 +116,7 @@ func resourceAliCloudCloudSsoScimServerCredentialCreate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudCloudSsoScimServerCredentialRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudssoService := CloudssoService{client}
 
 	object, err := cloudssoService.DescribeCloudSsoScimServerCredential(d.Id())
@@ -140,7 +140,7 @@ func resourceAliCloudCloudSsoScimServerCredentialRead(d *schema.ResourceData, me
 }
 
 func resourceAliCloudCloudSsoScimServerCredentialUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	update := false
 
@@ -186,7 +186,7 @@ func resourceAliCloudCloudSsoScimServerCredentialUpdate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudCloudSsoScimServerCredentialDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSCIMServerCredential"
 	var response map[string]interface{}
 

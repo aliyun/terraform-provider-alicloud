@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -88,7 +88,7 @@ func SkipTestAccAliCloudConfigDeliveryChannelsDataSource(t *testing.T) {
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.CloudConfigSupportedRegions)
+		acctest.PreCheckWithRegions(t, true, config.CloudConfigSupportedRegions)
 	}
 
 	configDeliveryChannelsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, nameRegexConf, idsConf, statusConf, allConf)
@@ -152,7 +152,7 @@ data "alicloud_config_delivery_channels" "example"{
 // present once Cloud Config is enabled on the account.
 func TestAccAliCloudConfigDeliveryChannelsDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudConfigSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudConfigSupportedRegions)
 	resourceId := "data.alicloud_config_delivery_channels.example"
 
 	nameRegexConf := acctest.DataSourceTestAccConfig{
@@ -225,7 +225,7 @@ func TestAccAliCloudConfigDeliveryChannelsDataSource(t *testing.T) {
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.CloudConfigSupportedRegions)
+		acctest.PreCheckWithRegions(t, true, config.CloudConfigSupportedRegions)
 	}
 
 	configDeliveryChannelsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, nameRegexConf, idsConf, statusConf, allConf)

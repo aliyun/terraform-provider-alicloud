@@ -10,21 +10,22 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bssopenapi"
 	"github.com/stretchr/testify/assert"
 )
 
-func newBssOpenApiTestClient(t *testing.T) *connectivity.AliyunClient {
+func newBssOpenApiTestClient(t *testing.T) *tfclient.AliyunClient {
 	t.Helper()
 	endpoints := new(sync.Map)
 	endpoints.Store("bssopenapi", "bssopenapi.aliyuncs.com")
 	credentialConfig := new(credentials.Config).SetType("access_key").SetAccessKeyId("test-access-key").SetAccessKeySecret("test-secret-key")
 	testCredential, credErr := credentials.NewCredential(credentialConfig)
 	assert.Nil(t, credErr)
-	providerConfig := connectivity.Config{
-		Region:               connectivity.Region("cn-hangzhou"),
+	providerConfig := config.Config{
+		Region:               config.Region("cn-hangzhou"),
 		RegionId:             "cn-hangzhou",
 		Protocol:             "HTTPS",
 		AccessKey:            "test-access-key",
@@ -34,7 +35,7 @@ func newBssOpenApiTestClient(t *testing.T) *connectivity.AliyunClient {
 		Endpoints:            endpoints,
 		Credential:           testCredential,
 	}
-	aliyunClient, err := connectivity.NewClient(&providerConfig)
+	aliyunClient, err := tfclient.NewClient(&providerConfig)
 	assert.Nil(t, err)
 	return aliyunClient
 }

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -54,7 +54,7 @@ func ResourceCloudFirewallVpcFirewallControlPolicyOrder() *schema.Resource {
 
 func resourceVpcFirewallControlPolicyOrderCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ModifyVpcFirewallControlPolicyPosition"
 	var request map[string]interface{}
@@ -94,7 +94,7 @@ func resourceVpcFirewallControlPolicyOrderCreate(d *schema.ResourceData, meta in
 }
 
 func resourceVpcFirewallControlPolicyOrderRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeCloudFirewallVpcFirewallControlPolicyOrder(d.Id())
@@ -117,7 +117,7 @@ func resourceVpcFirewallControlPolicyOrderRead(d *schema.ResourceData, meta inte
 }
 
 func resourceVpcFirewallControlPolicyOrderUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

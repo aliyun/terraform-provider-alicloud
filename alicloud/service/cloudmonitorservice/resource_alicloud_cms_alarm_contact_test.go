@@ -8,7 +8,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cms"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -28,7 +28,7 @@ func testSweepCmsAlarmContact(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -83,7 +83,7 @@ func TestAccAliCloudCmsAlarmContact_basic(t *testing.T) {
 	resourceId := "alicloud_cms_alarm_contact.default"
 	ra := acctest.ResourceAttrInit(resourceId, CmsAlarmContactMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlarmContact")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -131,7 +131,7 @@ func TestAccAliCloudCmsAlarmContact_modify(t *testing.T) {
 	resourceId := "alicloud_cms_alarm_contact.default"
 	ra := acctest.ResourceAttrInit(resourceId, CmsAlarmContactMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlarmContact")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

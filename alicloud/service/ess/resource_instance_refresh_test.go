@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	essservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ess"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -28,14 +29,14 @@ import (
 func TestAccAliCloudEssInstanceRefresh_image(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	resourceId := "alicloud_ess_instance_refresh.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	var v map[string]interface{}
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -100,14 +101,14 @@ func TestAccAliCloudEssInstanceRefresh_image(t *testing.T) {
 func TestAccAliCloudEssInstanceRefresh_template(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	resourceId := "alicloud_ess_instance_refresh.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	var v map[string]interface{}
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -172,14 +173,14 @@ func TestAccAliCloudEssInstanceRefresh_template(t *testing.T) {
 func TestAccAliCloudEssInstanceRefresh_container(t *testing.T) {
 	rand := tfcacctest.RandIntRange(1000, 999999)
 	resourceId := "alicloud_ess_instance_refresh.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	var v map[string]interface{}
 	basicMap := map[string]string{
 		"scaling_group_id": acctest.CHECKSET,
 	}
 	ra := acctest.ResourceAttrInit(resourceId, basicMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -262,7 +263,7 @@ func TestAccAliCloudEssInstanceRefresh_container(t *testing.T) {
 }
 
 func testAccCheckEssInstanceRefreshDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	essService := essservice.NewEssService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_ess_instance_refresh" {

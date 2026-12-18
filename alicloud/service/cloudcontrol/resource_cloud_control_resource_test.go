@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudcontrol"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudCloudControlResource_basic6159_modify(t *testing.T) {
 	resourceId := "alicloud_cloud_control_resource.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudControlResourceMap6159_modify)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudcontrol.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudcontrol.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudControlResource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -91,7 +91,7 @@ func TestAccAliCloudCloudControlResource_basic6159(t *testing.T) {
 	resourceId := "alicloud_cloud_control_resource.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudControlResourceMap6159)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudcontrol.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudcontrol.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudControlResource")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/arms"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudArmsSyntheticTask_basic5711(t *testing.T) {
 	resourceId := "alicloud_arms_synthetic_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsSyntheticTaskMap5711)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsSyntheticTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudArmsSyntheticTask_basic5711(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ARMSSyncTaskSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.ARMSSyncTaskSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1017,7 +1018,7 @@ func TestAccAliCloudArmsSyntheticTask_basic5711_twin(t *testing.T) {
 	resourceId := "alicloud_arms_synthetic_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsSyntheticTaskMap5711)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsSyntheticTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1027,7 +1028,7 @@ func TestAccAliCloudArmsSyntheticTask_basic5711_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ARMSSyncTaskSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.ARMSSyncTaskSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

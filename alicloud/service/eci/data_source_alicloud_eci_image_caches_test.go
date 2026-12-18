@@ -5,12 +5,12 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudEciImageCachesDataSource(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EciContainerGroupRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EciContainerGroupRegions)
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testacceci-%d", rand)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc("data.alicloud_eci_image_caches.default", name, dataSourceEciImageCachesConfigDependence)

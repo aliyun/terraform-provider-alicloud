@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -90,7 +90,7 @@ func resourceAliCloudEsaImageTransform() *schema.Resource {
 
 func resourceAliCloudEsaImageTransformCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateImageTransform"
 	var request map[string]interface{}
@@ -150,7 +150,7 @@ func resourceAliCloudEsaImageTransformCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudEsaImageTransformRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaImageTransform(d.Id())
@@ -186,7 +186,7 @@ func resourceAliCloudEsaImageTransformRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudEsaImageTransformUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -259,7 +259,7 @@ func resourceAliCloudEsaImageTransformUpdate(d *schema.ResourceData, meta interf
 
 func resourceAliCloudEsaImageTransformDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteImageTransform"
 	var request map[string]interface{}

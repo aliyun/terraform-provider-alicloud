@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -133,7 +133,7 @@ func ResourceAdbResourceGroup() *schema.Resource {
 
 func ResourceAdbResourceGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDBResourceGroup"
 	var request map[string]interface{}
@@ -210,7 +210,7 @@ func ResourceAdbResourceGroupCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func ResourceAdbResourceGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbServiceV2 := AdbServiceV2{client}
 
 	objectRaw, err := adbServiceV2.DescribeAdbResourceGroup(d.Id())
@@ -255,7 +255,7 @@ func ResourceAdbResourceGroupRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourceAdbResourceGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -384,7 +384,7 @@ func ResourceAdbResourceGroupUpdate(d *schema.ResourceData, meta interface{}) er
 
 func ResourceAdbResourceGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteDBResourceGroup"
 	var request map[string]interface{}

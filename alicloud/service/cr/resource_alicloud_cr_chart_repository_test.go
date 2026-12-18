@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	crsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudCRChartRepository_basic0(t *testing.T) {
 	resourceId := "alicloud_cr_chart_repository.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCRChartRepositoryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrChartRepository")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

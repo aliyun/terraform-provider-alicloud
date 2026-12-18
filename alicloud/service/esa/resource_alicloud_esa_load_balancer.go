@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -247,7 +247,7 @@ func resourceAliCloudEsaLoadBalancer() *schema.Resource {
 
 func resourceAliCloudEsaLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateLoadBalancer"
 	var request map[string]interface{}
@@ -448,7 +448,7 @@ func resourceAliCloudEsaLoadBalancerCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudEsaLoadBalancerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaLoadBalancer(d.Id())
@@ -586,7 +586,7 @@ func resourceAliCloudEsaLoadBalancerRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudEsaLoadBalancerUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -823,7 +823,7 @@ func resourceAliCloudEsaLoadBalancerUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudEsaLoadBalancerDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteLoadBalancer"
 	var request map[string]interface{}

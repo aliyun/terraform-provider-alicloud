@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -141,7 +141,7 @@ func ResourceInstance() *schema.Resource {
 
 func resourceAliCloudDbfsDbfsInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDbfs"
 	var request map[string]interface{}
@@ -224,7 +224,7 @@ func resourceAliCloudDbfsDbfsInstanceCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudDbfsDbfsInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dbfsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := dbfsServiceV2.DescribeDbfsDbfsInstance(d.Id())
@@ -269,7 +269,7 @@ func resourceAliCloudDbfsDbfsInstanceRead(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudDbfsDbfsInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var err error
@@ -577,7 +577,7 @@ func resourceAliCloudDbfsDbfsInstanceUpdate(d *schema.ResourceData, meta interfa
 
 func resourceAliCloudDbfsDbfsInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDbfs"
 	var request map[string]interface{}
 	var response map[string]interface{}

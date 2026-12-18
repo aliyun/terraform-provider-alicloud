@@ -11,7 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -62,7 +62,7 @@ func resourceAlicloudCrInternetEndpoint() *schema.Resource {
 
 func resourceAlicloudCrInternetEndpointCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "UpdateInstanceEndpointStatus"
 	var request map[string]interface{}
@@ -108,7 +108,7 @@ func resourceAlicloudCrInternetEndpointCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceAlicloudCrInternetEndpointRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 
 	objectRaw, err := crService.DescribeCrInternetEndpoint(d.Id())
@@ -153,7 +153,7 @@ func resourceAlicloudCrInternetEndpointRead(d *schema.ResourceData, meta interfa
 }
 
 func resourceAlicloudCrInternetEndpointUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	if d.HasChange("entries") {
 		var err error
@@ -234,7 +234,7 @@ func resourceAlicloudCrInternetEndpointUpdate(d *schema.ResourceData, meta inter
 
 func resourceAlicloudCrInternetEndpointDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "UpdateInstanceEndpointStatus"
 	var request map[string]interface{}
 	var response map[string]interface{}

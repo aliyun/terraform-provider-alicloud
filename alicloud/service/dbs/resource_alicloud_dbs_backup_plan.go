@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -246,7 +246,7 @@ func ResourceDbsBackupPlan() *schema.Resource {
 }
 
 func resourceAlicloudDbsBackupPlanCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateAndStartBackupPlan"
 	request := make(map[string]interface{})
@@ -381,7 +381,7 @@ func resourceAlicloudDbsBackupPlanCreate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudDbsBackupPlanUpdate(d, meta)
 }
 func resourceAlicloudDbsBackupPlanRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dbsService := NewService(client)
 	object, err := dbsService.DescribeDbsBackupPlan(d.Id())
 	if err != nil {
@@ -427,7 +427,7 @@ func resourceAlicloudDbsBackupPlanRead(d *schema.ResourceData, meta interface{})
 	return nil
 }
 func resourceAlicloudDbsBackupPlanUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dbsService := NewService(client)
 	var response map[string]interface{}
 	if d.HasChange("status") {
@@ -497,7 +497,7 @@ func resourceAlicloudDbsBackupPlanUpdate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudDbsBackupPlanRead(d, meta)
 }
 func resourceAlicloudDbsBackupPlanDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dbsService := NewService(client)
 	action := "ReleaseBackupPlan"
 	var response map[string]interface{}

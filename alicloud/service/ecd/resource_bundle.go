@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -82,7 +82,7 @@ func ResourceBundle() *schema.Resource {
 }
 
 func resourceBundleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateBundle"
 	request := make(map[string]interface{})
@@ -138,7 +138,7 @@ func resourceBundleCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceBundleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 
 	object, err := ecdService.DescribeEcdBundle(d.Id())
@@ -185,7 +185,7 @@ func resourceBundleRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceBundleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -246,7 +246,7 @@ func resourceBundleUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceBundleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteBundles"
 	var response map[string]interface{}
 

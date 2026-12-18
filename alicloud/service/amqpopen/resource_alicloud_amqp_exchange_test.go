@@ -7,7 +7,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/amqpopen"
@@ -29,7 +30,7 @@ func TestAccAliCloudAmqpExchange_DIRECT(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AmqpExchangeBasicMap)
 	serviceFunc := func() interface{} {
-		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -42,7 +43,7 @@ func TestAccAliCloudAmqpExchange_DIRECT(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -87,7 +88,7 @@ func TestAccAliCloudAmqpExchange_FANOUT(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AmqpExchangeBasicMap)
 	serviceFunc := func() interface{} {
-		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -144,7 +145,7 @@ func TestAccAliCloudAmqpExchange_HEADERS(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AmqpExchangeBasicMap)
 	serviceFunc := func() interface{} {
-		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -201,7 +202,7 @@ func TestAccAliCloudAmqpExchange_TOPIC(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AmqpExchangeBasicMap)
 	serviceFunc := func() interface{} {
-		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -315,7 +316,7 @@ func TestUnitAlicloudAmqpExchange(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Data": map[string]interface{}{
 			"Exchanges": []interface{}{
@@ -370,7 +371,7 @@ func TestUnitAlicloudAmqpExchange(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewOnsproxyClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewOnsproxyClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -432,7 +433,7 @@ func TestUnitAlicloudAmqpExchange(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewOnsproxyClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewOnsproxyClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -520,7 +521,7 @@ func TestAccAliCloudAmqpExchange_basic7251(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap7251)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -529,7 +530,7 @@ func TestAccAliCloudAmqpExchange_basic7251(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence7251)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -595,7 +596,7 @@ func TestAccAliCloudAmqpExchange_basic7237(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap7237)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -604,7 +605,7 @@ func TestAccAliCloudAmqpExchange_basic7237(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence7237)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -672,7 +673,7 @@ func TestAccAliCloudAmqpExchange_basic7249(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap7249)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -681,7 +682,7 @@ func TestAccAliCloudAmqpExchange_basic7249(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence7249)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -747,7 +748,7 @@ func TestAccAliCloudAmqpExchange_basic7250(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap7250)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -756,7 +757,7 @@ func TestAccAliCloudAmqpExchange_basic7250(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence7250)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -822,7 +823,7 @@ func TestAccAliCloudAmqpExchange_basic7261(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap7261)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -831,7 +832,7 @@ func TestAccAliCloudAmqpExchange_basic7261(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence7261)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -897,7 +898,7 @@ func TestAccAliCloudAmqpExchange_basic10181(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap10181)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -906,7 +907,7 @@ func TestAccAliCloudAmqpExchange_basic10181(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence10181)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -989,7 +990,7 @@ func TestAccAliCloudAmqpExchange_basic10140(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap10140)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -998,7 +999,7 @@ func TestAccAliCloudAmqpExchange_basic10140(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence10140)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1081,7 +1082,7 @@ func TestAccAliCloudAmqpExchange_basic10179(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap10179)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1090,7 +1091,7 @@ func TestAccAliCloudAmqpExchange_basic10179(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence10179)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1173,7 +1174,7 @@ func TestAccAliCloudAmqpExchange_basic10180(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap10180)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1182,7 +1183,7 @@ func TestAccAliCloudAmqpExchange_basic10180(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence10180)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1265,7 +1266,7 @@ func TestAccAliCloudAmqpExchange_basic10182(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap10182)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1274,7 +1275,7 @@ func TestAccAliCloudAmqpExchange_basic10182(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence10182)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1357,7 +1358,7 @@ func TestAccAliCloudAmqpExchange_basic10183(t *testing.T) {
 	resourceId := "alicloud_amqp_exchange.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpExchangeMap10183)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpExchange")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1366,7 +1367,7 @@ func TestAccAliCloudAmqpExchange_basic10183(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpExchangeBasicDependence10183)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

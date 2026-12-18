@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Chatbot service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Chatbot",
+		Name:     "Chatbot",
+		Category: "Chatbot",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_chatbot_publish_task",

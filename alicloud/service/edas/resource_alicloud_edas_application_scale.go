@@ -12,7 +12,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/edas"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -55,7 +55,7 @@ func resourceAlicloudEdasApplicationScale() *schema.Resource {
 }
 
 func resourceAlicloudEdasApplicationScaleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	appId := d.Get("app_id").(string)
@@ -100,7 +100,7 @@ func resourceAlicloudEdasApplicationScaleCreate(d *schema.ResourceData, meta int
 }
 
 func resourceAlicloudEdasApplicationScaleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	strs, err := helper.ParseResourceId(d.Id(), 2)
@@ -146,7 +146,7 @@ func resourceAlicloudEdasApplicationScaleUpdate(d *schema.ResourceData, meta int
 	return resourceAlicloudEdasApplicationScaleRead(d, meta)
 }
 func resourceAlicloudEdasApplicationScaleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	request := edas.CreateScaleInApplicationRequest()

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func ResourceClickHouseEnterpriseDbClusterPublicEndpoint() *schema.Resource {
 
 func resourceAliCloudClickHouseEnterpriseDbClusterPublicEndpointCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateEndpoint"
 	var request map[string]interface{}
@@ -100,7 +100,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterPublicEndpointCreate(d *schema
 }
 
 func resourceAliCloudClickHouseEnterpriseDbClusterPublicEndpointRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	clickHouseServiceV2 := NewService(client)
 
 	objectRaw, err := clickHouseServiceV2.DescribeClickHouseEnterpriseDbClusterPublicEndpoint(d.Id())
@@ -126,7 +126,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterPublicEndpointRead(d *schema.R
 }
 
 func resourceAliCloudClickHouseEnterpriseDbClusterPublicEndpointUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -173,7 +173,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterPublicEndpointUpdate(d *schema
 
 func resourceAliCloudClickHouseEnterpriseDbClusterPublicEndpointDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteEndpoint"
 	var request map[string]interface{}

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the AckOne service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "AckOne",
+		Name:     "AckOne",
+		Category: "ACK One",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_ack_one_cluster",

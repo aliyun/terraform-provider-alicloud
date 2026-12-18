@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudECSDedicatedHostsDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+	acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
 	resourceId := "data.alicloud_ecs_dedicated_hosts.default"
 	name := fmt.Sprintf("tf_testAccEcsDedicatedHostsDataSource_%d", rand)
 	testAccConfig := dataSourceTestAccConfigFunc(resourceId, name, dataSourceEcsDedicatedHostsConfigDependence)

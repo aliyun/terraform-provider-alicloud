@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -80,7 +80,7 @@ func ResourceHostAccount() *schema.Resource {
 }
 
 func resourceHostAccountCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateHostAccount"
 	request := make(map[string]interface{})
@@ -121,7 +121,7 @@ func resourceHostAccountCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceHostAccountRead(d, meta)
 }
 func resourceHostAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	yundunBastionhostService := NewService(client)
 	object, err := yundunBastionhostService.DescribeBastionhostHostAccount(d.Id())
 	if err != nil {
@@ -144,7 +144,7 @@ func resourceHostAccountRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceHostAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -201,7 +201,7 @@ func resourceHostAccountUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceHostAccountRead(d, meta)
 }
 func resourceHostAccountDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

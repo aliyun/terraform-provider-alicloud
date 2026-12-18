@@ -19,7 +19,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/actiontrail"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -36,7 +37,7 @@ var actiontrailTestSignVersion sync.Map
 // actiontrailTestClientForRegion rebuilds the package-level sweeper client on the
 // exported connectivity API: the flat-suite sharedClientForRegion is not
 // reachable from this package.
-func actiontrailTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func actiontrailTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	var accessKey, secretKey string
 	if accessKey = os.Getenv("ALICLOUD_ACCESS_KEY"); accessKey == "" {
 		return nil, fmt.Errorf("empty ALICLOUD_ACCESS_KEY")
@@ -46,8 +47,8 @@ func actiontrailTestClientForRegion(region string) (*connectivity.AliyunClient, 
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -68,7 +69,7 @@ func actiontrailTestClientForRegion(region string) (*connectivity.AliyunClient, 
 	}
 	conf.Credential = credential
 
-	return connectivity.NewClient(&conf)
+	return tfclient.NewClient(&conf)
 }
 
 // actiontrailSweepAll mirrors the root-package sweepAll gate; it is not
@@ -80,7 +81,7 @@ func actiontrailSweepAll() bool {
 // actiontrailTestSweepPreCheckWithRegions mirrors the root-package
 // testSweepPreCheckWithRegions gate; it is not reachable from a service test
 // package.
-func actiontrailTestSweepPreCheckWithRegions(region string, supported bool, regions []connectivity.Region) bool {
+func actiontrailTestSweepPreCheckWithRegions(region string, supported bool, regions []config.Region) bool {
 	find := false
 	for _, r := range regions {
 		if region == string(r) {
@@ -101,7 +102,7 @@ func init() {
 }
 
 func testSweepActiontrailTrail(region string) error {
-	if actiontrailTestSweepPreCheckWithRegions(region, false, connectivity.ApiGatewayNoSupportedRegions) {
+	if actiontrailTestSweepPreCheckWithRegions(region, false, config.ApiGatewayNoSupportedRegions) {
 		log.Printf("[INFO] Skipping API Gateway unsupported region: %s", region)
 		return nil
 	}
@@ -328,7 +329,7 @@ func TestUnitAliCloudActiontrailTrail(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewActiontrailClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewActiontrailClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -379,7 +380,7 @@ func TestUnitAliCloudActiontrailTrail(t *testing.T) {
 	d.SetId("MockName")
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewActiontrailClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewActiontrailClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -657,7 +658,7 @@ func TestUnitAliCloudActiontrailTrail(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewActiontrailClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewActiontrailClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       tea.String("loadEndpoint error"),
 				Data:       tea.String("loadEndpoint error"),
@@ -762,7 +763,7 @@ func TestAccAliCloudActiontrailTrail_basic11012(t *testing.T) {
 	resourceId := "alicloud_actiontrail_trail.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudActiontrailTrailMap11012)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeActiontrailTrail")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -771,7 +772,7 @@ func TestAccAliCloudActiontrailTrail_basic11012(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudActiontrailTrailBasicDependence11012)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -943,7 +944,7 @@ func TestAccAliCloudActiontrailTrail_basic11012_twin(t *testing.T) {
 	resourceId := "alicloud_actiontrail_trail.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudActiontrailTrailMap11012)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeActiontrailTrail")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -952,7 +953,7 @@ func TestAccAliCloudActiontrailTrail_basic11012_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudActiontrailTrailBasicDependence11012)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1052,7 +1053,7 @@ func TestAccAliCloudActiontrailTrail_basic11016(t *testing.T) {
 	resourceId := "alicloud_actiontrail_trail.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudActiontrailTrailMap11012)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeActiontrailTrail")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1061,7 +1062,7 @@ func TestAccAliCloudActiontrailTrail_basic11016(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudActiontrailTrailBasicDependence11012)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1233,7 +1234,7 @@ func TestAccAliCloudActiontrailTrail_basic11016_twin(t *testing.T) {
 	resourceId := "alicloud_actiontrail_trail.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudActiontrailTrailMap11012)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeActiontrailTrail")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1242,7 +1243,7 @@ func TestAccAliCloudActiontrailTrail_basic11016_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudActiontrailTrailBasicDependence11012)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

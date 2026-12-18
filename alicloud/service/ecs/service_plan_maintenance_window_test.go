@@ -16,13 +16,13 @@ import (
 	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 )
 
-func newPlanMaintenanceWindowTestClient() *connectivity.AliyunClient {
-	return &connectivity.AliyunClient{RegionId: "cn-test"}
+func newPlanMaintenanceWindowTestClient() *client.AliyunClient {
+	return &client.AliyunClient{RegionId: "cn-test"}
 }
 
 func newPlanMaintenanceWindowTestService() *ecs.Service {
@@ -39,8 +39,8 @@ func planMaintenanceWindowItemFixture(id, name string) map[string]interface{} {
 // patchRpcPostPlanMaintenanceWindowsPages serves the canned page selected by the
 // outgoing NextToken ("" for the first page) and counts RpcPost calls.
 func patchRpcPostPlanMaintenanceWindowsPages(pages map[string]map[string]interface{}, calls *int) *gomonkey.Patches {
-	return gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-		func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	return gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+		func(_ *client.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
 			*calls = *calls + 1
 			token, _ := body["NextToken"].(string)
 			response, ok := pages[token]
@@ -52,8 +52,8 @@ func patchRpcPostPlanMaintenanceWindowsPages(pages map[string]map[string]interfa
 }
 
 func patchRpcPostPlanMaintenanceWindowsDelayedPages(firstDelay, secondDelay time.Duration, calls *int, done chan<- struct{}) *gomonkey.Patches {
-	return gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-		func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	return gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost",
+		func(_ *client.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
 			*calls = *calls + 1
 			token, _ := body["NextToken"].(string)
 			delay := firstDelay

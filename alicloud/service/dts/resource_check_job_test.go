@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dts"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -219,7 +219,7 @@ func TestAccAliCloudDTSCheckJob_missingJobName(t *testing.T) {
 // job lookup is kept for the diagnostic message only.
 func testAccCheckDtsCheckJobDestroy(resourceId string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		dtsService := dts.NewService(client)
 		for _, rs := range s.RootModule().Resources {
 			if rs.Type != "alicloud_dts_check_job" {
@@ -257,7 +257,7 @@ func testAccCheckDtsCheckJobInstanceClassFromAPI(resourceId string) resource.Tes
 		if !ok {
 			return fmt.Errorf("resource %s not found in state", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		object, err := dts.NewService(client).DescribeCheckJob(rs.Primary.ID)
 		if err != nil {
 			return errs.WrapError(err)

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -83,7 +83,7 @@ func resourceAlicloudDmsEnterpriseProxyAccess() *schema.Resource {
 }
 
 func resourceAlicloudDmsEnterpriseProxyAccessCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{
 		"RegionId": client.RegionId,
 	}
@@ -132,7 +132,7 @@ func resourceAlicloudDmsEnterpriseProxyAccessCreate(d *schema.ResourceData, meta
 }
 
 func resourceAlicloudDmsEnterpriseProxyAccessRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dmsEnterpriseService := DmsEnterpriseService{client}
 
 	object, err := dmsEnterpriseService.DescribeDmsEnterpriseProxyAccess(d.Id())
@@ -164,7 +164,7 @@ func resourceAlicloudDmsEnterpriseProxyAccessRead(d *schema.ResourceData, meta i
 }
 
 func resourceAlicloudDmsEnterpriseProxyAccessDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 
 	request := map[string]interface{}{

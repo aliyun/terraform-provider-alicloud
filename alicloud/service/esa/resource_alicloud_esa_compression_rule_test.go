@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -21,7 +22,7 @@ func TestAccAliCloudESACompressionRuleresource_CompressionRule_test(t *testing.T
 	resourceId := "alicloud_esa_compression_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESACompressionRuleresource_CompressionRule_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaCompressionRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -32,7 +33,7 @@ func TestAccAliCloudESACompressionRuleresource_CompressionRule_test(t *testing.T
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckEsaCompressionRuleDestroyed(resourceId),
@@ -238,7 +239,7 @@ func TestAccAliCloudESACompressionRule_globalRuleEnableSeed(t *testing.T) {
 	resourceId := "alicloud_esa_compression_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESACompressionRule_globalRuleEnableSeedMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaCompressionRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -251,7 +252,7 @@ func TestAccAliCloudESACompressionRule_globalRuleEnableSeed(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckEsaCompressionRuleDestroyed(resourceId),
@@ -373,7 +374,7 @@ resource "alicloud_esa_site" "resource_Site_test_CompressionSeed" {
 // API accepts and persists a RuleEnable written out of band — the reported
 // case looped exactly on this server-side state.
 func testAccSeedEsaCompressionRuleRuleEnable(id, ruleEnable string) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	parts := strings.Split(id, ":")
 	if len(parts) != 2 {
 		return fmt.Errorf("invalid compression rule id %q, expected site:config", id)
@@ -408,7 +409,7 @@ func testAccCheckEsaCompressionRuleDestroyed(resourceId string) resource.TestChe
 		if !ok || rs.Primary == nil {
 			return nil
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		object, err := esa.NewService(client).DescribeEsaCompressionRule(rs.Primary.ID)
 		if err != nil {
 			if errs.NotFoundError(err) {

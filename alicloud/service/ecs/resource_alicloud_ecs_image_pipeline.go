@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -122,7 +122,7 @@ func resourceEcsImagePipeline() *schema.Resource {
 }
 
 func resourceEcsImagePipelineCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateImagePipeline"
 	request := make(map[string]interface{})
@@ -198,7 +198,7 @@ func resourceEcsImagePipelineCreate(d *schema.ResourceData, meta interface{}) er
 	return resourceEcsImagePipelineRead(d, meta)
 }
 func resourceEcsImagePipelineRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsImagePipeline(d.Id())
 	if err != nil {
@@ -260,7 +260,7 @@ func resourceEcsImagePipelineRead(d *schema.ResourceData, meta interface{}) erro
 	return nil
 }
 func resourceEcsImagePipelineDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteImagePipeline"
 	var response map[string]interface{}
 	var err error

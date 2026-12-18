@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/arms"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudArmsEnvCustomJob_basic4554(t *testing.T) {
 	resourceId := "alicloud_arms_env_custom_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsEnvCustomJobMap4554)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsEnvCustomJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -178,7 +178,7 @@ func TestAccAliCloudArmsEnvCustomJob_basic4605(t *testing.T) {
 	resourceId := "alicloud_arms_env_custom_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsEnvCustomJobMap4605)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsEnvCustomJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -316,7 +316,7 @@ func TestAccAliCloudArmsEnvCustomJob_basic4554_twin(t *testing.T) {
 	resourceId := "alicloud_arms_env_custom_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsEnvCustomJobMap4554)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsEnvCustomJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -362,7 +362,7 @@ func TestAccAliCloudArmsEnvCustomJob_basic4605_twin(t *testing.T) {
 	resourceId := "alicloud_arms_env_custom_job.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsEnvCustomJobMap4605)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsEnvCustomJob")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

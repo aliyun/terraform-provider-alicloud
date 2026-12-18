@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -101,7 +101,7 @@ func ResourceNodeGroupAttachment() *schema.Resource {
 
 func resourceNodeGroupAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ExtendCluster"
 	var request map[string]interface{}
@@ -202,7 +202,7 @@ func resourceNodeGroupAttachmentCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceNodeGroupAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	efloServiceV2 := EfloServiceV2{client}
 
 	objectRaw, err := efloServiceV2.DescribeEfloNodeGroupAttachment(d.Id())
@@ -234,7 +234,7 @@ func resourceNodeGroupAttachmentUpdate(d *schema.ResourceData, meta interface{})
 
 func resourceNodeGroupAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "ShrinkCluster"
 	var request map[string]interface{}

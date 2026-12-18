@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -34,7 +34,7 @@ var AlicloudRdcOrganizationCheckInfo = acctest.DataSourceAttr{
 
 // data source alicloud_rdc_organizations has been deprecated from version 1.238.0
 func SkipTestAccAlicloudRdcOrganizationDataSource(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.RDCupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.RDCupportRegions)
 	rand := tfacctest.RandInt()
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudRdcOrganizationDataSourceName(rand, map[string]string{
@@ -62,7 +62,7 @@ func SkipTestAccAlicloudRdcOrganizationDataSource(t *testing.T) {
 // TestAccAliCloudRdcOrganizationsDataSource is the representative acceptance test for
 // the migrated alicloud_rdc_organizations data source in the devopsrdc subpackage.
 func TestAccAliCloudRdcOrganizationsDataSource(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.RDCupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.RDCupportRegions)
 	rand := tfacctest.RandInt()
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudRdcOrganizationDataSourceName(rand, map[string]string{

@@ -9,7 +9,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
@@ -128,7 +128,7 @@ func dataSourceAlicloudEssAlarms() *schema.Resource {
 }
 
 func dataSourceAlicloudEssAlarmsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := ess.CreateDescribeAlarmsRequest()
 	request.RegionId = client.RegionId
 	request.PageSize = requests.NewInteger(helper.PageSizeLarge)
@@ -211,7 +211,7 @@ func alarmsDescriptionAttribute(d *schema.ResourceData, alarms []ess.Alarm, meta
 		for _, dimension := range alarm.Dimensions.Dimension {
 			dims = append(dims, dimension)
 		}
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		essService := EssService{client}
 		mapping := map[string]interface{}{
 			"state":               alarm.State,

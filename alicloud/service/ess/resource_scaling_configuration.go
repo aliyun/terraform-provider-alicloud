@@ -13,7 +13,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -657,7 +657,7 @@ func resourceAlicloudEssScalingConfiguration() *schema.Resource {
 }
 
 func resourceAliyunEssScalingConfigurationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateScalingConfiguration"
 	request := make(map[string]interface{})
@@ -1071,7 +1071,7 @@ func resourceAliyunEssScalingConfigurationCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAliyunEssScalingConfigurationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	d.Partial(true)
 	if strings.Contains(d.Id(), COLON_SEPARATED) {
@@ -1119,7 +1119,7 @@ func resourceAliyunEssScalingConfigurationUpdate(d *schema.ResourceData, meta in
 }
 
 func modifyEssScalingConfiguration(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	action := "ModifyScalingConfiguration"
 	request := map[string]interface{}{
@@ -1595,7 +1595,7 @@ func modifyEssScalingConfiguration(d *schema.ResourceData, meta interface{}) err
 }
 
 func enableEssScalingConfiguration(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 
 	if d.HasChange("enable") {
@@ -1667,7 +1667,7 @@ func enableEssScalingConfiguration(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliyunEssScalingConfigurationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	if strings.Contains(d.Id(), COLON_SEPARATED) {
 		d.SetId(strings.Split(d.Id(), COLON_SEPARATED)[1])
@@ -2028,7 +2028,7 @@ func resourceAliyunEssScalingConfigurationRead(d *schema.ResourceData, meta inte
 }
 
 func resourceAliyunEssScalingConfigurationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 
 	if strings.Contains(d.Id(), COLON_SEPARATED) {
@@ -2099,7 +2099,7 @@ func resourceAliyunEssScalingConfigurationDelete(d *schema.ResourceData, meta in
 }
 
 func activeSubstituteScalingConfiguration(d *schema.ResourceData, meta interface{}) (configures []ess.ScalingConfigurationInDescribeScalingConfigurations, err error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	substituteId, ok := d.GetOk("substitute")
 

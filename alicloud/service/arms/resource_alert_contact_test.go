@@ -19,7 +19,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -44,13 +45,13 @@ func testSweepArmsAlertContact(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting Alicloud client.")
 	}
-	return sweepArmsAlertContact(rawClient.(*connectivity.AliyunClient))
+	return sweepArmsAlertContact(rawClient.(*tfclient.AliyunClient))
 }
 
 // sweepArmsAlertContact cleans both test-created and documentation-example
 // contacts: the documented example names its contact with the
 // "terraform-example" prefix, so that prefix must be recognized as well.
-func sweepArmsAlertContact(client *connectivity.AliyunClient) error {
+func sweepArmsAlertContact(client *tfclient.AliyunClient) error {
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testacc",
@@ -168,7 +169,7 @@ func TestAccAliCloudARMSAlertContact_basic(t *testing.T) {
 	resourceId := "alicloud_arms_alert_contact.default"
 	ra := acctest.ResourceAttrInit(resourceId, ArmsAlertContactMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeArmsAlertContact")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -178,7 +179,7 @@ func TestAccAliCloudARMSAlertContact_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ARMSSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.ARMSSupportRegions)
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -311,7 +312,7 @@ func TestUnitAlicloudARMSAlertContact(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"PageBean": map[string]interface{}{
 			"Contacts": []interface{}{
@@ -367,7 +368,7 @@ func TestUnitAlicloudARMSAlertContact(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewArmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewArmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -418,7 +419,7 @@ func TestUnitAlicloudARMSAlertContact(t *testing.T) {
 	d.SetId("MockContactId")
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewArmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewArmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -504,7 +505,7 @@ func TestUnitAlicloudARMSAlertContact(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewArmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewArmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),

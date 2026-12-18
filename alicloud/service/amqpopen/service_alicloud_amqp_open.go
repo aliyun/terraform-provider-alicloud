@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,10 +15,10 @@ import (
 )
 
 type AmqpOpenService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewAmqpOpenService(client *connectivity.AliyunClient) *AmqpOpenService {
+func NewAmqpOpenService(client *tfclient.AliyunClient) *AmqpOpenService {
 	return &AmqpOpenService{client: client}
 }
 

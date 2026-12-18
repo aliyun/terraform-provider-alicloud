@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfconvert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -80,7 +80,7 @@ func resourceAlicloudDmsEnterpriseLogicDatabase() *schema.Resource {
 }
 
 func resourceAlicloudDmsEnterpriseLogicDatabaseCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{
 		"RegionId": client.RegionId,
 	}
@@ -124,7 +124,7 @@ func resourceAlicloudDmsEnterpriseLogicDatabaseCreate(d *schema.ResourceData, me
 }
 
 func resourceAlicloudDmsEnterpriseLogicDatabaseRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dmsEnterpriseService := DmsEnterpriseService{client}
 
 	object, err := dmsEnterpriseService.DescribeDmsEnterpriseLogicDatabase(d.Id())
@@ -154,7 +154,7 @@ func resourceAlicloudDmsEnterpriseLogicDatabaseRead(d *schema.ResourceData, meta
 }
 
 func resourceAlicloudDmsEnterpriseLogicDatabaseUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var err error
 	update := false
@@ -198,7 +198,7 @@ func resourceAlicloudDmsEnterpriseLogicDatabaseUpdate(d *schema.ResourceData, me
 }
 
 func resourceAlicloudDmsEnterpriseLogicDatabaseDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 
 	request := map[string]interface{}{

@@ -10,7 +10,8 @@ import (
 // deprecated alias that shares the same factory as alicloud_ess_scheduled_task.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Ess",
+		Name:     "Ess",
+		Category: "Auto Scaling",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_ess_scaling_group", Factory: resourceAlicloudEssScalingGroup},
 			{TypeName: "alicloud_ess_eci_scaling_configuration", Factory: resourceAlicloudEssEciScalingConfiguration},

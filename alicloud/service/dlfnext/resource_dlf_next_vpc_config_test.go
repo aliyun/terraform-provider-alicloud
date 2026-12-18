@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dlfnext"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
@@ -189,7 +189,7 @@ func testAccAlicloudDlfNextVpcConfigExists(resourceId string) resource.TestCheck
 // testAccDlfNextVpcConfigRemoteMatches re-reads the entry by the state id
 // through the real GetVpcConfig API.
 func testAccDlfNextVpcConfigRemoteMatches(id string) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	entry, err := dlfnext.FindVpcConfigEntry(context.Background(), client, id)
 	if err != nil {
 		return fmt.Errorf("listing the trusted VPCs: %s", err)
@@ -208,7 +208,7 @@ func testAccAlicloudDlfNextVpcConfigRemoteOptions(resourceId string, want map[st
 		if !ok {
 			return fmt.Errorf("not found: %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		entry, err := dlfnext.FindVpcConfigEntry(context.Background(), client, rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("listing the trusted VPCs: %s", err)
@@ -232,7 +232,7 @@ func testAccAlicloudDlfNextVpcConfigRemoteCreatedAtKnown(resourceId string) reso
 		if !ok {
 			return fmt.Errorf("not found: %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		entry, err := dlfnext.FindVpcConfigEntry(context.Background(), client, rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("listing the trusted VPCs: %s", err)
@@ -248,7 +248,7 @@ func testAccAlicloudDlfNextVpcConfigRemoteCreatedAtKnown(resourceId string) reso
 }
 
 func testAccCheckAlicloudDlfNextVpcConfigDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_dlf_next_vpc_config" {
 			continue

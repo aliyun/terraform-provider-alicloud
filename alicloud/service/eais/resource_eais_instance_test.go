@@ -16,7 +16,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -45,7 +46,7 @@ func testSweepEaisInstance(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -121,11 +122,11 @@ func testSweepEaisInstance(region string) error {
 
 func SkipTestAccAliCloudEaisInstance_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EAISSystemSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EAISSystemSupportRegions)
 	resourceId := "alicloud_eais_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEaisInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eais.NewEaisService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eais.NewEaisService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEaisInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -166,11 +167,11 @@ func SkipTestAccAliCloudEaisInstance_basic0(t *testing.T) {
 
 func SkipTestAccAliCloudEaisInstance_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EAISSystemSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EAISSystemSupportRegions)
 	resourceId := "alicloud_eais_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEaisInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eais.NewEaisService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eais.NewEaisService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEaisInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -247,7 +248,7 @@ func AliCloudEaisInstanceBasicDependence0(name string) string {
 
 func SkipTestUnitAliCloudEaisInstance(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EAISSystemSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EAISSystemSupportRegions)
 	dInit, _ := schema.InternalMap(p["alicloud_eais_instance"].Schema).Data(nil, nil)
 	dExisted, _ := schema.InternalMap(p["alicloud_eais_instance"].Schema).Data(nil, nil)
 	dInit.MarkNewResource()
@@ -272,7 +273,7 @@ func SkipTestUnitAliCloudEaisInstance(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// DescribeEais
 		"Instances": map[string]interface{}{
@@ -311,7 +312,7 @@ func SkipTestUnitAliCloudEaisInstance(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEaisClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewEaisClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -395,7 +396,7 @@ func SkipTestUnitAliCloudEaisInstance(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEaisClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewEaisClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -444,7 +445,7 @@ func SkipTestAccAliCloudEaisInstance_basic10128(t *testing.T) {
 	resourceId := "alicloud_eais_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEaisInstanceMap10128)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eais.NewEaisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eais.NewEaisServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEaisInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -453,7 +454,7 @@ func SkipTestAccAliCloudEaisInstance_basic10128(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEaisInstanceBasicDependence10128)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

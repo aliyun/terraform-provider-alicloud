@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -65,7 +65,7 @@ func resourceAlicloudCrEndpointAclPolicy() *schema.Resource {
 }
 
 func resourceAlicloudCrEndpointAclPolicyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateInstanceEndpointAclPolicy"
 	request := make(map[string]interface{})
@@ -140,7 +140,7 @@ func resourceAlicloudCrEndpointAclPolicyRead(d *schema.ResourceData, meta interf
 	if !IsCrEndpointType(parts[1]) {
 		return errs.WrapError(fmt.Errorf("invalid endpoint_type %q in resource ID %q: the ID format is <instance_id>:<endpoint_type>:<entry> (e.g. cri-abc123:internet:10.0.0.0/8)", parts[1], d.Id()))
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 	object, err := crService.DescribeCrEndpointAclPolicy(d.Id())
 	if err != nil {
@@ -158,7 +158,7 @@ func resourceAlicloudCrEndpointAclPolicyRead(d *schema.ResourceData, meta interf
 	return nil
 }
 func resourceAlicloudCrEndpointAclPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
 		return errs.WrapError(err)

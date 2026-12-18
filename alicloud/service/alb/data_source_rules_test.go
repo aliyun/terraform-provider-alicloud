@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -132,7 +132,7 @@ func TestAccAliCloudALBRulesDataSource(t *testing.T) {
 		FakeMapFunc:  fakeDataAliCloudAlbRulesSourceNameMapFunc,
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.AlbSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.AlbSupportRegions)
 	}
 	alicloudAlbRuleCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, ruleIdsConf, idsConf, nameRegexConf, listenerIdsConf, statusConf, loadBalancerIdsConf, allConf)
 }
@@ -194,7 +194,7 @@ func TestAccAliCloudALBRulesDataSourceDirection(t *testing.T) {
 		FakeMapFunc:  fakeDataAliCloudAlbRulesDirectionMapFunc,
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.AlbSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.AlbSupportRegions)
 	}
 	alicloudAlbRulesDirectionCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, directionConf)
 }

@@ -10,7 +10,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/directmail"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -25,7 +26,7 @@ func TestAccAliCloudDirectMailDedicatedIpPoolsDataSource_basic(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_direct_mail_dedicated_ip_pool.default"
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDirectMailDedicatedIpPool")
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -34,7 +35,7 @@ func TestAccAliCloudDirectMailDedicatedIpPoolsDataSource_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DmSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -129,7 +130,7 @@ func TestAccAliCloudDirectMailDedicatedIpPoolsDataSource_poolId(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_direct_mail_dedicated_ip_pool.first"
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDirectMailDedicatedIpPool")
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -138,7 +139,7 @@ func TestAccAliCloudDirectMailDedicatedIpPoolsDataSource_poolId(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DmSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -216,7 +217,7 @@ func testAccCheckDirectMailOutputFileContent(path string, want ...string) resour
 
 func testAccCheckDirectMailDedicatedIpPoolGone(t *testing.T, poolId *string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		service := directmail.NewDirectMailServiceV2(client)
 		if _, err := service.DescribeDirectMailDedicatedIpPool(*poolId); !errs.NotFoundError(err) {
 			return fmt.Errorf("deleted pool %s must be not found, got: %v", *poolId, err)

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -68,7 +68,7 @@ func ResourceCloudControlResource() *schema.Resource {
 
 func resourceCloudControlResourceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := genResourceAction("aliyun", d.Get("product").(string), d.Get("resource_code").(string), d.Get("resource_id").(string))
 
@@ -106,7 +106,7 @@ func resourceCloudControlResourceCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceCloudControlResourceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 
 	objectRaw, err := service.DescribeCloudControlResource(d.Id())
@@ -132,7 +132,7 @@ func resourceCloudControlResourceRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceCloudControlResourceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -176,7 +176,7 @@ func resourceCloudControlResourceUpdate(d *schema.ResourceData, meta interface{}
 
 func resourceCloudControlResourceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := convertIdToAction(d.Id())
 	var request map[string]interface{}
 	var response map[string]interface{}

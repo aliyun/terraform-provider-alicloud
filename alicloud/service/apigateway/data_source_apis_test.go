@@ -7,13 +7,13 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudApiGatewayApisDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(100000, 999999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAliCloudApiGatewayApisDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_api_gateway_api.default.id}"]`,

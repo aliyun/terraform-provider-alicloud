@@ -17,7 +17,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/elasticsearch"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	essvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/elasticsearch"
@@ -115,7 +116,7 @@ func TestAccAliCloudElasticsearchInstance_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -131,7 +132,7 @@ func TestAccAliCloudElasticsearchInstance_basic(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -368,7 +369,7 @@ func TestAccAliCloudElasticsearchInstance_updateWithoutPassword(t *testing.T) {
 		if adoptedImportedState || instanceId == "" || acctest.Provider == nil || acctest.Provider.Meta() == nil {
 			return
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		action := fmt.Sprintf("/openapi/instances/%s", instanceId)
 		if _, err := client.RoaDelete("elasticsearch", "2017-06-13", action, map[string]*string{}, nil, nil, true); err != nil {
 			t.Logf("failed to delete the temporarily unmanaged elasticsearch instance %s: %s", instanceId, err)
@@ -379,7 +380,7 @@ func TestAccAliCloudElasticsearchInstance_updateWithoutPassword(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -395,7 +396,7 @@ func TestAccAliCloudElasticsearchInstance_updateWithoutPassword(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
 			// The forgot-and-reimport step needs removed blocks.
@@ -635,7 +636,7 @@ func TestAccAliCloudElasticsearchInstance_version(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -654,7 +655,7 @@ func TestAccAliCloudElasticsearchInstance_version(t *testing.T) {
 			// Pin the scenario to a region whose inventory of the legacy data node spec
 			// is verified to be available for the test account, as the multizone case
 			// does; the default cn-beijing zones reject the spec at order time.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -723,7 +724,7 @@ func TestAccAliCloudElasticsearchInstance_multizone(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -741,7 +742,7 @@ func TestAccAliCloudElasticsearchInstance_multizone(t *testing.T) {
 		PreCheck: func() {
 			// Pin the multizone scenario to a region whose KMS key quota and multi-zone
 			// instance inventory are verified to be available for the test account.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -809,7 +810,7 @@ func TestAccAliCloudElasticsearchInstance_encrypt_disk(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -828,7 +829,7 @@ func TestAccAliCloudElasticsearchInstance_encrypt_disk(t *testing.T) {
 			// Pin the scenario to a region whose inventory of the legacy data node spec
 			// is verified to be available for the test account, as the multizone case
 			// does; the default cn-beijing zones reject the spec at order time.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -867,7 +868,7 @@ func TestAccAliCloudElasticsearchInstance_prepaid_autorenew(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -886,7 +887,7 @@ func TestAccAliCloudElasticsearchInstance_prepaid_autorenew(t *testing.T) {
 			// Pin the scenario to a region whose inventory of the legacy data node spec
 			// is verified to be available for the test account, as the multizone case
 			// does; the default cn-beijing zones reject the spec at order time.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1006,7 +1007,7 @@ func TestAccAliCloudElasticsearchInstance_subscription_destroy(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -1022,7 +1023,7 @@ func TestAccAliCloudElasticsearchInstance_subscription_destroy(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1088,7 +1089,7 @@ func TestAccAliCloudElasticsearchInstance_subscription_destroy_rejected(t *testi
 				t.Errorf("clean up renewal order %s: %s", renewalOrderId, err)
 			}
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		service := essvc.NewElasticsearchServiceV2(client)
 		_, describeErr := helper.RetryWithPolicy(context.Background(), testAccBssRetryTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
 			return service.DescribeElasticsearchInstance(instanceId)
@@ -1126,7 +1127,7 @@ func TestAccAliCloudElasticsearchInstance_subscription_destroy_rejected(t *testi
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -1157,7 +1158,7 @@ func TestAccAliCloudElasticsearchInstance_subscription_destroy_rejected(t *testi
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1263,7 +1264,7 @@ func TestAccAliCloudElasticsearchInstance_subscription_destroy_already_released(
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -1294,7 +1295,7 @@ func TestAccAliCloudElasticsearchInstance_subscription_destroy_already_released(
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1357,7 +1358,7 @@ func testAccRenewElasticsearchSubscriptionInstance(instanceId string) (string, s
 	if instanceId == "" {
 		return "", "", fmt.Errorf("empty instance id")
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	productType := "elasticsearchpre"
 	if client.IsInternationalAccount() {
 		productType = "elasticsearchpre_intl"
@@ -1410,7 +1411,7 @@ func testAccElasticsearchSubscriptionOrderStatus(orderId, instanceId string) (st
 	if orderId == "" {
 		return "", fmt.Errorf("empty order id")
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	response, err := helper.RetryWithPolicy(context.Background(), testAccBssRetryTimeout, testAccBssReadPolicy(), func() (map[string]interface{}, error) {
 		return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", "GetOrderDetail", make(map[string]interface{}), map[string]interface{}{"OrderId": orderId}, false, "")
 	})
@@ -1473,7 +1474,7 @@ func testAccCancelElasticsearchSubscriptionOrder(orderId string) error {
 	if !strings.EqualFold(paymentStatus, "unpaid") {
 		return fmt.Errorf("renewal order %s has payment status %q; only an unpaid order can be cancelled", orderId, paymentStatus)
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	response, err := helper.RetryWithPolicy(context.Background(), testAccBssRetryTimeout, testAccBssWritePolicy(), func() (map[string]interface{}, error) {
 		return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", "CancelOrder", make(map[string]interface{}), map[string]interface{}{"OrderId": orderId}, false, "")
 	})
@@ -1497,7 +1498,7 @@ func testAccRequireElasticsearchInstanceStatus(instanceId, expected string) erro
 	if instanceId == "" {
 		return fmt.Errorf("empty instance id")
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	instance, err := essvc.NewElasticsearchServiceV2(client).DescribeElasticsearchInstance(instanceId)
 	if err != nil {
 		return err
@@ -1515,7 +1516,7 @@ func testAccRefundElasticsearchSubscriptionInstance(instanceId string) error {
 	if instanceId == "" {
 		return fmt.Errorf("empty instance id")
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	productType := "elasticsearchpre"
 	if client.IsInternationalAccount() {
 		productType = "elasticsearchpre_intl"
@@ -1544,7 +1545,7 @@ func TestAccAliCloudElasticsearchInstance_network(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, elasticsearchNetworkMap)
 
 	serviceFunc := func() interface{} {
-		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &instance, serviceFunc)
 
@@ -1563,7 +1564,7 @@ func TestAccAliCloudElasticsearchInstance_network(t *testing.T) {
 			// Pin the scenario to a region whose inventory of the legacy data node spec
 			// is verified to be available for the test account, as the multizone case
 			// does; the default cn-beijing zones reject the spec at order time.
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1823,7 +1824,7 @@ func TestAccAliCloudElasticsearchInstance_basic11468(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11468)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1832,7 +1833,7 @@ func TestAccAliCloudElasticsearchInstance_basic11468(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11468)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1976,7 +1977,7 @@ func TestAccAliCloudElasticsearchInstance_basic11477(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11477)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1985,7 +1986,7 @@ func TestAccAliCloudElasticsearchInstance_basic11477(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11477)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2121,7 +2122,7 @@ func TestAccAliCloudElasticsearchInstance_basic11518(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11518)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2130,7 +2131,7 @@ func TestAccAliCloudElasticsearchInstance_basic11518(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11518)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2317,7 +2318,7 @@ func TestAccAliCloudElasticsearchInstance_basic11519(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11519)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2326,7 +2327,7 @@ func TestAccAliCloudElasticsearchInstance_basic11519(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11519)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2507,7 +2508,7 @@ func TestAccAliCloudElasticsearchInstance_basic11456(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11456)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2516,7 +2517,7 @@ func TestAccAliCloudElasticsearchInstance_basic11456(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11456)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2664,7 +2665,7 @@ func TestAccAliCloudElasticsearchInstance_basic11520(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11520)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2673,7 +2674,7 @@ func TestAccAliCloudElasticsearchInstance_basic11520(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11520)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2831,7 +2832,7 @@ func TestAccAliCloudElasticsearchInstance_basic11469(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11469)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2840,7 +2841,7 @@ func TestAccAliCloudElasticsearchInstance_basic11469(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11469)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -3000,7 +3001,7 @@ func TestAccAliCloudElasticsearchInstance_basic11508(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11508)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3009,7 +3010,7 @@ func TestAccAliCloudElasticsearchInstance_basic11508(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11508)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -3168,7 +3169,7 @@ func TestAccAliCloudElasticsearchInstance_basic11514(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11514)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3177,7 +3178,7 @@ func TestAccAliCloudElasticsearchInstance_basic11514(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11514)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -3330,7 +3331,7 @@ func TestAccAliCloudElasticsearchInstance_basic11516(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11516)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3339,7 +3340,7 @@ func TestAccAliCloudElasticsearchInstance_basic11516(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11516)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -3517,7 +3518,7 @@ func TestAccAliCloudElasticsearchInstance_basic11480(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11480)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3526,7 +3527,7 @@ func TestAccAliCloudElasticsearchInstance_basic11480(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11480)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -3719,7 +3720,7 @@ func TestAccAliCloudElasticsearchInstance_basic11506(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11506)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3728,7 +3729,7 @@ func TestAccAliCloudElasticsearchInstance_basic11506(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11506)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -3894,7 +3895,7 @@ func TestAccAliCloudElasticsearchInstance_basic11515(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11515)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3903,7 +3904,7 @@ func TestAccAliCloudElasticsearchInstance_basic11515(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11515)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -4059,7 +4060,7 @@ func TestAccAliCloudElasticsearchInstance_basic11512(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11512)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4068,7 +4069,7 @@ func TestAccAliCloudElasticsearchInstance_basic11512(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11512)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -4226,7 +4227,7 @@ func TestAccAliCloudElasticsearchInstance_basic11511(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11511)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4235,7 +4236,7 @@ func TestAccAliCloudElasticsearchInstance_basic11511(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11511)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -4391,7 +4392,7 @@ func TestAccAliCloudElasticsearchInstance_basic11510(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11510)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4400,7 +4401,7 @@ func TestAccAliCloudElasticsearchInstance_basic11510(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11510)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -4557,7 +4558,7 @@ func TestAccAliCloudElasticsearchInstance_basic11470(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11470)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4566,7 +4567,7 @@ func TestAccAliCloudElasticsearchInstance_basic11470(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11470)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -4733,7 +4734,7 @@ func TestAccAliCloudElasticsearchInstance_basic11509(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11509)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4742,7 +4743,7 @@ func TestAccAliCloudElasticsearchInstance_basic11509(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11509)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -4898,7 +4899,7 @@ func TestAccAliCloudElasticsearchInstance_basic11529(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11529)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4908,7 +4909,7 @@ func TestAccAliCloudElasticsearchInstance_basic11529(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -5040,7 +5041,7 @@ func TestAccAliCloudElasticsearchInstance_basic11529_intl(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11529)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5050,7 +5051,7 @@ func TestAccAliCloudElasticsearchInstance_basic11529_intl(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -5216,7 +5217,7 @@ func TestAccAliCloudElasticsearchInstance_basic11482(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11482)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5225,7 +5226,7 @@ func TestAccAliCloudElasticsearchInstance_basic11482(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11482)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -5377,7 +5378,7 @@ func TestAccAliCloudElasticsearchInstance_deprecatedToNewFields(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMapDeprecatedFields)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5386,7 +5387,7 @@ func TestAccAliCloudElasticsearchInstance_deprecatedToNewFields(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependenceDeprecatedFields)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -5551,7 +5552,7 @@ func TestAccAliCloudElasticsearchInstance_resourceGroup(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMapResourceGroup)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5560,7 +5561,7 @@ func TestAccAliCloudElasticsearchInstance_resourceGroup(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependenceResourceGroup)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -5699,7 +5700,7 @@ func TestAccAliCloudElasticsearchInstance_searchIndexNode(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMapSearchIndexNode)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5708,7 +5709,7 @@ func TestAccAliCloudElasticsearchInstance_searchIndexNode(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependenceSearchIndex99)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -5876,7 +5877,7 @@ func TestAccAliCloudElasticsearchInstance_basic11614(t *testing.T) {
 	resourceId := "alicloud_elasticsearch_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudElasticsearchInstanceMap11614)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essvc.NewElasticsearchServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeElasticsearchInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5885,7 +5886,7 @@ func TestAccAliCloudElasticsearchInstance_basic11614(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudElasticsearchInstanceBasicDependence11614)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -6198,7 +6199,7 @@ func (f *esInstanceUnitCloud) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 // for both "elasticsearch" and "bssopenapi" in the shared endpoint cache,
 // NO_PROXY for the local host, and an empty SignVersion map so the v1-signed
 // transports talk to the plain httptest server.
-func esInstanceUnitClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
+func esInstanceUnitClient(t *testing.T, serverURL string) *client.AliyunClient {
 	return esInstanceUnitClientWithAccountType(t, serverURL, "test")
 }
 
@@ -6206,7 +6207,7 @@ func esInstanceUnitClient(t *testing.T, serverURL string) *connectivity.AliyunCl
 // AccountType, so a test can model an international account — the account that
 // must not take the NotApplicable refund fallback to the international
 // endpoint.
-func esInstanceUnitClientWithAccountType(t *testing.T, serverURL, accountType string) *connectivity.AliyunClient {
+func esInstanceUnitClientWithAccountType(t *testing.T, serverURL, accountType string) *client.AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
@@ -6216,12 +6217,12 @@ func esInstanceUnitClientWithAccountType(t *testing.T, serverURL, accountType st
 	endpoint := strings.TrimPrefix(serverURL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: accountType, Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,7 +7,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	crsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +17,7 @@ func TestAccAliCloudCrRepoSyncRule_basic0(t *testing.T) {
 	resourceId := "alicloud_cr_ee_sync_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCrRepoSyncRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrRepoSyncRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -68,7 +68,7 @@ func TestAccAliCloudCrRepoSyncRule_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_cr_ee_sync_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCrRepoSyncRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrRepoSyncRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -127,7 +127,7 @@ func TestAccAliCloudCrRepoSyncRule_basic1(t *testing.T) {
 	resourceId := "alicloud_cr_ee_sync_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCrRepoSyncRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrRepoSyncRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -178,7 +178,7 @@ func TestAccAliCloudCrRepoSyncRule_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_cr_ee_sync_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCrRepoSyncRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrRepoSyncRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

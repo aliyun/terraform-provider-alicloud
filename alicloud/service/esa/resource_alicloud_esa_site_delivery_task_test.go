@@ -15,7 +15,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -181,7 +182,7 @@ func testAccCheckSiteDeliveryTaskSlsFixture(fixture siteDeliveryTaskSlsFixture) 
 // fixture region and the test region must agree.
 func testAccSiteDeliveryTaskPreCheck(t *testing.T, fixture siteDeliveryTaskSlsFixture) {
 	acctest.PreCheck(t)
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Region(fixture.Region)})
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(fixture.Region)})
 }
 
 // Test ESA SiteDeliveryTask. >>> Resource test cases, automatically generated.
@@ -191,7 +192,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_test(t *testing
 	resourceId := "alicloud_esa_site_delivery_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEsaSiteDeliveryTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -371,7 +372,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_http_test(t *te
 	resourceId := "alicloud_esa_site_delivery_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_http_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEsaSiteDeliveryTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -382,7 +383,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_http_test(t *te
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckSiteDeliveryTaskDestroy,
@@ -486,7 +487,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_oss_test_test(t
 	resourceId := "alicloud_esa_site_delivery_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_oss_test_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEsaSiteDeliveryTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -497,7 +498,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_oss_test_test(t
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckSiteDeliveryTaskDestroy,
@@ -582,7 +583,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_kafka_test_test
 	resourceId := "alicloud_esa_site_delivery_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_kafka_test_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEsaSiteDeliveryTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -593,7 +594,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_kafka_test_test
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckSiteDeliveryTaskDestroy,
@@ -744,7 +745,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_aws3_test_test(
 	resourceId := "alicloud_esa_site_delivery_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_aws3_test_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEsaSiteDeliveryTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -755,7 +756,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_aws3_test_test(
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckSiteDeliveryTaskDestroy,
@@ -939,7 +940,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_importSecretRec
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
 					acctest.PreCheck(t)
-					acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+					acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 				},
 				ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 				CheckDestroy:             testAccCheckSiteDeliveryTaskDestroy,
@@ -1027,7 +1028,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_first_online_te
 	resourceId := "alicloud_esa_site_delivery_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, siteDeliveryTaskFirstOnlineTestMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEsaSiteDeliveryTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1157,7 +1158,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_first_offline_t
 	resourceId := "alicloud_esa_site_delivery_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, siteDeliveryTaskFirstOfflineTestMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEsaSiteDeliveryTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1239,7 +1240,7 @@ func TestAccAliCloudESASiteDeliveryTaskresource_SiteDeliveryTask_disappears_test
 	resourceId := "alicloud_esa_site_delivery_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, siteDeliveryTaskDisappearsTestMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEsaSiteDeliveryTask")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1461,7 +1462,7 @@ func testAccSiteDeliveryTaskZeroPlaceholder(value interface{}) bool {
 
 func testAccCheckSiteDeliveryTaskResponsePlaceholders(importId, deliveryType string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		object, err := esa.NewService(client).DescribeEsaSiteDeliveryTask(importId)
 		if err != nil {
 			return err
@@ -1498,7 +1499,7 @@ func testAccCheckSiteDeliveryTaskHttpSinkParams(resourceId, headerKey, headerVal
 		if !ok {
 			return fmt.Errorf("resource %s not found in state", resourceId)
 		}
-		esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 		object, err := esaServiceV2.DescribeEsaSiteDeliveryTask(rs.Primary.ID)
 		if err != nil {
 			return err
@@ -1523,7 +1524,7 @@ func testAccCheckSiteDeliveryTaskHttpSinkParams(resourceId, headerKey, headerVal
 // GetSiteDeliveryTask 对不存在的任务返回 400 InternalError 而非 404，不能用于销毁判定；List
 // 失败时删除状态即为未证实，直接报错而不当作已销毁。
 func testAccCheckSiteDeliveryTaskDestroy(s *terraform.State) error {
-	esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_esa_site_delivery_task" {
 			continue
@@ -1561,7 +1562,7 @@ func testAccCheckSiteDeliveryTaskListed(resourceId string, want bool) resource.T
 		if err != nil {
 			return err
 		}
-		esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 		exists, err := esaServiceV2.SiteDeliveryTaskExists(siteId, taskName)
 		if err != nil {
 			return err
@@ -1579,7 +1580,7 @@ func testAccCheckSiteDeliveryTaskOfflineListed(resourceId string) resource.TestC
 		if err != nil {
 			return err
 		}
-		esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 		tasks, err := esaServiceV2.ListSiteDeliveryTasks(siteId)
 		if err != nil {
 			return err
@@ -1600,7 +1601,7 @@ func testAccCheckSiteDeliveryTaskByNameListed(taskName string, want bool) resour
 		if err != nil {
 			return err
 		}
-		esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 		exists, err := esaServiceV2.SiteDeliveryTaskExists(siteId, taskName)
 		if err != nil {
 			return err
@@ -1626,7 +1627,7 @@ func testAccSiteDeliveryTaskCreateOutOfBand(t *testing.T, taskName string, sls s
 	})
 }
 
-func testAccSiteDeliveryTaskCreateRPC(client *connectivity.AliyunClient, request map[string]interface{}) error {
+func testAccSiteDeliveryTaskCreateRPC(client *tfclient.AliyunClient, request map[string]interface{}) error {
 	_, err := client.RpcPost("ESA", "2024-09-10", "CreateSiteDeliveryTask", map[string]interface{}{}, request, false)
 	return err
 }
@@ -1641,7 +1642,7 @@ func testAccSiteDeliveryTaskCreateDeliveryOutOfBand(t *testing.T, taskName, deli
 		if err != nil {
 			return fmt.Errorf("encoding %s for the out-of-band task failed: %v", deliveryField, err)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		esaServiceV2 := esa.NewService(client)
 		request := map[string]interface{}{
 			"SiteId":       siteId,
@@ -1673,7 +1674,7 @@ func testAccSiteDeliveryTaskCreateDeliveryOutOfBand(t *testing.T, taskName, deli
 // testAccSiteDeliveryTaskRegisterOutOfBandCleanup is the acceptance-test wiring of
 // the exported out-of-band cleanup registration with the live ESA client.
 func testAccSiteDeliveryTaskRegisterOutOfBandCleanup(t *testing.T, siteId, taskName string) {
-	esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	esaServiceV2 := esa.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	start := time.Now()
 	remaining := func() time.Duration {
 		return time.Minute - time.Since(start)
@@ -1704,7 +1705,7 @@ func testAccSiteDeliveryTaskRepeatDeleteOutOfBand(resourceId string) resource.Te
 		if err != nil {
 			return err
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		request := map[string]interface{}{"SiteId": siteId, "TaskName": taskName}
 		_, err = client.RpcPost("ESA", "2024-09-10", "DeleteSiteDeliveryTask", map[string]interface{}{}, request, true)
 		if err == nil {
@@ -1884,7 +1885,7 @@ func TestUnitAliCloudEsaSiteDeliveryTaskSiteSelection(t *testing.T) {
 	assert.Contains(t, siteDeliveryTaskSiteSelection(), "site_name = \"fixture.example.com\"")
 }
 
-func testAccSiteDeliveryTaskRPCClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func testAccSiteDeliveryTaskRPCClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -1896,7 +1897,7 @@ func testAccSiteDeliveryTaskRPCClient(t *testing.T, handler http.HandlerFunc) *c
 	endpoints := &sync.Map{}
 	endpoints.Store("esa", strings.TrimPrefix(server.URL, "http://"))
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		AccessKey: "unit-test-access-key", SecretKey: "unit-test-secret-key", Credential: staticCredential,
 		RegionId: "cn-hangzhou", AccountType: "ResourceOwner", Protocol: "HTTP", SkipRegionValidation: true,
 		Endpoints: endpoints, SignVersion: &sync.Map{}, ClientReadTimeout: 5000, ClientConnectTimeout: 5000,
@@ -1946,7 +1947,7 @@ func TestUnitAliCloudEsaSiteDeliveryTaskOutOfBandCreateDoesNotReplay(t *testing.
 }
 
 func testAccSiteDeliveryTaskDelete(siteId, taskName string) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	request := map[string]interface{}{
 		"SiteId":   siteId,
 		"TaskName": taskName,

@@ -12,7 +12,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -34,7 +35,7 @@ var dtsTestSignVersion sync.Map
 // dtsTestClientForRegion rebuilds the package-level sweeper client on the
 // exported connectivity API: the flat-suite sharedClientForRegion is not
 // reachable from this package.
-func dtsTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func dtsTestClientForRegion(region string) (*client.AliyunClient, error) {
 	var accessKey, secretKey string
 	if accessKey = os.Getenv("ALICLOUD_ACCESS_KEY"); accessKey == "" {
 		return nil, fmt.Errorf("empty ALICLOUD_ACCESS_KEY")
@@ -44,8 +45,8 @@ func dtsTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -66,7 +67,7 @@ func dtsTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
 	}
 	conf.Credential = credential
 
-	return connectivity.NewClient(&conf)
+	return client.NewClient(&conf)
 }
 
 func init() {
@@ -372,7 +373,7 @@ func checkMigrationJobDestroy(resourceId string) resource.TestCheckFunc {
 			if rs.Type != "alicloud_dts_migration_job" {
 				continue
 			}
-			client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+			client := acctest.Provider.Meta().(*client.AliyunClient)
 			if _, err := dts.NewService(client).DescribeMigrationJob(rs.Primary.ID); err != nil {
 				if errs.NotFoundError(err) {
 					continue

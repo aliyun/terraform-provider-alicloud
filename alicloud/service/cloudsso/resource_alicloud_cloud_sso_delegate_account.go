@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +38,7 @@ func resourceAliCloudCloudSSODelegateAccount() *schema.Resource {
 
 func resourceAliCloudCloudSSODelegateAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "EnableDelegateAccount"
 	var request map[string]interface{}
@@ -80,7 +80,7 @@ func resourceAliCloudCloudSSODelegateAccountCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudCloudSSODelegateAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudSSOServiceV2 := CloudSSOServiceV2{client}
 
 	objectRaw, err := cloudSSOServiceV2.DescribeCloudSSODelegateAccount(d.Id())
@@ -102,7 +102,7 @@ func resourceAliCloudCloudSSODelegateAccountRead(d *schema.ResourceData, meta in
 
 func resourceAliCloudCloudSSODelegateAccountDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DisableDelegateAccount"
 	var request map[string]interface{}
 	var response map[string]interface{}

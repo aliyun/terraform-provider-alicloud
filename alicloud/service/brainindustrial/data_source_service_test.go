@@ -4,12 +4,12 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAliCloudBrainIndustrialServiceDataSource(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.BrainIndustrialSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.BrainIndustrialSupportRegions)
 	resourceId := "data.alicloud_brain_industrial_service.current"
 	testAccCheck := acctest.ResourceAttrInit(resourceId, map[string]string{}).ResourceAttrMapUpdateSet()
 	resource.Test(t, resource.TestCase{

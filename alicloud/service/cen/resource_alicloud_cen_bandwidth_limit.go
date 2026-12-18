@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -73,7 +73,7 @@ func resourceAlicloudCenBandwidthLimitCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudCenBandwidthLimitRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenService := NewCenService(client)
 
 	object, err := cenService.DescribeCenBandwidthLimit(d.Id())
@@ -96,7 +96,7 @@ func resourceAlicloudCenBandwidthLimitRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudCenBandwidthLimitUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenService := NewCenService(client)
 	cenId := d.Get("instance_id").(string)
 
@@ -151,7 +151,7 @@ func resourceAlicloudCenBandwidthLimitUpdate(d *schema.ResourceData, meta interf
 }
 
 func resourceAlicloudCenBandwidthLimitDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenService := NewCenService(client)
 	cenId := d.Get("instance_id").(string)
 

@@ -5,7 +5,8 @@ import (
 	"log"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -57,7 +58,7 @@ func ResourceCloudFirewallInstanceMember() *schema.Resource {
 }
 
 func resourceInstanceMemberCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudfwService := NewService(client)
 	request := make(map[string]interface{})
 	var err error
@@ -80,7 +81,7 @@ func resourceInstanceMemberCreate(d *schema.ResourceData, meta interface{}) erro
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -102,7 +103,7 @@ func resourceInstanceMemberCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceInstanceMemberRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudfwService := NewService(client)
 
 	object, err := cloudfwService.DescribeCloudFirewallInstanceMember(d.Id())
@@ -125,7 +126,7 @@ func resourceInstanceMemberRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceInstanceMemberUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var err error
 	var endpoint string
@@ -149,7 +150,7 @@ func resourceInstanceMemberUpdate(d *schema.ResourceData, meta interface{}) erro
 					wait()
 					return retry.RetryableError(err)
 				} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-					endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+					endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -166,7 +167,7 @@ func resourceInstanceMemberUpdate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceInstanceMemberDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudfwService := NewService(client)
 	var err error
 	var endpoint string
@@ -184,7 +185,7 @@ func resourceInstanceMemberDelete(d *schema.ResourceData, meta interface{}) erro
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

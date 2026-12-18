@@ -12,7 +12,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -35,12 +36,12 @@ func init() {
 }
 
 func testSweepDirectMailConfigSet(region string) error {
-	rawClient, err := sweep.SharedClientForRegionWithBackendRegions(region, true, connectivity.DmSupportRegions)
+	rawClient, err := sweep.SharedClientForRegionWithBackendRegions(region, true, config.DmSupportRegions)
 	if err != nil {
 		log.Printf("error getting Alicloud client: %s", err)
 		return nil
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	action := "ConfigSetList"
 	request := map[string]interface{}{
 		"PageIndex": 1,
@@ -109,7 +110,7 @@ func TestAccAliCloudDirectMailConfigSet_basic(t *testing.T) {
 	resourceId := "alicloud_direct_mail_config_set.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDirectMailConfigSetMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDirectMailConfigSet")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -119,7 +120,7 @@ func TestAccAliCloudDirectMailConfigSet_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DmSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
 		},
 		IDRefreshName:            resourceId,
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -336,7 +337,7 @@ func TestAccAliCloudDirectMailConfigSet_withIpPool(t *testing.T) {
 	resourceId := "alicloud_direct_mail_config_set.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDirectMailConfigSetMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDirectMailConfigSet")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -346,7 +347,7 @@ func TestAccAliCloudDirectMailConfigSet_withIpPool(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DmSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
 		},
 		// No IDRefreshName here: the SDK v2 ID-only refresh rebuilds a minimal
 		// provider config, which would drop the assume_role block and query the
@@ -407,7 +408,7 @@ func AlicloudDirectMailConfigSetBasicDependence0(name string) string {
 
 // directMailConfigSetPropagationClient serves ConfigSetDetail with the stale
 // detail first and the requested detail afterwards, counting the calls.
-func directMailConfigSetPropagationClient(t *testing.T, stale, fresh map[string]interface{}, calls *int32) *connectivity.AliyunClient {
+func directMailConfigSetPropagationClient(t *testing.T, stale, fresh map[string]interface{}, calls *int32) *client.AliyunClient {
 	return directMailTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if action := r.Form.Get("Action"); action != "ConfigSetDetail" {
 			t.Errorf("unexpected action %s", action)

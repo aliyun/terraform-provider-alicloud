@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -56,7 +56,7 @@ func TestAccAlicloudCommonBandwidthPackagesDataSourceBasic(t *testing.T) {
 	}
 	commonBandwidthPackagesCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, func() {
 		acctest.PreCheck(t)
-		acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 	}, nameRegexConf, statusConf, idsConf, allConf)
 }
 

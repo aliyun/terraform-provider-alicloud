@@ -8,7 +8,8 @@ import (
 // shared provider registration.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "BPStudio",
+		Name:     "BPStudio",
+		Category: "Cloud Architect Design Tools (BPStudio)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_bp_studio_application",

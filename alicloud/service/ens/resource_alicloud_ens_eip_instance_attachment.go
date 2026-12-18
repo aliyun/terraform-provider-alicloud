@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -61,7 +61,7 @@ func ResourceEnsEipInstanceAttachment() *schema.Resource {
 
 func resourceEnsEipInstanceAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociateEnsEipAddress"
 	var request map[string]interface{}
@@ -106,7 +106,7 @@ func resourceEnsEipInstanceAttachmentCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceEnsEipInstanceAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsEipInstanceAttachment(d.Id())
@@ -145,7 +145,7 @@ func resourceEnsEipInstanceAttachmentRead(d *schema.ResourceData, meta interface
 
 func resourceEnsEipInstanceAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "UnAssociateEnsEipAddress"
 	var request map[string]interface{}

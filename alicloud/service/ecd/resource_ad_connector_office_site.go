@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -131,7 +131,7 @@ func ResourceAdConnectorOfficeSite() *schema.Resource {
 }
 
 func resourceAdConnectorOfficeSiteCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateADConnectorOfficeSite"
 	request := make(map[string]interface{})
@@ -211,7 +211,7 @@ func resourceAdConnectorOfficeSiteCreate(d *schema.ResourceData, meta interface{
 	return resourceAdConnectorOfficeSiteRead(d, meta)
 }
 func resourceAdConnectorOfficeSiteRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	object, err := ecdService.DescribeEcdAdConnectorOfficeSite(d.Id())
 	if err != nil {
@@ -249,7 +249,7 @@ func resourceAdConnectorOfficeSiteUpdate(d *schema.ResourceData, meta interface{
 	return resourceAdConnectorOfficeSiteRead(d, meta)
 }
 func resourceAdConnectorOfficeSiteDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteOfficeSites"
 	var response map[string]interface{}
 	var err error

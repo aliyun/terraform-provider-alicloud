@@ -9,7 +9,8 @@ import (
 	crsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
 
 	crsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/cr"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -19,7 +20,7 @@ func TestAccAliCloudCRRepo_Basic(t *testing.T) {
 	resourceId := "alicloud_cr_repo.default"
 	ra := acctest.ResourceAttrInit(resourceId, crRepoMap)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -31,7 +32,7 @@ func TestAccAliCloudCRRepo_Basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.CRNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.CRNoSupportedRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -118,7 +119,7 @@ func TestAccAliCloudCRRepo_Multi(t *testing.T) {
 	resourceId := "alicloud_cr_repo.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, crRepoMap)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -130,7 +131,7 @@ func TestAccAliCloudCRRepo_Multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.CRNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.CRNoSupportedRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -180,7 +181,7 @@ func TestAccAliCloudCRRepo_StateMigrationV0ToV1(t *testing.T) {
 	resourceId := "alicloud_cr_repo.default"
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrRepo")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(1000000, 9999999)
@@ -189,7 +190,7 @@ func TestAccAliCloudCRRepo_StateMigrationV0ToV1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.CRNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.CRNoSupportedRegions)
 		},
 		CheckDestroy: rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{

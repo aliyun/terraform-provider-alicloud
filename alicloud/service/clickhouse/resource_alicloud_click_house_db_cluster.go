@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -210,7 +210,7 @@ func ResourceClickHouseDbCluster() *schema.Resource {
 }
 
 func resourceAlicloudClickHouseDbClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	clickhouseService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateDBInstance"
@@ -346,7 +346,7 @@ func resourceAlicloudClickHouseDbClusterCreate(d *schema.ResourceData, meta inte
 	return resourceAlicloudClickHouseDbClusterUpdate(d, meta)
 }
 func resourceAlicloudClickHouseDbClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	clickhouseService := NewService(client)
 	object, err := clickhouseService.DescribeClickHouseDbCluster(d.Id())
 	if err != nil {
@@ -448,7 +448,7 @@ func resourceAlicloudClickHouseDbClusterRead(d *schema.ResourceData, meta interf
 	return nil
 }
 func resourceAlicloudClickHouseDbClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	d.Partial(true)
@@ -908,7 +908,7 @@ func resourceAlicloudClickHouseDbClusterUpdate(d *schema.ResourceData, meta inte
 	return resourceAlicloudClickHouseDbClusterRead(d, meta)
 }
 func resourceAlicloudClickHouseDbClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDBCluster"
 	var response map[string]interface{}
 	var err error

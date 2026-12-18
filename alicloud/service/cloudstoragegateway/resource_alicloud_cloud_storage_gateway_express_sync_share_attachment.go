@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -47,7 +47,7 @@ func ResourceAlicloudCloudStorageGatewayExpressSyncShareAttachment() *schema.Res
 }
 
 func ResourceAlicloudCloudStorageGatewayExpressSyncShareAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var response map[string]interface{}
 	action := "AddSharesToExpressSync"
@@ -92,7 +92,7 @@ func ResourceAlicloudCloudStorageGatewayExpressSyncShareAttachmentCreate(d *sche
 	return ResourceAlicloudCloudStorageGatewayExpressSyncShareAttachmentRead(d, meta)
 }
 func ResourceAlicloudCloudStorageGatewayExpressSyncShareAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	object, err := sgwService.DescribeExpressSyncShares(d.Id())
 	if err != nil {
@@ -110,7 +110,7 @@ func ResourceAlicloudCloudStorageGatewayExpressSyncShareAttachmentRead(d *schema
 	return nil
 }
 func ResourceAlicloudCloudStorageGatewayExpressSyncShareAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var response map[string]interface{}
 	action := "RemoveSharesFromExpressSync"

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -181,7 +181,7 @@ func ResourceEvaluator() *schema.Resource {
 
 func resourceEvaluatorCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	agentSpace := d.Get("agent_space")
 	action := fmt.Sprintf("/api/v1/evaluators/%s", agentSpace)
@@ -248,7 +248,7 @@ func resourceEvaluatorCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEvaluatorRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	agentloopService := NewService(client)
 
 	objectRaw, err := agentloopService.DescribeEvaluator(d.Id())
@@ -338,7 +338,7 @@ func resourceEvaluatorRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEvaluatorUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -431,7 +431,7 @@ func resourceEvaluatorUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceEvaluatorDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	agentSpace := parts[0]
 	name := parts[1]

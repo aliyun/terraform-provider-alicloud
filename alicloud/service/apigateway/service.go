@@ -4,7 +4,7 @@
 package apigateway
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
 // Status mirrors the root package status type used by the WaitFor helpers.
@@ -21,12 +21,12 @@ const (
 // NewCloudApiService is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the acceptance
 // tests) build values with it.
-func NewCloudApiService(client *connectivity.AliyunClient) *CloudApiService {
+func NewCloudApiService(client *tfclient.AliyunClient) *CloudApiService {
 	return &CloudApiService{client: client}
 }
 
 // NewApiGatewayServiceV2 is the exported constructor for ApiGatewayServiceV2.
 // External test packages use it instead of the unexported client field.
-func NewApiGatewayServiceV2(client *connectivity.AliyunClient) *ApiGatewayServiceV2 {
+func NewApiGatewayServiceV2(client *tfclient.AliyunClient) *ApiGatewayServiceV2 {
 	return &ApiGatewayServiceV2{client: client}
 }

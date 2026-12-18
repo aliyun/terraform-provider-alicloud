@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -54,7 +54,7 @@ func ResourceDasSwitchDasPro() *schema.Resource {
 }
 
 func resourceDasSwitchDasProCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dasService := NewService(client)
 	var response map[string]interface{}
 	action := "EnableDasPro"
@@ -103,7 +103,7 @@ func resourceDasSwitchDasProCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceDasSwitchDasProRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dasService := NewService(client)
 
 	object, err := dasService.DescribeDasSwitchDasPro(d.Id())
@@ -130,7 +130,7 @@ func resourceDasSwitchDasProRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceDasSwitchDasProDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DisableDasPro"
 	var response map[string]interface{}
 	var err error

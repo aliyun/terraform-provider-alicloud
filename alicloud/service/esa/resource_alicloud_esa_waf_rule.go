@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -610,7 +610,7 @@ func resourceAliCloudEsaWafRule() *schema.Resource {
 
 func resourceAliCloudEsaWafRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if v, ok := d.GetOk("phase"); ok && helper.InArray(fmt.Sprint(v), []string{"http_anti_scan", "http_bot"}) {
 		action := "BatchCreateWafRules"
 		var request map[string]interface{}
@@ -1558,7 +1558,7 @@ func resourceAliCloudEsaWafRuleCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudEsaWafRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaWafRule(d.Id())
@@ -1907,7 +1907,7 @@ func resourceAliCloudEsaWafRuleRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudEsaWafRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -2909,7 +2909,7 @@ func resourceAliCloudEsaWafRuleUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudEsaWafRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteWafRule"
 	var request map[string]interface{}

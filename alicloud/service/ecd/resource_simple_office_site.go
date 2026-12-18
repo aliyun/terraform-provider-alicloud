@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -92,7 +92,7 @@ func ResourceSimpleOfficeSite() *schema.Resource {
 }
 
 func resourceSimpleOfficeSiteCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateSimpleOfficeSite"
 	request := make(map[string]interface{})
@@ -150,7 +150,7 @@ func resourceSimpleOfficeSiteCreate(d *schema.ResourceData, meta interface{}) er
 	return resourceSimpleOfficeSiteUpdate(d, meta)
 }
 func resourceSimpleOfficeSiteRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	object, err := ecdService.DescribeEcdSimpleOfficeSite(d.Id())
 	if err != nil {
@@ -182,7 +182,7 @@ func resourceSimpleOfficeSiteRead(d *schema.ResourceData, meta interface{}) erro
 	return nil
 }
 func resourceSimpleOfficeSiteUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	d.Partial(true)
@@ -319,7 +319,7 @@ func resourceSimpleOfficeSiteUpdate(d *schema.ResourceData, meta interface{}) er
 	return resourceSimpleOfficeSiteRead(d, meta)
 }
 func resourceSimpleOfficeSiteDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	object, err := ecdService.DescribeEcdSimpleOfficeSite(d.Id())
 	if err != nil {

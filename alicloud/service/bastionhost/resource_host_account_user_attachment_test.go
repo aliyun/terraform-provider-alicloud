@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bastionhost"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudBastionhostHostAccountUserAttachment_basic0(t *testing.T) {
 	resourceId := "alicloud_bastionhost_host_account_user_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudBastionhostHostAccountUserAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return bastionhost.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return bastionhost.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeBastionhostHostAccountUserAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

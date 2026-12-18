@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ens"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudEnsLoadBalancer_basic6598(t *testing.T) {
 	resourceId := "alicloud_ens_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEnsLoadBalancerMap6598)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudEnsLoadBalancer_basic6598(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudEnsLoadBalancerBasicDependence6598)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -76,7 +77,7 @@ func TestAccAliCloudEnsLoadBalancer_basic6598_twin(t *testing.T) {
 	resourceId := "alicloud_ens_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEnsLoadBalancerMap6598)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -85,7 +86,7 @@ func TestAccAliCloudEnsLoadBalancer_basic6598_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudEnsLoadBalancerBasicDependence6598)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -155,7 +156,7 @@ func TestAccAliCloudEnsLoadBalancer_basic6626(t *testing.T) {
 	resourceId := "alicloud_ens_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEnsLoadBalancerMap6626)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -288,7 +289,7 @@ func TestAccAliCloudEnsLoadBalancer_basic6626_twin(t *testing.T) {
 	resourceId := "alicloud_ens_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEnsLoadBalancerMap6626)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

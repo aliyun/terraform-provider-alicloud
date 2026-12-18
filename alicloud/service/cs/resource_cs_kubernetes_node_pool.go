@@ -15,7 +15,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -1126,7 +1126,7 @@ func ResourceAckNodepool() *schema.Resource {
 
 func resourceAckNodepoolCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	ClusterId := d.Get("cluster_id")
 	action := fmt.Sprintf("/clusters/%s/nodepools", ClusterId)
@@ -2004,7 +2004,7 @@ func resourceAckNodepoolCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAckNodepoolRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ackServiceV2 := AckServiceV2{client}
 
 	objectRaw, err := ackServiceV2.DescribeAckNodepool(d.Id())
@@ -2591,7 +2591,7 @@ func autoRepairPolicyUpdatePayload(d *schema.ResourceData) map[string]interface{
 }
 
 func resourceAckNodepoolUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var header map[string]*string
@@ -3680,7 +3680,7 @@ func resourceAckNodepoolUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceAckNodepoolDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	ClusterId := parts[0]
 	NodepoolId := parts[1]
@@ -3727,7 +3727,7 @@ func resourceAckNodepoolDelete(d *schema.ResourceData, meta interface{}) error {
 }
 
 func removeNodePoolNodes(d *schema.ResourceData, meta interface{}, parseId []string, oldNodes []interface{}, newNodes []interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	csService := CsService{client}
 	invoker := helper.NewInvoker()
 
@@ -3855,7 +3855,7 @@ func flattenTagsConfig(config []aliyungocs.Tag) map[string]string {
 
 func attachExistingInstance(d *schema.ResourceData, meta interface{}, attachInstances []string) error {
 	action := "AttachInstancesToNodePool"
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "InitializeClient", err)
 	}

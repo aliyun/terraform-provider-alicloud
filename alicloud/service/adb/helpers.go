@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -74,7 +74,7 @@ var dbInstanceStatusCatcher = helper.Catcher{Reason: "OperationDenied.DBInstance
 
 // kmsDecrypt replicates the root KmsService.Decrypt behavior for the migrated adb
 // account resource, calling the KMS Decrypt RPC directly via the shared client.
-func kmsDecrypt(client *connectivity.AliyunClient, ciphertextBlob string, encryptionContext map[string]interface{}) (plaintext string, err error) {
+func kmsDecrypt(client *tfclient.AliyunClient, ciphertextBlob string, encryptionContext map[string]interface{}) (plaintext string, err error) {
 	context, err := json.Marshal(encryptionContext)
 	if err != nil {
 		return plaintext, errs.WrapError(err)
@@ -114,7 +114,7 @@ func kmsDecrypt(client *connectivity.AliyunClient, ciphertextBlob string, encryp
 // describeVSwitch replicates the root VpcService.DescribeVSwitchWithTeadsl
 // behavior for the migrated adb db_cluster resource's create path, calling the
 // VPC DescribeVSwitchAttributes RPC directly via the shared client.
-func describeVSwitch(client *connectivity.AliyunClient, id string) (object map[string]interface{}, err error) {
+func describeVSwitch(client *tfclient.AliyunClient, id string) (object map[string]interface{}, err error) {
 	action := "DescribeVSwitchAttributes"
 	request := map[string]interface{}{
 		"RegionId":  client.RegionId,

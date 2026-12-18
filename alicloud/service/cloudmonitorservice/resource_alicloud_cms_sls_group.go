@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,7 +70,7 @@ func resourceAlicloudCmsSlsGroup() *schema.Resource {
 }
 
 func resourceAlicloudCmsSlsGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateHybridMonitorSLSGroup"
 	request := make(map[string]interface{})
@@ -116,7 +116,7 @@ func resourceAlicloudCmsSlsGroupCreate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudCmsSlsGroupRead(d, meta)
 }
 func resourceAlicloudCmsSlsGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 	object, err := cmsService.DescribeCmsSlsGroup(d.Id())
 	if err != nil {
@@ -148,7 +148,7 @@ func resourceAlicloudCmsSlsGroupRead(d *schema.ResourceData, meta interface{}) e
 	return nil
 }
 func resourceAlicloudCmsSlsGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -203,7 +203,7 @@ func resourceAlicloudCmsSlsGroupUpdate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudCmsSlsGroupRead(d, meta)
 }
 func resourceAlicloudCmsSlsGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteHybridMonitorSLSGroup"
 	var response map[string]interface{}
 	var err error

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -646,7 +646,7 @@ func resourceAliCloudEhpcClusterV2() *schema.Resource {
 
 func resourceAliCloudEhpcClusterV2Create(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCluster"
 	var request map[string]interface{}
@@ -1120,7 +1120,7 @@ func resourceAliCloudEhpcClusterV2Create(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudEhpcClusterV2Read(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ehpcServiceV2 := EhpcServiceV2{client}
 
 	objectRaw, err := ehpcServiceV2.DescribeEhpcClusterV2(d.Id())
@@ -1443,7 +1443,7 @@ func ehpcClusterV2UpdatableRequest(d *schema.ResourceData) (map[string]interface
 }
 
 func resourceAliCloudEhpcClusterV2Update(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -1495,7 +1495,7 @@ func resourceAliCloudEhpcClusterV2Update(d *schema.ResourceData, meta interface{
 
 func resourceAliCloudEhpcClusterV2Delete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCluster"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -6,7 +6,8 @@ import (
 
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "AgentLoop",
+		Name:     "AgentLoop",
+		Category: "AgentLoop",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_agentloop_agent_space", Factory: ResourceAgentSpace},
 			{TypeName: "alicloud_agentloop_context_store", Factory: ResourceContextStore},

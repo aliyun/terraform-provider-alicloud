@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -51,7 +51,7 @@ func ResourceCloudFirewallThreatIntelligenceSwitch() *schema.Resource {
 
 func resourceThreatIntelligenceSwitchCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ModifyThreatIntelligenceSwitch"
 	var request map[string]interface{}
@@ -106,7 +106,7 @@ func resourceThreatIntelligenceSwitchCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceThreatIntelligenceSwitchRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeCloudFirewallThreatIntelligenceSwitch(d.Id())
@@ -129,7 +129,7 @@ func resourceThreatIntelligenceSwitchRead(d *schema.ResourceData, meta interface
 }
 
 func resourceThreatIntelligenceSwitchUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -67,7 +67,7 @@ func ResourceSnapshot() *schema.Resource {
 }
 
 func resourceAliCloudDbfsSnapshotCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dbfsService := Service{client}
 	var response map[string]interface{}
 	action := "CreateSnapshot"
@@ -119,7 +119,7 @@ func resourceAliCloudDbfsSnapshotCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudDbfsSnapshotRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dbfsService := Service{client}
 
 	object, err := dbfsService.DescribeDbfsSnapshot(d.Id())
@@ -149,7 +149,7 @@ func resourceAliCloudDbfsSnapshotRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudDbfsSnapshotUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -198,7 +198,7 @@ func resourceAliCloudDbfsSnapshotUpdate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudDbfsSnapshotDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dbfsService := Service{client}
 	action := "DeleteSnapshot"
 	var response map[string]interface{}

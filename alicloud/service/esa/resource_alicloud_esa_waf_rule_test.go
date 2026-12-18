@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_custom_test(t *testing.T) {
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_custom_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -30,7 +31,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_custom_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -192,7 +193,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_anti_scan_test(t *testing.T)
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_anti_scan_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -203,7 +204,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_anti_scan_test(t *testing.T)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -448,7 +449,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_ratelimit_test(t *testing.T) {
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_ratelimit_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -459,7 +460,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_ratelimit_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -710,7 +711,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_ratelimit_test2(t *testing.T) {
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_ratelimit_test2Map)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -721,7 +722,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_ratelimit_test2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -891,7 +892,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_ratelimit_test3(t *testing.T) {
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_ratelimit_test3Map)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -902,7 +903,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_ratelimit_test3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1064,7 +1065,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_security_level_rule_test(t *testi
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_security_level_rule_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1075,7 +1076,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_security_level_rule_test(t *testi
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1173,7 +1174,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_managed_test(t *testing.T) {
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_managed_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1184,7 +1185,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_managed_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1409,7 +1410,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_intelligence_crawler_test(t 
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_intelligence_crawler_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1420,7 +1421,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_intelligence_crawler_test(t 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1514,7 +1515,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_sigchl_weekly_test(t *testin
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_sigchl_weekly_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1525,7 +1526,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_sigchl_weekly_test(t *testin
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1793,7 +1794,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_whitelist_test(t *testing.T)
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_whitelist_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1804,7 +1805,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_whitelist_test(t *testing.T)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1974,7 +1975,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_app_sdk_test(t *testing.T) {
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_app_sdk_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1985,7 +1986,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_app_sdk_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2147,7 +2148,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_scan_tools_test(t *testing.T
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_scan_tools_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2158,7 +2159,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_scan_tools_test(t *testing.T
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2267,7 +2268,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_ip_access_rule_test(t *testing.T)
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_ip_access_rule_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2278,7 +2279,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_ip_access_rule_test(t *testing.T)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2362,7 +2363,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_high_frequency_test(t *testi
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_high_frequency_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2373,7 +2374,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_high_frequency_test(t *testi
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2546,7 +2547,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_sigchl_test(t *testing.T) {
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_sigchl_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2557,7 +2558,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_sigchl_test(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2849,7 +2850,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_app_package_test(t *testing.
 	resourceId := "alicloud_esa_waf_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAWafRuleresource_wafrule_http_app_package_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaWafRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2860,7 +2861,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_app_package_test(t *testing.
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -3031,7 +3032,7 @@ func TestAccAliCloudESAWafRule_batchUpdatePreservesSiblingRules(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckESAWafRuleBatchUpdateDestroy,
@@ -3129,7 +3130,7 @@ func testAccCheckESAWafRuleExists(ruleResourceId string) resource.TestCheckFunc 
 		if !ok {
 			return fmt.Errorf("Not found: %s", ruleResourceId)
 		}
-		service := esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		if _, err := service.DescribeEsaWafRule(rs.Primary.ID); err != nil {
 			return fmt.Errorf("rule %s is no longer readable: %s", ruleResourceId, err)
 		}
@@ -3143,7 +3144,7 @@ func testAccCheckESAWafRulesetRuleCount(ruleResourceId string, expected int) res
 		if !ok {
 			return fmt.Errorf("Not found: %s", ruleResourceId)
 		}
-		service := esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		objectRaw, err := service.DescribeEsaWafRuleset(rs.Primary.Attributes["ruleset_id"] + ":" + rs.Primary.Attributes["site_id"])
 		if err != nil {
 			return err
@@ -3157,7 +3158,7 @@ func testAccCheckESAWafRulesetRuleCount(ruleResourceId string, expected int) res
 }
 
 func testAccCheckESAWafRuleBatchUpdateDestroy(s *terraform.State) error {
-	service := esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	service := esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_esa_waf_rule" {
 			continue

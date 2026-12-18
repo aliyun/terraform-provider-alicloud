@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -49,7 +49,7 @@ func resourceAlicloudCloudSsoGroup() *schema.Resource {
 }
 
 func resourceAlicloudCloudSsoGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := make(map[string]interface{})
 	var err error
 	if v, ok := d.GetOk("description"); ok {
@@ -82,7 +82,7 @@ func resourceAlicloudCloudSsoGroupCreate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudCloudSsoGroupRead(d, meta)
 }
 func resourceAlicloudCloudSsoGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudssoService := CloudssoService{client}
 	object, err := cloudssoService.DescribeCloudSsoGroup(d.Id())
 	if err != nil {
@@ -104,7 +104,7 @@ func resourceAlicloudCloudSsoGroupRead(d *schema.ResourceData, meta interface{})
 	return nil
 }
 func resourceAlicloudCloudSsoGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -150,7 +150,7 @@ func resourceAlicloudCloudSsoGroupUpdate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudCloudSsoGroupRead(d, meta)
 }
 func resourceAlicloudCloudSsoGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

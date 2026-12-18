@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -296,7 +296,7 @@ func ResourcePolicyGroup() *schema.Resource {
 }
 
 func resourcePolicyGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreatePolicyGroup"
 	request := make(map[string]interface{})
@@ -458,7 +458,7 @@ func resourcePolicyGroupCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourcePolicyGroupRead(d, meta)
 }
 func resourcePolicyGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	object, err := ecdService.DescribeEcdPolicyGroup(d.Id())
 	if err != nil {
@@ -1137,7 +1137,7 @@ func flattenPolicyGroupDomainConfig(d *schema.ResourceData, object map[string]in
 }
 
 func resourcePolicyGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	var err error
 	var response map[string]interface{}
@@ -1450,7 +1450,7 @@ func resourcePolicyGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourcePolicyGroupRead(d, meta)
 }
 func resourcePolicyGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePolicyGroups"
 	var response map[string]interface{}
 	var err error

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfconvert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -77,7 +77,7 @@ func resourceAlicloudDmsEnterpriseUser() *schema.Resource {
 }
 
 func ResourceAlicloudDmsEnterpriseUserCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "RegisterUser"
 	request := make(map[string]interface{})
@@ -123,7 +123,7 @@ func ResourceAlicloudDmsEnterpriseUserCreate(d *schema.ResourceData, meta interf
 	return ResourceAlicloudDmsEnterpriseUserUpdate(d, meta)
 }
 func ResourceAlicloudDmsEnterpriseUserRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dmsEnterpriseService := DmsEnterpriseService{client}
 	object, err := dmsEnterpriseService.DescribeDmsEnterpriseUser(d.Id())
 	if err != nil {
@@ -144,7 +144,7 @@ func ResourceAlicloudDmsEnterpriseUserRead(d *schema.ResourceData, meta interfac
 	return nil
 }
 func ResourceAlicloudDmsEnterpriseUserUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dmsEnterpriseService := DmsEnterpriseService{client}
 	var err error
 	var response map[string]interface{}
@@ -261,7 +261,7 @@ func ResourceAlicloudDmsEnterpriseUserUpdate(d *schema.ResourceData, meta interf
 	return ResourceAlicloudDmsEnterpriseUserRead(d, meta)
 }
 func ResourceAlicloudDmsEnterpriseUserDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteUser"
 	var response map[string]interface{}
 	var err error

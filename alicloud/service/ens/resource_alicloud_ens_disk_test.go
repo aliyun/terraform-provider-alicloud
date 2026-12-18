@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ens"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudEnsDisk_basic5178(t *testing.T) {
 	resourceId := "alicloud_ens_disk.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEnsDiskMap5178)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsDisk")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -142,7 +142,7 @@ func TestAccAliCloudEnsDisk_basic5179(t *testing.T) {
 	resourceId := "alicloud_ens_disk.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEnsDiskMap5179)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsDisk")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -281,7 +281,7 @@ func TestAccAliCloudEnsDisk_basic5178_twin(t *testing.T) {
 	resourceId := "alicloud_ens_disk.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEnsDiskMap5178)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsDisk")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -336,7 +336,7 @@ func TestAccAliCloudEnsDisk_basic5179_twin(t *testing.T) {
 	resourceId := "alicloud_ens_disk.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEnsDiskMap5179)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsDisk")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

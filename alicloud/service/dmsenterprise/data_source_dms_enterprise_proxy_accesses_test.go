@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudDMSEnterpriseProxyAccessDataSource(t *testing.T) {
 	rand := acctest.RandIntRange(1000000, 9999999)
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.DMSEnterpriseProxyAccessSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, config.DMSEnterpriseProxyAccessSupportRegions)
 
 	allConf := tfacctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudDMSEnterpriseProxyAccessSourceConfig(rand, map[string]string{

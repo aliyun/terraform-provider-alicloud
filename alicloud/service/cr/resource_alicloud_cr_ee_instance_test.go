@@ -8,7 +8,8 @@ import (
 	crsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cr_ee"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -18,7 +19,7 @@ func TestAccAliCloudCrInstance_Basic(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeCrEEInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -95,7 +96,7 @@ func TestAccAliCloudCrInstance_Standard(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeCrEEInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -188,7 +189,7 @@ func TestAccAliCloudCrInstance_IntlPlanStability(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeCrEEInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -254,7 +255,7 @@ func TestAccAliCloudCrInstance_Advanced(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeCrEEInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -327,7 +328,7 @@ func TestAccAliCloudCrInstance_EconomyDisableScanner(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeCrEEInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -407,7 +408,7 @@ func TestAccAliCloudCrInstance_basic7970_modified(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCrInstanceMap7970_modified)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -416,7 +417,7 @@ func TestAccAliCloudCrInstance_basic7970_modified(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCrInstanceBasicDependence7970_modified)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -683,7 +684,7 @@ func TestAccAliCloudCrInstance_basic8613(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCrInstanceMap8613)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -692,7 +693,7 @@ func TestAccAliCloudCrInstance_basic8613(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCrInstanceBasicDependence8613)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -787,7 +788,7 @@ func TestAccAliCloudCrInstance_tags(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCrInstanceMapTags)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -914,7 +915,7 @@ func TestAccAliCloudCrInstance_RenewalInPlace(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeCrEEInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1092,7 +1093,7 @@ func TestAccAliCloudCrInstance_PasswordKmsStaticCoverage(t *testing.T) {
 	resourceId := "alicloud_cr_ee_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	serviceFunc := func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeCrEEInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

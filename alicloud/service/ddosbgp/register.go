@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Ddosbgp service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ddosbgp",
+		Name:     "ddosbgp",
+		Category: "Anti-DDoS Pro (DdosBgp)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_ddos_bgp_policy",

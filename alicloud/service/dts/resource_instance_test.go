@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dts"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -268,7 +268,7 @@ func checkDtsInstanceDestroy(resourceId string) resource.TestCheckFunc {
 			if rs.Type != "alicloud_dts_instance" {
 				continue
 			}
-			client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+			client := acctest.Provider.Meta().(*client.AliyunClient)
 			if _, err := dts.NewService(client).DescribeDtsInstance(rs.Primary.ID); err != nil {
 				if errs.NotFoundError(err) {
 					continue

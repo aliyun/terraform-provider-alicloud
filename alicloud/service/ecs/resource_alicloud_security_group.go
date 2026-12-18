@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -95,7 +95,7 @@ func resourceAliCloudEcsSecurityGroup() *schema.Resource {
 
 func resourceAliCloudEcsSecurityGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateSecurityGroup"
 	var request map[string]interface{}
@@ -152,7 +152,7 @@ func resourceAliCloudEcsSecurityGroupCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudEcsSecurityGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := ecsServiceV2.DescribeEcsSecurityGroup(d.Id())
@@ -202,7 +202,7 @@ func resourceAliCloudEcsSecurityGroupRead(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudEcsSecurityGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsServiceV2 := ServiceV2{client}
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -349,7 +349,7 @@ func resourceAliCloudEcsSecurityGroupUpdate(d *schema.ResourceData, meta interfa
 
 func resourceAliCloudEcsSecurityGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSecurityGroup"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Elasticsearch service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Elasticsearch",
+		Name:     "Elasticsearch",
+		Category: "Elasticsearch",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_elasticsearch_instance",

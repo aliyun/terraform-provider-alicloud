@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -65,7 +65,7 @@ func ResourceAliCloudCloudStorageGatewayGatewayCacheDisk() *schema.Resource {
 }
 
 func ResourceAliCloudCloudStorageGatewayGatewayCacheDiskCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateGatewayCacheDisk"
@@ -126,7 +126,7 @@ func ResourceAliCloudCloudStorageGatewayGatewayCacheDiskCreate(d *schema.Resourc
 }
 
 func ResourceAliCloudCloudStorageGatewayGatewayCacheDiskRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 
 	object, err := sgwService.DescribeCloudStorageGatewayGatewayCacheDisk(d.Id())
@@ -164,7 +164,7 @@ func ResourceAliCloudCloudStorageGatewayGatewayCacheDiskRead(d *schema.ResourceD
 }
 
 func ResourceAliCloudCloudStorageGatewayGatewayCacheDiskUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var response map[string]interface{}
 	update := false
@@ -218,7 +218,7 @@ func ResourceAliCloudCloudStorageGatewayGatewayCacheDiskUpdate(d *schema.Resourc
 }
 
 func ResourceAliCloudCloudStorageGatewayGatewayCacheDiskDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	action := "DeleteGatewayCacheDisk"
 	var response map[string]interface{}

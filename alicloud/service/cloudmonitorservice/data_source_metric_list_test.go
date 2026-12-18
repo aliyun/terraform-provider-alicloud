@@ -19,7 +19,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -243,7 +244,7 @@ func (l *cmsMetricListCallLog) call(i int) cmsMetricListRecordedCall {
 // The connectivity layer turns a body carrying Code/Message into a real
 // *tea.SDKError, so the data source's retry and not-exist classification runs
 // against genuine SDK errors instead of a fake client.
-func cmsMetricListTestClient(t *testing.T, respond func(index int) map[string]interface{}) (*connectivity.AliyunClient, *cmsMetricListCallLog) {
+func cmsMetricListTestClient(t *testing.T, respond func(index int) map[string]interface{}) (*tfclient.AliyunClient, *cmsMetricListCallLog) {
 	t.Helper()
 	log := &cmsMetricListCallLog{}
 	var calls int32
@@ -264,12 +265,12 @@ func cmsMetricListTestClient(t *testing.T, respond func(index int) map[string]in
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +325,7 @@ type cmsMetricListHarness struct {
 // newCmsMetricListHarness builds the data source through its public factory and
 // injects the real AliyunClient through the normal Framework Configure hook, so
 // Meta() returns the test client and Read calls the genuine RpcPost transport.
-func newCmsMetricListHarness(t *testing.T, client *connectivity.AliyunClient) *cmsMetricListHarness {
+func newCmsMetricListHarness(t *testing.T, client *tfclient.AliyunClient) *cmsMetricListHarness {
 	t.Helper()
 	ctx := context.Background()
 	ds := cloudmonitorservice.NewMetricListDataSource()

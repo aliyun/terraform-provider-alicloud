@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
@@ -54,7 +54,7 @@ func testSweepCmsContactGroup(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	service := cloudmonitorservice.NewCmsServiceV2(client)
 
 	prefixes := []string{
@@ -267,7 +267,7 @@ func testAccCmsContactGroupDisappearTestHelper(s *terraform.State) error {
 		if rs.Type != "alicloud_cms_contact_group" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		if err := cloudmonitorservice.NewCmsServiceV2(client).DeleteCmsContactGroupWithId(context.Background(), rs.Primary.ID); err != nil {
 			return err
 		}
@@ -405,7 +405,7 @@ func testAccSkipWithoutCmsContactResource(t *testing.T) {
 }
 
 func testAccCheckCmsContactGroupDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	service := cloudmonitorservice.NewCmsServiceV2(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -433,7 +433,7 @@ func testAccCheckCmsContactGroupDestroy(s *terraform.State) error {
 // this branch does not carry: the contact resource and its service methods
 // are delivered in a separate change.
 func testAccCheckCmsContactWithContactDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_cms_contact" {

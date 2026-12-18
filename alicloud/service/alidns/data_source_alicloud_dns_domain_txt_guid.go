@@ -2,7 +2,7 @@ package alidns
 
 import (
 	alidnssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alidns"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -46,7 +46,7 @@ func dataSourceAlicloudDnsDomainTxtGuid() *schema.Resource {
 }
 
 func dataSourceAlicloudDnsDomainTxtGuidRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := alidnssdk.CreateGetTxtRecordForVerifyRequest()
 	request.RegionId = client.RegionId

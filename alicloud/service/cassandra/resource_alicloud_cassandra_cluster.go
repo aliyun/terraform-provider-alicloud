@@ -8,7 +8,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cassandra"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -145,7 +145,7 @@ func ResourceCassandraCluster() *schema.Resource {
 }
 
 func resourceAlicloudCassandraClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cassandraService := Service{client}
 
 	request := cassandra.CreateCreateClusterRequest()
@@ -214,7 +214,7 @@ func resourceAlicloudCassandraClusterCreate(d *schema.ResourceData, meta interfa
 	return resourceAlicloudCassandraClusterUpdate(d, meta)
 }
 func resourceAlicloudCassandraClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cassandraService := Service{client}
 	object, err := cassandraService.DescribeCassandraCluster(d.Id())
 	if err != nil {
@@ -283,7 +283,7 @@ func resourceAlicloudCassandraClusterRead(d *schema.ResourceData, meta interface
 	return nil
 }
 func resourceAlicloudCassandraClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cassandraService := Service{client}
 	d.Partial(true)
 
@@ -481,7 +481,7 @@ func resourceAlicloudCassandraClusterUpdate(d *schema.ResourceData, meta interfa
 	return resourceAlicloudCassandraClusterRead(d, meta)
 }
 func resourceAlicloudCassandraClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := cassandra.CreateDeleteClusterRequest()
 	request.ClusterId = d.Id()
 	raw, err := client.WithCassandraClient(func(cassandraClient *cassandra.Client) (interface{}, error) {

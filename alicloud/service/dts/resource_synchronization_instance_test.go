@@ -16,7 +16,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bssopenapi"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dts"
@@ -167,7 +168,7 @@ func checkSynchronizationInstanceDestroy(resourceId string) resource.TestCheckFu
 			if rs.Type != "alicloud_dts_synchronization_instance" {
 				continue
 			}
-			client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+			client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 			if _, err := dts.NewService(client).DescribeDtsSynchronizationInstance(rs.Primary.ID); err != nil {
 				if errs.NotFoundError(err) {
 					continue
@@ -268,7 +269,7 @@ func TestUnitAlicloudDTSSynchronizationInstance(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -352,7 +353,7 @@ func TestUnitAlicloudDTSSynchronizationInstance(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -524,7 +525,7 @@ func testAccCheckDtsSynchronizationInstanceRenewStatus(resourceId, expected stri
 		if !ok {
 			return fmt.Errorf("resource %s not found in state", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		deadline := time.Now().Add(60 * time.Second)
 		var last string
 		for {
@@ -570,8 +571,8 @@ func runAutoPayUnitUpdate(t *testing.T, d *schema.ResourceData, payType, renewSt
 	credentialConfig := new(credentials.Config).SetType("access_key").SetAccessKeyId("test-access-key").SetAccessKeySecret("test-secret-key")
 	testCredential, credErr := credentials.NewCredential(credentialConfig)
 	assert.Nil(t, credErr)
-	providerConfig := connectivity.Config{
-		Region:               connectivity.Region("cn-hangzhou"),
+	providerConfig := config.Config{
+		Region:               config.Region("cn-hangzhou"),
 		RegionId:             "cn-hangzhou",
 		Protocol:             "HTTPS",
 		AccessKey:            "test-access-key",
@@ -581,7 +582,7 @@ func runAutoPayUnitUpdate(t *testing.T, d *schema.ResourceData, payType, renewSt
 		Endpoints:            endpoints,
 		Credential:           testCredential,
 	}
-	aliyunClient, err := connectivity.NewClient(&providerConfig)
+	aliyunClient, err := tfclient.NewClient(&providerConfig)
 	assert.Nil(t, err)
 
 	setRenewalCalls := 0

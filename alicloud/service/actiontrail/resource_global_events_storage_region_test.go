@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/actiontrail"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,11 +15,11 @@ import (
 
 func TestAccAliCloudActiontrailGlobalEventsStorageRegion_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ActiontrailGlobalEventsStorageRegionSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ActiontrailGlobalEventsStorageRegionSupportRegions)
 	resourceId := "alicloud_actiontrail_global_events_storage_region.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudActiontrailGlobalEventsStorageRegionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeActiontrailGlobalEventsStorageRegion")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

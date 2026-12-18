@@ -7,7 +7,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -175,7 +175,7 @@ func resourceAutoProvisioningGroupCreate(d *schema.ResourceData, meta interface{
 		return errs.WrapError(err)
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	if err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := client.EcsSdkRpc(request, ecs.CreateCreateAutoProvisioningGroupResponse())
@@ -198,7 +198,7 @@ func resourceAutoProvisioningGroupCreate(d *schema.ResourceData, meta interface{
 
 func resourceAutoProvisioningGroupRead(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 
 	object, err := ecsService.DescribeAutoProvisioningGroup(d.Id())
@@ -246,7 +246,7 @@ func resourceAutoProvisioningGroupRead(d *schema.ResourceData, meta interface{})
 
 func resourceAutoProvisioningGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := ecs.CreateModifyAutoProvisioningGroupRequest()
 	request.RegionId = client.RegionId
 	request.AutoProvisioningGroupId = d.Id()
@@ -306,7 +306,7 @@ func resourceAutoProvisioningGroupUpdate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAutoProvisioningGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 
 	request := ecs.CreateDeleteAutoProvisioningGroupRequest()
@@ -328,7 +328,7 @@ func resourceAutoProvisioningGroupDelete(d *schema.ResourceData, meta interface{
 }
 
 func buildAlicloudAutoProvisioningGroupArgs(d *schema.ResourceData, meta interface{}) (*ecs.CreateAutoProvisioningGroupRequest, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := ecs.CreateCreateAutoProvisioningGroupRequest()
 	request.RegionId = client.RegionId
 	request.LaunchTemplateId = d.Get("launch_template_id").(string)

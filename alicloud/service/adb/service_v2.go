@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -14,13 +14,13 @@ import (
 )
 
 type AdbServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewAdbServiceV2 constructs an AdbServiceV2 from the shared client. It replaces
 // the root-package &AdbServiceV2{client} literal referenced by migrated tests,
 // which can no longer reach the unexported struct field from package adb_test.
-func NewAdbServiceV2(client *connectivity.AliyunClient) *AdbServiceV2 {
+func NewAdbServiceV2(client *tfclient.AliyunClient) *AdbServiceV2 {
 	return &AdbServiceV2{client: client}
 }
 

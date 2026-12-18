@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -126,7 +126,7 @@ func resourceAliCloudEsaWaitingRoom() *schema.Resource {
 
 func resourceAliCloudEsaWaitingRoomCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateWaitingRoom"
 	var request map[string]interface{}
@@ -206,7 +206,7 @@ func resourceAliCloudEsaWaitingRoomCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudEsaWaitingRoomRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaWaitingRoom(d.Id())
@@ -260,7 +260,7 @@ func resourceAliCloudEsaWaitingRoomRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudEsaWaitingRoomUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -384,7 +384,7 @@ func resourceAliCloudEsaWaitingRoomUpdate(d *schema.ResourceData, meta interface
 
 func resourceAliCloudEsaWaitingRoomDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteWaitingRoom"
 	var request map[string]interface{}

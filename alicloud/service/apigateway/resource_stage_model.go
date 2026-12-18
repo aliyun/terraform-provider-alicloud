@@ -11,7 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -71,7 +71,7 @@ func ResourceStageModel() *schema.Resource {
 }
 
 func ResourceStageModelCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := make(map[string]interface{})
 
 	request["StageName"] = d.Get("stage_model_name").(string)
@@ -110,7 +110,7 @@ func ResourceStageModelCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceStageModelRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 
 	object, err := cloudApiService.DescribeApiGatewayStageModel(d.Id())
@@ -134,7 +134,7 @@ func ResourceStageModelRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceStageModelUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	update := false
 
@@ -176,7 +176,7 @@ func ResourceStageModelUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceStageModelDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := map[string]interface{}{
 		"StageModelId": d.Id(),

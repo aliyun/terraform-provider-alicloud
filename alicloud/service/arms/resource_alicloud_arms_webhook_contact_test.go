@@ -17,7 +17,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -89,7 +90,7 @@ func TestAccAliCloudArmsWebhookContact_basic(t *testing.T) {
 }
 
 func testAccCheckArmsWebhookContactDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	return checkArmsWebhookContactDestroyed(s, func(id string) error {
 		_, err := arms.NewService(client).DescribeWebhookContact(id)
 		return err
@@ -190,7 +191,7 @@ func (r *armsWebhookContactRecorder) formsByAction(action string) []url.Values {
 // armsWebhookContactTestClient builds a real connectivity client against a
 // local HTTP server, so the request parameters under test are the ones that
 // would be signed and sent to the ARMS endpoint.
-func armsWebhookContactTestClient(t *testing.T, handler func(action string, form url.Values) (int, interface{})) (*connectivity.AliyunClient, *armsWebhookContactRecorder) {
+func armsWebhookContactTestClient(t *testing.T, handler func(action string, form url.Values) (int, interface{})) (*tfclient.AliyunClient, *armsWebhookContactRecorder) {
 	t.Helper()
 	recorder := &armsWebhookContactRecorder{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -218,12 +219,12 @@ func armsWebhookContactTestClient(t *testing.T, handler func(action string, form
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +235,7 @@ func armsWebhookContactTestClient(t *testing.T, handler func(action string, form
 // newWebhookContactUnitResource builds the resource through the public factory
 // and injects the client through the Framework Configure hook, the same path
 // the provider uses.
-func newWebhookContactUnitResource(t *testing.T, apiClient *connectivity.AliyunClient) fwresource.Resource {
+func newWebhookContactUnitResource(t *testing.T, apiClient *tfclient.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := arms.NewWebhookContactResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)
@@ -1176,14 +1177,14 @@ func testSweepArmsWebhookContact(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	return sweepArmsWebhookContact(client)
 }
 
 // sweepArmsWebhookContact lists every page before deleting anything, treats a
 // confirmed typed NotFound as an already-finished cleanup, and reports
 // list/deletion failures instead of logging them as a successful run.
-func sweepArmsWebhookContact(client *connectivity.AliyunClient) error {
+func sweepArmsWebhookContact(client *tfclient.AliyunClient) error {
 	prefixes := []string{
 		"tf-testacc",
 		"tf_testacc",

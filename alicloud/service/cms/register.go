@@ -9,7 +9,8 @@ import (
 // stay in their existing packages and are registered there.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Cms",
+		Name:     "Cms",
+		Category: "Cloud Monitor Service",
 		Resources: []conns.Resource{
 			{
 				TypeName: "alicloud_cms_alert_webhook",

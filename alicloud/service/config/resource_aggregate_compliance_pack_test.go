@@ -19,7 +19,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/config"
@@ -43,7 +44,7 @@ func testSweepConfigAggregateCompliancePack(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -187,7 +188,7 @@ func TestAccAliCloudConfigAggregateCompliancePack_basic0(t *testing.T) {
 	resourceId := "alicloud_config_aggregate_compliance_pack.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregateCompliancePackMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateCompliancePack")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -311,7 +312,7 @@ func TestAccAliCloudConfigAggregateCompliancePack_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_config_aggregate_compliance_pack.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregateCompliancePackMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateCompliancePack")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -364,7 +365,7 @@ func TestAccAliCloudConfigAggregateCompliancePack_basic1(t *testing.T) {
 	resourceId := "alicloud_config_aggregate_compliance_pack.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregateCompliancePackMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateCompliancePack")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1110,7 +1111,7 @@ func TestUnitAggregateCompliancePackConfigRuleParameters(t *testing.T) {
 	t.Logf("GetAggregateCompliancePack isolated raw response after Update: %s", rawGet)
 }
 
-func newAggregateCompliancePackTestClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
+func newAggregateCompliancePackTestClient(t *testing.T, endpoint string) *tfclient.AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
@@ -1121,7 +1122,7 @@ func newAggregateCompliancePackTestClient(t *testing.T, endpoint string) *connec
 	endpoints.Store("Config", endpoint)
 	endpoints.Store("config", endpoint)
 	t.Setenv("NO_PROXY", endpoint)
-	rawClient, err := connectivity.NewClient(&connectivity.Config{
+	rawClient, err := tfclient.NewClient(&tfconfig.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "HTTP",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
@@ -1192,7 +1193,7 @@ func TestAccAliCloudConfigAggregateCompliancePack_basic_readonlyAggregator(t *te
 	resourceId := "alicloud_config_aggregate_compliance_pack.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregateCompliancePackMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateCompliancePack")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

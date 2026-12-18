@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -66,7 +66,7 @@ func resourceAliCloudCrEERepo() *schema.Resource {
 }
 
 func resourceAliCloudCrEERepoCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRepository"
 	query := make(map[string]interface{})
@@ -115,7 +115,7 @@ func resourceAliCloudCrEERepoCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudCrEERepoRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crServiceV2 := CrServiceV2{client}
 
 	object, err := crServiceV2.DescribeCrEERepo(d.Id())
@@ -140,7 +140,7 @@ func resourceAliCloudCrEERepoRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliCloudCrEERepoUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "UpdateRepository"
 	query := make(map[string]interface{})
@@ -205,7 +205,7 @@ func resourceAliCloudCrEERepoUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudCrEERepoDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := &CrService{client}
 
 	repoId := d.Get("repo_id").(string)

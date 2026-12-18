@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the ECP (Cloudphone) service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Ecp",
+		Name:     "Ecp",
+		Category: "Elastic Cloud Phone (ECP)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_ecp_instance",

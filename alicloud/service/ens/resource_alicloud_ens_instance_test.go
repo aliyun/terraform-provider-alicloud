@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ens"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudEnsInstance_basic3529(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap3529)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -152,7 +153,7 @@ func TestAccAliCloudEnsInstance_basic3497(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap3497)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -280,7 +281,7 @@ func TestAccAliCloudEnsInstance_basic3529_twin(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap3529)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -376,7 +377,7 @@ func TestAccAliCloudEnsInstance_basic3497_twin(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap3497)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -464,7 +465,7 @@ func TestAccAliCloudEnsInstance_basic5654(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap5654)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -631,7 +632,7 @@ func TestAccAliCloudEnsInstance_basic5654_twin(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap5654)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -722,7 +723,7 @@ func TestAccAliCloudEnsInstance_basic5657(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap5657)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -892,7 +893,7 @@ func TestAccAliCloudEnsInstance_basic5608(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap5608)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1124,7 +1125,7 @@ func TestAccAliCloudEnsInstance_basic5657_twin(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap5657)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1225,7 +1226,7 @@ func TestAccAliCloudEnsInstance_basic5608_twin(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap5608)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1326,7 +1327,7 @@ func TestAccAliCloudEnsInstance_basic7639(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap7639)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1336,7 +1337,7 @@ func TestAccAliCloudEnsInstance_basic7639(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-zhangjiakou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-zhangjiakou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1469,7 +1470,7 @@ func TestAccAliCloudEnsInstance_basic7627(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap7627)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1479,7 +1480,7 @@ func TestAccAliCloudEnsInstance_basic7627(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-chengdu"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-chengdu"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1562,7 +1563,7 @@ func TestAccAliCloudEnsInstance_basic5608_raw(t *testing.T) {
 	resourceId := "alicloud_ens_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsInstanceMap5608)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

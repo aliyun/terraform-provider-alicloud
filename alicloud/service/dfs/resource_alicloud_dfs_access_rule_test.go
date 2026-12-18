@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dfs"
@@ -26,10 +27,10 @@ import (
 func TestAccAliCloudDfsAccessRule_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_dfs_access_rule.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.DfsSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.DfsSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDFSAccessRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dfs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dfs.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDfsAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -158,7 +159,7 @@ func TestUnitAlicloudDFSAccessRule(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// GetAccessRule
 		"AccessRule": map[string]interface{}{
@@ -193,7 +194,7 @@ func TestUnitAlicloudDFSAccessRule(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAlidfsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlidfsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    tea.String("loadEndpoint error"),
 			Data:    tea.String("loadEndpoint error"),
@@ -241,7 +242,7 @@ func TestUnitAlicloudDFSAccessRule(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAlidfsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlidfsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    tea.String("loadEndpoint error"),
 			Data:    tea.String("loadEndpoint error"),
@@ -341,7 +342,7 @@ func TestUnitAlicloudDFSAccessRule(t *testing.T) {
 		}
 	}
 
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAlidfsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlidfsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    tea.String("loadEndpoint error"),
 			Data:    tea.String("loadEndpoint error"),
@@ -396,7 +397,7 @@ func TestAccAliCloudDfsAccessRule_basic5561(t *testing.T) {
 	resourceId := "alicloud_dfs_access_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDfsAccessRuleMap5561)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dfs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dfs.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDfsAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -522,7 +523,7 @@ func TestAccAliCloudDfsAccessRule_basic5561_twin(t *testing.T) {
 	resourceId := "alicloud_dfs_access_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDfsAccessRuleMap5561)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dfs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dfs.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDfsAccessRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

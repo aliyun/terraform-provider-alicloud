@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -20,7 +20,7 @@ func TestAccAliCloudECSLaunchTemplateBasic(t *testing.T) {
 	resourceId := "alicloud_ecs_launch_template.default"
 	ra := resourceAttrInit(resourceId, testAccLaunchTemplateCheckMap)
 	serviceFunc := func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -673,7 +673,7 @@ func TestAccAliCloudECSLaunchTemplateBasic1(t *testing.T) {
 	resourceId := "alicloud_ecs_launch_template.default"
 	ra := resourceAttrInit(resourceId, testAccLaunchTemplateCheckMap1)
 	serviceFunc := func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -896,7 +896,7 @@ func TestAccAliCloudECSLaunchTemplateBasic2(t *testing.T) {
 	resourceId := "alicloud_ecs_launch_template.default"
 	ra := resourceAttrInit(resourceId, testAccLaunchTemplateCheckMap1)
 	serviceFunc := func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -1047,7 +1047,7 @@ func TestAccAliCloudECSLaunchTemplateMulti(t *testing.T) {
 	resourceId := "alicloud_ecs_launch_template.default.4"
 	ra := resourceAttrInit(resourceId, testAccLaunchTemplateCheckMap)
 	serviceFunc := func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -1153,7 +1153,7 @@ func TestAccAliCloudECSLaunchTemplateSystemDiskEncryptedPreserved(t *testing.T) 
 	var v map[string]interface{}
 	resourceId := "alicloud_ecs_launch_template.default"
 	serviceFunc := func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rand := tfacctest.RandIntRange(10000, 99999)

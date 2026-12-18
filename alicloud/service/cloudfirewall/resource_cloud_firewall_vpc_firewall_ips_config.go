@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func ResourceCloudFirewallVpcFirewallIpsConfig() *schema.Resource {
 }
 
 func resourceVpcFirewallIpsConfigCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ModifyVpcFirewallDefaultIPSConfig"
 	var request map[string]interface{}
@@ -114,7 +114,7 @@ func resourceVpcFirewallIpsConfigCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceVpcFirewallIpsConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeCloudFirewallVpcFirewallIpsConfig(d.Id(), d.Get("member_uid").(string))
@@ -136,7 +136,7 @@ func resourceVpcFirewallIpsConfigRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceVpcFirewallIpsConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

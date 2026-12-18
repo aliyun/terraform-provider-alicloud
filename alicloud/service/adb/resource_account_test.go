@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/adb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudAdbAccount_basic3881(t *testing.T) {
 	resourceId := "alicloud_adb_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbAccountMap3881)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudAdbAccount_basic3881(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbAccountBasicDependence3881)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -80,7 +81,7 @@ func TestAccAliCloudAdbAccount_basic3881_twin(t *testing.T) {
 	resourceId := "alicloud_adb_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbAccountMap3881)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -89,7 +90,7 @@ func TestAccAliCloudAdbAccount_basic3881_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbAccountBasicDependence3881)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -172,7 +173,7 @@ func TestAccAliCloudAdbAccount_basic3882(t *testing.T) {
 	resourceId := "alicloud_adb_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbAccountMap3881)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -181,7 +182,7 @@ func TestAccAliCloudAdbAccount_basic3882(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbAccountBasicDependence3882)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -239,7 +240,7 @@ func TestAccAliCloudAdbAccount_basic3882_twin(t *testing.T) {
 	resourceId := "alicloud_adb_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbAccountMap3881)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -248,7 +249,7 @@ func TestAccAliCloudAdbAccount_basic3882_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbAccountBasicDependence3882)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	adbSdk "github.com/aliyun/alibaba-cloud-sdk-go/services/adb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -62,7 +62,7 @@ func ResourceAdbBackupPolicyCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceAdbBackupPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 	object, err := adbService.DescribeAdbBackupPolicy(d.Id())
 	if err != nil {
@@ -83,7 +83,7 @@ func ResourceAdbBackupPolicyRead(d *schema.ResourceData, meta interface{}) error
 
 func ResourceAdbBackupPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 
 	if d.HasChange("preferred_backup_period") || d.HasChange("preferred_backup_time") {
@@ -113,7 +113,7 @@ func ResourceAdbBackupPolicyUpdate(d *schema.ResourceData, meta interface{}) err
 
 func ResourceAdbBackupPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 	// In case of a delete we are resetting to default values which is Tuesday,Friday each 1am-2am
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := adbSdk.CreateModifyBackupPolicyRequest()
 	request.RegionId = client.RegionId
 	request.DBClusterId = d.Id()

@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -79,7 +79,7 @@ func resourceAliCloudEsaRoutineCodeDeployment() *schema.Resource {
 }
 
 func resourceAliCloudEsaRoutineCodeDeploymentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRoutineCodeDeployment"
 	request := map[string]interface{}{
@@ -130,7 +130,7 @@ func resourceAliCloudEsaRoutineCodeDeploymentCreate(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudEsaRoutineCodeDeploymentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	parts, err := helper.ParseResourceId(d.Id(), 2)

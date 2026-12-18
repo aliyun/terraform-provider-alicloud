@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -19,17 +19,17 @@ import (
 // NewDcdnService is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the flat layout's
 // acceptance tests) build values with it.
-func NewDcdnService(client *connectivity.AliyunClient) *DcdnService {
+func NewDcdnService(client *tfclient.AliyunClient) *DcdnService {
 	return &DcdnService{client: client}
 }
 
 // NewDcdnServiceV2 is the exported constructor for DcdnServiceV2.
-func NewDcdnServiceV2(client *connectivity.AliyunClient) *DcdnServiceV2 {
+func NewDcdnServiceV2(client *tfclient.AliyunClient) *DcdnServiceV2 {
 	return &DcdnServiceV2{client: client}
 }
 
 type DcdnService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s *DcdnService) convertSourcesToString(v []interface{}) (string, error) {
@@ -776,7 +776,7 @@ func (s *DcdnService) SetResourceTags(d *schema.ResourceData, resourceType strin
 }
 
 type DcdnServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // DescribeDcdnDomain <<< Encapsulated get interface for Dcdn Domain.

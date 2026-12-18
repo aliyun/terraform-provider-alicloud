@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayLogging() *schema.Resource {
 }
 
 func ResourceAlicloudCloudStorageGatewayGatewayLoggingCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateGatewayLogging"
 	request := make(map[string]interface{})
@@ -83,7 +83,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayLoggingCreate(d *schema.ResourceD
 	return ResourceAlicloudCloudStorageGatewayGatewayLoggingUpdate(d, meta)
 }
 func ResourceAlicloudCloudStorageGatewayGatewayLoggingRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	object, err := sgwService.DescribeCloudStorageGatewayGatewayLogging(d.Id())
 	if err != nil {
@@ -102,7 +102,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayLoggingRead(d *schema.ResourceDat
 	return nil
 }
 func ResourceAlicloudCloudStorageGatewayGatewayLoggingUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var response map[string]interface{}
 	d.Partial(true)
@@ -176,7 +176,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayLoggingUpdate(d *schema.ResourceD
 	return ResourceAlicloudCloudStorageGatewayGatewayLoggingRead(d, meta)
 }
 func ResourceAlicloudCloudStorageGatewayGatewayLoggingDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteGatewayLogging"
 	var response map[string]interface{}
 	var err error

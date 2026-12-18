@@ -21,7 +21,8 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/arms"
@@ -46,7 +47,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12929(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -446,7 +447,7 @@ func TestUnitCmsAlertRuleV2RegionConsistency(t *testing.T) {
 			t.Setenv("ALICLOUD_SECRET_KEY", "test")
 			t.Setenv("ALICLOUD_REGION", workerRegion)
 			config := testAccCmsAlertRuleV2CommonDependencies()
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-shanghai"})
 			if got := os.Getenv("ALICLOUD_REGION"); got != "cn-shanghai" {
 				t.Fatalf("precheck region = %s, want cn-shanghai", got)
 			}
@@ -473,7 +474,7 @@ func testAccCmsAlertRuleV2PrepareApmServices(t *testing.T, name string) string {
 	if diagnostics := fixtureProvider.Configure(context.Background(), raw); diagnostics.HasError() {
 		t.Fatalf("configuring the provider for APM service fixtures: %v", diagnostics)
 	}
-	client := fixtureProvider.Meta().(*connectivity.AliyunClient)
+	client := fixtureProvider.Meta().(*client.AliyunClient)
 	accountId, err := client.AccountId()
 	if err != nil {
 		t.Fatalf("reading the account for APM service fixtures: %v", err)
@@ -608,7 +609,7 @@ type cmsAlertRuleV2NotificationFixture struct {
 }
 
 type cmsAlertRuleV2NotificationFixtureManager struct {
-	client    *connectivity.AliyunClient
+	client    *client.AliyunClient
 	workspace string
 	prefix    string
 	fixtures  []*cmsAlertRuleV2NotificationFixture
@@ -775,7 +776,7 @@ func cmsAlertRuleV2FixtureRoaError(t *testing.T, status int, code, message strin
 	var endpoints, signVersion sync.Map
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := client.NewClient(&tfconfig.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: &endpoints, SignVersion: &signVersion, SkipRegionValidation: true,
@@ -1336,7 +1337,7 @@ func testAccCmsAlertRuleV2PrepareNotificationTargetOptions(t *testing.T, options
 			return fmt.Errorf("configuring the provider for CMS notification fixtures: %v", diagnostics)
 		}
 		manager := &cmsAlertRuleV2NotificationFixtureManager{
-			client:    fixtureProvider.Meta().(*connectivity.AliyunClient),
+			client:    fixtureProvider.Meta().(*client.AliyunClient),
 			workspace: workspace,
 			prefix:    fmt.Sprintf("tfaccntf%d", tfacctest.RandIntRange(1000000, 9999999)),
 		}
@@ -1505,7 +1506,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12939(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12939)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1747,7 +1748,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12938(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12938)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1928,7 +1929,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12937(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12937)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2377,7 +2378,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12936(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12936)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2646,7 +2647,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12935(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12935)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2820,7 +2821,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12934(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12934)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3113,7 +3114,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12933(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12933)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3293,7 +3294,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12932(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12932)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3432,7 +3433,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12931(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12931)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3574,7 +3575,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12930(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12930)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3886,7 +3887,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12918(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12918)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4186,7 +4187,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12928(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12928)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4451,7 +4452,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12927(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12927)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4644,7 +4645,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12926(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12926)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4837,7 +4838,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12925(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12925)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5016,7 +5017,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12924(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12924)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5211,7 +5212,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12923(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12923)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5597,7 +5598,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12922(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12922)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5777,7 +5778,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12921(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12921)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5919,7 +5920,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12920(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12920)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6097,7 +6098,7 @@ func TestAccAliCloudCmsAlertRuleV2_basic12919(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12919)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6264,7 +6265,7 @@ func TestAccAliCloudCmsAlertRuleV2_labelFiltersOrder(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6438,7 +6439,7 @@ func TestAccAliCloudCmsAlertRuleV2_entityFiltersOrder(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6612,7 +6613,7 @@ func TestAccAliCloudCmsAlertRuleV2_entityFieldsOrder(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6780,7 +6781,7 @@ func TestAccAliCloudCmsAlertRuleV2_measureListOrder(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6956,7 +6957,7 @@ func TestAccAliCloudCmsAlertRuleV2_filterListOrder(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -7145,7 +7146,7 @@ func TestAccAliCloudCmsAlertRuleV2_serviceIdListOrder(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -7304,7 +7305,7 @@ func TestAccAliCloudCmsAlertRuleV2_measureListGroupByOrder(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -7460,7 +7461,7 @@ func TestAccAliCloudCmsAlertRuleV2_actionIntegrationConfigActionsOrder(t *testin
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -7594,7 +7595,7 @@ func TestAccAliCloudCmsAlertRuleV2_conditionConfigCompareListOrder(t *testing.T)
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -7764,7 +7765,7 @@ func TestAccAliCloudCmsAlertRuleV2_conditionConfigThresholdListOrder(t *testing.
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -7915,7 +7916,7 @@ func TestAccAliCloudCmsAlertRuleV2_notifyConfigActiveDaysOrder(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -8040,7 +8041,7 @@ func testAccCmsAlertRuleV2ImportedChannelsCheck() func([]*terraform.InstanceStat
 		if len(states) != 1 {
 			return fmt.Errorf("expected one imported alert rule, got %d", len(states))
 		}
-		service := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 		object, err := service.DescribeCmsAlertRuleV2(states[0].ID)
 		if err != nil {
 			return err
@@ -8084,7 +8085,7 @@ func testAccCmsAlertRuleV2ImportedObserveResourcesCheck() func([]*terraform.Inst
 		if len(states) != 1 {
 			return fmt.Errorf("expected one imported alert rule, got %d", len(states))
 		}
-		service := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		service := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 		object, err := service.DescribeCmsAlertRuleV2(states[0].ID)
 		if err != nil {
 			return err
@@ -8117,7 +8118,7 @@ func TestAccAliCloudCmsAlertRuleV2_notifyConfigChannelsOrder(t *testing.T) {
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -8250,7 +8251,7 @@ func TestAccAliCloudCmsAlertRuleV2_notifyConfigChannelsOrderCoverage(t *testing.
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -8353,7 +8354,7 @@ func TestAccAliCloudCmsAlertRuleV2_notifyConfigChannelsIdentifiersOrder(t *testi
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -8477,7 +8478,7 @@ func TestAccAliCloudCmsAlertRuleV2_notifyConfigNotifyStrategiesOrder(t *testing.
 	resourceId := "alicloud_cms_alert_rule_v2.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsAlertRuleV2Map12929)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsAlertRuleV2")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -8724,7 +8725,7 @@ func testAccCmsAlertRuleV2ApmAdditionalConfig(name, dependencies, datasource, qu
 }
 
 func testAccCmsAlertRuleV2AdditionalCheckDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		var err error
 		switch rs.Type {
@@ -8900,7 +8901,7 @@ func testAccCmsAlertRuleV2CheckNoDataAPI(t *testing.T, field string, requireNoDa
 		if !ok {
 			return fmt.Errorf("alert rule not found in state")
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		response, err := client.RoaPost("Cms", "2024-03-30", "/queryAlertRules", map[string]*string{
 			"RegionId": tea.String(client.RegionId),
 		}, nil, map[string]interface{}{
@@ -9948,7 +9949,7 @@ resource "alicloud_cms_workspace" "default" {
 			if diagnostics := fixtureProvider.Configure(context.Background(), raw); diagnostics.HasError() {
 				t.Fatalf("configuring the provider for the default CMS workspace: %v", diagnostics)
 			}
-			accountId, err := fixtureProvider.Meta().(*connectivity.AliyunClient).AccountId()
+			accountId, err := fixtureProvider.Meta().(*client.AliyunClient).AccountId()
 			if err != nil {
 				t.Fatalf("reading the account for the default CMS workspace: %v", err)
 			}
@@ -10088,7 +10089,7 @@ func TestAccAliCloudCmsAlertRuleV2_observeResourceConfigProductCategoryReplaceme
 			if !ok {
 				return fmt.Errorf("alert rule not found in state")
 			}
-			service := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+			service := cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 			object, err := service.DescribeCmsAlertRuleV2(rs.Primary.ID)
 			if err != nil {
 				return err
@@ -14287,7 +14288,7 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 	var endpoints, signVersion sync.Map
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := client.NewClient(&tfconfig.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: &endpoints, SignVersion: &signVersion, SkipRegionValidation: true,

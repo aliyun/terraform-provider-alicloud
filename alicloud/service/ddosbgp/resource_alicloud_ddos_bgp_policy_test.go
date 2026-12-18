@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	ddosbgp "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ddosbgp"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -28,7 +28,7 @@ func TestAccAliCloudDdosBgpPolicy_basic7021(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap7021)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -480,7 +480,7 @@ func TestAccAliCloudDdosBgpPolicy_basic7022(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap7022)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -704,7 +704,7 @@ func TestAccAliCloudDdosBgpPolicy_basic6912(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap6912)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1156,7 +1156,7 @@ func TestAccAliCloudDdosBgpPolicy_basic6856(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap6856)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1380,7 +1380,7 @@ func TestAccAliCloudDdosBgpPolicy_basic7021_twin(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap7021)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1544,7 +1544,7 @@ func TestAccAliCloudDdosBgpPolicy_basic7022_twin(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap7022)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1608,7 +1608,7 @@ func TestAccAliCloudDdosBgpPolicy_basic6912_twin(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap6912)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1772,7 +1772,7 @@ func TestAccAliCloudDdosBgpPolicy_basic6856_twin(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap6856)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1836,7 +1836,7 @@ func TestAccAliCloudDdosBgpPolicy_basic7021_raw(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap7021)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2084,7 +2084,7 @@ func TestAccAliCloudDdosBgpPolicy_basic7022_raw(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap7022)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2251,7 +2251,7 @@ func TestAccAliCloudDdosBgpPolicy_basic6912_raw(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap6912)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2499,7 +2499,7 @@ func TestAccAliCloudDdosBgpPolicy_basic6856_raw(t *testing.T) {
 	resourceId := "alicloud_ddos_bgp_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDdosBgpPolicyMap6856)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

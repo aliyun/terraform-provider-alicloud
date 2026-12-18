@@ -14,7 +14,7 @@ import (
 	roacs "github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -467,7 +467,7 @@ func ResourceCSEdgeKubernetes() *schema.Resource {
 }
 
 func resourceCSEdgeKubernetesCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	request, err := buildEdgeKubernetesRequest(d, meta)
 	if err != nil {
 		return errs.WrapError(err)
@@ -551,7 +551,7 @@ func resourceCSEdgeKubernetesDelete(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceCSEdgeKubernetesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	csService := CsService{client}
 
 	object, err := csService.DescribeCsKubernetes(d.Id())
@@ -800,7 +800,7 @@ func edgeWorkerNodeSummary(nodes []*roacs.DescribeClusterNodesResponseBodyNodes)
 // private API-server connectivity failures without requiring local access.
 func logEdgeKubernetesDiagnostics(d *schema.ResourceData, meta interface{}, nodepoolId string, cause error) {
 	log.Printf("[WARN] Edge Kubernetes diagnostics: cluster=%s nodepool=%s cause=%s", d.Id(), nodepoolId, cause)
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	if cluster, err := (&CsService{client}).DescribeCsKubernetes(d.Id()); err != nil {
 		log.Printf("[WARN] Edge Kubernetes diagnostics: DescribeCsKubernetes failed: %s", err)
 	} else {
@@ -989,7 +989,7 @@ func describeEdgeNodePoolDetail(csClient *roacs.Client, clusterId, nodepoolId st
 }
 
 func scaleOutEdgeKubernetesNodePool(d *schema.ResourceData, meta interface{}, desiredSize int) (string, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	roaClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return "", errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "InitializeClient", errs.AlibabaCloudSdkGoERROR)
@@ -1114,7 +1114,7 @@ func scaleOutEdgeKubernetesNodePool(d *schema.ResourceData, meta interface{}, de
 }
 
 func resourceCSEdgeKubernetesUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	d.Partial(true)
 	invoker := helper.NewInvoker()
 	//scale up cloud worker nodes
@@ -1213,7 +1213,7 @@ func resourceCSEdgeKubernetesUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func buildEdgeKubernetesRequest(d *schema.ResourceData, meta interface{}) (*roacs.CreateClusterRequest, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
 
 	workerVSwitchIds := make([]string, 0)
@@ -1420,7 +1420,7 @@ func buildEdgeKubernetesRequest(d *schema.ResourceData, meta interface{}) (*roac
 	return request, nil
 }
 
-func resolveEdgeKubernetesRuntime(client *connectivity.AliyunClient, kubernetesVersion, preferredName, preferredVersion string) (string, string, string, error) {
+func resolveEdgeKubernetesRuntime(client *tfclient.AliyunClient, kubernetesVersion, preferredName, preferredVersion string) (string, string, string, error) {
 	roaClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return "", "", "", errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_cs_edge_kubernetes", "InitializeClient", errs.AlibabaCloudSdkGoERROR)

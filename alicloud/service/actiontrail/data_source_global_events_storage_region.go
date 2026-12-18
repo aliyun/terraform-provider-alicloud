@@ -1,7 +1,7 @@
 package actiontrail
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -20,7 +20,7 @@ func DataSourceGlobalEventsStorageRegion() *schema.Resource {
 
 func DataSourceGlobalEventsStorageRegionRead(d *schema.ResourceData, meta interface{}) error {
 	d.SetId("GlobalEventsStorageRegion")
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	actiontrailService := NewActiontrailService(client)
 	object, err := actiontrailService.DescribeActiontrailGlobalEventsStorageRegion(d.Id())

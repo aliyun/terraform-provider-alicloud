@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eipanycast"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -19,7 +20,7 @@ func TestAccAliCloudEipanycastAnycastEipAddressAttachment_basic(t *testing.T) {
 	resourceId := "alicloud_eipanycast_anycast_eip_address_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEipanycastAnycastEipAddressAttachmentMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eipanycast.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eipanycast.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEipanycastAnycastEipAddressAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudEipanycastAnycastEipAddressAttachment_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -117,7 +118,7 @@ data "alicloud_regions" "current_regions" {
 // Case 3732
 func TestAccAliCloudEipanycastAnycastEipAddressAttachment_basic3732(t *testing.T) {
 	var v map[string]interface{}
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 	resourceId := "alicloud_eipanycast_anycast_eip_address_attachment.default"
 
 	var providers []*schema.Provider
@@ -563,7 +564,7 @@ resource "alicloud_instance" "defaultEcs2" {
 // Case 3732  twin
 func TestAccAliCloudEipanycastAnycastEipAddressAttachment_basic3732_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 	resourceId := "alicloud_eipanycast_anycast_eip_address_attachment.default"
 
 	var providers []*schema.Provider
@@ -610,7 +611,7 @@ func TestAccAliCloudEipanycastAnycastEipAddressAttachment_basic3732_twin(t *test
 
 func TestAccAliCloudEipanycastAnycastEipAddressAttachment_basic3732_region(t *testing.T) {
 	var v map[string]interface{}
-	acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 	resourceId := "alicloud_eipanycast_anycast_eip_address_attachment.default"
 
 	var providers []*schema.Provider
@@ -672,7 +673,7 @@ func testAccCheckEipanycastEipAddressAttachmentDestroyWithProviders(providers *[
 }
 
 func testAccCheckEipanycastEipAddressAttachmentDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	eipanycastServiceV2 := eipanycast.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -708,7 +709,7 @@ func testAccCheckEipanycastEipAddressAttachmentExistsWithProviders(n string, res
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			eipanycastServiceV2 := eipanycast.NewService(client)
 
 			resp, err := eipanycastServiceV2.DescribeEipanycastAnycastEipAddressAttachment(rs.Primary.ID)

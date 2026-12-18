@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ebs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudDiskDiskReplicaPair_basic(t *testing.T) {
 	resourceId := "alicloud_ebs_disk_replica_pair.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDiskDiskReplicaPairMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsDiskReplicaPair")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudDiskDiskReplicaPair_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -150,7 +151,7 @@ func TestAccAliCloudEbsDiskReplicaPair_basic6274(t *testing.T) {
 	resourceId := "alicloud_ebs_disk_replica_pair.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsDiskReplicaPairMap6274)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsDiskReplicaPair")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -159,7 +160,7 @@ func TestAccAliCloudEbsDiskReplicaPair_basic6274(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEbsDiskReplicaPairBasicDependence6274)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

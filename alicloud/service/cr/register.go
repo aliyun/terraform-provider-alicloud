@@ -10,7 +10,8 @@ import (
 // the root alicloud package keep their original factories and behavior.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Cr",
+		Name:     "Cr",
+		Category: "Container Registry (CR)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_cr_namespace", Factory: resourceAlicloudCRNamespace},
 			{TypeName: "alicloud_cr_repo", Factory: resourceAlicloudCRRepo},

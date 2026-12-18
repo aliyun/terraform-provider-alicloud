@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the DataHub service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "DataHub",
+		Name:     "DataHub",
+		Category: "Datahub Service (DataHub)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_datahub_project",

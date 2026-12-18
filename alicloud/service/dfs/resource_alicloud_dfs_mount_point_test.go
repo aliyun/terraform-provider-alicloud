@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dfs"
@@ -51,7 +52,7 @@ func TestUnitAliCloudDFSMountPoint(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// GetMountPoint
 		"MountPoint": map[string]interface{}{
@@ -87,7 +88,7 @@ func TestUnitAliCloudDFSMountPoint(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAlidfsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlidfsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    tea.String("loadEndpoint error"),
 			Data:    tea.String("loadEndpoint error"),
@@ -138,7 +139,7 @@ func TestUnitAliCloudDFSMountPoint(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAlidfsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlidfsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    tea.String("loadEndpoint error"),
 			Data:    tea.String("loadEndpoint error"),
@@ -239,7 +240,7 @@ func TestUnitAliCloudDFSMountPoint(t *testing.T) {
 		}
 	}
 
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAlidfsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlidfsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    tea.String("loadEndpoint error"),
 			Data:    tea.String("loadEndpoint error"),
@@ -294,7 +295,7 @@ func TestAccAliCloudDfsMountPoint_basic5564(t *testing.T) {
 	resourceId := "alicloud_dfs_mount_point.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDfsMountPointMap5564)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dfs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dfs.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDfsMountPoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -304,7 +305,7 @@ func TestAccAliCloudDfsMountPoint_basic5564(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -532,7 +533,7 @@ func TestAccAliCloudDfsMountPoint_basic5564_twin(t *testing.T) {
 	resourceId := "alicloud_dfs_mount_point.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDfsMountPointMap5564)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dfs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dfs.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDfsMountPoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -542,7 +543,7 @@ func TestAccAliCloudDfsMountPoint_basic5564_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

@@ -6,14 +6,14 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudDbfsAutoSnapShotPolicyDataSource(t *testing.T) {
 	t.Skip("This resource has been deprecated since v1.279.0 and will be removed in the future. See: https://help.aliyun.com/en/dbfs/")
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.DBFSSystemSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.DBFSSystemSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudDbfsAutoSnapShotPolicySourceConfig(rand, map[string]string{
 			"ids": `["${alicloud_dbfs_auto_snap_shot_policy.default.id}"]`,

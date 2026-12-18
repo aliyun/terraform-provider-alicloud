@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -166,7 +166,7 @@ func resourceAliCloudDcdnDomain() *schema.Resource {
 
 func resourceAliCloudDcdnDomainCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "AddDcdnDomain"
 	var request map[string]interface{}
@@ -250,7 +250,7 @@ func resourceAliCloudDcdnDomainCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudDcdnDomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	dcdnServiceV2 := DcdnServiceV2{client}
 
 	objectRaw, err := dcdnServiceV2.DescribeDcdnDomain(d.Id())
@@ -352,7 +352,7 @@ func resourceAliCloudDcdnDomainRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudDcdnDomainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -530,7 +530,7 @@ func resourceAliCloudDcdnDomainUpdate(d *schema.ResourceData, meta interface{}) 
 	}
 
 	if d.HasChange("status") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		dcdnServiceV2 := DcdnServiceV2{client}
 		object, err := dcdnServiceV2.DescribeDcdnDomain(d.Id())
 		if err != nil {
@@ -606,7 +606,7 @@ func resourceAliCloudDcdnDomainUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudDcdnDomainDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "DeleteDcdnDomain"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -11,7 +11,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/emr"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -35,7 +35,7 @@ func testSweepEmrCluster(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -112,7 +112,7 @@ func TestAccAliCloudEmrCluster_basic(t *testing.T) {
 	resourceId := "alicloud_emr_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return emrsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return emrsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -281,7 +281,7 @@ func TestAccAliCloudEmrCluster_hadoop_cluster(t *testing.T) {
 	resourceId := "alicloud_emr_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return emrsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return emrsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -389,7 +389,7 @@ func TestAccAliCloudEmrCluster_local_storage(t *testing.T) {
 	resourceId := "alicloud_emr_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return emrsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return emrsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -480,7 +480,7 @@ func TestAccAliCloudEmrCluster_gateway(t *testing.T) {
 	resourceId := "alicloud_emr_cluster.default_gateway"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return emrsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return emrsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -547,7 +547,7 @@ func TestAccAliCloudEmrCluster_multicluster(t *testing.T) {
 	resourceId := "alicloud_emr_cluster.default.0"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return emrsvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return emrsvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 

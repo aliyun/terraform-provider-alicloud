@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -89,7 +89,7 @@ func TestAccAlicloudCenFlowlogsDataSource(t *testing.T) {
 	}
 	preCheck := func() {
 		acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-		acctest.PreCheckWithRegions(t, true, connectivity.CenNoSkipRegions)
+		acctest.PreCheckWithRegions(t, true, config.CenNoSkipRegions)
 	}
 	cenFlowlogsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, cenIdConf, descriptionConf, idsConf, nameRegexConf, logStoreNameConf, projectNameConf, statusConf, allConf)
 }

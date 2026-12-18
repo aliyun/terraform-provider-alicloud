@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -291,7 +291,7 @@ func (d *reservedInstancesDataSource) Read(ctx context.Context, req datasource.R
 // load performs the whole read: it builds the request, follows every page,
 // decodes the records and returns the state model. Read only adds the deadline,
 // diagnostics and the state write.
-func (d *reservedInstancesDataSource) load(ctx context.Context, client *connectivity.AliyunClient, regionId, scope string, pageNumber, pageSize int64, model reservedInstancesModel) (reservedInstancesModel, error) {
+func (d *reservedInstancesDataSource) load(ctx context.Context, client *tfclient.AliyunClient, regionId, scope string, pageNumber, pageSize int64, model reservedInstancesModel) (reservedInstancesModel, error) {
 	request := reservedInstancesRequest(model, regionId, scope, pageNumber, pageSize)
 
 	objects, totalCount, err := d.reservedInstancesDescribeAll(ctx, client, request, pageNumber, pageSize)
@@ -376,7 +376,7 @@ func reservedInstancesRequest(model reservedInstancesModel, regionId, scope stri
 	return request
 }
 
-func (d *reservedInstancesDataSource) reservedInstancesDescribeAll(ctx context.Context, client *connectivity.AliyunClient, request map[string]interface{}, startPage, pageSize int64) ([]map[string]interface{}, int64, error) {
+func (d *reservedInstancesDataSource) reservedInstancesDescribeAll(ctx context.Context, client *tfclient.AliyunClient, request map[string]interface{}, startPage, pageSize int64) ([]map[string]interface{}, int64, error) {
 	return ecsCollectNumberedPages(ctx, reservedInstancesAction, "ReservedInstanceId", reservedInstancesMaxPages, startPage, pageSize, func(pageNumber int64) (ecsNumberedPage, error) {
 		request["PageNumber"] = int(pageNumber)
 		request["PageSize"] = int(pageSize)

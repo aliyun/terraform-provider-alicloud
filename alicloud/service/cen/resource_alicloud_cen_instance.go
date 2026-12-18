@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -71,7 +71,7 @@ func resourceAliCloudCenCenInstance() *schema.Resource {
 
 func ResourceAliCloudCenCenInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCen"
 	var request map[string]interface{}
@@ -130,7 +130,7 @@ func ResourceAliCloudCenCenInstanceCreate(d *schema.ResourceData, meta interface
 }
 
 func ResourceAliCloudCenCenInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenServiceV2 := NewCenServiceV2(client)
 
 	objectRaw, err := cenServiceV2.DescribeCenCenInstance(d.Id())
@@ -158,7 +158,7 @@ func ResourceAliCloudCenCenInstanceRead(d *schema.ResourceData, meta interface{}
 }
 
 func ResourceAliCloudCenCenInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -257,7 +257,7 @@ func ResourceAliCloudCenCenInstanceUpdate(d *schema.ResourceData, meta interface
 
 func ResourceAliCloudCenCenInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCen"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -41,7 +41,7 @@ func resourceAlicloudDcdnWafPolicyDomainAttachment() *schema.Resource {
 }
 
 func resourceAlicloudDcdnWafPolicyDomainAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ModifyDcdnWafPolicyDomains"
 	request := make(map[string]interface{})
@@ -70,7 +70,7 @@ func resourceAlicloudDcdnWafPolicyDomainAttachmentCreate(d *schema.ResourceData,
 	return resourceAlicloudDcdnWafPolicyDomainAttachmentRead(d, meta)
 }
 func resourceAlicloudDcdnWafPolicyDomainAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dcdnService := DcdnService{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -91,7 +91,7 @@ func resourceAlicloudDcdnWafPolicyDomainAttachmentRead(d *schema.ResourceData, m
 	return nil
 }
 func resourceAlicloudDcdnWafPolicyDomainAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ModifyDcdnWafPolicyDomains"
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

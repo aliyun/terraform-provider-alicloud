@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the amqp-open service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "amqp-open",
+		Name:     "amqp-open",
+		Category: "RabbitMQ (AMQP)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_amqp_instance",

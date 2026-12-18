@@ -7,7 +7,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cassandra"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -119,7 +119,7 @@ func ResourceCassandraDataCenter() *schema.Resource {
 }
 
 func resourceAlicloudCassandraDataCenterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cassandraService := Service{client}
 
 	request := cassandra.CreateCreateDataCenterRequest()
@@ -183,7 +183,7 @@ func resourceAlicloudCassandraDataCenterCreate(d *schema.ResourceData, meta inte
 	return resourceAlicloudCassandraDataCenterUpdate(d, meta)
 }
 func resourceAlicloudCassandraDataCenterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cassandraService := Service{client}
 	object, err := cassandraService.DescribeCassandraDataCenter(d.Id())
 	if err != nil {
@@ -230,7 +230,7 @@ func resourceAlicloudCassandraDataCenterRead(d *schema.ResourceData, meta interf
 	return nil
 }
 func resourceAlicloudCassandraDataCenterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cassandraService := Service{client}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -343,7 +343,7 @@ func resourceAlicloudCassandraDataCenterUpdate(d *schema.ResourceData, meta inte
 	return resourceAlicloudCassandraDataCenterRead(d, meta)
 }
 func resourceAlicloudCassandraDataCenterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

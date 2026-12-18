@@ -12,7 +12,8 @@ import (
 	"testing"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -161,7 +162,7 @@ func gtmFormValues(params url.Values) string {
 // endpoint, and returns the form values of the first captured CreateInstance
 // request. accountType is injected into the client config so the
 // international-account branch runs without any identity probe.
-func gtmInstanceUnitTestClient(t *testing.T, accountType string) (*connectivity.AliyunClient, func() url.Values) {
+func gtmInstanceUnitTestClient(t *testing.T, accountType string) (*client.AliyunClient, func() url.Values) {
 	t.Helper()
 
 	var (
@@ -200,13 +201,13 @@ func gtmInstanceUnitTestClient(t *testing.T, accountType string) (*connectivity.
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		AccountId: "1234567890123456",
 		RegionId:  "cn-hangzhou", AccountType: accountType, Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

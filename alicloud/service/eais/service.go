@@ -7,7 +7,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -21,13 +21,13 @@ import (
 // package. Kept alongside EaisServiceV2 because the flat-layout acceptance
 // tests reference DescribeEaisInstance on both receivers via reflection.
 type EaisService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewEaisService is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the flat layout's
 // acceptance tests) build values with it.
-func NewEaisService(client *connectivity.AliyunClient) *EaisService {
+func NewEaisService(client *tfclient.AliyunClient) *EaisService {
 	return &EaisService{client: client}
 }
 
@@ -119,13 +119,13 @@ func (s *EaisService) EaisInstanceStateRefreshFunc(id string, failStates []strin
 // of this package whose Describe path resolves a single instance via the
 // ElasticAcceleratedInstanceIds filter.
 type EaisServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewEaisServiceV2 is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the flat layout's
 // acceptance tests) build values with it.
-func NewEaisServiceV2(client *connectivity.AliyunClient) *EaisServiceV2 {
+func NewEaisServiceV2(client *tfclient.AliyunClient) *EaisServiceV2 {
 	return &EaisServiceV2{client: client}
 }
 

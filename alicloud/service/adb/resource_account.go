@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -83,7 +83,7 @@ func ResourceAdbAccount() *schema.Resource {
 
 func ResourceAdbAccountCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateAccount"
 	var request map[string]interface{}
@@ -162,7 +162,7 @@ func ResourceAdbAccountCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAdbAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	adbServiceV2 := AdbServiceV2{client}
 
 	objectRaw, err := adbServiceV2.DescribeAdbAccount(d.Id())
@@ -190,7 +190,7 @@ func ResourceAdbAccountRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAdbAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -254,7 +254,7 @@ func ResourceAdbAccountUpdate(d *schema.ResourceData, meta interface{}) error {
 	if d.HasChange("kms_encrypted_password") {
 		update = true
 
-		decryptResp, err := kmsDecrypt(meta.(*connectivity.AliyunClient), d.Get("kms_encrypted_password").(string), d.Get("kms_encryption_context").(map[string]interface{}))
+		decryptResp, err := kmsDecrypt(meta.(*tfclient.AliyunClient), d.Get("kms_encrypted_password").(string), d.Get("kms_encryption_context").(map[string]interface{}))
 		if err != nil {
 			return errs.WrapError(err)
 		}
@@ -291,7 +291,7 @@ func ResourceAdbAccountUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceAdbAccountDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteAccount"
 	var request map[string]interface{}

@@ -7,7 +7,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -19,7 +20,7 @@ func TestAccAliCloudECSImagePipelineExecution_basic8237(t *testing.T) {
 	resourceId := "alicloud_ecs_image_pipeline_execution.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsImagePipelineExecutionMap8237)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsImagePipelineExecution")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudECSImagePipelineExecution_basic8237(t *testing.T) {
 	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AlicloudEcsImagePipelineExecutionBasicDependence8237)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -113,7 +114,7 @@ func TestAccAliCloudECSImagePipelineExecution_basic8232(t *testing.T) {
 	resourceId := "alicloud_ecs_image_pipeline_execution.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsImagePipelineExecutionMap8232)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsImagePipelineExecution")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -122,7 +123,7 @@ func TestAccAliCloudECSImagePipelineExecution_basic8232(t *testing.T) {
 	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AlicloudEcsImagePipelineExecutionBasicDependence8232)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

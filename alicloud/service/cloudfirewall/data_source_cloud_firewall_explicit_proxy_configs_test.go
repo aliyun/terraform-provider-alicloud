@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	datasource "github.com/hashicorp/terraform-plugin-framework/datasource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -244,7 +244,7 @@ func testAccCheckCloudFirewallExplicitProxyConfigsRemote(dataId, resourceId, fil
 		if !ok {
 			return fmt.Errorf("not found: %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		remoteItems, remoteTotal, err := cloudfirewall.NewService(client).ListCloudFirewallExplicitProxyConfigs(context.Background())
 		if err != nil {
 			return fmt.Errorf("independently listing explicit proxy configs: %w", err)
@@ -428,7 +428,7 @@ data "alicloud_cloud_firewall_explicit_proxy_configs" "default" {
 `, name)
 }
 
-func newExplicitProxyConfigsPublicDataSource(t *testing.T, client *connectivity.AliyunClient) datasource.DataSource {
+func newExplicitProxyConfigsPublicDataSource(t *testing.T, client *tfclient.AliyunClient) datasource.DataSource {
 	t.Helper()
 	d := cloudfirewall.NewExplicitProxyConfigsDataSource()
 	configurable, ok := d.(datasource.DataSourceWithConfigure)

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cdn"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudCDNRealTimeLogDelivery_basic0(t *testing.T) {
 	resourceId := "alicloud_cdn_real_time_log_delivery.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCDNRealTimeLogDeliveryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCdnRealTimeLogDelivery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -97,7 +97,7 @@ func TestAccAliCloudCdnRealTimeLogDelivery_basic9189_modify(t *testing.T) {
 	resourceId := "alicloud_cdn_real_time_log_delivery.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCdnRealTimeLogDeliveryMap9189)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cdn.NewCdnServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCdnRealTimeLogDelivery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

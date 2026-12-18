@@ -12,7 +12,7 @@ import (
 	"encoding/json"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -183,7 +183,7 @@ func resourceAliCloudCdnDomain() *schema.Resource {
 
 func resourceAliCloudCdnDomainCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	// Verify root-domain ownership before adding the domain: AddCdnDomain
 	// rejects unverified domains (DomainNotRegistration / DomainOwnerVerifyFail).
@@ -297,7 +297,7 @@ func resourceAliCloudCdnDomainCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudCdnDomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cdnServiceV2 := CdnServiceV2{client}
 
 	objectRaw, err := cdnServiceV2.DescribeCdnDomain(d.Id())
@@ -404,7 +404,7 @@ func resourceAliCloudCdnDomainRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliCloudCdnDomainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -661,7 +661,7 @@ func resourceAliCloudCdnDomainUpdate(d *schema.ResourceData, meta interface{}) e
 
 func resourceAliCloudCdnDomainDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCdnDomain"
 	var request map[string]interface{}
 	var response map[string]interface{}

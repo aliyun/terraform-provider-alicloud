@@ -11,7 +11,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/edas"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -81,7 +81,7 @@ func resourceAlicloudEdasApplication() *schema.Resource {
 }
 
 func resourceAlicloudEdasApplicationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 	request := edas.CreateInsertApplicationRequest()
 
@@ -194,7 +194,7 @@ func resourceAlicloudEdasApplicationCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudEdasApplicationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	if d.HasChange("application_name") || d.HasChange("descriotion") {
@@ -219,7 +219,7 @@ func resourceAlicloudEdasApplicationUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudEdasApplicationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	regionId := client.RegionId
@@ -265,7 +265,7 @@ func resourceAlicloudEdasApplicationRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudEdasApplicationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	regionId := client.RegionId

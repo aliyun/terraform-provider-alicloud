@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -312,7 +312,7 @@ func ResourceNotificationPolicyCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func ResourceNotificationPolicyCreateContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request, err := armsNpCreateRequest(d, d.GetRawConfig(), client.RegionId)
 	if err != nil {
 		return err
@@ -408,7 +408,7 @@ func armsNpCreateRequest(d *schema.ResourceData, rawConfig cty.Value, regionId s
 }
 
 func armsNpCreateWithRequest(ctx context.Context, d *schema.ResourceData, meta interface{}, request map[string]interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateOrUpdateNotificationPolicy"
 	var response map[string]interface{}
@@ -447,7 +447,7 @@ func ResourceNotificationPolicyRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func ResourceNotificationPolicyReadContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	armsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := armsServiceV2.DescribeArmsNotificationPolicyContext(ctx, d.Id())
@@ -559,7 +559,7 @@ func ResourceNotificationPolicyDelete(d *schema.ResourceData, meta interface{}) 
 }
 
 func ResourceNotificationPolicyDeleteContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DeleteNotificationPolicy"
 	var request map[string]interface{}

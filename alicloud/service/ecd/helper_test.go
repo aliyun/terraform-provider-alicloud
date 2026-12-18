@@ -9,7 +9,8 @@ import (
 	"time"
 
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -35,8 +36,8 @@ func ecdTestClientForRegion(region string) (interface{}, error) {
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -57,7 +58,7 @@ func ecdTestClientForRegion(region string) (interface{}, error) {
 	}
 	conf.Credential = credential
 
-	return connectivity.NewClient(&conf)
+	return client.NewClient(&conf)
 }
 
 // ecdTestRegion returns the region under test, honoring ALICLOUD_REGION.

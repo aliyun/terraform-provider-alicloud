@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aliyun/aliyun-datahub-sdk-go/datahub"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -99,7 +99,7 @@ func ResourceTopic() *schema.Resource {
 }
 
 func resourceTopicCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	t := &datahub.GetTopicResult{
 		ProjectName: d.Get("project_name").(string),
@@ -146,7 +146,7 @@ func resourceTopicCreate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceTopicRead(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	datahubService := DatahubService{client}
 	object, err := datahubService.DescribeDatahubTopic(d.Id())
 	if err != nil {
@@ -178,7 +178,7 @@ func resourceTopicUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 	projectName, topicName := parts[0], parts[1]
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	// Currently, life_cycle can not be modified and it will be fixed in the next future.
 	if d.HasChange("life_cycle") || d.HasChange("comment") {
 		lifeCycle := d.Get("life_cycle").(int)
@@ -228,7 +228,7 @@ func resourceTopicDelete(d *schema.ResourceData, meta interface{}) error {
 	}
 	projectName, topicName := parts[0], parts[1]
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	datahubService := DatahubService{client}
 	var requestInfo *datahub.DataHub
 

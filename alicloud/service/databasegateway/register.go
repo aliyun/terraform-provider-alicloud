@@ -9,7 +9,8 @@ import (
 // normalized package directory is alicloud/service/databasegateway.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "DatabaseGateway",
+		Name:     "DatabaseGateway",
+		Category: "Database Gateway",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_database_gateway_gateway",

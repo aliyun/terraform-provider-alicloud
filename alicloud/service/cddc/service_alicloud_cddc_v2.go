@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -14,12 +14,12 @@ import (
 )
 
 type ServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewServiceV2 is the exported constructor for the generated service
 // wrapper; the client field stays unexported.
-func NewServiceV2(client *connectivity.AliyunClient) *ServiceV2 {
+func NewServiceV2(client *tfclient.AliyunClient) *ServiceV2 {
 	return &ServiceV2{client: client}
 }
 

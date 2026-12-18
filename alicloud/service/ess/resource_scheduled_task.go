@@ -3,7 +3,7 @@ package ess
 import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -94,7 +94,7 @@ func resourceAlicloudEssScheduledTask() *schema.Resource {
 func resourceAliyunEssScheduledTaskCreate(d *schema.ResourceData, meta interface{}) error {
 
 	request := buildAlicloudEssScheduledTaskArgs(d)
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request.RegionId = client.RegionId
 	raw, err := client.WithEssClient(func(essClient *ess.Client) (interface{}, error) {
 		return essClient.CreateScheduledTask(request)
@@ -111,7 +111,7 @@ func resourceAliyunEssScheduledTaskCreate(d *schema.ResourceData, meta interface
 
 func resourceAliyunEssScheduledTaskRead(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 
 	object, err := essService.DescribeEssScheduledTask(d.Id())
@@ -148,7 +148,7 @@ func resourceAliyunEssScheduledTaskRead(d *schema.ResourceData, meta interface{}
 
 func resourceAliyunEssScheduledTaskUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := ess.CreateModifyScheduledTaskRequest()
 	request.RegionId = client.RegionId
@@ -208,7 +208,7 @@ func resourceAliyunEssScheduledTaskUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliyunEssScheduledTaskDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 
 	request := ess.CreateDeleteScheduledTaskRequest()

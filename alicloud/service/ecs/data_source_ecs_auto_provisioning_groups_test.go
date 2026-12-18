@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -22,7 +22,7 @@ import (
 // the shared helper covers throttling, decodable 5xx and transport failures, and
 // an undecodable 5xx is added here because the helper does not know that type.
 func preCheckNeedRetry(err error) bool {
-	var unreadable *connectivity.UnreadableResponseError
+	var unreadable *client.UnreadableResponseError
 	if errors.As(err, &unreadable) && unreadable.StatusCode >= 500 {
 		return true
 	}
@@ -40,7 +40,7 @@ func preCheckAutoProvisioningGroupsExist(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cannot initialize the auto provisioning group precheck: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	// The sweeper client carries no transport timeout of its own, so the
 	// precheck bounds the call and retries transient failures — including a 5xx
 	// whose body cannot be decoded, which the shared helper does not classify —

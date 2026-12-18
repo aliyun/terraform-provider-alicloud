@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -100,7 +100,7 @@ func ResourceCompliancePack() *schema.Resource {
 }
 
 func ResourceCompliancePackCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configService := NewConfigService(client)
 	var response map[string]interface{}
 	var err error
@@ -200,7 +200,7 @@ func ResourceCompliancePackCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourceCompliancePackRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configService := NewConfigService(client)
 
 	object, err := configService.DescribeConfigCompliancePack(d.Id())
@@ -281,7 +281,7 @@ func ResourceCompliancePackRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceCompliancePackUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configService := NewConfigService(client)
 	var response map[string]interface{}
 	var err error
@@ -464,7 +464,7 @@ func ResourceCompliancePackUpdate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourceCompliancePackDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCompliancePacks"
 	var response map[string]interface{}
 	var err error

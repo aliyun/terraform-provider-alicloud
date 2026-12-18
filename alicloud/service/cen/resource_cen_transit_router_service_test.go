@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -38,7 +38,7 @@ func TestAccAlicloudCenTransitRouterService_basic(t *testing.T) {
 					t.Fatalf("configuring the provider for the account ID read: %v", diagnostics)
 				}
 			}
-			client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+			client := acctest.Provider.Meta().(*client.AliyunClient)
 			accountId, err := client.AccountId()
 			if err != nil {
 				t.Fatalf("resolving the account ID: %v", err)
@@ -143,7 +143,7 @@ func testAccCheckCenTransitRouterServiceDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_cen_transit_router_service" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		request := map[string]interface{}{
 			"ClientToken": helper.BuildClientToken("CheckTransitRouterService"),
 		}

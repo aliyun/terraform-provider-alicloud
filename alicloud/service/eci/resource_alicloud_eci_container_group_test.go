@@ -10,7 +10,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -31,7 +32,7 @@ func init() {
 }
 
 func testSweepEciContainerGroup(region string) error {
-	if eciTestSweepPreCheckWithRegions(region, true, connectivity.EciContainerGroupRegions) {
+	if eciTestSweepPreCheckWithRegions(region, true, config.EciContainerGroupRegions) {
 		log.Printf("[INFO] Skipping ECI unsupported region: %s", region)
 		return nil
 	}
@@ -39,7 +40,7 @@ func testSweepEciContainerGroup(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting AliCloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -106,7 +107,7 @@ func TestAccAliCloudEciContainerGroup_basic(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -116,7 +117,7 @@ func TestAccAliCloudEciContainerGroup_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -283,7 +284,7 @@ func TestAccAliCloudEciContainerGroup_basic1(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -293,7 +294,7 @@ func TestAccAliCloudEciContainerGroup_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -370,7 +371,7 @@ func TestAccAliCloudEciContainerGroup_basic2(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -380,7 +381,7 @@ func TestAccAliCloudEciContainerGroup_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -450,7 +451,7 @@ func TestAccAliCloudEciContainerGroup_basic3(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -460,7 +461,7 @@ func TestAccAliCloudEciContainerGroup_basic3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -530,7 +531,7 @@ func TestAccAliCloudEciContainerGroup_basic4(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -540,7 +541,7 @@ func TestAccAliCloudEciContainerGroup_basic4(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -712,7 +713,7 @@ func TestAccAliCloudEciContainerGroup_acrRegistryInfoArn(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -810,7 +811,7 @@ func TestAccAliCloudEciContainerGroup_basic5(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -820,7 +821,7 @@ func TestAccAliCloudEciContainerGroup_basic5(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -975,7 +976,7 @@ func TestAccAliCloudEciContainerGroup_basic6(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -985,7 +986,7 @@ func TestAccAliCloudEciContainerGroup_basic6(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1352,7 +1353,7 @@ func TestAccAliCloudEciContainerGroup_basic7(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1362,7 +1363,7 @@ func TestAccAliCloudEciContainerGroup_basic7(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1546,7 +1547,7 @@ func TestAccAliCloudEciContainerGroup_basic8(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1556,7 +1557,7 @@ func TestAccAliCloudEciContainerGroup_basic8(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1617,7 +1618,7 @@ func TestAccAliCloudEciContainerGroup_basic9(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1627,7 +1628,7 @@ func TestAccAliCloudEciContainerGroup_basic9(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1848,7 +1849,7 @@ func TestAccAliCloudEciContainerGroup_collectionOrderContainers(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1858,7 +1859,7 @@ func TestAccAliCloudEciContainerGroup_collectionOrderContainers(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2058,7 +2059,7 @@ func TestAccAliCloudEciContainerGroup_collectionOrderInitContainers(t *testing.T
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2068,7 +2069,7 @@ func TestAccAliCloudEciContainerGroup_collectionOrderInitContainers(t *testing.T
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2211,7 +2212,7 @@ func TestAccAliCloudEciContainerGroup_collectionOrderToplevel(t *testing.T) {
 	resourceId := "alicloud_eci_container_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEciContainerGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2221,7 +2222,7 @@ func TestAccAliCloudEciContainerGroup_collectionOrderToplevel(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

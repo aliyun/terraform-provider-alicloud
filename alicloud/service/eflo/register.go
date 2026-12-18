@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the eflo service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "eflo",
+		Name:     "eflo",
+		Category: "Eflo",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_eflo_cluster",

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cs"
 	aliyungocs "github.com/denverdino/aliyungo/cs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -19,7 +20,7 @@ func TestAccAliCloudCSKubernetesNodePool_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -33,7 +34,7 @@ func TestAccAliCloudCSKubernetesNodePool_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -213,7 +214,7 @@ func TestAccAliCloudCSKubernetesNodePoolWithNodeCount_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -227,7 +228,7 @@ func TestAccAliCloudCSKubernetesNodePoolWithNodeCount_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -344,7 +345,7 @@ func TestAccAliCloudCSKubernetesNodePool_autoScaling(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -358,7 +359,7 @@ func TestAccAliCloudCSKubernetesNodePool_autoScaling(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -500,7 +501,7 @@ func TestAccAliCloudCSKubernetesNodePool_PrePaid(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -514,7 +515,7 @@ func TestAccAliCloudCSKubernetesNodePool_PrePaid(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -588,7 +589,7 @@ func TestAccAliCloudCSKubernetesNodePool_Spot(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -602,7 +603,7 @@ func TestAccAliCloudCSKubernetesNodePool_Spot(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -704,7 +705,7 @@ func TestAccAliCloudCSKubernetesNodePool_KMS(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -718,7 +719,7 @@ func TestAccAliCloudCSKubernetesNodePool_KMS(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -820,7 +821,7 @@ func TestAccAliCloudCSKubernetesNodePool_BYOK(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -834,7 +835,7 @@ func TestAccAliCloudCSKubernetesNodePool_BYOK(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -944,7 +945,7 @@ func TestAccAliCloudCSKubernetesNodePool_DeploymentSet(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -958,7 +959,7 @@ func TestAccAliCloudCSKubernetesNodePool_DeploymentSet(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1088,7 +1089,7 @@ func TestAccAliCloudCSKubernetesNodePool_AttachInstances(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1102,7 +1103,7 @@ func TestAccAliCloudCSKubernetesNodePool_AttachInstances(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1183,7 +1184,7 @@ func SkipTestAccAliCloudCSKubernetesNodePool_ScalingConflict(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1197,7 +1198,7 @@ func SkipTestAccAliCloudCSKubernetesNodePool_ScalingConflict(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.ManagedKubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -2058,7 +2059,7 @@ func TestAccAliCloudAckNodepool_basic5288(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5288)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2068,7 +2069,7 @@ func TestAccAliCloudAckNodepool_basic5288(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -2617,7 +2618,7 @@ func TestAccAliCloudAckNodepool_basic5291_old(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5291)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2627,7 +2628,7 @@ func TestAccAliCloudAckNodepool_basic5291_old(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -3184,7 +3185,7 @@ func TestAccAliCloudAckNodepool_basic5266(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5266)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3194,7 +3195,7 @@ func TestAccAliCloudAckNodepool_basic5266(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -3599,7 +3600,7 @@ func TestAccAliCloudAckNodepool_basic5172(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5172)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3609,7 +3610,7 @@ func TestAccAliCloudAckNodepool_basic5172(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -4327,7 +4328,7 @@ func TestAccAliCloudAckNodepool_basic5401(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5401)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4337,7 +4338,7 @@ func TestAccAliCloudAckNodepool_basic5401(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -4568,7 +4569,7 @@ func SkipTestAccAliCloudAckNodepool_basic5628(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5628)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4791,7 +4792,7 @@ func TestAccAliCloudAckNodepool_basic5288_twin(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5288)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4801,7 +4802,7 @@ func TestAccAliCloudAckNodepool_basic5288_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -4919,7 +4920,7 @@ func TestAccAliCloudAckNodepool_basic5291_twin(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5291)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -4929,7 +4930,7 @@ func TestAccAliCloudAckNodepool_basic5291_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -5078,7 +5079,7 @@ func TestAccAliCloudAckNodepool_basic5266_twin(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5266)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5088,7 +5089,7 @@ func TestAccAliCloudAckNodepool_basic5266_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -5201,7 +5202,7 @@ func TestAccAliCloudAckNodepool_basic5172_twin(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5172)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5211,7 +5212,7 @@ func TestAccAliCloudAckNodepool_basic5172_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -5374,7 +5375,7 @@ func TestAccAliCloudAckNodepool_basic5401_twin(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5401)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5384,7 +5385,7 @@ func TestAccAliCloudAckNodepool_basic5401_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -5448,7 +5449,7 @@ func SkipTestAccAliCloudAckNodepool_basic5628_twin(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5628)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5520,7 +5521,7 @@ func TestAccAliCloudAckNodepool_basic5291(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap5291)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5530,7 +5531,7 @@ func TestAccAliCloudAckNodepool_basic5291(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -5854,7 +5855,7 @@ func TestAccAliCloudAckNodepool_basic11802(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap11802)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -5863,7 +5864,7 @@ func TestAccAliCloudAckNodepool_basic11802(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAckNodepoolBasicDependence11802)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -6363,7 +6364,7 @@ func TestAccAliCloudAckNodepool_basic10193(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap10193)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6372,7 +6373,7 @@ func TestAccAliCloudAckNodepool_basic10193(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAckNodepoolBasicDependence10193)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -6919,7 +6920,7 @@ func TestAccAliCloudAckNodepool_basic11829(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap11829)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -6927,7 +6928,7 @@ func TestAccAliCloudAckNodepool_basic11829(t *testing.T) {
 	name := fmt.Sprintf("tfaccack%d", rand)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -7343,7 +7344,7 @@ func TestAccAliCloudAckNodepool_basic11832(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap11832)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -7352,7 +7353,7 @@ func TestAccAliCloudAckNodepool_basic11832(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAckNodepoolBasicDependence11832)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -7898,7 +7899,7 @@ func TestAccAliCloudAckNodepool_basic12069(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap12069)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -7908,7 +7909,7 @@ func TestAccAliCloudAckNodepool_basic12069(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -8176,7 +8177,7 @@ func TestAccAliCloudCSKubernetesNodePool_containerdConfig(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap12069)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -8190,7 +8191,7 @@ func TestAccAliCloudCSKubernetesNodePool_containerdConfig(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -8373,7 +8374,7 @@ func TestAccAliCloudCSKubernetesNodePool_containerdConfigCreate(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap12069)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -8387,7 +8388,7 @@ func TestAccAliCloudCSKubernetesNodePool_containerdConfigCreate(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -8547,7 +8548,7 @@ func TestAccAliCloudAckNodepool_ResourcePoolOptions(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMapResourcePoolOptions)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -8557,7 +8558,7 @@ func TestAccAliCloudAckNodepool_ResourcePoolOptions(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -8658,7 +8659,7 @@ func TestAccAliCloudCSKubernetesNodePool_autoRepairPolicy(t *testing.T) {
 	resourceId := "alicloud_cs_kubernetes_node_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -8670,7 +8671,7 @@ func TestAccAliCloudCSKubernetesNodePool_autoRepairPolicy(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -8785,7 +8786,7 @@ func TestAccAliCloudCSKubernetesNodePool_collectionOrder(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csdKubernetesNodePoolBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -8799,7 +8800,7 @@ func TestAccAliCloudCSKubernetesNodePool_collectionOrder(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -8899,7 +8900,7 @@ func TestAccAliCloudAckNodepool_fullParams(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap11802)
 
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -8912,7 +8913,7 @@ func TestAccAliCloudAckNodepool_fullParams(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -9036,7 +9037,7 @@ func TestAccAliCloudAckNodepool_instancePatterns(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckNodepoolMap11802)
 
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewAckServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAckNodepool")
 
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -9048,7 +9049,7 @@ func TestAccAliCloudAckNodepool_instancePatterns(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

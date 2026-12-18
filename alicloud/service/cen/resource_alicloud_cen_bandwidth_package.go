@@ -7,7 +7,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -127,7 +127,7 @@ func resourceAlicloudCenBandwidthPackage() *schema.Resource {
 }
 
 func resourceAlicloudCenBandwidthPackageCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 
 	request := cbn.CreateCreateCenBandwidthPackageRequest()
@@ -217,7 +217,7 @@ func resourceAlicloudCenBandwidthPackageCreate(d *schema.ResourceData, meta inte
 	return resourceAlicloudCenBandwidthPackageRead(d, meta)
 }
 func resourceAlicloudCenBandwidthPackageRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	object, err := cbnService.DescribeCenBandwidthPackage(d.Id())
 	if err != nil {
@@ -252,7 +252,7 @@ func resourceAlicloudCenBandwidthPackageRead(d *schema.ResourceData, meta interf
 	return nil
 }
 func resourceAlicloudCenBandwidthPackageUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenService := NewCenService(client)
 	d.Partial(true)
 
@@ -325,7 +325,7 @@ func resourceAlicloudCenBandwidthPackageDelete(d *schema.ResourceData, meta inte
 		log.Printf("[WARN] Cannot destroy resource Alicloud Resource Cen BandwidthPackage. Terraform will remove this resource from the state file, however resources may remain.")
 		return nil
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := cbn.CreateDeleteCenBandwidthPackageRequest()
 	request.CenBandwidthPackageId = d.Id()
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)

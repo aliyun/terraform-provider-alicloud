@@ -10,24 +10,25 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/stretchr/testify/assert"
 )
 
-func testUnitCdnServiceMockMeta(t *testing.T) *connectivity.AliyunClient {
+func testUnitCdnServiceMockMeta(t *testing.T) *tfclient.AliyunClient {
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: new(sync.Map), SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	meta, err := connectivity.NewClient(config)
+	meta, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

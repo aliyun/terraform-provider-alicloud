@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -46,7 +46,7 @@ func ResourceHistoryDeliveryJob() *schema.Resource {
 
 func ResourceHistoryDeliveryJobCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDeliveryHistoryJob"
 	var request map[string]interface{}
@@ -88,7 +88,7 @@ func ResourceHistoryDeliveryJobCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func ResourceHistoryDeliveryJobRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	actionTrailServiceV2 := NewActionTrailServiceV2(client)
 
 	objectRaw, err := actionTrailServiceV2.DescribeActionTrailHistoryDeliveryJob(d.Id())
@@ -110,7 +110,7 @@ func ResourceHistoryDeliveryJobRead(d *schema.ResourceData, meta interface{}) er
 
 func ResourceHistoryDeliveryJobDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDeliveryHistoryJob"
 	var request map[string]interface{}
 	var response map[string]interface{}

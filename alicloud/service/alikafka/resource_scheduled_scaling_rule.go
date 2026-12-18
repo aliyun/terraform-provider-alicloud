@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -94,7 +94,7 @@ func ResourceScheduledScalingRule() *schema.Resource {
 
 func resourceScheduledScalingRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateScheduledScalingRule"
 	var request map[string]interface{}
@@ -156,7 +156,7 @@ func resourceScheduledScalingRuleCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceScheduledScalingRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alikafkaServiceV2 := NewAlikafkaServiceV2(client)
 
 	objectRaw, err := alikafkaServiceV2.DescribeAlikafkaScheduledScalingRule(d.Id())
@@ -189,7 +189,7 @@ func resourceScheduledScalingRuleRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceScheduledScalingRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -234,7 +234,7 @@ func resourceScheduledScalingRuleUpdate(d *schema.ResourceData, meta interface{}
 
 func resourceScheduledScalingRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteScheduledScalingRule"
 	var request map[string]interface{}

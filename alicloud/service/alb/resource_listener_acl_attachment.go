@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -55,7 +55,7 @@ func ResourceListenerAclAttachment() *schema.Resource {
 
 func resourceListenerAclAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	albService := NewService(client)
 
 	action := "AssociateAclsWithListener"
@@ -107,7 +107,7 @@ func resourceListenerAclAttachmentCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceListenerAclAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	albService := NewService(client)
 
 	objectRaw, err := albService.DescribeListenerAclAttachment(d.Id())
@@ -148,7 +148,7 @@ func resourceListenerAclAttachmentRead(d *schema.ResourceData, meta interface{})
 
 func resourceListenerAclAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	albService := NewService(client)
 	parts := strings.Split(d.Id(), ":")
 	action := "DissociateAclsFromListener"

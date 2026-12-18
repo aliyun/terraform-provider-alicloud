@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
@@ -26,10 +27,10 @@ import (
 func TestAccAliCloudCenTrafficMarkingPolicy_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cen_traffic_marking_policy.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CenTRSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CenTRSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCENTrafficMarkingPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTrafficMarkingPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -253,10 +254,10 @@ func TestAccAliCloudCenTrafficMarkingPolicy_basic0(t *testing.T) {
 func TestAccAliCloudCenTrafficMarkingPolicy_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cen_traffic_marking_policy.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CenTRSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CenTRSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCENTrafficMarkingPolicyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTrafficMarkingPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -387,7 +388,7 @@ func TestUnitAccAliCloudCENTrafficMarkingPolicy(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"TrafficMarkingPolicies": []interface{}{
 			map[string]interface{}{
@@ -421,7 +422,7 @@ func TestUnitAccAliCloudCENTrafficMarkingPolicy(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -471,7 +472,7 @@ func TestUnitAccAliCloudCENTrafficMarkingPolicy(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -572,7 +573,7 @@ func TestUnitAccAliCloudCENTrafficMarkingPolicy(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -629,7 +630,7 @@ func TestAccAliCloudCenTrafficMarkingPolicy_basic7854(t *testing.T) {
 	resourceId := "alicloud_cen_traffic_marking_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCenTrafficMarkingPolicyMap7854)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTrafficMarkingPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -800,7 +801,7 @@ func TestAccAliCloudCenTrafficMarkingPolicy_basic7854_twin(t *testing.T) {
 	resourceId := "alicloud_cen_traffic_marking_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCenTrafficMarkingPolicyMap7854)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTrafficMarkingPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

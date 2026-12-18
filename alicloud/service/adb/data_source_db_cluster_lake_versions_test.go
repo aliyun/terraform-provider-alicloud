@@ -7,13 +7,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudAdbDbClusterLakeVersionsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ADBDBClusterLakeVersionSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ADBDBClusterLakeVersionSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudAdbDbClusterLakeVersionsDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_adb_db_cluster_lake_version.default.id}"]`,

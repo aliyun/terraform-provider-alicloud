@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -57,7 +57,7 @@ func resourceAlicloudAlidnsCustomLine() *schema.Resource {
 }
 
 func resourceAlicloudAlidnsCustomLineCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddCustomLine"
 	request := make(map[string]interface{})
@@ -96,7 +96,7 @@ func resourceAlicloudAlidnsCustomLineCreate(d *schema.ResourceData, meta interfa
 	return resourceAlicloudAlidnsCustomLineRead(d, meta)
 }
 func resourceAlicloudAlidnsCustomLineRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsService := NewAlidnsService(client)
 	object, err := alidnsService.DescribeAlidnsCustomLine(d.Id())
 	if err != nil {
@@ -123,7 +123,7 @@ func resourceAlicloudAlidnsCustomLineRead(d *schema.ResourceData, meta interface
 	return nil
 }
 func resourceAlicloudAlidnsCustomLineUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -171,7 +171,7 @@ func resourceAlicloudAlidnsCustomLineUpdate(d *schema.ResourceData, meta interfa
 	return resourceAlicloudAlidnsCustomLineRead(d, meta)
 }
 func resourceAlicloudAlidnsCustomLineDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCustomLines"
 	var response map[string]interface{}
 	var err error

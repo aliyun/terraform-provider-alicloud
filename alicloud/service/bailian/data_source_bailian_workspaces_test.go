@@ -13,7 +13,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bailian"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -41,7 +42,7 @@ var (
 // threatdetectionTestClientForRegion pattern so the workspaces data source
 // acceptance test can provision a workspace out-of-band without a managed
 // workspace resource — the package declares data sources only.
-func bailianTestClient(region string) (*connectivity.AliyunClient, error) {
+func bailianTestClient(region string) (*client.AliyunClient, error) {
 	accessKey := os.Getenv("ALICLOUD_ACCESS_KEY")
 	secretKey := os.Getenv("ALICLOUD_SECRET_KEY")
 	if accessKey == "" || secretKey == "" {
@@ -49,8 +50,8 @@ func bailianTestClient(region string) (*connectivity.AliyunClient, error) {
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -75,7 +76,7 @@ func bailianTestClient(region string) (*connectivity.AliyunClient, error) {
 	conf.Credential = credential
 	// The client extraction refactor (6d520a130) moved Config.Client() to
 	// connectivity.NewClient(*config.Config); the fields are unchanged.
-	return connectivity.NewClient(&conf)
+	return client.NewClient(&conf)
 }
 
 // TestAccAliCloudBailianWorkspacesDataSource_basic verifies the workspaces data

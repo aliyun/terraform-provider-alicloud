@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -16,12 +16,12 @@ import (
 )
 
 type EcdServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewEcdServiceV2 is the exported constructor used by the resource/data-source
 // implementations and tests in this package.
-func NewEcdServiceV2(client *connectivity.AliyunClient) *EcdServiceV2 {
+func NewEcdServiceV2(client *tfclient.AliyunClient) *EcdServiceV2 {
 	return &EcdServiceV2{client: client}
 }
 

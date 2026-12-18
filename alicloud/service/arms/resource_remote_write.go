@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -59,7 +59,7 @@ func ResourceRemoteWrite() *schema.Resource {
 }
 
 func ResourceRemoteWriteCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AddPrometheusRemoteWrite"
 	var request map[string]interface{}
@@ -95,7 +95,7 @@ func ResourceRemoteWriteCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceRemoteWriteRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	armsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := armsServiceV2.DescribeArmsRemoteWrite(d.Id())
@@ -116,7 +116,7 @@ func ResourceRemoteWriteRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceRemoteWriteUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	update := false
@@ -156,7 +156,7 @@ func ResourceRemoteWriteUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceRemoteWriteDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeletePrometheusRemoteWrite"
 	var request map[string]interface{}

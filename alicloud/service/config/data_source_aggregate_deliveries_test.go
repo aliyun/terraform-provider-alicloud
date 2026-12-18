@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudConfigAggregateDeliveriesDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudConfigSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudConfigSupportedRegions)
 	nameRegexConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudConfigAggregateDeliveriesDataSourceName(rand, map[string]string{
 			"name_regex": `"${alicloud_config_aggregate_delivery.default.delivery_channel_name}"`,

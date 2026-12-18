@@ -14,7 +14,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/devopsrdc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -34,12 +35,12 @@ func TestMain(m *testing.M) {
 // platform's per-region endpoint cache (SharedEndpointCacheForRegion),
 // shared signVersion and AccountId/AccountType/credential handling instead
 // of a single global cache shared across all swept regions.
-func devopsrdcTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func devopsrdcTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	raw, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return nil, err
 	}
-	return raw.(*connectivity.AliyunClient), nil
+	return raw.(*tfclient.AliyunClient), nil
 }
 
 func devopsrdcTestRegion() string {
@@ -128,7 +129,7 @@ func TestAccAliCloudRdcOrganization_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.RDCupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.RDCupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             checkRdcOrganizationDestroy("alicloud_rdc_organization.default"),
@@ -146,7 +147,7 @@ func TestAccAliCloudRdcOrganization_basic(t *testing.T) {
 
 func checkRdcOrganizationDestroy(resourceId string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		rdcService := devopsrdc.NewService(client)
 		for _, rs := range s.RootModule().Resources {
 			if rs.Type != "alicloud_rdc_organization" {
@@ -180,11 +181,11 @@ resource "alicloud_rdc_organization" "default" {
 // resource alicloud_rdc_organization has been deprecated from version 1.238.0
 func SkipTestAccAlicloudRDCOrganization_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.RDCupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.RDCupportRegions)
 	resourceId := "alicloud_rdc_organization.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudRDCOrganizationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return devopsrdc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return devopsrdc.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeRdcOrganization")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -292,7 +293,7 @@ func TestUnitAlicloudRDCOrganization(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -385,7 +386,7 @@ func TestUnitAlicloudRDCOrganization(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),

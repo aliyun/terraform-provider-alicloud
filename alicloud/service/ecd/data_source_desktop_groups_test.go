@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -114,7 +114,7 @@ func TestAccAliCloudEcdDesktopGroupsDataSource_basic0(t *testing.T) {
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.EcdUserSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.EcdUserSupportRegions)
 	}
 
 	aliCloudEcdDesktopGroupsInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, nameRegexConf, officeSiteIdConf, allConf)

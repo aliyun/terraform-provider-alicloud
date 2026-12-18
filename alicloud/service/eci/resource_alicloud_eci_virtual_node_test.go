@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -42,7 +43,7 @@ func testSweepECIVirtualNode(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -129,7 +130,7 @@ func TestAccAliCloudEciVirtualNode_basic0(t *testing.T) {
 	resourceId := "alicloud_eci_virtual_node.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECIVirtualNodeMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEciVirtualNode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -225,7 +226,7 @@ func TestAccAliCloudEciVirtualNode_basic2(t *testing.T) {
 	resourceId := "alicloud_eci_virtual_node.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECIVirtualNodeMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eci.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEciVirtualNode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -305,7 +306,7 @@ data "alicloud_resource_manager_resource_groups" "default" {}
 
 func TestUnitAlicloudEciVirtualNode(t *testing.T) {
 	resourceSchema := eci.ResourceEciVirtualNode()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EAISSystemSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EAISSystemSupportRegions)
 	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)
 	dExisted, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)
 	dInit.MarkNewResource()
@@ -343,7 +344,7 @@ func TestUnitAlicloudEciVirtualNode(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// DescribeVirtualNodes
 		"VirtualNodes": []interface{}{
@@ -388,7 +389,7 @@ func TestUnitAlicloudEciVirtualNode(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEciClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewEciClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -472,7 +473,7 @@ func TestUnitAlicloudEciVirtualNode(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEciClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewEciClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),

@@ -8,7 +8,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	crsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -20,7 +21,7 @@ func TestAccAliCloudCrArtifactLifecycleRule_basic12942(t *testing.T) {
 	resourceId := "alicloud_cr_artifact_lifecycle_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCrArtifactLifecycleRuleMap12942)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrArtifactLifecycleRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -131,7 +132,7 @@ func TestAccAliCloudCrArtifactLifecycleRule_basic5221(t *testing.T) {
 	resourceId := "alicloud_cr_artifact_lifecycle_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCrArtifactLifecycleRuleMap5221)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrArtifactLifecycleRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -140,7 +141,7 @@ func TestAccAliCloudCrArtifactLifecycleRule_basic5221(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCrArtifactLifecycleRuleBasicDependence5221)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shenzhen"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shenzhen"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -215,7 +216,7 @@ func TestAccAliCloudCrArtifactLifecycleRule_basic6046(t *testing.T) {
 	resourceId := "alicloud_cr_artifact_lifecycle_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCrArtifactLifecycleRuleMap6046)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrArtifactLifecycleRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -224,7 +225,7 @@ func TestAccAliCloudCrArtifactLifecycleRule_basic6046(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCrArtifactLifecycleRuleBasicDependence6046)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -383,7 +384,7 @@ func TestAccAliCloudCrArtifactLifecycleRule_basic5605(t *testing.T) {
 	resourceId := "alicloud_cr_artifact_lifecycle_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCrArtifactLifecycleRuleMap5605)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrArtifactLifecycleRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -392,7 +393,7 @@ func TestAccAliCloudCrArtifactLifecycleRule_basic5605(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCrArtifactLifecycleRuleBasicDependence5605)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

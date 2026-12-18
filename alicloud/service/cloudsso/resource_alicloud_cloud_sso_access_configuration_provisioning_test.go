@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -25,7 +26,7 @@ func testSweepCloudSsoDirectoryAccessConfigurationProvisioning(region, directory
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -96,10 +97,10 @@ func testSweepCloudSsoDirectoryAccessConfigurationProvisioning(region, directory
 func TestAccAliCloudCloudSSOAccessConfigurationProvisioning_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_sso_access_configuration_provisioning.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudSsoSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudSsoSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudSSOAccessConfigurationProvisioningMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudSsoAccessConfigurationProvisioning")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

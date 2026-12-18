@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudCloudFirewallVpcFirewallDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallVpcFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallVpcFirewallSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudCloudFirewallVpcFirewallSourceConfig(rand, map[string]string{
 			"ids": `["${alicloud_cloud_firewall_vpc_firewall.default.id}"]`,

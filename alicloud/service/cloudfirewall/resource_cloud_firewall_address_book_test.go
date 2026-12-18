@@ -13,7 +13,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
@@ -29,10 +30,10 @@ import (
 func TestAccAliCloudCloudFirewallAddressBook_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_firewall_address_book.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -115,10 +116,10 @@ func TestAccAliCloudCloudFirewallAddressBook_basic0(t *testing.T) {
 func TestAccAliCloudCloudFirewallAddressBook_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_firewall_address_book.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -201,10 +202,10 @@ func TestAccAliCloudCloudFirewallAddressBook_basic1(t *testing.T) {
 func TestAccAliCloudCloudFirewallAddressBook_basic2(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_firewall_address_book.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -287,10 +288,10 @@ func TestAccAliCloudCloudFirewallAddressBook_basic2(t *testing.T) {
 func TestAccAliCloudCloudFirewallAddressBook_basic3(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_firewall_address_book.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -427,10 +428,10 @@ func testAccAddressBookImportNormalizedPorts(states []*terraform.InstanceState) 
 func TestAccAliCloudCloudFirewallAddressBook_basic4(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_firewall_address_book.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -547,10 +548,10 @@ func TestAccAliCloudCloudFirewallAddressBook_basic4(t *testing.T) {
 func TestAccAliCloudCloudFirewallAddressBook_basic5(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_firewall_address_book.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -681,10 +682,10 @@ func TestAccAliCloudCloudFirewallAddressBook_basic5(t *testing.T) {
 func TestAccAliCloudCloudFirewallAddressBook_basic6(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_firewall_address_book.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -832,10 +833,10 @@ func TestAccAliCloudCloudFirewallAddressBook_basic6(t *testing.T) {
 func TestAccAliCloudCloudFirewallAddressBook_basic7(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_firewall_address_book.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -998,11 +999,11 @@ func TestUnitCloudFirewallAddressBookRefreshDiff(t *testing.T) {
 	}
 }
 
-func cloudFirewallAddressBookTestClient(t *testing.T, addresses []interface{}, inspect ...func(*http.Request)) *connectivity.AliyunClient {
+func cloudFirewallAddressBookTestClient(t *testing.T, addresses []interface{}, inspect ...func(*http.Request)) *client.AliyunClient {
 	return addressBookTestClientForGroup(t, "ip", addresses, inspect...)
 }
 
-func addressBookTestClientForGroup(t *testing.T, groupType string, addresses []interface{}, inspect ...func(*http.Request)) *connectivity.AliyunClient {
+func addressBookTestClientForGroup(t *testing.T, groupType string, addresses []interface{}, inspect ...func(*http.Request)) *client.AliyunClient {
 	t.Helper()
 	acl := map[string]interface{}{
 		"GroupUuid": "address-book", "GroupName": "test", "GroupType": groupType, "Description": "test", "AddressList": addresses, "AddressListCount": len(addresses), "TagList": []interface{}{},
@@ -1024,8 +1025,8 @@ func addressBookTestClientForGroup(t *testing.T, groupType string, addresses []i
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential, RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http", Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true}
-	client, err := connectivity.NewClient(config)
+	config := &config.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential, RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http", Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true}
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1137,12 +1138,12 @@ func TestAccAliCloudCloudFirewallAddressBook_addressListOrder(t *testing.T) {
 	name := fmt.Sprintf("tf-testacc-address-order-%d", tfacctest.RandIntRange(10000, 99999))
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallAddressBookBasicDependence0)
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.PreCheckWithRegions(t, true, connectivity.CloudFirewallSupportRegions) },
+		PreCheck:                 func() { acctest.PreCheckWithRegions(t, true, config.CloudFirewallSupportRegions) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -1186,15 +1187,15 @@ func TestAccAliCloudCloudFirewallAddressBook_assetMemberUidsOrder(t *testing.T) 
 	name := fmt.Sprintf("tf-testacc-member-order-%d", tfacctest.RandIntRange(10000, 99999))
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	memberCheck := acctest.ResourceCheckInitWithDescribeMethod(memberResourceId, &member, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallInstanceMember")
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, cloudFirewallAddressBookMemberOrderDependence)
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.PreCheckWithRegions(t, true, connectivity.CloudFirewallSupportRegions) },
+		PreCheck:                 func() { acctest.PreCheckWithRegions(t, true, config.CloudFirewallSupportRegions) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             resource.ComposeTestCheckFunc(rac.CheckResourceDestroy(), memberCheck.CheckResourceDestroy()),
 		Steps: []resource.TestStep{
@@ -1510,13 +1511,13 @@ func TestAccAliCloudCloudFirewallAddressBook_addressListRemoteOrder(t *testing.T
 	name := fmt.Sprintf("tf-testacc-remote-order-%d", tfacctest.RandIntRange(10000, 99999))
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudFirewallAddressBookMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallAddressBook")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudFirewallAddressBookBasicDependence0)
 	observedDifferentOrder := false
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.PreCheckWithRegions(t, true, connectivity.CloudFirewallSupportRegions) },
+		PreCheck:                 func() { acctest.PreCheckWithRegions(t, true, config.CloudFirewallSupportRegions) },
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -1574,7 +1575,7 @@ func testAccCloudFirewallAddressBookObserveRemoteOrder(t *testing.T, resourceId 
 		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
 			return fmt.Errorf("test address book is missing from state")
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		service := cloudfirewall.NewService(client)
 		readDifferentOrder := func() (bool, error) {
 			object, err := service.DescribeCloudFirewallAddressBook(rs.Primary.ID)
@@ -1622,7 +1623,7 @@ func testAccCloudFirewallAddressBookObserveRemoteOrder(t *testing.T, resourceId 
 					return nil
 				}
 				if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-					endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+					endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 					return resource.RetryableError(err)
 				}
 				if helper.NeedRetry(err) {

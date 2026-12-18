@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -78,7 +78,7 @@ func resourceAliCloudCloudSSOAccessAssignment() *schema.Resource {
 
 func resourceAliCloudCloudSSOAccessAssignmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAccessAssignment"
 	var request map[string]interface{}
@@ -135,7 +135,7 @@ func resourceAliCloudCloudSSOAccessAssignmentCreate(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudCloudSSOAccessAssignmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudSSOServiceV2 := CloudSSOServiceV2{client}
 
 	objectRaw, err := cloudSSOServiceV2.DescribeCloudSSOAccessAssignment(d.Id())
@@ -168,7 +168,7 @@ func resourceAliCloudCloudSSOAccessAssignmentUpdate(d *schema.ResourceData, meta
 
 func resourceAliCloudCloudSSOAccessAssignmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteAccessAssignment"
 	var request map[string]interface{}

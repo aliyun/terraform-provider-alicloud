@@ -3,7 +3,7 @@ package cloudmonitorservice
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +40,7 @@ func dataSourceAlicloudCmsServiceRead(d *schema.ResourceData, meta interface{}) 
 	}
 	action := "OpenCmsService"
 	request := map[string]interface{}{}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {

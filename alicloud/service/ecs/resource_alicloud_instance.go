@@ -11,7 +11,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -823,7 +823,7 @@ func resourceAliCloudInstance() *schema.Resource {
 }
 
 func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
 	var response map[string]interface{}
 	action := "RunInstances"
@@ -1360,7 +1360,7 @@ func instanceDescribeAdditionalAttributes(d *schema.ResourceData) []string {
 }
 
 func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
 
 	instance, err := ecsService.DescribeInstance(d.Id(), instanceDescribeAdditionalAttributes(d)...)
@@ -1855,7 +1855,7 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
 	var err error
 	d.Partial(true)
@@ -2767,7 +2767,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
 
 	if d.Get("instance_charge_type").(string) == string(PrePaid) {
@@ -2832,7 +2832,7 @@ func resourceAliCloudInstanceCustomizeDiff(ctx context.Context, diff *schema.Res
 		}
 	}
 
-	client, ok := meta.(*connectivity.AliyunClient)
+	client, ok := meta.(*tfclient.AliyunClient)
 	if !ok || client == nil || !client.Features.EcsInstance.ReplaceOnImageUpdate {
 		return nil
 	}
@@ -2864,7 +2864,7 @@ func modifyInstanceChargeType(d *schema.ResourceData, meta interface{}, forceDel
 		return nil
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
 	chargeType := d.Get("instance_charge_type").(string)
 	if d.HasChange("instance_charge_type") || forceDelete {
@@ -2921,7 +2921,7 @@ func modifyInstanceImage(d *schema.ResourceData, meta interface{}, run bool) (bo
 		d.Partial(false)
 		return false, nil
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
 	update := false
 	if d.HasChange("image_id") {
@@ -3005,7 +3005,7 @@ func modifyInstanceAttribute(d *schema.ResourceData, meta interface{}) (bool, er
 
 	update := false
 	reboot := false
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var response map[string]interface{}
 	action := "ModifyInstanceAttribute"
 	request := make(map[string]interface{})
@@ -3052,7 +3052,7 @@ func modifyInstanceAttribute(d *schema.ResourceData, meta interface{}) (bool, er
 			reboot = true
 		}
 		if v := d.Get("kms_encrypted_password").(string); v != "" {
-			kmsService := KmsService{meta.(*connectivity.AliyunClient)}
+			kmsService := KmsService{meta.(*tfclient.AliyunClient)}
 			decryptResp, err := kmsService.Decrypt(v, d.Get("kms_encryption_context").(map[string]interface{}))
 			if err != nil {
 				return reboot, errs.WrapError(err)
@@ -3160,7 +3160,7 @@ func modifyVpcAttribute(d *schema.ResourceData, meta interface{}, run bool) (boo
 	}
 
 	if update {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		err := retry.Retry(1*time.Minute, func() *retry.RetryError {
 			raw, err := client.EcsSdkRpc(request, ecs.CreateModifyInstanceVpcAttributeResponse())
 			if err != nil {
@@ -3192,7 +3192,7 @@ func modifyInstanceType(d *schema.ResourceData, meta interface{}, run bool) (boo
 		d.Partial(false)
 		return false, nil
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
 	update := false
 	if d.HasChange("instance_type") {
@@ -3291,7 +3291,7 @@ func modifyInstanceAttributeNeedStopped(d *schema.ResourceData, meta interface{}
 
 	update := false
 	reboot := false
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var response map[string]interface{}
 	action := "ModifyInstanceAttribute"
 	request := make(map[string]interface{})
@@ -3384,7 +3384,7 @@ func modifyInstanceNetworkSpec(d *schema.ResourceData, meta interface{}) error {
 
 	//An instance that was successfully modified once cannot be modified again within 5 minutes.
 	wait := helper.IncrementalWait(2*time.Second, 2*time.Second)
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	if update {
 		if err := retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			raw, err := client.EcsSdkRpc(request, ecs.CreateModifyInstanceNetworkSpecResponse())

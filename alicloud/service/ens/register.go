@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Ens service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Ens",
+		Name:     "Ens",
+		Category: "ENS",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_ens_bucket_lifecycle", Factory: ResourceEnsBucketLifecycle},
 			{TypeName: "alicloud_ens_disk", Factory: ResourceEnsDisk},

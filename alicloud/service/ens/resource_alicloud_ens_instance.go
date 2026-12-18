@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -273,7 +273,7 @@ func ResourceEnsInstance() *schema.Resource {
 
 func resourceEnsInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "RunInstances"
 	var request map[string]interface{}
@@ -444,7 +444,7 @@ func resourceEnsInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEnsInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsInstance(d.Id())
@@ -572,7 +572,7 @@ func resourceEnsInstanceRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEnsInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -743,7 +743,7 @@ func resourceEnsInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	if d.HasChange("status") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		ensServiceV2 := NewService(client)
 		object, err := ensServiceV2.DescribeEnsInstance(d.Id())
 		if err != nil {
@@ -824,7 +824,7 @@ func resourceEnsInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 	var err error
 
 	if v, ok := d.GetOk("payment_type"); ok && v.(string) == "Subscription" {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		action := "ReleasePrePaidInstance"
 		var request map[string]interface{}
 		var response map[string]interface{}
@@ -861,7 +861,7 @@ func resourceEnsInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	if v, ok := d.GetOk("payment_type"); ok && v.(string) == "PayAsYouGo" {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		action := "ReleasePostPaidInstance"
 		var request map[string]interface{}
 		var response map[string]interface{}

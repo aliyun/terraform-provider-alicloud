@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -200,7 +200,7 @@ func ResourceDisk() *schema.Resource {
 
 func resourceDiskCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateDisk"
 	var request map[string]interface{}
@@ -308,7 +308,7 @@ func resourceDiskCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	service := NewService(client)
 
 	objectRaw, err := service.DescribeDisk(d.Id())
@@ -400,7 +400,7 @@ func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDiskUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	service := NewService(client)
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -714,7 +714,7 @@ func resourceDiskUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDiskDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	service := NewService(client)
 
 	objectRaw, err := service.DescribeDisk(d.Id())
@@ -800,7 +800,7 @@ func newDiskForceDeletePlan(id string, objectRaw map[string]interface{}, stateIn
 // resourceDiskForceDelete releases a disk even when it is a PrePaid data disk:
 // it converts the disk to PostPaid, detaches it with DeleteWithInstance=false
 // and releases it once it is Available.
-func resourceDiskForceDelete(d *schema.ResourceData, client *connectivity.AliyunClient, service *Service, objectRaw map[string]interface{}) error {
+func resourceDiskForceDelete(d *schema.ResourceData, client *tfclient.AliyunClient, service *Service, objectRaw map[string]interface{}) error {
 	stateInstanceId, _ := d.Get("instance_id").(string)
 	return forceDeleteDisk(d.Id(), d.Timeout(schema.TimeoutDelete), client, service, objectRaw, stateInstanceId)
 }
@@ -809,7 +809,7 @@ func resourceDiskForceDelete(d *schema.ResourceData, client *connectivity.Aliyun
 // already gone when the conversion runs (ModifyDiskChargeType returns
 // InvalidDiskIds.NotFound) ends the sequence successfully: the target is
 // released and there is nothing left to detach or delete.
-func forceDeleteDisk(id string, timeout time.Duration, client *connectivity.AliyunClient, service *Service, objectRaw map[string]interface{}, stateInstanceId string) error {
+func forceDeleteDisk(id string, timeout time.Duration, client *tfclient.AliyunClient, service *Service, objectRaw map[string]interface{}, stateInstanceId string) error {
 	plan, err := newDiskForceDeletePlan(id, objectRaw, stateInstanceId)
 	if err != nil {
 		return err
@@ -882,7 +882,7 @@ func forceDeleteDisk(id string, timeout time.Duration, client *connectivity.Aliy
 // vanished=true only when ECS confirms that the requested disk no longer
 // exists; errors that concern the attached instance or the region are returned
 // so a destroy does not hide a broken dependency.
-func convertDiskToPostPaid(id string, timeout time.Duration, client *connectivity.AliyunClient, instanceId string) (bool, error) {
+func convertDiskToPostPaid(id string, timeout time.Duration, client *tfclient.AliyunClient, instanceId string) (bool, error) {
 	action := "ModifyDiskChargeType"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -927,11 +927,11 @@ func convertDiskToPostPaid(id string, timeout time.Duration, client *connectivit
 	return false, nil
 }
 
-func resourceDiskDetachForDelete(d *schema.ResourceData, client *connectivity.AliyunClient, service *Service) error {
+func resourceDiskDetachForDelete(d *schema.ResourceData, client *tfclient.AliyunClient, service *Service) error {
 	return detachDiskForDelete(d.Id(), d.Timeout(schema.TimeoutDelete), client, service)
 }
 
-func detachDiskForDelete(id string, timeout time.Duration, client *connectivity.AliyunClient, service *Service) error {
+func detachDiskForDelete(id string, timeout time.Duration, client *tfclient.AliyunClient, service *Service) error {
 	action := "DetachDisk"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -980,11 +980,11 @@ func detachDiskForDelete(id string, timeout time.Duration, client *connectivity.
 	return nil
 }
 
-func resourceDiskRelease(d *schema.ResourceData, client *connectivity.AliyunClient) error {
+func resourceDiskRelease(d *schema.ResourceData, client *tfclient.AliyunClient) error {
 	return releaseDisk(d.Id(), d.Timeout(schema.TimeoutDelete), client)
 }
 
-func releaseDisk(id string, timeout time.Duration, client *connectivity.AliyunClient) error {
+func releaseDisk(id string, timeout time.Duration, client *tfclient.AliyunClient) error {
 	action := "DeleteDisk"
 	var request map[string]interface{}
 	var response map[string]interface{}

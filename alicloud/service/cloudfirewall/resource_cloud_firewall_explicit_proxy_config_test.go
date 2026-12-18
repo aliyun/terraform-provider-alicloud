@@ -17,7 +17,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	path "github.com/hashicorp/terraform-plugin-framework/path"
@@ -37,7 +38,7 @@ import (
 // cn-hangzhou or cn-shanghai. The product-wide region list also contains
 // ap-southeast-1, which the shared region helper prefers as its backup, so
 // this test declares its own narrower list instead.
-var explicitProxyConfigRegions = []connectivity.Region{connectivity.Hangzhou, connectivity.Shanghai}
+var explicitProxyConfigRegions = []tfconfig.Region{tfconfig.Hangzhou, tfconfig.Shanghai}
 
 func TestAccAliCloudCloudFirewallExplicitProxyConfig_basic0(t *testing.T) {
 	var v map[string]interface{}
@@ -634,10 +635,10 @@ func newExplicitProxyConfigCloudProxy(t *testing.T, doubleFailure bool) (*httpte
 }
 
 func testAccCloudFirewallExplicitProxyConfigIDsWithName(name string) ([]string, error) {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	items, _, err := cloudfirewall.NewService(client).ListCloudFirewallExplicitProxyConfigs(context.Background())
 	if err != nil {
-		return nil, fmt.Errorf("listing explicit proxy configs: %v", connectivity.RedactLogValue(err))
+		return nil, fmt.Errorf("listing explicit proxy configs: %v", tfclient.RedactLogValue(err))
 	}
 	var ids []string
 	for _, item := range items {
@@ -654,13 +655,13 @@ func testAccCloudFirewallExplicitProxyConfigMissing(id string) error {
 	if id == "" {
 		return fmt.Errorf("cannot verify an empty ConfigId")
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	_, err := cloudfirewall.NewService(client).DescribeCloudFirewallExplicitProxyConfig(context.Background(), id)
 	if errs.IsProviderNotFound(err) {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("describing explicit proxy config %s: %v", id, connectivity.RedactLogValue(err))
+		return fmt.Errorf("describing explicit proxy config %s: %v", id, tfclient.RedactLogValue(err))
 	}
 	return fmt.Errorf("explicit proxy config %s still exists", id)
 }
@@ -677,7 +678,7 @@ func testAccCloudFirewallExplicitProxyConfigDeleteKnownConfigs(recorder *explici
 	if len(attempts) == 0 {
 		return nil
 	}
-	client, ok := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client, ok := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	if !ok || client == nil {
 		return fmt.Errorf("provider is not configured")
 	}
@@ -698,7 +699,7 @@ func testAccCloudFirewallExplicitProxyConfigDeleteKnownConfigs(recorder *explici
 			continue
 		}
 		if err != nil {
-			cleanupErrors = append(cleanupErrors, fmt.Sprintf("deleting %s: %v", attempt.ConfigId, connectivity.RedactLogValue(err)))
+			cleanupErrors = append(cleanupErrors, fmt.Sprintf("deleting %s: %v", attempt.ConfigId, tfclient.RedactLogValue(err)))
 			continue
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -714,7 +715,7 @@ func testAccCloudFirewallExplicitProxyConfigDeleteKnownConfigs(recorder *explici
 	return nil
 }
 
-func testAccCloudFirewallExplicitProxyConfigWaitMissing(ctx context.Context, client *connectivity.AliyunClient, id string) error {
+func testAccCloudFirewallExplicitProxyConfigWaitMissing(ctx context.Context, client *tfclient.AliyunClient, id string) error {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
@@ -723,7 +724,7 @@ func testAccCloudFirewallExplicitProxyConfigWaitMissing(ctx context.Context, cli
 			return nil
 		}
 		if err != nil {
-			return fmt.Errorf("describing deleted config: %v", connectivity.RedactLogValue(err))
+			return fmt.Errorf("describing deleted config: %v", tfclient.RedactLogValue(err))
 		}
 		select {
 		case <-ctx.Done():
@@ -761,7 +762,7 @@ func testAccCheckCloudFirewallExplicitProxyConfigExists(n string, v *map[string]
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("no explicit proxy config ID is set")
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		object, err := cloudfirewall.NewService(client).DescribeCloudFirewallExplicitProxyConfig(context.Background(), rs.Primary.ID)
 		if err != nil {
 			return err
@@ -814,7 +815,7 @@ func testAccCheckCloudFirewallExplicitProxyConfigDestroy(s *terraform.State) err
 		if rs.Type != "alicloud_cloud_firewall_explicit_proxy_config" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		_, err := cloudfirewall.NewService(client).DescribeCloudFirewallExplicitProxyConfig(context.Background(), rs.Primary.ID)
 		if err != nil {
 			if errs.IsProviderNotFound(err) {
@@ -1130,7 +1131,7 @@ func explicitProxyConfigSetSharedProxyEnvironment(t *testing.T) {
 	t.Setenv("no_proxy", "")
 }
 
-func newExplicitProxyConfigTransportClient(t *testing.T, endpoint string) *connectivity.AliyunClient {
+func newExplicitProxyConfigTransportClient(t *testing.T, endpoint string) *tfclient.AliyunClient {
 	t.Helper()
 	credential, err := credentials.NewCredential(new(credentials.Config).
 		SetType("access_key").
@@ -1141,7 +1142,7 @@ func newExplicitProxyConfigTransportClient(t *testing.T, endpoint string) *conne
 	}
 	var endpoints sync.Map
 	endpoints.Store("cloudfw", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&tfconfig.Config{
 		SkipRegionValidation: true,
 		RegionId:             "cn-hangzhou",
 		Protocol:             "HTTP",
@@ -1158,7 +1159,7 @@ func newExplicitProxyConfigTransportClient(t *testing.T, endpoint string) *conne
 	return client
 }
 
-func newExplicitProxyConfigTestServer(t *testing.T, handler func(action string, form url.Values) map[string]interface{}) (*connectivity.AliyunClient, *explicitProxyConfigRequestRecorder) {
+func newExplicitProxyConfigTestServer(t *testing.T, handler func(action string, form url.Values) map[string]interface{}) (*tfclient.AliyunClient, *explicitProxyConfigRequestRecorder) {
 	t.Helper()
 	explicitProxyConfigSetSharedProxyEnvironment(t)
 	recorder := &explicitProxyConfigRequestRecorder{}
@@ -1182,7 +1183,7 @@ func newExplicitProxyConfigTestServer(t *testing.T, handler func(action string, 
 	return newExplicitProxyConfigTransportClient(t, strings.TrimPrefix(server.URL, "http://")), recorder
 }
 
-func newExplicitProxyConfigTestProxy(t *testing.T, handler func(action string, form url.Values) map[string]interface{}) (*connectivity.AliyunClient, *explicitProxyConfigRequestRecorder) {
+func newExplicitProxyConfigTestProxy(t *testing.T, handler func(action string, form url.Values) map[string]interface{}) (*tfclient.AliyunClient, *explicitProxyConfigRequestRecorder) {
 	t.Helper()
 	explicitProxyConfigSetSharedProxyEnvironment(t)
 	recorder := &explicitProxyConfigRequestRecorder{}
@@ -1199,7 +1200,7 @@ func newExplicitProxyConfigTestProxy(t *testing.T, handler func(action string, f
 	return newExplicitProxyConfigTransportClient(t, "cloudfw-default.invalid"), recorder
 }
 
-func newExplicitProxyConfigPublicResource(t *testing.T, client *connectivity.AliyunClient) fwresource.Resource {
+func newExplicitProxyConfigPublicResource(t *testing.T, client *tfclient.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := cloudfirewall.NewExplicitProxyConfigResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)
@@ -2020,7 +2021,7 @@ func TestUnitAliCloudCloudFirewallExplicitProxyConfigCreateRecovery(t *testing.T
 			if tc.cancelBeforeCreate {
 				cancel()
 			}
-			var client *connectivity.AliyunClient
+			var client *tfclient.AliyunClient
 			var recorder *explicitProxyConfigRequestRecorder
 			client, recorder = newExplicitProxyConfigTestServer(t, func(action string, form url.Values) map[string]interface{} {
 				if action == "GetExplicitProxyConfig" {
@@ -2171,7 +2172,7 @@ func TestUnitAliCloudCloudFirewallExplicitProxyConfigTransportFallback(t *testin
 				hosts = append(hosts, request.Host)
 			}
 		}
-		if len(hosts) != 2 || hosts[0] != "cloudfw-default.invalid" || hosts[1] != connectivity.CloudFirewallOpenAPIEndpointControlPolicy {
+		if len(hosts) != 2 || hosts[0] != "cloudfw-default.invalid" || hosts[1] != tfconfig.CloudFirewallOpenAPIEndpointControlPolicy {
 			t.Fatalf("fallback hosts = %v", hosts)
 		}
 		if got := recorder.count("GetExplicitProxyConfig"); got != 1 {

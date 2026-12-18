@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -60,7 +60,7 @@ func ResourceSecurityPolicy() *schema.Resource {
 }
 
 func resourceSecurityPolicyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateSecurityPolicy"
 	request := make(map[string]interface{})
@@ -97,7 +97,7 @@ func resourceSecurityPolicyCreate(d *schema.ResourceData, meta interface{}) erro
 	return resourceSecurityPolicyRead(d, meta)
 }
 func resourceSecurityPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	albService := AlbService{client}
 	object, err := albService.DescribeAlbSecurityPolicy(d.Id())
 	if err != nil {
@@ -120,7 +120,7 @@ func resourceSecurityPolicyRead(d *schema.ResourceData, meta interface{}) error 
 	return nil
 }
 func resourceSecurityPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	albService := AlbService{client}
 	var err error
 	var response map[string]interface{}
@@ -214,7 +214,7 @@ func resourceSecurityPolicyUpdate(d *schema.ResourceData, meta interface{}) erro
 	return resourceSecurityPolicyRead(d, meta)
 }
 func resourceSecurityPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSecurityPolicy"
 	var response map[string]interface{}
 	var err error

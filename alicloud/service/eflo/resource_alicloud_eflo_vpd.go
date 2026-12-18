@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -72,7 +72,7 @@ func ResourceVpd() *schema.Resource {
 
 func resourceVpdCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVpd"
 	var request map[string]interface{}
@@ -123,7 +123,7 @@ func resourceVpdCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceVpdRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	efloServiceV2 := EfloServiceV2{client}
 
 	objectRaw, err := efloServiceV2.DescribeEfloVpd(d.Id())
@@ -157,7 +157,7 @@ func resourceVpdRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceVpdUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -316,7 +316,7 @@ func resourceVpdUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceVpdDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteVpd"
 	var request map[string]interface{}
 	var response map[string]interface{}

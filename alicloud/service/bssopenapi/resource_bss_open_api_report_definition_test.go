@@ -16,7 +16,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bssopenapi"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
@@ -180,7 +181,7 @@ func TestAccAliCloudBssOpenApiReportDefinition_mc0(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.MaxComputeProjectSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.MaxComputeProjectSupportRegions)
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -266,7 +267,7 @@ func testAccCheckBssOpenApiReportDefinitionDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_bss_open_api_report_definition" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		request := map[string]interface{}{}
 		if nbid := rs.Primary.Attributes["nbid"]; nbid != "" {
 			request["Nbid"] = nbid
@@ -738,7 +739,7 @@ func TestUnitBssOpenApiReportDefinitionRejectsInvalidImportIDs(t *testing.T) {
 	}
 }
 
-func bssReportDefinitionUnitClient(t *testing.T, handler func(action string, form url.Values) (int, interface{})) *connectivity.AliyunClient {
+func bssReportDefinitionUnitClient(t *testing.T, handler func(action string, form url.Values) (int, interface{})) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -763,7 +764,7 @@ func bssReportDefinitionUnitClient(t *testing.T, handler func(action string, for
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
@@ -775,7 +776,7 @@ func bssReportDefinitionUnitClient(t *testing.T, handler func(action string, for
 	return client
 }
 
-func bssReportDefinitionUnitResource(t *testing.T, client *connectivity.AliyunClient) fwresource.Resource {
+func bssReportDefinitionUnitResource(t *testing.T, client *tfclient.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := bssopenapi.NewBssOpenApiReportDefinitionResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)

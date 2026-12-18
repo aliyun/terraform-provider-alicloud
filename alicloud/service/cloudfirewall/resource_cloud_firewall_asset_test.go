@@ -16,7 +16,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
@@ -43,7 +44,7 @@ const cloudFirewallAssetTestAccountId = "1000000000000001"
 func TestAccAliCloudCloudFirewallAsset_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -97,7 +98,7 @@ func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
 	var alternateIPv6Literal string
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -239,10 +240,10 @@ func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
 // testAccCheckCloudFirewallAssetDestroy requires every target asset to be absent
 // or closed. The running account UID is not a member scope.
 func testAccCheckCloudFirewallAssetDestroy(s *terraform.State) error {
-	return testAccCheckCloudFirewallAssetDestroyWithClient(s, acctest.Provider.Meta().(*connectivity.AliyunClient))
+	return testAccCheckCloudFirewallAssetDestroyWithClient(s, acctest.Provider.Meta().(*tfclient.AliyunClient))
 }
 
-func testAccCheckCloudFirewallAssetDestroyWithClient(s *terraform.State, client *connectivity.AliyunClient) error {
+func testAccCheckCloudFirewallAssetDestroyWithClient(s *terraform.State, client *tfclient.AliyunClient) error {
 	ecsService := ecssvc.NewService(client)
 	eipService := eipsvc.NewService(client)
 	vpcService := vpcsvc.NewVpcService(client)
@@ -511,7 +512,7 @@ func TestUnitAliCloudCloudFirewallAssetCheckDestroyVSwitch(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
 				return test.status, test.body
-			}, func(config *connectivity.Config, serverURL string) {
+			}, func(config *tfconfig.Config, serverURL string) {
 				config.Endpoints.Store("vpc", strings.TrimPrefix(serverURL, "http://"))
 			})
 			state := &terraform.State{Modules: []*terraform.ModuleState{{
@@ -751,14 +752,14 @@ func (r *cloudFirewallAssetRecorder) formsByAction(action string) []url.Values {
 // cloudFirewallAssetTestClient builds a real connectivity client against a
 // local HTTP server. The handler receives the 1-based attempt number of the
 // action so a test can fail a call and then let the retry succeed.
-func cloudFirewallAssetTestClient(t *testing.T, handler func(action string, form url.Values, attempt int) (int, interface{}), configure ...func(*connectivity.Config, string)) (*connectivity.AliyunClient, *cloudFirewallAssetRecorder) {
+func cloudFirewallAssetTestClient(t *testing.T, handler func(action string, form url.Values, attempt int) (int, interface{}), configure ...func(*tfconfig.Config, string)) (*tfclient.AliyunClient, *cloudFirewallAssetRecorder) {
 	t.Helper()
 	return cloudFirewallAssetTestClientWithRequest(t, func(action string, form url.Values, attempt int, request *http.Request) (int, interface{}) {
 		return handler(action, form, attempt)
 	}, configure...)
 }
 
-func cloudFirewallAssetTestClientWithRequest(t *testing.T, handler func(action string, form url.Values, attempt int, request *http.Request) (int, interface{}), configure ...func(*connectivity.Config, string)) (*connectivity.AliyunClient, *cloudFirewallAssetRecorder) {
+func cloudFirewallAssetTestClientWithRequest(t *testing.T, handler func(action string, form url.Values, attempt int, request *http.Request) (int, interface{}), configure ...func(*tfconfig.Config, string)) (*tfclient.AliyunClient, *cloudFirewallAssetRecorder) {
 	t.Helper()
 	recorder := &cloudFirewallAssetRecorder{}
 	attempts := map[string]int{}
@@ -800,7 +801,7 @@ func cloudFirewallAssetTestClientWithRequest(t *testing.T, handler func(action s
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &tfconfig.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		AccountId: cloudFirewallAssetTestAccountId,
@@ -809,7 +810,7 @@ func cloudFirewallAssetTestClientWithRequest(t *testing.T, handler func(action s
 	for _, apply := range configure {
 		apply(config, server.URL)
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -817,7 +818,7 @@ func cloudFirewallAssetTestClientWithRequest(t *testing.T, handler func(action s
 	return client, recorder
 }
 
-func newCloudFirewallAssetUnitResource(t *testing.T, apiClient *connectivity.AliyunClient) fwresource.Resource {
+func newCloudFirewallAssetUnitResource(t *testing.T, apiClient *tfclient.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := cloudfirewall.NewAssetResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)
@@ -1805,7 +1806,7 @@ func TestUnitAliCloudCloudFirewallAssetImportEquivalentIpv6(t *testing.T) {
 func TestUnitAliCloudCloudFirewallAssetRejectsInvalidAddressConfiguration(t *testing.T) {
 	apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
 		return http.StatusOK, map[string]interface{}{"AccountId": cloudFirewallAssetTestAccountId}
-	}, func(config *connectivity.Config, endpoint string) {
+	}, func(config *tfconfig.Config, endpoint string) {
 		config.AccountId = ""
 		config.StsEndpoint = strings.TrimPrefix(endpoint, "http://")
 	})
@@ -1844,7 +1845,7 @@ func TestUnitAliCloudCloudFirewallAssetRejectsInvalidAddressConfiguration(t *tes
 			}
 			applyClient, applyRecorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
 				return http.StatusOK, map[string]interface{}{"AccountId": cloudFirewallAssetTestAccountId}
-			}, func(config *connectivity.Config, endpoint string) {
+			}, func(config *tfconfig.Config, endpoint string) {
 				config.AccountId = ""
 				config.StsEndpoint = strings.TrimPrefix(endpoint, "http://")
 			})
@@ -2047,7 +2048,7 @@ func TestUnitAliCloudCloudFirewallAssetOwnAccountUidIsNotMemberScope(t *testing.
 				return http.StatusInternalServerError, map[string]interface{}{"Code": "InternalError", "Message": "identity unavailable"}
 			}
 			return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(address, "open"))
-		}, func(config *connectivity.Config, endpoint string) {
+		}, func(config *tfconfig.Config, endpoint string) {
 			config.AccountId = ""
 			config.StsEndpoint = strings.TrimPrefix(endpoint, "http://")
 		})
@@ -2069,7 +2070,7 @@ func TestUnitAliCloudCloudFirewallAssetOwnAccountUidIsNotMemberScope(t *testing.
 				return http.StatusInternalServerError, map[string]interface{}{"Code": "InternalError", "Message": "identity unavailable"}
 			}
 			return http.StatusOK, map[string]interface{}{}
-		}, func(config *connectivity.Config, endpoint string) {
+		}, func(config *tfconfig.Config, endpoint string) {
 			config.AccountId = ""
 			config.StsEndpoint = strings.TrimPrefix(endpoint, "http://")
 		})

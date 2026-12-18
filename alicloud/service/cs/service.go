@@ -14,7 +14,7 @@ import (
 	"github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -24,10 +24,10 @@ import (
 )
 
 type CsService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewCsService(client *connectivity.AliyunClient) *CsService {
+func NewCsService(client *tfclient.AliyunClient) *CsService {
 	return &CsService{client: client}
 }
 
@@ -117,10 +117,10 @@ const (
 // The vpc product leaf is not yet migrated, so the DescribeVSwitch method used by
 // CS cluster resources is redefined locally, preserving the original behavior.
 type VpcService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewVpcService(client *connectivity.AliyunClient) *VpcService {
+func NewVpcService(client *tfclient.AliyunClient) *VpcService {
 	return &VpcService{client: client}
 }
 
@@ -153,10 +153,10 @@ func (s *VpcService) DescribeVSwitch(id string) (v vpc.DescribeVSwitchAttributes
 // The kms product leaf is not yet migrated, so the Decrypt method used by CS cluster
 // resources (for kms_key_id encryption context) is redefined locally.
 type KmsService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewKmsService(client *connectivity.AliyunClient) *KmsService {
+func NewKmsService(client *tfclient.AliyunClient) *KmsService {
 	return &KmsService{client: client}
 }
 
@@ -1421,7 +1421,7 @@ func GetKubernetesNetworkName(cluster *aliyungocs.KubernetesClusterDetail) (netw
 // does not declare certificate_authority. Terraform Plugin SDK v2 rejects
 // writes to undeclared state addresses.
 func setCerts(d *schema.ResourceData, meta interface{}, skipSetCertificateAuthority bool, setCertificateAuthorityAttribute bool) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	roaClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return errs.WrapError(err)
@@ -1525,10 +1525,10 @@ func isKubeconfigPermissionDenied(err error) bool {
 }
 
 type AckServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewAckServiceV2(client *connectivity.AliyunClient) *AckServiceV2 {
+func NewAckServiceV2(client *tfclient.AliyunClient) *AckServiceV2 {
 	return &AckServiceV2{client: client}
 }
 

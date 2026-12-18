@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dcdn"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudDcdnKv_basic2277(t *testing.T) {
 	resourceId := "alicloud_dcdn_kv.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDcdnKvMap2277)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dcdn.NewDcdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dcdn.NewDcdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDcdnKv")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

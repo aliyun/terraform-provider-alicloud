@@ -7,7 +7,7 @@ import (
 
 	alicdn "github.com/aliyun/alibaba-cloud-sdk-go/services/cdn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cdn"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,7 +20,7 @@ func TestAccAliCloudCDNDomainConfig_filetype_based_ttl_set_new(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -115,7 +115,7 @@ func TestAccAliCloudCDNDomainConfig_filetype_based_ttl_set_new_twin(t *testing.T
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -178,7 +178,7 @@ func TestAccAliCloudCDNDomainConfig_ip_allow_list(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -231,7 +231,7 @@ func TestAccAliCloudCDNDomainConfig_referer_white_list(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -284,7 +284,7 @@ func TestAccAliCloudCDNDomainConfig_referer_black_list(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -337,7 +337,7 @@ func TestAccAliCloudCDNDomainConfig_filetype_based_ttl_set(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -398,7 +398,7 @@ func TestAccAliCloudCDNDomainConfig_oss_auth(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -453,7 +453,7 @@ func TestAccAliCloudCDNDomainConfig_ip_black_list(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -506,7 +506,7 @@ func TestAccAliCloudCDNDomainConfig_ip_white_list(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -559,7 +559,7 @@ func TestAccAliCloudCDNDomainConfig_error_page(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -616,7 +616,7 @@ func TestAccAliCloudCDNDomainConfig_set_req_host_header(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -669,7 +669,7 @@ func TestAccAliCloudCDNDomainConfig_set_hashkey_args(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -722,7 +722,7 @@ func TestAccAliCloudCDNDomainConfig_aliauth(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -779,7 +779,7 @@ func TestAccAliCloudCDNDomainConfig_set_resp_header(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -836,7 +836,7 @@ func TestAccAliCloudCDNDomainConfig_https_force(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -889,7 +889,7 @@ func TestAccAliCloudCDNDomainConfig_http_force(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -942,7 +942,7 @@ func TestAccAliCloudCDNDomainConfig_https_option(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -995,7 +995,7 @@ func TestAccAliCloudCDNDomainConfig_l2_oss_key(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1048,7 +1048,7 @@ func TestAccAliCloudCDNDomainConfig_forward_scheme(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1107,7 +1107,7 @@ func SkipTestAccAliCloudCDNDomainConfig_green_manager(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1160,7 +1160,7 @@ func TestAccAliCloudCDNDomainConfig_tmd_signature(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1296,7 +1296,7 @@ func TestAccAliCloudCDNDomainConfig_set_req_header(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1353,7 +1353,7 @@ func TestAccAliCloudCDNDomainConfig_range(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1406,7 +1406,7 @@ func TestAccAliCloudCDNDomainConfig_video_seek(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1459,7 +1459,7 @@ func TestAccAliCloudCDNDomainConfig_https_tls_version(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1516,7 +1516,7 @@ func TestAccAliCloudCDNDomainConfig_HSTS(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1573,7 +1573,7 @@ func TestAccAliCloudCDNDomainConfig_filetype_force_ttl_code(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1630,7 +1630,7 @@ func TestAccAliCloudCDNDomainConfig_path_force_ttl_code(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1687,7 +1687,7 @@ func TestAccAliCloudCDNDomainConfig_gzip(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1740,7 +1740,7 @@ func TestAccAliCloudCDNDomainConfig_tesla(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1793,7 +1793,7 @@ func TestAccAliCloudCDNDomainConfig_https_origin_sni(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1850,7 +1850,7 @@ func TestAccAliCloudCDNDomainConfig_brotli(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1907,7 +1907,7 @@ func TestAccAliCloudCDNDomainConfig_ali_ua(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1964,7 +1964,7 @@ func TestAccAliCloudCDNDomainConfig_host_redirect(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
 
 	serviceFunc := func() interface{} {
-		return cdn.NewCdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 

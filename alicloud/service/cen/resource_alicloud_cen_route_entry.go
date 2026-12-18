@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,7 +42,7 @@ func resourceAlicloudCenRouteEntry() *schema.Resource {
 }
 
 func resourceAlicloudCenRouteEntryCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenService := NewCenService(client)
 	cenId := d.Get("instance_id").(string)
 	vtbId := d.Get("route_table_id").(string)
@@ -89,7 +89,7 @@ func resourceAlicloudCenRouteEntryCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudCenRouteEntryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenService := NewCenService(client)
 
 	parts, err := helper.ParseResourceId(d.Id(), 3)
@@ -120,7 +120,7 @@ func resourceAlicloudCenRouteEntryRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAlicloudCenRouteEntryDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenService := NewCenService(client)
 
 	cenId := d.Get("instance_id").(string)

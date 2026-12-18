@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,7 +42,7 @@ func ResourceMembershipAttachment() *schema.Resource {
 }
 
 func resourceMembershipAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachClusterToHub"
 	var request map[string]interface{}
@@ -90,7 +90,7 @@ func resourceMembershipAttachmentCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceMembershipAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ackOneService := NewService(client)
 
 	objectRaw, err := ackOneService.DescribeMembershipAttachment(d.Id())
@@ -109,7 +109,7 @@ func resourceMembershipAttachmentRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceMembershipAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DetachClusterFromHub"
 	var request map[string]interface{}
 	var response map[string]interface{}

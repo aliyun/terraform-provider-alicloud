@@ -16,7 +16,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -44,7 +45,7 @@ func testSweepArmsNotificationPolicy(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting Alicloud client.")
 	}
-	return sweepArmsNotificationPolicy(rawClient.(*connectivity.AliyunClient))
+	return sweepArmsNotificationPolicy(rawClient.(*tfclient.AliyunClient))
 }
 
 // sweepArmsNotificationPolicy lists every page before deleting anything: with
@@ -52,7 +53,7 @@ func testSweepArmsNotificationPolicy(region string) error {
 // policies onto already visited pages and skips them. Deletion then confirms
 // both the transport-level result and the DeleteNotificationPolicy IsSuccess
 // flag, and failures are returned instead of being logged as a successful run.
-func sweepArmsNotificationPolicy(client *connectivity.AliyunClient) error {
+func sweepArmsNotificationPolicy(client *tfclient.AliyunClient) error {
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testacc",
@@ -172,7 +173,7 @@ func sweepArmsNotificationPolicy(client *connectivity.AliyunClient) error {
 // non-404 failure whose message contains "NotFound" must surface as a cleanup
 // failure instead of pretending the policy was deleted.
 func testAccCheckArmsNotificationPolicyDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	return checkArmsNotificationPolicyDestroyed(s, func(id string) error {
 		_, err := (arms.NewServiceV2(client)).DescribeArmsNotificationPolicy(id)
 		return err
@@ -200,7 +201,7 @@ func checkArmsNotificationPolicyDestroyed(s *terraform.State, describe func(stri
 // webhook-contact cleanup check for the combined notification-policy test, which
 // runs in the arms_test external test package.
 func testAccCheckArmsWebhookContactDestroyForCombinedTest(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_arms_webhook_contact" {
 			continue
@@ -223,7 +224,7 @@ func TestAccAliCloudArmsNotificationPolicy_basic(t *testing.T) {
 	resourceId := "alicloud_arms_notification_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsNotificationPolicyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeArmsNotificationPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -320,7 +321,7 @@ func TestAccAliCloudArmsNotificationPolicy_directedMode(t *testing.T) {
 	resourceId := "alicloud_arms_notification_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsNotificationPolicyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeArmsNotificationPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -398,7 +399,7 @@ func armsNotificationPolicyReorderChecks(t *testing.T) (acctest.ResourceAttrMapU
 	resourceId := "alicloud_arms_notification_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsNotificationPolicyMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeArmsNotificationPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	return rac.ResourceAttrMapUpdateSet(), testAccCheckArmsNotificationPolicyDestroy
@@ -807,7 +808,7 @@ resource "alicloud_arms_alert_contact" "default" {
 `, name)
 }
 
-func armsNotificationPolicyTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func armsNotificationPolicyTestClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -824,12 +825,12 @@ func armsNotificationPolicyTestClient(t *testing.T, handler http.HandlerFunc) *c
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -841,7 +842,7 @@ func armsNotificationPolicyTestClient(t *testing.T, handler http.HandlerFunc) *c
 // explicit raw configuration, so request-level assertions cover the same path
 // Terraform uses. schema.TestResourceDataRaw cannot carry a raw configuration,
 // which is why the diff is built here and given one explicitly.
-func armsNotificationPolicyApplyCreate(t *testing.T, client *connectivity.AliyunClient, raw map[string]interface{}, rawConfig cty.Value) *sdktf.InstanceState {
+func armsNotificationPolicyApplyCreate(t *testing.T, client *tfclient.AliyunClient, raw map[string]interface{}, rawConfig cty.Value) *sdktf.InstanceState {
 	t.Helper()
 	res := arms.ResourceNotificationPolicy()
 	diff, err := res.Diff(context.Background(), nil, sdktf.NewResourceConfigRaw(raw), nil)
@@ -2173,14 +2174,14 @@ func TestAccAliCloudArmsNotificationPolicy_webhookContact(t *testing.T) {
 
 	npRa := acctest.ResourceAttrInit(npId, AlicloudArmsNotificationPolicyMap)
 	npRc := acctest.ResourceCheckInitWithDescribeMethod(npId, &np, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeArmsNotificationPolicy")
 	npRac := acctest.ResourceAttrCheckInit(npRc, npRa)
 	npCheck := npRac.ResourceAttrMapUpdateSet()
 
 	wcRa := acctest.ResourceAttrInit(wcId, nil)
 	wcRc := acctest.ResourceCheckInitWithDescribeMethod(wcId, &wc, func() interface{} {
-		return arms.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeWebhookContact")
 	wcRac := acctest.ResourceAttrCheckInit(wcRc, wcRa)
 	wcCheck := wcRac.ResourceAttrMapUpdateSet()

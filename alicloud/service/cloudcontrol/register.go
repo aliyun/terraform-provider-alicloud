@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the CloudControl service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "cloudcontrol",
+		Name:     "cloudcontrol",
+		Category: "Cloud Control",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_cloud_control_resource",

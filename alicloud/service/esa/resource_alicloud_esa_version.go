@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -61,7 +61,7 @@ func resourceAliCloudEsaVersion() *schema.Resource {
 
 func resourceAliCloudEsaVersionCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CloneVersion"
 	var request map[string]interface{}
@@ -101,7 +101,7 @@ func resourceAliCloudEsaVersionCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudEsaVersionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaVersion(d.Id())
@@ -126,7 +126,7 @@ func resourceAliCloudEsaVersionRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudEsaVersionUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -168,7 +168,7 @@ func resourceAliCloudEsaVersionUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudEsaVersionDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteVersion"
 	var request map[string]interface{}

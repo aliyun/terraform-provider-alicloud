@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -68,7 +68,7 @@ func resourceAlicloudCenTransitRouterPrefixListAssociation() *schema.Resource {
 }
 
 func ResourceAlicloudCenTransitRouterPrefixListAssociationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	var response map[string]interface{}
 	action := "CreateTransitRouterPrefixListAssociation"
@@ -118,7 +118,7 @@ func ResourceAlicloudCenTransitRouterPrefixListAssociationCreate(d *schema.Resou
 }
 
 func ResourceAlicloudCenTransitRouterPrefixListAssociationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	object, err := cbnService.DescribeCenTransitRouterPrefixListAssociation(d.Id())
 	if err != nil {
@@ -141,7 +141,7 @@ func ResourceAlicloudCenTransitRouterPrefixListAssociationRead(d *schema.Resourc
 }
 
 func ResourceAlicloudCenTransitRouterPrefixListAssociationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteTransitRouterPrefixListAssociation"
 	var response map[string]interface{}
 

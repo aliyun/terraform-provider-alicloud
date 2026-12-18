@@ -5,7 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -18,10 +19,10 @@ import (
 )
 
 type AmqpServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewAmqpServiceV2(client *connectivity.AliyunClient) *AmqpServiceV2 {
+func NewAmqpServiceV2(client *tfclient.AliyunClient) *AmqpServiceV2 {
 	return &AmqpServiceV2{client: client}
 }
 
@@ -59,7 +60,7 @@ func (s *AmqpServiceV2) QueryAvailableInstances(id, instanceRegion, productCode,
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = productCodeIntl
 				request["ProductType"] = productTypeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -70,7 +71,7 @@ func (s *AmqpServiceV2) QueryAvailableInstances(id, instanceRegion, productCode,
 			if productTypeIntl != "" {
 				request["ProductType"] = productTypeIntl
 			}
-			endpoint = connectivity.BssOpenAPIEndpointInternational
+			endpoint = config.BssOpenAPIEndpointInternational
 			response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
 			if err != nil {
 				if helper.NeedRetry(err) {
@@ -173,7 +174,7 @@ func (s *AmqpServiceV2) DescribeInstanceQueryAvailableInstances(id string) (obje
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = "ons_onsproxy_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

@@ -12,7 +12,6 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cms"
 	legacyclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -27,7 +26,7 @@ import (
 const DefaultTimeout = 120
 
 type CmsService struct {
-	client *connectivity.AliyunClient
+	client *legacyclient.AliyunClient
 }
 
 type IspCities []map[string]string
@@ -1018,7 +1017,7 @@ func (s *CmsService) CmsDynamicTagGroupStateRefreshFunc(id string, failStates []
 }
 
 // NewCmsService constructs a CmsService bound to the provider client.
-func NewCmsService(client *connectivity.AliyunClient) *CmsService {
+func NewCmsService(client *legacyclient.AliyunClient) *CmsService {
 	return &CmsService{client: client}
 }
 

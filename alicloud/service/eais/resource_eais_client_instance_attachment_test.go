@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eais"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func SkipTestAccAliCloudEaisClientInstanceAttachment_basic10133(t *testing.T) {
 	resourceId := "alicloud_eais_client_instance_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEaisClientInstanceAttachmentMap10133)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eais.NewEaisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eais.NewEaisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEaisClientInstanceAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func SkipTestAccAliCloudEaisClientInstanceAttachment_basic10133(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEaisClientInstanceAttachmentBasicDependence10133)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -176,7 +177,7 @@ func SkipTestAccAliCloudEaisClientInstanceAttachment_basic10134(t *testing.T) {
 	resourceId := "alicloud_eais_client_instance_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEaisClientInstanceAttachmentMap10134)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eais.NewEaisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eais.NewEaisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEaisClientInstanceAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -185,7 +186,7 @@ func SkipTestAccAliCloudEaisClientInstanceAttachment_basic10134(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEaisClientInstanceAttachmentBasicDependence10134)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -307,7 +308,7 @@ func SkipTestAccAliCloudEaisClientInstanceAttachment_basic10092(t *testing.T) {
 	resourceId := "alicloud_eais_client_instance_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEaisClientInstanceAttachmentMap10092)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eais.NewEaisServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eais.NewEaisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEaisClientInstanceAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -316,7 +317,7 @@ func SkipTestAccAliCloudEaisClientInstanceAttachment_basic10092(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEaisClientInstanceAttachmentBasicDependence10092)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -24,7 +24,7 @@ func TestAccAliCloudEcsDiskDefaultKmsKey_basic12760(t *testing.T) {
 	resourceId := "alicloud_ecs_disk_default_kms_key.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskDefaultKmsKeyMap12760)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcsDiskDefaultKmsKey")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -73,7 +73,7 @@ func TestAccAliCloudEcsDiskDefaultKmsKey_basic12760_twin(t *testing.T) {
 	resourceId := "alicloud_ecs_disk_default_kms_key.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskDefaultKmsKeyMap12760)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcsDiskDefaultKmsKey")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -123,7 +123,7 @@ data "alicloud_kms_keys" "default" {
 
 func testAccCheckEcsDiskDefaultKmsKeyDestroy() resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		ecsServiceV2 := ecs.NewServiceV2(client)
 
 		object, err := testAccEcsManagedDefaultKmsKey(client)
@@ -150,7 +150,7 @@ func testAccCheckEcsDiskDefaultKmsKeyDestroy() resource.TestCheckFunc {
 }
 
 // testAccEcsManagedDefaultKmsKey returns' the account's default Kms Key Id.
-func testAccEcsManagedDefaultKmsKey(client *connectivity.AliyunClient) (object map[string]interface{}, err error) {
+func testAccEcsManagedDefaultKmsKey(client *tfclient.AliyunClient) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	action := "ListKeys"
 

@@ -14,7 +14,8 @@ import (
 // migrated into this package from the root package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ARMS",
+		Name:     "ARMS",
+		Category: "Application Real-Time Monitoring Service (ARMS)",
 		Resources: []conns.Resource{
 			{
 				TypeName: "alicloud_arms_webhook_contact",

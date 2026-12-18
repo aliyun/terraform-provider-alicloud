@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudCmsMetricRuleBlackList_basic(t *testing.T) {
 	resourceId := "alicloud_cms_metric_rule_black_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsMetricRuleBlackListMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsMetricRuleBlackList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -129,7 +129,7 @@ func TestAccAliCloudCmsMetricRuleBlackList_instancesOrder(t *testing.T) {
 	resourceId := "alicloud_cms_metric_rule_black_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsMetricRuleBlackListMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsMetricRuleBlackList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -189,7 +189,7 @@ func TestAccAliCloudCmsMetricRuleBlackList_scopeValueOrder(t *testing.T) {
 	resourceId := "alicloud_cms_metric_rule_black_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCmsMetricRuleBlackListMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCmsMetricRuleBlackList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

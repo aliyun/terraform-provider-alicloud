@@ -6,12 +6,12 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAliCloudActiontrailGlobalEventsStorageRegionDataSource(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ActiontrailGlobalEventsStorageRegionSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ActiontrailGlobalEventsStorageRegionSupportRegions)
 	resourceId := "data.alicloud_actiontrail_global_events_storage_region.current"
 	testAccCheck := acctest.ResourceAttrInit(resourceId, map[string]string{}).ResourceAttrMapUpdateSet()
 	resource.Test(t, resource.TestCase{

@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -117,7 +117,7 @@ func resourceAlicloudEdasK8sSlbAttachment() *schema.Resource {
 
 // lintignore: R006
 func resourceAlicloudEdasK8sSlbAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	appId := d.Get("app_id").(string)
@@ -148,7 +148,7 @@ func resourceAlicloudEdasK8sSlbAttachmentCreate(d *schema.ResourceData, meta int
 }
 
 func resourceAlicloudEdasK8sSlbAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 	slbConfigs, err := edasService.DescribeEdasK8sSlbAttachment(d.Id())
 	if err != nil {
@@ -227,7 +227,7 @@ func filterSlbInfo(slbInfo string) (*[]map[string]interface{}, error) {
 
 // lintignore: R006
 func resourceAlicloudEdasK8sSlbAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	d.Partial(true)
@@ -255,7 +255,7 @@ func resourceAlicloudEdasK8sSlbAttachmentUpdate(d *schema.ResourceData, meta int
 
 // lintignore: R006
 func resourceAlicloudEdasK8sSlbAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 	if v, ok := d.GetOk("slb_configs"); ok {
 		slbConfigs := v.(*schema.Set).List()

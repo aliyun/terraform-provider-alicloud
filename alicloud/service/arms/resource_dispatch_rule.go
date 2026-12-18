@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -205,7 +205,7 @@ func ResourceDispatchRule() *schema.Resource {
 }
 
 func ResourceDispatchRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDispatchRule"
 	request := make(map[string]interface{})
@@ -334,7 +334,7 @@ func ResourceDispatchRuleCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceDispatchRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	armsService := Service{client}
 	object, err := armsService.DescribeArmsDispatchRule(d.Id())
 	if err != nil {
@@ -451,7 +451,7 @@ func ResourceDispatchRuleRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func ResourceDispatchRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "UpdateDispatchRule"
 	request := make(map[string]interface{})
@@ -585,7 +585,7 @@ func ResourceDispatchRuleUpdate(d *schema.ResourceData, meta interface{}) error 
 	return ResourceDispatchRuleRead(d, meta)
 }
 func ResourceDispatchRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDispatchRule"
 	var response map[string]interface{}
 	var err error

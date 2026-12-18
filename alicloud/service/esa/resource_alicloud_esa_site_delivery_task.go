@@ -39,7 +39,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -321,7 +321,7 @@ func resourceAliCloudEsaSiteDeliveryTask() *schema.Resource {
 
 func resourceAliCloudEsaSiteDeliveryTaskCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateSiteDeliveryTask"
 	var request map[string]interface{}
@@ -613,7 +613,7 @@ func resourceAliCloudEsaSiteDeliveryTaskRead(d *schema.ResourceData, meta interf
 }
 
 func siteDeliveryTaskReadWithBudget(d *schema.ResourceData, meta interface{}, remaining func() time.Duration) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeSiteDeliveryTaskWithTimeout(d.Id(), remaining())
@@ -894,7 +894,7 @@ func resourceAliCloudEsaSiteDeliveryTaskUpdate(d *schema.ResourceData, meta inte
 			return fmt.Errorf("%s cannot be changed in place; destroy and recreate the site delivery task with the desired %s", field, field)
 		}
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -950,7 +950,7 @@ func resourceAliCloudEsaSiteDeliveryTaskUpdate(d *schema.ResourceData, meta inte
 
 func resourceAliCloudEsaSiteDeliveryTaskDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 	parts := strings.SplitN(d.Id(), ":", 2)
 	if len(parts) != 2 {
@@ -1043,7 +1043,7 @@ func siteDeliveryTaskWriteRetryable(err error) bool {
 }
 
 // siteDeliveryTaskUpdateStatus switches an existing task between online and offline.
-func siteDeliveryTaskUpdateStatus(client *connectivity.AliyunClient, id, method string, timeout time.Duration) error {
+func siteDeliveryTaskUpdateStatus(client *tfclient.AliyunClient, id, method string, timeout time.Duration) error {
 	if err := siteDeliveryTaskCheckTimeout(timeout); err != nil {
 		return err
 	}

@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dlfnext"
@@ -33,7 +33,7 @@ import (
 // testAccDlfNextPermissionClient returns the shared provider client,
 // configuring the provider from the environment on first use so a fixture
 // can be created before resource.Test runs.
-func testAccDlfNextPermissionClient(t *testing.T) *connectivity.AliyunClient {
+func testAccDlfNextPermissionClient(t *testing.T) *tfclient.AliyunClient {
 	t.Helper()
 	acctest.PreCheck(t)
 	if acctest.Provider.Meta() == nil {
@@ -42,7 +42,7 @@ func testAccDlfNextPermissionClient(t *testing.T) *connectivity.AliyunClient {
 			t.Fatalf("configuring the provider for the permission test fixture: %v", diagnostics)
 		}
 	}
-	return acctest.Provider.Meta().(*connectivity.AliyunClient)
+	return acctest.Provider.Meta().(*tfclient.AliyunClient)
 }
 
 // testAccDlfNextPermissionCatalogFixture creates a PAIMON catalog for the
@@ -113,7 +113,7 @@ func testAccDlfNextPermissionCatalogFixture(t *testing.T) string {
 
 // testAccDlfNextPermissionRevokeAll revokes every permission of the
 // (test-owned) fixture catalog, so a failed test leaves no entries behind.
-func testAccDlfNextPermissionRevokeAll(t *testing.T, client *connectivity.AliyunClient, catalogId string) {
+func testAccDlfNextPermissionRevokeAll(t *testing.T, client *tfclient.AliyunClient, catalogId string) {
 	if acctest.Provider.Meta() == nil {
 		return
 	}
@@ -156,7 +156,7 @@ func testAccDlfNextPermissionRevokeAll(t *testing.T, client *connectivity.Aliyun
 
 // testAccDlfNextPermissionDropCatalog drops the fixture catalog, tolerating
 // the states observed while a catalog is being created or reaped.
-func testAccDlfNextPermissionDropCatalog(t *testing.T, client *connectivity.AliyunClient, catalogName string) {
+func testAccDlfNextPermissionDropCatalog(t *testing.T, client *tfclient.AliyunClient, catalogName string) {
 	if acctest.Provider.Meta() == nil {
 		return
 	}
@@ -237,7 +237,7 @@ func testAccDlfNextPermissionTableFixture(t *testing.T, catalogId string) (strin
 // permissions of the test-owned catalog first, so no grant references the
 // table any more, then drops the table and the database. Failures are logged;
 // the catalog cleanup reports the catalog drop outcome.
-func testAccDlfNextPermissionCleanupTableFixture(t *testing.T, client *connectivity.AliyunClient, catalogId, databaseName, tableName string) {
+func testAccDlfNextPermissionCleanupTableFixture(t *testing.T, client *tfclient.AliyunClient, catalogId, databaseName, tableName string) {
 	if acctest.Provider.Meta() == nil {
 		return
 	}
@@ -700,7 +700,7 @@ func testAccAlicloudDlfNextPermissionRemoteMasking(resourceId string) resource.T
 		if !ok {
 			return fmt.Errorf("not found: %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		object, err := dlfnext.FindPermissionByIdentity(context.Background(), client,
 			rsField(rs.Primary.ID, 0), rsField(rs.Primary.ID, 1), rsField(rs.Primary.ID, 2), rsField(rs.Primary.ID, 3), rsField(rs.Primary.ID, 4), rsField(rs.Primary.ID, 5), rsField(rs.Primary.ID, 6), rsField(rs.Primary.ID, 7))
 		if err != nil {
@@ -844,7 +844,7 @@ func testAccAlicloudDlfNextPermissionExists(resourceId string) resource.TestChec
 // testAccDlfNextPermissionRemoteMatches re-reads the permission by the state
 // id through the real ListPermissions API.
 func testAccDlfNextPermissionRemoteMatches(id string) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	object, err := dlfnext.FindPermissionByIdentity(context.Background(), client,
 		rsField(id, 0), rsField(id, 1), rsField(id, 2), rsField(id, 3), rsField(id, 4), rsField(id, 5), rsField(id, 6), rsField(id, 7))
 	if err != nil {
@@ -870,7 +870,7 @@ func testAccAlicloudDlfNextPermissionRemoteExpireTime(resourceId, want string) r
 		if !ok {
 			return fmt.Errorf("not found: %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		object, err := dlfnext.FindPermissionByIdentity(context.Background(), client,
 			rsField(rs.Primary.ID, 0), rsField(rs.Primary.ID, 1), rsField(rs.Primary.ID, 2), rsField(rs.Primary.ID, 3), rsField(rs.Primary.ID, 4), rsField(rs.Primary.ID, 5), rsField(rs.Primary.ID, 6), rsField(rs.Primary.ID, 7))
 		if err != nil {
@@ -923,7 +923,7 @@ func testAccDlfNextPermissionExpireTimeDenotes(got, want string) bool {
 }
 
 func testAccCheckAlicloudDlfNextPermissionDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_dlf_next_permission" {
 			continue
@@ -1073,7 +1073,7 @@ func testAccAlicloudDlfNextPermissionRemoteContentCleared(resourceId string, wan
 		if !ok {
 			return fmt.Errorf("not found: %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		object, err := dlfnext.FindPermissionByIdentity(context.Background(), client,
 			rsField(rs.Primary.ID, 0), rsField(rs.Primary.ID, 1), rsField(rs.Primary.ID, 2), rsField(rs.Primary.ID, 3), rsField(rs.Primary.ID, 4), rsField(rs.Primary.ID, 5), rsField(rs.Primary.ID, 6), rsField(rs.Primary.ID, 7))
 		if err != nil {

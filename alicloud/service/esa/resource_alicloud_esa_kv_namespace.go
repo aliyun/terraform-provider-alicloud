@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -47,7 +47,7 @@ func resourceAliCloudEsaKvNamespace() *schema.Resource {
 
 func resourceAliCloudEsaKvNamespaceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateKvNamespace"
 	var request map[string]interface{}
@@ -87,7 +87,7 @@ func resourceAliCloudEsaKvNamespaceCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudEsaKvNamespaceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaKvNamespace(d.Id())
@@ -111,7 +111,7 @@ func resourceAliCloudEsaKvNamespaceRead(d *schema.ResourceData, meta interface{}
 
 func resourceAliCloudEsaKvNamespaceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteKvNamespace"
 	var request map[string]interface{}
 	var response map[string]interface{}

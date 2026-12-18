@@ -13,7 +13,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -36,7 +37,7 @@ func TestAccAliCloudECSDisk_basic8017(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -215,7 +216,7 @@ func TestAccAliCloudECSDisk_basic8017_twin(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -372,7 +373,7 @@ func TestAccAliCloudECSDisk_basic8018(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -537,7 +538,7 @@ func TestAccAliCloudECSDisk_basic8018_twin(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -608,7 +609,7 @@ func TestAccAliCloudECSDisk_basic8019(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -783,7 +784,7 @@ func TestAccAliCloudECSDisk_basic8019_twin_excluding_kms_key_id(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -854,7 +855,7 @@ func TestAccAliCloudECSDisk_basic8019_twin(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -949,7 +950,7 @@ func TestAccAliCloudECSDisk_basic8019_essd_to_autopl_burst(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1099,7 +1100,7 @@ func TestAccAliCloudECSDisk_basic8020(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1274,7 +1275,7 @@ func TestAccAliCloudECSDisk_basic8020_twin(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1421,7 +1422,7 @@ func TestAccAliCloudECSDisk_forceDeletePrePaid8021(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1462,7 +1463,7 @@ func TestAccAliCloudECSDisk_forceDeletePrePaidPriority8022(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1505,7 +1506,7 @@ func TestAccAliCloudECSDisk_forceDeletePostPaid8023(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1563,7 +1564,7 @@ func TestAccAliCloudECSDisk_forceDeleteDisabled8024(t *testing.T) {
 	resourceId := "alicloud_ecs_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1603,7 +1604,7 @@ func TestAccAliCloudECSDisk_forceDeleteAlias8025(t *testing.T) {
 	resourceId := "alicloud_disk.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDisk")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -1768,7 +1769,7 @@ func (r *diskLifecycleRecorder) singleCall(t *testing.T, action string) url.Valu
 }
 
 // newDiskTestClient returns a client that sends its ECS calls to recorder.
-func newDiskTestClient(t *testing.T, recorder *diskLifecycleRecorder) *connectivity.AliyunClient {
+func newDiskTestClient(t *testing.T, recorder *diskLifecycleRecorder) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(recorder)
 	t.Cleanup(server.Close)
@@ -1780,12 +1781,12 @@ func newDiskTestClient(t *testing.T, recorder *diskLifecycleRecorder) *connectiv
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

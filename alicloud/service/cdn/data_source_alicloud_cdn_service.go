@@ -6,7 +6,8 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -58,7 +59,7 @@ func dataSourceAliCloudCdnServiceRead(d *schema.ResourceData, meta interface{}) 
 		enable = v.(string)
 	}
 
-	conn, err := meta.(*connectivity.AliyunClient).NewTeaCommonClient(connectivity.OpenCdnService)
+	conn, err := meta.(*client.AliyunClient).NewTeaCommonClient(config.OpenCdnService)
 	if err != nil {
 		return errs.WrapError(err)
 	}

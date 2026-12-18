@@ -5,7 +5,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // ServicePackage registers the actiontrail service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Actiontrail",
+		Name:     "Actiontrail",
+		Category: "ActionTrail",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_actiontrail_trail", Factory: ResourceTrail},
 			{TypeName: "alicloud_actiontrail", Factory: ResourceTrail},

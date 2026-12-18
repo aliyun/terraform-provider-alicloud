@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ddoscoo"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudDdosCooWebCcRule_basic12398(t *testing.T) {
 	resourceId := "alicloud_ddoscoo_web_cc_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooWebCcRuleMap12398)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddoscoo.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddoscoo.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosCooWebCcRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudDdosCooWebCcRule_basic12398(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosCooWebCcRuleBasicDependence12398)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},
@@ -139,7 +140,7 @@ func TestAccAliCloudDdosCooWebCcRule_basic12398_twin(t *testing.T) {
 	resourceId := "alicloud_ddoscoo_web_cc_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooWebCcRuleMap12398)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddoscoo.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddoscoo.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosCooWebCcRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -148,7 +149,7 @@ func TestAccAliCloudDdosCooWebCcRule_basic12398_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosCooWebCcRuleBasicDependence12398)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},

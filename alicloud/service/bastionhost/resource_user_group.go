@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -45,7 +45,7 @@ func ResourceUserGroup() *schema.Resource {
 }
 
 func resourceUserGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateUserGroup"
 	request := make(map[string]interface{})
@@ -78,7 +78,7 @@ func resourceUserGroupCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceUserGroupRead(d, meta)
 }
 func resourceUserGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	yundunBastionhostService := NewService(client)
 	object, err := yundunBastionhostService.DescribeBastionhostUserGroup(d.Id())
 	if err != nil {
@@ -100,7 +100,7 @@ func resourceUserGroupRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceUserGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -145,7 +145,7 @@ func resourceUserGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceUserGroupRead(d, meta)
 }
 func resourceUserGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

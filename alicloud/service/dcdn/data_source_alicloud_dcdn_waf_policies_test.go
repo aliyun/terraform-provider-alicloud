@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudDcdnWafPoliciesDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	checkoutSupportedRegions(t, true, connectivity.DCDNSupportRegions)
+	checkoutSupportedRegions(t, true, config.DCDNSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudDcdnWafPoliciesDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_dcdn_waf_policy.default.id}"]`,

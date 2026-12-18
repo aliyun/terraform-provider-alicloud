@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alidns"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -15,10 +16,10 @@ import (
 func TestAccAliCloudAlidnsAccessStrategy_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_alidns_access_strategy.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.AlidnsSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.AlidnsSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsAccessStrategyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsAccessStrategy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -215,10 +216,10 @@ func TestAccAliCloudAlidnsAccessStrategy_basic0(t *testing.T) {
 func TestAccAliCloudAlidnsAccessStrategy_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_alidns_access_strategy.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.AlidnsSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.AlidnsSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsAccessStrategyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsAccessStrategy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -293,10 +294,10 @@ func TestAccAliCloudAlidnsAccessStrategy_basic1(t *testing.T) {
 func TestAccAliCloudAlidnsAccessStrategy_basic2(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_alidns_access_strategy.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.AlidnsSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.AlidnsSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsAccessStrategyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsAccessStrategy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -420,10 +421,10 @@ func TestAccAliCloudAlidnsAccessStrategy_basic2(t *testing.T) {
 func TestAccAliCloudAlidnsAccessStrategy_basic3(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_alidns_access_strategy.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.AlidnsSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.AlidnsSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsAccessStrategyMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsAccessStrategy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

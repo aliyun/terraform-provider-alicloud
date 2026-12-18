@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudEsaCustomResponseCodeRule_basic12096(t *testing.T) {
 	resourceId := "alicloud_esa_custom_response_code_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEsaCustomResponseCodeRuleMap12096)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaCustomResponseCodeRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -113,7 +113,7 @@ func TestAccAliCloudEsaCustomResponseCodeRule_basic12096_twin(t *testing.T) {
 	resourceId := "alicloud_esa_custom_response_code_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEsaCustomResponseCodeRuleMap12096)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaCustomResponseCodeRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -167,7 +167,7 @@ func TestAccAliCloudEsaCustomResponseCodeRule_basic12098(t *testing.T) {
 	resourceId := "alicloud_esa_custom_response_code_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEsaCustomResponseCodeRuleMap12096)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaCustomResponseCodeRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

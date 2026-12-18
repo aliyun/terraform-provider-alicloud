@@ -7,7 +7,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +18,7 @@ func TestAccAliCloudECSNetworkInterface_basic(t *testing.T) {
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -159,7 +160,7 @@ func TestAccAliCloudECSNetworkInterface_primary_ip_address(t *testing.T) {
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -238,7 +239,7 @@ func TestAccAliCloudECSNetworkInterface_secondary_private_ip_address_count(t *te
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -328,10 +329,10 @@ func TestAccAliCloudECSNetworkInterface_secondary_private_ip_address_count(t *te
 func TestAccAliCloudECSNetworkInterface_ipv4_prefix_address(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ecs_network_interface.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcsActivationsSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcsActivationsSupportRegions)
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -403,10 +404,10 @@ func TestAccAliCloudECSNetworkInterface_ipv4_prefix_address(t *testing.T) {
 func TestAccAliCloudECSNetworkInterface_ipv4_prefix_count(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ecs_network_interface.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcsActivationsSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcsActivationsSupportRegions)
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -507,7 +508,7 @@ func TestAccAliCloudECSNetworkInterface_basic1(t *testing.T) {
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -569,7 +570,7 @@ func TestAccAliCloudECSNetworkInterface_basic2(t *testing.T) {
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -629,7 +630,7 @@ func TestAccAliCloudECSNetworkInterface_basic3(t *testing.T) {
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -687,7 +688,7 @@ func TestAccAliCloudECSNetworkInterface_basic4(t *testing.T) {
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -744,7 +745,7 @@ func TestAccAliCloudECSNetworkInterface_deleteOnRelease(t *testing.T) {
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -809,7 +810,7 @@ func TestAccAliCloudECSNetworkInterface_name_deprecated(t *testing.T) {
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -864,7 +865,7 @@ func TestAccAliCloudECSNetworkInterface_private_ips_deprecated(t *testing.T) {
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -919,7 +920,7 @@ func TestAccAliCloudECSNetworkInterface_private_ips_count_deprecated(t *testing.
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -974,7 +975,7 @@ func TestAccAliCloudECSNetworkInterface_security_groups_deprecated(t *testing.T)
 	resourceId := "alicloud_ecs_network_interface.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsNetworkInterface")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

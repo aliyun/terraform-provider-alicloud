@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -45,7 +45,7 @@ func ResourceEnsInstanceSecurityGroupAttachment() *schema.Resource {
 
 func resourceEnsInstanceSecurityGroupAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "JoinSecurityGroup"
 	var request map[string]interface{}
@@ -87,7 +87,7 @@ func resourceEnsInstanceSecurityGroupAttachmentCreate(d *schema.ResourceData, me
 }
 
 func resourceEnsInstanceSecurityGroupAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsInstanceSecurityGroupAttachment(d.Id())
@@ -111,7 +111,7 @@ func resourceEnsInstanceSecurityGroupAttachmentRead(d *schema.ResourceData, meta
 
 func resourceEnsInstanceSecurityGroupAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "LeaveSecurityGroup"
 	var request map[string]interface{}

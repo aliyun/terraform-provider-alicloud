@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ens"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudEnsEipInstanceAttachment_basic6608(t *testing.T) {
 	resourceId := "alicloud_ens_eip_instance_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsEipInstanceAttachmentMap6608)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsEipInstanceAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -112,7 +112,7 @@ func TestAccAliCloudEnsEipInstanceAttachment_basic6589(t *testing.T) {
 	resourceId := "alicloud_ens_eip_instance_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsEipInstanceAttachmentMap6589)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsEipInstanceAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -206,7 +206,7 @@ func TestAccAliCloudEnsEipInstanceAttachment_basic6608_raw(t *testing.T) {
 	resourceId := "alicloud_ens_eip_instance_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsEipInstanceAttachmentMap6608)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsEipInstanceAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -252,7 +252,7 @@ func TestAccAliCloudEnsEipInstanceAttachment_basic6589_raw(t *testing.T) {
 	resourceId := "alicloud_ens_eip_instance_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsEipInstanceAttachmentMap6589)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsEipInstanceAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

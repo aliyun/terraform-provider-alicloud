@@ -8,7 +8,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -51,7 +51,7 @@ func ResourceModel() *schema.Resource {
 }
 
 func ResourceModelCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateModel"
 	request := make(map[string]interface{})
@@ -88,7 +88,7 @@ func ResourceModelCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceModelRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 	object, err := cloudApiService.DescribeApiGatewayModel(d.Id())
 	if err != nil {
@@ -108,7 +108,7 @@ func ResourceModelRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceModelUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	update := false
 
@@ -159,7 +159,7 @@ func ResourceModelUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceModelDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "DeleteModel"
 

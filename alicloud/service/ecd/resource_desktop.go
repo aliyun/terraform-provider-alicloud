@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -277,7 +277,7 @@ func addDesktopTimersToRequest(request map[string]interface{}, timers []interfac
 }
 
 func resourceDesktopCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateDesktops"
@@ -360,7 +360,7 @@ func resourceDesktopCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceDesktopUpdate(d, meta)
 }
 func resourceDesktopRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	object, err := ecdService.DescribeEcdDesktop(d.Id())
 	if err != nil {
@@ -386,7 +386,7 @@ func resourceDesktopRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceDesktopUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -663,7 +663,7 @@ func resourceDesktopUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceDesktopRead(d, meta)
 }
 func resourceDesktopDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	action := "DeleteDesktops"
 	var response map[string]interface{}

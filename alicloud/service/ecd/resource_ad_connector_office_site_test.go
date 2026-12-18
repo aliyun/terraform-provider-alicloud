@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +39,7 @@ func init() {
 }
 
 func testSweepEcdAdConnectorOfficeSite(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.EcdSupportRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.EcdSupportRegions) {
 		log.Printf("[INFO] Skipping Ecd Ad Connector Office Site unsupported region: %s", region)
 		return nil
 	}
@@ -47,7 +48,7 @@ func testSweepEcdAdConnectorOfficeSite(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	aliyunClient := rawClient.(*connectivity.AliyunClient)
+	aliyunClient := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -119,10 +120,10 @@ func testSweepEcdAdConnectorOfficeSite(region string) error {
 func TestAccAliCloudECDAdConnectorOfficeSite_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ecd_ad_connector_office_site.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudECDAdConnectorOfficeSiteMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcdAdConnectorOfficeSite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -226,10 +227,10 @@ func TestAccAliCloudECDAdConnectorOfficeSite_basic0(t *testing.T) {
 func TestAccAliCloudECDAdConnectorOfficeSite_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ecd_ad_connector_office_site.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudECDAdConnectorOfficeSiteMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcdAdConnectorOfficeSite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -348,7 +349,7 @@ func TestUnitAliCloudECDAdConnectorOfficeSite(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"OfficeSites": []interface{}{
 			map[string]interface{}{
@@ -402,7 +403,7 @@ func TestUnitAliCloudECDAdConnectorOfficeSite(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewGwsecdClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewGwsecdClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       ecdString("loadEndpoint error"),
 			Data:       ecdString("loadEndpoint error"),
@@ -494,7 +495,7 @@ func TestUnitAliCloudECDAdConnectorOfficeSite(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewGwsecdClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewGwsecdClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       ecdString("loadEndpoint error"),
 			Data:       ecdString("loadEndpoint error"),

@@ -8,7 +8,8 @@ import (
 // SDK v2 resources and data sources migrated from the flat layout.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "eais",
+		Name:     "eais",
+		Category: "Elastic Accelerated Computing Instances (EAIS)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_eais_instance", Factory: ResourceEaisInstance},
 			{TypeName: "alicloud_eais_client_instance_attachment", Factory: ResourceEaisClientInstanceAttachment},

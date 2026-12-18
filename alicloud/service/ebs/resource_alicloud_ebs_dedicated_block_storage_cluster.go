@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -102,7 +102,7 @@ func ResourceDedicatedBlockStorageCluster() *schema.Resource {
 }
 
 func resourceDedicatedBlockStorageClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ebsService := NewEbsService(client)
 	request := map[string]interface{}{
 		"RegionId": client.RegionId,
@@ -155,7 +155,7 @@ func resourceDedicatedBlockStorageClusterCreate(d *schema.ResourceData, meta int
 }
 
 func resourceDedicatedBlockStorageClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ebsService := NewEbsService(client)
 
 	object, err := ebsService.DescribeEbsDedicatedBlockStorageCluster(d.Id())
@@ -188,7 +188,7 @@ func resourceDedicatedBlockStorageClusterRead(d *schema.ResourceData, meta inter
 }
 
 func resourceDedicatedBlockStorageClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var err error
 	d.Partial(true)

@@ -9,19 +9,19 @@ package adb_test
 // migrated package behavior identical to the root suite instead of carrying a
 // divergent local copy with a single global endpoint cache.
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 )
 
 // adbTestClientForRegion returns the shared sweeper client for a region.
 // SharedClientForRegion returns the same *connectivity.AliyunClient the root
 // suite builds, so the typed return is preserved for the migrated tests.
-func adbTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func adbTestClientForRegion(region string) (*client.AliyunClient, error) {
 	rawClient, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return nil, err
 	}
-	return rawClient.(*connectivity.AliyunClient), nil
+	return rawClient.(*client.AliyunClient), nil
 }
 
 // adbSweepAll delegates to the shared sweep gate.

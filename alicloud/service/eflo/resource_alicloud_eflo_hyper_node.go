@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -163,7 +164,7 @@ func ResourceHyperNode() *schema.Resource {
 
 func resourceHyperNodeCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateInstance"
 	var request map[string]interface{}
@@ -267,7 +268,7 @@ func resourceHyperNodeCreate(d *schema.ResourceData, meta interface{}) error {
 					request["ProductCode"] = "bccluster"
 					request["ProductType"] = "bccluster_computinginstance_public_intl"
 				}
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -293,7 +294,7 @@ func resourceHyperNodeCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceHyperNodeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	efloServiceV2 := EfloServiceV2{client}
 
 	objectRaw, err := efloServiceV2.DescribeEfloHyperNode(d.Id())
@@ -355,7 +356,7 @@ func resourceHyperNodeRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceHyperNodeUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -436,7 +437,7 @@ func resourceHyperNodeUpdate(d *schema.ResourceData, meta interface{}) error {
 						request["ProductCode"] = "bccluster"
 						request["ProductType"] = "bccluster_computinginstance_public_intl"
 					}
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -625,7 +626,7 @@ func resourceHyperNodeUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceHyperNodeDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "RefundInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -667,7 +668,7 @@ func resourceHyperNodeDelete(d *schema.ResourceData, meta interface{}) error {
 					request["ProductCode"] = "bccluster"
 					request["ProductType"] = "bccluster_computinginstance_public_intl"
 				}
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -129,7 +129,7 @@ func ResourceTrail() *schema.Resource {
 
 func ResourceTrailCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateTrail"
 	var request map[string]interface{}
@@ -205,7 +205,7 @@ func ResourceTrailCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceTrailRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	actionTrailServiceV2 := NewActionTrailServiceV2(client)
 
 	objectRaw, err := actionTrailServiceV2.DescribeActionTrailTrail(d.Id())
@@ -259,7 +259,7 @@ func ResourceTrailRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceTrailUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -458,7 +458,7 @@ func ResourceTrailUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceTrailDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteTrail"
 	var request map[string]interface{}
 	var response map[string]interface{}

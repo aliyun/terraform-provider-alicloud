@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -25,7 +26,7 @@ func testSweepCloudSsoDirectoryAccessConfiguration(region, directoryId string) e
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -94,11 +95,11 @@ func testSweepCloudSsoDirectoryAccessConfiguration(region, directoryId string) e
 
 func TestAccAliCloudCloudSSOAccessConfiguration_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudSsoSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudSsoSupportRegions)
 	resourceId := "alicloud_cloud_sso_access_configuration.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudSSOAccessConfigurationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudSsoAccessConfiguration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -220,11 +221,11 @@ func TestAccAliCloudCloudSSOAccessConfiguration_basic0(t *testing.T) {
 
 func TestAccAliCloudCloudSSOAccessConfiguration_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudSsoSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudSsoSupportRegions)
 	resourceId := "alicloud_cloud_sso_access_configuration.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudSSOAccessConfigurationMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudSsoAccessConfiguration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

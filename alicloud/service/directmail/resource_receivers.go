@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -51,7 +51,7 @@ func ResourceReceivers() *schema.Resource {
 }
 
 func ResourceReceiversCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateReceiver"
 	request := make(map[string]interface{})
@@ -83,7 +83,7 @@ func ResourceReceiversCreate(d *schema.ResourceData, meta interface{}) error {
 	return ResourceReceiversRead(d, meta)
 }
 func ResourceReceiversRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dmService := NewDmService(client)
 	object, err := dmService.DescribeDirectMailReceivers(d.Id())
 	if err != nil {
@@ -105,7 +105,7 @@ func ResourceReceiversRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func ResourceReceiversDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteReceiver"
 	var response map[string]interface{}
 	var err error

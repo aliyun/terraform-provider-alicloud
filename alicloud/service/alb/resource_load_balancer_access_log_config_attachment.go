@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func ResourceLoadBalancerAccessLogConfigAttachment() *schema.Resource {
 
 func resourceLoadBalancerAccessLogConfigAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "EnableLoadBalancerAccessLog"
 	var request map[string]interface{}
@@ -99,7 +99,7 @@ func resourceLoadBalancerAccessLogConfigAttachmentCreate(d *schema.ResourceData,
 }
 
 func resourceLoadBalancerAccessLogConfigAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	albServiceV2 := AlbServiceV2{client}
 
 	objectRaw, err := albServiceV2.DescribeAlbLoadBalancerAccessLogConfigAttachment(d.Id())
@@ -135,7 +135,7 @@ func resourceLoadBalancerAccessLogConfigAttachmentRead(d *schema.ResourceData, m
 
 func resourceLoadBalancerAccessLogConfigAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DisableLoadBalancerAccessLog"
 	var request map[string]interface{}
 	var response map[string]interface{}

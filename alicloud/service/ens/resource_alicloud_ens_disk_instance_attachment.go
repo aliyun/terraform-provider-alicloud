@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func ResourceEnsDiskInstanceAttachment() *schema.Resource {
 
 func resourceEnsDiskInstanceAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachDisk"
 	var request map[string]interface{}
@@ -95,7 +95,7 @@ func resourceEnsDiskInstanceAttachmentCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceEnsDiskInstanceAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsDiskInstanceAttachment(d.Id())
@@ -125,7 +125,7 @@ func resourceEnsDiskInstanceAttachmentUpdate(d *schema.ResourceData, meta interf
 
 func resourceEnsDiskInstanceAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DetachDisk"
 	var request map[string]interface{}

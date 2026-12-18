@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -66,7 +66,7 @@ func resourceEcsActivation() *schema.Resource {
 }
 
 func resourceEcsActivationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateActivation"
 	request := make(map[string]interface{})
@@ -109,7 +109,7 @@ func resourceEcsActivationCreate(d *schema.ResourceData, meta interface{}) error
 	return resourceEcsActivationRead(d, meta)
 }
 func resourceEcsActivationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsActivation(d.Id())
 	if err != nil {
@@ -139,7 +139,7 @@ func resourceEcsActivationRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceEcsActivationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteActivation"
 	var response map[string]interface{}
 	var err error

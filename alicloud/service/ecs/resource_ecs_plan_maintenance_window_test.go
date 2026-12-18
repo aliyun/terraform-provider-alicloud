@@ -13,7 +13,7 @@ import (
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	providerframework "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/framework"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
@@ -53,7 +53,7 @@ func testSweepEcsPlanMaintenanceWindow(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -450,7 +450,7 @@ func TestAccAliCloudECSPlanMaintenanceWindow_identity(t *testing.T) {
 				// Remove A from configuration; A is destroyed while B remains.
 				Config: testAccPlanMaintenanceWindowConfigOneWindow(nameB),
 				Check: func(*terraform.State) error {
-					client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+					client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 					service := ecs.NewService(client)
 					if _, err := service.DescribePlanMaintenanceWindow(context.Background(), idA); err == nil {
 						return fmt.Errorf("expected window %s to be not found after destroy, but it still exists", idA)
@@ -473,7 +473,7 @@ func TestAccAliCloudECSPlanMaintenanceWindow_identity(t *testing.T) {
 
 type planMaintenanceWindowProtocolProvider struct {
 	fwprovider.Provider
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (p *planMaintenanceWindowProtocolProvider) Metadata(_ context.Context, _ fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
@@ -598,8 +598,8 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowResponseDecoding(t *testing.T) {
 func TestUnitAliCloudEcsPlanMaintenanceWindowProtocolCreateReadFailurePreservesId(t *testing.T) {
 	client := newPlanMaintenanceWindowTestClient()
 	createCalls, describeCalls := 0, 0
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-		func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost",
+		func(_ *tfclient.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 			switch action {
 			case "CreatePlanMaintenanceWindow":
 				createCalls++
@@ -800,8 +800,8 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 	var describeDelay time.Duration
 	var describeDone chan struct{}
 	rpcCalls := make(map[string]int)
-	rpcPatches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-		func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	rpcPatches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost",
+		func(_ *tfclient.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 			rpcCalls[action]++
 			switch action {
 			case "CreatePlanMaintenanceWindow":
@@ -963,8 +963,8 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 func TestUnitAliCloudEcsPlanMaintenanceWindowPreCancelledContextSkipsRpc(t *testing.T) {
 	client := newPlanMaintenanceWindowTestClient()
 	calls := 0
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
-		func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost",
+		func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 			calls++
 			return nil, fmt.Errorf("pre-cancelled context must not reach RpcPost")
 		})
@@ -1120,7 +1120,7 @@ func testAccCheckEcsPlanMaintenanceWindowDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_ecs_plan_maintenance_window" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		_, err := ecs.NewService(client).DescribePlanMaintenanceWindow(context.Background(), rs.Primary.ID)
 		if err != nil {
 			if errs.NotFoundError(err) {

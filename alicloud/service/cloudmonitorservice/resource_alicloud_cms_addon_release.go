@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -189,7 +189,7 @@ func resourceAliCloudCmsAddonRelease() *schema.Resource {
 
 func resourceAliCloudCmsAddonReleaseCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	policyId := d.Get("integration_policy_id")
 	action := fmt.Sprintf("/integration-policies/%s/addon-releases", policyId)
@@ -337,7 +337,7 @@ func resourceAliCloudCmsAddonReleaseCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsServiceV2 := CmsServiceV2{client}
 
 	objectRaw, err := cmsServiceV2.DescribeCmsAddonRelease(d.Id())
@@ -462,7 +462,7 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudCmsAddonReleaseUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -610,7 +610,7 @@ func resourceAliCloudCmsAddonReleaseUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudCmsAddonReleaseDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	policyId := parts[0]
 	action := fmt.Sprintf("/integration-policies/%s/addon-releases", policyId)

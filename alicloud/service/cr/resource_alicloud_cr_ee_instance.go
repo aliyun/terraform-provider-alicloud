@@ -16,7 +16,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -260,7 +261,7 @@ func resourceAliCloudCrInstance() *schema.Resource {
 
 func resourceAliCloudCrInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateInstance"
 	var request map[string]interface{}
@@ -353,7 +354,7 @@ func resourceAliCloudCrInstanceCreate(d *schema.ResourceData, meta interface{}) 
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = "acr"
 				request["ProductType"] = "acr_ee_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -382,7 +383,7 @@ func resourceAliCloudCrInstanceCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudCrInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	crServiceV2 := CrServiceV2{client}
 
 	objectRaw, err := crServiceV2.DescribeCrInstance(d.Id())
@@ -484,7 +485,7 @@ func resourceAliCloudCrInstanceRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudCrInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -537,7 +538,7 @@ func resourceAliCloudCrInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	if update && request["Password"] == "" {
 		kmsPassword, ok := d.Get("kms_encrypted_password").(string)
 		if ok {
-			decryptResp, err := decryptKmsPassword(meta.(*connectivity.AliyunClient), kmsPassword, d.Get("kms_encryption_context").(map[string]interface{}))
+			decryptResp, err := decryptKmsPassword(meta.(*tfclient.AliyunClient), kmsPassword, d.Get("kms_encryption_context").(map[string]interface{}))
 			if err != nil {
 				return errs.WrapError(err)
 			}
@@ -651,7 +652,7 @@ func resourceAliCloudCrInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 					}
 					siteCorrected = true
 					request["ProductType"] = "acr_ee_public_intl"
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return true
 				}),
 				func() (map[string]interface{}, error) {
@@ -677,7 +678,7 @@ func resourceAliCloudCrInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudCrInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "RefundInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -706,7 +707,7 @@ func resourceAliCloudCrInstanceDelete(d *schema.ResourceData, meta interface{}) 
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = "acr"
 				request["ProductType"] = "acr_ee_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

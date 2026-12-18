@@ -14,7 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -86,7 +86,7 @@ func resourceAliCloudCrScanRule() *schema.Resource {
 
 func resourceAliCloudCrScanRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateScanRule"
 	var request map[string]interface{}
@@ -148,7 +148,7 @@ func resourceAliCloudCrScanRuleCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudCrScanRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crServiceV2 := CrServiceV2{client}
 
 	objectRaw, err := crServiceV2.DescribeCrScanRule(d.Id())
@@ -187,7 +187,7 @@ func resourceAliCloudCrScanRuleRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudCrScanRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -267,7 +267,7 @@ func resourceAliCloudCrScanRuleUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudCrScanRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteScanRule"
 	var request map[string]interface{}

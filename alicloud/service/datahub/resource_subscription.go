@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aliyun/aliyun-datahub-sdk-go/datahub"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -71,7 +71,7 @@ func ResourceSubscription() *schema.Resource {
 }
 
 func resourceSubscriptionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	projectName := d.Get("project_name").(string)
 	topicName := d.Get("topic_name").(string)
@@ -99,7 +99,7 @@ func resourceSubscriptionCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceSubscriptionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	datahubService := DatahubService{client}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
@@ -131,7 +131,7 @@ func resourceSubscriptionUpdate(d *schema.ResourceData, meta interface{}) error 
 		return errs.WrapError(err)
 	}
 	projectName, topicName, subId := parts[0], parts[1], parts[2]
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	if d.HasChange("comment") {
 		subComment := d.Get("comment").(string)
@@ -159,7 +159,7 @@ func resourceSubscriptionUpdate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceSubscriptionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	datahubService := DatahubService{client}
 
 	parts, err := helper.ParseResourceId(d.Id(), 3)

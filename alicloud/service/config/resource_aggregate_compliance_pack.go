@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -133,7 +133,7 @@ func buildConfigRuleParametersMaps(configRuleParameters *schema.Set) []map[strin
 }
 
 func ResourceAggregateCompliancePackCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configService := NewConfigService(client)
 	var response map[string]interface{}
 	var err error
@@ -217,7 +217,7 @@ func ResourceAggregateCompliancePackCreate(d *schema.ResourceData, meta interfac
 }
 
 func ResourceAggregateCompliancePackRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configService := NewConfigService(client)
 
 	object, err := configService.DescribeConfigAggregateCompliancePack(d.Id())
@@ -300,7 +300,7 @@ func ResourceAggregateCompliancePackRead(d *schema.ResourceData, meta interface{
 }
 
 func ResourceAggregateCompliancePackUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configService := NewConfigService(client)
 	var response map[string]interface{}
 	d.Partial(true)
@@ -464,7 +464,7 @@ func ResourceAggregateCompliancePackUpdate(d *schema.ResourceData, meta interfac
 }
 
 func ResourceAggregateCompliancePackDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAggregateCompliancePacks"
 	var response map[string]interface{}
 
