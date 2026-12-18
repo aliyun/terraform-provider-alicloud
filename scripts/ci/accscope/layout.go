@@ -156,6 +156,32 @@ func rootCompanionTests(s *snapshot) map[string]bool {
 	return result
 }
 
+// namedServiceImpl reports whether impl is a named service_<purpose>.go file.
+// Generic service.go and registered entries are outside the named-service rule
+// even though serviceImplFiles also lists them. A purpose may itself end in
+// "_service", so the suffix must not be used to exclude such files.
+func namedServiceImpl(impl string, entries map[string]bool) bool {
+	base := path.Base(impl)
+	return strings.HasPrefix(base, "service_") && !entries[impl]
+}
+
+// oppositeTestPackageOwners indexes directories that keep tests in the
+// opposite "<ownerPkg>_test" package. Internal tests for a named service owner
+// then belong in the canonical <owner>_unit_test.go file even when the
+// <owner>_test.go companion is absent or keeps the owner's package.
+func oppositeTestPackageOwners(s *snapshot) map[string]bool {
+	owners := map[string]bool{}
+	for file, pkg := range s.packages {
+		if !strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		if ownerPkg := strings.TrimSuffix(pkg, "_test"); ownerPkg != "" && ownerPkg != pkg {
+			owners[path.Dir(file)+"#"+ownerPkg] = true
+		}
+	}
+	return owners
+}
+
 func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 	issues := []layoutIssue{}
 	entries := factoryFiles(after)
@@ -163,6 +189,7 @@ func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 	helpers := serviceHelperImplFiles(before, after, entries, services)
 	rootImpls := rootImplFiles(after)
 	rootTests := rootCompanionTests(after)
+	oppositeTestOwners := oppositeTestPackageOwners(after)
 	var graph map[string][]edge
 	add := func(code, file, reason, fix string) {
 		issues = append(issues, layoutIssue{code, file, 1, reason, fix, layoutGuide})
@@ -189,6 +216,19 @@ func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 					continue // direct companion test of a root implementation file
 				}
 			} else if entries[directImpl] || services[directImpl] || helpers[directImpl] {
+				// When the package keeps external "<package>_test" companion
+				// tests, same-package tests for a named service owner belong in
+				// the canonical <owner>_unit_test.go, not in a default companion.
+				if services[directImpl] && namedServiceImpl(directImpl, entries) {
+					ownerPkg := after.packages[directImpl]
+					if ownerPkg != "" && after.packages[file] == ownerPkg && oppositeTestOwners[path.Dir(file)+"#"+ownerPkg] {
+						canonical := strings.TrimSuffix(directImpl, ".go") + "_unit_test.go"
+						add("LAYOUT002", file, "New same-package service test duplicates the opposite-package companion-test layout.",
+							"Merge internal-package tests for "+directImpl+" into "+canonical+" (create it if needed); keep TestAcc/TestUnit names so CI runs them separately. Keep external "+
+								ownerPkg+"_test acceptance tests in their companion files; never export production symbols just to merge test packages.")
+						continue
+					}
+				}
 				continue // a real entity, service, or helper file may itself end in _unit
 			}
 		}
@@ -252,7 +292,9 @@ func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 			// files (e.g. *_body_test.go + *_state_test.go) for the same owner.
 			pkg := after.packages[file]
 			ownerPkg, companionPkg := after.packages[impl], after.packages[target]
-			complementary := ownerPkg != "" && ((pkg == ownerPkg && companionPkg == ownerPkg+"_test") || (pkg == ownerPkg+"_test" && companionPkg == ownerPkg))
+			namedServiceOwner := services[impl] && namedServiceImpl(impl, entries)
+			oppositeCompanion := companionPkg == ownerPkg+"_test" || (namedServiceOwner && oppositeTestOwners[path.Dir(file)+"#"+ownerPkg])
+			complementary := ownerPkg != "" && ((pkg == ownerPkg && oppositeCompanion) || (pkg == ownerPkg+"_test" && companionPkg == ownerPkg))
 			unitTarget := strings.TrimSuffix(impl, ".go") + "_unit_test.go"
 			if complementary {
 				if file == unitTarget {

@@ -133,6 +133,29 @@ class AcubeUnavailableTest(unittest.TestCase):
             ci.request('/api/v1/provider_runs/ci-reviews/formal', 'x' * 32, deadline=60)
         self.assertEqual(60, clock.now)
 
+    def test_permanent_review_failure_is_not_repeated(self):
+        def fail(req, timeout):
+            raise ci.urllib.error.HTTPError(ci.ORIGIN, 503, 'error', {},
+                                           answer({'detail': 'review_report_too_large', 'secret': 'PRIVATE'}))
+        code, lines, calls = self.run_check(fail, FakeClock())
+        self.assertEqual((1, 1), (code, calls))
+        self.assertIn('review_report_too_large', lines[-1])
+        self.assertNotIn('PRIVATE', str(lines))
+
+    def test_only_safe_details_survive_the_final_timeout(self):
+        def fail(req, timeout):
+            if clock.now >= 300:
+                raise TimeoutError()
+            raise ci.urllib.error.HTTPError(ci.ORIGIN, 503, 'error', {}, answer({'detail': detail}))
+        for detail in ('Cannot verify changed files', 'PRIVATE', 'review_invalid_input' + 'x' * 6000,
+                       ['PRIVATE'], 'crm_catalog_unavailable'):
+            clock = FakeClock()
+            code, lines, calls = self.run_check(fail, clock)
+            self.assertGreater(calls, 1)
+            self.assertNotIn('PRIVATE', str(lines))
+            if isinstance(detail, str) and detail in ci.KNOWN_REVIEW_ERRORS:
+                self.assertIn(detail.replace(' ', '_'), lines[-1])
+
     def test_other_failures_are_not_retried(self):
         for name, failure, reason in [
                 ('HTTP 400', unavailable(400), 'reason=ACube_HTTP_400__check_task_in_ACube'),
@@ -201,9 +224,33 @@ class ReviewCiTest(unittest.TestCase):
         report = ci.apply_ci_gate({'gatePolicy': ci.FORMAL_INCREMENTAL, 'status': 'completed', 'conclusion': 'success',
                                    'findings': findings})
         self.assertEqual('FINDINGS_BLOCKED', report['resultKind'])
-        self.assertEqual([2, 4, 5], [index for index, _ in ci.blocking_findings(report)])
-        self.assertIn('纳入门禁的 P0/P1：3 项 · 存量 P0/P1：0 项 · 其他归因 P0/P1：2 项',
+        self.assertEqual([1, 2, 4, 5], [index for index, _ in ci.blocking_findings(report)])
+        self.assertIn('纳入门禁的 P0/P1：4 项 · 存量 P0/P1：0 项 · 其他归因 P0/P1：1 项',
                       ci.render(report, '', '', 'a' * 40))
+
+    def test_changed_in_incremental_review_tracks_disposition_and_server_conclusion(self):
+        report = dict(gatePolicy=ci.FORMAL_INCREMENTAL, status='completed', conclusion='pending',
+                      findings=[dict(findingId='F-01', severity='P1', prRelation='changed'),
+                                dict(findingId='F-02', severity='P0', prRelation='changed'),
+                                dict(findingId='F-03', severity='P2', prRelation='changed'),
+                                dict(findingId='F-04', severity='P0', prRelation='unknown')])
+        for state in ('queued', 'verifying', 'adopted', 'needs_human'):
+            report['dispositions'] = {fid: dict(state=state) for fid in ('F-01', 'F-02')}
+            waiting = ci.apply_ci_gate(report)
+            self.assertEqual(('VERIFYING', 'pending'), (waiting['resultKind'], waiting['ciConclusion']))
+            self.assertIn('F-01', waiting['gateMessage'])
+            self.assertIn('F-02', waiting['gateMessage'])
+        report['conclusion'] = 'failure'
+        report['dispositions']['F-01'] = dict(state='adopted', verdict='REPRODUCED')
+        blocked = ci.apply_ci_gate(report)
+        self.assertEqual('FINDINGS_BLOCKED', blocked['resultKind'])
+        self.assertEqual(['F-01', 'F-02'], blocked['blockingFindingIds'])
+        self.assertNotIn('不阻断** · PR 关系 changed', ci.render(blocked, '', '形式化评审', 'a' * 40))
+        self.assertIn('verdict=REPRODUCED', ci.result_lines(blocked, 'FINDINGS_BLOCKED')[0])
+        report['dispositions'] = {'F-01': dict(state='rejected'), 'F-02': dict(state='ignored')}
+        self.assertEqual('SERVICE_ERROR', ci.apply_ci_gate(report)['resultKind'])
+        report['conclusion'] = 'success'
+        self.assertEqual('PASSED', ci.apply_ci_gate(report)['resultKind'])
 
     def test_expanded_high_severity_blocks_incremental_gate_until_dismissed(self):
         report = {'gatePolicy': ci.FORMAL_INCREMENTAL, 'status': 'completed', 'conclusion': 'pending',

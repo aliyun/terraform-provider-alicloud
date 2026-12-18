@@ -355,11 +355,11 @@ func TestAccAliCloudCDNDomainNew_basic(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"scope":                                          acctest.REMOVEKEY,
-						"sources.#":                                      "3",
-						"certificate_config.0.cert_id":                   "",
-						"certificate_config.0.cert_name":                 "",
-						"certificate_config.0.cert_region":               "",
+						"scope":                            acctest.REMOVEKEY,
+						"sources.#":                        "3",
+						"certificate_config.0.cert_id":     "",
+						"certificate_config.0.cert_name":   "",
+						"certificate_config.0.cert_region": "",
 						"certificate_config.0.server_certificate_status": "off",
 						"tags.%":       acctest.REMOVEKEY,
 						"tags.Created": acctest.REMOVEKEY,

@@ -87,6 +87,27 @@ Resources: []conns.Resource{{TypeName:"alicloud_demo", Factory:NewDemo}},
         self.assertEqual(report['layoutIssues'][0]['code'], 'LAYOUT002')
         self.assertTrue(any('[LAYOUT002]' in s for s in report['blocked']))
 
+    def test_named_service_canonical_unit_test_with_external_companion(self):
+        self.write('alicloud/service/demo/resource_demo_test.go',
+                   'package demo_test; import "testing"; func TestAccDemo(t *testing.T) {}')
+        self.write('alicloud/service/demo/service_demo_redact.go',
+                   'package demo; func redact() {}')
+        self.base = self.commit()
+
+        unit = 'alicloud/service/demo/service_demo_redact_unit_test.go'
+        self.write(unit, 'package demo; import "testing"; func TestUnitRedact(t *testing.T) {}')
+        result = self.run_scope('-worktree', '-layout-only')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        (self.root / unit).unlink()
+        companion = 'alicloud/service/demo/service_demo_redact_test.go'
+        self.write(companion, 'package demo; import "testing"; func TestUnitRedact(t *testing.T) {}')
+        result = self.run_scope('-worktree', '-layout-only')
+        self.assertNotEqual(result.returncode, 0)
+        issues = json.loads(result.stdout)['layoutIssues']
+        self.assertEqual(issues[0]['code'], 'LAYOUT002')
+        self.assertIn('service_demo_redact_unit_test.go', issues[0]['fix'])
+
     def test_invalid_base_does_not_pass_as_empty_scope(self):
         self.base = 'f' * 40
         result = self.run_scope('-head', 'HEAD', '-layout-only')

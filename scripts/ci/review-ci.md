@@ -51,15 +51,15 @@ pipeline ID.
 
 ## P0/P1 gate update
 
-Formal reports carrying ACube's `gatePolicy=formal-introduced-v1` gate on `introduced` and
-`expanded` P0/P1 findings and unresolved regressions carried from this MR. A carried finding
+Formal reports carrying ACube's `gatePolicy=formal-introduced-v1` gate on `introduced`,
+`expanded` and `changed` P0/P1 findings and unresolved regressions carried from this MR. A carried finding
 can omit `prRelation`. For other P0/P1 findings the bridge requires an explicit attribution.
-The values `changed` and `unknown` are valid and appear under other attributions. An absent or
+The value `unknown` appears under other attributions. An absent or
 invalid attribution fails the check with `MALFORMED_REPORT`, including for reused reports.
 For preexisting P0/P1, ACube collects Agent results after CI exits. ACube emits `queued` for
 these background observations. For in-scope formal findings, both `queued` and `verifying`
-keep the check polling until the Agent returns a decision. An adopted in-scope finding
-fails the check immediately, even while another finding is waiting. Reproduced and inconclusive
+keep the check polling until the Agent returns a decision. For incremental formal reviews, a pending ACube conclusion
+keeps the check open while planning or disposition is in progress, even if an item already has a provisional disposition. Reproduced and inconclusive
 findings retain distinct verification labels on the MR. Unreproduced findings retain the rejection.
 ACube creates or reuses a resource work item for an ordinary MR with a known source.
 Missing or ambiguous Code associations are retried in the background. On a repair MR, the team
