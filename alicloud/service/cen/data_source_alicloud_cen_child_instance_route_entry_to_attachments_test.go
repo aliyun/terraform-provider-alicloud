@@ -33,9 +33,9 @@ func TestAccAlicloudCenChildInstanceRouteEntryToAttachmentDataSource(t *testing.
 
 var existCenChildInstanceRouteEntryToAttachmentMapFunc = func(rand int) map[string]string {
 	return map[string]string{
-		"attachments.#":                               "1",
-		"attachments.0.id":                            acctest.CHECKSET,
-		"attachments.0.cen_id":                        acctest.CHECKSET,
+		"attachments.#":        "1",
+		"attachments.0.id":     acctest.CHECKSET,
+		"attachments.0.cen_id": acctest.CHECKSET,
 		"attachments.0.child_instance_route_table_id": acctest.CHECKSET,
 		"attachments.0.destination_cidr_block":        acctest.CHECKSET,
 		"attachments.0.status":                        acctest.CHECKSET,
