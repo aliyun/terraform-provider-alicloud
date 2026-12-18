@@ -1,5 +1,5 @@
 ---
-subcategory: "Pai Flow"
+subcategory: "PAI Flow"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pai_flow_pipeline"
 description: |-

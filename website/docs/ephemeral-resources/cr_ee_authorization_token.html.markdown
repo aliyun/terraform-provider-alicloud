@@ -1,5 +1,5 @@
 ---
-subcategory: "Container Registry"
+subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_ee_authorization_token"
 sidebar_current: "docs-alicloud-ephemeral-cr-ee-authorization-token"

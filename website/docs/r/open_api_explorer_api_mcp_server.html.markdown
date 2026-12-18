@@ -1,5 +1,5 @@
 ---
-subcategory: "Open Api Explorer"
+subcategory: "OpenAPI Explorer"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_open_api_explorer_api_mcp_server"
 description: |-

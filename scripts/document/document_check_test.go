@@ -792,3 +792,80 @@ func TestUnitDocumentCheckReconcilesEphemeralPageAgainstEphemeralRegistration(t 
 		t.Fatalf("page with a DEPRECATED note for a deprecated ephemeral resource returned exit code %d, want 0", code)
 	}
 }
+
+// withSubcategory inserts a subcategory line right after page_title.
+func withSubcategory(lines []string, line string) []string {
+	augmented := make([]string, 0, len(lines)+1)
+	for _, current := range lines {
+		augmented = append(augmented, current)
+		if strings.HasPrefix(current, "page_title:") {
+			augmented = append(augmented, line)
+		}
+	}
+	return augmented
+}
+
+// writeSubcategoryFixture builds a provider tree holding one service package
+// under the given real package name, declaring the Category the page check holds
+// its pages to.
+func writeSubcategoryFixture(t *testing.T, pkg, typeName, category string) string {
+	t.Helper()
+	root := t.TempDir()
+	dir := filepath.Join(root, "alicloud", "service", pkg)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("create fixture package: %v", err)
+	}
+	register := "package " + pkg + "\n\nimport \"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns\"\n\nfunc ServicePackage() conns.ServicePackage {\n\treturn conns.ServicePackage{\n\t\tName: \"" + pkg + "\",\n\t\tCategory: \"" + category + "\",\n\t\tSDKResources: []conns.SDKResource{\n\t\t\t{TypeName: \"" + typeName + "\", Factory: ResourceVpc},\n\t\t},\n\t}\n}\n"
+	if err := os.WriteFile(filepath.Join(dir, "register.go"), []byte(register), 0o644); err != nil {
+		t.Fatalf("write register.go: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "resource.go"), []byte("package "+pkg+"\n"), 0o644); err != nil {
+		t.Fatalf("write resource.go: %v", err)
+	}
+	return root
+}
+
+// TestUnitDocumentCheckReconcilesSubcategoryAgainstOwningPackage pins the
+// grouping rule: a page may only carry the heading its own package declares, so
+// one product cannot appear under two sidebar groups.
+func TestUnitDocumentCheckReconcilesSubcategoryAgainstOwningPackage(t *testing.T) {
+	withProviderRoot(t, writeSubcategoryFixture(t, "vpc", "alicloud_vpc", "VPC"))
+	if code := checkDocument(writeKindDocument(t, "r", "vpc.html.markdown", withSubcategory(resourceDocument("alicloud_vpc"), `subcategory: "VPC"`))); code != 0 {
+		t.Fatalf("page carrying the declared subcategory returned exit code %d, want 0", code)
+	}
+	if code := checkDocument(writeKindDocument(t, "r", "vpc.html.markdown", withSubcategory(resourceDocument("alicloud_vpc"), `subcategory: "Vpc"`))); code != 1 {
+		t.Fatalf("page carrying another heading for the same package returned exit code %d, want 1", code)
+	}
+	if code := checkDocument(writeKindDocument(t, "r", "vpc.html.markdown", resourceDocument("alicloud_vpc"))); code != 1 {
+		t.Fatalf("page omitting the declared subcategory returned exit code %d, want 1", code)
+	}
+}
+
+// TestServicePackagesDeclareCategory keeps every package that registers a type
+// from leaving its sidebar group undeclared in the source tree: without the
+// field the page check cannot attribute its pages, so a missing group would go
+// unnoticed until a user saw the page float outside every heading. Packages that
+// register nothing (the split-layout placeholders) may omit it.
+func TestServicePackagesDeclareCategory(t *testing.T) {
+	serviceRoot := filepath.Join("..", "..", "alicloud", "service")
+	entries, err := os.ReadDir(serviceRoot)
+	if err != nil {
+		t.Fatalf("read %s: %v", serviceRoot, err)
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		registerPath := filepath.Join(serviceRoot, entry.Name(), "register.go")
+		content, err := os.ReadFile(registerPath)
+		if err != nil {
+			continue
+		}
+		if !strings.Contains(string(content), "TypeName:") {
+			continue
+		}
+		if !registerCategoryPattern.Match(content) {
+			t.Errorf("alicloud/service/%s/register.go registers types but declares no Category", entry.Name())
+		}
+	}
+}

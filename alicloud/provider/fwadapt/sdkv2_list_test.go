@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	sdkschema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
 type stubSdkv2BackedList struct {
@@ -153,7 +153,7 @@ func TestUnitSDKv2ListResourceBaseKeepsTheInjectedMeta(t *testing.T) {
 	lr := &stubSdkv2BackedList{}
 	lr.SetResource(sdkv2ListTestResource(true))
 
-	client := &connectivity.AliyunClient{}
+	client := &client.AliyunClient{}
 	var resp resource.ConfigureResponse
 	lr.Configure(ctx, resource.ConfigureRequest{ProviderData: client}, &resp)
 	if resp.Diagnostics.HasError() {

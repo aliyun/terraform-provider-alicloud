@@ -1,5 +1,5 @@
 ---
-subcategory: "Open Search"
+subcategory: "OpenSearch"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_open_search_app_group"
 sidebar_current: "docs-alicloud-resource-open-search-app-group"

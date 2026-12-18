@@ -7,7 +7,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -156,7 +156,7 @@ func ResourceAliCloudGaForwardingRule() *schema.Resource {
 }
 
 func resourceAliCloudGaForwardingRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateForwardingRules"
@@ -303,7 +303,7 @@ func resourceAliCloudGaForwardingRuleCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudGaForwardingRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaForwardingRule(d.Id())
@@ -419,7 +419,7 @@ func resourceAliCloudGaForwardingRuleRead(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudGaForwardingRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	update := false
@@ -582,7 +582,7 @@ func resourceAliCloudGaForwardingRuleUpdate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudGaForwardingRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteForwardingRules"
 	var response map[string]interface{}

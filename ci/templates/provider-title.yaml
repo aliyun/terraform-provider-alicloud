@@ -101,7 +101,7 @@ jobs:
       when: ${{ steps.scope.outputs.applicable == 'yes' }}
       uses: setup-env
       inputs:
-        go-version: 1.25.8
+        go-version: 1.26.10
     - name: Checking the title info
       when: ${{ steps.scope.outputs.applicable == 'yes' }}
       run: |

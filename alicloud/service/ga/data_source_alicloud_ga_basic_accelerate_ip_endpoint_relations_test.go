@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,7 +14,7 @@ import (
 
 func TestAccAliCloudGaBasicAccelerateIpEndpointRelationsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	var providers []*schema.Provider
 	providerFactories := map[string]func() (*schema.Provider, error){
 		"alicloud": func() (*schema.Provider, error) {

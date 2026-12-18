@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 // SweepAll reports whether sweeping all resources is explicitly enabled.
@@ -92,7 +92,7 @@ func ParseSweepCreationTime(s string) (time.Time, bool) {
 
 // SweepPreCheckWithRegions reports whether to skip the region. When supported
 // is true, regions is an allowlist; otherwise, it is a list of excluded regions.
-func SweepPreCheckWithRegions(region string, supported bool, regions []connectivity.Region) bool {
+func SweepPreCheckWithRegions(region string, supported bool, regions []config.Region) bool {
 	find := false
 	for _, r := range regions {
 		if region == string(r) {

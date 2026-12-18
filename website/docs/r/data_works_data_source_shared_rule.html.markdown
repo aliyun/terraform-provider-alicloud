@@ -1,5 +1,5 @@
 ---
-subcategory: "Data Works"
+subcategory: "DataWorks"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_data_works_data_source_shared_rule"
 description: |-

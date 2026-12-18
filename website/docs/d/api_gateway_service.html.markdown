@@ -1,5 +1,5 @@
 ---
-subcategory: "Api Gateway"
+subcategory: "API Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_api_gateway_service"
 sidebar_current: "docs-alicloud-datasource-api-gateway-service"

@@ -5,18 +5,19 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ga"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAliCloudGaIpSet_basic(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_ip_set.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaIpSetMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaIpSet")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -70,11 +71,11 @@ func TestAccAliCloudGaIpSet_basic(t *testing.T) {
 
 func TestAccAliCloudGaIpSet_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_ip_set.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaIpSetMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaIpSet")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

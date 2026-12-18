@@ -1,5 +1,5 @@
 ---
-subcategory: "Click House"
+subcategory: "ClickHouse"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_click_house_enterprise_db_cluster_public_endpoint"
 description: |-

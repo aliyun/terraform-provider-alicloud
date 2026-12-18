@@ -10,7 +10,7 @@ import (
 
 	sdkendpoints "github.com/aliyun/alibaba-cloud-sdk-go/sdk/endpoints"
 	r_kvstore "github.com/aliyun/alibaba-cloud-sdk-go/services/r-kvstore"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
 const kvstoreEndpointTestRegion = "cn-hangzhou"
@@ -71,7 +71,7 @@ func prepareKvstoreProviderEnv(t *testing.T) {
 // configureRKvstoreProvider runs providerConfigure with an endpoints block
 // built from the given values and returns the configured client plus the
 // block as the provider saw it, for failure messages.
-func configureRKvstoreProvider(t *testing.T, host func() string, endpoints map[string]interface{}) (*connectivity.AliyunClient, map[string]interface{}) {
+func configureRKvstoreProvider(t *testing.T, host func() string, endpoints map[string]interface{}) (*tfclient.AliyunClient, map[string]interface{}) {
 	t.Helper()
 	// A "" value is replaced with the test server host, so each case only
 	// spells out the keys it exercises and the values that must lose. The
@@ -113,7 +113,7 @@ func requireRKvstoreTrafficReached(t *testing.T, want func() string, served []st
 // SDK client, the path the provider's r-kvstore resources use. The client's
 // domain comes from the process-global mapping WithRKvstoreClient fills from
 // the resolved endpoint.
-func callRKvstoreDescribeViaLegacySDK(client *connectivity.AliyunClient) error {
+func callRKvstoreDescribeViaLegacySDK(client *tfclient.AliyunClient) error {
 	_, err := client.WithRKvstoreClient(func(r_kvstoreClient *r_kvstore.Client) (interface{}, error) {
 		request := r_kvstore.CreateDescribeDBInstanceNetInfoRequest()
 		request.InstanceId = "i-kvstore-endpoint-wiring"
@@ -126,7 +126,7 @@ func callRKvstoreDescribeViaLegacySDK(client *connectivity.AliyunClient) error {
 // the Tea RPC client — the path that actually fired in ticket #78056841's
 // ActionTrail events. It resolves the endpoint under the "r_kvstore" product
 // key just like the legacy SDK.
-func callRKvstoreCreateViaTeaRpc(client *connectivity.AliyunClient) error {
+func callRKvstoreCreateViaTeaRpc(client *tfclient.AliyunClient) error {
 	_, err := client.RpcPost("R-kvstore", "2015-01-01", "CreateInstance",
 		map[string]interface{}{"InstanceName": "kvstore-endpoint-wiring"}, nil, false)
 	return err

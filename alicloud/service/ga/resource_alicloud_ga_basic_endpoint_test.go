@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ga"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -15,7 +16,7 @@ import (
 
 func TestAccAliCloudGaBasicEndpoint_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_basic_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudGaBasicEndpointMap)
 	testAccCheck := ra.ResourceAttrMapUpdateSet()
@@ -70,7 +71,7 @@ func TestAccAliCloudGaBasicEndpoint_basic0(t *testing.T) {
 }
 
 func testAccCheckGaBasicEndpointDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	gaService := ga.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -101,7 +102,7 @@ func testAccCheckGaBasicEndpointExists(n string, res *map[string]interface{}) re
 			return fmt.Errorf("No alicloud_ga_basic_endpoint ID is set")
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		gaService := ga.NewService(client)
 
 		resp, err := gaService.DescribeGaBasicEndpoint(rs.Primary.ID)

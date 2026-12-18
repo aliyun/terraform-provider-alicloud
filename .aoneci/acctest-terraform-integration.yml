@@ -94,7 +94,7 @@ jobs:
       - name: Setup Go
         uses: setup-env
         inputs:
-          go-version: '1.25.8'
+          go-version: '1.26.10'
       - uses: checkout
         inputs:
           fetch-depth: '32'
@@ -120,7 +120,7 @@ jobs:
       - name: Setup Go
         uses: setup-env
         inputs:
-          go-version: '1.25.8'
+          go-version: '1.26.10'
       - uses: checkout
         inputs:
           fetch-depth: '32'

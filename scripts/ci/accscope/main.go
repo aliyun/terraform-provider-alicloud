@@ -97,6 +97,10 @@ type snapshot struct {
 	hazards            map[string]string
 	registrationIssues map[string]string
 	registrations      map[string]map[string]string
+	// registrationShapes fingerprints each ServicePackage literal with the
+	// Category field dropped. Category only names a documentation group, so a
+	// shape-equal edit selects the same resources and the same tests.
+	registrationShapes map[string]string
 	packages           map[string]string
 	importers          map[string]map[string]bool
 	accountSiteWrites  map[string]bool
@@ -416,6 +420,138 @@ func normalizeRegistration(fn *ast.FuncDecl, imports map[string]string) (map[str
 	static := len(mappings) > 0 && len(remaining) == 1 && literalName && ok &&
 		imports[receiverName(owner.X)] == module+"alicloud/provider/conns"
 	return mappings, "", static
+}
+
+// registrationShape fingerprints a ServicePackage literal with the Category field
+// removed. A Category-only edit leaves the fingerprint intact, so it cannot change
+// which resources, and therefore which AccTests, a registration selects.
+// imports binds every alias to its import path, so retargeting an alias is a new
+// shape even though the rendered text stays the same.
+func registrationShape(fn *ast.FuncDecl, imports map[string]string) string {
+	if fn.Body == nil || len(fn.Body.List) != 1 {
+		return ""
+	}
+	ret, ok := fn.Body.List[0].(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		return ""
+	}
+	body, ok := ret.Results[0].(*ast.CompositeLit)
+	if !ok {
+		return ""
+	}
+	shape := &ast.CompositeLit{Type: body.Type}
+	for _, entry := range body.Elts {
+		if field, ok := entry.(*ast.KeyValueExpr); ok && receiverName(field.Key) == "Category" {
+			continue
+		}
+		shape.Elts = append(shape.Elts, entry)
+	}
+	var b strings.Builder
+	if !writeShape(&b, shape, imports) {
+		return ""
+	}
+	return b.String()
+}
+
+// writeShape renders literal structure without positions: gofmt realigns columns
+// around a new field, and that whitespace must not read as a semantic edit.
+// Package aliases carry their import path so a rebinding cannot hide behind
+// unchanged text. Unknown nodes fail closed so the caller keeps the
+// manual-review blocker.
+func writeShape(b *strings.Builder, node ast.Node, imports map[string]string) bool {
+	switch x := node.(type) {
+	case *ast.CompositeLit:
+		if x.Type != nil && !writeShape(b, x.Type, imports) {
+			return false
+		}
+		b.WriteByte('{')
+		for i, element := range x.Elts {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			if !writeShape(b, element, imports) {
+				return false
+			}
+		}
+		b.WriteByte('}')
+	case *ast.KeyValueExpr:
+		if !writeShape(b, x.Key, imports) {
+			return false
+		}
+		b.WriteByte(':')
+		return writeShape(b, x.Value, imports)
+	case *ast.BasicLit:
+		b.WriteString(x.Value)
+	case *ast.Ident:
+		b.WriteString(x.Name)
+		if path := imports[x.Name]; path != "" {
+			b.WriteByte('@')
+			b.WriteString(path)
+		}
+	case *ast.SelectorExpr:
+		if !writeShape(b, x.X, imports) {
+			return false
+		}
+		b.WriteByte('.')
+		b.WriteString(x.Sel.Name)
+	case *ast.ArrayType:
+		if x.Len != nil {
+			return false // [N]T and []T select differently; keep the manual-review blocker.
+		}
+		b.WriteString("[]")
+		return writeShape(b, x.Elt, imports)
+	case *ast.IndexExpr:
+		// f[T](xs) is a call on an index expression, so the bracket text keeps type
+		// arguments, and every other index, inside the fingerprint.
+		if !writeShape(b, x.X, imports) {
+			return false
+		}
+		b.WriteByte('[')
+		if !writeShape(b, x.Index, imports) {
+			return false
+		}
+		b.WriteByte(']')
+	case *ast.IndexListExpr:
+		if !writeShape(b, x.X, imports) {
+			return false
+		}
+		b.WriteByte('[')
+		for i, index := range x.Indices {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			if !writeShape(b, index, imports) {
+				return false
+			}
+		}
+		b.WriteByte(']')
+	case *ast.CallExpr:
+		if !writeShape(b, x.Fun, imports) {
+			return false
+		}
+		b.WriteByte('(')
+		for i, arg := range x.Args {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			if !writeShape(b, arg, imports) {
+				return false
+			}
+		}
+		if x.Ellipsis.IsValid() {
+			b.WriteString("...") // f(xs...) spreads a slice; f(xs) passes it whole.
+		}
+		b.WriteByte(')')
+	case *ast.UnaryExpr:
+		b.WriteString(x.Op.String())
+		return writeShape(b, x.X, imports)
+	case *ast.StarExpr:
+		b.WriteByte('*')
+		return writeShape(b, x.X, imports)
+	default:
+		return false
+	}
+	return true
 }
 
 // Match direct SDK assertions on literal addresses only. A match is a repair hint, never coverage.
@@ -1272,6 +1408,14 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			}
 			staticRegistration := false
 			if path.Base(file) == "register.go" && x.Name.Name == "ServicePackage" && receiver == "" {
+				// Fingerprint first: normalizeRegistration rewrites this AST in place
+				// (body.Elts = remaining), so a later call would see the lists already gone.
+				if shape := registrationShape(x, imports); shape != "" {
+					if s.registrationShapes == nil {
+						s.registrationShapes = map[string]string{}
+					}
+					s.registrationShapes[file] = shape
+				}
 				if mappings, field, static := normalizeRegistration(x, imports); mappings != nil {
 					if s.registrations == nil {
 						s.registrations = map[string]map[string]string{}
@@ -2799,6 +2943,14 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		} else if path.Base(d.file) == "register.go" {
 			if old == nil && current != nil && current.staticRegistration && after.hazards[d.file] == "" {
 				continue // Each new mapping was already checked and its factory's tests selected.
+			}
+			// Category groups documentation pages; it never selects an AccTest. When every
+			// other ServicePackage field is byte-identical, the scope is unchanged. The
+			// fingerprint describes ServicePackage only, so other declarations in the
+			// same file must still fall through to the manual-review blocker.
+			if shape := before.registrationShapes[d.file]; d.name == "ServicePackage" && d.receiver == "" &&
+				shape != "" && shape == after.registrationShapes[d.file] {
+				continue
 			}
 			if field := after.registrationIssues[d.file]; field != "" {
 				reason += " (" + field + ")"

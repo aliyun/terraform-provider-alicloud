@@ -1,5 +1,5 @@
 ---
-subcategory: "dlf_next"
+subcategory: "Data Lake Formation (DLF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dlf_next_vpc_configs"
 sidebar_current: "docs-alicloud-datasource-dlf-next-vpc-configs"

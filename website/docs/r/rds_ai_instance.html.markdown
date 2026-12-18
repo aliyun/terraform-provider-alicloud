@@ -1,5 +1,5 @@
 ---
-subcategory: "Rds Ai"
+subcategory: "RDS AI"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_ai_instance"
 description: |-

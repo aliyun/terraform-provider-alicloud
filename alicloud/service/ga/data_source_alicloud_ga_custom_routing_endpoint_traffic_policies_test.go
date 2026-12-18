@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudGaCustomRoutingEndpointTrafficPoliciesDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAliCloudGaCustomRoutingEndpointTrafficPoliciesDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_ga_custom_routing_endpoint_traffic_policy.default.id}"]`,

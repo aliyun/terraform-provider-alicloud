@@ -7,7 +7,7 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func ResourceAliCloudGaBandwidthPackageAttachment() *schema.Resource {
 }
 
 func resourceAliCloudGaBandwidthPackageAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "BandwidthPackageAddAccelerator"
@@ -95,7 +95,7 @@ func resourceAliCloudGaBandwidthPackageAttachmentCreate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudGaBandwidthPackageAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	if !strings.Contains(d.Id(), ":") {
@@ -126,7 +126,7 @@ func resourceAliCloudGaBandwidthPackageAttachmentRead(d *schema.ResourceData, me
 }
 
 func resourceAliCloudGaBandwidthPackageAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	update := false
@@ -186,7 +186,7 @@ func resourceAliCloudGaBandwidthPackageAttachmentUpdate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudGaBandwidthPackageAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "BandwidthPackageRemoveAccelerator"
 	var response map[string]interface{}

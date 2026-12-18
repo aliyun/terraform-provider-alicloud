@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ga"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -16,7 +17,7 @@ import (
 
 func TestAccAliCloudGaBasicAccelerateIpEndpointRelation_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_basic_accelerate_ip_endpoint_relation.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAlicloudGaBasicAccelerateIpEndpointRelationMap)
 	var providers []*schema.Provider
@@ -73,7 +74,7 @@ func testAccCheckGaBasicAccelerateIpEndpointRelationDestroyWithProviders(provide
 }
 
 func testAccCheckGaBasicAccelerateIpEndpointRelationDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	gaService := ga.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -109,7 +110,7 @@ func testAccCheckGaBasicAccelerateIpEndpointRelationExistsWithProviders(n string
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			gaService := ga.NewService(client)
 
 			resp, err := gaService.DescribeGaBasicAccelerateIpEndpointRelation(rs.Primary.ID)

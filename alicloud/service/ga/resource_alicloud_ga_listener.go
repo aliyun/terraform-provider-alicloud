@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -158,7 +158,7 @@ func ResourceAliCloudGaListener() *schema.Resource {
 }
 
 func resourceAliCloudGaListenerCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateListener"
@@ -273,7 +273,7 @@ func resourceAliCloudGaListenerCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudGaListenerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaListener(d.Id())
@@ -366,7 +366,7 @@ func resourceAliCloudGaListenerRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudGaListenerUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var err error
 	var response map[string]interface{}
@@ -508,7 +508,7 @@ func resourceAliCloudGaListenerUpdate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudGaListenerDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteListener"
 	var response map[string]interface{}

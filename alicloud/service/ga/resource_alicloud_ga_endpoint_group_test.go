@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ga"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -13,11 +14,11 @@ import (
 
 func TestAccAliCloudGaEndpointGroup_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_endpoint_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaEndpointGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaEndpointGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -347,11 +348,11 @@ func TestAccAliCloudGaEndpointGroup_basic0(t *testing.T) {
 
 func TestAccAliCloudGaEndpointGroup_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_endpoint_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaEndpointGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaEndpointGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -451,11 +452,11 @@ func TestAccAliCloudGaEndpointGroup_basic0_twin(t *testing.T) {
 
 func TestAccAliCloudGaEndpointGroup_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_endpoint_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaEndpointGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaEndpointGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -705,11 +706,11 @@ func TestAccAliCloudGaEndpointGroup_basic1(t *testing.T) {
 
 func TestAccAliCloudGaEndpointGroup_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_endpoint_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaEndpointGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaEndpointGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -796,11 +797,11 @@ func TestAccAliCloudGaEndpointGroup_basic1_twin(t *testing.T) {
 
 func TestAccAliCloudGaEndpointGroup_basic2(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_endpoint_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaEndpointGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaEndpointGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1039,11 +1040,11 @@ func TestAccAliCloudGaEndpointGroup_basic2(t *testing.T) {
 
 func TestAccAliCloudGaEndpointGroup_basic2_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_endpoint_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaEndpointGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaEndpointGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1144,11 +1145,11 @@ func TestAccAliCloudGaEndpointGroup_basic2_twin(t *testing.T) {
 
 func TestAccAliCloudGaEndpointGroup_basicIpTarget(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_endpoint_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaEndpointGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaEndpointGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1304,11 +1305,11 @@ func TestAccAliCloudGaEndpointGroup_basicIpTarget(t *testing.T) {
 
 func TestAccAliCloudGaEndpointGroup_basicIpTarget_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	resourceId := "alicloud_ga_endpoint_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudGaEndpointGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaEndpointGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

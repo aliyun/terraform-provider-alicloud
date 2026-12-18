@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ga"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudGaDomain_basic2188(t *testing.T) {
 	resourceId := "alicloud_ga_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudGaDomainMap2188)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ga.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ga.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeGaDomain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

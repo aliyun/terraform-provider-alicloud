@@ -1,5 +1,5 @@
 ---
-subcategory: "Star Rocks"
+subcategory: "StarRocks"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_star_rocks_node_group"
 description: |-

@@ -1,5 +1,5 @@
 ---
-subcategory: "Private Zone"
+subcategory: "PrivateZone"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pvtz_resolver_zones"
 sidebar_current: "docs-alicloud-datasource-pvtz-resolver-zones"

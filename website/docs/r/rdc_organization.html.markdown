@@ -1,5 +1,5 @@
 ---
-subcategory: "Apsara Devops(RDC)"
+subcategory: "Apsara Devops (RDC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rdc_organization"
 sidebar_current: "docs-alicloud-resource-rdc-organization"

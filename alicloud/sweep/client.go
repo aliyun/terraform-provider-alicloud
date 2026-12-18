@@ -8,14 +8,15 @@ import (
 	"sync"
 
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 // SharedClientForRegionWithBackendRegions selects a backend region before
 // creating the shared sweeper client.
-func SharedClientForRegionWithBackendRegions(region string, supported bool, regions []connectivity.Region) (interface{}, error) {
+func SharedClientForRegionWithBackendRegions(region string, supported bool, regions []config.Region) (interface{}, error) {
 	find := false
-	backupRegion := string(connectivity.APSouthEast1)
+	backupRegion := string(config.APSouthEast1)
 	backupRegionFind := false
 	for _, r := range regions {
 		if region == string(r) {
@@ -74,8 +75,8 @@ func SharedClientForRegion(region string) (interface{}, error) {
 
 	securityToken = os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:               connectivity.Region(region),
+	conf := config.Config{
+		Region:               config.Region(region),
 		RegionId:             region,
 		AccessKey:            accessKey,
 		SecretKey:            secretKey,
@@ -113,7 +114,7 @@ func SharedClientForRegion(region string) (interface{}, error) {
 	conf.Credential = credential
 
 	// configures a default client for the region, using the above env vars
-	client, err := connectivity.NewClient(&conf)
+	client, err := client.NewClient(&conf)
 	if err != nil {
 		return nil, err
 	}

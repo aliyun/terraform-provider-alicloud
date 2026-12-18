@@ -18,3 +18,15 @@ class DocumentationScopeTest(unittest.TestCase):
     def test_workflow_change_and_full_runs_select_all(self):
         self.assertTrue(all(select(['.aoneci/document-check.yml'], False).values()))
         self.assertTrue(all(select(['README.md'], True).values()))
+
+    def test_sidebar_grouping_change_selects_document_checks(self):
+        # The declaration, the generator and its generated mirror decide the
+        # frontmatter of every page in the package, so all owe the page checks.
+        for path in ('alicloud/service/vpc/register.go',
+                     'alicloud/provider/registry/cmd/subcategories/main.go',
+                     'website/allowed-subcategories.txt'):
+            with self.subTest(path=path):
+                self.assertTrue(select([path], False)['docs'])
+
+    def test_other_package_sources_leave_document_checks_off(self):
+        self.assertFalse(select(['alicloud/service/vpc/resource.go'], False)['docs'])

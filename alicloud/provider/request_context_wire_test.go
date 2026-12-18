@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
@@ -29,7 +28,7 @@ type wireIncomingContextKey struct{}
 type wireContextRecorder struct {
 	t            *testing.T
 	output       bytes.Buffer
-	meta         *connectivity.AliyunClient
+	meta         *client.AliyunClient
 	wantName     string
 	wantDeadline bool
 	deadline     time.Time
@@ -146,7 +145,7 @@ func (r *wireContextRecorder) assertResult(withChain bool, diags []*tfprotov5.Di
 
 func newWireRequestContext(t *testing.T, name string, hasDeadline, cancelInCall bool) (*wireContextRecorder, context.Context) {
 	t.Helper()
-	rec := &wireContextRecorder{t: t, meta: &connectivity.AliyunClient{}, wantName: name, wantDeadline: hasDeadline}
+	rec := &wireContextRecorder{t: t, meta: &client.AliyunClient{}, wantName: name, wantDeadline: hasDeadline}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	if cancelInCall {
@@ -212,7 +211,7 @@ func TestUnitProviderWirePlainReadDoesNotBootstrap(t *testing.T) {
 		t.Run(fmt.Sprintf("dataSource=%t", dataSource), func(t *testing.T) {
 			const name = "alicloud_wire_plain"
 			calls := 0
-			meta := &connectivity.AliyunClient{}
+			meta := &client.AliyunClient{}
 			unreachable := func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
 				t.Error("plain Read 存在时不应执行 context-aware 入口")
 				return diag.Errorf("错误分派")

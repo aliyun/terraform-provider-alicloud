@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -75,7 +75,7 @@ func TestWrapResourceContextBootstrap(t *testing.T) {
 			type key struct{}
 			parent, cancel := context.WithDeadline(context.Background(), time.Now().Add(time.Minute))
 			defer cancel()
-			meta := &connectivity.AliyunClient{}
+			meta := &client.AliyunClient{}
 			inner := &contextResource{}
 			rec := &contextRecorder{}
 			var chain []intercept.Interceptor

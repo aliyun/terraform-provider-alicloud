@@ -1,5 +1,5 @@
 ---
-subcategory: "Threat Detection"
+subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_oss_scan_config"
 description: |-

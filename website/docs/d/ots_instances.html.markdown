@@ -1,5 +1,5 @@
 ---
-subcategory: "Table Store (OTS)"
+subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_instances"
 sidebar_current: "docs-alicloud-datasource-ots-instances"

@@ -1,5 +1,5 @@
 ---
-subcategory: "Actiontrail"
+subcategory: "ActionTrail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_actiontrail_global_events_storage_region"
 sidebar_current: "docs-alicloud-datasource-actiontrail-global-events-storage-region"

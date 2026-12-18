@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -72,7 +72,7 @@ func ResourceAliCloudGaCustomRoutingEndpoint() *schema.Resource {
 }
 
 func resourceAliCloudGaCustomRoutingEndpointCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateCustomRoutingEndpoints"
@@ -129,7 +129,7 @@ func resourceAliCloudGaCustomRoutingEndpointCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudGaCustomRoutingEndpointRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaCustomRoutingEndpoint(d.Id())
@@ -154,7 +154,7 @@ func resourceAliCloudGaCustomRoutingEndpointRead(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudGaCustomRoutingEndpointUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	update := false
@@ -216,7 +216,7 @@ func resourceAliCloudGaCustomRoutingEndpointUpdate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudGaCustomRoutingEndpointDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteCustomRoutingEndpoints"
 	var response map[string]interface{}

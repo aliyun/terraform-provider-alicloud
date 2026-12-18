@@ -1,5 +1,5 @@
 ---
-subcategory: "Ddos Basic"
+subcategory: "Anti-DDoS Basic"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ddos_basic_defense_threshold"
 sidebar_current: "docs-alicloud-resource-ddos-basic-defense-threshold"

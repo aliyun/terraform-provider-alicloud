@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -72,7 +72,7 @@ func ResourceAliCloudGaIpSet() *schema.Resource {
 }
 
 func resourceAliCloudGaIpSetCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	request := map[string]interface{}{
 		"RegionId": client.RegionId,
@@ -133,7 +133,7 @@ func resourceAliCloudGaIpSetCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliCloudGaIpSetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaIpSet(d.Id())
@@ -162,7 +162,7 @@ func resourceAliCloudGaIpSetRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceAliCloudGaIpSetUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var err error
 
@@ -208,7 +208,7 @@ func resourceAliCloudGaIpSetUpdate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliCloudGaIpSetDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var err error
 

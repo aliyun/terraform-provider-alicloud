@@ -1,5 +1,5 @@
 ---
-subcategory: "dlf_next"
+subcategory: "Data Lake Formation (DLF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dlf_next_permission"
 sidebar_current: "docs-alicloud-resource-dlf-next-permission"

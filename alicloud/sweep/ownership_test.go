@@ -5,14 +5,14 @@ import (
 	"log"
 	"strings"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	vpcservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
 )
 
 type vpcSweepService struct{ *vpcservice.VpcService }
 
-func newVpcSweepService(client *connectivity.AliyunClient) *vpcSweepService {
+func newVpcSweepService(client *tfclient.AliyunClient) *vpcSweepService {
 	return &vpcSweepService{vpcservice.NewVpcService(client)}
 }
 func (s *vpcSweepService) needSweepVpc(vpcId, vswitchId string) (bool, error) {

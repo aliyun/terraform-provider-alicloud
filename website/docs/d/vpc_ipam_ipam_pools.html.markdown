@@ -1,5 +1,5 @@
 ---
-subcategory: "Vpc Ipam"
+subcategory: "VPC IPAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_ipam_ipam_pools"
 sidebar_current: "docs-alicloud-datasource-vpc-ipam-ipam-pools"

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 func TestSweepAll(t *testing.T) {
@@ -113,14 +113,14 @@ func TestSweepPreCheckWithRegions(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		supported bool
-		regions   []connectivity.Region
+		regions   []config.Region
 		skip      bool
 	}{
-		{"allowed", true, []connectivity.Region{connectivity.Hangzhou}, false},
-		{"not_allowed", true, []connectivity.Region{connectivity.Beijing}, true},
+		{"allowed", true, []config.Region{config.Hangzhou}, false},
+		{"not_allowed", true, []config.Region{config.Beijing}, true},
 		{"empty_allowlist", true, nil, true},
-		{"excluded", false, []connectivity.Region{connectivity.Hangzhou}, true},
-		{"not_excluded", false, []connectivity.Region{connectivity.Beijing}, false},
+		{"excluded", false, []config.Region{config.Hangzhou}, true},
+		{"not_excluded", false, []config.Region{config.Beijing}, false},
 		{"empty_exclusions", false, nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -16,6 +16,11 @@ name: Documentation Checks
       - .github/workflows/document-check.yml
       - .go-version
       - .markdown-link-check.json
+      # A package's declared sidebar group and its generated mirror decide the
+      # subcategory line of every page in that package.
+      - alicloud/service/*/register.go
+      - alicloud/provider/registry/cmd/subcategories/**
+      - website/allowed-subcategories.txt
       - scripts/ci/check_scope.py
       - scripts/ci/test_check_scope.py
       - website/docs/**
@@ -160,7 +165,9 @@ jobs:
           go-version-file: .go-version
           cache: false
       - name: Test document content checker
-        run: go test ./scripts/document/...
+        # The subcategories generator owns website/allowed-subcategories.txt;
+        # its test fails when that mirror lags the package declarations.
+        run: go test ./scripts/document/... ./alicloud/provider/registry/cmd/subcategories
       - name: Cache misspell binary
         id: misspell-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

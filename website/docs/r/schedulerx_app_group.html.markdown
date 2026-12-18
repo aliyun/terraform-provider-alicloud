@@ -1,5 +1,5 @@
 ---
-subcategory: "Schedulerx"
+subcategory: "SchedulerX"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_schedulerx_app_group"
 description: |-

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -15,13 +15,13 @@ import (
 // WithMeta makes "this resource can receive the provider meta" assertable at
 // registration; a field would not be.
 type WithMeta interface {
-	Meta() *connectivity.AliyunClient
+	Meta() *client.AliyunClient
 }
 
 // withMeta carries the provider meta: the configured provider state, of which
 // the API client is what the resource sees today.
 type withMeta struct {
-	meta *connectivity.AliyunClient
+	meta *client.AliyunClient
 }
 
 // A resource declaring its own Configure must call this one from it, or the
@@ -71,7 +71,7 @@ var (
 
 // The pointer receiver matters: a factory returning a value then fails the
 // registration guard instead of keeping a nil meta forever.
-func (w *withMeta) Meta() *connectivity.AliyunClient { return w.meta }
+func (w *withMeta) Meta() *client.AliyunClient { return w.meta }
 
 func (b *ResourceBase) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	meta, diags := metaFromProviderData(req.ProviderData)
@@ -135,17 +135,17 @@ func metaNotInjected(name string, inner interface{}, providerData interface{}, e
 }
 
 // The provider hands every framework kind the same meta today, the configured
-// *connectivity.AliyunClient.
-func metaFromProviderData(providerData interface{}) (*connectivity.AliyunClient, diag.Diagnostics) {
+// *client.AliyunClient.
+func metaFromProviderData(providerData interface{}) (*client.AliyunClient, diag.Diagnostics) {
 	if providerData == nil {
 		return nil, nil
 	}
-	meta, ok := providerData.(*connectivity.AliyunClient)
+	meta, ok := providerData.(*client.AliyunClient)
 	if !ok {
 		return nil, diag.Diagnostics{
 			diag.NewErrorDiagnostic(
 				"Unexpected Configure Type",
-				fmt.Sprintf("Expected *connectivity.AliyunClient, got %T. Please report this issue to the provider developers.", providerData),
+				fmt.Sprintf("Expected *client.AliyunClient, got %T. Please report this issue to the provider developers.", providerData),
 			),
 		}
 	}

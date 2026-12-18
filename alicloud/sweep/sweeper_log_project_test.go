@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfsweep "github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/denverdino/aliyungo/cs"
@@ -53,7 +53,7 @@ func testSweepLogProjectsWithPrefixAndSuffix(region string, prefixes, suffixes [
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	raw, err := client.WithLogClient(func(slsClient *sls.Client) (interface{}, error) {
 		return slsClient.ListProject()

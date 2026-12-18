@@ -18,7 +18,7 @@ import (
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/credentials-go/credentials/providers"
 	alicloudclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/features"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -367,13 +367,13 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 		}
 	}
 
-	config := &connectivity.Config{
+	config := &tfconfig.Config{
 		SignVersion:          &signVersion,
 		AccessKey:            strings.TrimSpace(accessKey),
 		SecretKey:            strings.TrimSpace(secretKey),
 		SecurityToken:        strings.TrimSpace(securityToken),
 		EcsRoleName:          strings.TrimSpace(ecsRoleName),
-		Region:               connectivity.Region(strings.TrimSpace(region)),
+		Region:               tfconfig.Region(strings.TrimSpace(region)),
 		RegionId:             strings.TrimSpace(region),
 		SkipRegionValidation: d.Get("skip_region_validation").(bool),
 		ConfigurationSource:  d.Get("configuration_source").(string),
@@ -565,7 +565,7 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 		config.KmsEndpoint = strings.TrimSpace(endpoints["kms"].(string))
 		config.OtsEndpoint = strings.TrimSpace(endpoints["ots"].(string))
 		config.OtsOpenapiEndpoint = strings.TrimSpace(endpoints["ots_openapi"].(string))
-		if err := connectivity.ValidateOtsOpenapiEndpoint(config.OtsOpenapiEndpoint); err != nil {
+		if err := alicloudclient.ValidateOtsOpenapiEndpoint(config.OtsOpenapiEndpoint); err != nil {
 			return nil, diag.FromErr(err)
 		}
 		config.CmsEndpoint = strings.TrimSpace(endpoints["cms"].(string))
@@ -705,7 +705,7 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 		config.FcEndpoint = strings.TrimSpace(fcEndpoint.(string))
 	}
 	if config.StsEndpoint == "" {
-		config.StsEndpoint = connectivity.LoadRegionalEndpoint(config.RegionId, "sts")
+		config.StsEndpoint = tfconfig.LoadRegionalEndpoint(config.RegionId, "sts")
 	}
 
 	configurationSources := []string{
@@ -745,7 +745,7 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 				"for more information about providing credentials."))
 	}
 
-	client, err := alicloudclient.NewClientWithValidRegionsContext(ctx, config, connectivity.ValidRegions)
+	client, err := alicloudclient.NewClientWithValidRegionsContext(ctx, config, tfconfig.ValidRegions)
 	if err != nil {
 		return nil, diag.FromErr(err)
 	}
@@ -2718,7 +2718,7 @@ func validateChainedAssumeRoleUnknowns(d *schema.ResourceData, assumeRoleList []
 // missing role_arn without any fallback is an error instead of a silent
 // no-op. Chained blocks are resolved separately by getAssumeRoleConfig and
 // deliberately receive no environment fallbacks.
-func applyPrimaryAssumeRoleConfig(d *schema.ResourceData, assumeRole map[string]interface{}, config *connectivity.Config) error {
+func applyPrimaryAssumeRoleConfig(d *schema.ResourceData, assumeRole map[string]interface{}, config *tfconfig.Config) error {
 	roleArn, _ := mapString(assumeRole, "role_arn")
 	roleState := assumeRoleFieldStateOf(d, 0, "role_arn")
 	switch roleState {
@@ -2808,12 +2808,12 @@ func firstNonEmptyEnv(names ...string) string {
 // SDK v2 plan-unknown sentinel) are rejected instead of being silently
 // dropped: a chained hop that silently lost its policy would run with the
 // role's full permissions.
-func getAssumeRoleConfig(tfMap map[string]interface{}) (*connectivity.AssumeRole, error) {
+func getAssumeRoleConfig(tfMap map[string]interface{}) (*tfconfig.AssumeRole, error) {
 	if tfMap == nil {
 		return nil, fmt.Errorf("invalid \"assume_role\" chained block: got an empty block")
 	}
 
-	assumeRole := connectivity.AssumeRole{}
+	assumeRole := tfconfig.AssumeRole{}
 
 	// Reject plan-unknown values with a specific message: dropping them
 	// silently would downgrade the hop (missing role_arn fails below, but a
@@ -2855,12 +2855,12 @@ func getAssumeRoleConfig(tfMap map[string]interface{}) (*connectivity.AssumeRole
 	return &assumeRole, nil
 }
 
-func getAssumeRoleWithOIDCConfig(tfMap map[string]interface{}) (*connectivity.AssumeRoleWithOidc, error) {
+func getAssumeRoleWithOIDCConfig(tfMap map[string]interface{}) (*tfconfig.AssumeRoleWithOidc, error) {
 	if tfMap == nil {
 		return nil, nil
 	}
 
-	assumeRole := connectivity.AssumeRoleWithOidc{}
+	assumeRole := tfconfig.AssumeRoleWithOidc{}
 
 	if v, ok := tfMap["session_expiration"].(int); ok && v != 0 {
 		assumeRole.DurationSeconds = v

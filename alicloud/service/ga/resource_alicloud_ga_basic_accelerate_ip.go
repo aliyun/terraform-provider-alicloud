@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -48,7 +48,7 @@ func ResourceAliCloudGaBasicAccelerateIp() *schema.Resource {
 }
 
 func resourceAliCloudGaBasicAccelerateIpCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "CreateBasicAccelerateIp"
@@ -89,7 +89,7 @@ func resourceAliCloudGaBasicAccelerateIpCreate(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudGaBasicAccelerateIpRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 
 	object, err := gaService.DescribeGaBasicAccelerateIp(d.Id())
@@ -110,7 +110,7 @@ func resourceAliCloudGaBasicAccelerateIpRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudGaBasicAccelerateIpDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DeleteBasicAccelerateIp"
 	var response map[string]interface{}

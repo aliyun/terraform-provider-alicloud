@@ -1,5 +1,5 @@
 ---
-subcategory: "Elastic Block Storage(EBS)"
+subcategory: "Elastic Block Storage (EBS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ebs_disk_replica_groups"
 sidebar_current: "docs-alicloud-datasource-ebs-disk-replica-groups"

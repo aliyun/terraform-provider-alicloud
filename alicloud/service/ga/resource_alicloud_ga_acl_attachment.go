@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -57,7 +57,7 @@ func ResourceAliCloudGaAclAttachment() *schema.Resource {
 }
 
 func resourceAliCloudGaAclAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	var response map[string]interface{}
 	action := "AssociateAclsWithListener"
@@ -103,7 +103,7 @@ func resourceAliCloudGaAclAttachmentCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudGaAclAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	object, err := gaService.DescribeGaAclAttachment(d.Id())
 	if err != nil {
@@ -134,7 +134,7 @@ func resourceAliCloudGaAclAttachmentUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudGaAclAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
 	action := "DissociateAclsFromListener"
 	var response map[string]interface{}

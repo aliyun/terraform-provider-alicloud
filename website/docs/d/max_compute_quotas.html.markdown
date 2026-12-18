@@ -1,5 +1,5 @@
 ---
-subcategory: "Max Compute"
+subcategory: "MaxCompute"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_max_compute_quotas"
 sidebar_current: "docs-alicloud-datasource-max-compute-quotas"

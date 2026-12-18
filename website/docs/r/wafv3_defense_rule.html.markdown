@@ -1,5 +1,5 @@
 ---
-subcategory: "Web Application Firewall(WAF)"
+subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_wafv3_defense_rule"
 description: |-

@@ -9,7 +9,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	tfsweep "github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -27,7 +28,7 @@ func init() {
 }
 
 func testSweepEcsActivations(region string) error {
-	if tfsweep.SweepPreCheckWithRegions(region, true, connectivity.EcsActivationsSupportRegions) {
+	if tfsweep.SweepPreCheckWithRegions(region, true, config.EcsActivationsSupportRegions) {
 		log.Printf("[INFO] Skipping Ecs Activations unsupported region: %s", region)
 		return nil
 	}
@@ -36,7 +37,7 @@ func testSweepEcsActivations(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	aliyunClient := rawClient.(*connectivity.AliyunClient)
+	aliyunClient := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",

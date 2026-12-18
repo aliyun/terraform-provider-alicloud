@@ -1,5 +1,5 @@
 ---
-subcategory: "Click House"
+subcategory: "ClickHouse"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_click_house_regions"
 sidebar_current: "docs-alicloud-datasource-click-house-regions"

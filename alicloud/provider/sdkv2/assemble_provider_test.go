@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
 	providerregistry "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/registry"
@@ -87,7 +87,7 @@ func TestAssembleProviderRegistryRequestContext(t *testing.T) {
 			})
 
 			var seen context.Context
-			meta := &connectivity.AliyunClient{}
+			meta := &client.AliyunClient{}
 			callback := func(fixture string) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
 				return func(ctx context.Context, _ *schema.ResourceData, gotMeta interface{}) diag.Diagnostics {
 					if gotMeta != meta {

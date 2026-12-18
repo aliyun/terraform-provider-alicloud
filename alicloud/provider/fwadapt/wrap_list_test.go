@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/intercept"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/list"
@@ -382,7 +382,7 @@ func TestUnitWrapListResourceNativeBaseInjectsMeta(t *testing.T) {
 	ctx := context.Background()
 	inner := &nativeListStub{}
 	rec := &listInterceptor{}
-	client := &connectivity.AliyunClient{}
+	client := &client.AliyunClient{}
 	wrapped := WrapListResource("test_native", inner, []intercept.Interceptor{rec}, nil)
 
 	var configureResp resource.ConfigureResponse

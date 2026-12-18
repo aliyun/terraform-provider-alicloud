@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -13,7 +13,7 @@ func TestAccAliCloudGaIpSetsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
 	resourceId := "data.alicloud_ga_ip_sets.default"
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, "", dataSourceGaIpSetsConfigDependence)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.GaSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.GaSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccConfig(map[string]interface{}{
 			"accelerator_id": "${data.alicloud_ga_accelerators.default.ids.0}",

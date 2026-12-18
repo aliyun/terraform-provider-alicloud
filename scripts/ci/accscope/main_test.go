@@ -1656,6 +1656,114 @@ func ServicePackage() c.ServicePackage {
 	}
 }
 
+func TestCategoryOnlyRegistrationEditNeedsNoReview(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const register = dir + "/register.go"
+	const source = `package demo
+import c "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
+func ServicePackage() c.ServicePackage {
+	return c.ServicePackage{Name: "Demo", Category: "Demo Group",
+		Resources: []c.Resource{{TypeName: "alicloud_demo", Factory: NewDemo}},
+	}
+}`
+	const withoutCategory = `package demo
+import c "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
+func ServicePackage() c.ServicePackage {
+	return c.ServicePackage{Name: "Demo",
+		Resources: []c.Resource{{TypeName: "alicloud_demo", Factory: NewDemo}},
+	}
+}`
+	// gofmt realigns Name around the new Category field; that whitespace alone must
+	// not look like a registration change.
+	const aligned = `package demo
+import c "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
+func ServicePackage() c.ServicePackage {
+	return c.ServicePackage{
+		Name:     "Demo",
+		Category: "Demo Group",
+		Resources: []c.Resource{
+			{TypeName: "alicloud_demo", Factory: NewDemo},
+		},
+	}
+}`
+	const alignedWithoutCategory = `package demo
+import c "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
+func ServicePackage() c.ServicePackage {
+	return c.ServicePackage{
+		Name: "Demo",
+		Resources: []c.Resource{
+			{TypeName: "alicloud_demo", Factory: NewDemo},
+		},
+	}
+}`
+	files := map[string]string{
+		dir + "/resource_demo.go":      `package demo; import "example.invalid/resource"; func NewDemo() resource.Resource { return nil }`,
+		dir + "/resource_demo_test.go": "package demo; func TestAccDemo(t *testing.T) {}",
+		register:                       source,
+	}
+	before := fixture(t, files)
+	for _, tc := range []struct{ name, old, new string }{
+		{"rename category", source, strings.Replace(source, `Category: "Demo Group"`, `Category: "Renamed Group"`, 1)},
+		{"declare category", withoutCategory, source},
+		{"drop category", source, withoutCategory},
+		{"declare category on aligned layout", alignedWithoutCategory, aligned},
+	} {
+		files[register] = tc.old
+		prior := fixture(t, files)
+		files[register] = tc.new
+		scope := selectScope(prior, fixture(t, files), []string{register})
+		if len(scope.Blocked) != 0 {
+			t.Errorf("%s: category is documentation-only, want no blocker: %+v", tc.name, scope)
+		}
+	}
+	// A category edit cannot mask a real registration change in the same file.
+	files[register] = strings.Replace(source, `Factory: NewDemo`, `Factory: selectFactory()`, 1)
+	if scope := selectScope(before, fixture(t, files), []string{register}); len(scope.Blocked) == 0 {
+		t.Fatal("category-shaped file must still block an unresolved factory")
+	}
+	// The exemption names ServicePackage, not the file: a helper added next to an
+	// unchanged registration still receives the manual-review blocker.
+	files[register] = source + "\nfunc initialize() int { return 1 }"
+	if scope := selectScope(before, fixture(t, files), []string{register}); len(scope.Blocked) == 0 {
+		t.Fatal("a non-ServicePackage declaration in register.go requires review")
+	}
+}
+
+// Everything that can redirect a registration stays inside the fingerprint: type
+// arguments pick the resource kind, a spread changes the call, and an alias may be
+// rebound to another package without touching a single character of the literal.
+func TestRegistrationShapeTracksTypeArgumentsSpreadsAndImportBinding(t *testing.T) {
+	const register = "alicloud/service/demo/register.go"
+	shape := func(t *testing.T, source string) string {
+		t.Helper()
+		return fixture(t, map[string]string{register: source}).registrationShapes[register]
+	}
+	const source = `package demo
+import c "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
+func ServicePackage() c.ServicePackage {
+	return c.ServicePackage{Name: "Demo", Category: "Demo Group",
+		Resources: []c.Resource{{TypeName: "alicloud_demo", Factory: newFactory[c.Resource](items)}},
+	}
+}`
+	base := shape(t, source)
+	if base == "" {
+		t.Fatal("a literal ServicePackage must have a fingerprint")
+	}
+	for _, tc := range []struct{ name, old, new string }{
+		{"type argument", "newFactory[c.Resource](items)", "newFactory[c.DataSource](items)"},
+		{"type argument list", "newFactory[c.Resource](items)", "newFactory[c.Resource, c.DataSource](items)"},
+		{"slice spread", "newFactory[c.Resource](items)", "newFactory[c.Resource](items...)"},
+		{"import binding", `import c "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"`, `import c "example.invalid/conns"`},
+	} {
+		if changed := shape(t, strings.Replace(source, tc.old, tc.new, 1)); changed == "" || changed == base {
+			t.Errorf("%s must change the fingerprint, got %q", tc.name, changed)
+		}
+	}
+	if unchanged := shape(t, strings.Replace(source, `Category: "Demo Group"`, `Category: "Renamed Group"`, 1)); unchanged != base {
+		t.Errorf("category stays outside the fingerprint: %q vs %q", unchanged, base)
+	}
+}
+
 func TestRegistrationAndHelperSelectOnlyActualDataSource(t *testing.T) {
 	const dir = "alicloud/service/ecs/"
 	const register = dir + "register.go"

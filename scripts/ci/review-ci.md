@@ -13,10 +13,9 @@ ACube continues to provide the review service. Generate templates with
   links, a five-minute ACube unavailability window and a seven-hour polling
   deadline (eight-hour job timeout). Verified release return MRs skip both checks
   by policy.
-- Formal review skips MRs without service implementation changes. Once
-  [switched](#switching-pipeline-344310), AI review runs on the same MR events as
-  formal review, and ACube decides whether Sonus actually runs; see
-  [AI review on demand](#ai-review-on-demand).
+- Formal review skips MRs without service implementation changes. AI review runs
+  on the same MR `accepted` events as formal review, and ACube decides whether
+  Sonus actually runs; see [AI review on demand](#ai-review-on-demand).
 - People dispose of findings on Code, by replying under the finding's MR comment.
   The check summary leads with those replies; the ACube report link stays as a
   secondary entry.
@@ -32,8 +31,8 @@ templates. Keep their IDs, names and merge-gate associations:
 
 | Pipeline | Name | Template | MR events | Source |
 | --- | --- | --- | --- | --- |
-| 344309 | ACube 形式化评审 | 5246 | opened, reopened | ci/templates/acube-formal-review.yaml |
-| 344310 | ACube AI评审 | 5245 | accepted until the [switch](#switching-pipeline-344310), then opened, reopened | ci/templates/acube-ai-review.yaml |
+| 344309 | ACube 形式化评审 | 5246 | accepted | ci/templates/acube-formal-review.yaml |
+| 344310 | ACube AI评审 | 5245 | accepted | ci/templates/acube-ai-review.yaml |
 
 Merging a change here activates nothing: a pipeline runs the YAML of the template
 version it is pinned to. To activate a change, register the merged master commit
@@ -165,12 +164,12 @@ until pipeline 344309 is pinned to a Provider commit that contains this change.
 
 ## AI review on demand
 
-After the [switch](#switching-pipeline-344310), pipeline 344310 runs the same
-bridge as formal review on the same MR events (opened, reopened). Sonus is too
-costly to run on every MR, so ACube decides for each head whether it actually
-runs: hard rules first (for example, no service implementation change), then a
-digital human's judgment and sampling. Anyone who can comment on the MR can
-still ask for Sonus by commenting `/sonus`.
+Both pipeline 344309 and pipeline 344310 run the same bridge on MR `accepted`
+events (aligned with `Terraform Integration Checks`) to avoid redundant runs on
+intermediate commits. Sonus is too costly to run on every MR, so ACube decides
+for each head whether it actually runs: hard rules first (for example, no
+service implementation change), then a digital human's judgment and sampling.
+Anyone who can comment on the MR can still ask for Sonus by commenting `/sonus`.
 
 - When ACube decides not to run Sonus, the check passes as `SKIPPED`. The
   summary shows ACube's reason, for example `数字人判断无需 Sonus：……`, and the
@@ -224,27 +223,22 @@ check; the summary shows the decision, its author and the reason. Both checks' s
 with these replies and `/sonus`; the ACube report link is a secondary entry, and
 the workbench still accepts the same decisions, but nobody needs to open it.
 
-### Switching pipeline 344310
+### Updating template versions and triggers
 
-The pipeline owner performs the switch personally, and only after the matching
-ACube version is live on `https://acube.aliyun-inc.com`: the AI endpoint accepts opened MRs (until
-then it answers HTTP 409 `AI review requires reviewer approval` for MRs that
-change service code), returns skips with a reason, and applies Code replies.
-Switching earlier fails every AI check on MRs that change service code.
+Both pipelines trigger only on MR `accepted` events with target branches `**`
+(switched from `opened, reopened` on 2026-12-17). When pinning a new merged
+master commit (full SHA) to templates 5245/5246, preserve `--trigger-mr-type accepted`:
 
 1. Snapshot both pipelines with `a1 ci pipeline get <ID> --repo opensource-tools/terraform-provider-alicloud -f json`.
-2. Register the merged master commit (full SHA) as a version of template 5245,
-   pin 344310 to it, and change its MR events from `accepted` to `opened` and
-   `reopened`:
-   `a1 ci pipeline update 344310 --repo opensource-tools/terraform-provider-alicloud --template-version <SHA> --trigger-mr-type opened --trigger-mr-type reopened --trigger-mr-target-branch '**'`
-3. Register the same SHA for template 5246 and pin 344309 to it, so the formal
-   check also leads with Code replies:
-   `a1 ci pipeline update 344309 --repo opensource-tools/terraform-provider-alicloud --template-version <SHA>`
+2. Register the merged master commit (full SHA) as a version of template 5245 and pin 344310:
+   `a1 ci pipeline update 344310 --repo opensource-tools/terraform-provider-alicloud --template-version <SHA> --trigger-mr-type accepted --trigger-mr-target-branch '**'`
+3. Register the same SHA for template 5246 and pin 344309:
+   `a1 ci pipeline update 344309 --repo opensource-tools/terraform-provider-alicloud --template-version <SHA> --trigger-mr-type accepted --trigger-mr-target-branch '**'`
 4. Read both pipelines back: `templateVersion` and `codeUrl` show the SHA;
-   344310's MR events are `opened` and `reopened` with target branches `**`;
+   both 344309 and 344310 have MR events `["accepted"]` with target branches `**`;
    concurrency, parallelism, cancel-in-progress and the failure notification are
    unchanged.
-5. On a fresh run (a new commit, not a rerun), check that the AI check either
+5. On a fresh `accepted` event (not a rerun), check that the AI check either
    skips with ACube's reason or polls an ACube task, that the formal and AI checks
    of one MR run side by side without cancelling each other, and that each event
    dispatches one run per check.
