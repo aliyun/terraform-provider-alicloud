@@ -17,7 +17,6 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -41,7 +40,7 @@ func init() {
 func testSweepVPCTrafficMirrorFilter(region string) error {
 	rawClient, err := sharedClientForRegion(region)
 	if err != nil {
-		return fmt.Errorf("error getting Alicloud client: %s", err)
+		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
 	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
@@ -118,140 +117,8 @@ func testSweepVPCTrafficMirrorFilter(region string) error {
 	return nil
 }
 
-func TestAccAliCloudVPCTrafficMirrorFilter_basic0(t *testing.T) {
-	var v map[string]interface{}
-	checkoutSupportedRegions(t, true, config.VpcTrafficMirrorSupportRegions)
-	resourceId := "alicloud_vpc_traffic_mirror_filter.default"
-	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCTrafficMirrorFilterMap0)
-	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
-	}, "DescribeVpcTrafficMirrorFilter")
-	rac := acctest.ResourceAttrCheckInit(rc, ra)
-	testAccCheck := rac.ResourceAttrMapUpdateSet()
-	rand := tfacctest.RandIntRange(10000, 99999)
-	name := fmt.Sprintf("tf-testaccvpctrafficmirrorfilter%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVPCTrafficMirrorFilterBasicDependence0)
-	resource.Test(t, resource.TestCase{
-		PreCheck: func() {
-			testAccPreCheck(t)
-		},
-		ProviderFactories: testAccProviderFactory,
-		CheckDestroy:      rac.CheckResourceDestroy(),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_name":        "${var.name}",
-					"traffic_mirror_filter_description": "${var.name}",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"traffic_mirror_filter_name":        name,
-						"traffic_mirror_filter_description": name,
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_name": "${var.name}_update",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"traffic_mirror_filter_name": name + "_update",
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_description": "${var.name}_update",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"traffic_mirror_filter_description": name + "_update",
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_name":        "${var.name}",
-					"traffic_mirror_filter_description": "${var.name}",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"traffic_mirror_filter_name":        name,
-						"traffic_mirror_filter_description": name,
-					}),
-				),
-			},
-			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"dry_run"},
-			},
-		},
-	})
-}
-
-func TestAccAliCloudVPCTrafficMirrorFilter_basic1(t *testing.T) {
-	var v map[string]interface{}
-	checkoutSupportedRegions(t, true, config.VpcTrafficMirrorSupportRegions)
-	resourceId := "alicloud_vpc_traffic_mirror_filter.default"
-	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCTrafficMirrorFilterMap0)
-	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
-	}, "DescribeVpcTrafficMirrorFilter")
-	rac := acctest.ResourceAttrCheckInit(rc, ra)
-	testAccCheck := rac.ResourceAttrMapUpdateSet()
-	rand := tfacctest.RandIntRange(10000, 99999)
-	name := fmt.Sprintf("tf-testaccvpctrafficmirrorfilter%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVPCTrafficMirrorFilterBasicDependence0)
-	resource.Test(t, resource.TestCase{
-		PreCheck: func() {
-			testAccPreCheck(t)
-		},
-		ProviderFactories: testAccProviderFactory,
-		CheckDestroy:      rac.CheckResourceDestroy(),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_name":        "${var.name}",
-					"traffic_mirror_filter_description": "${var.name}",
-					"dry_run":                           "false",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"traffic_mirror_filter_name":        name,
-						"traffic_mirror_filter_description": name,
-						"dry_run":                           "false",
-					}),
-				),
-			},
-			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"dry_run"},
-			},
-		},
-	})
-}
-
-var AlicloudVPCTrafficMirrorFilterMap0 = map[string]string{
-	"status":                     acctest.CHECKSET,
-	"dry_run":                    acctest.NOSET,
-	"traffic_mirror_filter_name": acctest.CHECKSET,
-}
-
-func AlicloudVPCTrafficMirrorFilterBasicDependence0(name string) string {
-	return fmt.Sprintf(` 
-variable "name" {
-  default = "%s"
-}
-`, name)
-}
-
 // lintignore: R001
-func TestUnitAlicloudVPCTrafficMirrorFilter(t *testing.T) {
+func TestUnitAliCloudVPCTrafficMirrorFilter(t *testing.T) {
 	p := Provider().ResourcesMap
 	d, _ := schema.InternalMap(p["alicloud_vpc_traffic_mirror_filter"].Schema).Data(nil, nil)
 	dCreate, _ := schema.InternalMap(p["alicloud_vpc_traffic_mirror_filter"].Schema).Data(nil, nil)
@@ -580,11 +447,11 @@ func TestUnitAlicloudVPCTrafficMirrorFilter(t *testing.T) {
 }
 
 // Test Vpc TrafficMirrorFilter. >>> Resource test cases, automatically generated.
-// Case 3269
-func TestAccAliCloudVpcTrafficMirrorFilter_basic3269(t *testing.T) {
+// Case 3160
+func TestAccAliCloudVpcTrafficMirrorFilter_basic3160(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_vpc_traffic_mirror_filter.default"
-	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcTrafficMirrorFilterMap3269)
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudVpcTrafficMirrorFilterMap3160)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
 		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcTrafficMirrorFilter")
@@ -592,7 +459,7 @@ func TestAccAliCloudVpcTrafficMirrorFilter_basic3269(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%svpctrafficmirrorfilter%d", defaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcTrafficMirrorFilterBasicDependence3269)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudVpcTrafficMirrorFilterBasicDependence3160)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
@@ -600,6 +467,12 @@ func TestAccAliCloudVpcTrafficMirrorFilter_basic3269(t *testing.T) {
 		ProviderFactories: testAccProviderFactory,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+				),
+			},
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"traffic_mirror_filter_name": name,
@@ -612,89 +485,21 @@ func TestAccAliCloudVpcTrafficMirrorFilter_basic3269(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_description": "test",
+					"traffic_mirror_filter_description": name,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"traffic_mirror_filter_description": "test",
+						"traffic_mirror_filter_description": name,
 					}),
 				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"resource_group_id": "${alicloud_resource_manager_resource_group.default3iXhoa.id}",
+					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"resource_group_id": acctest.CHECKSET,
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_description": "testupdate",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"traffic_mirror_filter_description": "testupdate",
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_name": name + "_update",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"traffic_mirror_filter_name": name + "_update",
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"resource_group_id": "${alicloud_resource_manager_resource_group.defaultdNz2qk.id}",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"resource_group_id": acctest.CHECKSET,
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_description": "test",
-					"traffic_mirror_filter_name":        name + "_update",
-					"resource_group_id":                 "${alicloud_resource_manager_resource_group.default3iXhoa.id}",
-					"egress_rules": []map[string]interface{}{
-						{
-							"priority":               "1",
-							"protocol":               "TCP",
-							"action":                 "accept",
-							"destination_cidr_block": "32.0.0.0/4",
-							"destination_port_range": "80/80",
-							"source_cidr_block":      "16.0.0.0/4",
-							"source_port_range":      "80/80",
-						},
-					},
-					"ingress_rules": []map[string]interface{}{
-						{
-							"priority":               "1",
-							"protocol":               "TCP",
-							"action":                 "accept",
-							"destination_cidr_block": "10.64.0.0/10",
-							"destination_port_range": "80/80",
-							"source_cidr_block":      "10.0.0.0/8",
-							"source_port_range":      "80/80",
-						},
-					},
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"traffic_mirror_filter_description": "test",
-						"traffic_mirror_filter_name":        name + "_update",
-						"resource_group_id":                 acctest.CHECKSET,
-						"egress_rules.#":                    "1",
-						"ingress_rules.#":                   "1",
 					}),
 				),
 			},
@@ -750,36 +555,10 @@ func TestAccAliCloudVpcTrafficMirrorFilter_basic3269(t *testing.T) {
 	})
 }
 
-var AlicloudVpcTrafficMirrorFilterMap3269 = map[string]string{
-	"status":            acctest.CHECKSET,
-	"resource_group_id": acctest.CHECKSET,
-}
-
-func AlicloudVpcTrafficMirrorFilterBasicDependence3269(name string) string {
-	return fmt.Sprintf(`
-variable "name" {
-    default = "%s"
-}
-
-resource "alicloud_resource_manager_resource_group" "default3iXhoa" {
-  display_name        = "testname03"
-  resource_group_name = var.name
-}
-
-resource "alicloud_resource_manager_resource_group" "defaultdNz2qk" {
-  display_name        = "testname04"
-  resource_group_name = "${var.name}1"
-}
-
-
-`, name)
-}
-
-// Case 3269  twin
-func TestAccAliCloudVpcTrafficMirrorFilter_basic3269_twin(t *testing.T) {
+func TestAccAliCloudVpcTrafficMirrorFilter_basic3166(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_vpc_traffic_mirror_filter.default"
-	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcTrafficMirrorFilterMap3269)
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudVpcTrafficMirrorFilterMap3160)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
 		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeVpcTrafficMirrorFilter")
@@ -787,7 +566,7 @@ func TestAccAliCloudVpcTrafficMirrorFilter_basic3269_twin(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%svpctrafficmirrorfilter%d", defaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVpcTrafficMirrorFilterBasicDependence3269)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudVpcTrafficMirrorFilterBasicDependence3160)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			testAccPreCheck(t)
@@ -797,29 +576,531 @@ func TestAccAliCloudVpcTrafficMirrorFilter_basic3269_twin(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"traffic_mirror_filter_description": "testupdate",
-					"traffic_mirror_filter_name":        name,
-					"resource_group_id":                 "${alicloud_resource_manager_resource_group.defaultdNz2qk.id}",
-					"egress_rules": []map[string]interface{}{
-						{
-							"priority":               "1",
-							"protocol":               "TCP",
-							"action":                 "accept",
-							"destination_cidr_block": "32.0.0.0/4",
-							"destination_port_range": "80/80",
-							"source_cidr_block":      "16.0.0.0/4",
-							"source_port_range":      "80/80",
-						},
-					},
 					"ingress_rules": []map[string]interface{}{
 						{
-							"priority":               "1",
-							"protocol":               "TCP",
 							"action":                 "accept",
-							"destination_cidr_block": "10.64.0.0/10",
-							"destination_port_range": "80/80",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
 							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"priority":               "1",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "ALL",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"priority":               "2",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "ICMP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"priority":               "3",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "58",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"priority":               "4",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "TCP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
 							"source_port_range":      "80/80",
+							"destination_port_range": "80/80",
+							"priority":               "5",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "TCP",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "82/82",
+							"destination_port_range": "82/82",
+							"priority":               "6",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "UDP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"source_port_range":      "80/80",
+							"destination_port_range": "80/80",
+							"priority":               "7",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "UDP",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "82/82",
+							"destination_port_range": "82/82",
+							"priority":               "8",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ingress_rules.#": "8",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"traffic_mirror_filter_name": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"traffic_mirror_filter_name": name,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"traffic_mirror_filter_description": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"traffic_mirror_filter_description": name,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"resource_group_id": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "Test",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "2",
+						"tags.Created": "TF",
+						"tags.For":     "Test",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Created": "TF-update",
+						"For":     "Test-update",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "2",
+						"tags.Created": "TF-update",
+						"tags.For":     "Test-update",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "0",
+						"tags.Created": acctest.REMOVEKEY,
+						"tags.For":     acctest.REMOVEKEY,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudVpcTrafficMirrorFilter_basic3168(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc_traffic_mirror_filter.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudVpcTrafficMirrorFilterMap3160)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeVpcTrafficMirrorFilter")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%svpctrafficmirrorfilter%d", defaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudVpcTrafficMirrorFilterBasicDependence3160)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			testAccPreCheck(t)
+		},
+		ProviderFactories: testAccProviderFactory,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"egress_rules": []map[string]interface{}{
+						{
+							"action":                 "accept",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"priority":               "1",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "ALL",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"priority":               "2",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "ICMP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"priority":               "3",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "58",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"priority":               "4",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "TCP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"source_port_range":      "80/80",
+							"destination_port_range": "80/80",
+							"priority":               "5",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "TCP",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "82/82",
+							"destination_port_range": "82/82",
+							"priority":               "6",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "UDP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"source_port_range":      "80/80",
+							"destination_port_range": "80/80",
+							"priority":               "7",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "UDP",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "82/82",
+							"destination_port_range": "82/82",
+							"priority":               "8",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"egress_rules.#": "8",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"traffic_mirror_filter_name": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"traffic_mirror_filter_name": name,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"traffic_mirror_filter_description": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"traffic_mirror_filter_description": name,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"resource_group_id": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "Test",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "2",
+						"tags.Created": "TF",
+						"tags.For":     "Test",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Created": "TF-update",
+						"For":     "Test-update",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "2",
+						"tags.Created": "TF-update",
+						"tags.For":     "Test-update",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "0",
+						"tags.Created": acctest.REMOVEKEY,
+						"tags.For":     acctest.REMOVEKEY,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudVpcTrafficMirrorFilter_basic3160_twin(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc_traffic_mirror_filter.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudVpcTrafficMirrorFilterMap3160)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeVpcTrafficMirrorFilter")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%svpctrafficmirrorfilter%d", defaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudVpcTrafficMirrorFilterBasicDependence3160)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			testAccPreCheck(t)
+		},
+		ProviderFactories: testAccProviderFactory,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"traffic_mirror_filter_name":        name,
+					"traffic_mirror_filter_description": name,
+					"resource_group_id":                 "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
+					"ingress_rules": []map[string]interface{}{
+						{
+							"action":                 "accept",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"source_port_range":      "-1/-1",
+							"destination_port_range": "-1/-1",
+							"priority":               "1",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "ALL",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "-1/-1",
+							"destination_port_range": "-1/-1",
+							"priority":               "2",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "ICMP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"source_port_range":      "-1/-1",
+							"destination_port_range": "-1/-1",
+							"priority":               "3",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "58",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "-1/-1",
+							"destination_port_range": "-1/-1",
+							"priority":               "4",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "TCP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"source_port_range":      "80/80",
+							"destination_port_range": "80/80",
+							"priority":               "5",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "TCP",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "82/82",
+							"destination_port_range": "82/82",
+							"priority":               "6",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "UDP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"source_port_range":      "80/80",
+							"destination_port_range": "80/80",
+							"priority":               "7",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "UDP",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "82/82",
+							"destination_port_range": "82/82",
+							"priority":               "8",
+						},
+					},
+					"egress_rules": []map[string]interface{}{
+						{
+							"action":                 "accept",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"priority":               "1",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "ALL",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"priority":               "2",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "ICMP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"priority":               "3",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "58",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"priority":               "4",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "TCP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"source_port_range":      "80/80",
+							"destination_port_range": "80/80",
+							"priority":               "5",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "TCP",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "82/82",
+							"destination_port_range": "82/82",
+							"priority":               "6",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "UDP",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.0.0.0/8",
+							"destination_cidr_block": "10.0.0.0/10",
+							"source_port_range":      "80/80",
+							"destination_port_range": "80/80",
+							"priority":               "7",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "UDP",
+							"ip_version":             "IPv6",
+							"source_cidr_block":      "2a05:1b20:6c2e:9f00::/58",
+							"destination_cidr_block": "2a05:1b20:6c2e:9f00::/58",
+							"source_port_range":      "82/82",
+							"destination_port_range": "82/82",
+							"priority":               "8",
 						},
 					},
 					"tags": map[string]string{
@@ -829,11 +1110,11 @@ func TestAccAliCloudVpcTrafficMirrorFilter_basic3269_twin(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"traffic_mirror_filter_description": "testupdate",
 						"traffic_mirror_filter_name":        name,
+						"traffic_mirror_filter_description": name,
 						"resource_group_id":                 acctest.CHECKSET,
-						"egress_rules.#":                    "1",
-						"ingress_rules.#":                   "1",
+						"ingress_rules.#":                   "8",
+						"egress_rules.#":                    "8",
 						"tags.%":                            "2",
 						"tags.Created":                      "TF",
 						"tags.For":                          "Test",
@@ -848,6 +1129,22 @@ func TestAccAliCloudVpcTrafficMirrorFilter_basic3269_twin(t *testing.T) {
 			},
 		},
 	})
+}
+
+var AliCloudVpcTrafficMirrorFilterMap3160 = map[string]string{
+	"resource_group_id": acctest.CHECKSET,
+	"status":            acctest.CHECKSET,
+}
+
+func AliCloudVpcTrafficMirrorFilterBasicDependence3160(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+data "alicloud_resource_manager_resource_groups" "default" {
+}
+`, name)
 }
 
 // Test Vpc TrafficMirrorFilter. <<< Resource test cases, automatically generated.

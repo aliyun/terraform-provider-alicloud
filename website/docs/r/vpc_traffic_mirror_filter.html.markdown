@@ -30,30 +30,13 @@ variable "name" {
   default = "terraform-example"
 }
 
-resource "alicloud_resource_manager_resource_group" "default3iXhoa" {
-  display_name        = "example03"
-  resource_group_name = var.name
+data "alicloud_resource_manager_resource_groups" "default" {
 }
-
-resource "alicloud_resource_manager_resource_group" "defaultdNz2qk" {
-  display_name        = "example04"
-  resource_group_name = "${var.name}1"
-}
-
 
 resource "alicloud_vpc_traffic_mirror_filter" "default" {
-  traffic_mirror_filter_description = "test"
   traffic_mirror_filter_name        = var.name
-  resource_group_id                 = alicloud_resource_manager_resource_group.default3iXhoa.id
-  egress_rules {
-    priority               = 1
-    protocol               = "TCP"
-    action                 = "accept"
-    destination_cidr_block = "32.0.0.0/4"
-    destination_port_range = "80/80"
-    source_cidr_block      = "16.0.0.0/4"
-    source_port_range      = "80/80"
-  }
+  traffic_mirror_filter_description = var.name
+  resource_group_id                 = data.alicloud_resource_manager_resource_groups.default.ids.1
   ingress_rules {
     priority               = 1
     protocol               = "TCP"
@@ -61,6 +44,15 @@ resource "alicloud_vpc_traffic_mirror_filter" "default" {
     destination_cidr_block = "10.64.0.0/10"
     destination_port_range = "80/80"
     source_cidr_block      = "10.0.0.0/8"
+    source_port_range      = "80/80"
+  }
+  egress_rules {
+    priority               = 1
+    protocol               = "TCP"
+    action                 = "accept"
+    destination_cidr_block = "32.0.0.0/4"
+    destination_port_range = "80/80"
+    source_cidr_block      = "16.0.0.0/4"
     source_port_range      = "80/80"
   }
 }
@@ -72,40 +64,15 @@ resource "alicloud_vpc_traffic_mirror_filter" "default" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Value:
-  - **true**: The check request is sent without creating traffic Image filter conditions. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
-  - **false** (default): Sends a normal request, returns a 2xx HTTP status code after passing the check, and directly creates a filter condition.
-* `egress_rules` - (Optional, ForceNew, Computed, Available since v1.206.0+) Information about the outbound rule. See [`egress_rules`](#egress_rules) below.
-* `ingress_rules` - (Optional, ForceNew, Computed, Available since v1.206.0+) Inward direction rule information. See [`ingress_rules`](#ingress_rules) below.
-* `resource_group_id` - (Optional, Computed, String, Available since v1.206.0+) The ID of the resource group to which the VPC belongs.
-* `tags` - (Optional, Map, Available since v1.206.0+) The tags of this resource.
-* `traffic_mirror_filter_description` - (Optional, String) The description of the TrafficMirrorFilter.
 * `traffic_mirror_filter_name` - (Optional, String) The name of the TrafficMirrorFilter.
-
----
-
-### `egress_rules`
-
-The egress_rules supports the following:
-
-* `action` - (Required, ForceNew, String) Collection strategy for outbound rules. Value:
-  - accept: collects network traffic.
-  - drop: No network traffic is collected.
-* `destination_cidr_block` - (Optional, ForceNew, String) DestinationCidrBlock.
-* `destination_port_range` - (Optional, ForceNew, String) The destination port range of the outbound rule network traffic. The port range is 1 to 65535. Use a forward slash (/) to separate the start port and the end Port. The format is 1/200 and 80/80. Among them, - 1/-1 cannot be set separately, which means that the port is not limited.
-
-  -> **NOTE:**  When egresrules. N.Protocol is set to ALL or ICMP, this parameter does not need to be configured, indicating that the port is not restricted.
-* `priority` - (Optional, ForceNew, Int) Priority.
-* `protocol` - (Required, ForceNew, String) The type of protocol used by the outbound network traffic to be mirrored. Value:
-  - ALL: ALL agreements.
-  - ICMP: Network Control Message Protocol.
-  - TCP: Transmission Control Protocol.
-  - UDP: User Datagram Protocol.
-* `source_cidr_block` - (Optional, ForceNew, String) The source address of the outbound rule network traffic.
-* `source_port_range` - (Optional, ForceNew, String) The source port range of the outbound rule network traffic. The port range is 1 to 65535. Use a forward slash (/) to separate the start port and the end Port. The format is 1/200 and 80/80. Among them, - 1/-1 cannot be set separately, which means that the port is not limited.
-
-  -> **NOTE:**  When egresrules. N.Protocol is set to ALL or ICMP, this parameter does not need to be configured, indicating that the port is not restricted.
-* `traffic_mirror_filter_rule_status` - (Computed, String) The status of the traffic mirror filter rule.
+* `traffic_mirror_filter_description` - (Optional, String) The description of the TrafficMirrorFilter.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.206.0) The ID of the resource group to which the VPC belongs.
+* `tags` - (Optional, Map, Available since v1.206.0) A mapping of tags to assign to the resource.
+* `ingress_rules` - (Optional, ForceNew, Computed, Available since v1.206.0) The information about the inbound rules. See [`ingress_rules`](#ingress_rules) below.
+* `egress_rules` - (Optional, ForceNew, Computed, Available since v1.206.0) The information about the outbound rules. See [`egress_rules`](#egress_rules) below.
+* `dry_run` - (Optional, Bool) Specifies whether to only perform a dry run for this request. Valid values:
+  - `true`: The check request is sent without creating traffic Image filter conditions. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
+  - `false`: Sends a normal request, returns a 2xx HTTP status code after passing the check, and directly creates a filter condition.
 
 ---
 
@@ -113,39 +80,74 @@ The egress_rules supports the following:
 
 The ingress_rules supports the following:
 
-* `action` - (Required, ForceNew, String) Collection strategy for outbound rules. Value:
-  - accept: collects network traffic.
-  - drop: No network traffic is collected.
-* `destination_cidr_block` - (Optional, ForceNew, String) The destination address of the outbound rule network traffic.
-* `destination_port_range` - (Optional, ForceNew, String) The destination port range of the outbound rule network traffic. The port range is 1 to 65535. Use a forward slash (/) to separate the start port and the end Port. The format is 1/200 and 80/80. Among them, - 1/-1 cannot be set separately, which means that the port is not limited.
+* `action` - (Required, ForceNew, String) The collection policy of the inbound rule. Valid values:
+  - `accept`: collects network traffic.
+  - `drop`: does not collect network traffic.
+* `protocol` - (Required, ForceNew, String) The protocol type of the network traffic to be mirrored for the inbound rule. Valid values:
+  - `ALL`: All protocols.
+  - `ICMP`: Internet Control Message Protocol.
+  - `TCP`: Transmission Control Protocol.
+  - `UDP`: User Datagram Protocol.
 
-  -> **NOTE:**  When egresrules. N.Protocol is set to ALL or ICMP, this parameter does not need to be configured, indicating that the port is not restricted.
-* `priority` - (Optional, ForceNew, Int) The priority of the outbound rule. The smaller the number, the higher the priority. The maximum value of N is 10, that is, a maximum of 10 Outbound rules can be configured for a filter condition.
-* `protocol` - (Required, ForceNew, String) The type of protocol used by the outbound network traffic to be mirrored. Value:
-  - ALL: ALL agreements.
-  - ICMP: Network Control Message Protocol.
-  - TCP: Transmission Control Protocol.
-  - UDP: User Datagram Protocol.
-* `source_cidr_block` - (Optional, ForceNew, String) The source address of the outbound rule network traffic.
-* `source_port_range` - (Optional, ForceNew, String) The source port range of the outbound rule network traffic. The port range is 1 to 65535. Use a forward slash (/) to separate the start port and the end Port. The format is 1/200 and 80/80. Among them, - 1/-1 cannot be set separately, which means that the port is not limited.
+  -> **NOTE:**  You can also use [IANA protocol numbers](https://www.iana.org/assignments/protocol-numbers).
 
-  -> **NOTE:**  When egresrules. N.Protocol is set to ALL or ICMP, this parameter does not need to be configured, indicating that the port is not restricted.
-* `traffic_mirror_filter_rule_status` - (Computed, String) The status of the traffic mirror filter rule.
+* `ip_version` - (Optional, ForceNew, Available since v2.8.0) The IP version of the instance. Valid values:
+  - `IPv4`: IPv4 version.
+  - `IPv6`: IPv6 version.
+* `source_cidr_block` - (Optional, ForceNew, String) The source CIDR block of the network traffic for the inbound rule.
+* `destination_cidr_block` - (Optional, ForceNew, String) The destination CIDR block of the network traffic for the inbound rule.
+* `source_port_range` - (Optional, ForceNew, Computed, String) The source port range of the network traffic for the inbound rule. Valid values: `1` to `65535`. Separate the start port and the end port with a forward slash (/). Examples: `1/200` and `80/80`.
+* `destination_port_range` - (Optional, ForceNew, Computed, String) The destination port range of the network traffic for the inbound rule. Valid values: `1` to `65535`. Separate the start port and the end port with a forward slash (/). Examples: `1/200` and `80/80`.
+
+  -> **NOTE:**  If `protocol` is set to `ALL` or `ICMP`, you do not need to specify `source_port_range`, `destination_port_range`, which indicates that all ports are allowed.
+
+* `priority` - (Optional, ForceNew, Int) The priority of the inbound rule. A smaller value indicates a higher priority. The maximum value of N is 10, which means that you can configure up to 10 inbound rules for a filter.
+* `traffic_mirror_filter_rule_status` - (Computed, String) The status of the inbound rule.
+
+---
+
+### `egress_rules`
+
+The egress_rules supports the following:
+
+* `action` - (Required, ForceNew, String) The collection policy of the outbound rule. Valid values:
+  - `accept`: collects network traffic.
+  - `drop`: does not collect network traffic.
+* `protocol` - (Required, ForceNew, String) The protocol type of the network traffic to be mirrored for the outbound rule. Valid values:
+  - `ALL`: All protocols.
+  - `ICMP`: Internet Control Message Protocol.
+  - `TCP`: Transmission Control Protocol.
+  - `UDP`: User Datagram Protocol.
+
+  -> **NOTE:**  You can also use [IANA protocol numbers](https://www.iana.org/assignments/protocol-numbers).
+
+* `ip_version` - (Optional, ForceNew, Available since v2.8.0) The IP version of the instance. Valid values:
+  - `IPv4`: IPv4 version.
+  - `IPv6`: IPv6 version.
+* `source_cidr_block` - (Optional, ForceNew, String) The source CIDR block of the network traffic for the outbound rule.
+* `destination_cidr_block` - (Optional, ForceNew, String) The destination CIDR block of the network traffic for the outbound rule.
+* `source_port_range` - (Optional, ForceNew, Computed, String) The source port range of the network traffic for the outbound rule. Valid values: `1` to `65535`. Separate the start port and the end port with a forward slash (/). Examples: `1/200` and `80/80`.
+* `destination_port_range` - (Optional, ForceNew, Computed, String) The destination port range of the network traffic for the outbound rule. Valid values: `1` to `65535`. Separate the start port and the end port with a forward slash (/). Examples: `1/200` and `80/80`.
+
+  -> **NOTE:**  If `protocol` is set to `ALL` or `ICMP`, you do not need to specify `source_port_range`, `destination_port_range`, which indicates that all ports are allowed.
+
+* `priority` - (Optional, ForceNew, Int) The priority of the outbound rule. A smaller value indicates a higher priority. The maximum value of N is 10, which means that you can configure up to 10 outbound rules for a filter.
+* `traffic_mirror_filter_rule_status` - (Computed, String) The status of the outbound rule.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `id` - The ID of the resource supplied above.
-* `status` - (String) The status of the resource.
+* `id` - The resource ID in terraform of Traffic Mirror Filter.
+* `status` - (String) The status of the Traffic Mirror Filter.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Traffic Mirror Filter.
-* `delete` - (Defaults to 5 mins) Used when delete the Traffic Mirror Filter.
 * `update` - (Defaults to 5 mins) Used when update the Traffic Mirror Filter.
+* `delete` - (Defaults to 5 mins) Used when delete the Traffic Mirror Filter.
 
 ## Import
 
