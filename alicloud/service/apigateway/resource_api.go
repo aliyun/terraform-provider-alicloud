@@ -382,6 +382,10 @@ func ResourceApi() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 			},
+			"disable_internet": {
+				Type:     schema.TypeBool,
+				Optional: true,
+			},
 		},
 	}
 }
@@ -496,6 +500,10 @@ func ResourceApiRead(d *schema.ResourceData, meta interface{}) error {
 		d.Set("backend_enabled", v)
 	}
 
+	if disableInternet, ok := objectRaw["DisableInternet"]; ok {
+		d.Set("disable_internet", disableInternet)
+	}
+
 	return nil
 }
 
@@ -512,12 +520,14 @@ func ResourceApiUpdate(d *schema.ResourceData, meta interface{}) error {
 
 	d.Partial(true)
 
-	if d.HasChanges("name", "description", "auth_type", "app_code_auth_type") {
+	if d.HasChanges("name", "description", "auth_type", "app_code_auth_type", "disable_internet") {
 		update = true
 	}
 	request.ApiName = d.Get("name").(string)
 	request.Description = d.Get("description").(string)
 	request.AuthType = d.Get("auth_type").(string)
+	request.DisableInternet = requests.Boolean(strconv.FormatBool(d.Get("disable_internet").(bool)))
+
 	if d.HasChange("app_code_auth_type") || d.Get("auth_type").(string) == "APP" {
 		if v, exist := d.GetOk("app_code_auth_type"); exist {
 			request.AppCodeAuthType = v.(string)
@@ -697,6 +707,10 @@ func buildAliyunApiArgs(d *schema.ResourceData, meta interface{}) (*cloudapi.Cre
 		if v, ok := d.GetOk("backend_id"); ok && v.(string) != "" {
 			request.QueryParams["BackendId"] = v.(string)
 		}
+	}
+
+	if v, exist := d.GetOk("disable_internet"); exist {
+		request.DisableInternet = requests.Boolean(strconv.FormatBool(v.(bool)))
 	}
 
 	return request, errs.WrapError(err)
