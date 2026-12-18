@@ -10,7 +10,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/edas"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -57,7 +57,7 @@ func resourceAlicloudEdasCluster() *schema.Resource {
 }
 
 func rresourceAlicloudEdasClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	request := edas.CreateInsertClusterRequest()
@@ -95,7 +95,7 @@ func rresourceAlicloudEdasClusterCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAlicloudEdasClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	clusterId := d.Id()
@@ -128,7 +128,7 @@ func resourceAlicloudEdasClusterRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAlicloudEdasClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 
 	clusterId := d.Id()

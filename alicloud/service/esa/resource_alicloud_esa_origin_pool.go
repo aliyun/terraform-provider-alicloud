@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -194,7 +194,7 @@ func resourceAliCloudEsaOriginPool() *schema.Resource {
 
 func resourceAliCloudEsaOriginPoolCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateOriginPool"
 	var request map[string]interface{}
@@ -283,7 +283,7 @@ func resourceAliCloudEsaOriginPoolCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudEsaOriginPoolRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaOriginPool(d.Id())
@@ -368,7 +368,7 @@ func resourceAliCloudEsaOriginPoolRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudEsaOriginPoolUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -465,7 +465,7 @@ func resourceAliCloudEsaOriginPoolUpdate(d *schema.ResourceData, meta interface{
 
 func resourceAliCloudEsaOriginPoolDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteOriginPool"
 	var request map[string]interface{}

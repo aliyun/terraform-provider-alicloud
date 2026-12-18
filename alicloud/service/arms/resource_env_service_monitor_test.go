@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/arms"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudArmsEnvServiceMonitor_basic4551(t *testing.T) {
 	resourceId := "alicloud_arms_env_service_monitor.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsEnvServiceMonitorMap4551)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsEnvServiceMonitor")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -145,7 +145,7 @@ func TestAccAliCloudArmsEnvServiceMonitor_basic4551_twin(t *testing.T) {
 	resourceId := "alicloud_arms_env_service_monitor.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudArmsEnvServiceMonitorMap4551)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeArmsEnvServiceMonitor")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

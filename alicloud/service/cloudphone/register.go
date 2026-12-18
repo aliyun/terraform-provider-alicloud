@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Cloudphone service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "cloudphone",
+		Name:     "cloudphone",
+		Category: "Cloud Phone",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_cloud_phone_image",

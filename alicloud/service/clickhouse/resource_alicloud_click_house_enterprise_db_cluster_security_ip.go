@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func ResourceClickHouseEnterpriseDbClusterSecurityIP() *schema.Resource {
 
 func resourceAliCloudClickHouseEnterpriseDbClusterSecurityIPCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ModifySecurityIPList"
 	var request map[string]interface{}
@@ -111,7 +111,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterSecurityIPCreate(d *schema.Res
 }
 
 func resourceAliCloudClickHouseEnterpriseDbClusterSecurityIPRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	clickHouseServiceV2 := NewService(client)
 
 	objectRaw, err := clickHouseServiceV2.DescribeClickHouseEnterpriseDbClusterSecurityIP(d.Id())
@@ -134,7 +134,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterSecurityIPRead(d *schema.Resou
 }
 
 func resourceAliCloudClickHouseEnterpriseDbClusterSecurityIPUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -177,7 +177,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterSecurityIPUpdate(d *schema.Res
 
 func resourceAliCloudClickHouseEnterpriseDbClusterSecurityIPDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "ModifySecurityIPList"
 	var request map[string]interface{}

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -40,7 +40,7 @@ func resourceAliCloudEcsDiskEncryptionByDefault() *schema.Resource {
 
 func resourceAliCloudEcsDiskEncryptionByDefaultCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -103,7 +103,7 @@ func resourceAliCloudEcsDiskEncryptionByDefaultCreate(d *schema.ResourceData, me
 }
 
 func resourceAliCloudEcsDiskEncryptionByDefaultRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := ecsServiceV2.DescribeEcsDiskEncryptionByDefault(d.Id())
@@ -122,7 +122,7 @@ func resourceAliCloudEcsDiskEncryptionByDefaultRead(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudEcsDiskEncryptionByDefaultUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

@@ -17,7 +17,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -220,7 +221,7 @@ type loopbackRequest struct {
 
 // newLoopbackClient points the ECS product at the given test server, so the
 // whole client stack (signing, transport, decoding) runs against real HTTP.
-func newLoopbackClient(t *testing.T, serverURL string, readTimeouts ...int) (*connectivity.AliyunClient, string) {
+func newLoopbackClient(t *testing.T, serverURL string, readTimeouts ...int) (*tfclient.AliyunClient, string) {
 	t.Helper()
 	readTimeout := 60000
 	if len(readTimeouts) > 0 {
@@ -235,7 +236,7 @@ func newLoopbackClient(t *testing.T, serverURL string, readTimeouts ...int) (*co
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(serverURL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		AccessKey:            "test-key",
 		SecretKey:            "test-secret",
 		Credential:           credential,
@@ -292,12 +293,12 @@ func newStaticServer(t *testing.T, status int, body string) *httptest.Server {
 
 // readExecutions drives one real Read of the data source through the public
 // factory and returns the response with the state it wrote, if any.
-func readExecutions(t *testing.T, ctx context.Context, client *connectivity.AliyunClient, config map[string]tftypes.Value) (*datasource.ReadResponse, *executionsState) {
+func readExecutions(t *testing.T, ctx context.Context, client *tfclient.AliyunClient, config map[string]tftypes.Value) (*datasource.ReadResponse, *executionsState) {
 	t.Helper()
 	return readExecutionsWithCapabilities(t, ctx, client, config, false)
 }
 
-func readExecutionsWithCapabilities(t *testing.T, ctx context.Context, client *connectivity.AliyunClient, config map[string]tftypes.Value, deferralAllowed bool) (*datasource.ReadResponse, *executionsState) {
+func readExecutionsWithCapabilities(t *testing.T, ctx context.Context, client *tfclient.AliyunClient, config map[string]tftypes.Value, deferralAllowed bool) (*datasource.ReadResponse, *executionsState) {
 	t.Helper()
 	ds := ecs.NewImagePipelineExecutionsDataSource()
 	configurable, ok := ds.(datasource.DataSourceWithConfigure)
@@ -1468,7 +1469,7 @@ func TestUnitExecutionsStopWhenTheEndpointProbeIsCancelled(t *testing.T) {
 		SetAccessKeySecret("test-secret"))
 	require.NoError(t, err)
 	endpoints := new(sync.Map)
-	client, err := connectivity.NewClient(&connectivity.Config{
+	client, err := tfclient.NewClient(&config.Config{
 		AccessKey:            "test-key",
 		SecretKey:            "test-secret",
 		Credential:           credential,

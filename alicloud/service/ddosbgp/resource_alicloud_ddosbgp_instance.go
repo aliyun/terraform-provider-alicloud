@@ -6,7 +6,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -98,7 +99,7 @@ func resourceAliCloudDdosBgpInstance() *schema.Resource {
 
 func resourceAliCloudDdosBgpInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateInstance"
 	var request map[string]interface{}
@@ -175,7 +176,7 @@ func resourceAliCloudDdosBgpInstanceCreate(d *schema.ResourceData, meta interfac
 				return retry.RetryableError(err)
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -201,7 +202,7 @@ func resourceAliCloudDdosBgpInstanceCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudDdosBgpInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddosBgpServiceV2 := DdosBgpServiceV2{client}
 
 	objectRaw, err := ddosBgpServiceV2.DescribeDdosBgpInstance(d.Id())
@@ -243,7 +244,7 @@ func resourceAliCloudDdosBgpInstanceRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudDdosBgpInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

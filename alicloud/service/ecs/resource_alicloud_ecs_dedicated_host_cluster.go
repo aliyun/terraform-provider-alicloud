@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,7 +51,7 @@ func resourceEcsDedicatedHostCluster() *schema.Resource {
 }
 
 func resourceEcsDedicatedHostClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDedicatedHostCluster"
 	request := make(map[string]interface{})
@@ -97,7 +97,7 @@ func resourceEcsDedicatedHostClusterCreate(d *schema.ResourceData, meta interfac
 	return resourceEcsDedicatedHostClusterRead(d, meta)
 }
 func resourceEcsDedicatedHostClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsDedicatedHostCluster(d.Id())
 	if err != nil {
@@ -117,7 +117,7 @@ func resourceEcsDedicatedHostClusterRead(d *schema.ResourceData, meta interface{
 	return nil
 }
 func resourceEcsDedicatedHostClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	var err error
 	var response map[string]interface{}
@@ -165,7 +165,7 @@ func resourceEcsDedicatedHostClusterUpdate(d *schema.ResourceData, meta interfac
 	return resourceEcsDedicatedHostClusterRead(d, meta)
 }
 func resourceEcsDedicatedHostClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDedicatedHostCluster"
 	var response map[string]interface{}
 	var err error

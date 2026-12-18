@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -36,7 +36,7 @@ func TestAccAlicloudActiontrailHistoryDeliveryJobsDataSource(t *testing.T) {
 	resourceId := "data.alicloud_actiontrail_history_delivery_jobs.default"
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testaccactiontrail-%d", rand)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ActiontrailSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ActiontrailSupportRegions)
 	testAccConfig := acctest.DataSourceTestAccConfigFunc(resourceId, name, dataSourceActiontrailHistoryDeliveryJobsDependence)
 
 	idsConf := acctest.DataSourceTestAccConfig{
@@ -82,7 +82,7 @@ func TestAccAlicloudActiontrailHistoryDeliveryJobsDataSource(t *testing.T) {
 	}
 
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		acctest.PreCheck(t)
 	}
 	actionHistoryDeliveryJobsInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, statusConf)

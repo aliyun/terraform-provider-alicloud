@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -66,7 +66,7 @@ func ResourceEnsBucketLifecycle() *schema.Resource {
 
 func resourceEnsBucketLifecycleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "PutBucketLifecycle"
 	var request map[string]interface{}
@@ -120,7 +120,7 @@ func resourceEnsBucketLifecycleCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceEnsBucketLifecycleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsBucketLifecycle(d.Id())
@@ -153,7 +153,7 @@ func resourceEnsBucketLifecycleRead(d *schema.ResourceData, meta interface{}) er
 
 func resourceEnsBucketLifecycleUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "PutBucketLifecycle"
 	var request map[string]interface{}
@@ -197,7 +197,7 @@ func resourceEnsBucketLifecycleUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceEnsBucketLifecycleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteBucketLifecycle"
 	var request map[string]interface{}

@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	alidnssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alidns"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -33,7 +33,7 @@ func testSweepAlidnsDomainGroup(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	request := alidnssdk.CreateDescribeDomainGroupsRequest()
 
@@ -87,7 +87,7 @@ func TestAccAliCloudAlidnsDomainGroup_basic(t *testing.T) {
 	resourceId := "alicloud_alidns_domain_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlidnsDomainGroupMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsDomainGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

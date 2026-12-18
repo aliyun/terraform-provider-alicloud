@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the ALB service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Alb",
+		Name:     "Alb",
+		Category: "Application Load Balancer (ALB)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_alb_acl",

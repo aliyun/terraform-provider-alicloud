@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -57,7 +57,7 @@ func ResourceEventBridgeEventSource() *schema.Resource {
 }
 
 func resourceAliCloudEventBridgeEventSourceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateEventSource"
 	request := make(map[string]interface{})
@@ -115,7 +115,7 @@ func resourceAliCloudEventBridgeEventSourceCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudEventBridgeEventSourceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventBridgeService := EventbridgeService{client}
 
 	object, err := eventBridgeService.DescribeEventBridgeEventSource(d.Id())
@@ -138,7 +138,7 @@ func resourceAliCloudEventBridgeEventSourceRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudEventBridgeEventSourceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 
@@ -213,7 +213,7 @@ func resourceAliCloudEventBridgeEventSourceUpdate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudEventBridgeEventSourceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteEventSource"
 	var response map[string]interface{}
 	var err error

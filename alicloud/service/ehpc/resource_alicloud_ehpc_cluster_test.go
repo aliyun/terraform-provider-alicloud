@@ -8,7 +8,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -26,7 +27,7 @@ func testSweepEhpcCluster(region string) error {
 		return errs.WrapErrorf(err, "error getting AliCloud client.")
 	}
 
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -97,10 +98,10 @@ func testSweepEhpcCluster(region string) error {
 func TestAccAlicloudEhpcCluster_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ehpc_cluster.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EhpcSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EhpcSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEhpcClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ehpc.NewEhpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ehpc.NewEhpcService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEhpcCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -198,10 +199,10 @@ func TestAccAlicloudEhpcCluster_basic0(t *testing.T) {
 func TestAccAlicloudEhpcCluster_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ehpc_cluster.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EhpcSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EhpcSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEhpcClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ehpc.NewEhpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ehpc.NewEhpcService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEhpcCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

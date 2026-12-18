@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -37,7 +37,7 @@ func ResourceEcpKeyPair() *schema.Resource {
 }
 
 func resourceEcpKeyPairCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ImportKeyPair"
 	request := make(map[string]interface{})
@@ -68,7 +68,7 @@ func resourceEcpKeyPairCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEcpKeyPairRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecpService := NewService(client)
 	_, err := ecpService.DescribeEcpKeyPair(d.Id())
 	if err != nil {
@@ -90,7 +90,7 @@ func resourceEcpKeyPairUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEcpKeyPairDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteKeyPairs"
 	var response map[string]interface{}
 	var err error

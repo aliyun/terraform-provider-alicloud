@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	ecs "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudECSDedicatedHostCluster_basic0(t *testing.T) {
 	resourceId := "alicloud_ecs_dedicated_host_cluster.default"
 	ra := resourceAttrInit(resourceId, AlicloudECSDedicatedHostClusterMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsDedicatedHostCluster")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -102,7 +102,7 @@ func TestAccAliCloudECSDedicatedHostCluster_basic1(t *testing.T) {
 	resourceId := "alicloud_ecs_dedicated_host_cluster.default"
 	ra := resourceAttrInit(resourceId, AlicloudECSDedicatedHostClusterMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsDedicatedHostCluster")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

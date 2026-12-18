@@ -7,7 +7,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudAlbAscript_basic2051(t *testing.T) {
 	resourceId := "alicloud_alb_ascript.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbAscriptMap2051)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbAscript")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudAlbAscript_basic2051(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -308,7 +309,7 @@ func TestAccAliCloudAlbAScript_basic9755(t *testing.T) {
 	resourceId := "alicloud_alb_ascript.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlbAScriptMap9755)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbAScript")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -317,7 +318,7 @@ func TestAccAliCloudAlbAScript_basic9755(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAlbAScriptBasicDependence9755)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -468,7 +469,7 @@ func TestAccAliCloudAlbAScript_basic9640(t *testing.T) {
 	resourceId := "alicloud_alb_ascript.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlbAScriptMap9640)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbAScript")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -477,7 +478,7 @@ func TestAccAliCloudAlbAScript_basic9640(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAlbAScriptBasicDependence9640)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -661,7 +662,7 @@ func TestAccAliCloudAlbAScript_basic9756(t *testing.T) {
 	resourceId := "alicloud_alb_ascript.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlbAScriptMap9756)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbAScript")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -670,7 +671,7 @@ func TestAccAliCloudAlbAScript_basic9756(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAlbAScriptBasicDependence9756)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

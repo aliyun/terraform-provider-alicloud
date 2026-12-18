@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -30,7 +30,7 @@ const (
 // bssBillRpcPost sends one read-only bill query under the standard read retry
 // policy. The bill APIs throttle at 10 requests per second, so throttling and
 // transient failures are retried inside the caller's budget.
-func bssBillRpcPost(ctx context.Context, client *connectivity.AliyunClient, typeName, action string, request map[string]interface{}) (map[string]interface{}, error) {
+func bssBillRpcPost(ctx context.Context, client *tfclient.AliyunClient, typeName, action string, request map[string]interface{}) (map[string]interface{}, error) {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, errs.WrapErrorf(fmt.Errorf("%s was not sent: %v", action, ctxErr), errs.DefaultErrorMsg, typeName, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -102,7 +102,7 @@ type bssBillPageReader func(ctx context.Context, request map[string]interface{})
 // pagination until every record of the query is collected. The last page's Data
 // member is returned with it, because the account identity fields it carries
 // are the same on every page.
-func queryBssOpenApiAccountBill(ctx context.Context, client *connectivity.AliyunClient, typeName string, request map[string]interface{}) (map[string]interface{}, []map[string]interface{}, error) {
+func queryBssOpenApiAccountBill(ctx context.Context, client *tfclient.AliyunClient, typeName string, request map[string]interface{}) (map[string]interface{}, []map[string]interface{}, error) {
 	readPage := func(ctx context.Context, request map[string]interface{}) (map[string]interface{}, error) {
 		return bssBillRpcPost(ctx, client, typeName, "QueryAccountBill", request)
 	}
@@ -180,7 +180,7 @@ func bssBillIsProductNotFind(err error) bool {
 // token-based pagination until the service reports that every record has been
 // read. The last page's Data member is returned with it, because the account
 // identity fields it carries are the same on every page.
-func describeBssOpenApiInstanceBill(ctx context.Context, client *connectivity.AliyunClient, typeName string, request map[string]interface{}) (map[string]interface{}, []map[string]interface{}, error) {
+func describeBssOpenApiInstanceBill(ctx context.Context, client *tfclient.AliyunClient, typeName string, request map[string]interface{}) (map[string]interface{}, []map[string]interface{}, error) {
 	readPage := func(ctx context.Context, request map[string]interface{}) (map[string]interface{}, error) {
 		return bssBillRpcPost(ctx, client, typeName, "DescribeInstanceBill", request)
 	}

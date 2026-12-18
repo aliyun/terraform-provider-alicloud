@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -14,11 +14,11 @@ import (
 )
 
 type DirectMailServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewDirectMailServiceV2 constructs the DirectMailServiceV2 from a connectivity client.
-func NewDirectMailServiceV2(client *connectivity.AliyunClient) *DirectMailServiceV2 {
+func NewDirectMailServiceV2(client *tfclient.AliyunClient) *DirectMailServiceV2 {
 	return &DirectMailServiceV2{client: client}
 }
 

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -173,7 +173,7 @@ func ResourceDesktopGroup() *schema.Resource {
 
 func resourceDesktopGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDesktopGroup"
 	var request map[string]interface{}
@@ -248,7 +248,7 @@ func resourceDesktopGroupCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceDesktopGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdServiceV2 := EcdServiceV2{client}
 
 	objectRaw, err := ecdServiceV2.DescribeEcdDesktopGroup(d.Id())
@@ -305,7 +305,7 @@ func resourceDesktopGroupRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDesktopGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -470,7 +470,7 @@ func resourceDesktopGroupUpdate(d *schema.ResourceData, meta interface{}) error 
 
 func resourceDesktopGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdServiceV2 := EcdServiceV2{client}
 	var request map[string]interface{}
 	var response map[string]interface{}

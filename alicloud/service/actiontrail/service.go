@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,10 +15,10 @@ import (
 )
 
 type ActiontrailService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewActiontrailService(client *connectivity.AliyunClient) *ActiontrailService {
+func NewActiontrailService(client *tfclient.AliyunClient) *ActiontrailService {
 	return &ActiontrailService{client: client}
 }
 
@@ -146,10 +146,10 @@ func (s *ActiontrailService) DescribeActiontrailGlobalEventsStorageRegion(id str
 }
 
 type ActiontrailServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewActiontrailServiceV2(client *connectivity.AliyunClient) *ActiontrailServiceV2 {
+func NewActiontrailServiceV2(client *tfclient.AliyunClient) *ActiontrailServiceV2 {
 	return &ActiontrailServiceV2{client: client}
 }
 
@@ -335,10 +335,10 @@ func (s *ActiontrailServiceV2) ActiontrailTrailStateRefreshFuncWithApi(id string
 // DescribeActiontrailTrail >>> Encapsulated.
 
 type ActionTrailServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewActionTrailServiceV2(client *connectivity.AliyunClient) *ActionTrailServiceV2 {
+func NewActionTrailServiceV2(client *tfclient.AliyunClient) *ActionTrailServiceV2 {
 	return &ActionTrailServiceV2{client: client}
 }
 

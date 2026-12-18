@@ -7,7 +7,8 @@ import (
 	"time"
 
 	jsonpath "github.com/PaesslerAG/jsonpath"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -131,7 +132,7 @@ func resourceInstanceV2CustomizeDiff(_ context.Context, d *schema.ResourceDiff, 
 
 func resourceInstanceV2Create(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateInstance"
 	var request map[string]interface{}
@@ -200,7 +201,7 @@ func resourceInstanceV2Create(d *schema.ResourceData, meta interface{}) error {
 				return retry.RetryableError(err)
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable", errs.NotFoundArticle}) {
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -226,7 +227,7 @@ func resourceInstanceV2Create(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceV2Read(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeInstance(d.Id())
@@ -264,7 +265,7 @@ func resourceInstanceV2Read(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceV2Update(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	// The billing method of an existing instance cannot be changed through the
@@ -374,7 +375,7 @@ func resourceInstanceV2Update(d *schema.ResourceData, meta interface{}) error {
 					return retry.RetryableError(err)
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -445,7 +446,7 @@ func resourceInstanceV2Update(d *schema.ResourceData, meta interface{}) error {
 					return retry.RetryableError(err)
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -463,7 +464,7 @@ func resourceInstanceV2Update(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceV2Delete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var action string
 	var request map[string]interface{}
@@ -491,7 +492,7 @@ func resourceInstanceV2Delete(d *schema.ResourceData, meta interface{}) error {
 					return retry.RetryableError(err)
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -507,7 +508,7 @@ func resourceInstanceV2Delete(d *schema.ResourceData, meta interface{}) error {
 					wait()
 					return retry.RetryableError(err)
 				} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-					endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+					endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)

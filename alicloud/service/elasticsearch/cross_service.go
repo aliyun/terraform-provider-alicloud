@@ -7,7 +7,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -21,7 +21,7 @@ import (
 // subpackage, so this product carries its own behavior-equivalent copy rather
 // than importing the root package (which would create a cycle). See the
 // stock-method-disposition "necessary local copy" rule.
-func kmsDecrypt(client *connectivity.AliyunClient, ciphertextBlob string, encryptionContext map[string]interface{}) (plaintext string, err error) {
+func kmsDecrypt(client *tfclient.AliyunClient, ciphertextBlob string, encryptionContext map[string]interface{}) (plaintext string, err error) {
 	context, err := json.Marshal(encryptionContext)
 	if err != nil {
 		return plaintext, errs.WrapError(err)
@@ -62,7 +62,7 @@ func kmsDecrypt(client *connectivity.AliyunClient, ciphertextBlob string, encryp
 //
 // Behavior-preserving local copy of the root VpcService.DescribeVSwitch method;
 // kept here for the same cycle-avoidance reason documented on kmsDecrypt.
-func describeVSwitch(client *connectivity.AliyunClient, id string) (v vpc.DescribeVSwitchAttributesResponse, err error) {
+func describeVSwitch(client *tfclient.AliyunClient, id string) (v vpc.DescribeVSwitchAttributesResponse, err error) {
 	request := vpc.CreateDescribeVSwitchAttributesRequest()
 	request.RegionId = client.RegionId
 	request.VSwitchId = id

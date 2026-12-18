@@ -10,7 +10,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
@@ -36,7 +37,7 @@ func testSweepCenBandwidthPackage(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -139,7 +140,7 @@ func SkipTestAccAlicloudCenBandwidthPackage_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, cenBandwidthPackageBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cen.NewCenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &cenBwp, serviceFunc)
 
@@ -154,7 +155,7 @@ func SkipTestAccAlicloudCenBandwidthPackage_basic(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenNoSkipRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenNoSkipRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -231,7 +232,7 @@ func SkipTestAccAliCloudCenBandwidthPackage_multi(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, cenBandwidthPackageBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cen.NewCenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &cenBwp, serviceFunc)
 
@@ -246,7 +247,7 @@ func SkipTestAccAliCloudCenBandwidthPackage_multi(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenNoSkipRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenNoSkipRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -271,7 +272,7 @@ func TestAccAliCloudCenBandwidthPackage_upgrade(t *testing.T) {
 	resourceId := "alicloud_cen_bandwidth_package.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenBandwidthPackage")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -359,7 +360,7 @@ func TestAccAliCloudCenBandwidthPackage_southAmerica(t *testing.T) {
 	resourceId := "alicloud_cen_bandwidth_package.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenBandwidthPackage")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -407,7 +408,7 @@ func TestAccAliCloudCenBandwidthPackage_basic1(t *testing.T) {
 	resourceId := "alicloud_cen_bandwidth_package.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenBandwidthPackage")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -455,7 +456,7 @@ func TestAccAliCloudCenBandwidthPackage_basic2(t *testing.T) {
 	resourceId := "alicloud_cen_bandwidth_package.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenBandwidthPackage")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -503,7 +504,7 @@ func TestAccAliCloudCenBandwidthPackage_basic3(t *testing.T) {
 	resourceId := "alicloud_cen_bandwidth_package.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenBandwidthPackage")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -549,7 +550,7 @@ func TestAccAliCloudCenBandwidthPackage_basic4(t *testing.T) {
 	resourceId := "alicloud_cen_bandwidth_package.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenBandwidthPackage")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -595,7 +596,7 @@ func TestAccAliCloudCenBandwidthPackage_basic5(t *testing.T) {
 	resourceId := "alicloud_cen_bandwidth_package.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenBandwidthPackage")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

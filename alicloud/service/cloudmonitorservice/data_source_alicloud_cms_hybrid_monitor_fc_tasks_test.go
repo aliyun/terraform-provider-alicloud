@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudCmsHybridMonitorFcTasksDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudMonitorServiceSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudMonitorServiceSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudCmsHybridMonitorFcTasksDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_cms_hybrid_monitor_fc_task.default.id}"]`,

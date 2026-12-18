@@ -9,7 +9,7 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -213,7 +213,7 @@ func ResourceSubscriptionJob() *schema.Resource {
 }
 
 func resourceSubscriptionJobCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDtsInstance"
 	request := make(map[string]interface{})
@@ -278,13 +278,13 @@ func resourceSubscriptionJobCreate(d *schema.ResourceData, meta interface{}) err
 	return resourceSubscriptionJobUpdate(d, meta)
 }
 func resourceSubscriptionJobImport(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	return importJob(d, dtsService.DescribeDtsSubscriptionJob)
 }
 
 func resourceSubscriptionJobRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	object, err := dtsService.DescribeDtsSubscriptionJob(d.Id())
 	if err != nil {
@@ -341,7 +341,7 @@ func resourceSubscriptionJobRead(d *schema.ResourceData, meta interface{}) error
 	return nil
 }
 func resourceSubscriptionJobUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -619,7 +619,7 @@ func resourceSubscriptionJobDelete(d *schema.ResourceData, meta interface{}) err
 			return nil
 		}
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDtsJob"
 	var response map[string]interface{}
 	var err error
@@ -653,7 +653,7 @@ func resourceSubscriptionJobDelete(d *schema.ResourceData, meta interface{}) err
 	return nil
 }
 func resourceSubscriptionJobStatusFlow(d *schema.ResourceData, meta interface{}, target string) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	var response map[string]interface{}
 	var err error

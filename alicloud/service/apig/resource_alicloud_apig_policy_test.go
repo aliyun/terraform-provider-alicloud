@@ -7,7 +7,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	apig "github.com/aliyun/terraform-provider-alicloud/alicloud/service/apig"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -22,7 +23,7 @@ func TestAccAliCloudApigPolicy_basic13010(t *testing.T) {
 	resourceId := "alicloud_apig_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigPolicyMap13010)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -31,7 +32,7 @@ func TestAccAliCloudApigPolicy_basic13010(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigPolicyBasicDependence13010)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -171,7 +172,7 @@ func TestAccAliCloudApigPolicy_basic9256(t *testing.T) {
 	resourceId := "alicloud_apig_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigPolicyMap9256)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -180,7 +181,7 @@ func TestAccAliCloudApigPolicy_basic9256(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigPolicyBasicDependence9256)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -289,7 +290,7 @@ func TestAccAliCloudApigPolicy_basic7105(t *testing.T) {
 	resourceId := "alicloud_apig_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigPolicyMap7105)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -298,7 +299,7 @@ func TestAccAliCloudApigPolicy_basic7105(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigPolicyBasicDependence7105)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -409,7 +410,7 @@ func TestAccAliCloudApigPolicy_memberOrder(t *testing.T) {
 	resourceId := "alicloud_apig_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigPolicyMapMemberOrder)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -418,7 +419,7 @@ func TestAccAliCloudApigPolicy_memberOrder(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigPolicyBasicDependenceMemberOrder)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -574,7 +575,7 @@ func TestAccAliCloudApigPolicyStandalone(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		IDRefreshName:            "alicloud_apig_policy.default",
@@ -639,7 +640,7 @@ func TestAccAliCloudApigPolicyStandalone(t *testing.T) {
 }
 
 func testAccCheckApigStandalonePolicyDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	service := apig.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {

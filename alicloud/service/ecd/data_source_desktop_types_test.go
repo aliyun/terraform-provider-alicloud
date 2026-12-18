@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudECDDesktopTypesDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudEcdDesktopTypesDataSourceName(rand, map[string]string{
 			"instance_type_family": `"eds.hf"`,

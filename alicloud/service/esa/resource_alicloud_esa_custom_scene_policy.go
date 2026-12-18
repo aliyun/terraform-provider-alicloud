@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -66,7 +66,7 @@ func resourceAliCloudEsaCustomScenePolicy() *schema.Resource {
 
 func resourceAliCloudEsaCustomScenePolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCustomScenePolicy"
 	var request map[string]interface{}
@@ -112,7 +112,7 @@ func resourceAliCloudEsaCustomScenePolicyCreate(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudEsaCustomScenePolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaCustomScenePolicy(d.Id())
@@ -137,7 +137,7 @@ func resourceAliCloudEsaCustomScenePolicyRead(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudEsaCustomScenePolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -273,7 +273,7 @@ func resourceAliCloudEsaCustomScenePolicyUpdate(d *schema.ResourceData, meta int
 
 func resourceAliCloudEsaCustomScenePolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCustomScenePolicy"
 	var request map[string]interface{}
 	var response map[string]interface{}

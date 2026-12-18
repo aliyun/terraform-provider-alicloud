@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -101,7 +101,7 @@ func ResourceInstanceGroup() *schema.Resource {
 
 func resourceInstanceGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAndroidInstanceGroup"
 	var request map[string]interface{}
@@ -181,7 +181,7 @@ func resourceInstanceGroupCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceInstanceGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudPhoneService := NewService(client)
 
 	objectRaw, err := cloudPhoneService.DescribeInstanceGroup(d.Id())
@@ -209,7 +209,7 @@ func resourceInstanceGroupRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -251,7 +251,7 @@ func resourceInstanceGroupUpdate(d *schema.ResourceData, meta interface{}) error
 
 func resourceInstanceGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAndroidInstanceGroup"
 	var request map[string]interface{}
 	var response map[string]interface{}

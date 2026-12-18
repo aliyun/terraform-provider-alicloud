@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -97,7 +97,7 @@ func resourceAliCloudAlidnsCloudGtmAddress() *schema.Resource {
 
 func resourceAliCloudAlidnsCloudGtmAddressCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCloudGtmAddress"
 	var request map[string]interface{}
@@ -160,7 +160,7 @@ func resourceAliCloudAlidnsCloudGtmAddressCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudAlidnsCloudGtmAddressRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsServiceV2 := NewAlidnsServiceV2(client)
 
 	objectRaw, err := alidnsServiceV2.DescribeAlidnsCloudGtmAddress(d.Id())
@@ -203,7 +203,7 @@ func resourceAliCloudAlidnsCloudGtmAddressRead(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudAlidnsCloudGtmAddressUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -366,7 +366,7 @@ func resourceAliCloudAlidnsCloudGtmAddressUpdate(d *schema.ResourceData, meta in
 
 func resourceAliCloudAlidnsCloudGtmAddressDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCloudGtmAddress"
 	var request map[string]interface{}
 	var response map[string]interface{}

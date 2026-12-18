@@ -8,7 +8,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
@@ -216,7 +216,7 @@ func dataSourceAlicloudEssScalingConfigurations() *schema.Resource {
 }
 
 func dataSourceAlicloudEssScalingConfigurationsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := ess.CreateDescribeScalingConfigurationsRequest()
 	request.RegionId = client.RegionId
 	request.PageSize = requests.NewInteger(helper.PageSizeLarge)
@@ -294,7 +294,7 @@ func scalingConfigurationsDescriptionAttribute(d *schema.ResourceData, scalingCo
 	var ids []string
 	var names []string
 	var s = make([]map[string]interface{}, 0)
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	for _, scalingConfiguration := range scalingConfigurations {
 		mapping := map[string]interface{}{

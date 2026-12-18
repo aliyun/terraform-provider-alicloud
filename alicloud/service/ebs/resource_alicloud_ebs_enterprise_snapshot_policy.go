@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -182,7 +182,7 @@ func ResourceEnterpriseSnapshotPolicy() *schema.Resource {
 
 func resourceEnterpriseSnapshotPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateEnterpriseSnapshotPolicy"
 	var request map[string]interface{}
@@ -341,7 +341,7 @@ func resourceEnterpriseSnapshotPolicyCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceEnterpriseSnapshotPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ebsServiceV2 := NewEbsServiceV2(client)
 
 	objectRaw, err := ebsServiceV2.DescribeEbsEnterpriseSnapshotPolicy(d.Id())
@@ -457,7 +457,7 @@ func resourceEnterpriseSnapshotPolicyRead(d *schema.ResourceData, meta interface
 }
 
 func resourceEnterpriseSnapshotPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -666,7 +666,7 @@ func resourceEnterpriseSnapshotPolicyUpdate(d *schema.ResourceData, meta interfa
 
 func resourceEnterpriseSnapshotPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteEnterpriseSnapshotPolicy"
 	var request map[string]interface{}
 	var response map[string]interface{}

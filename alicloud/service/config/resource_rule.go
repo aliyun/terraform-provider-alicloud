@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -181,7 +181,7 @@ func ResourceRule() *schema.Resource {
 }
 
 func ResourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateConfigRule"
 	var request map[string]interface{}
@@ -272,7 +272,7 @@ func ResourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	configServiceV2 := NewConfigServiceV2(client)
 
 	objectRaw, err := configServiceV2.DescribeConfigRule(d.Id())
@@ -347,7 +347,7 @@ func ResourceRuleRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var err error
@@ -467,7 +467,7 @@ func ResourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	if d.HasChange("status") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		configServiceV2 := NewConfigServiceV2(client)
 		object, err := configServiceV2.DescribeConfigRule(d.Id())
 		if err != nil {
@@ -535,7 +535,7 @@ func ResourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "DeleteConfigRules"
 	var request map[string]interface{}

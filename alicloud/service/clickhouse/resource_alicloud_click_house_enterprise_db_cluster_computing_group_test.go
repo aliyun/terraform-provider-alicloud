@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/clickhouse"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudClickHouseEnterpriseDbClusterComputingGroup_basic12417(t *te
 	resourceId := "alicloud_click_house_enterprise_db_cluster_computing_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDbClusterComputingGroupMap12417)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDbClusterComputingGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -25,7 +26,7 @@ func TestAccAliCloudClickHouseEnterpriseDbClusterComputingGroup_basic12417(t *te
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDbClusterComputingGroupBasicDependence12417)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

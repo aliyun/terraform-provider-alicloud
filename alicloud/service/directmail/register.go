@@ -8,7 +8,8 @@ import (
 // 2015-11-23) service. All resources and data sources are SDKv2 factories.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Dm",
+		Name:     "Dm",
+		Category: "Direct Mail",
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_direct_mail_domains",

@@ -12,7 +12,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
@@ -28,7 +28,7 @@ func TestAccAliCloudALBListenerAclAttachment_basic0(t *testing.T) {
 	resourceId := "alicloud_alb_listener_acl_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, ListenerAclAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeListenerAclAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -211,7 +211,7 @@ func TestUnitAlicloudAlbListenerAclAttachment(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"AclConfig": map[string]interface{}{
 			"AclRelations": []interface{}{
@@ -243,7 +243,7 @@ func TestUnitAlicloudAlbListenerAclAttachment(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAlbClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlbClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -330,7 +330,7 @@ func TestUnitAlicloudAlbListenerAclAttachment(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAlbClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlbClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),

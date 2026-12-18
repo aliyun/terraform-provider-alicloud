@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -83,7 +83,7 @@ func TestAccAlicloudALBHealthCheckTemplatesDataSource(t *testing.T) {
 		FakeMapFunc:  fakeDataAlicloudAlbHealthCheckTemplatesSourceNameMapFunc,
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.AlbSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.AlbSupportRegions)
 	}
 	alicloudAlbHealthCheckTemplateCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, alb_healthCheckTemplateIdsConf, idsConf, nameRegexConf, alb_healthCheckTemplatenameConf, allConf)
 }

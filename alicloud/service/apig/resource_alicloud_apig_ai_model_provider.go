@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -68,7 +68,7 @@ func ResourceAiModelProvider() *schema.Resource {
 
 func resourceAiModelProviderCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/v1/ai-model-providers")
 	var request map[string]interface{}
@@ -113,7 +113,7 @@ func resourceAiModelProviderCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAiModelProviderRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	apigServiceV2 := NewService(client)
 
 	objectRaw, err := apigServiceV2.DescribeApigAiModelProvider(d.Id())
@@ -149,7 +149,7 @@ func resourceAiModelProviderRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceAiModelProviderUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -201,7 +201,7 @@ func resourceAiModelProviderUpdate(d *schema.ResourceData, meta interface{}) err
 
 func resourceAiModelProviderDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	modelProviderId := d.Id()
 	action := fmt.Sprintf("/v1/ai-model-providers/%s", modelProviderId)
 	var request map[string]interface{}

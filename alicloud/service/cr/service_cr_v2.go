@@ -11,18 +11,19 @@ import (
 	tfTags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 type CrServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewCrServiceV2 constructs a CrServiceV2 from an AliyunClient. It is the
 // supported entry point for callers outside the cr package (notably external tests).
-func NewCrServiceV2(client *connectivity.AliyunClient) *CrServiceV2 {
+func NewCrServiceV2(client *tfclient.AliyunClient) *CrServiceV2 {
 	return &CrServiceV2{client: client}
 }
 
@@ -90,7 +91,7 @@ func (s *CrServiceV2) DescribeInstanceQueryAvailableInstances(d *schema.Resource
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = "acr"
 				request["ProductType"] = "acr_ee_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -109,7 +110,7 @@ func (s *CrServiceV2) DescribeInstanceQueryAvailableInstances(d *schema.Resource
 
 	// Self-heal for site misjudgement: an international account whose AccountType
 	// was cleared (e.g. by the cfw_pre_intl probe in getAccountType, see
-	// alicloud/connectivity/client.go) queries QueryAvailableInstances with
+	// alicloud/client/client.go) queries QueryAvailableInstances with
 	// ProductType=acr_ee_public_cn and gets HTTP 200 Success but an empty
 	// InstanceList. That empty list is misread as NotFound, wiping payment_type
 	// (Required + ForceNew) and triggering an unwanted destroy/rebuild on plan.
@@ -126,7 +127,7 @@ func (s *CrServiceV2) DescribeInstanceQueryAvailableInstances(d *schema.Resource
 		}
 		intlRequest["ProductCode"] = "acr"
 		intlRequest["ProductType"] = "acr_ee_public_intl"
-		intlEndpoint := connectivity.BssOpenAPIEndpointInternational
+		intlEndpoint := config.BssOpenAPIEndpointInternational
 		var intlResponse map[string]interface{}
 		intlErr := retry.Retry(1*time.Minute, func() *retry.RetryError {
 			var callErr error

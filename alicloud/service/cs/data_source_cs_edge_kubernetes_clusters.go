@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -125,7 +125,7 @@ func DataSourceCSEdgeKubernetesClusters() *schema.Resource {
 	}
 }
 func dataSourceCSEdgeKubernetesClustersRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var allClusterTypes []aliyungocs.ClusterType
 
@@ -239,7 +239,7 @@ func csEdgeKubernetesClusterDescriptionAttributes(d *schema.ResourceData, cluste
 		var workerNodes []map[string]interface{}
 
 		invoker := helper.NewInvoker()
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*client.AliyunClient)
 		pageNumber := 1
 		for {
 			var result []aliyungocs.KubernetesNodeType

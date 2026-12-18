@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Brain Industrial service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "brain-industrial",
+		Name:     "brain-industrial",
+		Category: "Brain Industrial",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_brain_industrial_pid_organization",

@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -74,7 +74,7 @@ func resourceAliCloudAlidnsCloudGtmAddressPool() *schema.Resource {
 
 func resourceAliCloudAlidnsCloudGtmAddressPoolCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCloudGtmAddressPool"
 	var request map[string]interface{}
@@ -116,7 +116,7 @@ func resourceAliCloudAlidnsCloudGtmAddressPoolCreate(d *schema.ResourceData, met
 }
 
 func resourceAliCloudAlidnsCloudGtmAddressPoolRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsServiceV2 := NewAlidnsServiceV2(client)
 
 	objectRaw, err := alidnsServiceV2.DescribeAlidnsCloudGtmAddressPool(d.Id())
@@ -142,7 +142,7 @@ func resourceAliCloudAlidnsCloudGtmAddressPoolRead(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudAlidnsCloudGtmAddressPoolUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -282,7 +282,7 @@ func resourceAliCloudAlidnsCloudGtmAddressPoolUpdate(d *schema.ResourceData, met
 
 func resourceAliCloudAlidnsCloudGtmAddressPoolDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCloudGtmAddressPool"
 	var request map[string]interface{}
 	var response map[string]interface{}

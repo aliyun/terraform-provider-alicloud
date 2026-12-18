@@ -11,7 +11,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	adbSdk "github.com/aliyun/alibaba-cloud-sdk-go/services/adb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -21,13 +21,13 @@ import (
 )
 
 type AdbService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewAdbService constructs an AdbService from the shared client. It replaces
 // the root-package &AdbService{client} literal referenced by migrated tests,
 // which can no longer reach the unexported struct field from package adb_test.
-func NewAdbService(client *connectivity.AliyunClient) *AdbService {
+func NewAdbService(client *tfclient.AliyunClient) *AdbService {
 	return &AdbService{client: client}
 }
 

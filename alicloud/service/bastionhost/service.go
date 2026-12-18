@@ -7,7 +7,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -18,10 +19,10 @@ import (
 )
 
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 
@@ -241,7 +242,7 @@ func (s *Service) UpdateInstanceSpec(schemaSpecMap map[string]string, d *schema.
 	var endpoint string
 	action := "ModifyInstance"
 	request := map[string]interface{}{
-		"RegionId":         connectivity.Hangzhou,
+		"RegionId":         config.Hangzhou,
 		"InstanceId":       d.Id(),
 		"ProductCode":      "bastionhost",
 		"ProductType":      "bastionhost",
@@ -249,7 +250,7 @@ func (s *Service) UpdateInstanceSpec(schemaSpecMap map[string]string, d *schema.
 		"ModifyType":       "Upgrade",
 	}
 	if client.IsInternationalAccount() {
-		request["RegionId"] = connectivity.APSouthEast1
+		request["RegionId"] = config.APSouthEast1
 		request["ProductType"] = "bastionhost_std_public_intl"
 	}
 	parameterMapList := make([]map[string]interface{}, 0)
@@ -269,9 +270,9 @@ func (s *Service) UpdateInstanceSpec(schemaSpecMap map[string]string, d *schema.
 				return retry.RetryableError(err)
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-				request["RegionId"] = connectivity.APSouthEast1
+				request["RegionId"] = config.APSouthEast1
 				request["ProductType"] = "bastionhost_std_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -1313,7 +1314,7 @@ func (s *Service) QueryAvailableInstances(id, instanceRegion, productCode, produ
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = productCodeIntl
 				request["ProductType"] = productTypeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -1324,7 +1325,7 @@ func (s *Service) QueryAvailableInstances(id, instanceRegion, productCode, produ
 			if productTypeIntl != "" {
 				request["ProductType"] = productTypeIntl
 			}
-			endpoint = connectivity.BssOpenAPIEndpointInternational
+			endpoint = config.BssOpenAPIEndpointInternational
 			response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
 			if err != nil {
 				if helper.NeedRetry(err) {

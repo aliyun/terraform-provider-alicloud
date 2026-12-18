@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -283,7 +283,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayFileShare() *schema.Resource {
 }
 
 func ResourceAlicloudCloudStorageGatewayGatewayFileShareCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateGatewayFileShare"
@@ -411,7 +411,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayFileShareCreate(d *schema.Resourc
 	return ResourceAlicloudCloudStorageGatewayGatewayFileShareRead(d, meta)
 }
 func ResourceAlicloudCloudStorageGatewayGatewayFileShareRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	object, err := sgwService.DescribeCloudStorageGatewayGatewayFileShare(d.Id())
 	if err != nil {
@@ -485,7 +485,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayFileShareRead(d *schema.ResourceD
 	return nil
 }
 func ResourceAlicloudCloudStorageGatewayGatewayFileShareUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	var err error
 	var response map[string]interface{}
@@ -654,7 +654,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayFileShareUpdate(d *schema.Resourc
 	return ResourceAlicloudCloudStorageGatewayGatewayFileShareRead(d, meta)
 }
 func ResourceAlicloudCloudStorageGatewayGatewayFileShareDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

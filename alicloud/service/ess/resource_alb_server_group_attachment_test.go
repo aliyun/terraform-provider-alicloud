@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	essservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ess"
 	tfcacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -102,7 +102,7 @@ func TestAccAliCloudEssAlbServerGroupAttachment_nonForceAttach(t *testing.T) {
 }
 
 func testAccCheckEssAlbServerGroupsDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	essService := essservice.NewEssService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_ess_scaling_group" {

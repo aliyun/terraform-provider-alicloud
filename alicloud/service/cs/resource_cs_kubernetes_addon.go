@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -140,7 +140,7 @@ func resourceCSKubernetesAddonConfig(config, addonConfig string) (string, error)
 }
 
 func resourceCSKubernetesAddonRead(d *schema.ResourceData, meta interface{}) error {
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceAlicloudCSKubernetesAddon, "InitializeClient", err)
 	}
@@ -196,7 +196,7 @@ func resourceCSKubernetesAddonCreate(d *schema.ResourceData, meta interface{}) e
 	clusterId := d.Get("cluster_id").(string)
 	name := d.Get("name").(string)
 
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceAlicloudCSKubernetesAddon, "InitializeClient", err)
 	}
@@ -239,7 +239,7 @@ func resourceCSKubernetesAddonUpdate(d *schema.ResourceData, meta interface{}) e
 	clusterId := parts[0]
 	addonName := parts[1]
 
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceAlicloudCSKubernetesAddon, "InitializeClient", err)
 	}
@@ -271,7 +271,7 @@ func resourceCSKubernetesAddonDelete(d *schema.ResourceData, meta interface{}) e
 	}
 	addonName := parts[1]
 
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*client.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceAlicloudCSKubernetesAddon, "InitializeClient", err)
 	}

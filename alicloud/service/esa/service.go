@@ -10,7 +10,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -22,10 +22,10 @@ import (
 )
 
 type EsaServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewService(client *connectivity.AliyunClient) *EsaServiceV2 {
+func NewService(client *tfclient.AliyunClient) *EsaServiceV2 {
 	return &EsaServiceV2{client: client}
 }
 

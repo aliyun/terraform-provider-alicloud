@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -171,7 +171,7 @@ func resourceAliyunEssInstanceRefreshCreate(d *schema.ResourceData, meta interfa
 	if errRequest != nil {
 		return errs.WrapError(errRequest)
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	wait := helper.IncrementalWait(1*time.Second, 2*time.Second)
 
 	var raw map[string]interface{}
@@ -197,7 +197,7 @@ func resourceAliyunEssInstanceRefreshCreate(d *schema.ResourceData, meta interfa
 
 func resourceAliyunEssInstanceRefreshRead(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	var object map[string]interface{}
 	var err error
@@ -334,7 +334,7 @@ func resourceAliyunEssInstanceRefreshDelete(d *schema.ResourceData, meta interfa
 func resourceAliyunEssInstanceRefreshUpdate(d *schema.ResourceData, meta interface{}) error {
 	strs, _ := helper.ParseResourceId(d.Id(), 2)
 	scalingGroupId, instanceRefreshTaskId := strs[0], strs[1]
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{
 		"ScalingGroupId":        scalingGroupId,
 		"RegionId":              client.RegionId,
@@ -406,7 +406,7 @@ func resourceAliyunEssInstanceRefreshUpdate(d *schema.ResourceData, meta interfa
 }
 
 func buildAlicloudEssInstanceRefreshArgs(d *schema.ResourceData, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{
 		"ScalingGroupId": d.Get("scaling_group_id"),
 		"RegionId":       client.RegionId,

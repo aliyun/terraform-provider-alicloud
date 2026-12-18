@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +38,7 @@ func resourceAliCloudCloudMonitorServiceAgentConfig() *schema.Resource {
 
 func resourceAliCloudCloudMonitorServiceAgentConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "PutMonitoringConfig"
 	var request map[string]interface{}
@@ -75,7 +75,7 @@ func resourceAliCloudCloudMonitorServiceAgentConfigCreate(d *schema.ResourceData
 }
 
 func resourceAliCloudCloudMonitorServiceAgentConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudMonitorServiceServiceV2 := CloudMonitorServiceServiceV2{client}
 
 	objectRaw, err := cloudMonitorServiceServiceV2.DescribeCloudMonitorServiceAgentConfig(d.Id())
@@ -94,7 +94,7 @@ func resourceAliCloudCloudMonitorServiceAgentConfigRead(d *schema.ResourceData, 
 }
 
 func resourceAliCloudCloudMonitorServiceAgentConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

@@ -11,7 +11,8 @@ import (
 // type is declared exactly once.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "alikafka",
+		Name:     "alikafka",
+		Category: "AliKafka",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_alikafka_consumer_group",

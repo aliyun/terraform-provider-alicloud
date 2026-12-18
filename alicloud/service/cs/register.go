@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the CS service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Cs",
+		Name:     "Cs",
+		Category: "Container Service for Kubernetes (ACK)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_cs_kubernetes",

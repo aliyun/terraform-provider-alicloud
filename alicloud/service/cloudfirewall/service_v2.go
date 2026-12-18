@@ -6,7 +6,7 @@ import (
 	"time"
 
 	jsonpath "github.com/PaesslerAG/jsonpath"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +40,7 @@ func (s *Service) DescribeCloudFirewallNatFirewallControlPolicy(id string) (obje
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -263,7 +263,7 @@ func (s *Service) DescribeCloudFirewallControlPolicy(id string) (object map[stri
 					wait()
 					return retry.RetryableError(err)
 				} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-					endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+					endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -801,7 +801,7 @@ func (s *Service) DescribeCloudFirewallVpcFirewallControlPolicy(id string) (obje
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

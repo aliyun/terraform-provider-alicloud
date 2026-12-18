@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -16,11 +16,11 @@ import (
 // helpers used by the SDKv2 handwritten directmail resources and data sources
 // migrated into this package.
 type DmService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewDmService constructs the DmService from a connectivity client.
-func NewDmService(client *connectivity.AliyunClient) *DmService {
+func NewDmService(client *tfclient.AliyunClient) *DmService {
 	return &DmService{client: client}
 }
 

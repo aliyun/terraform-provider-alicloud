@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -60,7 +60,7 @@ func ResourceCloudFirewallIPSConfig() *schema.Resource {
 }
 
 func resourceIPSConfigCreate(d *schema.ResourceData, meta interface{}) error {
-	accountId, err := meta.(*connectivity.AliyunClient).AccountId()
+	accountId, err := meta.(*client.AliyunClient).AccountId()
 	if err != nil {
 		return err
 	}
@@ -69,7 +69,7 @@ func resourceIPSConfigCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceIPSConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeCloudFirewallIPSConfig(d.Id())
@@ -93,7 +93,7 @@ func resourceIPSConfigRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceIPSConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

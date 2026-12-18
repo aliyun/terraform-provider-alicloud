@@ -8,7 +8,8 @@ import (
 // Spark service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "EmrServerlessSpark",
+		Name:     "EmrServerlessSpark",
+		Category: "EMR Serverless Spark",
 		Resources: []conns.Resource{
 			{
 				TypeName: "alicloud_emr_serverless_spark_workspace",

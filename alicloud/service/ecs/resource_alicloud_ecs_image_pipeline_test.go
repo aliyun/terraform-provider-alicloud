@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -17,7 +17,7 @@ func TestAccAliCloudECSImagePipeline_basic0(t *testing.T) {
 	resourceId := "alicloud_ecs_image_pipeline.default"
 	ra := resourceAttrInit(resourceId, AlicloudECSImagePipelineMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsImagePipeline")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -57,7 +57,7 @@ func TestAccAliCloudECSImagePipeline_basic1(t *testing.T) {
 	resourceId := "alicloud_ecs_image_pipeline.default"
 	ra := resourceAttrInit(resourceId, AlicloudECSImagePipelineMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsImagePipeline")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

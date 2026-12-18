@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfconvert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -176,7 +176,7 @@ func resourceAlicloudDmsEnterpriseInstance() *schema.Resource {
 }
 
 func resourceAlicloudDmsEnterpriseInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddInstance"
 	request := map[string]interface{}{
@@ -265,7 +265,7 @@ func resourceAlicloudDmsEnterpriseInstanceCreate(d *schema.ResourceData, meta in
 	return resourceAlicloudDmsEnterpriseInstanceRead(d, meta)
 }
 func resourceAlicloudDmsEnterpriseInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dmsEnterpriseService := DmsEnterpriseService{client}
 	object, err := dmsEnterpriseService.DescribeDmsEnterpriseInstance(d.Id())
 	if err != nil {
@@ -327,7 +327,7 @@ func resourceAlicloudDmsEnterpriseInstanceRead(d *schema.ResourceData, meta inte
 	return nil
 }
 func resourceAlicloudDmsEnterpriseInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	parts, err := tfhelper.ParseResourceId(d.Id(), 2)
@@ -452,7 +452,7 @@ func resourceAlicloudDmsEnterpriseInstanceUpdate(d *schema.ResourceData, meta in
 	return resourceAlicloudDmsEnterpriseInstanceRead(d, meta)
 }
 func resourceAlicloudDmsEnterpriseInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := tfhelper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return tferrs.WrapError(err)

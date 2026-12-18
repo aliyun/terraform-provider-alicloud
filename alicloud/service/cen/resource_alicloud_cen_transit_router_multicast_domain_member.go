@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -61,7 +61,7 @@ func resourceAliCloudCenTransitRouterMulticastDomainMember() *schema.Resource {
 }
 
 func resourceAliCloudCenTransitRouterMulticastDomainMemberCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	var response map[string]interface{}
 	action := "RegisterTransitRouterMulticastGroupMembers"
@@ -112,7 +112,7 @@ func resourceAliCloudCenTransitRouterMulticastDomainMemberCreate(d *schema.Resou
 }
 
 func resourceAliCloudCenTransitRouterMulticastDomainMemberRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 
 	object, err := cbnService.DescribeCenTransitRouterMulticastDomainMember(d.Id())
@@ -140,7 +140,7 @@ func resourceAliCloudCenTransitRouterMulticastDomainMemberUpdate(d *schema.Resou
 }
 
 func resourceAliCloudCenTransitRouterMulticastDomainMemberDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	action := "DeregisterTransitRouterMulticastGroupMembers"
 	var response map[string]interface{}

@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudECSActivationsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcsActivationsSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcsActivationsSupportRegions)
 	idsConf := dataSourceTestAccConfig{
 		existConfig: testAccCheckAlicloudEcsActivationsDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_ecs_activation.default.id}"]`,

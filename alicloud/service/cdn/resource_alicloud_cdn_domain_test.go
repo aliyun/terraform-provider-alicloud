@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -32,7 +32,7 @@ func testSweepCdnDomains(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testacc",
@@ -197,7 +197,7 @@ func testAccCheckCdnDomainExists(n string, domain *alicdn.DomainDetail) resource
 			return fmt.Errorf("No Domain ID is set")
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 
 		request := alicdn.DescribeDomainRequest{
 			DomainName: rs.Primary.Attributes["domain_name"],
@@ -225,7 +225,7 @@ func testAccCheckCdnDomainDestroy(s *terraform.State) error {
 		}
 
 		// Try to find the domain
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 
 		request := alicdn.DescribeDomainRequest{
 			DomainName: rs.Primary.Attributes["domain_name"],

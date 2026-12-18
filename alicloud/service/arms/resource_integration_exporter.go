@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -52,7 +52,7 @@ func ResourceIntegrationExporter() *schema.Resource {
 }
 
 func ResourceIntegrationExporterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddPrometheusIntegration"
 	request := make(map[string]interface{})
@@ -92,7 +92,7 @@ func ResourceIntegrationExporterCreate(d *schema.ResourceData, meta interface{})
 }
 
 func ResourceIntegrationExporterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	armsService := Service{client}
 
 	object, err := armsService.DescribeArmsIntegrationExporter(d.Id())
@@ -117,7 +117,7 @@ func ResourceIntegrationExporterRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func ResourceIntegrationExporterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	update := false
 
@@ -163,7 +163,7 @@ func ResourceIntegrationExporterUpdate(d *schema.ResourceData, meta interface{})
 }
 
 func ResourceIntegrationExporterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePrometheusIntegration"
 	var response map[string]interface{}
 

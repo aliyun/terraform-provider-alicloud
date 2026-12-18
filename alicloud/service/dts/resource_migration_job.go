@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -240,7 +240,7 @@ func ResourceMigrationJob() *schema.Resource {
 }
 
 func resourceMigrationJobCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ConfigureDtsJob"
 	request := make(map[string]interface{})
@@ -366,7 +366,7 @@ func resourceMigrationJobCreate(d *schema.ResourceData, meta interface{}) error 
 	return resourceMigrationJobUpdate(d, meta)
 }
 func resourceMigrationJobRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	object, err := dtsService.DescribeMigrationJob(d.Id())
 	if err != nil {
@@ -421,7 +421,7 @@ func resourceMigrationJobRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceMigrationJobUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	var response map[string]interface{}
 
@@ -533,7 +533,7 @@ func resourceMigrationJobUpdate(d *schema.ResourceData, meta interface{}) error 
 	return resourceMigrationJobRead(d, meta)
 }
 func resourceMigrationJobDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDtsJob"
 	var response map[string]interface{}
 	var err error

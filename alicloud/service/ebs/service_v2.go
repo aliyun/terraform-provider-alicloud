@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -17,13 +17,13 @@ import (
 )
 
 type EbsServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewEbsServiceV2 is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the flat layout's
 // acceptance tests) build values with it.
-func NewEbsServiceV2(client *connectivity.AliyunClient) *EbsServiceV2 {
+func NewEbsServiceV2(client *tfclient.AliyunClient) *EbsServiceV2 {
 	return &EbsServiceV2{client: client}
 }
 

@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/adb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,11 +15,11 @@ import (
 
 func TestAccAliCloudAdbResourceGroup_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -85,11 +86,11 @@ func TestAccAliCloudAdbResourceGroup_basic0(t *testing.T) {
 
 func TestAccAliCloudAdbResourceGroup_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -132,11 +133,11 @@ func TestAccAliCloudAdbResourceGroup_basic0_twin(t *testing.T) {
 
 func TestAccAliCloudAdbResourceGroup_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -257,11 +258,11 @@ func TestAccAliCloudAdbResourceGroup_basic1(t *testing.T) {
 
 func TestAccAliCloudAdbResourceGroup_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -308,11 +309,11 @@ func TestAccAliCloudAdbResourceGroup_basic1_twin(t *testing.T) {
 
 func TestAccAliCloudAdbResourceGroup_basic2(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -408,11 +409,11 @@ func TestAccAliCloudAdbResourceGroup_basic2(t *testing.T) {
 
 func TestAccAliCloudAdbResourceGroup_basic2_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbResourceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

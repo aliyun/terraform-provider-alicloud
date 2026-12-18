@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Dbs service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Dbs",
+		Name:     "Dbs",
+		Category: "Database Backup (DBS)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_dbs_backup_plan",

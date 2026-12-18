@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -95,7 +95,7 @@ func resourceAliCloudEsaHttpIncomingRequestHeaderModificationRule() *schema.Reso
 
 func resourceAliCloudEsaHttpIncomingRequestHeaderModificationRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateHttpIncomingRequestHeaderModificationRule"
 	var request map[string]interface{}
@@ -164,7 +164,7 @@ func resourceAliCloudEsaHttpIncomingRequestHeaderModificationRuleCreate(d *schem
 }
 
 func resourceAliCloudEsaHttpIncomingRequestHeaderModificationRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaHttpIncomingRequestHeaderModificationRule(d.Id())
@@ -209,7 +209,7 @@ func resourceAliCloudEsaHttpIncomingRequestHeaderModificationRuleRead(d *schema.
 }
 
 func resourceAliCloudEsaHttpIncomingRequestHeaderModificationRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -288,7 +288,7 @@ func resourceAliCloudEsaHttpIncomingRequestHeaderModificationRuleUpdate(d *schem
 
 func resourceAliCloudEsaHttpIncomingRequestHeaderModificationRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteHttpIncomingRequestHeaderModificationRule"
 	var request map[string]interface{}

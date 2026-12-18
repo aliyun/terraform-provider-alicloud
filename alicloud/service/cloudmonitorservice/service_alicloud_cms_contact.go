@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -146,7 +146,7 @@ func (s *CmsServiceV2) DeleteCmsContactWithId(ctx context.Context, id string) er
 // contacts of every workspace and reports each one's workspace, so an
 // imported contact is found before its workspace is known and the read-back
 // converges.
-func contactFind(ctx context.Context, client *connectivity.AliyunClient, id string, workspace *string) (map[string]interface{}, error) {
+func contactFind(ctx context.Context, client *tfclient.AliyunClient, id string, workspace *string) (map[string]interface{}, error) {
 	ids := []string{id}
 	include := func(object map[string]interface{}) bool {
 		return contactObjectID(object) == id
@@ -177,7 +177,7 @@ func contactObjectID(object map[string]interface{}) string {
 // queryUngrouped sends the queryUngroupedContacts filter so only contacts
 // that belong to no contact group are read; the callers that keep it false
 // read every contact of the account.
-func contactsList(ctx context.Context, client *connectivity.AliyunClient, idsFilter *[]string, name, phone, email, groupId, workspace *string, queryUngrouped bool, include func(map[string]interface{}) bool, firstMatchOnly bool) ([]map[string]interface{}, error) {
+func contactsList(ctx context.Context, client *tfclient.AliyunClient, idsFilter *[]string, name, phone, email, groupId, workspace *string, queryUngrouped bool, include func(map[string]interface{}) bool, firstMatchOnly bool) ([]map[string]interface{}, error) {
 	items := make([]map[string]interface{}, 0)
 	for pageNumber := 1; pageNumber <= contactsMaxPages; pageNumber++ {
 		query := map[string]*string{
@@ -231,7 +231,7 @@ func contactsList(ctx context.Context, client *connectivity.AliyunClient, idsFil
 // DebugOn guard keeps the redaction copy off the hot path when debug logging
 // is off. The query — typed map[string]*string — is never serialized by the
 // debug logger, so its filter values cannot reach the log.
-func contactsCallList(ctx context.Context, client *connectivity.AliyunClient, query map[string]*string) (map[string]interface{}, error) {
+func contactsCallList(ctx context.Context, client *tfclient.AliyunClient, query map[string]*string) (map[string]interface{}, error) {
 	response, err := helper.RetryWithPolicy(ctx, 2*time.Minute,
 		helper.DefaultReadPolicy().WithExtraCodes(contactRetryCodes...),
 		func() (map[string]interface{}, error) {
@@ -273,7 +273,7 @@ func contactsItems(response map[string]interface{}) []map[string]interface{} {
 // filters by group must resolve the group first to keep the filter
 // authoritative. The entry of the matching group is returned, or nil when the
 // id matches no group.
-func contactsLookupGroup(ctx context.Context, client *connectivity.AliyunClient, groupId string) (map[string]interface{}, error) {
+func contactsLookupGroup(ctx context.Context, client *tfclient.AliyunClient, groupId string) (map[string]interface{}, error) {
 	query := map[string]*string{
 		"contactGroupIds": contactIdsQuery([]string{groupId}),
 	}

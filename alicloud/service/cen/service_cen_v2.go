@@ -8,7 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -20,12 +20,12 @@ import (
 )
 
 type CenServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewCenServiceV2 is the exported constructor for the RpcPost-based Cen
 // service generation used by the transit-router resource family.
-func NewCenServiceV2(client *connectivity.AliyunClient) *CenServiceV2 {
+func NewCenServiceV2(client *tfclient.AliyunClient) *CenServiceV2 {
 	return &CenServiceV2{client: client}
 }
 

@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -39,7 +40,7 @@ func resourceAliCloudCloudMonitorServiceEnterprisePublic() *schema.Resource {
 
 func resourceAliCloudCloudMonitorServiceEnterprisePublicCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateInstance"
 	var request map[string]interface{}
@@ -66,7 +67,7 @@ func resourceAliCloudCloudMonitorServiceEnterprisePublicCreate(d *schema.Resourc
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = "cms_enterprise_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -103,7 +104,7 @@ func resourceAliCloudCloudMonitorServiceEnterprisePublicCreate(d *schema.Resourc
 }
 
 func resourceAliCloudCloudMonitorServiceEnterprisePublicRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudMonitorServiceServiceV2 := CloudMonitorServiceServiceV2{client}
 
 	objectRaw, err := cloudMonitorServiceServiceV2.DescribeCloudMonitorServiceEnterprisePublic(d.Id())
@@ -123,7 +124,7 @@ func resourceAliCloudCloudMonitorServiceEnterprisePublicRead(d *schema.ResourceD
 
 func resourceAliCloudCloudMonitorServiceEnterprisePublicDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "StopPostPayQuota"
 	var request map[string]interface{}
 	var response map[string]interface{}

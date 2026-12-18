@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -307,7 +307,7 @@ func ResourceSynchronizationJob() *schema.Resource {
 }
 
 func resourceSynchronizationJobCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ConfigureDtsJob"
 	request := make(map[string]interface{})
@@ -493,7 +493,7 @@ func resourceSynchronizationJobCreate(d *schema.ResourceData, meta interface{}) 
 // request that carries only ResourceGroupId with "The value of the parameter
 // dbList is invalid".
 func convertSynchronizationJobInstanceResourceGroup(d *schema.ResourceData, meta interface{}, timeout time.Duration) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	resourceGroupId, ok := d.GetOk("resource_group_id")
 	if !ok {
 		return nil
@@ -521,13 +521,13 @@ func convertSynchronizationJobInstanceResourceGroup(d *schema.ResourceData, meta
 	return nil
 }
 func resourceSynchronizationJobImport(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	return importJob(d, dtsService.DescribeDtsSynchronizationJob)
 }
 
 func resourceSynchronizationJobRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	object, err := dtsService.DescribeDtsSynchronizationJob(d.Id())
 	if err != nil {
@@ -634,7 +634,7 @@ func resourceSynchronizationJobRead(d *schema.ResourceData, meta interface{}) er
 	return nil
 }
 func resourceSynchronizationJobUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -961,7 +961,7 @@ func resourceSynchronizationJobUpdate(d *schema.ResourceData, meta interface{}) 
 	return resourceSynchronizationJobRead(d, meta)
 }
 func resourceSynchronizationJobDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDtsJob"
 	var response map[string]interface{}
 	var err error
@@ -997,7 +997,7 @@ func resourceSynchronizationJobDelete(d *schema.ResourceData, meta interface{}) 
 
 func resourceSynchronizationJobStatusFlow(d *schema.ResourceData, meta interface{}, target string) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	var response map[string]interface{}
 	var err error

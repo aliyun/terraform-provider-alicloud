@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudEsaRewriteUrlRule_basic0(t *testing.T) {
 	resourceId := "alicloud_esa_rewrite_url_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEsaRewriteUrlRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaRewriteUrlRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -30,7 +31,7 @@ func TestAccAliCloudEsaRewriteUrlRule_basic0(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -156,7 +157,7 @@ func TestAccAliCloudEsaRewriteUrlRule_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_esa_rewrite_url_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEsaRewriteUrlRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaRewriteUrlRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -167,7 +168,7 @@ func TestAccAliCloudEsaRewriteUrlRule_basic0_twin(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

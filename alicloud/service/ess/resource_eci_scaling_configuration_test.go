@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +51,7 @@ func testSweepEciScalingConfiguration(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -115,10 +116,10 @@ func testSweepEciScalingConfiguration(region string) error {
 func TestAccAliCloudEssEciScalingConfigurationBasic(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ess_eci_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEssEciScalingConfigurationMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEssEciScalingConfiguration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -612,10 +613,10 @@ func TestAccAliCloudEssEciScalingConfigurationBasic(t *testing.T) {
 func TestAccAliCloudEssEciScalingConfiguration_override(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ess_eci_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEssEciScalingConfigurationMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEssEciScalingConfiguration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -884,10 +885,10 @@ func TestAccAliCloudEssEciScalingConfiguration_override(t *testing.T) {
 func TestAccAliCloudEssEciScalingConfiguration_test(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ess_eci_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEssEciScalingConfigurationMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEssEciScalingConfiguration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1371,10 +1372,10 @@ func TestAccAliCloudEssEciScalingConfiguration_test(t *testing.T) {
 func TestAccAliCloudEssEciScalingConfiguration_supply(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ess_eci_scaling_configuration.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.MetaTagSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.MetaTagSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEssEciScalingConfigurationMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEssEciScalingConfiguration")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

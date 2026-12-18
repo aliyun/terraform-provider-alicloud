@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -77,7 +77,7 @@ func ResourceDdoscooPort() *schema.Resource {
 
 func resourceAliCloudDdosCooPortCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreatePort"
 	var request map[string]interface{}
@@ -121,7 +121,7 @@ func resourceAliCloudDdosCooPortCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudDdosCooPortRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddosCooServiceV2 := NewService(client)
 
 	objectRaw, err := ddosCooServiceV2.DescribeDdosCooPort(d.Id())
@@ -195,7 +195,7 @@ func resourceAliCloudDdosCooPortRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudDdosCooPortUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -288,7 +288,7 @@ func resourceAliCloudDdosCooPortUpdate(d *schema.ResourceData, meta interface{})
 
 func resourceAliCloudDdosCooPortDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeletePort"
 	var request map[string]interface{}

@@ -5,7 +5,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // ServicePackage registers the cloudstoragegateway service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "CloudStorageGateway",
+		Name:     "CloudStorageGateway",
+		Category: "Cloud Storage Gateway",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_cloud_storage_gateway_storage_bundle", Factory: ResourceAlicloudCloudStorageGatewayStorageBundle},
 			{TypeName: "alicloud_cloud_storage_gateway_gateway", Factory: ResourceAliCloudCloudStorageGatewayGateway},

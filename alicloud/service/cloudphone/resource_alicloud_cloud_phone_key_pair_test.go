@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudphone"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudCloudPhoneKeyPair_basic9935(t *testing.T) {
 	resourceId := "alicloud_cloud_phone_key_pair.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudPhoneKeyPairMap9935)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudphone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudphone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKeyPair")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -85,7 +85,7 @@ func TestAccAliCloudCloudPhoneKeyPair_basic10198(t *testing.T) {
 	resourceId := "alicloud_cloud_phone_key_pair.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudPhoneKeyPairMap10198)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudphone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudphone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeKeyPair")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

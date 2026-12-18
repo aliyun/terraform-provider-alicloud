@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/emrserverlessspark"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -18,8 +19,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-func testAccEmrServerlessSparkRegions() []connectivity.Region {
-	return []connectivity.Region{"cn-hangzhou"}
+func testAccEmrServerlessSparkRegions() []config.Region {
+	return []config.Region{"cn-hangzhou"}
 }
 
 // Workspaces created by the documented examples carry the documented default
@@ -53,7 +54,7 @@ func testSweepEmrServerlessSparkWorkspace(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %#v", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	service := emrserverlessspark.NewService(client)
 
 	workspaces, err := service.ListWorkspaces(context.Background(), map[string]*string{})
@@ -97,7 +98,7 @@ func emrServerlessSparkCheckWorkspaceExists(resourceName string) resource.TestCh
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("no workspace ID is set")
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		object, err := emrserverlessspark.NewService(client).DescribeWorkspace(context.Background(), rs.Primary.ID)
 		if err != nil {
 			return err
@@ -388,7 +389,7 @@ func TestAccAliCloudEmrServerlessSparkWorkspace_emptyTags(t *testing.T) {
 }
 
 func emrServerlessSparkCheckWorkspaceDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	service := emrserverlessspark.NewService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_emr_serverless_spark_workspace" {

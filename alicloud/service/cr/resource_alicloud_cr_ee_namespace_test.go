@@ -11,7 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cr_ee"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -28,7 +28,7 @@ func testSweepCrEENamespace(region string) error {
 	if err != nil {
 		return errs.WrapError(fmt.Errorf("error getting AliCloud client: %s", err))
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	crService := crsvc.NewCrService(client)
 
 	pageNo := 1
@@ -71,7 +71,7 @@ func TestAccAliCloudCREENamespace_basic0(t *testing.T) {
 	resourceId := "alicloud_cr_ee_namespace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCREENamespaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrEENamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -131,7 +131,7 @@ func TestAccAliCloudCREENamespace_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_cr_ee_namespace.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCREENamespaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrEENamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -175,7 +175,7 @@ func TestAccAliCloudCREENamespace_Multi(t *testing.T) {
 	resourceId := "alicloud_cr_ee_namespace.default.5"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCREENamespaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrEENamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

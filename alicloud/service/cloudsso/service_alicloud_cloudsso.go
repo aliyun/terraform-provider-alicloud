@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -13,7 +13,7 @@ import (
 )
 
 type CloudssoService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 func (s *CloudssoService) GetDirectory(id string) (object map[string]interface{}, err error) {
@@ -809,6 +809,6 @@ func (s *CloudssoService) DescribeCloudSsoAccessConfigurationProvisionings(direc
 // NewCloudssoService constructs the CloudssoService (cloudsso 2021-05-15 v1
 // helpers) from a connectivity client. Used by the SDKv2 factories in this
 // package and by the external test package.
-func NewCloudssoService(client *connectivity.AliyunClient) *CloudssoService {
+func NewCloudssoService(client *tfclient.AliyunClient) *CloudssoService {
 	return &CloudssoService{client: client}
 }

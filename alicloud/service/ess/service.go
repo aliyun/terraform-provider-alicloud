@@ -13,7 +13,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -22,13 +22,13 @@ import (
 )
 
 type EssService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewEssService constructs an EssService from an AliyunClient. The client field is
 // unexported, so external packages (including the ess_test ACC package) must build
 // instances through this constructor rather than via a struct literal.
-func NewEssService(client *connectivity.AliyunClient) *EssService {
+func NewEssService(client *tfclient.AliyunClient) *EssService {
 	return &EssService{client: client}
 }
 
@@ -805,7 +805,7 @@ func (s *EssService) DescribeEssScalingConfifurations(id string) (configs []ess.
 	return
 }
 
-func (srv *EssService) EssRemoveInstances(client *connectivity.AliyunClient, d *schema.ResourceData, id string, instanceIds []string) error {
+func (srv *EssService) EssRemoveInstances(client *tfclient.AliyunClient, d *schema.ResourceData, id string, instanceIds []string) error {
 
 	if len(instanceIds) < 1 {
 		return nil
@@ -975,7 +975,7 @@ func (s *EssService) WaitForEssAlarm(id string, status Status, timeout int) erro
 	}
 }
 
-func (s *EssService) SetResourceTags(d *schema.ResourceData, scalingGroupId string, client *connectivity.AliyunClient) error {
+func (s *EssService) SetResourceTags(d *schema.ResourceData, scalingGroupId string, client *tfclient.AliyunClient) error {
 
 	if d.HasChange("tags") {
 		added, removed := tags.ParsingTags(d)
@@ -1030,7 +1030,7 @@ func (s *EssService) SetResourceTags(d *schema.ResourceData, scalingGroupId stri
 	return nil
 }
 
-func (s *EssService) ChangeResourceGroup(d *schema.ResourceData, scalingGroupId string, client *connectivity.AliyunClient) error {
+func (s *EssService) ChangeResourceGroup(d *schema.ResourceData, scalingGroupId string, client *tfclient.AliyunClient) error {
 
 	if d.HasChange("resource_group_id") {
 		request := ess.CreateChangeResourceGroupRequest()
@@ -1051,7 +1051,7 @@ func (s *EssService) ChangeResourceGroup(d *schema.ResourceData, scalingGroupId 
 	return nil
 }
 
-func (s *EssService) ListTagResources(scalingGroupId string, client *connectivity.AliyunClient) (object interface{}, err error) {
+func (s *EssService) ListTagResources(scalingGroupId string, client *tfclient.AliyunClient) (object interface{}, err error) {
 	listTagsRequest := ess.CreateListTagResourcesRequest()
 	listTagsRequest.ResourceType = "scalinggroup"
 	resourceIds := []string{scalingGroupId}

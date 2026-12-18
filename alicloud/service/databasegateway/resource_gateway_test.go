@@ -12,7 +12,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -29,7 +30,7 @@ var databasegatewayTestSignVersion sync.Map
 // databasegatewayTestClientForRegion rebuilds the package-level sweeper client on the
 // test account, mirroring the root suite's sharedClientForRegion. It returns a typed
 // *connectivity.AliyunClient so the sweeper does not need a type assertion.
-func databasegatewayTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func databasegatewayTestClientForRegion(region string) (*client.AliyunClient, error) {
 	var accessKey, secretKey string
 	if accessKey = os.Getenv("ALICLOUD_ACCESS_KEY"); accessKey == "" {
 		return nil, fmt.Errorf("empty ALICLOUD_ACCESS_KEY")
@@ -39,8 +40,8 @@ func databasegatewayTestClientForRegion(region string) (*connectivity.AliyunClie
 	}
 	securityToken := os.Getenv("ALICLOUD_SECURITY_TOKEN")
 
-	conf := connectivity.Config{
-		Region:      connectivity.Region(region),
+	conf := config.Config{
+		Region:      config.Region(region),
 		RegionId:    region,
 		AccessKey:   accessKey,
 		SecretKey:   secretKey,
@@ -61,7 +62,7 @@ func databasegatewayTestClientForRegion(region string) (*connectivity.AliyunClie
 	}
 	conf.Credential = credential
 
-	return connectivity.NewClient(&conf)
+	return client.NewClient(&conf)
 }
 
 func init() {
@@ -72,7 +73,7 @@ func init() {
 }
 
 func testSweepDatabaseGatewayGateway(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.DatabaseGatewaySupportRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.DatabaseGatewaySupportRegions) {
 		log.Printf("[INFO] Skipping DatabaseGatewayGateway unsupported region: %s", region)
 		return nil
 	}
@@ -162,7 +163,7 @@ func TestAccAliCloudDatabaseGatewayGateway_basic0(t *testing.T) {
 	resourceId := "alicloud_database_gateway_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDatabaseGatewayGatewayMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return databasegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return databasegateway.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDatabaseGatewayGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -172,7 +173,7 @@ func TestAccAliCloudDatabaseGatewayGateway_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DatabaseGatewaySupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.DatabaseGatewaySupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -98,7 +98,7 @@ func ResourcePrometheus() *schema.Resource {
 }
 
 func ResourcePrometheusCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreatePrometheusInstance"
 	request := make(map[string]interface{})
@@ -173,7 +173,7 @@ func ResourcePrometheusCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourcePrometheusRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	armsService := Service{client}
 
 	object, err := armsService.DescribeArmsPrometheus(d.Id())
@@ -217,7 +217,7 @@ func ResourcePrometheusRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourcePrometheusUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	armsService := Service{client}
 	var response map[string]interface{}
 	var err error
@@ -388,7 +388,7 @@ func ResourcePrometheusUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourcePrometheusDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "UninstallPromCluster"
 	var response map[string]interface{}
 

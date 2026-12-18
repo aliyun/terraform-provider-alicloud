@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudESASiteOriginClientCertificatesiteoriginclientcertificate_te
 	resourceId := "alicloud_esa_site_origin_client_certificate.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudESASiteOriginClientCertificatesiteoriginclientcertificate_testMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaSiteOriginClientCertificate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudESASiteOriginClientCertificatesiteoriginclientcertificate_te
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

@@ -9,7 +9,7 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -298,7 +298,7 @@ func DataSourceCSKubernetesClusters() *schema.Resource {
 	}
 }
 func dataSourceCSKubernetesClustersRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var allClusterTypes []aliyungocs.ClusterType
 	var requestInfo *aliyungocs.Client
@@ -388,7 +388,7 @@ func dataSourceCSKubernetesClustersRead(d *schema.ResourceData, meta interface{}
 }
 
 func csKubernetesClusterDescriptionAttributes(d *schema.ResourceData, clusterTypes []aliyungocs.KubernetesCluster, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	roaClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return errs.WrapError(err)

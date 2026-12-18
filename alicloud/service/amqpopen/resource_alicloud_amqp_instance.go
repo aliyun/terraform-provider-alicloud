@@ -7,7 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -234,7 +235,7 @@ func ResourceAmqpInstance() *schema.Resource {
 
 func resourceAliCloudAmqpInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateInstance"
 	var request map[string]interface{}
@@ -359,7 +360,7 @@ func resourceAliCloudAmqpInstanceCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudAmqpInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	amqpServiceV2 := NewAmqpServiceV2(client)
 
 	objectRaw, err := amqpServiceV2.DescribeAmqpInstance(d.Id())
@@ -430,7 +431,7 @@ func resourceAliCloudAmqpInstanceRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudAmqpInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -482,7 +483,7 @@ func resourceAliCloudAmqpInstanceUpdate(d *schema.ResourceData, meta interface{}
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 					request["ProductType"] = "ons_onsproxy_public_intl"
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -688,7 +689,7 @@ func resourceAliCloudAmqpInstanceUpdate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudAmqpInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	// Subscription (prepaid) instances are refunded through the BssOpenApi
 	// RefundInstance API; PayAsYouGo and Serverless (postpaid) instances are
@@ -748,7 +749,7 @@ func resourceAliCloudAmqpInstanceDelete(d *schema.ResourceData, meta interface{}
 // BssOpenApi RefundInstance API and waits for it to disappear. It is
 // idempotent: an already-absent or already-refunded instance succeeds, so a
 // repeated terraform destroy does not error out.
-func refundAmqpInstance(d *schema.ResourceData, client *connectivity.AliyunClient) error {
+func refundAmqpInstance(d *schema.ResourceData, client *tfclient.AliyunClient) error {
 	action := "RefundInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -780,7 +781,7 @@ func refundAmqpInstance(d *schema.ResourceData, client *connectivity.AliyunClien
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = "ons_onsproxy_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

@@ -8,7 +8,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	alidnssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alidns"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -88,7 +88,7 @@ func resourceAliCloudAlidnsRecord() *schema.Resource {
 }
 
 func resourceAliCloudAlidnsRecordCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := alidnssdk.CreateAddDomainRecordRequest()
 	request.DomainName = d.Get("domain_name").(string)
@@ -141,7 +141,7 @@ func resourceAliCloudAlidnsRecordCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudAlidnsRecordRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsService := NewAlidnsService(client)
 	object, err := alidnsService.DescribeAlidnsRecord(d.Id())
 	if err != nil {
@@ -166,7 +166,7 @@ func resourceAliCloudAlidnsRecordRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudAlidnsRecordUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	d.Partial(true)
 
 	update := false
@@ -269,7 +269,7 @@ func resourceAliCloudAlidnsRecordUpdate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudAlidnsRecordDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := alidnssdk.CreateDeleteDomainRecordRequest()
 	request.RecordId = d.Id()
 	if v, ok := d.GetOk("lang"); ok {

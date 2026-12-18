@@ -7,7 +7,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cms"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -52,7 +52,7 @@ func resourceAlicloudCmsAlarmContactGroup() *schema.Resource {
 }
 
 func resourceAlicloudCmsAlarmContactGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := cms.CreatePutContactGroupRequest()
 	request.ContactGroupName = d.Get("alarm_contact_group_name").(string)
@@ -98,7 +98,7 @@ func resourceAlicloudCmsAlarmContactGroupCreate(d *schema.ResourceData, meta int
 	return resourceAlicloudCmsAlarmContactGroupRead(d, meta)
 }
 func resourceAlicloudCmsAlarmContactGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 	object, err := cmsService.DescribeCmsAlarmContactGroup(d.Id())
 	if err != nil {
@@ -117,7 +117,7 @@ func resourceAlicloudCmsAlarmContactGroupRead(d *schema.ResourceData, meta inter
 	return nil
 }
 func resourceAlicloudCmsAlarmContactGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	update := false
 	request := cms.CreatePutContactGroupRequest()
 	request.ContactGroupName = d.Id()
@@ -165,7 +165,7 @@ func resourceAlicloudCmsAlarmContactGroupUpdate(d *schema.ResourceData, meta int
 	return resourceAlicloudCmsAlarmContactGroupRead(d, meta)
 }
 func resourceAlicloudCmsAlarmContactGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := cms.CreateDeleteContactGroupRequest()
 	request.ContactGroupName = d.Id()
 	var response *cms.DeleteContactGroupResponse

@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/amqpopen"
@@ -98,7 +99,7 @@ func TestUnitAliCloudAmqpInstance(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Data": map[string]interface{}{
 			"Instances": []interface{}{
@@ -193,7 +194,7 @@ func TestUnitAliCloudAmqpInstance(t *testing.T) {
 
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewBssopenapiClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewBssopenapiClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -316,7 +317,7 @@ func TestUnitAliCloudAmqpInstance(t *testing.T) {
 	d.SetId("MockInstanceId")
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewBssopenapiClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewBssopenapiClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -878,7 +879,7 @@ func TestAccAliCloudAmqpInstanceResource_basic6128(t *testing.T) {
 	resourceId := "alicloud_amqp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAmqpInstanceMap6128)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -887,7 +888,7 @@ func TestAccAliCloudAmqpInstanceResource_basic6128(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAmqpInstanceBasicDependence6128)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1061,7 +1062,7 @@ func TestAccAliCloudAmqpInstanceResource_basic6128_twin(t *testing.T) {
 	resourceId := "alicloud_amqp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAmqpInstanceMap6128)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1070,7 +1071,7 @@ func TestAccAliCloudAmqpInstanceResource_basic6128_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAmqpInstanceBasicDependence6128)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1122,7 +1123,7 @@ func TestAccAliCloudAmqpInstanceResource_encryptedServerlessDedicatedCreate(t *t
 	resourceId := "alicloud_amqp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAmqpInstanceMap6128)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1131,7 +1132,7 @@ func TestAccAliCloudAmqpInstanceResource_encryptedServerlessDedicatedCreate(t *t
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAmqpInstanceEncryptedDependence6128)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 			testAccEnsureAmqpEncryptionServiceLinkedRole(t)
 		},
@@ -1189,7 +1190,7 @@ func testAccEnsureAmqpEncryptionServiceLinkedRole(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to get Alibaba Cloud client: %s", err)
 	}
-	aliyunClient := rawClient.(*connectivity.AliyunClient)
+	aliyunClient := rawClient.(*tfclient.AliyunClient)
 
 	// Inline the RAM GetRole lookup via AliyunClient.WithRamClient instead of the
 	// root-package RamService helper: RamService has an unexported client field, so
@@ -1281,7 +1282,7 @@ func TestAccAliCloudAmqpInstanceResource_basic11166(t *testing.T) {
 	resourceId := "alicloud_amqp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAmqpInstanceMap11166)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1290,7 +1291,7 @@ func TestAccAliCloudAmqpInstanceResource_basic11166(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAmqpInstanceBasicDependence11166)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1455,7 +1456,7 @@ func TestAccAliCloudAmqpInstanceResource_basic11166_twin(t *testing.T) {
 	resourceId := "alicloud_amqp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAmqpInstanceMap11166)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1464,7 +1465,7 @@ func TestAccAliCloudAmqpInstanceResource_basic11166_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAmqpInstanceBasicDependence11166)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1584,7 +1585,7 @@ func testSweepAmqpInstance(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %w", err)
 	}
-	aliyunClient := rawClient.(*connectivity.AliyunClient)
+	aliyunClient := rawClient.(*tfclient.AliyunClient)
 
 	// Prefixes follow the provider sweep convention: tf-testacc is what the
 	// acceptance tests create, tf_testacc covers the underscore variant, and
@@ -1652,7 +1653,7 @@ func testSweepAmqpInstance(region string) error {
 	return nil
 }
 
-func amqpSweepDelete(aliyunClient *connectivity.AliyunClient, id string) bool {
+func amqpSweepDelete(aliyunClient *tfclient.AliyunClient, id string) bool {
 	request := map[string]interface{}{"InstanceId": id, "RegionId": aliyunClient.RegionId}
 	_, err := aliyunClient.RpcPost("amqp-open", "2019-12-12", "DeleteInstance", map[string]interface{}{}, request, true)
 	if err != nil {
@@ -1665,7 +1666,7 @@ func amqpSweepDelete(aliyunClient *connectivity.AliyunClient, id string) bool {
 	return true
 }
 
-func amqpSweepRefund(aliyunClient *connectivity.AliyunClient, id string) bool {
+func amqpSweepRefund(aliyunClient *tfclient.AliyunClient, id string) bool {
 	request := map[string]interface{}{
 		"InstanceId":         id,
 		"ClientToken":        helper.BuildClientToken("RefundInstance"),

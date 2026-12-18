@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +39,7 @@ func init() {
 }
 
 func testSweepEdasNamespace(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.EdasSupportedRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.EdasSupportedRegions) {
 		log.Printf("[INFO] Skipping Edas Namespace unsupported region: %s", region)
 		return nil
 	}
@@ -47,7 +48,7 @@ func testSweepEdasNamespace(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	aliyunClient := rawClient.(*connectivity.AliyunClient)
+	aliyunClient := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -111,10 +112,10 @@ func testSweepEdasNamespace(region string) error {
 func TestAccAliCloudEDASNamespace_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_edas_namespace.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EdasSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EdasSupportedRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEDASNamespaceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return edas.NewEdasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return edas.NewEdasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEdasNamespace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -227,7 +228,7 @@ func TestUnitAccAlicloudEDASNamespace(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*client.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"body": map[string]interface{}{
 			"UserDefineRegionList": map[string]interface{}{
@@ -272,7 +273,7 @@ func TestUnitAccAlicloudEDASNamespace(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEdasClient", func(_ *connectivity.AliyunClient) (*roa.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "NewEdasClient", func(_ *client.AliyunClient) (*roa.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -322,7 +323,7 @@ func TestUnitAccAlicloudEDASNamespace(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEdasClient", func(_ *connectivity.AliyunClient) (*roa.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "NewEdasClient", func(_ *client.AliyunClient) (*roa.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -429,7 +430,7 @@ func TestUnitAccAlicloudEDASNamespace(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewEdasClient", func(_ *connectivity.AliyunClient) (*roa.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "NewEdasClient", func(_ *client.AliyunClient) (*roa.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),

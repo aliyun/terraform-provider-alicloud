@@ -12,7 +12,8 @@ import (
 // in this package, preserving their original (case-sensitive) names.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Cdn",
+		Name:     "Cdn",
+		Category: "CDN",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_cdn_domain_new",

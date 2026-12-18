@@ -8,7 +8,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eventbridge"
@@ -37,7 +38,7 @@ func testSweepEventBridgeEventBus(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	var response map[string]interface{}
 	request := make(map[string]interface{})
 	action := "ListEventBuses"
@@ -153,7 +154,7 @@ func TestAccAliCloudEventBridgeEventBus_basic(t *testing.T) {
 	ResourceId := "alicloud_event_bridge_event_bus.default"
 	ra := acctest.ResourceAttrInit(ResourceId, AlicloudEventBridgeEventBusMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(ResourceId, &v, func() interface{} {
-		return eventbridge.NewEventbridgeService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eventbridge.NewEventbridgeService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEventBridgeEventBus")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -163,7 +164,7 @@ func TestAccAliCloudEventBridgeEventBus_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EventBridgeSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EventBridgeSupportRegions)
 		},
 
 		ProviderFactories: acctest.SDKProviderFactories,

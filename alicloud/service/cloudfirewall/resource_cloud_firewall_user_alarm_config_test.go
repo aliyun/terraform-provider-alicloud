@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	resource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudCloudFirewallUserAlarmConfig_basic12512(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_user_alarm_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudFirewallUserAlarmConfigMap12512)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallUserAlarmConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -141,7 +141,7 @@ func TestAccAliCloudCloudFirewallUserAlarmConfig_basic12506(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_user_alarm_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudFirewallUserAlarmConfigMap12506)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallUserAlarmConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -218,7 +218,7 @@ func TestAccAliCloudCloudFirewallUserAlarmConfig_modify(t *testing.T) {
 	resourceId := "alicloud_cloud_firewall_user_alarm_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudFirewallUserAlarmConfigMap12512)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallUserAlarmConfig")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -7,19 +7,20 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
 func TestAccAliCloudCenVbrHealthCheck_basic(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v cbn.VbrHealthCheck
 	resourceId := "alicloud_cen_vbr_health_check.default"
 	ra := acctest.ResourceAttrInit(resourceId, CenVbrHealthCheckMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenVbrHealthCheck")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -122,12 +123,12 @@ func TestAccAliCloudCenVbrHealthCheck_basic(t *testing.T) {
 }
 
 func TestAccAliCloudCenVbrHealthCheck_basic1(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v cbn.VbrHealthCheck
 	resourceId := "alicloud_cen_vbr_health_check.default"
 	ra := acctest.ResourceAttrInit(resourceId, CenVbrHealthCheckMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenVbrHealthCheck")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

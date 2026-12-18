@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the bastionhost service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Yundun-bastionhost",
+		Name:     "Yundun-bastionhost",
+		Category: "Bastion Host",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_bastionhost_instance", Factory: ResourceInstance},
 			{TypeName: "alicloud_bastionhost_user_group", Factory: ResourceUserGroup},

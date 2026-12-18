@@ -5,7 +5,7 @@ import (
 
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -78,7 +78,7 @@ func TestAccAliCloudECSSecurityGroupRulesDataSourceWithGroupId(t *testing.T) {
 func TestAccAliCloudECSSecurityGroupRulesDataSourceWithNic_Type(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.EcsClassicSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EcsClassicSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		Steps: []resource.TestStep{

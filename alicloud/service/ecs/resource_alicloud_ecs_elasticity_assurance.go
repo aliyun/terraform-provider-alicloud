@@ -7,7 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -143,7 +144,7 @@ func resourceAliCloudEcsElasticityAssurance() *schema.Resource {
 
 func resourceAliCloudEcsElasticityAssuranceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateElasticityAssurance"
 	var request map[string]interface{}
@@ -232,7 +233,7 @@ func resourceAliCloudEcsElasticityAssuranceCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudEcsElasticityAssuranceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := ecsServiceV2.DescribeEcsElasticityAssurance(d.Id())
@@ -291,7 +292,7 @@ func resourceAliCloudEcsElasticityAssuranceRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudEcsElasticityAssuranceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -400,7 +401,7 @@ func resourceAliCloudEcsElasticityAssuranceUpdate(d *schema.ResourceData, meta i
 
 func resourceAliCloudEcsElasticityAssuranceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "RefundInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -425,7 +426,7 @@ func resourceAliCloudEcsElasticityAssuranceDelete(d *schema.ResourceData, meta i
 				return retry.RetryableError(err)
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{""}) {
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/computenest"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +17,7 @@ func TestAccAliCloudComputeNestServiceInstance_basic0(t *testing.T) {
 	resourceId := "alicloud_compute_nest_service_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, ServiceInstanceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return computenest.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return computenest.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -122,7 +122,7 @@ func TestAccAliCloudComputeNestServiceInstance_basic1(t *testing.T) {
 	resourceId := "alicloud_compute_nest_service_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, ServiceInstanceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return computenest.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return computenest.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -209,7 +209,7 @@ func TestAccAliCloudComputeNestServiceInstance_basic2(t *testing.T) {
 	resourceId := "alicloud_compute_nest_service_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, ServiceInstanceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return computenest.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return computenest.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeServiceInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -108,7 +108,7 @@ func ResourceFileSystem() *schema.Resource {
 
 func resourceFileSystemCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateFileSystem"
 	var request map[string]interface{}
@@ -170,7 +170,7 @@ func resourceFileSystemCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceFileSystemRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dfsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := dfsServiceV2.DescribeDfsFileSystem(d.Id())
@@ -202,7 +202,7 @@ func resourceFileSystemRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceFileSystemUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -265,7 +265,7 @@ func resourceFileSystemUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceFileSystemDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteFileSystem"
 	var request map[string]interface{}
 	var response map[string]interface{}

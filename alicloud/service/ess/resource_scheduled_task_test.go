@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	essservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ess"
@@ -32,7 +32,7 @@ func testSweepEssSchedules(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -100,7 +100,7 @@ func TestAccAliCloudEssScheduledTask_basic(t *testing.T) {
 	resourceId := "alicloud_ess_scheduled_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -230,7 +230,7 @@ func TestAccAliCloudEssScheduledTask_basic_2(t *testing.T) {
 	resourceId := "alicloud_ess_scheduled_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -331,7 +331,7 @@ func TestAccAliCloudEssScheduledTask_basic_3(t *testing.T) {
 	resourceId := "alicloud_ess_scheduled_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -428,7 +428,7 @@ func TestAccAliCloudEssScheduledTask_basic4(t *testing.T) {
 	resourceId := "alicloud_ess_scheduled_task.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -492,7 +492,7 @@ func TestAccAliCloudEssScheduledTask_multi(t *testing.T) {
 	resourceId := "alicloud_ess_scheduled_task.default.9"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 
@@ -538,7 +538,7 @@ func TestAccAliCloudEssScheduledTask_max_min_supportZero(t *testing.T) {
 	resourceId := "alicloud_ess_scheduled_task.default.9"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
-		return essservice.NewEssService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return essservice.NewEssService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -583,7 +583,7 @@ func TestAccAliCloudEssScheduledTask_max_min_supportZero(t *testing.T) {
 }
 
 func testAccCheckEssScheduledTaskDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	essService := essservice.NewEssService(client)
 
 	for _, rs := range s.RootModule().Resources {

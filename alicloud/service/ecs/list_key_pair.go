@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
@@ -128,7 +128,7 @@ type keyPairListConfig struct {
 	ResourceGroupID types.String `tfsdk:"resource_group_id"`
 }
 
-func describeKeyPairsForList(ctx context.Context, client *connectivity.AliyunClient, config keyPairListConfig, limit int64) ([]map[string]interface{}, diag.Diagnostics) {
+func describeKeyPairsForList(ctx context.Context, client *tfclient.AliyunClient, config keyPairListConfig, limit int64) ([]map[string]interface{}, diag.Diagnostics) {
 	var nameRegex *regexp.Regexp
 	if regex := config.NameRegex.ValueString(); regex != "" {
 		compiled, err := regexp.Compile(regex)

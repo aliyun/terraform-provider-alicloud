@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudAlbLoadBalancerZoneShiftedAttachment_basic9795(t *testing.T)
 	resourceId := "alicloud_alb_load_balancer_zone_shifted_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlbLoadBalancerZoneShiftedAttachmentMap9795)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbLoadBalancerZoneShiftedAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudAlbLoadBalancerZoneShiftedAttachment_basic9795(t *testing.T)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAlbLoadBalancerZoneShiftedAttachmentBasicDependence9795)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

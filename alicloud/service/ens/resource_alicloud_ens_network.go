@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -61,7 +61,7 @@ func ResourceEnsNetwork() *schema.Resource {
 
 func resourceEnsNetworkCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateNetwork"
 	var request map[string]interface{}
@@ -109,7 +109,7 @@ func resourceEnsNetworkCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEnsNetworkRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsNetwork(d.Id())
@@ -133,7 +133,7 @@ func resourceEnsNetworkRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEnsNetworkUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -178,7 +178,7 @@ func resourceEnsNetworkUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceEnsNetworkDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteNetwork"
 	var request map[string]interface{}
 	var response map[string]interface{}

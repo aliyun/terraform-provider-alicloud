@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/amqpopen"
 
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -20,7 +21,7 @@ func TestAccAliCloudAmqpOpenSourcePermission_basic12809(t *testing.T) {
 	resourceId := "alicloud_amqp_open_source_permission.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpOpenSourcePermissionMap12809)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAmqpOpenSourcePermission")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudAmqpOpenSourcePermission_basic12809(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpOpenSourcePermissionBasicDependence12809)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -113,7 +114,7 @@ func TestAccAliCloudAmqpOpenSourcePermission_basic12794(t *testing.T) {
 	resourceId := "alicloud_amqp_open_source_permission.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAmqpOpenSourcePermissionMap12794)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAmqpOpenSourcePermission")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -122,7 +123,7 @@ func TestAccAliCloudAmqpOpenSourcePermission_basic12794(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAmqpOpenSourcePermissionBasicDependence12794)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

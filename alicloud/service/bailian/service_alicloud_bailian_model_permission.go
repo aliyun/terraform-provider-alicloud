@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -114,7 +114,7 @@ func (s *Service) listModelPermissionsWithRoaGet(workspaceId string, roaGet bail
 // bailianUpdateModelPermissions calls UpdateModelPermissions. workspaceId and
 // models are both formData (the JSON body); accessAllEntities is the one-shot
 // bulk-action trigger (OPEN/CLOSE/KEEP) and is omitted when empty.
-func bailianUpdateModelPermissions(client *connectivity.AliyunClient, workspaceId, accessAllEntities string, models []map[string]interface{}) error {
+func bailianUpdateModelPermissions(client *tfclient.AliyunClient, workspaceId, accessAllEntities string, models []map[string]interface{}) error {
 	return bailianUpdateModelPermissionsWithRoaPost(client.RoaPost, workspaceId, accessAllEntities, models)
 }
 

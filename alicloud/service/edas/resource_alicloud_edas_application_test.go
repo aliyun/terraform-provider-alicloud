@@ -11,7 +11,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/edas"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -35,7 +36,7 @@ func testSweepEdasApplication(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	edasService := edassvc.NewEdasService(client)
 
 	prefixes := []string{
@@ -132,7 +133,7 @@ func TestAccAliCloudEdasApplication_basic(t *testing.T) {
 	resourceId := "alicloud_edas_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, edasApplicationBasicMap)
 	serviceFunc := func() interface{} {
-		return edassvc.NewEdasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return edassvc.NewEdasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -144,7 +145,7 @@ func TestAccAliCloudEdasApplication_basic(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.EdasSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EdasSupportedRegions)
 			acctest.PreCheck(t)
 		},
 
@@ -198,7 +199,7 @@ func TestAccAliCloudEdasApplication_multi(t *testing.T) {
 	resourceId := "alicloud_edas_application.default.1"
 	ra := acctest.ResourceAttrInit(resourceId, edasApplicationBasicMap)
 	serviceFunc := func() interface{} {
-		return edassvc.NewEdasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return edassvc.NewEdasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -210,7 +211,7 @@ func TestAccAliCloudEdasApplication_multi(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.EdasSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EdasSupportedRegions)
 			acctest.PreCheck(t)
 		},
 

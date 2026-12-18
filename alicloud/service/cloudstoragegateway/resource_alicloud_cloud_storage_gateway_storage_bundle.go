@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -36,7 +36,7 @@ func ResourceAlicloudCloudStorageGatewayStorageBundle() *schema.Resource {
 }
 
 func ResourceAlicloudCloudStorageGatewayStorageBundleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateStorageBundle"
 	request := make(map[string]interface{})
@@ -69,7 +69,7 @@ func ResourceAlicloudCloudStorageGatewayStorageBundleCreate(d *schema.ResourceDa
 	return ResourceAlicloudCloudStorageGatewayStorageBundleRead(d, meta)
 }
 func ResourceAlicloudCloudStorageGatewayStorageBundleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	object, err := sgwService.DescribeCloudStorageGatewayStorageBundle(d.Id())
 	if err != nil {
@@ -85,7 +85,7 @@ func ResourceAlicloudCloudStorageGatewayStorageBundleRead(d *schema.ResourceData
 	return nil
 }
 func ResourceAlicloudCloudStorageGatewayStorageBundleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -122,7 +122,7 @@ func ResourceAlicloudCloudStorageGatewayStorageBundleUpdate(d *schema.ResourceDa
 	return ResourceAlicloudCloudStorageGatewayStorageBundleRead(d, meta)
 }
 func ResourceAlicloudCloudStorageGatewayStorageBundleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteStorageBundle"
 	var response map[string]interface{}
 	var err error

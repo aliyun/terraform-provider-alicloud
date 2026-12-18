@@ -15,7 +15,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -73,7 +73,7 @@ func ResourceAccessControlList() *schema.Resource {
 
 func ResourceAccessControlListCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAccessControlList"
 	var request map[string]interface{}
@@ -112,7 +112,7 @@ func ResourceAccessControlListCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func ResourceAccessControlListRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	apiGatewayServiceV2 := ApiGatewayServiceV2{client}
 
 	objectRaw, err := apiGatewayServiceV2.DescribeApiGatewayAccessControlList(d.Id())
@@ -146,7 +146,7 @@ func ResourceAccessControlListRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceAccessControlListUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -238,7 +238,7 @@ func ResourceAccessControlListUpdate(d *schema.ResourceData, meta interface{}) e
 
 func ResourceAccessControlListDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAccessControlList"
 	var request map[string]interface{}
 	var response map[string]interface{}

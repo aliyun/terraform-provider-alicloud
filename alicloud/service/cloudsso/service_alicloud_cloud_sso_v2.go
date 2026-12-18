@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -16,7 +16,7 @@ import (
 )
 
 type CloudSSOServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // DescribeCloudSSODirectory <<< Encapsulated get interface for CloudSSO Directory.
@@ -1176,6 +1176,6 @@ func (s *CloudSSOServiceV2) SetResourceTags(d *schema.ResourceData, resourceType
 // NewCloudSSOServiceV2 constructs the CloudSSOServiceV2 (cloudsso 2021-05-15
 // v2 helpers) from a connectivity client. Used by the SDKv2 factories in this
 // package and by the external test package.
-func NewCloudSSOServiceV2(client *connectivity.AliyunClient) *CloudSSOServiceV2 {
+func NewCloudSSOServiceV2(client *tfclient.AliyunClient) *CloudSSOServiceV2 {
 	return &CloudSSOServiceV2{client: client}
 }

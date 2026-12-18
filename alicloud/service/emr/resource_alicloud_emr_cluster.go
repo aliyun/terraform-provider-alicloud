@@ -9,7 +9,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -373,7 +373,7 @@ func ResourceEmrCluster() *schema.Resource {
 }
 
 func resourceEmrClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateClusterV2"
 	request := make(map[string]interface{})
@@ -685,7 +685,7 @@ func resourceEmrClusterCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEmrClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	emrService := NewService(client)
 
 	object, err := emrService.DescribeEmrCluster(d.Id())
@@ -730,7 +730,7 @@ func resourceEmrClusterRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEmrClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	emrService := NewService(client)
@@ -1058,7 +1058,7 @@ func resourceEmrClusterUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEmrClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	emrService := NewService(client)
 	action := "ReleaseCluster"
 	var response map[string]interface{}

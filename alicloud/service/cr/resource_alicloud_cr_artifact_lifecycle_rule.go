@@ -11,7 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -82,7 +82,7 @@ func resourceAliCloudCrArtifactLifecycleRule() *schema.Resource {
 
 func resourceAliCloudCrArtifactLifecycleRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateArtifactLifecycleRule"
 	var request map[string]interface{}
@@ -140,7 +140,7 @@ func resourceAliCloudCrArtifactLifecycleRuleCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudCrArtifactLifecycleRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crServiceV2 := CrServiceV2{client}
 
 	objectRaw, err := crServiceV2.DescribeCrArtifactLifecycleRule(d.Id())
@@ -169,7 +169,7 @@ func resourceAliCloudCrArtifactLifecycleRuleRead(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudCrArtifactLifecycleRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -247,7 +247,7 @@ func resourceAliCloudCrArtifactLifecycleRuleUpdate(d *schema.ResourceData, meta 
 
 func resourceAliCloudCrArtifactLifecycleRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteArtifactLifecycleRule"
 	var request map[string]interface{}

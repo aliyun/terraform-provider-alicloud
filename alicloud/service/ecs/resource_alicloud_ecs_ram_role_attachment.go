@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,7 +51,7 @@ func resourceAliCloudEcsRamRoleAttachment() *schema.Resource {
 
 func resourceAliCloudEcsRamRoleAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AttachInstanceRamRole"
 	var request map[string]interface{}
@@ -92,7 +92,7 @@ func resourceAliCloudEcsRamRoleAttachmentCreate(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudEcsRamRoleAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := ecsServiceV2.DescribeEcsRamRoleAttachment(d.Id())
@@ -118,7 +118,7 @@ func resourceAliCloudEcsRamRoleAttachmentUpdate(d *schema.ResourceData, meta int
 
 func resourceAliCloudEcsRamRoleAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DetachInstanceRamRole"
 	var request map[string]interface{}

@@ -10,7 +10,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -488,7 +488,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 }
 
 func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateLaunchTemplate"
 	request := make(map[string]interface{})
@@ -821,7 +821,7 @@ func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsLaunchTemplate(d.Id())
 	if err != nil {
@@ -992,7 +992,7 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	var response map[string]interface{}
 	d.Partial(true)
@@ -1467,7 +1467,7 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudEcsLaunchTemplateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteLaunchTemplate"
 	var response map[string]interface{}
 	var err error
@@ -1500,7 +1500,7 @@ func resourceAliCloudEcsLaunchTemplateDelete(d *schema.ResourceData, meta interf
 }
 
 func getLaunchTemplateVersions(id string, meta interface{}) ([]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DescribeLaunchTemplateVersions"
 	var response map[string]interface{}
 	var err error
@@ -1530,7 +1530,7 @@ func getLaunchTemplateVersions(id string, meta interface{}) ([]interface{}, erro
 }
 
 func deleteLaunchTemplateVersion(id string, version int, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteLaunchTemplateVersion"
 	var err error
 	request := map[string]interface{}{

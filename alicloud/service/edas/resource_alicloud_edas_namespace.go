@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -56,7 +56,7 @@ func resourceAlicloudEdasNamespace() *schema.Resource {
 }
 
 func resourceAlicloudEdasNamespaceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "/pop/v5/user_region_def"
 	request := make(map[string]*string)
@@ -91,7 +91,7 @@ func resourceAlicloudEdasNamespaceCreate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudEdasNamespaceRead(d, meta)
 }
 func resourceAlicloudEdasNamespaceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edasService := EdasService{client}
 	object, err := edasService.DescribeEdasNamespace(d.Id())
 	if err != nil {
@@ -109,7 +109,7 @@ func resourceAlicloudEdasNamespaceRead(d *schema.ResourceData, meta interface{})
 	return nil
 }
 func resourceAlicloudEdasNamespaceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -156,7 +156,7 @@ func resourceAlicloudEdasNamespaceUpdate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudEdasNamespaceRead(d, meta)
 }
 func resourceAlicloudEdasNamespaceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "/pop/v5/user_region_def"
 	var response map[string]interface{}
 	var err error

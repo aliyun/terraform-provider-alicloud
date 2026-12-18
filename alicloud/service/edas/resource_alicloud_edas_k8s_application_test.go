@@ -12,7 +12,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/edas"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -36,7 +37,7 @@ func testSweepEdasK8sApplication(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	edasService := edassvc.NewEdasService(client)
 
 	prefixes := []string{
@@ -137,7 +138,7 @@ func SkipTestAccAliCloudEdasK8sApplication_basic(t *testing.T) {
 	resourceId := "alicloud_edas_k8s_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, edasK8sApplicationBasicMap)
 	serviceFunc := func() interface{} {
-		return edassvc.NewEdasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return edassvc.NewEdasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -151,7 +152,7 @@ func SkipTestAccAliCloudEdasK8sApplication_basic(t *testing.T) {
 	updateImg := fmt.Sprintf("registry-vpc.%s.aliyuncs.com/edas-demo-image/provider:1.0", region)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.EdasSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EdasSupportedRegions)
 			acctest.PreCheck(t)
 		},
 
@@ -288,7 +289,7 @@ func SkipTestAccAliCloudEdasK8sApplicationJar_basic(t *testing.T) {
 	resourceId := "alicloud_edas_k8s_application.default"
 	ra := acctest.ResourceAttrInit(resourceId, edasK8sApplicationBasicMap)
 	serviceFunc := func() interface{} {
-		return edassvc.NewEdasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return edassvc.NewEdasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -301,7 +302,7 @@ func SkipTestAccAliCloudEdasK8sApplicationJar_basic(t *testing.T) {
 	updateUrl := "http://edas-bj.oss-cn-beijing.aliyuncs.com/prod/demo/DUBBO_PROVIDER.jar"
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.EdasSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EdasSupportedRegions)
 			acctest.PreCheck(t)
 		},
 
@@ -412,7 +413,7 @@ func SkipTestAccAliCloudEdasK8sApplication_multi(t *testing.T) {
 	resourceId := "alicloud_edas_k8s_application.default.1"
 	ra := acctest.ResourceAttrInit(resourceId, edasK8sApplicationBasicMap)
 	serviceFunc := func() interface{} {
-		return edassvc.NewEdasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return edassvc.NewEdasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -425,7 +426,7 @@ func SkipTestAccAliCloudEdasK8sApplication_multi(t *testing.T) {
 	image := fmt.Sprintf("registry-vpc.%s.aliyuncs.com/edas-demo-image/consumer:1.0", region)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.EdasSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EdasSupportedRegions)
 			acctest.PreCheck(t)
 		},
 

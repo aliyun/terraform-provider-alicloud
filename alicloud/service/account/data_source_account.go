@@ -3,7 +3,7 @@ package account
 import (
 	"log"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -22,7 +22,7 @@ func dataSourceAlicloudAccount() *schema.Resource {
 }
 
 func dataSourceAlicloudAccountRead(d *schema.ResourceData, meta interface{}) error {
-	accountId, err := meta.(*connectivity.AliyunClient).AccountId()
+	accountId, err := meta.(*client.AliyunClient).AccountId()
 
 	if err != nil {
 		return err

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -96,7 +96,7 @@ func (s *CmsServiceV2) DeleteCmsContactGroupWithId(ctx context.Context, id strin
 // returns groups of every workspace and reports the workspace of the groups
 // outside the default one, so an imported group is found before its workspace
 // is known and the read-back converges.
-func contactGroupFind(ctx context.Context, client *connectivity.AliyunClient, id string, workspace *string) (map[string]interface{}, error) {
+func contactGroupFind(ctx context.Context, client *tfclient.AliyunClient, id string, workspace *string) (map[string]interface{}, error) {
 	ids := []string{id}
 	include := func(object map[string]interface{}) bool {
 		return contactGroupObjectID(object) == id
@@ -121,7 +121,7 @@ func contactGroupObjectID(object map[string]interface{}) string {
 // contactGroupsList reads the filtered contact groups across pages. include
 // is optional and lets the caller keep only entries of interest, such as the
 // entry whose contactGroupId equals the requested id.
-func contactGroupsList(ctx context.Context, client *connectivity.AliyunClient, idsFilter *[]string, name, workspace *string, include func(map[string]interface{}) bool) ([]map[string]interface{}, error) {
+func contactGroupsList(ctx context.Context, client *tfclient.AliyunClient, idsFilter *[]string, name, workspace *string, include func(map[string]interface{}) bool) ([]map[string]interface{}, error) {
 	items := make([]map[string]interface{}, 0)
 	for pageNumber := 1; pageNumber <= contactGroupsMaxPages; pageNumber++ {
 		query := map[string]*string{
@@ -160,7 +160,7 @@ func contactGroupsList(ctx context.Context, client *connectivity.AliyunClient, i
 // groups data source, so a failed call reports the Cms:ContactGroup entity
 // instead of claiming a data source read and misleading the resource-side
 // Create/Read/Update failure triage.
-func contactGroupsCallList(ctx context.Context, client *connectivity.AliyunClient, query map[string]*string) (map[string]interface{}, error) {
+func contactGroupsCallList(ctx context.Context, client *tfclient.AliyunClient, query map[string]*string) (map[string]interface{}, error) {
 	response, err := helper.RetryWithPolicy(ctx, 2*time.Minute,
 		helper.DefaultReadPolicy().WithExtraCodes(contactGroupRetryCodes...),
 		func() (map[string]interface{}, error) {

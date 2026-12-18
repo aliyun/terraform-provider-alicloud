@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -58,7 +58,7 @@ func resourceAlicloudCmsMonitorGroupInstances() *schema.Resource {
 }
 
 func resourceAlicloudCmsMonitorGroupInstancesCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateMonitorGroupInstances"
 	request := make(map[string]interface{})
@@ -100,7 +100,7 @@ func resourceAlicloudCmsMonitorGroupInstancesCreate(d *schema.ResourceData, meta
 	return resourceAlicloudCmsMonitorGroupInstancesRead(d, meta)
 }
 func resourceAlicloudCmsMonitorGroupInstancesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 	object, err := cmsService.DescribeCmsMonitorGroupInstances(d.Id())
 	if err != nil {
@@ -129,7 +129,7 @@ func resourceAlicloudCmsMonitorGroupInstancesRead(d *schema.ResourceData, meta i
 	return nil
 }
 func resourceAlicloudCmsMonitorGroupInstancesUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	if d.HasChange("instances") {
@@ -171,7 +171,7 @@ func resourceAlicloudCmsMonitorGroupInstancesUpdate(d *schema.ResourceData, meta
 	return resourceAlicloudCmsMonitorGroupInstancesRead(d, meta)
 }
 func resourceAlicloudCmsMonitorGroupInstancesDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteMonitorGroupInstances"
 	var response map[string]interface{}
 	var err error

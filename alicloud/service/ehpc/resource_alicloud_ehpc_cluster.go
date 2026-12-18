@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -435,7 +435,7 @@ func resourceAlicloudEhpcCluster() *schema.Resource {
 }
 
 func resourceAlicloudEhpcClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateCluster"
 	request := make(map[string]interface{})
@@ -670,7 +670,7 @@ func resourceAlicloudEhpcClusterCreate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudEhpcClusterRead(d, meta)
 }
 func resourceAlicloudEhpcClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ehpcService := EhpcService{client}
 	object, err := ehpcService.DescribeEhpcCluster(d.Id())
 	if err != nil {
@@ -748,7 +748,7 @@ func resourceAlicloudEhpcClusterRead(d *schema.ResourceData, meta interface{}) e
 	return nil
 }
 func resourceAlicloudEhpcClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -804,7 +804,7 @@ func resourceAlicloudEhpcClusterUpdate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudEhpcClusterRead(d, meta)
 }
 func resourceAlicloudEhpcClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCluster"
 	var response map[string]interface{}
 	var err error

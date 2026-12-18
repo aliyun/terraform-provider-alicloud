@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -64,7 +64,7 @@ func ResourceEnsNatGateway() *schema.Resource {
 
 func resourceEnsNatGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateNatGateway"
 	var request map[string]interface{}
@@ -106,7 +106,7 @@ func resourceEnsNatGatewayCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceEnsNatGatewayRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsNatGateway(d.Id())
@@ -142,7 +142,7 @@ func resourceEnsNatGatewayRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEnsNatGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -181,7 +181,7 @@ func resourceEnsNatGatewayUpdate(d *schema.ResourceData, meta interface{}) error
 
 func resourceEnsNatGatewayDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteNatGateway"
 	var request map[string]interface{}
 	var response map[string]interface{}

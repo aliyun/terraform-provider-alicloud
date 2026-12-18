@@ -15,7 +15,8 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
@@ -248,7 +249,7 @@ func (m *siteDeliveryTaskCoreRecoveryMock) handle(t *testing.T, w http.ResponseW
 	}
 }
 
-func siteDeliveryTaskCoreRecoveryClient(t *testing.T, mock *siteDeliveryTaskCoreRecoveryMock) *connectivity.AliyunClient {
+func siteDeliveryTaskCoreRecoveryClient(t *testing.T, mock *siteDeliveryTaskCoreRecoveryMock) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mock.handle(t, w, r)
@@ -262,12 +263,12 @@ func siteDeliveryTaskCoreRecoveryClient(t *testing.T, mock *siteDeliveryTaskCore
 	endpoints := &sync.Map{}
 	endpoints.Store("esa", strings.TrimPrefix(server.URL, "http://"))
 	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "unit-test-access-key", SecretKey: "unit-test-secret-key", Credential: staticCredential,
 		RegionId: "cn-hangzhou", AccountType: "ResourceOwner", Protocol: "HTTP", SkipRegionValidation: true,
 		Endpoints: endpoints, SignVersion: &sync.Map{}, ClientReadTimeout: 5000, ClientConnectTimeout: 5000,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

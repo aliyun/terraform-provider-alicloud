@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func resourceAliCloudCenInterRegionTrafficQosQueue() *schema.Resource {
 
 func resourceAliCloudCenInterRegionTrafficQosQueueCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCenInterRegionTrafficQosQueue"
 	var request map[string]interface{}
@@ -126,7 +126,7 @@ func resourceAliCloudCenInterRegionTrafficQosQueueCreate(d *schema.ResourceData,
 }
 
 func resourceAliCloudCenInterRegionTrafficQosQueueRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenServiceV2 := NewCenServiceV2(client)
 
 	objectRaw, err := cenServiceV2.DescribeCenInterRegionTrafficQosQueue(d.Id())
@@ -157,7 +157,7 @@ func resourceAliCloudCenInterRegionTrafficQosQueueRead(d *schema.ResourceData, m
 }
 
 func resourceAliCloudCenInterRegionTrafficQosQueueUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -227,7 +227,7 @@ func resourceAliCloudCenInterRegionTrafficQosQueueUpdate(d *schema.ResourceData,
 
 func resourceAliCloudCenInterRegionTrafficQosQueueDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCenInterRegionTrafficQosQueue"
 	var request map[string]interface{}
 	var response map[string]interface{}

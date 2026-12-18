@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -56,7 +56,7 @@ func resourceAliCloudEcsNetworkInterfaceAttachment() *schema.Resource {
 }
 
 func resourceAliCloudEcsNetworkInterfaceAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	var response map[string]interface{}
 	action := "AttachNetworkInterface"
@@ -108,7 +108,7 @@ func resourceAliCloudEcsNetworkInterfaceAttachmentCreate(d *schema.ResourceData,
 }
 
 func resourceAliCloudEcsNetworkInterfaceAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 
 	object, err := ecsService.DescribeEcsNetworkInterfaceAttachment(d.Id())
@@ -151,7 +151,7 @@ func resourceAliCloudEcsNetworkInterfaceAttachmentUpdate(d *schema.ResourceData,
 }
 
 func resourceAliCloudEcsNetworkInterfaceAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	action := "DetachNetworkInterface"
 	var response map[string]interface{}

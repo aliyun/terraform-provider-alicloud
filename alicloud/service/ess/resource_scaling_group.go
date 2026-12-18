@@ -12,7 +12,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -291,7 +291,7 @@ func resourceAlicloudEssScalingGroup() *schema.Resource {
 }
 
 func resourceAliyunEssScalingGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	essService := EssService{client}
 
 	var response map[string]interface{}
@@ -347,7 +347,7 @@ func resourceAliyunEssScalingGroupCreate(d *schema.ResourceData, meta interface{
 
 func resourceAliyunEssScalingGroupRead(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	essService := EssService{client}
 
 	object, err := essService.DescribeEssScalingGroupById(d.Id())
@@ -521,7 +521,7 @@ func resourceAliyunEssScalingGroupRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliyunEssScalingGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var err error
 	action := "ModifyScalingGroup"
 	request := map[string]interface{}{
@@ -747,7 +747,7 @@ func resourceAliyunEssScalingGroupUpdate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliyunEssScalingGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	essService := EssService{client}
 
 	request := ess.CreateDeleteScalingGroupRequest()
@@ -777,7 +777,7 @@ func resourceAliyunEssScalingGroupDelete(d *schema.ResourceData, meta interface{
 }
 
 func buildAlicloudEssScalingGroupArgs(d *schema.ResourceData, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	request := map[string]interface{}{
 		"RegionId":        client.RegionId,
 		"MinSize":         d.Get("min_size"),
@@ -958,7 +958,7 @@ func buildAlicloudEssScalingGroupArgs(d *schema.ResourceData, meta interface{}) 
 	return request, nil
 }
 
-func attachOrDetachLoadbalancers(d *schema.ResourceData, client *connectivity.AliyunClient, oldLoadbalancerSet *schema.Set, newLoadbalancerSet *schema.Set) error {
+func attachOrDetachLoadbalancers(d *schema.ResourceData, client *tfclient.AliyunClient, oldLoadbalancerSet *schema.Set, newLoadbalancerSet *schema.Set) error {
 	detachLoadbalancerSet := oldLoadbalancerSet.Difference(newLoadbalancerSet)
 	attachLoadbalancerSet := newLoadbalancerSet.Difference(oldLoadbalancerSet)
 	if attachLoadbalancerSet.Len() > 0 {
@@ -998,7 +998,7 @@ func attachOrDetachLoadbalancers(d *schema.ResourceData, client *connectivity.Al
 	return nil
 }
 
-func setProtectedInstances(d *schema.ResourceData, client *connectivity.AliyunClient, oldInstances *schema.Set, newInstances *schema.Set) error {
+func setProtectedInstances(d *schema.ResourceData, client *tfclient.AliyunClient, oldInstances *schema.Set, newInstances *schema.Set) error {
 	unprotected := oldInstances.Difference(newInstances)
 	protected := newInstances.Difference(oldInstances)
 
@@ -1037,7 +1037,7 @@ func setProtectedInstances(d *schema.ResourceData, client *connectivity.AliyunCl
 	return nil
 }
 
-func attachOrDetachAlbServerGroups(d *schema.ResourceData, client *connectivity.AliyunClient, oldAlbServerGroupSet *schema.Set, newAlbServerGroupSet *schema.Set) error {
+func attachOrDetachAlbServerGroups(d *schema.ResourceData, client *tfclient.AliyunClient, oldAlbServerGroupSet *schema.Set, newAlbServerGroupSet *schema.Set) error {
 	detachAlbServerGroupSet := oldAlbServerGroupSet.Difference(newAlbServerGroupSet).List()
 	attachAlbServerGroupSet := newAlbServerGroupSet.Difference(oldAlbServerGroupSet).List()
 	var response map[string]interface{}
@@ -1119,7 +1119,7 @@ func attachOrDetachAlbServerGroups(d *schema.ResourceData, client *connectivity.
 	return nil
 }
 
-func attachOrDetachDbInstances(d *schema.ResourceData, client *connectivity.AliyunClient, oldDbInstanceIdSet *schema.Set, newDbInstanceIdSet *schema.Set) error {
+func attachOrDetachDbInstances(d *schema.ResourceData, client *tfclient.AliyunClient, oldDbInstanceIdSet *schema.Set, newDbInstanceIdSet *schema.Set) error {
 	detachDbInstanceSet := oldDbInstanceIdSet.Difference(newDbInstanceIdSet)
 	attachDbInstanceSet := newDbInstanceIdSet.Difference(oldDbInstanceIdSet)
 	if attachDbInstanceSet.Len() > 0 {

@@ -11,7 +11,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/adb"
@@ -106,7 +107,7 @@ func TestAccAliCloudADBDbCluster_basic0(t *testing.T) {
 	resourceId := "alicloud_adb_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -116,7 +117,7 @@ func TestAccAliCloudADBDbCluster_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.AdbReserverUnSupportRegions)
+			acctest.PreCheckWithRegions(t, false, config.AdbReserverUnSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -318,7 +319,7 @@ func TestAccAliCloudADBDbCluster_flexible8C(t *testing.T) {
 	resourceId := "alicloud_adb_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -328,7 +329,7 @@ func TestAccAliCloudADBDbCluster_flexible8C(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -496,11 +497,11 @@ func TestAccAliCloudADBDbCluster_flexible8C(t *testing.T) {
 
 func TestAccAliCloudADBDbCluster_flexible32C(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_adb_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -625,11 +626,11 @@ func TestAccAliCloudADBDbCluster_flexible32C(t *testing.T) {
 
 func TestAccAliCloudADBDbCluster_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_adb_db_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterMap2)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return adb.NewAdbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return adb.NewAdbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAdbDbCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

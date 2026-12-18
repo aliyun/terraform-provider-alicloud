@@ -16,7 +16,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cdn"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -28,24 +28,24 @@ import (
 
 // CdnService wraps the typed cdn SDK calls used by the SDKv2 resources of this package.
 type CdnService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // CdnServiceV2 wraps the map-based RpcPost/RpcGet calls used by the SDKv2 resources
 // of this package that operate on raw response maps.
 type CdnServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewCdnService is the exported constructor for CdnService: the client field stays
 // unexported, so callers outside the package (including the acceptance tests) build
 // values with it. Mirrors the ecs.NewService / oss.NewService convention.
-func NewCdnService(client *connectivity.AliyunClient) *CdnService {
+func NewCdnService(client *tfclient.AliyunClient) *CdnService {
 	return &CdnService{client: client}
 }
 
 // NewCdnServiceV2 is the exported constructor for CdnServiceV2.
-func NewCdnServiceV2(client *connectivity.AliyunClient) *CdnServiceV2 {
+func NewCdnServiceV2(client *tfclient.AliyunClient) *CdnServiceV2 {
 	return &CdnServiceV2{client: client}
 }
 

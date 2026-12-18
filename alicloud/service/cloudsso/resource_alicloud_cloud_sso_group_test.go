@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudsso"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +17,7 @@ func TestAccAliCloudCloudSSOGroup_basic0(t *testing.T) {
 	resourceId := "alicloud_cloud_sso_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudSSOGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudSsoGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudCloudSSOGroup_basic0(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckEnterpriseAccountEnabled(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CloudSsoSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CloudSsoSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

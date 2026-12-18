@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -160,7 +160,7 @@ func TestUnitBailianNoEmptyStringPassesNullUnknownAndNonEmpty(t *testing.T) {
 
 // bailianUnitResource configures an arbitrary bailian framework resource
 // with the test client through the public Configure entry point.
-func bailianUnitResource(t *testing.T, newResource func() fwresource.Resource, apiClient *connectivity.AliyunClient) fwresource.Resource {
+func bailianUnitResource(t *testing.T, newResource func() fwresource.Resource, apiClient *client.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := newResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)

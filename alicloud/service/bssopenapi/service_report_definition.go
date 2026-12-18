@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -30,7 +30,7 @@ const (
 // retried inside the caller's budget, everything else fails on the first
 // response. RetryWithPolicy owns every retry decision and the transport issues
 // one attempt per call.
-func bssReportDefinitionRpcPost(ctx context.Context, client *connectivity.AliyunClient, typeName, action string, request map[string]interface{}) (map[string]interface{}, error) {
+func bssReportDefinitionRpcPost(ctx context.Context, client *tfclient.AliyunClient, typeName, action string, request map[string]interface{}) (map[string]interface{}, error) {
 	return bssReportDefinitionRpcPostWithPolicy(ctx, client, typeName, action, request, helper.DefaultReadPolicy())
 }
 
@@ -40,11 +40,11 @@ func bssReportDefinitionRpcPost(ctx context.Context, client *connectivity.Aliyun
 // response instead of being replayed, which could subscribe the account twice or
 // delete an already removed task. Only pre-execution throttling rejections,
 // which the service never acted on, are retried.
-func bssReportDefinitionRpcPostOnce(ctx context.Context, client *connectivity.AliyunClient, typeName, action string, request map[string]interface{}) (map[string]interface{}, error) {
+func bssReportDefinitionRpcPostOnce(ctx context.Context, client *tfclient.AliyunClient, typeName, action string, request map[string]interface{}) (map[string]interface{}, error) {
 	return bssReportDefinitionRpcPostWithPolicy(ctx, client, typeName, action, request, helper.NonIdempotentWritePolicy())
 }
 
-func bssReportDefinitionRpcPostWithPolicy(ctx context.Context, client *connectivity.AliyunClient, typeName, action string, request map[string]interface{}, policy helper.RetryPolicy) (map[string]interface{}, error) {
+func bssReportDefinitionRpcPostWithPolicy(ctx context.Context, client *tfclient.AliyunClient, typeName, action string, request map[string]interface{}, policy helper.RetryPolicy) (map[string]interface{}, error) {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, errs.WrapErrorf(fmt.Errorf("%s was not sent: %v", action, ctxErr), errs.DefaultErrorMsg, typeName, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -65,7 +65,7 @@ func bssReportDefinitionRpcPostWithPolicy(ctx context.Context, client *connectiv
 // the calling account. ListReportDefinitions only accepts Nbid as a filter and
 // returns all subscriptions of the account, so callers that address one
 // subscription match ReportTaskId themselves.
-func describeBssOpenApiReportDefinitions(ctx context.Context, client *connectivity.AliyunClient, typeName, nbid string) ([]map[string]interface{}, error) {
+func describeBssOpenApiReportDefinitions(ctx context.Context, client *tfclient.AliyunClient, typeName, nbid string) ([]map[string]interface{}, error) {
 	request := make(map[string]interface{})
 	if nbid != "" {
 		request["Nbid"] = nbid
@@ -99,7 +99,7 @@ func describeBssOpenApiReportDefinitions(ctx context.Context, client *connectivi
 // entry must carry a usable ReportTaskId: an entry that cannot be identified
 // would make a targeted lookup silently skip the target, so it is reported
 // instead of being treated as absent.
-func findBssOpenApiReportDefinition(ctx context.Context, client *connectivity.AliyunClient, typeName string, reportTaskId int64, nbid string) (map[string]interface{}, error) {
+func findBssOpenApiReportDefinition(ctx context.Context, client *tfclient.AliyunClient, typeName string, reportTaskId int64, nbid string) (map[string]interface{}, error) {
 	objects, err := describeBssOpenApiReportDefinitions(ctx, client, typeName, nbid)
 	if err != nil {
 		return nil, err
@@ -186,7 +186,7 @@ func bssReportDefinitionRefused(err error) bool {
 	if err == nil {
 		return false
 	}
-	if bssReportDefinitionErrorMatches(err, connectivity.ErrRpcRejectedResponse) {
+	if bssReportDefinitionErrorMatches(err, tfclient.ErrRpcRejectedResponse) {
 		return true
 	}
 	sdkErr := bssReportDefinitionSdkError(err)
@@ -252,7 +252,7 @@ func bssReportDefinitionMatchedCreate(object map[string]interface{}, plan *bssOp
 
 // findBssOpenApiReportDefinitionForCreate returns the listed subscription the
 // plan describes, or nil when the listing has none.
-func findBssOpenApiReportDefinitionForCreate(ctx context.Context, client *connectivity.AliyunClient, typeName string, plan *bssOpenApiReportDefinitionModel) (map[string]interface{}, error) {
+func findBssOpenApiReportDefinitionForCreate(ctx context.Context, client *tfclient.AliyunClient, typeName string, plan *bssOpenApiReportDefinitionModel) (map[string]interface{}, error) {
 	objects, err := describeBssOpenApiReportDefinitions(ctx, client, typeName, plan.Nbid.ValueString())
 	if err != nil {
 		return nil, err
@@ -270,7 +270,7 @@ func findBssOpenApiReportDefinitionForCreate(ctx context.Context, client *connec
 // CreateReportDefinition returns no idempotency token, so a subscription found
 // after an unconfirmed call is only attributed to that call when its
 // ReportTaskId was absent beforehand.
-func bssReportDefinitionExistingReportTaskIds(ctx context.Context, client *connectivity.AliyunClient, typeName, nbid string) (map[int64]struct{}, error) {
+func bssReportDefinitionExistingReportTaskIds(ctx context.Context, client *tfclient.AliyunClient, typeName, nbid string) (map[int64]struct{}, error) {
 	objects, err := describeBssOpenApiReportDefinitions(ctx, client, typeName, nbid)
 	if err != nil {
 		return nil, err
@@ -317,7 +317,7 @@ func bssReportDefinitionAttributeCreated(objects []map[string]interface{}, plan 
 
 // findBssOpenApiReportDefinitionCreatedByCall lists the account and returns the
 // single subscription the create call added, or nil when the listing has none.
-func findBssOpenApiReportDefinitionCreatedByCall(ctx context.Context, client *connectivity.AliyunClient, typeName string, plan *bssOpenApiReportDefinitionModel, existing map[int64]struct{}) (map[string]interface{}, error) {
+func findBssOpenApiReportDefinitionCreatedByCall(ctx context.Context, client *tfclient.AliyunClient, typeName string, plan *bssOpenApiReportDefinitionModel, existing map[int64]struct{}) (map[string]interface{}, error) {
 	objects, err := describeBssOpenApiReportDefinitions(ctx, client, typeName, plan.Nbid.ValueString())
 	if err != nil {
 		return nil, err
@@ -331,7 +331,7 @@ func findBssOpenApiReportDefinitionCreatedByCall(ctx context.Context, client *co
 // the create; only a subscription missing from it can be attributed to this
 // call. The last listing error is returned when the subscription never appears
 // and the listing also failed.
-func waitBssOpenApiReportDefinitionCreated(ctx context.Context, client *connectivity.AliyunClient, typeName string, plan *bssOpenApiReportDefinitionModel, existing map[int64]struct{}) (map[string]interface{}, error) {
+func waitBssOpenApiReportDefinitionCreated(ctx context.Context, client *tfclient.AliyunClient, typeName string, plan *bssOpenApiReportDefinitionModel, existing map[int64]struct{}) (map[string]interface{}, error) {
 	deadline := time.Now().Add(bssReportDefinitionReconcileTimeout)
 	var lastErr error
 	for {

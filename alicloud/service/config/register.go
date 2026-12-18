@@ -5,7 +5,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // ServicePackage registers the config service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Config",
+		Name:     "Config",
+		Category: "Cloud Config (Config)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_config_aggregate_compliance_pack", Factory: ResourceAggregateCompliancePack},
 			{TypeName: "alicloud_config_aggregate_config_rule", Factory: ResourceAggregateConfigRule},

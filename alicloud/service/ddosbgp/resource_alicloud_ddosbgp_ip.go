@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -61,7 +61,7 @@ func resourceAliCloudDdosBgpIp() *schema.Resource {
 
 func resourceAliCloudDdosBgpIpCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AddIp"
 	var request map[string]interface{}
@@ -106,7 +106,7 @@ func resourceAliCloudDdosBgpIpCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudDdosBgpIpRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ddosBgpServiceV2 := DdosBgpServiceV2{client}
 
 	objectRaw, err := ddosBgpServiceV2.DescribeDdosBgpIp(d.Id())
@@ -136,7 +136,7 @@ func resourceAliCloudDdosBgpIpUpdate(d *schema.ResourceData, meta interface{}) e
 
 func resourceAliCloudDdosBgpIpDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteIp"
 	var request map[string]interface{}

@@ -7,7 +7,8 @@ import (
 // ServicePackage is a placeholder for the bssopenapi service; declarations move here when the product adopts the split layout.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "BssOpenApi",
+		Name:     "BssOpenApi",
+		Category: "BSS OpenAPI",
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_bss_open_api_products",

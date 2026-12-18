@@ -12,17 +12,17 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	crsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/cr"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
 type CrService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewCrService constructs a CrService from an AliyunClient. It is the supported
 // entry point for callers outside the cr package (notably external tests).
-func NewCrService(client *connectivity.AliyunClient) *CrService {
+func NewCrService(client *tfclient.AliyunClient) *CrService {
 	return &CrService{client: client}
 }
 

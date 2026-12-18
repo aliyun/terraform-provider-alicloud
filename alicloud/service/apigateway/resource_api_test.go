@@ -12,7 +12,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cloudapi"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -26,7 +27,7 @@ func init() {
 }
 
 func testSweepApiGatewayApi(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, false, connectivity.ApiGatewayNoSupportedRegions) {
+	if sweep.SweepPreCheckWithRegions(region, false, config.ApiGatewayNoSupportedRegions) {
 		log.Printf("[INFO] Skipping API Gateway unsupported region: %s", region)
 		return nil
 	}
@@ -34,7 +35,7 @@ func testSweepApiGatewayApi(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testacc",
@@ -93,7 +94,7 @@ func TestAccAliCloudApigatewayApi_basic(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -105,7 +106,7 @@ func TestAccAliCloudApigatewayApi_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -285,7 +286,7 @@ func TestAccAliCloudApigatewayApi_appCodeAuthType(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -297,7 +298,7 @@ func TestAccAliCloudApigatewayApi_appCodeAuthType(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		Providers:    acctest.SDKProviders,
 		CheckDestroy: rac.CheckResourceDestroy(),
@@ -375,7 +376,7 @@ func TestAccAliCloudApigatewayApi_param(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -387,7 +388,7 @@ func TestAccAliCloudApigatewayApi_param(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -527,7 +528,7 @@ func TestAccAliCloudApigatewayApi_post(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -539,7 +540,7 @@ func TestAccAliCloudApigatewayApi_post(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -635,7 +636,7 @@ func TestAccAliCloudApigatewayApi_convertBackend(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -647,7 +648,7 @@ func TestAccAliCloudApigatewayApi_convertBackend(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -744,7 +745,7 @@ func TestAccAliCloudApigatewayApi_vpc(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -845,7 +846,7 @@ func TestAccAliCloudApigatewayApi_fc(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -857,7 +858,7 @@ func TestAccAliCloudApigatewayApi_fc(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -958,7 +959,7 @@ func TestAccAliCloudApigatewayApi_fc2(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -970,7 +971,7 @@ func TestAccAliCloudApigatewayApi_fc2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1075,7 +1076,7 @@ func TestAccAliCloudApigatewayApi_fc3(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1087,7 +1088,7 @@ func TestAccAliCloudApigatewayApi_fc3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1224,7 +1225,7 @@ func TestAccAliCloudApigatewayApi_convertFc(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1236,7 +1237,7 @@ func TestAccAliCloudApigatewayApi_convertFc(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1327,7 +1328,7 @@ func TestAccAliCloudApigatewayApi_multi(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default.9"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1339,7 +1340,7 @@ func TestAccAliCloudApigatewayApi_multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1387,7 +1388,7 @@ func TestAccAliCloudApigatewayApi_mock(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1399,7 +1400,7 @@ func TestAccAliCloudApigatewayApi_mock(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.FcNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.FcNoSupportedRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1564,7 +1565,7 @@ func TestAccAliCloudApigatewayApi_backend(t *testing.T) {
 	resourceId := "alicloud_api_gateway_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
 	serviceFunc := func() interface{} {
-		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

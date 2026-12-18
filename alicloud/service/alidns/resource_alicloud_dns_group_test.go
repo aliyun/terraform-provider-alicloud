@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	alidnssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alidns"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -33,7 +33,7 @@ func testSweepDnsGroup(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	request := alidnssdk.CreateDescribeDomainGroupsRequest()
 
@@ -86,7 +86,7 @@ func TestAccAlicloudAlidnsGroup_basic(t *testing.T) {
 	resourceId := "alicloud_dns_group.default"
 	var v alidnssdk.DomainGroup
 	serviceFunc := func() interface{} {
-		return alidns.NewDnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewDnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	ra := acctest.ResourceAttrInit(resourceId, nil)

@@ -22,7 +22,7 @@ import (
 	"time"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	sweep "github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 )
@@ -70,7 +70,7 @@ func testAccPreCheckForCleanUpInstances(t *testing.T, instanceRegion, productCod
 	if err != nil {
 		t.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	cloudfirewallService := cloudfirewall.NewService(client)
 	accountId, err := client.AccountId()
 	if err != nil {

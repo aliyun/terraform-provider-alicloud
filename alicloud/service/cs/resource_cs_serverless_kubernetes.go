@@ -9,7 +9,7 @@ import (
 
 	roacs "github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -336,7 +336,7 @@ func ResourceCSServerlessKubernetes() *schema.Resource {
 }
 
 func resourceCSServerlessKubernetesCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	roa, _ := client.NewRoaCsClient()
 	csClient := CsClient{roa}
 
@@ -536,7 +536,7 @@ func resourceCSServerlessKubernetesCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceCSServerlessKubernetesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	rosClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceName, "InitializeClient", err)
@@ -697,7 +697,7 @@ func resourceCSServerlessKubernetesDelete(d *schema.ResourceData, meta interface
 func modifyServerlessCluster(d *schema.ResourceData, meta interface{}, invoker *helper.Invoker) error {
 	updated := false
 	request := &roacs.ModifyClusterRequest{}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	csClient, err := client.NewRoaCsClient()
 	csService := CsService{client}
 

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -74,7 +74,7 @@ func ResourceDdosBasicDefenseThreshold() *schema.Resource {
 }
 
 func resourceDdosBasicAntiddosCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ModifyDefenseThreshold"
 	request := make(map[string]interface{})
@@ -121,7 +121,7 @@ func resourceDdosBasicAntiddosCreate(d *schema.ResourceData, meta interface{}) e
 	return resourceDdosBasicAntiddosRead(d, meta)
 }
 func resourceDdosBasicAntiddosRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	antiddosPublicService := NewService(client)
 	object, err := antiddosPublicService.DescribeDdosBasicAntiddos(d.Id())
 	if err != nil {
@@ -149,7 +149,7 @@ func resourceDdosBasicAntiddosRead(d *schema.ResourceData, meta interface{}) err
 	return nil
 }
 func resourceDdosBasicAntiddosUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {

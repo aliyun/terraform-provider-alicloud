@@ -13,7 +13,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecp"
@@ -26,11 +27,11 @@ import (
 
 func TestAccAliCloudEcpInstance_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ECPSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ECPSupportRegions)
 	resourceId := "alicloud_ecp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEcpInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecp.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -149,11 +150,11 @@ func TestAccAliCloudEcpInstance_basic0(t *testing.T) {
 
 func TestAccAliCloudEcpInstance_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ECPSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ECPSupportRegions)
 	resourceId := "alicloud_ecp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEcpInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecp.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -227,11 +228,11 @@ func TestAccAliCloudEcpInstance_basic0_twin(t *testing.T) {
 
 func TestAccAliCloudEcpInstance_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ECPSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ECPSupportRegions)
 	resourceId := "alicloud_ecp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEcpInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecp.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -344,11 +345,11 @@ func TestAccAliCloudEcpInstance_basic1(t *testing.T) {
 
 func TestAccAliCloudEcpInstance_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ECPSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ECPSupportRegions)
 	resourceId := "alicloud_ecp_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudEcpInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecp.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEcpInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -512,7 +513,7 @@ func TestUnitAliCloudEcpInstance(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// ListInstances
 		"Instances": map[string]interface{}{
@@ -567,7 +568,7 @@ func TestUnitAliCloudEcpInstance(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCloudphoneClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCloudphoneClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -624,7 +625,7 @@ func TestUnitAliCloudEcpInstance(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCloudphoneClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCloudphoneClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -783,7 +784,7 @@ func TestUnitAliCloudEcpInstance(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCloudphoneClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCloudphoneClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),

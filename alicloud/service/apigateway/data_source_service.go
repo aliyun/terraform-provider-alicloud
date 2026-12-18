@@ -8,7 +8,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -38,7 +39,7 @@ func dataSourceAlicloudApigatewayServiceRead(d *schema.ResourceData, meta interf
 		return nil
 	}
 
-	conn, err := meta.(*connectivity.AliyunClient).NewTeaCommonClient(connectivity.OpenApiGatewayService)
+	conn, err := meta.(*client.AliyunClient).NewTeaCommonClient(config.OpenApiGatewayService)
 	if err != nil {
 		return errs.WrapError(err)
 	}

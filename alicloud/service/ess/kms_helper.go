@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -18,7 +18,7 @@ import (
 // would form an import cycle via provider/registry), so the needed
 // cross-product method logic is copied here as a package-local helper.
 // See provider-resource-standards/references/stock-method-disposition.md.
-func kmsDecrypt(client *connectivity.AliyunClient, ciphertextBlob string, encryptionContext map[string]interface{}) (plaintext string, err error) {
+func kmsDecrypt(client *tfclient.AliyunClient, ciphertextBlob string, encryptionContext map[string]interface{}) (plaintext string, err error) {
 	context, err := json.Marshal(encryptionContext)
 	if err != nil {
 		return plaintext, errs.WrapError(err)

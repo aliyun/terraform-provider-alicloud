@@ -8,7 +8,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -18,7 +19,7 @@ func TestAccAliCloudECSDedicatedHost_basic(t *testing.T) {
 	resourceId := "alicloud_ecs_dedicated_host.default"
 	ra := resourceAttrInit(resourceId, EcsDedicatedHostMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsDedicatedHost")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudECSDedicatedHost_basic(t *testing.T) {
 	testAccConfig := resourceTestAccConfigFunc(resourceId, name, EcsDedicatedHostBasicdependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-zhangjiakou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-zhangjiakou"})
 			acctest.PreCheck(t)
 		},
 
@@ -151,7 +152,7 @@ func TestAccAliCloudECSDedicatedHost_basic1(t *testing.T) {
 	resourceId := "alicloud_ecs_dedicated_host.default"
 	ra := resourceAttrInit(resourceId, EcsDedicatedHostMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsDedicatedHost")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -204,7 +205,7 @@ func TestAccAliCloudECSDedicatedHost_basic2(t *testing.T) {
 	resourceId := "alicloud_ecs_dedicated_host.default"
 	ra := resourceAttrInit(resourceId, EcsDedicatedHostMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsDedicatedHost")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -213,7 +214,7 @@ func TestAccAliCloudECSDedicatedHost_basic2(t *testing.T) {
 	testAccConfig := resourceTestAccConfigFunc(resourceId, name, EcsDedicatedHostBasicdependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-zhangjiakou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-zhangjiakou"})
 			acctest.PreCheck(t)
 		},
 

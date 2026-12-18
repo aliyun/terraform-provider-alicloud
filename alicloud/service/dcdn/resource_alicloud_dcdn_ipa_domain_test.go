@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dcdn"
@@ -27,7 +28,7 @@ func init() {
 		})
 }
 func testSweepDcdnIpaDomain(region string) error {
-	if testSweepPreCheckWithRegions(region, true, connectivity.DCDNSupportRegions) {
+	if testSweepPreCheckWithRegions(region, true, config.DCDNSupportRegions) {
 		log.Printf("[INFO] Skipping Dcdn Ipa Domain unsupported region: %s", region)
 		return nil
 	}
@@ -36,7 +37,7 @@ func testSweepDcdnIpaDomain(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -106,10 +107,10 @@ func testSweepDcdnIpaDomain(region string) error {
 func TestAccAliCloudDcdnIpaDomain_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_dcdn_ipa_domain.default"
-	checkoutSupportedRegions(t, true, connectivity.DCDNSupportRegions)
+	checkoutSupportedRegions(t, true, config.DCDNSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDCDNIpaDomainMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dcdn.NewDcdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dcdn.NewDcdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDcdnIpaDomain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -213,10 +214,10 @@ func TestAccAliCloudDcdnIpaDomain_basic0(t *testing.T) {
 func TestAccAliCloudDcdnIpaDomain_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_dcdn_ipa_domain.default"
-	checkoutSupportedRegions(t, true, connectivity.DCDNSupportRegions)
+	checkoutSupportedRegions(t, true, config.DCDNSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDCDNIpaDomainMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dcdn.NewDcdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dcdn.NewDcdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDcdnIpaDomain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

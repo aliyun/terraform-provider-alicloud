@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
@@ -294,7 +294,7 @@ func bailianModelPermissionCreateFallback(plan bailianModelPermissionResourceMod
 // from the plan or state (see bailianPermissionMergeModels). It does not
 // populate id/workspace_id/access_all_entities; the caller overlays those from
 // plan/state.
-func bailianPermissionRefreshState(ctx context.Context, client *connectivity.AliyunClient, workspaceId string, prior types.List) (*bailianModelPermissionResourceModel, error) {
+func bailianPermissionRefreshState(ctx context.Context, client *tfclient.AliyunClient, workspaceId string, prior types.List) (*bailianModelPermissionResourceModel, error) {
 	items, err := NewService(client).ListModelPermissions(workspaceId)
 	if err != nil {
 		return nil, err

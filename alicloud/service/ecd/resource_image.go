@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func ResourceImage() *schema.Resource {
 }
 
 func resourceImageCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateImage"
 	request := make(map[string]interface{})
@@ -90,7 +90,7 @@ func resourceImageCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceImageRead(d, meta)
 }
 func resourceImageRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	object, err := ecdService.DescribeEcdImage(d.Id())
 	if err != nil {
@@ -107,7 +107,7 @@ func resourceImageRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceImageUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -154,7 +154,7 @@ func resourceImageUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceImageRead(d, meta)
 }
 func resourceImageDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	action := "DeleteImages"
 	var response map[string]interface{}

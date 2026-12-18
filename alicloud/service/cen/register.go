@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Cen service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Cen",
+		Name:     "Cen",
+		Category: "Cloud Enterprise Network (CEN)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_cen_transit_router_ecr_attachment",

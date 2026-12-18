@@ -21,7 +21,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cms"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
@@ -46,7 +47,7 @@ func testSweepCmsGroupMetricRule(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "error getting AliCloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -108,7 +109,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 	resourceId := "alicloud_cms_group_metric_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCmsGroupMetricRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsGroupMetricRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -420,7 +421,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_cms_group_metric_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCmsGroupMetricRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsGroupMetricRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -531,7 +532,7 @@ func TestAccAliCloudCmsGroupMetricRule_interval_update(t *testing.T) {
 	resourceId := "alicloud_cms_group_metric_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCmsGroupMetricRuleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCmsGroupMetricRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -776,7 +777,7 @@ func TestUnitAliCloudCmsGroupMetricRuleIntervalUpdate(t *testing.T) {
 			}
 			endpoint := strings.TrimPrefix(server.URL, "http://")
 			t.Setenv("NO_PROXY", endpoint)
-			conf := connectivity.Config{
+			conf := config.Config{
 				RegionId:             "cn-hangzhou",
 				AccessKey:            "mock-access-key",
 				SecretKey:            "mock-secret-key",
@@ -787,7 +788,7 @@ func TestUnitAliCloudCmsGroupMetricRuleIntervalUpdate(t *testing.T) {
 				Endpoints:            new(sync.Map),
 				SignVersion:          new(sync.Map),
 			}
-			aliyunClient, err := connectivity.NewClient(&conf)
+			aliyunClient, err := tfclient.NewClient(&conf)
 			if !assert.NoError(t, err) {
 				return
 			}
@@ -875,7 +876,7 @@ func TestUnitAliCloudCmsGroupMetricRule(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// DescribeMetricRuleList
 		"Alarms": map[string]interface{}{
@@ -957,7 +958,7 @@ func TestUnitAliCloudCmsGroupMetricRule(t *testing.T) {
 
 	// Create
 	t.Run("Create", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:    helper.String("loadEndpoint error"),
 				Data:    helper.String("loadEndpoint error"),
@@ -1007,7 +1008,7 @@ func TestUnitAliCloudCmsGroupMetricRule(t *testing.T) {
 
 	// Update
 	t.Run("Update", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:    helper.String("loadEndpoint error"),
 				Data:    helper.String("loadEndpoint error"),
@@ -1188,7 +1189,7 @@ func TestUnitAliCloudCmsGroupMetricRule(t *testing.T) {
 
 	// Delete
 	t.Run("Delete", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:    helper.String("loadEndpoint error"),
 				Data:    helper.String("loadEndpoint error"),
@@ -1244,7 +1245,7 @@ func testAccCmsGroupMetricRuleDeleteTargets(targetIds ...string) resource.TestCh
 		if !ok || rs.Primary.ID == "" {
 			return fmt.Errorf("alicloud_cms_group_metric_rule.default is not found in state")
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		req := cms.CreateDeleteMetricRuleTargetsRequest()
 		req.RuleId = rs.Primary.ID
 		req.TargetIds = &targetIds

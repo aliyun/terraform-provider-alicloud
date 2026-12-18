@@ -10,7 +10,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -608,7 +609,7 @@ func resourceAliCloudElasticsearchInstance() *schema.Resource {
 
 func resourceAliCloudElasticsearchInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/openapi/instances")
 	var request map[string]interface{}
@@ -943,7 +944,7 @@ func resourceAliCloudElasticsearchInstanceCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudElasticsearchInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	elasticsearchServiceV2 := ElasticsearchServiceV2{client}
 
 	objectRaw, err := elasticsearchServiceV2.DescribeElasticsearchInstance(d.Id())
@@ -1240,7 +1241,7 @@ func resourceAliCloudElasticsearchInstanceUpdate(d *schema.ResourceData, meta in
 		}
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var header map[string]*string
@@ -2459,7 +2460,7 @@ func resourceAliCloudElasticsearchInstanceUpdate(d *schema.ResourceData, meta in
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 					request["ProductType"] = "elasticsearchpre_intl"
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)
@@ -2484,7 +2485,7 @@ func resourceAliCloudElasticsearchInstanceUpdate(d *schema.ResourceData, meta in
 
 func resourceAliCloudElasticsearchInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	instanceId := d.Id()
 	elasticsearchServiceV2 := ElasticsearchServiceV2{client}
 	deadline := time.Now().Add(d.Timeout(schema.TimeoutDelete))
@@ -2658,7 +2659,7 @@ func elasticsearchPaymentTypeFromState(d *schema.ResourceData) string {
 // RefundInstance; expired ones are released directly, which is the documented
 // release path for expired prepaid instances. It reports whether a refund was
 // requested, because only an asynchronous refund needs the release wait.
-func releaseElasticsearchSubscriptionInstance(d *schema.ResourceData, client *connectivity.AliyunClient, instanceId string, elasticsearchServiceV2 ElasticsearchServiceV2, deadline time.Time, payAsYouGoPolicy helper.RetryPolicy) (waitForRelease bool, pendingRefund error, err error) {
+func releaseElasticsearchSubscriptionInstance(d *schema.ResourceData, client *client.AliyunClient, instanceId string, elasticsearchServiceV2 ElasticsearchServiceV2, deadline time.Time, payAsYouGoPolicy helper.RetryPolicy) (waitForRelease bool, pendingRefund error, err error) {
 	productType := "elasticsearchpre"
 	if client.IsInternationalAccount() {
 		productType = "elasticsearchpre_intl"
@@ -2834,7 +2835,7 @@ func elasticsearchBillingRequeryEndedRetryable(err error, policy helper.RetryPol
 // shared constant; the variable form lets unit tests pin the fallback request
 // to their mock server, because an explicit endpoint bypasses the endpoint
 // cache the mock is pinned in.
-var elasticsearchRefundIntlEndpoint = connectivity.BssOpenAPIEndpointInternational
+var elasticsearchRefundIntlEndpoint = config.BssOpenAPIEndpointInternational
 
 // SetElasticsearchRefundIntlEndpointForTest pins the NotApplicable refund
 // fallback endpoint, returning a restore function. Unit tests use it to
@@ -2853,7 +2854,7 @@ func SetElasticsearchRefundIntlEndpointForTest(endpoint string) func() {
 // returned as pendingRefund and confirmed by the caller's release wait; a
 // billing state that does not allow a refund (ResourceStatusError) is a
 // terminal rejection that fails the destroy immediately.
-func refundElasticsearchSubscriptionInstance(client *connectivity.AliyunClient, instanceId, productType string, deadline time.Time) (pendingRefund error, err error) {
+func refundElasticsearchSubscriptionInstance(client *client.AliyunClient, instanceId, productType string, deadline time.Time) (pendingRefund error, err error) {
 	action := "RefundInstance"
 	query := make(map[string]interface{})
 	request := make(map[string]interface{})
@@ -2922,7 +2923,7 @@ func refundElasticsearchSubscriptionInstance(client *connectivity.AliyunClient, 
 // deleteType (protective), which keeps the recoverable release window the
 // previous implementation had. In-progress conflicts are retried within the
 // delete budget.
-func deleteElasticsearchPayAsYouGoInstance(client *connectivity.AliyunClient, instanceId string, deadline time.Time, policy helper.RetryPolicy) error {
+func deleteElasticsearchPayAsYouGoInstance(client *client.AliyunClient, instanceId string, deadline time.Time, policy helper.RetryPolicy) error {
 	action := fmt.Sprintf("/openapi/instances/%s", instanceId)
 
 	remaining, err := elasticsearchDeleteRemaining(deadline)

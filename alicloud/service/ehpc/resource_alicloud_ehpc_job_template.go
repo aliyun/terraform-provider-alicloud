@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -99,7 +99,7 @@ func resourceAlicloudEhpcJobTemplate() *schema.Resource {
 }
 
 func resourceAlicloudEhpcJobTemplateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateJobTemplate"
 	request := make(map[string]interface{})
@@ -173,7 +173,7 @@ func resourceAlicloudEhpcJobTemplateCreate(d *schema.ResourceData, meta interfac
 	return resourceAlicloudEhpcJobTemplateRead(d, meta)
 }
 func resourceAlicloudEhpcJobTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ehpcService := EhpcService{client}
 	object, err := ehpcService.DescribeEhpcJobTemplate(d.Id())
 	if err != nil {
@@ -239,7 +239,7 @@ func resourceAlicloudEhpcJobTemplateRead(d *schema.ResourceData, meta interface{
 	return nil
 }
 func resourceAlicloudEhpcJobTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	request := map[string]interface{}{
 		"TemplateId": d.Id(),
@@ -331,7 +331,7 @@ func resourceAlicloudEhpcJobTemplateUpdate(d *schema.ResourceData, meta interfac
 	return resourceAlicloudEhpcJobTemplateRead(d, meta)
 }
 func resourceAlicloudEhpcJobTemplateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteJobTemplates"
 	var response map[string]interface{}
 	var err error

@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -32,7 +32,7 @@ func testSweepCmsContact(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	service := cloudmonitorservice.NewCmsServiceV2(client)
 
 	prefixes := []string{
@@ -260,7 +260,7 @@ func testAccCmsContactDisappearTestHelper(s *terraform.State) error {
 		if rs.Type != "alicloud_cms_contact" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		if err := cloudmonitorservice.NewCmsServiceV2(client).DeleteCmsContactWithId(context.Background(), rs.Primary.ID); err != nil {
 			return err
 		}
@@ -277,7 +277,7 @@ func testAccCheckCmsContactSetServerPhone(phone string) resource.TestCheckFunc {
 		if !ok {
 			return fmt.Errorf("resource %s not found in state", cmsContactResourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		body := map[string]interface{}{
 			"name":  rs.Primary.Attributes["name"],
 			"phone": phone,
@@ -299,7 +299,7 @@ func testAccCheckCmsContactServerChannel(key, expected string) resource.TestChec
 		if !ok {
 			return fmt.Errorf("resource %s not found in state", cmsContactResourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		object, err := cloudmonitorservice.NewCmsServiceV2(client).DescribeCmsContactWithId(context.Background(), rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("describing CMS contact %s failed: %s", rs.Primary.ID, err)
@@ -313,7 +313,7 @@ func testAccCheckCmsContactServerChannel(key, expected string) resource.TestChec
 }
 
 func testAccCheckCmsContactDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	service := cloudmonitorservice.NewCmsServiceV2(client)
 
 	for _, rs := range s.RootModule().Resources {

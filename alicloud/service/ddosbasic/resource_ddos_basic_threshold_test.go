@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ddosbasic"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -22,12 +23,12 @@ func TestAccAliCloudDdosBasicThreshold_basic0(t *testing.T) {
 	// ECS dependency, passes in the same region/account). Pin this test to
 	// cn-hangzhou, which supports both DdosBasic and ECS for the account.
 	// Region adjustment per migration-standard §5.
-	os.Setenv("ALICLOUD_REGION", string(connectivity.Hangzhou))
-	acctest.DefaultRegionToTest = string(connectivity.Hangzhou)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.DdosBasicSupportRegions)
+	os.Setenv("ALICLOUD_REGION", string(config.Hangzhou))
+	acctest.DefaultRegionToTest = string(config.Hangzhou)
+	acctest.CheckoutSupportedRegions(t, true, config.DdosBasicSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosBasicThresholdMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbasic.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbasic.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBasicThreshold")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

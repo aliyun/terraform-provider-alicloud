@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -78,7 +78,7 @@ func ResourceDataset() *schema.Resource {
 
 func resourceDatasetCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	agentSpace := d.Get("agent_space")
 	action := fmt.Sprintf("/agentspace/%s/dataset", agentSpace)
@@ -133,7 +133,7 @@ func resourceDatasetCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDatasetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	agentloopService := NewService(client)
 
 	objectRaw, err := agentloopService.DescribeDataset(d.Id())
@@ -206,7 +206,7 @@ func resourceDatasetRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDatasetUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -253,7 +253,7 @@ func resourceDatasetUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceDatasetDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	agentSpace := parts[0]
 	datasetName := parts[1]

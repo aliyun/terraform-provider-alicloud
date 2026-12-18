@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -53,7 +53,7 @@ func resourceAliCloudCenTransitRouterRouteTableAssociation() *schema.Resource {
 
 func ResourceAliCloudCenTransitRouterRouteTableAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociateTransitRouterAttachmentWithRouteTable"
 	var request map[string]interface{}
@@ -103,7 +103,7 @@ func ResourceAliCloudCenTransitRouterRouteTableAssociationCreate(d *schema.Resou
 }
 
 func ResourceAliCloudCenTransitRouterRouteTableAssociationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenServiceV2 := NewCenServiceV2(client)
 
 	objectRaw, err := cenServiceV2.DescribeCenTransitRouterRouteTableAssociation(d.Id())
@@ -124,7 +124,7 @@ func ResourceAliCloudCenTransitRouterRouteTableAssociationRead(d *schema.Resourc
 }
 
 func ResourceAliCloudCenTransitRouterRouteTableAssociationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -166,7 +166,7 @@ func ResourceAliCloudCenTransitRouterRouteTableAssociationUpdate(d *schema.Resou
 
 func ResourceAliCloudCenTransitRouterRouteTableAssociationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DissociateTransitRouterAttachmentFromRouteTable"
 	var request map[string]interface{}

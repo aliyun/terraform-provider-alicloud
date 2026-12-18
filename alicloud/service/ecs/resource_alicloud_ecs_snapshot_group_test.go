@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	ecs "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudECSSnapshotGroup_basic0(t *testing.T) {
 	resourceId := "alicloud_ecs_snapshot_group.default"
 	ra := resourceAttrInit(resourceId, AlicloudECSSnapshotGroupMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsSnapshotGroup")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -106,7 +106,7 @@ func TestAccAliCloudECSSnapshotGroup_basic1(t *testing.T) {
 	resourceId := "alicloud_ecs_snapshot_group.default"
 	ra := resourceAttrInit(resourceId, AlicloudECSSnapshotGroupMap0)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsSnapshotGroup")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

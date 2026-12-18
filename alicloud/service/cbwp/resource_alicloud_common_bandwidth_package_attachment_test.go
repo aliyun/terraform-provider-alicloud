@@ -8,7 +8,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cbwp"
@@ -29,7 +30,7 @@ func testSweepCommonBandwidthPackageAttachment(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -114,7 +115,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic0(t *testing.T) {
 	resourceId := "alicloud_common_bandwidth_package_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCommonBandwidthPackageAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cbwp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cbwp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCommonBandwidthPackageAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -124,7 +125,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -186,7 +187,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic0_twin0(t *testing.T) 
 	resourceId := "alicloud_common_bandwidth_package_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCommonBandwidthPackageAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cbwp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cbwp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCommonBandwidthPackageAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -196,7 +197,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic0_twin0(t *testing.T) 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -232,7 +233,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic0_twin1(t *testing.T) 
 	resourceId := "alicloud_common_bandwidth_package_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCommonBandwidthPackageAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cbwp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cbwp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCommonBandwidthPackageAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -242,7 +243,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic0_twin1(t *testing.T) 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -278,7 +279,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic1(t *testing.T) {
 	resourceId := "alicloud_common_bandwidth_package_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCommonBandwidthPackageAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cbwp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cbwp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCommonBandwidthPackageAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -288,7 +289,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -352,7 +353,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic1_twin0(t *testing.T) 
 	resourceId := "alicloud_common_bandwidth_package_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCommonBandwidthPackageAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cbwp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cbwp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCommonBandwidthPackageAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -362,7 +363,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic1_twin0(t *testing.T) 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -398,7 +399,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic1_twin1(t *testing.T) 
 	resourceId := "alicloud_common_bandwidth_package_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCommonBandwidthPackageAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cbwp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cbwp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCommonBandwidthPackageAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -408,7 +409,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_basic1_twin1(t *testing.T) 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -445,7 +446,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_Multi(t *testing.T) {
 	resourceId := "alicloud_common_bandwidth_package_attachment.default.2"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCommonBandwidthPackageAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cbwp.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cbwp.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCommonBandwidthPackageAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -455,7 +456,7 @@ func TestAccAliCloudCommonBandwidthPackageAttachment_Multi(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

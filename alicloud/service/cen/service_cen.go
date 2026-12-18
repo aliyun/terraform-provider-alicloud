@@ -8,7 +8,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -16,13 +16,13 @@ import (
 )
 
 type CenService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewCenService is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the acceptance
 // tests in package cen_test) build values with it.
-func NewCenService(client *connectivity.AliyunClient) *CenService {
+func NewCenService(client *tfclient.AliyunClient) *CenService {
 	return &CenService{client: client}
 }
 

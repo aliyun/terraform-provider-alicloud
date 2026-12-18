@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,7 +20,7 @@ func TestAccAliCloudCloudMonitorServiceEnterprisePublic_basic5536(t *testing.T) 
 	resourceId := "alicloud_cloud_monitor_service_enterprise_public.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceEnterprisePublicMap5536)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceEnterprisePublic")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -82,7 +82,7 @@ func TestAccAliCloudCloudMonitorServiceEnterprisePublic_idempotentTakeover(t *te
 	duplicateId := "alicloud_cloud_monitor_service_enterprise_public.duplicate"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceEnterprisePublicMap5536)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceEnterprisePublic")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

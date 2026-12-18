@@ -7,7 +7,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cs"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-cty/cty/msgpack"
@@ -81,7 +82,7 @@ func TestAccAliCloudCSKubernetesAddon_apiserver(t *testing.T) {
 
 	resourceId := "alicloud_cs_kubernetes_addon.apiserver"
 	serviceFunc := func() interface{} {
-		client, _ := acctest.Provider.Meta().(*connectivity.AliyunClient).NewRoaCsClient()
+		client, _ := acctest.Provider.Meta().(*client.AliyunClient).NewRoaCsClient()
 		return cs.NewCsClient(client)
 	}
 
@@ -98,7 +99,7 @@ func TestAccAliCloudCSKubernetesAddon_apiserver(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.ManagedKubernetesSupportedRegions)
 		},
 		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
 			tfversion.SkipBelow(tfversion.Version1_12_0),
@@ -158,7 +159,7 @@ func TestAccAliCloudCSKubernetesAddon_terway_eniip(t *testing.T) {
 
 	resourceId := "alicloud_cs_kubernetes_addon.terway-eniip"
 	serviceFunc := func() interface{} {
-		client, _ := acctest.Provider.Meta().(*connectivity.AliyunClient).NewRoaCsClient()
+		client, _ := acctest.Provider.Meta().(*client.AliyunClient).NewRoaCsClient()
 		return cs.NewCsClient(client)
 	}
 
@@ -175,7 +176,7 @@ func TestAccAliCloudCSKubernetesAddon_terway_eniip(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.ManagedKubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -225,7 +226,7 @@ func TestAccAliCloudCSKubernetesAddon_logtail_ds(t *testing.T) {
 
 	resourceId := "alicloud_cs_kubernetes_addon.logtail-ds"
 	serviceFunc := func() interface{} {
-		client, _ := acctest.Provider.Meta().(*connectivity.AliyunClient).NewRoaCsClient()
+		client, _ := acctest.Provider.Meta().(*client.AliyunClient).NewRoaCsClient()
 		return cs.NewCsClient(client)
 	}
 
@@ -242,7 +243,7 @@ func TestAccAliCloudCSKubernetesAddon_logtail_ds(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.ManagedKubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -302,7 +303,7 @@ func TestAccAliCloudCSKubernetesAddon_ack_node_problem_detector(t *testing.T) {
 
 	resourceId := "alicloud_cs_kubernetes_addon.ack-node-problem-detector"
 	serviceFunc := func() interface{} {
-		client, _ := acctest.Provider.Meta().(*connectivity.AliyunClient).NewRoaCsClient()
+		client, _ := acctest.Provider.Meta().(*client.AliyunClient).NewRoaCsClient()
 		return cs.NewCsClient(client)
 	}
 
@@ -319,7 +320,7 @@ func TestAccAliCloudCSKubernetesAddon_ack_node_problem_detector(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.ManagedKubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -377,7 +378,7 @@ func TestAccAliCloudCSKubernetesAddon_vk(t *testing.T) {
 
 	resourceId := "alicloud_cs_kubernetes_addon.ack-virtual-node"
 	serviceFunc := func() interface{} {
-		client, _ := acctest.Provider.Meta().(*connectivity.AliyunClient).NewRoaCsClient()
+		client, _ := acctest.Provider.Meta().(*client.AliyunClient).NewRoaCsClient()
 		return cs.NewCsClient(client)
 	}
 
@@ -394,7 +395,7 @@ func TestAccAliCloudCSKubernetesAddon_vk(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.ManagedKubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

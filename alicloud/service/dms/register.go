@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Dms service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Dms",
+		Name:     "Dms",
+		Category: "DMS",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_dms_airflow",

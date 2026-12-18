@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -84,7 +84,7 @@ func resourceEcsSnapshotGroup() *schema.Resource {
 }
 
 func resourceEcsSnapshotGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateSnapshotGroup"
 	request := make(map[string]interface{})
@@ -149,7 +149,7 @@ func resourceEcsSnapshotGroupCreate(d *schema.ResourceData, meta interface{}) er
 	return resourceEcsSnapshotGroupRead(d, meta)
 }
 func resourceEcsSnapshotGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsSnapshotGroup(d.Id())
 	if err != nil {
@@ -172,7 +172,7 @@ func resourceEcsSnapshotGroupRead(d *schema.ResourceData, meta interface{}) erro
 	return nil
 }
 func resourceEcsSnapshotGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	ecsService := Service{client}
 	var response map[string]interface{}
@@ -222,7 +222,7 @@ func resourceEcsSnapshotGroupUpdate(d *schema.ResourceData, meta interface{}) er
 	return resourceEcsSnapshotGroupRead(d, meta)
 }
 func resourceEcsSnapshotGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSnapshotGroup"
 	var response map[string]interface{}
 	var err error

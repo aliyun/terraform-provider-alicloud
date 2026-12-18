@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the ecd service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Ecd",
+		Name:     "Ecd",
+		Category: "Elastic Desktop Service (ECD)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_ecd_ad_connector_directory", Factory: ResourceAdConnectorDirectory},
 			{TypeName: "alicloud_ecd_ad_connector_office_site", Factory: ResourceAdConnectorOfficeSite},

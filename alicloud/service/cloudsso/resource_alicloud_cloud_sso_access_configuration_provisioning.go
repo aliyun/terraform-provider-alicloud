@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -57,7 +57,7 @@ func resourceAlicloudCloudSsoAccessConfigurationProvisioning() *schema.Resource 
 }
 
 func resourceAlicloudCloudSsoAccessConfigurationProvisioningCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudssoService := CloudssoService{client}
 	err := cloudssoService.CloudssoServicAccessConfigurationProvisioning(fmt.Sprint(d.Get("directory_id")), fmt.Sprint(d.Get("access_configuration_id")), fmt.Sprint(d.Get("target_type")), fmt.Sprint(d.Get("target_id")))
 	if err != nil {
@@ -67,7 +67,7 @@ func resourceAlicloudCloudSsoAccessConfigurationProvisioningCreate(d *schema.Res
 	return resourceAlicloudCloudSsoAccessConfigurationProvisioningRead(d, meta)
 }
 func resourceAlicloudCloudSsoAccessConfigurationProvisioningRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudssoService := CloudssoService{client}
 	object, err := cloudssoService.DescribeCloudSsoAccessConfigurationProvisioning(d.Id())
 	if err != nil {
@@ -92,7 +92,7 @@ func resourceAlicloudCloudSsoAccessConfigurationProvisioningRead(d *schema.Resou
 	return nil
 }
 func resourceAlicloudCloudSsoAccessConfigurationProvisioningUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudssoService := CloudssoService{client}
 
 	if d.HasChange("status") {
@@ -118,7 +118,7 @@ func resourceAlicloudCloudSsoAccessConfigurationProvisioningUpdate(d *schema.Res
 	return resourceAlicloudCloudSsoAccessConfigurationProvisioningRead(d, meta)
 }
 func resourceAlicloudCloudSsoAccessConfigurationProvisioningDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 4)
 	if err != nil {
 		return errs.WrapError(err)

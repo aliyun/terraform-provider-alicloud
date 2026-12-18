@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -48,7 +48,7 @@ func resourceAliCloudEcsAutoSnapshotPolicyAttachment() *schema.Resource {
 
 func resourceAliCloudEcsAutoSnapshotPolicyAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ApplyAutoSnapshotPolicy"
 	var request map[string]interface{}
@@ -86,7 +86,7 @@ func resourceAliCloudEcsAutoSnapshotPolicyAttachmentCreate(d *schema.ResourceDat
 }
 
 func resourceAliCloudEcsAutoSnapshotPolicyAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := ecsServiceV2.DescribeEcsAutoSnapshotPolicyAttachment(d.Id())
@@ -108,7 +108,7 @@ func resourceAliCloudEcsAutoSnapshotPolicyAttachmentRead(d *schema.ResourceData,
 
 func resourceAliCloudEcsAutoSnapshotPolicyAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "CancelAutoSnapshotPolicy"
 	var request map[string]interface{}

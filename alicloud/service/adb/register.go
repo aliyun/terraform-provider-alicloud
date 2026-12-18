@@ -5,7 +5,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // ServicePackage registers the adb service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "adb",
+		Name:     "adb",
+		Category: "AnalyticDB for MySQL (ADB)",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_adb_account", Factory: ResourceAdbAccount},
 			{TypeName: "alicloud_adb_backup_policy", Factory: ResourceAdbBackupPolicy},

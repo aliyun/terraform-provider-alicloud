@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/agentloop"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudAgentloopContextStore_basic11077(t *testing.T) {
 	var v map[string]interface{}
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAgentloopContextStoreMap11077)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return agentloop.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return agentloop.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeContextStore")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -31,7 +32,7 @@ func TestAccAliCloudAgentloopContextStore_basic11077(t *testing.T) {
 	var createTime string
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -228,7 +229,7 @@ func TestAccAliCloudAgentloopContextStore_basic11077(t *testing.T) {
 // 直接回读 API，避免仅检查保留在 state 中的 metadata_field 而漏掉更新请求缺失。
 func checkContextStoreMetadataUpdate(resourceId string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := agentloop.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		client := agentloop.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		rs, ok := s.RootModule().Resources[resourceId]
 		if !ok || rs.Primary == nil {
 			return fmt.Errorf("resource %s missing from state", resourceId)

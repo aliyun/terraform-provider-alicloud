@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -90,7 +90,7 @@ func ResourceMigrationInstance() *schema.Resource {
 }
 
 func resourceMigrationInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDtsInstance"
 	request := make(map[string]interface{})
@@ -152,7 +152,7 @@ func resourceMigrationInstanceCreate(d *schema.ResourceData, meta interface{}) e
 	return resourceMigrationInstanceUpdate(d, meta)
 }
 func resourceMigrationInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	object, err := dtsService.DescribeMigrationInstance(d.Id())
 	if err != nil {
@@ -183,7 +183,7 @@ func resourceMigrationInstanceRead(d *schema.ResourceData, meta interface{}) err
 	return nil
 }
 func resourceMigrationInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 
 	if d.HasChange("tags") {
@@ -194,7 +194,7 @@ func resourceMigrationInstanceUpdate(d *schema.ResourceData, meta interface{}) e
 	return resourceMigrationInstanceRead(d, meta)
 }
 func resourceMigrationInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteMigrationJob"
 	var response map[string]interface{}
 	var err error

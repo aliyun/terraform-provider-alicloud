@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudCmsDynamicTagGroups_basic(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CmsDynamicTagGroupSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CmsDynamicTagGroupSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudCmsDynamicTagGroupsDataSourceConfig(rand, map[string]string{
 			"ids": `["${alicloud_cms_dynamic_tag_group.default.id}"]`,

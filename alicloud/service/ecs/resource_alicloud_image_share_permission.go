@@ -4,7 +4,7 @@ import (
 	"log"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -35,7 +35,7 @@ func resourceAliCloudImageSharePermission() *schema.Resource {
 }
 
 func resourceAliCloudImageSharePermissionCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	imageId := d.Get("image_id").(string)
 	accountId := d.Get("account_id").(string)
@@ -54,7 +54,7 @@ func resourceAliCloudImageSharePermissionCreate(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudImageSharePermissionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client: client}
 	object, err := ecsService.DescribeImageShareByImageId(d.Id())
 	if err != nil {
@@ -72,7 +72,7 @@ func resourceAliCloudImageSharePermissionRead(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudImageSharePermissionDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := ecs.CreateModifyImageSharePermissionRequest()
 	request.RegionId = client.RegionId
 	parts, err := helper.ParseResourceId(d.Id(), 2)

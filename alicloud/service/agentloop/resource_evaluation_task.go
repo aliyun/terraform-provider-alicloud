@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -225,7 +225,7 @@ func ResourceEvaluationTask() *schema.Resource {
 
 func resourceEvaluationTaskCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	agentSpace := d.Get("agent_space")
 	action := fmt.Sprintf("/api/v1/evaluation-task/%s", agentSpace)
@@ -327,7 +327,7 @@ func resourceEvaluationTaskCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceEvaluationTaskRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	agentloopService := NewService(client)
 
 	objectRaw, err := agentloopService.DescribeEvaluationTask(d.Id())
@@ -425,7 +425,7 @@ func resourceEvaluationTaskRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceEvaluationTaskUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -864,7 +864,7 @@ func agentloopEvaluationTaskStatusWaitSets(targetStatus string) (pendingStates [
 }
 
 // 只在 active run 拒删后关闭调度，保留 API 回读的策略参数。
-func disableAgentloopEvaluationTaskStrategies(client *connectivity.AliyunClient, action string, query map[string]*string) error {
+func disableAgentloopEvaluationTaskStrategies(client *tfclient.AliyunClient, action string, query map[string]*string) error {
 	task, err := client.RoaGet("AgentLoop", "2026-05-20", action, query, nil, nil)
 	if err != nil {
 		return err
@@ -895,7 +895,7 @@ func disableAgentloopEvaluationTaskStrategies(client *connectivity.AliyunClient,
 
 func resourceEvaluationTaskDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	agentSpace := parts[0]
 	taskId := parts[1]

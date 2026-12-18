@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -1411,7 +1411,7 @@ func cmsAlertRuleV2NotificationTargetNotReady(err error) bool {
 
 func resourceAliCloudCmsAlertRuleV2Create(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/manageAlertRules")
 	var request map[string]interface{}
@@ -1609,7 +1609,7 @@ func CmsAlertRuleV2ParseQueryRelations(id string, queryConfigRaw map[string]inte
 }
 
 func resourceAliCloudCmsAlertRuleV2Read(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsServiceV2 := CmsServiceV2{client}
 
 	objectRaw, err := cmsServiceV2.DescribeCmsAlertRuleV2(d.Id())
@@ -2254,7 +2254,7 @@ func resourceAliCloudCmsAlertRuleV2Read(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudCmsAlertRuleV2Update(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -2445,7 +2445,7 @@ func resourceAliCloudCmsAlertRuleV2Update(d *schema.ResourceData, meta interface
 
 func resourceAliCloudCmsAlertRuleV2Delete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := fmt.Sprintf("/manageAlertRules")
 	var request map[string]interface{}
 	var response map[string]interface{}

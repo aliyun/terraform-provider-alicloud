@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -116,7 +116,7 @@ func resourceAliCloudCloudSsoAccessConfiguration() *schema.Resource {
 }
 
 func resourceAliCloudCloudSsoAccessConfigurationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateAccessConfiguration"
 	request := make(map[string]interface{})
@@ -166,7 +166,7 @@ func resourceAliCloudCloudSsoAccessConfigurationCreate(d *schema.ResourceData, m
 }
 
 func resourceAliCloudCloudSsoAccessConfigurationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudssoService := CloudssoService{client}
 
 	object, err := cloudssoService.DescribeCloudSsoAccessConfiguration(d.Id())
@@ -231,7 +231,7 @@ func resourceAliCloudCloudSsoAccessConfigurationRead(d *schema.ResourceData, met
 }
 
 func resourceAliCloudCloudSsoAccessConfigurationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudssoService := CloudssoService{client}
 	var response map[string]interface{}
 	d.Partial(true)
@@ -392,7 +392,7 @@ func resourceAliCloudCloudSsoAccessConfigurationUpdate(d *schema.ResourceData, m
 }
 
 func resourceAliCloudCloudSsoAccessConfigurationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 
 	var err error

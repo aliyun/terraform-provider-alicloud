@@ -7,13 +7,13 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudCrChainsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CRSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CRSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudCrChainsDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_cr_chain.default.chain_id}"]`,

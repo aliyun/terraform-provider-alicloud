@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/actiontrail"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudActiontrailAdvancedQueryTemplate_basic10937(t *testing.T) {
 	resourceId := "alicloud_actiontrail_advanced_query_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudActiontrailAdvancedQueryTemplateMap10937)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeActiontrailAdvancedQueryTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudActiontrailAdvancedQueryTemplate_basic10937(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudActiontrailAdvancedQueryTemplateBasicDependence10937)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -90,7 +91,7 @@ func TestAccAliCloudActiontrailAdvancedQueryTemplate_basic10764(t *testing.T) {
 	resourceId := "alicloud_actiontrail_advanced_query_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudActiontrailAdvancedQueryTemplateMap10764)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeActiontrailAdvancedQueryTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -99,7 +100,7 @@ func TestAccAliCloudActiontrailAdvancedQueryTemplate_basic10764(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudActiontrailAdvancedQueryTemplateBasicDependence10764)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -161,7 +162,7 @@ func TestAccAliCloudActiontrailAdvancedQueryTemplate_basic10763(t *testing.T) {
 	resourceId := "alicloud_actiontrail_advanced_query_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudActiontrailAdvancedQueryTemplateMap10763)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeActiontrailAdvancedQueryTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -170,7 +171,7 @@ func TestAccAliCloudActiontrailAdvancedQueryTemplate_basic10763(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudActiontrailAdvancedQueryTemplateBasicDependence10763)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -232,7 +233,7 @@ func TestAccAliCloudActiontrailAdvancedQueryTemplate_basic5151(t *testing.T) {
 	resourceId := "alicloud_actiontrail_advanced_query_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudActiontrailAdvancedQueryTemplateMap5151)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return actiontrail.NewActiontrailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeActiontrailAdvancedQueryTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -241,7 +242,7 @@ func TestAccAliCloudActiontrailAdvancedQueryTemplate_basic5151(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudActiontrailAdvancedQueryTemplateBasicDependence5151)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

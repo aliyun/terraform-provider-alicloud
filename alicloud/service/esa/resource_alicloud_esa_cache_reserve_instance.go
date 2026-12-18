@@ -5,7 +5,8 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -71,7 +72,7 @@ func resourceAliCloudEsaCacheReserveInstance() *schema.Resource {
 
 func resourceAliCloudEsaCacheReserveInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "PurchaseCacheReserve"
 	var request map[string]interface{}
@@ -126,7 +127,7 @@ func resourceAliCloudEsaCacheReserveInstanceCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudEsaCacheReserveInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaCacheReserveInstance(d.Id())
@@ -150,7 +151,7 @@ func resourceAliCloudEsaCacheReserveInstanceRead(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudEsaCacheReserveInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -203,7 +204,7 @@ func resourceAliCloudEsaCacheReserveInstanceUpdate(d *schema.ResourceData, meta 
 
 func resourceAliCloudEsaCacheReserveInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "RefundInstance"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -234,7 +235,7 @@ func resourceAliCloudEsaCacheReserveInstanceDelete(d *schema.ResourceData, meta 
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{""}) {
 				request["ProductCode"] = ""
 				request["ProductType"] = ""
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

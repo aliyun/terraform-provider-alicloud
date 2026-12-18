@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ebs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -22,7 +23,7 @@ func TestAccAliCloudEbsSolutionInstance_basic5796(t *testing.T) {
 	resourceId := "alicloud_ebs_solution_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsSolutionInstanceMap5796)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsSolutionInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -32,7 +33,7 @@ func TestAccAliCloudEbsSolutionInstance_basic5796(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      testAccCheckEbsSolutionInstanceDestroy,
@@ -289,7 +290,7 @@ func TestAccAliCloudEbsSolutionInstance_basic5796_twin(t *testing.T) {
 	resourceId := "alicloud_ebs_solution_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsSolutionInstanceMap5796)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsSolutionInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -299,7 +300,7 @@ func TestAccAliCloudEbsSolutionInstance_basic5796_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      testAccCheckEbsSolutionInstanceDestroy,
@@ -374,7 +375,7 @@ func TestAccAliCloudEbsSolutionInstance_basic5796_twin(t *testing.T) {
 }
 
 func testAccCheckEbsSolutionInstanceDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	ebsService := ebs.NewEbsServiceV2(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_ebs_solution_instance" {

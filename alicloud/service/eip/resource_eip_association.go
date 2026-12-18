@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -81,7 +81,7 @@ func resourceAliCloudEipAssociation() *schema.Resource {
 
 func resourceAliCloudEipAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AssociateEipAddress"
 	var request map[string]interface{}
@@ -137,7 +137,7 @@ func resourceAliCloudEipAssociationCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudEipAssociationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eipService := NewService(client)
 
 	objectRaw, err := eipService.DescribeEipAssociation(d.Id())
@@ -174,7 +174,7 @@ func resourceAliCloudEipAssociationRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudEipAssociationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -216,7 +216,7 @@ func resourceAliCloudEipAssociationUpdate(d *schema.ResourceData, meta interface
 
 func resourceAliCloudEipAssociationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "UnassociateEipAddress"
 	var request map[string]interface{}

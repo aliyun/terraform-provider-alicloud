@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -147,7 +147,7 @@ func resourceEcsDedicatedHost() *schema.Resource {
 }
 
 func resourceEcsDedicatedHostCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	var response map[string]interface{}
 	action := "AllocateDedicatedHosts"
@@ -260,7 +260,7 @@ func resourceEcsDedicatedHostCreate(d *schema.ResourceData, meta interface{}) er
 	return resourceEcsDedicatedHostRead(d, meta)
 }
 func resourceEcsDedicatedHostRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsDedicatedHost(d.Id())
 	if err != nil {
@@ -299,7 +299,7 @@ func resourceEcsDedicatedHostRead(d *schema.ResourceData, meta interface{}) erro
 	return nil
 }
 func resourceEcsDedicatedHostUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	var err error
 	var response map[string]interface{}
@@ -514,7 +514,7 @@ func resourceEcsDedicatedHostDelete(d *schema.ResourceData, meta interface{}) er
 	if d.Get("payment_type").(string) == "PrePaid" {
 		return errs.WrapError(errs.Error("'PrePaid' instance cannot be destroyed: please convert it to 'PostPaid' (set payment_type = \"PostPaid\" and re-apply) or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ReleaseDedicatedHost"
 	var response map[string]interface{}
 	var err error

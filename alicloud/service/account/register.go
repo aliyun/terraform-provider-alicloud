@@ -7,7 +7,8 @@ import (
 // ServicePackage declares the resources and data sources owned by this package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "account",
+		Name:     "account",
+		Category: "",
 		SDKDataSources: []conns.SDKDataSource{
 			{TypeName: "alicloud_account", Factory: dataSourceAlicloudAccount},
 		},

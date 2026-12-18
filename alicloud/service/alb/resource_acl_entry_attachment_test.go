@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -20,7 +20,7 @@ func TestAccAliCloudALBAclEntryAttachment_basic0(t *testing.T) {
 	resourceId := "alicloud_alb_acl_entry_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, nil)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAclEntryAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -248,7 +248,7 @@ func testAccCheckAclEntryAttachmentBatchExists(n string, entries *[]map[string]i
 		if rs.Primary.ID == "" {
 			return errs.WrapError(errs.Error("No alicloud_alb_acl_entry_attachment ID is set"))
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		albService := alb.NewService(client)
 		list, err := albService.ListAclEntries(rs.Primary.ID)
 		if err != nil {
@@ -295,7 +295,7 @@ func testAccCheckAclEntryAttachmentBatchDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_alb_acl_entry_attachment" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		albService := alb.NewService(client)
 		entries, err := albService.ListAclEntries(rs.Primary.ID)
 		if err != nil {

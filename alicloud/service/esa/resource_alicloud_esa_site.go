@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -357,7 +357,7 @@ func resourceAliCloudEsaSite() *schema.Resource {
 
 func resourceAliCloudEsaSiteCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateSite"
 	var request map[string]interface{}
@@ -403,7 +403,7 @@ func resourceAliCloudEsaSiteCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliCloudEsaSiteRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaSite(d.Id())
@@ -714,7 +714,7 @@ func resourceAliCloudEsaSiteRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceAliCloudEsaSiteUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -1476,7 +1476,7 @@ func resourceAliCloudEsaSiteUpdate(d *schema.ResourceData, meta interface{}) err
 
 func resourceAliCloudEsaSiteDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSite"
 	var request map[string]interface{}
 	var response map[string]interface{}

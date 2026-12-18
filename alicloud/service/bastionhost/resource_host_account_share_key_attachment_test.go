@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bastionhost"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -14,10 +15,10 @@ import (
 func TestAccAliCloudBastionhostHostAccountShareKeyAttachment_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_bastionhost_host_account_share_key_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.BastionhostSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.BastionhostSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudBastionhostHostAccountShareKeyAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return bastionhost.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return bastionhost.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeBastionhostHostAccountShareKeyAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

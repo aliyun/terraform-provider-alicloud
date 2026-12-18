@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bailian"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -211,7 +211,7 @@ func TestAccAliCloudBailianWorkspace_deleteIdempotent(t *testing.T) {
 // instead of surfacing the 400 as a failure, then the standard destroy check
 // confirms the workspace is gone.
 func testAccCheckBailianWorkspaceDeleteIdempotent(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	service := bailian.NewService(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_bailian_workspace" {
@@ -232,7 +232,7 @@ func testAccCheckBailianWorkspaceDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_bailian_workspace" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		_, err := bailian.NewService(client).DescribeWorkspace(rs.Primary.ID)
 		if err != nil {
 			if errs.NotFoundError(err) {

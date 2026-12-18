@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cddc"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func SkipTestAccAliCloudCddcDedicatedPropreHost_basic4362(t *testing.T) {
 	resourceId := "alicloud_cddc_dedicated_propre_host.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCddcDedicatedPropreHostMap4362)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cddc.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cddc.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDedicatedPropreHost")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func SkipTestAccAliCloudCddcDedicatedPropreHost_basic4362(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CDDCSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CDDCSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		Steps: []resource.TestStep{
@@ -191,7 +192,7 @@ func SkipTestAccAliCloudCddcDedicatedPropreHost_basic4363(t *testing.T) {
 	resourceId := "alicloud_cddc_dedicated_propre_host.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCddcDedicatedPropreHostMap4363)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cddc.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cddc.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDedicatedPropreHost")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -201,7 +202,7 @@ func SkipTestAccAliCloudCddcDedicatedPropreHost_basic4363(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CDDCSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CDDCSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		Steps: []resource.TestStep{
@@ -400,7 +401,7 @@ func SkipTestAccAliCloudCddcDedicatedPropreHost_ecsClassListOrder(t *testing.T) 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CDDCSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CDDCSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		Steps: []resource.TestStep{

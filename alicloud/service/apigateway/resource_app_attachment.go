@@ -8,7 +8,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cloudapi"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -50,7 +50,7 @@ func ResourceAppAttachment() *schema.Resource {
 }
 
 func ResourceAppAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 
 	apiId := d.Get("api_id").(string)
@@ -84,7 +84,7 @@ func ResourceAppAttachmentCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceAppAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 
 	_, err := cloudApiService.DescribeApiGatewayAppAttachment(d.Id())
@@ -105,7 +105,7 @@ func ResourceAppAttachmentRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAppAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 	request := cloudapi.CreateRemoveAppsAuthoritiesRequest()
 	request.RegionId = client.RegionId

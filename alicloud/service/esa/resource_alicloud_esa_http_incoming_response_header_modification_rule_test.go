@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudEsaHttpIncomingResponseHeaderModificationRule_basic11932(t *
 	resourceId := "alicloud_esa_http_incoming_response_header_modification_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEsaHttpIncomingResponseHeaderModificationRuleMap11932)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaHttpIncomingResponseHeaderModificationRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudEsaHttpIncomingResponseHeaderModificationRule_basic11932(t *
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEsaHttpIncomingResponseHeaderModificationRuleBasicDependence11932)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

@@ -16,7 +16,8 @@ import (
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 var (
@@ -64,7 +65,7 @@ func csKubeconfigFixture(t *testing.T, handler http.HandlerFunc) {
 
 // csKubeconfigTestClient returns an AliyunClient whose "cs" endpoint points at
 // the shared local TLS test server.
-func csKubeconfigTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func csKubeconfigTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	csKubeconfigFixture(t, handler)
 	endpoint := strings.TrimPrefix(csKubeconfigServer.URL, "https://")
@@ -76,12 +77,12 @@ func csKubeconfigTestClient(t *testing.T, handler http.HandlerFunc) *connectivit
 		t.Fatal(err)
 	}
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +92,7 @@ func csKubeconfigTestClient(t *testing.T, handler http.HandlerFunc) *connectivit
 
 // CsKubeconfigTestClient lets external resource tests reuse the same server and
 // fallback root pool instead of initializing a second process-wide TLS fixture.
-func CsKubeconfigTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func CsKubeconfigTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	return csKubeconfigTestClient(t, handler)
 }

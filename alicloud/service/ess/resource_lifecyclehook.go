@@ -7,7 +7,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -71,7 +71,7 @@ func resourceAlicloudEssLifecycleHook() *schema.Resource {
 func resourceAliyunEssLifeCycleHookCreate(d *schema.ResourceData, meta interface{}) error {
 
 	request := buildAlicloudEssLifeCycleHookArgs(d)
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request.RegionId = client.RegionId
 	if err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 		raw, err := client.WithEssClient(func(essClient *ess.Client) (interface{}, error) {
@@ -96,7 +96,7 @@ func resourceAliyunEssLifeCycleHookCreate(d *schema.ResourceData, meta interface
 
 func resourceAliyunEssLifeCycleHookRead(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 
 	object, err := essService.DescribeEssLifecycleHook(d.Id())
@@ -121,7 +121,7 @@ func resourceAliyunEssLifeCycleHookRead(d *schema.ResourceData, meta interface{}
 
 func resourceAliyunEssLifeCycleHookUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := ess.CreateModifyLifecycleHookRequest()
 	request.LifecycleHookId = d.Id()
 	request.RegionId = client.RegionId
@@ -157,7 +157,7 @@ func resourceAliyunEssLifeCycleHookUpdate(d *schema.ResourceData, meta interface
 
 func resourceAliyunEssLifeCycleHookDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	request := ess.CreateDeleteLifecycleHookRequest()
 	request.LifecycleHookId = d.Id()

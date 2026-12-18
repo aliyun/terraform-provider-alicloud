@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/config"
@@ -26,10 +27,10 @@ import (
 func TestAccAliCloudConfigAggregateDelivery_OSS(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_config_aggregate_delivery.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudConfigSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, tfconfig.CloudConfigSupportedRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudConfigAggregateDeliveryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateDelivery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -140,10 +141,10 @@ func TestAccAliCloudConfigAggregateDelivery_OSS(t *testing.T) {
 func TestAccAliCloudConfigAggregateDelivery_SLS(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_config_aggregate_delivery.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudConfigSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, tfconfig.CloudConfigSupportedRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudConfigAggregateDeliveryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateDelivery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -353,7 +354,7 @@ func TestUnitAlicloudConfigAggregateDelivery(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"DeliveryChannel": map[string]interface{}{
 			"Status":                              1,
@@ -392,7 +393,7 @@ func TestUnitAlicloudConfigAggregateDelivery(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewConfigClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -442,7 +443,7 @@ func TestUnitAlicloudConfigAggregateDelivery(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewConfigClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -556,7 +557,7 @@ func TestUnitAlicloudConfigAggregateDelivery(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewConfigClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -610,7 +611,7 @@ func TestAccAliCloudConfigAggregateDelivery_basic7102(t *testing.T) {
 	resourceId := "alicloud_config_aggregate_delivery.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudConfigAggregateDeliveryMap7102)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateDelivery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -889,7 +890,7 @@ func TestAccAliCloudConfigAggregateDelivery_basic7102_twin(t *testing.T) {
 	resourceId := "alicloud_config_aggregate_delivery.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudConfigAggregateDeliveryMap7102)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateDelivery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -949,7 +950,7 @@ func TestAccAliCloudConfigAggregateDelivery_basic7102_raw(t *testing.T) {
 	resourceId := "alicloud_config_aggregate_delivery.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudConfigAggregateDeliveryMap7102)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateDelivery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1039,10 +1040,10 @@ func TestAccAliCloudConfigAggregateDelivery_basic7102_raw(t *testing.T) {
 func TestAccAliCloudConfigAggregateDelivery_MNS_readonlyAggregator(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_config_aggregate_delivery.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudConfigSupportedRegions)
+	acctest.CheckoutSupportedRegions(t, true, tfconfig.CloudConfigSupportedRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudConfigAggregateDeliveryMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregateDelivery")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

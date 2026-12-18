@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	ddosbgp "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ddosbgp"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudDdosBgpIp_basic11365(t *testing.T) {
 	resourceId := "alicloud_ddosbgp_ip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosBgpIpMap11365)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpIp")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudDdosBgpIp_basic11365(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosBgpIpBasicDependence11365)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -60,7 +61,7 @@ func TestAccAliCloudDdosBgpIp_basic11365_twin(t *testing.T) {
 	resourceId := "alicloud_ddosbgp_ip.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosBgpIpMap11365)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddosbgp.NewDdosBgpServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosBgpIp")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -69,7 +70,7 @@ func TestAccAliCloudDdosBgpIp_basic11365_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosBgpIpBasicDependence11365)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

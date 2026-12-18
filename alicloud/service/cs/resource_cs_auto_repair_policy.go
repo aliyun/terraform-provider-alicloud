@@ -10,7 +10,7 @@ import (
 
 	roacs "github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -190,7 +190,7 @@ func resourceAutoRepairPolicyImport(d *schema.ResourceData, meta interface{}) ([
 }
 
 func resourceAutoRepairPolicyCreate(d *schema.ResourceData, meta interface{}) error {
-	client, clientErr := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, clientErr := meta.(*client.AliyunClient).NewRoaCsClient()
 	if clientErr != nil {
 		return errs.WrapError(clientErr)
 	}
@@ -225,7 +225,7 @@ func resourceAutoRepairPolicyCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAutoRepairPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client, clientErr := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, clientErr := meta.(*client.AliyunClient).NewRoaCsClient()
 	if clientErr != nil {
 		return errs.WrapError(clientErr)
 	}
@@ -269,7 +269,7 @@ func resourceAutoRepairPolicyRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAutoRepairPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client, clientErr := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, clientErr := meta.(*client.AliyunClient).NewRoaCsClient()
 	if clientErr != nil {
 		return errs.WrapError(clientErr)
 	}
@@ -309,7 +309,7 @@ func resourceAutoRepairPolicyUpdate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAutoRepairPolicyDelete(d *schema.ResourceData, meta interface{}) error {
-	client, clientErr := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, clientErr := meta.(*client.AliyunClient).NewRoaCsClient()
 	if clientErr != nil {
 		return errs.WrapError(clientErr)
 	}

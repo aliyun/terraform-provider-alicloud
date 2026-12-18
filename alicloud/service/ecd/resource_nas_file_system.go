@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func ResourceNasFileSystem() *schema.Resource {
 }
 
 func resourceNasFileSystemCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateNASFileSystem"
 	request := make(map[string]interface{})
@@ -107,7 +107,7 @@ func resourceNasFileSystemCreate(d *schema.ResourceData, meta interface{}) error
 	return resourceNasFileSystemUpdate(d, meta)
 }
 func resourceNasFileSystemRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	object, err := ecdService.DescribeEcdNasFileSystem(d.Id())
 	if err != nil {
@@ -127,7 +127,7 @@ func resourceNasFileSystemRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceNasFileSystemUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	var err error
 	var response map[string]interface{}
@@ -167,7 +167,7 @@ func resourceNasFileSystemUpdate(d *schema.ResourceData, meta interface{}) error
 	return resourceNasFileSystemRead(d, meta)
 }
 func resourceNasFileSystemDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	action := "DeleteNASFileSystems"
 	var response map[string]interface{}

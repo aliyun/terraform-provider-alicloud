@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -17,7 +18,7 @@ func TestAccAliCloudEsaSite_basic8490(t *testing.T) {
 	resourceId := "alicloud_esa_site.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEsaSiteMap8490)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaSite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -26,7 +27,7 @@ func TestAccAliCloudEsaSite_basic8490(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEsaSiteBasicDependence8490)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},
@@ -310,7 +311,7 @@ func TestAccAliCloudEsaSite_basic8490_twin(t *testing.T) {
 	resourceId := "alicloud_esa_site.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEsaSiteMap8490)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaSite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -319,7 +320,7 @@ func TestAccAliCloudEsaSite_basic8490_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEsaSiteBasicDependence8490)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},
@@ -469,7 +470,7 @@ func TestAccAliCloudEsaSite_basic8484(t *testing.T) {
 	resourceId := "alicloud_esa_site.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEsaSiteMap8484)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaSite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -478,7 +479,7 @@ func TestAccAliCloudEsaSite_basic8484(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEsaSiteBasicDependence8484)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},
@@ -600,7 +601,7 @@ func TestAccAliCloudEsaSite_basic8288(t *testing.T) {
 	resourceId := "alicloud_esa_site.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEsaSiteMap8288)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaSite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -609,7 +610,7 @@ func TestAccAliCloudEsaSite_basic8288(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEsaSiteBasicDependence8288)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},
@@ -731,7 +732,7 @@ func TestAccAliCloudEsaSite_basic8106(t *testing.T) {
 	resourceId := "alicloud_esa_site.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEsaSiteMap8106)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaSite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -740,7 +741,7 @@ func TestAccAliCloudEsaSite_basic8106(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEsaSiteBasicDependence8106)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},
@@ -862,7 +863,7 @@ func TestAccAliCloudEsaSite_basic9798(t *testing.T) {
 	resourceId := "alicloud_esa_site.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEsaSiteMap9798)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaSite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -871,7 +872,7 @@ func TestAccAliCloudEsaSite_basic9798(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEsaSiteBasicDependence9798)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},
@@ -990,7 +991,7 @@ func TestAccAliCloudEsaSite_basic10677(t *testing.T) {
 	resourceId := "alicloud_esa_site.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEsaSiteMap10677)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return esa.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEsaSite")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -999,7 +1000,7 @@ func TestAccAliCloudEsaSite_basic10677(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEsaSiteBasicDependence10677)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
 			acctest.PreCheck(t)
 		},

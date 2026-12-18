@@ -6,7 +6,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -270,7 +271,7 @@ func ResourceInstance() *schema.Resource {
 }
 
 func resourceInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	var endpoint string
@@ -331,7 +332,7 @@ func resourceInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 			}
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = "bastionhost_std_public_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -402,7 +403,7 @@ func resourceInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	BastionhostService := NewService(client)
 	instance, err := BastionhostService.DescribeBastionhostInstance(d.Id())
 	if err != nil {
@@ -507,7 +508,7 @@ func resourceInstanceRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	bastionhostService := NewService(client)
 	var err error
 
@@ -587,7 +588,7 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 
 	_, ok := d.GetOkExists("enable_public_access")
 	if d.HasChange("enable_public_access") || (d.IsNewResource() && ok) {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		BastionhostService := NewService(client)
 		instance, err := BastionhostService.DescribeBastionhostInstance(d.Id())
 		if err != nil {
@@ -746,7 +747,7 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 				}
 				if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 					setRenewalReq["ProductType"] = "bastionhost_std_public_intl"
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)

@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecd"
@@ -32,7 +33,7 @@ func testSweepEcdDesktopGroup(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -107,7 +108,7 @@ func testSweepEcdDesktopGroup(region string) error {
 // leave an office site behind and exhaust the office site quota of the test account.
 func testAccCleanupEcdSimpleOfficeSite(t *testing.T, name string) {
 	t.Cleanup(func() {
-		client, ok := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client, ok := acctest.Provider.Meta().(*client.AliyunClient)
 		if !ok || client == nil {
 			return
 		}
@@ -161,11 +162,11 @@ func testAccCleanupEcdSimpleOfficeSite(t *testing.T, name string) {
 
 func TestAccAliCloudEcdDesktopGroup_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdUserSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdUserSupportRegions)
 	resourceId := "alicloud_ecd_desktop_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDDesktopGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewEcdServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewEcdServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdDesktopGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

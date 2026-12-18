@@ -11,7 +11,8 @@ import (
 // Framework resource alicloud_cms_subscription lives in the Cms product package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Cms",
+		Name:     "Cms",
+		Category: "Cloud Monitor Service",
 		Resources: []conns.Resource{
 			{
 				TypeName: "alicloud_cms_contact",

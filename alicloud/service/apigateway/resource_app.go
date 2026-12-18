@@ -12,7 +12,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cloudapi"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -57,7 +57,7 @@ func ResourceApp() *schema.Resource {
 }
 
 func ResourceAppCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := cloudapi.CreateCreateAppRequest()
 	request.RegionId = client.RegionId
@@ -88,7 +88,7 @@ func ResourceAppCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAppRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -134,7 +134,7 @@ func ResourceAppRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAppUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 	// TagResources resolves ResourceId against the tag system, which only
 	// sees a freshly created app after propagation; Read retries the same
@@ -176,7 +176,7 @@ func ResourceAppUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAppDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 
 	request := cloudapi.CreateDeleteAppRequest()

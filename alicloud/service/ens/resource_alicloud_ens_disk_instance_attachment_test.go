@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ens"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudEnsDiskInstanceAttachment_basic5683(t *testing.T) {
 	resourceId := "alicloud_ens_disk_instance_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsDiskInstanceAttachmentMap5683)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsDiskInstanceAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

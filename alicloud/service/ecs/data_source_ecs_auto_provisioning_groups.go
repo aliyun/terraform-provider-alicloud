@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -261,7 +261,7 @@ func (d *autoProvisioningGroupsDataSource) Read(ctx context.Context, req datasou
 // load performs the whole read: it builds the request, follows every page,
 // decodes the records and returns the state model. Read only adds the deadline,
 // diagnostics and the state write.
-func (d *autoProvisioningGroupsDataSource) load(ctx context.Context, client *connectivity.AliyunClient, regionId string, model autoProvisioningGroupsModel) (autoProvisioningGroupsModel, error) {
+func (d *autoProvisioningGroupsDataSource) load(ctx context.Context, client *tfclient.AliyunClient, regionId string, model autoProvisioningGroupsModel) (autoProvisioningGroupsModel, error) {
 	pageNumber := int64(1)
 	if !model.PageNumber.IsNull() && !model.PageNumber.IsUnknown() {
 		pageNumber = model.PageNumber.ValueInt64()
@@ -343,7 +343,7 @@ func (d *autoProvisioningGroupsDataSource) autoProvisioningGroupsRequest(model a
 	return request
 }
 
-func (d *autoProvisioningGroupsDataSource) autoProvisioningGroupsDescribeAll(ctx context.Context, client *connectivity.AliyunClient, request map[string]interface{}, startPage, pageSize int64) ([]map[string]interface{}, int64, error) {
+func (d *autoProvisioningGroupsDataSource) autoProvisioningGroupsDescribeAll(ctx context.Context, client *tfclient.AliyunClient, request map[string]interface{}, startPage, pageSize int64) ([]map[string]interface{}, int64, error) {
 	return ecsCollectNumberedPages(ctx, autoProvisioningGroupsAction, "AutoProvisioningGroupId", autoProvisioningGroupsMaxPages, startPage, pageSize, func(pageNumber int64) (ecsNumberedPage, error) {
 		request["PageNumber"] = int(pageNumber)
 		request["PageSize"] = int(pageSize)
@@ -595,7 +595,7 @@ func validateApgTagValue(value string) string {
 // else fails on the first response. The context carries the read budget: it
 // gates every attempt and the backoff, and the request itself is built from it,
 // so an in-flight call is aborted instead of running on after the read returns.
-func apgRpcPost(ctx context.Context, client *connectivity.AliyunClient, typeName, action string, request map[string]interface{}) (map[string]interface{}, error) {
+func apgRpcPost(ctx context.Context, client *tfclient.AliyunClient, typeName, action string, request map[string]interface{}) (map[string]interface{}, error) {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, errs.WrapErrorf(fmt.Errorf("%s was not sent: %v", action, ctxErr), errs.DataDefaultErrorMsg, typeName, action, errs.AlibabaCloudSdkGoERROR)
 	}

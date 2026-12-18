@@ -19,7 +19,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eflo"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -30,7 +31,7 @@ func TestAccAliCloudEfloNode_basic10171(t *testing.T) {
 	resourceId := "alicloud_eflo_node.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEfloNodeMap10171)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEfloNode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -40,7 +41,7 @@ func TestAccAliCloudEfloNode_basic10171(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-wulanchabu"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-wulanchabu"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -217,7 +218,7 @@ func TestAccAliCloudEfloNode_basic11276(t *testing.T) {
 	resourceId := "alicloud_eflo_node.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEfloNodeMap11276)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEfloNode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -226,7 +227,7 @@ func TestAccAliCloudEfloNode_basic11276(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEfloNodeBasicDependence11276)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -355,7 +356,7 @@ func TestAccAliCloudEfloNode_basic11280(t *testing.T) {
 	resourceId := "alicloud_eflo_node.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEfloNodeMap11280)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEfloNode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -364,7 +365,7 @@ func TestAccAliCloudEfloNode_basic11280(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEfloNodeBasicDependence11280)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -493,7 +494,7 @@ func TestAccAliCloudEfloNode_basic11275(t *testing.T) {
 	resourceId := "alicloud_eflo_node.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEfloNodeMap11275)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEfloNode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -502,7 +503,7 @@ func TestAccAliCloudEfloNode_basic11275(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEfloNodeBasicDependence11275)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -631,7 +632,7 @@ func TestAccAliCloudEfloNode_basic11278(t *testing.T) {
 	resourceId := "alicloud_eflo_node.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEfloNodeMap11278)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eflo.NewEfloServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEfloNode")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -640,7 +641,7 @@ func TestAccAliCloudEfloNode_basic11278(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEfloNodeBasicDependence11278)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

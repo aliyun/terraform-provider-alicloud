@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -20,7 +21,7 @@ func TestAccAliCloudCenTransitRouterMulticastDomainPeerMember_basic1905(t *testi
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCenTransitRouterMulticastDomainPeerMemberMap1905)
 	testAccCheck := ra.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CENTransitRouterMulticastDomainPeerMemberSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CENTransitRouterMulticastDomainPeerMemberSupportRegions)
 	name := fmt.Sprintf("tf-testacc%sCenTransitRouterMulticastDomainPeerMember%d", acctest.DefaultRegionToTest, rand)
 	_ = v
 	resource.Test(t, resource.TestCase{
@@ -130,7 +131,7 @@ func testAccCheckCenInterRegionTransitRouterMulticastDomainPeerMemberExistsWithP
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			cbnService := cen.NewCbnService(client)
 
 			resp, err := cbnService.DescribeCenTransitRouterMulticastDomainPeerMember(rs.Primary.ID)
@@ -162,7 +163,7 @@ func testAccCheckCenInterRegionTransitRouterMulticastDomainPeerMemberDestroyWith
 }
 
 func testAccCheckCenInterRegionTransitRouterMulticastDomainPeerMemberDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	cbnService := cen.NewCbnService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -184,7 +185,7 @@ func testAccCheckCenInterRegionTransitRouterMulticastDomainPeerMemberDestroyWith
 }
 
 func testAccCheckCenTransitRouterMulticastDomainPeerMemberDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	cbnService := cen.NewCbnService(client)
 
 	for _, rs := range s.RootModule().Resources {

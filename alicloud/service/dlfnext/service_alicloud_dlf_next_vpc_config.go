@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -19,10 +19,10 @@ const vpcConfigAction = "/dlf/v1/auth/vpc"
 // is named per batch so this file stays compilable alongside the parallel
 // catalog and permission deliveries before all changes reach master.
 type vpcConfigService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func newVpcConfigService(client *connectivity.AliyunClient) *vpcConfigService {
+func newVpcConfigService(client *tfclient.AliyunClient) *vpcConfigService {
 	return &vpcConfigService{client: client}
 }
 
@@ -200,7 +200,7 @@ type VpcConfigEntryInfo struct {
 
 // FindVpcConfigEntry returns the trusted-VPC entry of one VPC, or nil when the
 // VPC has no entry.
-func FindVpcConfigEntry(ctx context.Context, client *connectivity.AliyunClient, vpcId string) (*VpcConfigEntryInfo, error) {
+func FindVpcConfigEntry(ctx context.Context, client *tfclient.AliyunClient, vpcId string) (*VpcConfigEntryInfo, error) {
 	service := newVpcConfigService(client)
 	objects, err := service.GetVpcConfigWithTimeout(ctx, vpcConfigReadTimeout)
 	if err != nil {

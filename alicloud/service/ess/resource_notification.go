@@ -10,7 +10,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -58,7 +58,7 @@ func resourceAlicloudEssNotification() *schema.Resource {
 }
 
 func resourceAlicloudEssNotificationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateNotificationConfiguration"
 	request := make(map[string]interface{})
@@ -105,7 +105,7 @@ func resourceAlicloudEssNotificationCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudEssNotificationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	object, err := essService.DescribeEssNotification(d.Id())
 	if err != nil {
@@ -126,7 +126,7 @@ func resourceAlicloudEssNotificationRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAlicloudEssNotificationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ModifyNotificationConfiguration"
 	request := make(map[string]interface{})
@@ -174,7 +174,7 @@ func resourceAlicloudEssNotificationUpdate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAlicloudEssNotificationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	request := ess.CreateDeleteNotificationConfigurationRequest()
 	request.RegionId = client.RegionId

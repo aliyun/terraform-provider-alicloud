@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Emr service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Emr",
+		Name:     "Emr",
+		Category: "E-MapReduce (EMR)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_emr_cluster",

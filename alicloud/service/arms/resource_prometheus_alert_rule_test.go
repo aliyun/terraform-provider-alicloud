@@ -15,7 +15,7 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/arms"
@@ -32,7 +32,7 @@ func TestAccAliCloudARMSPrometheusAlertRule_basic0(t *testing.T) {
 	resourceId := "alicloud_arms_prometheus_alert_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudARMSPrometheusAlertRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeArmsPrometheusAlertRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -199,7 +199,7 @@ func TestAccAliCloudARMSPrometheusAlertRule_basic1(t *testing.T) {
 	resourceId := "alicloud_arms_prometheus_alert_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudARMSPrometheusAlertRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeArmsPrometheusAlertRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -258,7 +258,7 @@ func TestAccAliCloudARMSPrometheusAlertRule_unconfiguredNotifyType(t *testing.T)
 	resourceId := "alicloud_arms_prometheus_alert_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudARMSPrometheusAlertRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeArmsPrometheusAlertRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -346,7 +346,7 @@ func TestAccAliCloudARMSPrometheusAlertRule_updateFullOverwrite(t *testing.T) {
 	resourceId := "alicloud_arms_prometheus_alert_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudARMSPrometheusAlertRuleMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return arms.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return arms.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeArmsPrometheusAlertRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -587,7 +587,7 @@ func testAccCheckArmsPrometheusAlertRuleMessageAnnotation(message string) resour
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("resource id of alicloud_arms_prometheus_alert_rule.default is empty")
 		}
-		armsService := arms.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		armsService := arms.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 		object, err := armsService.DescribeArmsPrometheusAlertRule(rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("describe alicloud_arms_prometheus_alert_rule %s got an error: %v", rs.Primary.ID, err)
@@ -628,7 +628,7 @@ func armsCheckPrometheusAlertRuleDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_arms_prometheus_alert_rule" {
 			continue
 		}
-		armsService := arms.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		armsService := arms.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 		_, err := armsService.DescribeArmsPrometheusAlertRule(rs.Primary.ID)
 		if err != nil {
 			if errs.NotFoundError(err) {
@@ -759,7 +759,7 @@ func TestUnitAlicloudARMSPrometheusAlertRule(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"PrometheusAlertRules": []interface{}{
 			map[string]interface{}{
@@ -857,7 +857,7 @@ func TestUnitAlicloudARMSPrometheusAlertRule(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewArmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewArmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -926,7 +926,7 @@ func TestUnitAlicloudARMSPrometheusAlertRule(t *testing.T) {
 	d.SetId(fmt.Sprint("ClusterId", ":", "123456"))
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewArmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewArmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1048,7 +1048,7 @@ func TestUnitAlicloudARMSPrometheusAlertRule(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewArmsClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewArmsClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1221,7 +1221,7 @@ func TestUnitArmsPrometheusAlertRuleParameterIllegal(t *testing.T) {
 	// listFailsWithParameterIllegal mocks ListPrometheusAlertRules failing
 	// with ParameterIllegal while the DescribePrometheusAlertRule lookup
 	// behaves as ruleLookup describes.
-	listFailsWithParameterIllegal := func(t *testing.T, ruleLookup func(w http.ResponseWriter)) *connectivity.AliyunClient {
+	listFailsWithParameterIllegal := func(t *testing.T, ruleLookup func(w http.ResponseWriter)) *tfclient.AliyunClient {
 		return armsNotificationPolicyTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 			if r.Form.Get("Action") == "DescribePrometheusAlertRule" {
 				ruleLookup(w)
@@ -1234,7 +1234,7 @@ func TestUnitArmsPrometheusAlertRuleParameterIllegal(t *testing.T) {
 	// listSucceedsWithoutRule mocks a live, responding cluster whose
 	// ListPrometheusAlertRules succeeds but does not contain the rule — the
 	// only classification that legitimately clears the id.
-	listSucceedsWithoutRule := func(t *testing.T) *connectivity.AliyunClient {
+	listSucceedsWithoutRule := func(t *testing.T) *tfclient.AliyunClient {
 		return armsNotificationPolicyTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 			if r.Form.Get("Action") == "ListPrometheusAlertRules" {
 				w.Header().Set("Content-Type", "application/json")

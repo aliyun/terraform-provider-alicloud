@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Eci service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Eci",
+		Name:     "Eci",
+		Category: "Elastic Container Instance (ECI)",
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_eci_container_groups",

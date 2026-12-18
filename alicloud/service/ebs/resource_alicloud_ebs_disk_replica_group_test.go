@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -34,7 +35,7 @@ func testSweepEbsDiskReplicaGroup(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -114,7 +115,7 @@ func TestAccAliCloudEbsDiskReplicaGroup_basic0(t *testing.T) {
 	resourceId := "alicloud_ebs_disk_replica_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsDiskReplicaGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsDiskReplicaGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -123,7 +124,7 @@ func TestAccAliCloudEbsDiskReplicaGroup_basic0(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEbsDiskReplicaGroupBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -307,7 +308,7 @@ func TestAccAliCloudEbsDiskReplicaGroup_rtc(t *testing.T) {
 	resourceId := "alicloud_ebs_disk_replica_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsDiskReplicaGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsDiskReplicaGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -316,7 +317,7 @@ func TestAccAliCloudEbsDiskReplicaGroup_rtc(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEbsDiskReplicaGroupRtcDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

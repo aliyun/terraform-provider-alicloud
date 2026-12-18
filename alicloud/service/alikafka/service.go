@@ -8,7 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	alikafkasdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alikafka"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -18,13 +18,13 @@ import (
 )
 
 type AlikafkaService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewAlikafkaService constructs an AlikafkaService bound to the shared client,
 // keeping the product package self-contained (it does not reverse-import the
 // root alicloud package).
-func NewAlikafkaService(client *connectivity.AliyunClient) *AlikafkaService {
+func NewAlikafkaService(client *tfclient.AliyunClient) *AlikafkaService {
 	return &AlikafkaService{client: client}
 }
 
@@ -32,7 +32,7 @@ func NewAlikafkaService(client *connectivity.AliyunClient) *AlikafkaService {
 // service defined in service_v2.go) bound to the shared client. It lives in
 // the handwritten service.go so the generated file stays as close to its
 // generated form as the migration allows.
-func NewAlikafkaServiceV2(client *connectivity.AliyunClient) *AlikafkaServiceV2 {
+func NewAlikafkaServiceV2(client *tfclient.AliyunClient) *AlikafkaServiceV2 {
 	return &AlikafkaServiceV2{client: client}
 }
 

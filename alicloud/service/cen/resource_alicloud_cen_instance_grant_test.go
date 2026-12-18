@@ -7,7 +7,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
@@ -34,7 +35,7 @@ func TestAccAliCloudCenInstanceGrant_basic(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithMultipleAccount(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenNoSkipRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenNoSkipRegions)
 		},
 
 		// module name
@@ -69,7 +70,7 @@ func testAccCheckCenInstanceGrantExistsWithProviders(n string, rule *vpc.CbnGran
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			cbnService := cen.NewCbnService(client)
 
 			resp, err := cbnService.DescribeCenInstanceGrant(rs.Primary.ID)
@@ -104,7 +105,7 @@ func testAccCheckCenInstanceGrantDestroyWithProviders(providers *[]*schema.Provi
 }
 
 func testAccCheckCenInstanceGrantDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	cbnService := cen.NewCbnService(client)
 
 	for _, rs := range s.RootModule().Resources {

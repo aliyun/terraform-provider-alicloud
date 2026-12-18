@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -59,7 +59,7 @@ func resourceAliCloudEsaRoutineRelatedRecord() *schema.Resource {
 
 func resourceAliCloudEsaRoutineRelatedRecordCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRoutineRelatedRecord"
 	var request map[string]interface{}
@@ -97,7 +97,7 @@ func resourceAliCloudEsaRoutineRelatedRecordCreate(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudEsaRoutineRelatedRecordRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaRoutineRelatedRecord(d.Id())
@@ -130,7 +130,7 @@ func resourceAliCloudEsaRoutineRelatedRecordRead(d *schema.ResourceData, meta in
 
 func resourceAliCloudEsaRoutineRelatedRecordDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteRoutineRelatedRecord"
 	var request map[string]interface{}

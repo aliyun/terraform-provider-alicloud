@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cs"
 	aliyungocs "github.com/denverdino/aliyungo/cs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -39,7 +40,7 @@ func TestAccAliCloudCSManagedKubernetes_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csManagedKubernetesBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -61,7 +62,7 @@ func TestAccAliCloudCSManagedKubernetes_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, tfconfig.ManagedKubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -273,7 +274,7 @@ func TestAccAliCloudCSManagedKubernetes_encryption(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csManagedKubernetesBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -287,7 +288,7 @@ func TestAccAliCloudCSManagedKubernetes_encryption(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, tfconfig.ManagedKubernetesSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -354,7 +355,7 @@ func TestAccAliCloudCSManagedKubernetes_essd_migrate_upgrade(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csManagedKubernetesBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -474,7 +475,7 @@ func TestAccAliCloudCSManagedKubernetes_controlPlanLog(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -498,7 +499,7 @@ func TestAccAliCloudCSManagedKubernetes_controlPlanLog(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, tfconfig.ManagedKubernetesSupportedRegions)
 		},
 		// module name
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -638,7 +639,7 @@ func TestAccAliCloudCSManagedKubernetes_auto(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -766,7 +767,7 @@ func TestAccAliCloudCSManagedKubernetes_controlPlaneEndpoints(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1061,7 +1062,7 @@ func TestAccAliCloudCSManagedKubernetesForProfile(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -1442,7 +1443,7 @@ func TestAccAliCloudCSManagedKubernetes_basic12341(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -1605,7 +1606,7 @@ func TestAccAliCloudCSManagedKubernetes_StateMigrationV0ToV1(t *testing.T) {
 	resourceId := "alicloud_cs_managed_kubernetes.default"
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCsManagedKubernetes")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -1721,7 +1722,7 @@ func testAccCSManagedKubernetesSupportPolicy(t *testing.T, initialPolicy, update
 	config := acctest.ResourceTestAccConfig(resourceID, name, resourceCSManagedKubernetesSupportPolicyDependence)
 	var cluster *aliyungocs.KubernetesClusterDetail
 	rc := acctest.ResourceCheckInit(resourceID, &cluster, func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	})
 	var clusterID string
 	check := func(policy string) resource.TestCheckFunc {
@@ -1745,7 +1746,7 @@ func testAccCSManagedKubernetesSupportPolicy(t *testing.T, initialPolicy, update
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.ManagedKubernetesSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, tfconfig.ManagedKubernetesSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rc.CheckResourceDestroy(),

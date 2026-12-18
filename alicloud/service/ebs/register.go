@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Ebs service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ebs",
+		Name:     "ebs",
+		Category: "Elastic Block Storage (EBS)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_ebs_dedicated_block_storage_cluster",

@@ -9,7 +9,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cms"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -29,7 +29,7 @@ func testSweepCmsSiteMonitor(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testacc",
@@ -85,7 +85,7 @@ func TestAccAliCloudCloudMonitorServiceSiteMonitor_basic5460(t *testing.T) {
 	resourceId := "alicloud_cms_site_monitor.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudMonitorServiceSiteMonitorMap5460)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceSiteMonitor")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -276,7 +276,7 @@ func TestAccAliCloudCloudMonitorServiceSiteMonitor_basic5460_twin(t *testing.T) 
 	resourceId := "alicloud_cms_site_monitor.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudMonitorServiceSiteMonitorMap5460)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceSiteMonitor")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -401,7 +401,7 @@ func TestAccAliCloudCloudMonitorServiceSiteMonitor_basic5461(t *testing.T) {
 	resourceId := "alicloud_cms_site_monitor.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudMonitorServiceSiteMonitorMap5460)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceSiteMonitor")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -547,7 +547,7 @@ func TestAccAliCloudCloudMonitorServiceSiteMonitor_basic5461_twin(t *testing.T) 
 	resourceId := "alicloud_cms_site_monitor.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudMonitorServiceSiteMonitorMap5460)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceSiteMonitor")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -646,7 +646,7 @@ func TestAccAliCloudCmsSiteMonitor_customScheduleDaysOrder(t *testing.T) {
 	resourceId := "alicloud_cms_site_monitor.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudMonitorServiceSiteMonitorMap5460)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceSiteMonitor")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -709,7 +709,7 @@ func TestAccAliCloudCmsSiteMonitor_optionJsonAssertionsOrder(t *testing.T) {
 	resourceId := "alicloud_cms_site_monitor.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudMonitorServiceSiteMonitorMap5460)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceSiteMonitor")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -806,7 +806,7 @@ func TestAccAliCloudCmsSiteMonitor_alertIdsOrder(t *testing.T) {
 	resourceId := "alicloud_cms_site_monitor.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudMonitorServiceSiteMonitorMap5460)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceSiteMonitor")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -51,7 +51,7 @@ func resourceAliCloudCmsNamespace() *schema.Resource {
 }
 
 func resourceAliCloudCmsNamespaceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateHybridMonitorNamespace"
 	request := make(map[string]interface{})
@@ -90,7 +90,7 @@ func resourceAliCloudCmsNamespaceCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudCmsNamespaceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 
 	object, err := cmsService.DescribeCmsNamespace(d.Id())
@@ -116,7 +116,7 @@ func resourceAliCloudCmsNamespaceRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudCmsNamespaceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false
@@ -164,7 +164,7 @@ func resourceAliCloudCmsNamespaceUpdate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudCmsNamespaceDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteHybridMonitorNamespace"
 	var response map[string]interface{}
 	var err error

@@ -6,7 +6,7 @@ import (
 
 	alidnssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alidns"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alidns"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudAlidnsRecord_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, alidnsBasicMap)
 
 	serviceFunc := func() interface{} {
-		return alidns.NewAlidnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 

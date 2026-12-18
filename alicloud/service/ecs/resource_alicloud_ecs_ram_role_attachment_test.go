@@ -8,7 +8,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -20,7 +21,7 @@ func TestAccAliCloudEcsRamRoleAttachment_basic10656(t *testing.T) {
 	resourceId := "alicloud_ecs_ram_role_attachment.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsRamRoleAttachmentMap10656)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsRamRoleAttachment")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudEcsRamRoleAttachment_basic10656(t *testing.T) {
 	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsRamRoleAttachmentBasicDependence10656)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -62,7 +63,7 @@ func TestAccAliCloudEcsRamRoleAttachment_basic10656_twin(t *testing.T) {
 	resourceId := "alicloud_ecs_ram_role_attachment.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsRamRoleAttachmentMap10656)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsRamRoleAttachment")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -71,7 +72,7 @@ func TestAccAliCloudEcsRamRoleAttachment_basic10656_twin(t *testing.T) {
 	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsRamRoleAttachmentBasicDependence10656)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

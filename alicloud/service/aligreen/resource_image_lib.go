@@ -8,7 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -62,7 +62,7 @@ func resourceAliCloudAligreenImageLib() *schema.Resource {
 
 func resourceAliCloudAligreenImageLibCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateImageLib"
 	var request map[string]interface{}
@@ -108,7 +108,7 @@ func resourceAliCloudAligreenImageLibCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudAligreenImageLibRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	aligreenServiceV2 := NewService(client)
 
 	objectRaw, err := aligreenServiceV2.DescribeAligreenImageLib(d.Id())
@@ -145,7 +145,7 @@ func resourceAliCloudAligreenImageLibRead(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudAligreenImageLibUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -207,7 +207,7 @@ func resourceAliCloudAligreenImageLibUpdate(d *schema.ResourceData, meta interfa
 
 func resourceAliCloudAligreenImageLibDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteImageLib"
 	var request map[string]interface{}
 	var response map[string]interface{}

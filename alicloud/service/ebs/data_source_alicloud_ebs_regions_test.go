@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudEbsRegionsDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EBSSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EBSSupportRegions)
 	allConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudEbsRegionsSourceConfig(rand, map[string]string{}),
 		FakeConfig:  "",

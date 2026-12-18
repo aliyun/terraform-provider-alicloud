@@ -9,7 +9,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cloudapi"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -93,7 +93,7 @@ func ResourceGroup() *schema.Resource {
 }
 
 func ResourceGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := cloudapi.CreateCreateApiGroupRequest()
 	request.RegionId = client.RegionId
@@ -125,7 +125,7 @@ func ResourceGroupCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 	apiGroup, err := cloudApiService.DescribeApiGatewayGroup(d.Id())
 	if err != nil {
@@ -169,7 +169,7 @@ func ResourceGroupRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	update := false
 	request := cloudapi.CreateModifyApiGroupRequest()
@@ -223,7 +223,7 @@ func ResourceGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 	request := cloudapi.CreateDeleteApiGroupRequest()
 	request.RegionId = client.RegionId

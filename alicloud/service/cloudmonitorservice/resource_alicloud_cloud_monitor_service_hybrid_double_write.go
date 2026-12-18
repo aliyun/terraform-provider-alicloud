@@ -6,7 +6,7 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -52,7 +52,7 @@ func resourceAliCloudCloudMonitorServiceHybridDoubleWrite() *schema.Resource {
 }
 
 func resourceAliCloudCloudMonitorServiceHybridDoubleWriteCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateHybridDoubleWrite"
 	request := make(map[string]interface{})
@@ -88,7 +88,7 @@ func resourceAliCloudCloudMonitorServiceHybridDoubleWriteCreate(d *schema.Resour
 }
 
 func resourceAliCloudCloudMonitorServiceHybridDoubleWriteRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudMonitorServiceServiceV2 := CloudMonitorServiceServiceV2{client}
 
 	object, err := cloudMonitorServiceServiceV2.DescribeCloudMonitorServiceHybridDoubleWrite(d.Id())
@@ -110,7 +110,7 @@ func resourceAliCloudCloudMonitorServiceHybridDoubleWriteRead(d *schema.Resource
 }
 
 func resourceAliCloudCloudMonitorServiceHybridDoubleWriteDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteHybridDoubleWrite"
 	var response map[string]interface{}
 

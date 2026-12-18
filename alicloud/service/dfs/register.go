@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Dfs service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "DFS",
+		Name:     "DFS",
+		Category: "Apsara File Storage for HDFS (DFS)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_dfs_access_group",

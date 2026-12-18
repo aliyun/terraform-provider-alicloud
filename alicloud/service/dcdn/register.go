@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Dcdn service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "dcdn",
+		Name:     "dcdn",
+		Category: "DCDN",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_dcdn_domain",

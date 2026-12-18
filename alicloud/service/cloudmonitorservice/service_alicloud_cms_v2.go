@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -18,7 +18,7 @@ import (
 )
 
 type CmsServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // DescribeCmsWorkspace <<< Encapsulated get interface for Cms Workspace.
@@ -700,6 +700,6 @@ func (s *CmsServiceV2) CmsEventNotifyPolicyStateRefreshFuncWithApi(id string, fi
 // DescribeCmsEventNotifyPolicy >>> Encapsulated.
 
 // NewCmsServiceV2 constructs a CmsServiceV2 bound to the provider client.
-func NewCmsServiceV2(client *connectivity.AliyunClient) *CmsServiceV2 {
+func NewCmsServiceV2(client *tfclient.AliyunClient) *CmsServiceV2 {
 	return &CmsServiceV2{client: client}
 }

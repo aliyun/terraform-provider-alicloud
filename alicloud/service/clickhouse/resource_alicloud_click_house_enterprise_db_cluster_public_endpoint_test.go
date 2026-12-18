@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/clickhouse"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudClickHouseEnterpriseDbClusterPublicEndpoint_basic10561(t *te
 	resourceId := "alicloud_click_house_enterprise_db_cluster_public_endpoint.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDbClusterPublicEndpointMap10561)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDbClusterPublicEndpoint")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudClickHouseEnterpriseDbClusterPublicEndpoint_basic10561(t *te
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDbClusterPublicEndpointBasicDependence10561)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

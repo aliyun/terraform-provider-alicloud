@@ -9,7 +9,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -438,7 +438,7 @@ func resourceAliCloudEcsInstanceSetCreate(d *schema.ResourceData, meta interface
 }
 
 func buildEcsInstanceSetRunInstanceRequest(d *schema.ResourceData, meta interface{}, amount int) (error, []string) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "RunInstances"
 	request := make(map[string]interface{})
@@ -653,7 +653,7 @@ func buildEcsInstanceSetRunInstanceRequest(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudEcsInstanceSetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 
 	objects, err := ecsService.DescribeEcsInstanceSet(d.Id())
@@ -746,7 +746,7 @@ func resourceAliCloudEcsInstanceSetRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudEcsInstanceSetUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 
 	if d.HasChange("tags") {
@@ -889,7 +889,7 @@ func resourceAliCloudEcsInstanceSetDelete(d *schema.ResourceData, meta interface
 }
 
 func buildEcsInstanceSetDeleteInstancesRequest(d *schema.ResourceData, meta interface{}, instanceIds []string) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "DeleteInstances"
 	request := make(map[string]interface{})
@@ -926,7 +926,7 @@ func buildEcsInstanceSetDeleteInstancesRequest(d *schema.ResourceData, meta inte
 }
 
 func modifyEcsInstanceRequest(d *schema.ResourceData, meta interface{}, instanceId, instanceName string) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ModifyInstanceAttribute"
 	request := make(map[string]interface{})
@@ -956,7 +956,7 @@ func modifyEcsInstanceRequest(d *schema.ResourceData, meta interface{}, instance
 }
 
 func checkEcsInstanceSystemFailureDeleteEvent(d *schema.ResourceData, meta interface{}, allInstanceIds []string) ([]string, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 
 	excludeInstanceIds, err := ecsService.DescribeSystemFailureDeleteEventInstanceIds(allInstanceIds)

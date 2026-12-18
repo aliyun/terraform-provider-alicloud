@@ -9,7 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -55,7 +55,7 @@ func resourceAlicloudCrChartRepository() *schema.Resource {
 }
 
 func resourceAlicloudCrChartRepositoryCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateChartRepository"
 	request := make(map[string]interface{})
@@ -91,7 +91,7 @@ func resourceAlicloudCrChartRepositoryCreate(d *schema.ResourceData, meta interf
 	return resourceAlicloudCrChartRepositoryRead(d, meta)
 }
 func resourceAlicloudCrChartRepositoryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 	object, err := crService.DescribeCrChartRepository(d.Id())
 	if err != nil {
@@ -114,7 +114,7 @@ func resourceAlicloudCrChartRepositoryRead(d *schema.ResourceData, meta interfac
 	return nil
 }
 func resourceAlicloudCrChartRepositoryUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 3)
@@ -162,7 +162,7 @@ func resourceAlicloudCrChartRepositoryUpdate(d *schema.ResourceData, meta interf
 	return resourceAlicloudCrChartRepositoryRead(d, meta)
 }
 func resourceAlicloudCrChartRepositoryDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
 		return errs.WrapError(err)

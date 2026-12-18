@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -656,12 +656,12 @@ func assetWriteOutcomeUnknown(err error) bool {
 		return false
 	}
 	cause := assetErrorCause(err)
-	if errors.Is(cause, connectivity.ErrRpcRejectedResponse) {
+	if errors.Is(cause, client.ErrRpcRejectedResponse) {
 		return false
 	}
 	// The service answered with a body that could not be decoded, so it cannot
 	// prove whether the switch was applied.
-	if errors.Is(cause, connectivity.ErrUnreadableResponse) {
+	if errors.Is(cause, client.ErrUnreadableResponse) {
 		return true
 	}
 	// Any failure the write path retried may come from a request that already
@@ -706,11 +706,11 @@ func assetReadRetryable(err error) bool {
 		return true
 	}
 	cause := assetErrorCause(err)
-	var unreadable *connectivity.UnreadableResponseError
+	var unreadable *client.UnreadableResponseError
 	if errors.As(cause, &unreadable) {
 		return unreadable.StatusCode >= 500
 	}
-	return errors.Is(cause, connectivity.ErrUnreadableResponse)
+	return errors.Is(cause, client.ErrUnreadableResponse)
 }
 
 // assetWriteBudget bounds a write by the remaining operation budget, so the

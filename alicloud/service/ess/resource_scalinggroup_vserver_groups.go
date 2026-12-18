@@ -10,7 +10,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -94,7 +94,7 @@ func resourceAliyunEssVserverGroupsCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliyunEssVserverGroupsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	essService := EssService{client}
 	object, err := essService.DescribeEssScalingGroup(d.Id())
 	if err != nil {
@@ -112,7 +112,7 @@ func resourceAliyunEssVserverGroupsRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliyunEssVserverGroupsUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	essService := EssService{client}
 	object, err := essService.DescribeEssScalingGroup(d.Id())
 	if err != nil {
@@ -121,7 +121,7 @@ func resourceAliyunEssVserverGroupsUpdate(d *schema.ResourceData, meta interface
 	d.Partial(true)
 	vserverGroupsMapFromScalingGroup := vserverGroupMapFromScalingGroup(object.VServerGroups.VServerGroup)
 	vserverGroupsMapFromConfig := vserverGroupMapFromConfig(d.Get("vserver_groups").(*schema.Set))
-	err = vserverGroupMapPreCheckLb(vserverGroupsMapFromConfig, meta.(*connectivity.AliyunClient))
+	err = vserverGroupMapPreCheckLb(vserverGroupsMapFromConfig, meta.(*tfclient.AliyunClient))
 	if err != nil {
 		return errs.WrapError(err)
 	}
@@ -145,7 +145,7 @@ func resourceAliyunEssVserverGroupsUpdate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliyunEssVserverGroupsDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	vserverGroupsFromConfig := vserverGroupMapFromConfig(d.Get("vserver_groups").(*schema.Set))
 	_, detachMap := attachOrDetachVserverGroupMap(make(map[string]string, 0), vserverGroupsFromConfig)
 	v, ok := d.GetOkExists("force")
@@ -229,7 +229,7 @@ func buildEssVserverGroupListMap(vserverGroupMap map[string]string) map[string][
 	return vserverGroupRequestMap
 }
 
-func attachVserverGroups(d *schema.ResourceData, client *connectivity.AliyunClient, attachMap map[string]string, force bool) error {
+func attachVserverGroups(d *schema.ResourceData, client *tfclient.AliyunClient, attachMap map[string]string, force bool) error {
 	if len(attachMap) > 0 {
 		vserverGroupListMap := buildEssVserverGroupListMap(attachMap)
 		request := map[string]interface{}{}
@@ -280,7 +280,7 @@ func attachVserverGroups(d *schema.ResourceData, client *connectivity.AliyunClie
 	return nil
 }
 
-func detachVserverGroups(d *schema.ResourceData, client *connectivity.AliyunClient, detachMap map[string]string, force bool) error {
+func detachVserverGroups(d *schema.ResourceData, client *tfclient.AliyunClient, detachMap map[string]string, force bool) error {
 	if len(detachMap) > 0 {
 		request := map[string]interface{}{}
 		var response map[string]interface{}
@@ -332,7 +332,7 @@ func detachVserverGroups(d *schema.ResourceData, client *connectivity.AliyunClie
 	return nil
 }
 
-func vserverGroupMapPreCheckLb(vserverGroupsMapFromConfig map[string]string, client *connectivity.AliyunClient) error {
+func vserverGroupMapPreCheckLb(vserverGroupsMapFromConfig map[string]string, client *tfclient.AliyunClient) error {
 	for _, v := range vserverGroupsMapFromConfig {
 		attrs := strings.Split(v, "_")
 		loadbalancerID := attrs[0]

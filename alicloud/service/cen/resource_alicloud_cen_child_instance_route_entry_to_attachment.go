@@ -6,7 +6,7 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -65,7 +65,7 @@ func resourceAlicloudCenChildInstanceRouteEntryToAttachment() *schema.Resource {
 }
 
 func resourceAlicloudCenChildInstanceRouteEntryToAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	request := make(map[string]interface{})
 	var err error
@@ -122,7 +122,7 @@ func resourceAlicloudCenChildInstanceRouteEntryToAttachmentUpdate(d *schema.Reso
 }
 
 func resourceAlicloudCenChildInstanceRouteEntryToAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 
 	object, err := cbnService.DescribeCenChildInstanceRouteEntryToAttachment(d.Id())
@@ -149,7 +149,7 @@ func resourceAlicloudCenChildInstanceRouteEntryToAttachmentRead(d *schema.Resour
 }
 
 func resourceAlicloudCenChildInstanceRouteEntryToAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	var err error
 	parts, err := helper.ParseResourceId(d.Id(), 4)

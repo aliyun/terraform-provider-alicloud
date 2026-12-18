@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -282,7 +282,7 @@ func resourceAliCloudCloudSSODirectory() *schema.Resource {
 
 func resourceAliCloudCloudSSODirectoryCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDirectory"
 	var request map[string]interface{}
@@ -319,7 +319,7 @@ func resourceAliCloudCloudSSODirectoryCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudCloudSSODirectoryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudSSOServiceV2 := CloudSSOServiceV2{client}
 
 	objectRaw, err := cloudSSOServiceV2.DescribeCloudSSODirectory(d.Id())
@@ -480,7 +480,7 @@ func resourceAliCloudCloudSSODirectoryRead(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudCloudSSODirectoryUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -953,7 +953,7 @@ func resourceAliCloudCloudSSODirectoryUpdate(d *schema.ResourceData, meta interf
 
 func resourceAliCloudCloudSSODirectoryDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDirectory"
 	var request map[string]interface{}
 	var response map[string]interface{}

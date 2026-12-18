@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -92,7 +92,7 @@ func resourceAliCloudEsaNetworkOptimization() *schema.Resource {
 
 func resourceAliCloudEsaNetworkOptimizationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateNetworkOptimization"
 	var request map[string]interface{}
@@ -158,7 +158,7 @@ func resourceAliCloudEsaNetworkOptimizationCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudEsaNetworkOptimizationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaNetworkOptimization(d.Id())
@@ -190,7 +190,7 @@ func resourceAliCloudEsaNetworkOptimizationRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudEsaNetworkOptimizationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -273,7 +273,7 @@ func resourceAliCloudEsaNetworkOptimizationUpdate(d *schema.ResourceData, meta i
 
 func resourceAliCloudEsaNetworkOptimizationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteNetworkOptimization"
 	var request map[string]interface{}

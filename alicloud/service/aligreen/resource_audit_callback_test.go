@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	aligreen "github.com/aliyun/terraform-provider-alicloud/alicloud/service/aligreen"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudAligreenAuditCallback_basic7328(t *testing.T) {
 	resourceId := "alicloud_aligreen_audit_callback.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenAuditCallbackMap7328)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenAuditCallback")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -152,7 +152,7 @@ func TestAccAliCloudAligreenAuditCallback_basic7324(t *testing.T) {
 	resourceId := "alicloud_aligreen_audit_callback.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenAuditCallbackMap7324)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenAuditCallback")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -286,7 +286,7 @@ func TestAccAliCloudAligreenAuditCallback_basic7328_twin(t *testing.T) {
 	resourceId := "alicloud_aligreen_audit_callback.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenAuditCallbackMap7328)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenAuditCallback")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -336,7 +336,7 @@ func TestAccAliCloudAligreenAuditCallback_basic7324_twin(t *testing.T) {
 	resourceId := "alicloud_aligreen_audit_callback.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenAuditCallbackMap7324)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenAuditCallback")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -386,7 +386,7 @@ func TestAccAliCloudAligreenAuditCallback_basic7328_raw(t *testing.T) {
 	resourceId := "alicloud_aligreen_audit_callback.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenAuditCallbackMap7328)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenAuditCallback")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -454,7 +454,7 @@ func TestAccAliCloudAligreenAuditCallback_basic7324_raw(t *testing.T) {
 	resourceId := "alicloud_aligreen_audit_callback.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenAuditCallbackMap7324)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenAuditCallback")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -526,7 +526,7 @@ func TestAccAliCloudAligreenAuditCallback_collectionOrder(t *testing.T) {
 	resourceId := "alicloud_aligreen_audit_callback.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAligreenAuditCallbackMap7328)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return aligreen.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return aligreen.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAligreenAuditCallback")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

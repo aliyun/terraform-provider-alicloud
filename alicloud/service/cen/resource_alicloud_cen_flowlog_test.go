@@ -10,7 +10,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
@@ -32,7 +33,7 @@ func testSweepCenFlowlog(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -132,7 +133,7 @@ func SkipTestAccAlicloudCenFlowlog_basic(t *testing.T) {
 	})
 
 	serviceFunc := func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &cbnFlowlog, serviceFunc)
 
@@ -145,7 +146,7 @@ func SkipTestAccAlicloudCenFlowlog_basic(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenNoSkipRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenNoSkipRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -252,7 +253,7 @@ func TestAccAliCloudCenFlowLog_basic8645(t *testing.T) {
 	resourceId := "alicloud_cen_flowlog.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenFlowLogMap8645)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenFlowLog")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -261,7 +262,7 @@ func TestAccAliCloudCenFlowLog_basic8645(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenFlowLogBasicDependence8645)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -424,7 +425,7 @@ func TestAccAliCloudCenFlowLog_basic8667(t *testing.T) {
 	resourceId := "alicloud_cen_flowlog.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenFlowLogMap8667)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCenFlowLog")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -433,7 +434,7 @@ func TestAccAliCloudCenFlowLog_basic8667(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenFlowLogBasicDependence8667)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

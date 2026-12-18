@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Aligreen service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Aligreen",
+		Name:     "Aligreen",
+		Category: "Aligreen",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_aligreen_audit_callback",

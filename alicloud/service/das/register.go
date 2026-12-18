@@ -12,7 +12,8 @@ import (
 // startup.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "DAS",
+		Name:     "DAS",
+		Category: "DAS",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_das_sql_log_config",

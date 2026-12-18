@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -84,7 +84,7 @@ func resourceAlicloudAlidnsMonitorConfig() *schema.Resource {
 }
 
 func resourceAlicloudAlidnsMonitorConfigCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AddDnsGtmMonitor"
 	request := make(map[string]interface{})
@@ -127,7 +127,7 @@ func resourceAlicloudAlidnsMonitorConfigCreate(d *schema.ResourceData, meta inte
 	return resourceAlicloudAlidnsMonitorConfigRead(d, meta)
 }
 func resourceAlicloudAlidnsMonitorConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsService := NewAlidnsService(client)
 	object, err := alidnsService.DescribeAlidnsMonitorConfig(d.Id())
 	if err != nil {
@@ -179,7 +179,7 @@ func resourceAlicloudAlidnsMonitorConfigRead(d *schema.ResourceData, meta interf
 	return nil
 }
 func resourceAlicloudAlidnsMonitorConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false

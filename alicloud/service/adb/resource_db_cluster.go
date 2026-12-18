@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -226,7 +226,7 @@ func ResourceAdbDbCluster() *schema.Resource {
 }
 
 func ResourceAdbDbClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 	var response map[string]interface{}
 	var err error
@@ -363,7 +363,7 @@ func ResourceAdbDbClusterCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceAdbDbClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 	object, err := adbService.DescribeAdbDbCluster(d.Id())
 	if err != nil {
@@ -453,7 +453,7 @@ func ResourceAdbDbClusterRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAdbDbClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 	var response map[string]interface{}
 	var err error
@@ -945,7 +945,7 @@ func ResourceAdbDbClusterUpdate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceAdbDbClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 	action := "DeleteDBCluster"
 	var response map[string]interface{}

@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudCloudFirewallAddressBooksDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAliCloudCloudFirewallAddressBooksDataSource(rand, map[string]string{
 			"ids": `["${alicloud_cloud_firewall_address_book.default.id}"]`,
@@ -86,7 +86,7 @@ func TestAccAliCloudCloudFirewallAddressBooksDataSource(t *testing.T) {
 
 func TestAccAliCloudCloudFirewallAddressBooksDataSource_assetType(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CloudFirewallSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CloudFirewallSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAliCloudCloudFirewallAddressBooksDataSourceAssetType(rand, map[string]string{
 			"ids":        `["${alicloud_cloud_firewall_address_book.default.id}"]`,

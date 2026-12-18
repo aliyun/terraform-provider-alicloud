@@ -6,7 +6,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudCenBandwidthPackageAttachment_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, cenBandwidthPackageAttachmentMap)
 
 	serviceFunc := func() interface{} {
-		return cen.NewCenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &cenBwp, serviceFunc)
 
@@ -34,7 +35,7 @@ func TestAccAliCloudCenBandwidthPackageAttachment_basic(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenNoSkipRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenNoSkipRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,

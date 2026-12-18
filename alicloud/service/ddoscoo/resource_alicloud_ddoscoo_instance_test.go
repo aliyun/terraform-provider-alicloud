@@ -10,7 +10,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ddoscoo"
@@ -28,7 +29,7 @@ func init() {
 }
 
 func testSweepDdosCooInstances(region string) error {
-	if sweep.SweepPreCheckWithRegions(region, true, connectivity.DdoscooSupportedRegions) {
+	if sweep.SweepPreCheckWithRegions(region, true, config.DdoscooSupportedRegions) {
 		log.Printf("[INFO] Skipping ddoscoo unsupported region: %s", region)
 		return nil
 	}
@@ -37,7 +38,7 @@ func testSweepDdosCooInstances(region string) error {
 		log.Printf("error getting AliCloud client: %s", err)
 		return nil
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	var response map[string]interface{}
 	prefixes := []string{
 		"tf-testAcc",
@@ -228,11 +229,11 @@ func testSweepDdosCooInstances(region string) error {
 
 func TestAccAliCloudDdosCooInstance_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.PreCheckWithRegions(t, true, connectivity.DdoscooInstanceSupportedRegions)
+	acctest.PreCheckWithRegions(t, true, config.DdoscooInstanceSupportedRegions)
 	resourceId := "alicloud_ddoscoo_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddoscoo.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddoscoo.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosCooInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -403,11 +404,11 @@ func TestAccAliCloudDdosCooInstance_basic0(t *testing.T) {
 
 func TestAccAliCloudDdosCooInstance_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.PreCheckWithRegions(t, true, connectivity.DdoscooInstanceSupportedRegions)
+	acctest.PreCheckWithRegions(t, true, config.DdoscooInstanceSupportedRegions)
 	resourceId := "alicloud_ddoscoo_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddoscoo.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddoscoo.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosCooInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -470,11 +471,11 @@ func TestAccAliCloudDdosCooInstance_basic0_twin(t *testing.T) {
 
 func TestAccAliCloudDdosCooInstance_basic0_intl(t *testing.T) {
 	var v map[string]interface{}
-	acctest.PreCheckWithRegions(t, true, connectivity.DdoscooInstanceSupportedRegions)
+	acctest.PreCheckWithRegions(t, true, config.DdoscooInstanceSupportedRegions)
 	resourceId := "alicloud_ddoscoo_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooInstanceMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddoscoo.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddoscoo.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosCooInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -647,11 +648,11 @@ func TestAccAliCloudDdosCooInstance_basic0_intl(t *testing.T) {
 
 func TestAccAliCloudDdosCooInstance_basic1_dip(t *testing.T) {
 	var v map[string]interface{}
-	acctest.PreCheckWithRegions(t, true, connectivity.DdoscooInstanceIntlSupportedRegions)
+	acctest.PreCheckWithRegions(t, true, config.DdoscooInstanceIntlSupportedRegions)
 	resourceId := "alicloud_ddoscoo_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooInstanceMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddoscoo.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddoscoo.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosCooInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -816,11 +817,11 @@ func TestAccAliCloudDdosCooInstance_basic1_dip(t *testing.T) {
 
 func TestAccAliCloudDdosCooInstance_basic1_dip_intl(t *testing.T) {
 	var v map[string]interface{}
-	acctest.PreCheckWithRegions(t, true, connectivity.DdoscooInstanceIntlSupportedRegions)
+	acctest.PreCheckWithRegions(t, true, config.DdoscooInstanceIntlSupportedRegions)
 	resourceId := "alicloud_ddoscoo_instance.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooInstanceMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ddoscoo.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ddoscoo.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDdosCooInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

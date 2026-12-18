@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -57,7 +57,7 @@ func ResourceVpdGrantRule() *schema.Resource {
 
 func resourceVpdGrantRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateVpdGrantRule"
 	var request map[string]interface{}
@@ -95,7 +95,7 @@ func resourceVpdGrantRuleCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceVpdGrantRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	efloServiceV2 := EfloServiceV2{client}
 
 	objectRaw, err := efloServiceV2.DescribeEfloVpdGrantRule(d.Id())
@@ -119,7 +119,7 @@ func resourceVpdGrantRuleRead(d *schema.ResourceData, meta interface{}) error {
 
 func resourceVpdGrantRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteVpdGrantRule"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -20,13 +21,13 @@ import (
 // The root alicloud package cannot be imported from a service package, so
 // the encapsulated calls live here with the resources.
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewService is the exported constructor: the client field stays
 // unexported, so callers outside the package (including the acceptance
 // tests) build values with it.
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 
@@ -1057,7 +1058,7 @@ func convertDtsMigrationJobPaymentTypeResponse(source interface{}) interface{} {
 // setDtsSynchronizationInstanceRenewal writes the renewal setting of an existing
 // subscription instance through the BSS SetRenewal API.
 func setDtsSynchronizationInstanceRenewal(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "SetRenewal"
 	request, err := buildDtsSynchronizationInstanceRenewalRequest(d)
 	if err != nil {
@@ -1075,7 +1076,7 @@ func setDtsSynchronizationInstanceRenewal(d *schema.ResourceData, meta interface
 				return retry.RetryableError(err)
 			}
 			if endpoint == "" && !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

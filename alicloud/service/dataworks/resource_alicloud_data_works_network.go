@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -56,7 +56,7 @@ func ResourceNetwork() *schema.Resource {
 
 func resourceNetworkCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateNetwork"
 	var request map[string]interface{}
@@ -94,7 +94,7 @@ func resourceNetworkCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceNetworkRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dataWorksServiceV2 := NewService(client)
 
 	objectRaw, err := dataWorksServiceV2.DescribeDataWorksNetwork(d.Id())
@@ -128,7 +128,7 @@ func resourceNetworkRead(d *schema.ResourceData, meta interface{}) error {
 
 func resourceNetworkDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteNetwork"
 	var request map[string]interface{}
 	var response map[string]interface{}

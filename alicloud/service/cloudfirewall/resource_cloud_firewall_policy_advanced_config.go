@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +40,7 @@ func ResourceCloudFirewallPolicyAdvancedConfig() *schema.Resource {
 
 func resourcePolicyAdvancedConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ModifyPolicyAdvancedConfig"
 	var request map[string]interface{}
@@ -75,7 +75,7 @@ func resourcePolicyAdvancedConfigCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourcePolicyAdvancedConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeCloudFirewallPolicyAdvancedConfig(d.Id())
@@ -94,7 +94,7 @@ func resourcePolicyAdvancedConfigRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourcePolicyAdvancedConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

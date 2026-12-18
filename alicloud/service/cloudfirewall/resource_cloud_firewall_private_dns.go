@@ -7,7 +7,7 @@ import (
 	"time"
 
 	jsonpath "github.com/PaesslerAG/jsonpath"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -129,7 +129,7 @@ func ResourceCloudFirewallPrivateDns() *schema.Resource {
 
 func resourcePrivateDnsCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreatePrivateDnsEndpoint"
 	var request map[string]interface{}
@@ -215,7 +215,7 @@ func resourcePrivateDnsCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourcePrivateDnsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeCloudFirewallPrivateDns(d.Id())
@@ -264,7 +264,7 @@ func resourcePrivateDnsRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourcePrivateDnsUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -398,7 +398,7 @@ func resourcePrivateDnsUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourcePrivateDnsDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeletePrivateDnsAllDomainName"
 	var request map[string]interface{}

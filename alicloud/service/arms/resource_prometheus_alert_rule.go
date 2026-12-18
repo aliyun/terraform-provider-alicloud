@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -137,7 +137,7 @@ func setAsJsonString(d *schema.ResourceData, key string) (string, error) {
 }
 
 func ResourcePrometheusAlertRuleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreatePrometheusAlertRule"
 	request := make(map[string]interface{})
@@ -193,7 +193,7 @@ func ResourcePrometheusAlertRuleCreate(d *schema.ResourceData, meta interface{})
 	return ResourcePrometheusAlertRuleRead(d, meta)
 }
 func ResourcePrometheusAlertRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	armsService := Service{client}
 	object, err := armsService.DescribeArmsPrometheusAlertRule(d.Id())
 	if err != nil {
@@ -270,7 +270,7 @@ func ResourcePrometheusAlertRuleRead(d *schema.ResourceData, meta interface{}) e
 	return nil
 }
 func ResourcePrometheusAlertRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -370,7 +370,7 @@ func ResourcePrometheusAlertRuleUpdate(d *schema.ResourceData, meta interface{})
 	return ResourcePrometheusAlertRuleRead(d, meta)
 }
 func ResourcePrometheusAlertRuleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -86,7 +86,7 @@ func TestAccAlicloudElasticsearchDataSource(t *testing.T) {
 	// ES 5.5.3 is not orderable in the default cn-beijing region; force cn-chengdu,
 	// where Elasticsearch is provisionable (see TestAccAliCloudElasticsearchInstance_basic).
 	elasticsearchCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, func() {
-		acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.ChengDu})
+		acctest.PreCheckWithRegions(t, true, []config.Region{config.ChengDu})
 	}, descriptionRegexConf, idsConf, tagsConf, allConf)
 }
 

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -46,7 +46,7 @@ func ResourceNetworkPackage() *schema.Resource {
 }
 
 func resourceNetworkPackageCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateNetworkPackage"
 	request := make(map[string]interface{})
@@ -84,7 +84,7 @@ func resourceNetworkPackageCreate(d *schema.ResourceData, meta interface{}) erro
 	return resourceNetworkPackageRead(d, meta)
 }
 func resourceNetworkPackageRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	object, err := ecdService.DescribeEcdNetworkPackage(d.Id())
 	if err != nil {
@@ -108,7 +108,7 @@ func resourceNetworkPackageRead(d *schema.ResourceData, meta interface{}) error 
 	return nil
 }
 func resourceNetworkPackageUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	request := map[string]interface{}{
 		"RegionId":         client.RegionId,
@@ -143,7 +143,7 @@ func resourceNetworkPackageUpdate(d *schema.ResourceData, meta interface{}) erro
 	return resourceNetworkPackageRead(d, meta)
 }
 func resourceNetworkPackageDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteNetworkPackages"
 	var response map[string]interface{}
 	ecdService := NewService(client)

@@ -13,7 +13,8 @@ import (
 // through Resources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ESA",
+		Name:     "ESA",
+		Category: "ESA",
 		Resources: []conns.Resource{
 			{
 				TypeName: "alicloud_esa_error_pages_redirect_rule",

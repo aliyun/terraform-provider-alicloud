@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -104,7 +104,7 @@ func resourceAliCloudEcsKeyPair() *schema.Resource {
 
 func resourceAliCloudEcsKeyPairCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateKeyPair"
 	var request map[string]interface{}
@@ -173,7 +173,7 @@ func resourceAliCloudEcsKeyPairCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudEcsKeyPairRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := ecsServiceV2.DescribeEcsKeyPair(d.Id())
@@ -215,7 +215,7 @@ func resourceAliCloudEcsKeyPairRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliCloudEcsKeyPairUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -266,7 +266,7 @@ func resourceAliCloudEcsKeyPairUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudEcsKeyPairDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteKeyPairs"
 	var request map[string]interface{}
 	var response map[string]interface{}

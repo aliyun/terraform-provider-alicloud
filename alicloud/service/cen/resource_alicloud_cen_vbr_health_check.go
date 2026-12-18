@@ -7,7 +7,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -73,7 +73,7 @@ func resourceAlicloudCenVbrHealthCheck() *schema.Resource {
 }
 
 func resourceAlicloudCenVbrHealthCheckCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := cbn.CreateEnableCenVbrHealthCheckRequest()
 	request.CenId = d.Get("cen_id").(string)
@@ -119,7 +119,7 @@ func resourceAlicloudCenVbrHealthCheckCreate(d *schema.ResourceData, meta interf
 	return resourceAlicloudCenVbrHealthCheckRead(d, meta)
 }
 func resourceAlicloudCenVbrHealthCheckRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	object, err := cbnService.DescribeCenVbrHealthCheck(d.Id())
 	if err != nil {
@@ -144,7 +144,7 @@ func resourceAlicloudCenVbrHealthCheckRead(d *schema.ResourceData, meta interfac
 	return nil
 }
 func resourceAlicloudCenVbrHealthCheckUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -197,7 +197,7 @@ func resourceAlicloudCenVbrHealthCheckUpdate(d *schema.ResourceData, meta interf
 	return resourceAlicloudCenVbrHealthCheckRead(d, meta)
 }
 func resourceAlicloudCenVbrHealthCheckDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

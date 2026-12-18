@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -140,7 +140,7 @@ func resourceAliCloudEsaOriginRule() *schema.Resource {
 
 func resourceAliCloudEsaOriginRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateOriginRule"
 	var request map[string]interface{}
@@ -239,7 +239,7 @@ func resourceAliCloudEsaOriginRuleCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudEsaOriginRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaOriginRule(d.Id())
@@ -282,7 +282,7 @@ func resourceAliCloudEsaOriginRuleRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudEsaOriginRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -420,7 +420,7 @@ func resourceAliCloudEsaOriginRuleUpdate(d *schema.ResourceData, meta interface{
 
 func resourceAliCloudEsaOriginRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteOriginRule"
 	var request map[string]interface{}

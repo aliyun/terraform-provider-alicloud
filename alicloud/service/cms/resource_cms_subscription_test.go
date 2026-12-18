@@ -24,7 +24,8 @@ import (
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cms"
@@ -285,7 +286,7 @@ func TestAccAliCloudCmsSubscription_deleteFailure(t *testing.T) {
 	}
 
 	originalStatePath := filepath.Join(workDir, "terraform.tfstate")
-	var client *connectivity.AliyunClient
+	var client *tfclient.AliyunClient
 	object := subscriptionObject{workspace: workspace}
 	applySucceeded := false
 	cleanupAttempted := false
@@ -340,7 +341,7 @@ func TestAccAliCloudCmsSubscription_deleteFailure(t *testing.T) {
 	if subscriptionId == "" || stateId == "" || attributes["workspace"] != workspace {
 		t.Fatalf("unexpected created identity: id=%q workspace=%v", stateId, attributes["workspace"])
 	}
-	configuredClient, ok := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	configuredClient, ok := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	if ok {
 		client = configuredClient
 	}
@@ -457,7 +458,7 @@ func testAccSubscriptionCheckRawDefaultEnable(t *testing.T, resourceId string) r
 			return fmt.Errorf("resource %s not found in state", resourceId)
 		}
 		workspace := rs.Primary.Attributes["workspace"]
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		subscriptionId := testAccSubscriptionSplitId(rs.Primary.ID)
@@ -482,7 +483,7 @@ func testAccSubscriptionCheckRawDefaultEnable(t *testing.T, resourceId string) r
 	}
 }
 
-func testAccSubscriptionRawGet(ctx context.Context, client *connectivity.AliyunClient, subscriptionId, workspace string) (map[string]interface{}, error) {
+func testAccSubscriptionRawGet(ctx context.Context, client *tfclient.AliyunClient, subscriptionId, workspace string) (map[string]interface{}, error) {
 	query := map[string]*string{"workspace": helper.StringPointer(workspace)}
 	return client.RoaWithContext(ctx, "GET", "Cms", "2024-03-30", "/subscriptions/"+strings.ReplaceAll(url.PathEscape(subscriptionId), ":", "%3A"), query, nil, nil)
 }
@@ -517,7 +518,7 @@ func testAccSubscriptionReadState(path, resourceId string) (map[string]interface
 	return nil, nil, fmt.Errorf("%s not found in state %s", resourceId, path)
 }
 
-func testAccSubscriptionWaitCleanup(ctx context.Context, t *testing.T, client *connectivity.AliyunClient, object subscriptionObject, project string) error {
+func testAccSubscriptionWaitCleanup(ctx context.Context, t *testing.T, client *tfclient.AliyunClient, object subscriptionObject, project string) error {
 	checks := []struct {
 		name string
 		call func(context.Context) (bool, error)
@@ -605,7 +606,7 @@ func testAccSubscriptionWaitCleanup(ctx context.Context, t *testing.T, client *c
 	return nil
 }
 
-func testAccSubscriptionProjectAbsent(ctx context.Context, client *connectivity.AliyunClient, project string) (bool, error) {
+func testAccSubscriptionProjectAbsent(ctx context.Context, client *tfclient.AliyunClient, project string) (bool, error) {
 	_, err := client.WithLogClient(func(logClient *sls.Client) (interface{}, error) {
 		remaining := time.Duration(0)
 		if deadline, ok := ctx.Deadline(); ok {
@@ -856,7 +857,7 @@ func testAccSubscriptionCheckPolicyReceiver(t *testing.T, policyId, webhookResou
 		if uuid == "" || workspace == "" {
 			return fmt.Errorf("policy %s has no uuid or workspace in state", policyId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		object, err := cloudmonitorservice.NewCmsServiceV2(client).DescribeCmsEventNotifyPolicy(fmt.Sprintf("%s:%s", uuid, workspace))
 		if err != nil {
 			return fmt.Errorf("read the notification policy %s back: %s", uuid, err)
@@ -892,7 +893,7 @@ func testAccSubscriptionCheckWorkspaceFilterNames(resourceId string, workspaceNa
 		if !ok {
 			return fmt.Errorf("resource %s not found in state", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		object, err := cms.NewSubscriptionService(client).DescribeSubscription(ctx, testAccSubscriptionSplitId(rs.Primary.ID), rs.Primary.Attributes["workspace"])
@@ -1032,7 +1033,7 @@ func testAccSubscriptionDescribePushingSetting(s *terraform.State, resourceId st
 	if !ok {
 		return nil, fmt.Errorf("resource %s not found in state", resourceId)
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	object, err := cms.NewSubscriptionService(client).DescribeSubscription(ctx, testAccSubscriptionSplitId(rs.Primary.ID), rs.Primary.Attributes["workspace"])
@@ -1063,7 +1064,7 @@ func testAccSubscriptionCheckResponsePlanBinding(t *testing.T, resourceId, polic
 		if responsePlanId != uuid {
 			return fmt.Errorf("policy %s response_plan_id %q does not equal uuid %q", policyId, responsePlanId, uuid)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		policyObject, err := cloudmonitorservice.NewCmsServiceV2(client).DescribeCmsEventNotifyPolicy(fmt.Sprintf("%s:%s", uuid, policy.Primary.Attributes["workspace"]))
 		if err != nil {
 			return fmt.Errorf("read the notification policy %s back: %s", uuid, err)
@@ -1157,7 +1158,7 @@ func testAccSubscriptionRecordDependency(resourceId string, records *[]subscript
 	}
 }
 
-func testAccSubscriptionDependencyAbsent(client *connectivity.AliyunClient, dependency subscriptionDependency) func() (bool, error) {
+func testAccSubscriptionDependencyAbsent(client *tfclient.AliyunClient, dependency subscriptionDependency) func() (bool, error) {
 	switch dependency.resourceType {
 	case "alicloud_cms_subscription":
 		return func() (bool, error) {
@@ -1204,7 +1205,7 @@ func testAccSubscriptionDependencyAbsent(client *connectivity.AliyunClient, depe
 // testAccCheckSubscriptionRecordedDependenciesDestroy checks every recorded
 // object in dependency order, including objects removed by intermediate steps.
 func testAccCheckSubscriptionRecordedDependenciesDestroy(dependencies []subscriptionDependency) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	ordered := make([]subscriptionDependency, 0, len(dependencies))
 	seen := make(map[subscriptionDependency]struct{}, len(dependencies))
 	for _, dependency := range dependencies {
@@ -1403,7 +1404,7 @@ func subscriptionExternalFixturesEnabled() bool {
 // pushing_setting coverage references. Cms exposes no Terraform resource for an
 // action integration, so the test creates the object through the public API and
 // removes it after the subscription is destroyed.
-func testAccCreateAlertAction(t *testing.T, client *connectivity.AliyunClient, name string) string {
+func testAccCreateAlertAction(t *testing.T, client *tfclient.AliyunClient, name string) string {
 	t.Helper()
 	body := map[string]interface{}{
 		"type":            "WEBHOOK",
@@ -1425,7 +1426,7 @@ func testAccCreateAlertAction(t *testing.T, client *connectivity.AliyunClient, n
 	return id
 }
 
-func testAccDeleteAlertActions(t *testing.T, client *connectivity.AliyunClient, ids ...string) {
+func testAccDeleteAlertActions(t *testing.T, client *tfclient.AliyunClient, ids ...string) {
 	t.Helper()
 	if len(ids) == 0 {
 		return
@@ -1490,7 +1491,7 @@ func testAccParseAlertWebhooks(raw []byte, ids []string) (bool, error) {
 // testAccCreateAlertNotifyTemplate creates the message template that the
 // pushing_setting coverage references. Cms exposes no Terraform resource for a
 // message template either, so the object is created and removed by the test.
-func testAccCreateAlertNotifyTemplate(t *testing.T, client *connectivity.AliyunClient, name string) string {
+func testAccCreateAlertNotifyTemplate(t *testing.T, client *tfclient.AliyunClient, name string) string {
 	t.Helper()
 	body := map[string]interface{}{
 		"alertNotifyTemplateName": name,
@@ -1514,7 +1515,7 @@ func testAccCreateAlertNotifyTemplate(t *testing.T, client *connectivity.AliyunC
 	return id
 }
 
-func testAccDeleteAlertNotifyTemplates(t *testing.T, client *connectivity.AliyunClient, ids ...string) {
+func testAccDeleteAlertNotifyTemplates(t *testing.T, client *tfclient.AliyunClient, ids ...string) {
 	t.Helper()
 	if len(ids) == 0 {
 		return
@@ -1541,7 +1542,7 @@ func testAccDeleteAlertNotifyTemplates(t *testing.T, client *connectivity.Aliyun
 	t.Logf("message templates %v are confirmed absent by ListAlertNotifyTemplates", ids)
 }
 
-func testAccAlertNotifyTemplatesExist(t *testing.T, client *connectivity.AliyunClient, ids []string, encodedIds string) (bool, error) {
+func testAccAlertNotifyTemplatesExist(t *testing.T, client *tfclient.AliyunClient, ids []string, encodedIds string) (bool, error) {
 	t.Helper()
 	query := map[string]*string{"alertNotifyTemplateIds": helper.StringPointer(encodedIds)}
 	response, err := client.RoaGet("Cms", "2024-03-30", "/alertNotifyTemplate", query, nil, nil)
@@ -1714,7 +1715,7 @@ func TestAccAliCloudCmsSubscription_pushingSetting(t *testing.T) {
 	if diags := acctest.Provider.Configure(context.Background(), sdktf.NewResourceConfigRaw(map[string]interface{}{"region": "cn-hangzhou"})); diags.HasError() {
 		t.Fatalf("configure the provider for the external fixtures: %v", diags)
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	var alertActionId, restoreActionId, templateId string
 	// The cleanup is registered before the first create so a failure in the
 	// middle of the setup still removes the objects that were already created.
@@ -1791,7 +1792,7 @@ func TestAccAliCloudCmsSubscription_responsePlanReference(t *testing.T) {
 	if diags := acctest.Provider.Configure(context.Background(), sdktf.NewResourceConfigRaw(map[string]interface{}{"region": "cn-hangzhou"})); diags.HasError() {
 		t.Fatalf("configure the provider for the external fixtures: %v", diags)
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	var alertActionId, restoreActionId, templateId string
 	t.Cleanup(func() {
 		testAccDeleteAlertActions(t, client, alertActionId, restoreActionId)
@@ -2587,7 +2588,7 @@ func (r *subscriptionUnitRecorder) bodiesFor(method string) []map[string]interfa
 	return bodies
 }
 
-func subscriptionUnitClient(t *testing.T, response func(method, path string, body map[string]interface{}) (int, interface{})) (*connectivity.AliyunClient, *subscriptionUnitRecorder) {
+func subscriptionUnitClient(t *testing.T, response func(method, path string, body map[string]interface{}) (int, interface{})) (*tfclient.AliyunClient, *subscriptionUnitRecorder) {
 	t.Helper()
 	recorder := &subscriptionUnitRecorder{response: response}
 	return subscriptionUnitHTTPClient(t, http.HandlerFunc(recorder.handle)), recorder
@@ -2595,7 +2596,7 @@ func subscriptionUnitClient(t *testing.T, response func(method, path string, bod
 
 // subscriptionUnitHTTPClient starts a local Cms endpoint with the given handler
 // so a test can also produce a transport-level failure.
-func subscriptionUnitHTTPClient(t *testing.T, handler http.Handler) *connectivity.AliyunClient {
+func subscriptionUnitHTTPClient(t *testing.T, handler http.Handler) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -2608,12 +2609,12 @@ func subscriptionUnitHTTPClient(t *testing.T, handler http.Handler) *connectivit
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2621,7 +2622,7 @@ func subscriptionUnitHTTPClient(t *testing.T, handler http.Handler) *connectivit
 	return client
 }
 
-func subscriptionUnitResource(t *testing.T, apiClient *connectivity.AliyunClient) fwresource.Resource {
+func subscriptionUnitResource(t *testing.T, apiClient *tfclient.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := cms.NewSubscriptionResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -90,7 +90,7 @@ func ResourceEnsDisk() *schema.Resource {
 
 func resourceEnsDiskCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateDisk"
 	var request map[string]interface{}
@@ -153,7 +153,7 @@ func resourceEnsDiskCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEnsDiskRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsDisk(d.Id())
@@ -196,7 +196,7 @@ func resourceEnsDiskRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEnsDiskUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -279,7 +279,7 @@ func resourceEnsDiskUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceEnsDiskDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDisk"
 	var request map[string]interface{}
 	var response map[string]interface{}

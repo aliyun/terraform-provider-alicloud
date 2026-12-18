@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func resourceEcsDiskAttachment() *schema.Resource {
 }
 
 func resourceEcsDiskAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AttachDisk"
 	request := make(map[string]interface{})
@@ -151,7 +151,7 @@ func resourceEcsDiskAttachmentCreate(d *schema.ResourceData, meta interface{}) e
 	return resourceEcsDiskAttachmentRead(d, meta)
 }
 func resourceEcsDiskAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	disk, err := ecsService.DescribeEcsDiskAttachment(d.Id())
 
@@ -174,7 +174,7 @@ func resourceEcsDiskAttachmentUpdate(d *schema.ResourceData, meta interface{}) e
 	return resourceEcsDiskAttachmentRead(d, meta)
 }
 func resourceEcsDiskAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

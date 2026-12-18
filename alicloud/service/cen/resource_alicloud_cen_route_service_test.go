@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
@@ -32,7 +32,7 @@ func testSweepCenRouteService(region string) error {
 	if err != nil {
 		return errs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -121,7 +121,7 @@ func TestAccAliCloudCenRouteService_basic(t *testing.T) {
 	resourceId := "alicloud_cen_route_service.default"
 	ra := acctest.ResourceAttrInit(resourceId, CenRouteServiceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenRouteService")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -168,7 +168,7 @@ func TestAccAliCloudCenRouteService_basic1(t *testing.T) {
 	resourceId := "alicloud_cen_route_service.default"
 	ra := acctest.ResourceAttrInit(resourceId, CenRouteServiceMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenRouteService")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -236,7 +236,7 @@ resource "alicloud_cen_instance_attachment" "vpc" {
 `, name, acctest.DefaultRegionToTest)
 }
 
-func deleteCenRouteService(id string, client *connectivity.AliyunClient) error {
+func deleteCenRouteService(id string, client *tfclient.AliyunClient) error {
 	parts, err := helper.ParseResourceId(id, 5)
 	if err != nil {
 		return errs.WrapError(err)

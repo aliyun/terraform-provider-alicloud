@@ -7,7 +7,8 @@ import (
 // ServicePackage declares the resources and data sources owned by this package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "dms-enterprise",
+		Name:     "dms-enterprise",
+		Category: "DMS Enterprise",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_dms_enterprise_instance", Factory: resourceAlicloudDmsEnterpriseInstance},
 			{TypeName: "alicloud_dms_enterprise_proxy", Factory: resourceAlicloudDmsEnterpriseProxy},

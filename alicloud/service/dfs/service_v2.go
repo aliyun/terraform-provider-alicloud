@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,7 +15,7 @@ import (
 )
 
 type ServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // DescribeDfsAccessGroup <<< Encapsulated get interface for Dfs AccessGroup.
@@ -410,6 +410,6 @@ func (s *ServiceV2) DfsVscMountPointStateRefreshFunc(id string, field string, fa
 
 // NewServiceV2 is the exported constructor for the encapsulated DFS service;
 // the client field stays unexported so external acceptance tests use this entry.
-func NewServiceV2(client *connectivity.AliyunClient) *ServiceV2 {
+func NewServiceV2(client *tfclient.AliyunClient) *ServiceV2 {
 	return &ServiceV2{client: client}
 }

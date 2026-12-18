@@ -10,14 +10,15 @@ import (
 	"testing"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 // essScalingConfigurationUnitTestClient returns a provider client whose ESS
 // endpoint is a local HTTP server, so a unit test can inspect the requests the
 // provider itself serializes without reaching the cloud.
-func essScalingConfigurationUnitTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func essScalingConfigurationUnitTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -29,12 +30,12 @@ func essScalingConfigurationUnitTestClient(t *testing.T, handler http.HandlerFun
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -20,13 +21,13 @@ import (
 )
 
 type ElasticsearchServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewElasticsearchServiceV2 constructs an ElasticsearchServiceV2 bound to the
 // shared connectivity client; acceptance tests use it from the external
 // elasticsearch_test package.
-func NewElasticsearchServiceV2(client *connectivity.AliyunClient) *ElasticsearchServiceV2 {
+func NewElasticsearchServiceV2(client *tfclient.AliyunClient) *ElasticsearchServiceV2 {
 	return &ElasticsearchServiceV2{client: client}
 }
 
@@ -104,7 +105,7 @@ func (s *ElasticsearchServiceV2) DescribeInstanceQueryAvailableInstances(d *sche
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = "elasticsearch"
 				request["ProductType"] = "elasticsearchpre_intl"
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

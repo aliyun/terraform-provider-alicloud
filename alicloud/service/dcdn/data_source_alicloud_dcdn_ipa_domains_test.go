@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudDcdnIpaDomainsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	checkoutSupportedRegions(t, true, connectivity.DCDNSupportRegions)
+	checkoutSupportedRegions(t, true, config.DCDNSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudDcdnIpaDomainsDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_dcdn_ipa_domain.default.id}"]`,

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -47,7 +47,7 @@ func ResourceReplicaPairDrill() *schema.Resource {
 
 func resourceReplicaPairDrillCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "StartPairDrill"
 	var request map[string]interface{}
@@ -85,7 +85,7 @@ func resourceReplicaPairDrillCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceReplicaPairDrillRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ebsServiceV2 := NewEbsServiceV2(client)
 
 	objectRaw, err := ebsServiceV2.DescribeEbsReplicaPairDrill(d.Id())
@@ -110,7 +110,7 @@ func resourceReplicaPairDrillRead(d *schema.ResourceData, meta interface{}) erro
 
 func resourceReplicaPairDrillDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "ClearPairDrill"
 	var request map[string]interface{}

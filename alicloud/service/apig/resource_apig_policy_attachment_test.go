@@ -11,7 +11,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -28,7 +29,7 @@ func TestAccAliCloudApigPolicyAttachment_basic(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		IDRefreshName:            apigPolicyAttachmentResourceId,
@@ -98,7 +99,7 @@ func TestAccAliCloudApigPolicyAttachment_dataSource(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		IDRefreshName:            apigPolicyAttachmentResourceId,
@@ -156,7 +157,7 @@ func TestAccAliCloudApigPolicyAttachment_multiRecordNoTakeover(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -208,7 +209,7 @@ func TestAccAliCloudApigPolicyAttachment_multiRecordImportReject(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -269,7 +270,7 @@ func TestAccAliCloudApigPolicyAttachment_preexistingExactMatchNoAdoption(t *test
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -363,7 +364,7 @@ func TestAccAliCloudApigPolicyAttachment_preexistingExactMatchNoAdoption(t *test
 }
 
 func testAccCheckApigPolicyAttachmentDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_apig_policy_attachment" {
@@ -428,7 +429,7 @@ func testAccCheckApigPolicyAttachmentImportState(expectedRecordId *string) resou
 			}
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		action := fmt.Sprintf("/v1/policy-attachments/%s", imported.ID)
 		response, err := client.RoaGet("APIG", "2024-03-27", action, map[string]*string{}, nil, nil)
 		if err != nil {
@@ -724,7 +725,7 @@ func testAccApigPolicyAttachmentEntryResourceIds(attachment map[string]interface
 // implementations, so the checks below observe the cloud the way the review
 // asked: through the API itself, not through the Terraform state or exit
 // code.
-func testAccApigPolicyAttachmentListRecords(client *connectivity.AliyunClient, policyId, gatewayId string) ([]map[string]interface{}, error) {
+func testAccApigPolicyAttachmentListRecords(client *tfclient.AliyunClient, policyId, gatewayId string) ([]map[string]interface{}, error) {
 	action := "/v1/policies"
 	query := map[string]*string{
 		"withAttachments": helper.StringPointer("true"),
@@ -776,7 +777,7 @@ func testAccApigPolicyAttachmentListRecords(client *connectivity.AliyunClient, p
 // visible yet is retried for a bounded window; a visible record set is
 // returned at once, because a set that does not match the expectation is an
 // assertion failure, not lag.
-func testAccApigPolicyAttachmentRecordsForPolicy(client *connectivity.AliyunClient, policyId, gatewayId string) ([]map[string]interface{}, error) {
+func testAccApigPolicyAttachmentRecordsForPolicy(client *tfclient.AliyunClient, policyId, gatewayId string) ([]map[string]interface{}, error) {
 	var records []map[string]interface{}
 	wait := helper.IncrementalWait(5*time.Second, 5*time.Second)
 	err := resource.Retry(2*time.Minute, func() *resource.RetryError {
@@ -822,7 +823,7 @@ func testAccCheckApigPolicyAttachmentRecordCovers(policyAddress, gatewayAddress 
 		}
 		sort.Strings(wanted)
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		records, err := testAccApigPolicyAttachmentRecordsForPolicy(client, policyId, gatewayId)
 		if err != nil {
 			return err
@@ -863,7 +864,7 @@ func testAccCheckApigPolicyAttachmentResolveRecordId(id *string, policyAddress, 
 			return err
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		records, err := testAccApigPolicyAttachmentRecordsForPolicy(client, policyId, gatewayId)
 		if err != nil {
 			return err
@@ -893,7 +894,7 @@ func testAccCheckApigPolicyAttachmentRecordIdIs(id *string, policyAddress, gatew
 			return err
 		}
 
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 		records, err := testAccApigPolicyAttachmentRecordsForPolicy(client, policyId, gatewayId)
 		if err != nil {
 			return err

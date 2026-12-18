@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -90,7 +90,7 @@ func ResourceAgentSpace() *schema.Resource {
 // a cleanup triggered by a later provisioning failure) could misread the
 // stale bind type, skip the cascade deletion and leak the auto-created
 // workspace/namespace, or send a delete flag the backend rejects.
-func agentloopAgentSpaceWaitBindTypeSettled(client *connectivity.AliyunClient, id string, timeout time.Duration, expectedCmsBindType, expectedMseBindType string) error {
+func agentloopAgentSpaceWaitBindTypeSettled(client *tfclient.AliyunClient, id string, timeout time.Duration, expectedCmsBindType, expectedMseBindType string) error {
 	agentloopService := NewService(client)
 	stateConf := helper.BuildStateConf([]string{"settling"}, []string{"settled"}, timeout, 5*time.Second, func() (interface{}, string, error) {
 		objectRaw, err := agentloopService.DescribeAgentSpace(id)
@@ -119,7 +119,7 @@ func agentloopAgentSpaceWaitBindTypeSettled(client *connectivity.AliyunClient, i
 
 func resourceAgentSpaceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "/agentspace"
 	var request map[string]interface{}
@@ -182,7 +182,7 @@ func resourceAgentSpaceCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAgentSpaceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	agentloopService := NewService(client)
 
 	objectRaw, err := agentloopService.DescribeAgentSpace(d.Id())
@@ -251,7 +251,7 @@ func resourceAgentSpaceRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAgentSpaceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -321,7 +321,7 @@ func resourceAgentSpaceUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceAgentSpaceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	agentSpace := d.Id()
 	action := fmt.Sprintf("/agentspace/%s", agentSpace)
 	var request map[string]interface{}

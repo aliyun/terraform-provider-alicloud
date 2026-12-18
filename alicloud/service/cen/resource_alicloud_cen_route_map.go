@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -205,7 +205,7 @@ func resourceAlicloudCenRouteMap() *schema.Resource {
 }
 
 func resourceAlicloudCenRouteMapCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 
 	request := cbn.CreateCreateCenRouteMapRequest()
@@ -324,7 +324,7 @@ func resourceAlicloudCenRouteMapCreate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudCenRouteMapRead(d, meta)
 }
 func resourceAlicloudCenRouteMapRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 	object, err := cbnService.DescribeCenRouteMap(d.Id())
 	if err != nil {
@@ -371,7 +371,7 @@ func resourceAlicloudCenRouteMapRead(d *schema.ResourceData, meta interface{}) e
 	return nil
 }
 func resourceAlicloudCenRouteMapUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -509,7 +509,7 @@ func resourceAlicloudCenRouteMapUpdate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudCenRouteMapRead(d, meta)
 }
 func resourceAlicloudCenRouteMapDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

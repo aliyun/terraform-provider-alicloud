@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -49,7 +49,7 @@ func ResourceListenerAdditionalCertificateAttachment() *schema.Resource {
 }
 
 func resourceListenerAdditionalCertificateAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "AssociateAdditionalCertificatesWithListener"
 	request := make(map[string]interface{})
@@ -86,7 +86,7 @@ func resourceListenerAdditionalCertificateAttachmentCreate(d *schema.ResourceDat
 	return resourceListenerAdditionalCertificateAttachmentRead(d, meta)
 }
 func resourceListenerAdditionalCertificateAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	albService := AlbService{client}
 	object, err := albService.DescribeAlbListenerAdditionalCertificateAttachment(d.Id())
 	if err != nil {
@@ -109,7 +109,7 @@ func resourceListenerAdditionalCertificateAttachmentRead(d *schema.ResourceData,
 	return nil
 }
 func resourceListenerAdditionalCertificateAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

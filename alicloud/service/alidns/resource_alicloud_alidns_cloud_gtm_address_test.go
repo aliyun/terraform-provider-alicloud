@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alidns"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudAlidnsCloudGtmAddress_basic12687(t *testing.T) {
 	resourceId := "alicloud_alidns_cloud_gtm_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsCloudGtmAddressMap12687)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsCloudGtmAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -202,7 +202,7 @@ func TestAccAliCloudAlidnsCloudGtmAddress_basic12680(t *testing.T) {
 	resourceId := "alicloud_alidns_cloud_gtm_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsCloudGtmAddressMap12680)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsCloudGtmAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -278,7 +278,7 @@ func TestAccAliCloudAlidnsCloudGtmAddress_basic12683(t *testing.T) {
 	resourceId := "alicloud_alidns_cloud_gtm_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAlidnsCloudGtmAddressMap12683)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewAlidnsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlidnsCloudGtmAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

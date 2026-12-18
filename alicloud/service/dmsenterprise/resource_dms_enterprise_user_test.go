@@ -14,7 +14,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -40,7 +41,7 @@ func testSweepDMSEnterpriseUsers(region string) error {
 	if err != nil {
 		return tferrs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -105,12 +106,12 @@ func testSweepDMSEnterpriseUsers(region string) error {
 }
 
 func TestAccAliCloudDMSEnterpriseUser_basic(t *testing.T) {
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.DMSEnterpriseSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, config.DMSEnterpriseSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_dms_enterprise_user.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, DmsEnterpriseUserMap)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dmsenterprise.NewDmsEnterpriseService(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dmsenterprise.NewDmsEnterpriseService(tfacctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDmsEnterpriseUser")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -255,7 +256,7 @@ func TestUnitAlicloudDMSEnterpriseUser(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// GetUser
 		"User": map[string]interface{}{
@@ -289,7 +290,7 @@ func TestUnitAlicloudDMSEnterpriseUser(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewDmsenterpriseClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewDmsenterpriseClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -338,7 +339,7 @@ func TestUnitAlicloudDMSEnterpriseUser(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewDmsenterpriseClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewDmsenterpriseClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),
@@ -546,7 +547,7 @@ func TestUnitAlicloudDMSEnterpriseUser(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewDmsenterpriseClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewDmsenterpriseClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tfhelper.String("loadEndpoint error"),
 			Data:       tfhelper.String("loadEndpoint error"),

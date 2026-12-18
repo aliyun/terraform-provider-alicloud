@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -58,7 +58,7 @@ func resourceAliCloudAligreenBizType() *schema.Resource {
 
 func resourceAliCloudAligreenBizTypeCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateBizType"
 	var request map[string]interface{}
@@ -104,7 +104,7 @@ func resourceAliCloudAligreenBizTypeCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudAligreenBizTypeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	aligreenServiceV2 := NewService(client)
 
 	objectRaw, err := aligreenServiceV2.DescribeAligreenBizType(d.Id())
@@ -136,7 +136,7 @@ func resourceAliCloudAligreenBizTypeRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudAligreenBizTypeUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -176,7 +176,7 @@ func resourceAliCloudAligreenBizTypeUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudAligreenBizTypeDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteBizType"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/config"
@@ -43,7 +44,7 @@ func testSweepConfigAggregator(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*tfclient.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -157,7 +158,7 @@ func TestUnitAliCloudConfigAggregator(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// GetAggregator
 		"Aggregator": map[string]interface{}{
@@ -198,7 +199,7 @@ func TestUnitAliCloudConfigAggregator(t *testing.T) {
 
 	// Create
 
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewConfigClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    helper.String("loadEndpoint error"),
 			Data:    helper.String("loadEndpoint error"),
@@ -252,7 +253,7 @@ func TestUnitAliCloudConfigAggregator(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewConfigClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    helper.String("loadEndpoint error"),
 			Data:    helper.String("loadEndpoint error"),
@@ -361,7 +362,7 @@ func TestUnitAliCloudConfigAggregator(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewConfigClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewConfigClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    helper.String("loadEndpoint error"),
 			Data:    helper.String("loadEndpoint error"),
@@ -408,7 +409,7 @@ func TestAccAliCloudConfigAggregator_basic11746(t *testing.T) {
 	resourceId := "alicloud_config_aggregator.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregatorMap11746)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregator")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -417,7 +418,7 @@ func TestAccAliCloudConfigAggregator_basic11746(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigAggregatorBasicDependence11746)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -472,7 +473,7 @@ func TestAccAliCloudConfigAggregator_basic11746_twin(t *testing.T) {
 	resourceId := "alicloud_config_aggregator.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregatorMap11746)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregator")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -481,7 +482,7 @@ func TestAccAliCloudConfigAggregator_basic11746_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigAggregatorBasicDependence11746)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -531,7 +532,7 @@ func TestAccAliCloudConfigAggregator_basic11747(t *testing.T) {
 	resourceId := "alicloud_config_aggregator.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregatorMap11746)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregator")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -540,7 +541,7 @@ func TestAccAliCloudConfigAggregator_basic11747(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigAggregatorBasicDependence11747)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -643,7 +644,7 @@ func TestAccAliCloudConfigAggregator_basic11747_twin(t *testing.T) {
 	resourceId := "alicloud_config_aggregator.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregatorMap11746)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregator")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -652,7 +653,7 @@ func TestAccAliCloudConfigAggregator_basic11747_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigAggregatorBasicDependence11747)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -718,7 +719,7 @@ func TestAccAliCloudConfigAggregator_basic11748(t *testing.T) {
 	resourceId := "alicloud_config_aggregator.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregatorMap11746)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregator")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -727,7 +728,7 @@ func TestAccAliCloudConfigAggregator_basic11748(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigAggregatorBasicDependence11748)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -794,7 +795,7 @@ func TestAccAliCloudConfigAggregator_basic11748_twin(t *testing.T) {
 	resourceId := "alicloud_config_aggregator.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudConfigAggregatorMap11746)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return config.NewConfigServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return config.NewConfigServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeConfigAggregator")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -803,7 +804,7 @@ func TestAccAliCloudConfigAggregator_basic11748_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudConfigAggregatorBasicDependence11748)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []tfconfig.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

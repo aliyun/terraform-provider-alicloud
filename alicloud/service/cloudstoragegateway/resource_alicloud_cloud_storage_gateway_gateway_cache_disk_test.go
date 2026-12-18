@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudstoragegateway"
@@ -27,7 +28,7 @@ func TestAccAliCloudCloudStorageGatewayGatewayCacheDisk_basic0(t *testing.T) {
 	resourceId := "alicloud_cloud_storage_gateway_gateway_cache_disk.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudStorageGatewayGatewayCacheDiskMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCloudStorageGatewayGatewayCacheDisk")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -37,7 +38,7 @@ func TestAccAliCloudCloudStorageGatewayGatewayCacheDisk_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -84,7 +85,7 @@ func TestAccAliCloudCloudStorageGatewayGatewayCacheDisk_basic0_twin(t *testing.T
 	resourceId := "alicloud_cloud_storage_gateway_gateway_cache_disk.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudStorageGatewayGatewayCacheDiskMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCloudStorageGatewayGatewayCacheDisk")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -94,7 +95,7 @@ func TestAccAliCloudCloudStorageGatewayGatewayCacheDisk_basic0_twin(t *testing.T
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -197,7 +198,7 @@ func TestUnitAliCloudCloudStorageGatewayGatewayCacheDisk(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// DescribeGatewayCaches
 		"Caches": map[string]interface{}{
@@ -263,7 +264,7 @@ func TestUnitAliCloudCloudStorageGatewayGatewayCacheDisk(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewHcsSgwClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewHcsSgwClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -322,7 +323,7 @@ func TestUnitAliCloudCloudStorageGatewayGatewayCacheDisk(t *testing.T) {
 		}
 	}
 
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewHcsSgwClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewHcsSgwClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:    helper.String("loadEndpoint error"),
 			Data:    helper.String("loadEndpoint error"),
@@ -423,7 +424,7 @@ func TestUnitAliCloudCloudStorageGatewayGatewayCacheDisk(t *testing.T) {
 		}
 	}
 
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewHcsSgwClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewHcsSgwClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),

@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cms"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -384,7 +384,7 @@ func testAccCheckAlertWebhookDestroy(s *terraform.State) error {
 }
 
 func testAccCheckAlertWebhookDestroyIds(s *terraform.State, ids []string) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	allIds := make(map[string]struct{}, len(ids))
 	for _, id := range ids {
 		allIds[id] = struct{}{}
@@ -406,7 +406,7 @@ func testAccCheckAlertWebhookDestroyIds(s *terraform.State, ids []string) error 
 	return nil
 }
 
-func testAccAlertWebhookAbsent(client *connectivity.AliyunClient, id string) (bool, error) {
+func testAccAlertWebhookAbsent(client *tfclient.AliyunClient, id string) (bool, error) {
 	encoded, err := json.Marshal([]string{id})
 	if err != nil {
 		return false, err
@@ -444,7 +444,7 @@ func testAccAlertWebhookAbsent(client *connectivity.AliyunClient, id string) (bo
 	return true, nil
 }
 
-func alertWebhookUnitResource(t *testing.T, apiClient *connectivity.AliyunClient) fwresource.Resource {
+func alertWebhookUnitResource(t *testing.T, apiClient *tfclient.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := cms.NewAlertWebhookResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)
@@ -624,7 +624,7 @@ func TestUnitAlertWebhookConfiguredTimeoutCancellation(t *testing.T) {
 		mu                sync.Mutex
 		postDeleteQueries []string
 	}
-	newClient := func(t *testing.T, getDelay time.Duration, postDeleteStatus int) (*connectivity.AliyunClient, *requestCounts) {
+	newClient := func(t *testing.T, getDelay time.Duration, postDeleteStatus int) (*tfclient.AliyunClient, *requestCounts) {
 		t.Helper()
 		counts := &requestCounts{deleteSeen: make(chan struct{}, 1)}
 		var deleted int32
@@ -1247,7 +1247,7 @@ func TestUnitAlertWebhookRedirectDoesNotEraseState(t *testing.T) {
 		})
 		return resourceSchema, tfsdk.State{Schema: resourceSchema, Raw: stateValue}
 	}
-	newClient := func(t *testing.T) *connectivity.AliyunClient {
+	newClient := func(t *testing.T) *tfclient.AliyunClient {
 		t.Helper()
 		return subscriptionUnitHTTPClient(t, http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			w.Header().Set("Content-Type", "application/json")

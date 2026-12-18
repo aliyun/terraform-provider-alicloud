@@ -3,7 +3,7 @@ package cloudsso
 import (
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -31,7 +31,7 @@ func dataSourceAlicloudCloudSsoService() *schema.Resource {
 func dataSourceAlicloudCloudSsoServiceRead(d *schema.ResourceData, meta interface{}) error {
 	var response map[string]interface{}
 	request := map[string]interface{}{}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	enable := d.Get("enable").(string)
 	if enable == "On" {

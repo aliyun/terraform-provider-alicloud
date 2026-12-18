@@ -5,12 +5,12 @@ import (
 	"testing"
 
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAliCloudDMSEnterpriseUsersDataSource(t *testing.T) {
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.DMSEnterpriseSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, config.DMSEnterpriseSupportRegions)
 	rand := acctest.RandIntRange(1000000, 9999999)
 	resourceId := "data.alicloud_dms_enterprise_users.default"
 	name := fmt.Sprintf("tf_testAccDmsEnterpriseUsersDataSource_%d", rand)

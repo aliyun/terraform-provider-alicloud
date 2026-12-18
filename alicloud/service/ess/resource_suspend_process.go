@@ -7,7 +7,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -45,7 +45,7 @@ func resourceAlicloudEssSuspendProcess() *schema.Resource {
 }
 
 func resourceAliyunEssSuspendCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var process []string
 	process = append(process, d.Get("process").(string))
 	request := ess.CreateSuspendProcessesRequest()
@@ -72,7 +72,7 @@ func resourceAliyunEssSuspendCreate(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceAliyunEssSuspendRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	_, err := essService.DescribeEssScalingGroupSuspendProcess(d.Id())
 	if err != nil {
@@ -93,7 +93,7 @@ func resourceAliyunEssSuspendRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func resourceAliyunEssSuspendDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
 	strs, _ := helper.ParseResourceId(d.Id(), 2)
 	scalingGroupId, processTemp := strs[0], strs[1]

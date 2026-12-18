@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -19,7 +19,7 @@ import (
 // importing the kms product service, whose KmsService has not yet been migrated
 // to a service subpackage. The cr product only needs the Decrypt operation, so
 // the cross-product dependency is localized to this single helper.
-func decryptKmsPassword(client *connectivity.AliyunClient, ciphertextBlob string, encryptionContext map[string]interface{}) (string, error) {
+func decryptKmsPassword(client *tfclient.AliyunClient, ciphertextBlob string, encryptionContext map[string]interface{}) (string, error) {
 	context, err := json.Marshal(encryptionContext)
 	if err != nil {
 		return "", errs.WrapError(err)

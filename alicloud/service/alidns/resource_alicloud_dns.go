@@ -4,7 +4,7 @@ import (
 	"time"
 
 	alidnssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alidns"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -56,7 +56,7 @@ func resourceAlicloudDns() *schema.Resource {
 }
 
 func resourceAlicloudDnsCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := alidnssdk.CreateAddDomainRequest()
 	request.RegionId = client.RegionId
@@ -76,7 +76,7 @@ func resourceAlicloudDnsCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAlicloudDnsUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := alidnssdk.CreateChangeDomainGroupRequest()
 	request.RegionId = client.RegionId
@@ -96,7 +96,7 @@ func resourceAlicloudDnsUpdate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAlicloudDnsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	dnsService := NewDnsService(client)
 	object, err := dnsService.DescribeDns(d.Id())
@@ -115,7 +115,7 @@ func resourceAlicloudDnsRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceAlicloudDnsDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	request := alidnssdk.CreateDeleteDomainRequest()
 	request.DomainName = d.Id()

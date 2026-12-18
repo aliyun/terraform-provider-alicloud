@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/clickhouse"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -15,12 +16,12 @@ func TestAccAliCloudClickHouseAccount_basic0(t *testing.T) {
 	// 25.3/Basic/S8 is orderable in cn-shanghai (proven by backup_policy R ACC);
 	// VbrSupportRegions (cn-hangzhou) test-account VPC quota is exhausted, so use
 	// ClickHouseBackupPolicySupportRegions instead. No production logic changed.
-	acctest.CheckoutSupportedRegions(t, true, connectivity.ClickHouseBackupPolicySupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.ClickHouseBackupPolicySupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -94,12 +95,12 @@ func TestAccAliCloudClickHouseAccount_basic0(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseAccount_basic1(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -205,12 +206,12 @@ func TestAccAliCloudClickHouseAccount_basic1(t *testing.T) {
 }
 
 func TestAccAliCloudClickHouseAccount_CreateSuperAccount(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VbrSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VbrSupportRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_click_house_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudClickHouseAccountMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

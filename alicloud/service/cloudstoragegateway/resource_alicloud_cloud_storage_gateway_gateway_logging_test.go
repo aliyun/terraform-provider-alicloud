@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudstoragegateway"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +18,7 @@ func TestAccAliCloudCloudStorageGatewayGatewayLogging_basic0(t *testing.T) {
 	resourceId := "alicloud_cloud_storage_gateway_gateway_logging.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudStorageGatewayGatewayLoggingMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudstoragegateway.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudStorageGatewayGatewayLogging")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ebs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -21,7 +22,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5473(t *testing.T) {
 	resourceId := "alicloud_ebs_enterprise_snapshot_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsEnterpriseSnapshotPolicyMap5473)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsEnterpriseSnapshotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -31,7 +32,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5473(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EbsEnterpriseSnapshotPolicySupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EbsEnterpriseSnapshotPolicySupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -367,7 +368,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5494(t *testing.T) {
 	resourceId := "alicloud_ebs_enterprise_snapshot_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsEnterpriseSnapshotPolicyMap5494)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsEnterpriseSnapshotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -377,7 +378,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5494(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EbsEnterpriseSnapshotPolicySupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EbsEnterpriseSnapshotPolicySupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -593,7 +594,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5484(t *testing.T) {
 	resourceId := "alicloud_ebs_enterprise_snapshot_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsEnterpriseSnapshotPolicyMap5484)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsEnterpriseSnapshotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -603,7 +604,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5484(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EbsEnterpriseSnapshotPolicySupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EbsEnterpriseSnapshotPolicySupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -807,7 +808,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5473_twin(t *testing.T) {
 	resourceId := "alicloud_ebs_enterprise_snapshot_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsEnterpriseSnapshotPolicyMap5473)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsEnterpriseSnapshotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -817,7 +818,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5473_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EbsEnterpriseSnapshotPolicySupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EbsEnterpriseSnapshotPolicySupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -910,7 +911,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5494_twin(t *testing.T) {
 	resourceId := "alicloud_ebs_enterprise_snapshot_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsEnterpriseSnapshotPolicyMap5494)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsEnterpriseSnapshotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -920,7 +921,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5494_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EbsEnterpriseSnapshotPolicySupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EbsEnterpriseSnapshotPolicySupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -978,7 +979,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5484_twin(t *testing.T) {
 	resourceId := "alicloud_ebs_enterprise_snapshot_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsEnterpriseSnapshotPolicyMap5484)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsEnterpriseSnapshotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -988,7 +989,7 @@ func TestAccAliCloudEbsEnterpriseSnapshotPolicy_basic5484_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EbsEnterpriseSnapshotPolicySupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EbsEnterpriseSnapshotPolicySupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

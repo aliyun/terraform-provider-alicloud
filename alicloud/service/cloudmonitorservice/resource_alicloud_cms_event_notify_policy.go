@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -394,7 +394,7 @@ func resourceAliCloudCmsEventNotifyPolicy() *schema.Resource {
 
 func resourceAliCloudCmsEventNotifyPolicyCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/api/eventbase/notify-policy/create")
 	var request map[string]interface{}
@@ -672,7 +672,7 @@ func resourceAliCloudCmsEventNotifyPolicyCreate(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudCmsEventNotifyPolicyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsServiceV2 := CmsServiceV2{client}
 
 	objectRaw, err := cmsServiceV2.DescribeCmsEventNotifyPolicy(d.Id())
@@ -974,7 +974,7 @@ func resourceAliCloudCmsEventNotifyPolicyRead(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudCmsEventNotifyPolicyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -1370,7 +1370,7 @@ func resourceAliCloudCmsEventNotifyPolicyUpdate(d *schema.ResourceData, meta int
 
 func resourceAliCloudCmsEventNotifyPolicyDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	policyUuid, workspace, idErr := eventNotifyPolicyID(d.Id())
 	if idErr != nil {
 		return errs.WrapError(idErr)

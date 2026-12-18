@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/clickhouse"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -25,7 +26,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_basic10563(t *testing.T
 	resourceId := "alicloud_click_house_enterprise_db_cluster_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDBClusterAccountMap10563)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDBClusterAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -34,7 +35,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_basic10563(t *testing.T
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDBClusterAccountBasicDependence10563)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -209,7 +210,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountLifecycle(t
 	resourceId := "alicloud_click_house_enterprise_db_cluster_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDBClusterAccountMap10563)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDBClusterAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -218,7 +219,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountLifecycle(t
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDBClusterAccountBasicDependence10563)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -340,7 +341,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountLifecycle(t
 						// The account itself is removed on the cloud side
 						// together with the released cluster, so describing
 						// it by its captured ID must report it as gone.
-						clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+						clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 						if _, err := clickHouseService.DescribeClickHouseEnterpriseDBClusterAccount(fmt.Sprintf("%s:super", superAccountClusterId)); err == nil || !errs.NotFoundError(err) {
 							return fmt.Errorf("expected the SuperAccount to be collected together with the released cluster %s, got: %v", superAccountClusterId, err)
 						}
@@ -360,7 +361,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountLifecycle(t
 // and the subsequent step's refresh then removes the collected account and
 // the cluster from the state through their regular not-found paths.
 func releaseClickHouseEnterpriseCluster(dbInstanceId string) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	_, err := client.RpcPost("clickhouse", "2023-05-22", "DeleteDBInstance", make(map[string]interface{}), map[string]interface{}{
 		"DBInstanceId": dbInstanceId,
 		"RegionId":     client.RegionId,
@@ -377,7 +378,7 @@ func releaseClickHouseEnterpriseCluster(dbInstanceId string) error {
 // collected together with the released cluster once the release finished,
 // so verifying the collected account has to wait for that as well.
 func waitForClickHouseEnterpriseClusterDeleted(dbInstanceId string) error {
-	clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	deadline := time.Now().Add(30 * time.Minute)
 	for {
 		_, err := clickHouseService.DescribeClickHouseEnterpriseDbCluster(dbInstanceId)
@@ -411,7 +412,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountAbandonStan
 	resourceId := "alicloud_click_house_enterprise_db_cluster_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDBClusterAccountMap10563)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDBClusterAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -420,7 +421,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountAbandonStan
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDBClusterAccountBasicDependence10563)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -508,7 +509,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountAbandonStan
 						// The account is untracked but still live on the
 						// cloud side: describing it by its captured ID must
 						// still find it while the cluster is retained.
-						clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+						clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 						if _, err := clickHouseService.DescribeClickHouseEnterpriseDBClusterAccount(fmt.Sprintf("%s:super", abandonStandaloneClusterId)); err != nil {
 							return fmt.Errorf("expected the abandoned SuperAccount to still exist on the cloud side while its cluster %s is retained, got: %v", abandonStandaloneClusterId, err)
 						}
@@ -533,7 +534,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountAbandonStan
 						// The abandoned account was collected together with
 						// the released cluster, so describing it by its
 						// captured ID must report it as gone.
-						clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+						clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 						if _, err := clickHouseService.DescribeClickHouseEnterpriseDBClusterAccount(fmt.Sprintf("%s:super", abandonStandaloneClusterId)); err == nil || !errs.NotFoundError(err) {
 							return fmt.Errorf("expected the abandoned SuperAccount to be collected together with the released cluster %s, got: %v", abandonStandaloneClusterId, err)
 						}
@@ -564,7 +565,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountAbandonWhol
 	resourceId := "alicloud_click_house_enterprise_db_cluster_account.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudClickHouseEnterpriseDBClusterAccountMap10563)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeClickHouseEnterpriseDBClusterAccount")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -573,7 +574,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountAbandonWhol
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudClickHouseEnterpriseDBClusterAccountBasicDependence10563)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-beijing"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -632,7 +633,7 @@ func TestAccAliCloudClickHouseEnterpriseDBClusterAccount_superAccountAbandonWhol
 						// The abandoned account was collected together with
 						// the released cluster, so describing it by its
 						// captured ID must report it as gone.
-						clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+						clickHouseService := clickhouse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 						if _, err := clickHouseService.DescribeClickHouseEnterpriseDBClusterAccount(fmt.Sprintf("%s:super", abandonDestroyClusterId)); err == nil || !errs.NotFoundError(err) {
 							return fmt.Errorf("expected the abandoned SuperAccount to be collected together with the released cluster %s, got: %v", abandonDestroyClusterId, err)
 						}

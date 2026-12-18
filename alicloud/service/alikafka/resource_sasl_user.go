@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -76,7 +76,7 @@ func ResourceSaslUser() *schema.Resource {
 
 func resourceSaslUserCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateSaslUser"
 	var request map[string]interface{}
@@ -143,7 +143,7 @@ func resourceSaslUserCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceSaslUserRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	aliKafkaServiceV2 := NewAlikafkaServiceV2(client)
 
 	objectRaw, err := aliKafkaServiceV2.DescribeAliKafkaSaslUser(d.Id())
@@ -168,7 +168,7 @@ func resourceSaslUserRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceSaslUserUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -229,7 +229,7 @@ func resourceSaslUserUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceSaslUserDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteSaslUser"
 	var request map[string]interface{}

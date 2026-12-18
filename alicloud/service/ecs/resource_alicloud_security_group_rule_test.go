@@ -16,7 +16,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -31,7 +31,7 @@ func TestAccAliCloudECSSecurityGroupRuleBasic(t *testing.T) {
 	resourceId := "alicloud_security_group_rule.test"
 	name := tfacctest.RandString(4)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rac := resourceAttrCheckInit(
 		resourceCheckInit(resourceId, &v, serviceFunc),
@@ -101,7 +101,7 @@ func TestAccAliCloudECSSecurityGroupRuleEgress(t *testing.T) {
 		"cidr_ip":     "182.254.11.243/32",
 	})
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -351,7 +351,7 @@ func TestAccAliCloudECSSecurityGroupRuleReadDriftedRule(t *testing.T) {
 // API's eventual consistency right after the revoke.
 func testAccWaitSecurityGroupRuleRevoked(t *testing.T, ruleId string) error {
 	t.Helper()
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	ecsService := ecssvc.NewService(client)
 	return retry.Retry(2*time.Minute, func() *retry.RetryError {
 		_, err := ecsService.DescribeSecurityGroupRule(ruleId)
@@ -377,7 +377,7 @@ func testAccWaitSecurityGroupRuleRevoked(t *testing.T, ruleId string) error {
 // re-materializes the entry under a fresh rule id.
 func testAccModifySecurityGroupRulePriority(t *testing.T, securityGroupId, securityGroupRuleId, priority string) {
 	t.Helper()
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	err := retry.Retry(5*time.Minute, func() *retry.RetryError {
 		request := ecs.CreateModifySecurityGroupRuleRequest()
 		request.SecurityGroupId = securityGroupId
@@ -460,7 +460,7 @@ func testAccDriftedSecurityGroupRuleIdentity(ru ecs.Permission) bool {
 // out-of-band modification.
 func testAccSecurityGroupRulesByIdentity(t *testing.T, securityGroupId string) []ecs.Permission {
 	t.Helper()
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	request := ecs.CreateDescribeSecurityGroupAttributeRequest()
 	request.RegionId = client.RegionId
 	request.SecurityGroupId = securityGroupId
@@ -520,7 +520,7 @@ func TestAccAliCloudECSSecurityGroupRuleMulti(t *testing.T) {
 	name := tfacctest.RandString(4)
 	ra := resourceAttrInit(resourceId, testAccCheckSecurityGroupRuleBasicMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -552,7 +552,7 @@ func TestAccAliCloudECSSecurityGroupRuleBatch(t *testing.T) {
 	name := tfacctest.RandString(4)
 	ra := resourceAttrInit(resourceId, testAccCheckSecurityGroupRuleBasicMap)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -584,7 +584,7 @@ func TestAccAliCloudECSSecurityGroupRulePrefixList(t *testing.T) {
 	name := tfacctest.RandString(4)
 	ra := resourceAttrInit(resourceId, testAccCheckSecurityGroupRulePrefixList)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -629,7 +629,7 @@ func TestAccAliCloudECSSecurityGroupRuleEgressIpv6(t *testing.T) {
 		"ipv6_cidr_ip": "2408:4004:cc:400::/56",
 	})
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -666,7 +666,7 @@ func TestAccAliCloudECSSecurityGroupRuleIngressIpv6(t *testing.T) {
 	name := tfacctest.RandString(4)
 	ra := resourceAttrInit(resourceId, testAccCheckSecurityGroupIngressRuleIpv6Map)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -710,7 +710,7 @@ func TestAccAliCloudECSSecurityGroupRuleEgressOtherIpv6(t *testing.T) {
 		"ipv6_cidr_ip": "2001:0db8:3c4d:0015:0000:0000:1a2f:1a2b/0",
 	})
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -748,7 +748,7 @@ func TestAccAliCloudECSSecurityGroupRuleIngressOtherIpv6(t *testing.T) {
 	name := tfacctest.RandString(4)
 	ra := resourceAttrInit(resourceId, testAccCheckSecurityGroupIngressRuleIpv6Map)
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -792,7 +792,7 @@ func TestAccAliCloudECSSecurityGroupRuleEgressICMPv6(t *testing.T) {
 		"ipv6_cidr_ip": "::/0",
 	})
 	serviceFunc := func() interface{} {
-		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := resourceCheckInit(resourceId, &v, serviceFunc)
 	rac := resourceAttrCheckInit(rc, ra)
@@ -1155,7 +1155,7 @@ var testAccCheckSecurityGroupRulePrefixList = map[string]string{
 }
 
 func testAccCheckSecurityGroupRuleDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	ecsService := ecssvc.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -1176,7 +1176,7 @@ func testAccCheckSecurityGroupRuleDestroy(s *terraform.State) error {
 // testAccCheckSecurityGroupRuleCidrIpDestroy fails when the rule is still
 // readable after destroy; the shared helper only ignores NotFound errors.
 func testAccCheckSecurityGroupRuleCidrIpDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	ecsService := ecssvc.NewService(client)
 
 	for _, rs := range s.RootModule().Resources {

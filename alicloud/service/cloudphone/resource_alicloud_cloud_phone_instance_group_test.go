@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudphone"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudCloudPhoneInstanceGroup_basic10335(t *testing.T) {
 	resourceId := "alicloud_cloud_phone_instance_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudPhoneInstanceGroupMap10335)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudphone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudphone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstanceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -27,7 +28,7 @@ func TestAccAliCloudCloudPhoneInstanceGroup_basic10335(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCloudPhoneInstanceGroupBasicDependence10335)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-shanghai"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -153,7 +154,7 @@ func TestAccAliCloudCloudPhoneInstanceGroup_basic10200(t *testing.T) {
 	resourceId := "alicloud_cloud_phone_instance_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudPhoneInstanceGroupMap10200)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudphone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudphone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeInstanceGroup")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -162,7 +163,7 @@ func TestAccAliCloudCloudPhoneInstanceGroup_basic10200(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCloudPhoneInstanceGroupBasicDependence10200)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

@@ -6,7 +6,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/edas"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	edassvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/edas"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudEdasDeployGroup_basic(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, edasDeployGroupBasicMap)
 	serviceFunc := func() interface{} {
-		return edassvc.NewEdasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return edassvc.NewEdasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
@@ -32,7 +33,7 @@ func TestAccAliCloudEdasDeployGroup_basic(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.EdasSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EdasSupportedRegions)
 			acctest.PreCheck(t)
 		},
 
@@ -76,7 +77,7 @@ func TestAccAliCloudEdasDeployGroup_multi(t *testing.T) {
 
 	ra := acctest.ResourceAttrInit(resourceId, edasDeployGroupBasicMap)
 	serviceFunc := func() interface{} {
-		return edassvc.NewEdasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return edassvc.NewEdasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
@@ -89,7 +90,7 @@ func TestAccAliCloudEdasDeployGroup_multi(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.EdasSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EdasSupportedRegions)
 			acctest.PreCheck(t)
 		},
 

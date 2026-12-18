@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -113,7 +113,7 @@ func resourceAliCloudEsaHttpsBasicConfiguration() *schema.Resource {
 
 func resourceAliCloudEsaHttpsBasicConfigurationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateHttpsBasicConfiguration"
 	var request map[string]interface{}
@@ -191,7 +191,7 @@ func resourceAliCloudEsaHttpsBasicConfigurationCreate(d *schema.ResourceData, me
 }
 
 func resourceAliCloudEsaHttpsBasicConfigurationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaHttpsBasicConfiguration(d.Id())
@@ -227,7 +227,7 @@ func resourceAliCloudEsaHttpsBasicConfigurationRead(d *schema.ResourceData, meta
 }
 
 func resourceAliCloudEsaHttpsBasicConfigurationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -335,7 +335,7 @@ func resourceAliCloudEsaHttpsBasicConfigurationUpdate(d *schema.ResourceData, me
 
 func resourceAliCloudEsaHttpsBasicConfigurationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteHttpsBasicConfiguration"
 	var request map[string]interface{}

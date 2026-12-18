@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -91,7 +91,7 @@ func ResourceDwResourceGroup() *schema.Resource {
 
 func resourceDwResourceGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateResourceGroup"
 	var request map[string]interface{}
@@ -158,7 +158,7 @@ func resourceDwResourceGroupCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceDwResourceGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dataWorksServiceV2 := NewService(client)
 
 	objectRaw, err := dataWorksServiceV2.DescribeDataWorksDwResourceGroup(d.Id())
@@ -203,7 +203,7 @@ func resourceDwResourceGroupRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceDwResourceGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -259,7 +259,7 @@ func resourceDwResourceGroupUpdate(d *schema.ResourceData, meta interface{}) err
 
 func resourceDwResourceGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteResourceGroup"
 	var request map[string]interface{}
 	var response map[string]interface{}

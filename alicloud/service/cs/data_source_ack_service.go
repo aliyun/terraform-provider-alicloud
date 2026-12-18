@@ -4,7 +4,8 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -46,7 +47,7 @@ func dataSourceAckServiceRead(d *schema.ResourceData, meta interface{}) error {
 	query := map[string]*string{
 		"type": helper.StringPointer(d.Get("type").(string)),
 	}
-	conn, err := meta.(*connectivity.AliyunClient).NewTeaRoaCommonClient(connectivity.OpenAckService)
+	conn, err := meta.(*client.AliyunClient).NewTeaRoaCommonClient(config.OpenAckService)
 	if err != nil {
 		return errs.WrapError(err)
 	}

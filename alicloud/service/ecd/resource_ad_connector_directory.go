@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -108,7 +108,7 @@ func ResourceAdConnectorDirectory() *schema.Resource {
 }
 
 func resourceAdConnectorDirectoryCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateADConnectorDirectory"
 	request := make(map[string]interface{})
@@ -160,7 +160,7 @@ func resourceAdConnectorDirectoryCreate(d *schema.ResourceData, meta interface{}
 	return resourceAdConnectorDirectoryRead(d, meta)
 }
 func resourceAdConnectorDirectoryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecdService := NewService(client)
 	object, err := ecdService.DescribeEcdAdConnectorDirectory(d.Id())
 	if err != nil {
@@ -189,7 +189,7 @@ func resourceAdConnectorDirectoryUpdate(d *schema.ResourceData, meta interface{}
 	return resourceAdConnectorDirectoryRead(d, meta)
 }
 func resourceAdConnectorDirectoryDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDirectories"
 	var response map[string]interface{}
 	var err error

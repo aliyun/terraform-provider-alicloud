@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -58,7 +58,7 @@ func ResourceUser() *schema.Resource {
 }
 
 func resourceUserCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateUsers"
 	request := make(map[string]interface{})
@@ -106,7 +106,7 @@ func resourceUserCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceUserUpdate(d, meta)
 }
 func resourceUserRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edsUserService := EdsUserService{client}
 	object, err := edsUserService.DescribeEcdUser(d.Id())
 	if err != nil {
@@ -129,7 +129,7 @@ func resourceUserRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceUserUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	edsUserService := EdsUserService{client}
 	var response map[string]interface{}
 	d.Partial(true)
@@ -197,7 +197,7 @@ func resourceUserUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceUserRead(d, meta)
 }
 func resourceUserDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "RemoveUsers"
 	var response map[string]interface{}
 	var err error

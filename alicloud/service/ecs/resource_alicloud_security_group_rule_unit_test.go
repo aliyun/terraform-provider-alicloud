@@ -24,7 +24,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 )
 
@@ -115,7 +115,7 @@ func TestUnitSecurityGroupRuleDeleteRuleNotExist(t *testing.T) {
 
 			d := unitSecurityGroupRuleTestResourceData(t)
 
-			if err := resourceAliyunSecurityGroupRuleDelete(d, &connectivity.AliyunClient{}); err != nil {
+			if err := resourceAliyunSecurityGroupRuleDelete(d, &client.AliyunClient{}); err != nil {
 				t.Fatalf("expected Delete to treat a verified-absent rule with code %s as a successful revoke, got %v", tc.code, err)
 			}
 			if calls != 1 {
@@ -156,7 +156,7 @@ func TestUnitSecurityGroupRuleDeleteDriftedRuleFails(t *testing.T) {
 
 	d := unitSecurityGroupRuleTestResourceData(t)
 
-	err := resourceAliyunSecurityGroupRuleDelete(d, &connectivity.AliyunClient{})
+	err := resourceAliyunSecurityGroupRuleDelete(d, &client.AliyunClient{})
 	if err == nil {
 		t.Fatal("expected Delete to fail while an identity-matched rule is still in effect, got a silent success")
 	}
@@ -189,7 +189,7 @@ func TestUnitSecurityGroupRuleDeleteVerifyErrorRetries(t *testing.T) {
 
 	d := unitSecurityGroupRuleTestResourceData(t)
 
-	err := resourceAliyunSecurityGroupRuleDelete(d, &connectivity.AliyunClient{})
+	err := resourceAliyunSecurityGroupRuleDelete(d, &client.AliyunClient{})
 	if err == nil {
 		t.Fatal("expected Delete to fail while the rule's existence cannot be verified, got a silent success")
 	}
@@ -274,7 +274,7 @@ func TestUnitSecurityGroupRuleReadDriftedRuleRefreshesState(t *testing.T) {
 
 	d := unitSecurityGroupRuleTestResourceData(t)
 
-	if err := resourceAliyunSecurityGroupRuleRead(d, &connectivity.AliyunClient{}); err != nil {
+	if err := resourceAliyunSecurityGroupRuleRead(d, &client.AliyunClient{}); err != nil {
 		t.Fatalf("expected Read to refresh the drifted rule instead of failing, got %v", err)
 	}
 	driftedId := "sg-unit-test:ingress:tcp:80/80:intranet:0.0.0.0/0:accept:2"
@@ -311,7 +311,7 @@ func TestUnitSecurityGroupRuleReadMissingRuleDropsState(t *testing.T) {
 
 	d := unitSecurityGroupRuleTestResourceData(t)
 
-	if err := resourceAliyunSecurityGroupRuleRead(d, &connectivity.AliyunClient{}); err != nil {
+	if err := resourceAliyunSecurityGroupRuleRead(d, &client.AliyunClient{}); err != nil {
 		t.Fatalf("expected Read to drop the absent rule without an error, got %v", err)
 	}
 	if d.Id() != "" {
@@ -332,7 +332,7 @@ func TestUnitSecurityGroupRuleReadIdentityLookupErrorFails(t *testing.T) {
 
 	d := unitSecurityGroupRuleTestResourceData(t)
 
-	err := resourceAliyunSecurityGroupRuleRead(d, &connectivity.AliyunClient{})
+	err := resourceAliyunSecurityGroupRuleRead(d, &client.AliyunClient{})
 	if err == nil {
 		t.Fatal("expected Read to fail while the rule's existence cannot be verified, got a silent state drop")
 	}

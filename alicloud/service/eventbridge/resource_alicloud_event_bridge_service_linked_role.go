@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -35,7 +35,7 @@ func ResourceEventBridgeServiceLinkedRole() *schema.Resource {
 	}
 }
 func resourceAliCloudEventBridgeServiceLinkedRoleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventbridgeService := EventbridgeService{client}
 	var response map[string]interface{}
 	action := "CreateServiceLinkedRoleForProduct"
@@ -77,7 +77,7 @@ func resourceAliCloudEventBridgeServiceLinkedRoleCreate(d *schema.ResourceData, 
 }
 
 func resourceAliCloudEventBridgeServiceLinkedRoleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventbridgeService := EventbridgeService{client}
 
 	object, err := eventbridgeService.DescribeEventBridgeServiceLinkedRole(d.Id())
@@ -96,7 +96,7 @@ func resourceAliCloudEventBridgeServiceLinkedRoleRead(d *schema.ResourceData, me
 }
 
 func resourceAliCloudEventBridgeServiceLinkedRoleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteServiceLinkedRole"
 	var response map[string]interface{}
 	var err error

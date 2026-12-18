@@ -13,7 +13,8 @@ import (
 
 	tea "github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -352,7 +353,7 @@ func (r *bailianPermissionUnitRecorder) count(call string) int {
 // static access_key credential, no region validation, and the ModelStudio
 // ROA endpoint stored under its snake-cased product key, so the resource
 // under test exercises the production transport and request encoding.
-func bailianPermissionUnitTestClient(t *testing.T, handler http.HandlerFunc) (*connectivity.AliyunClient, *bailianPermissionUnitRecorder) {
+func bailianPermissionUnitTestClient(t *testing.T, handler http.HandlerFunc) (*client.AliyunClient, *bailianPermissionUnitRecorder) {
 	t.Helper()
 	recorder := &bailianPermissionUnitRecorder{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -369,12 +370,12 @@ func bailianPermissionUnitTestClient(t *testing.T, handler http.HandlerFunc) (*c
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -384,7 +385,7 @@ func bailianPermissionUnitTestClient(t *testing.T, handler http.HandlerFunc) (*c
 
 // bailianPermissionUnitResource builds the resource with the test client
 // injected through the public Configure entry point.
-func bailianPermissionUnitResource(t *testing.T, apiClient *connectivity.AliyunClient) fwresource.Resource {
+func bailianPermissionUnitResource(t *testing.T, apiClient *client.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := NewBailianModelPermissionResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)

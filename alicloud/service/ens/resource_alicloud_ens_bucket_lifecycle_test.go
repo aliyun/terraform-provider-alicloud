@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ens"
@@ -22,7 +22,7 @@ func TestAccAliCloudEnsBucketLifecycle_basic(t *testing.T) {
 	resourceId := "alicloud_ens_bucket_lifecycle.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsBucketLifecycleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsBucketLifecycle")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -108,7 +108,7 @@ func TestAccAliCloudEnsBucketLifecycle_ruleId(t *testing.T) {
 	resourceId := "alicloud_ens_bucket_lifecycle.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEnsBucketLifecycleMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ens.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ens.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEnsBucketLifecycle")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -193,7 +193,7 @@ func createEnsBucketForLifecycleTest(t *testing.T, bucketName string) {
 	if err != nil {
 		t.Fatalf("createEnsBucket sharedClientForRegion: %v", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	action := "PutBucket"
 	request := map[string]interface{}{
 		"BucketName": bucketName,
@@ -243,7 +243,7 @@ func deleteEnsBucketForLifecycleTest(bucketName string) {
 	if err != nil {
 		return
 	}
-	client, ok := rawClient.(*connectivity.AliyunClient)
+	client, ok := rawClient.(*client.AliyunClient)
 	if !ok {
 		return
 	}

@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -54,7 +54,7 @@ func ResourceDedicatedHostAccount() *schema.Resource {
 }
 
 func resourceDedicatedHostAccountCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDedicatedHostAccount"
 	request := make(map[string]interface{})
@@ -94,7 +94,7 @@ func resourceDedicatedHostAccountCreate(d *schema.ResourceData, meta interface{}
 	return resourceDedicatedHostAccountRead(d, meta)
 }
 func resourceDedicatedHostAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cddcService := NewService(client)
 	object, err := cddcService.DescribeDedicatedHostAccount(d.Id())
 	if err != nil {
@@ -111,7 +111,7 @@ func resourceDedicatedHostAccountRead(d *schema.ResourceData, meta interface{}) 
 	return nil
 }
 func resourceDedicatedHostAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -145,7 +145,7 @@ func resourceDedicatedHostAccountUpdate(d *schema.ResourceData, meta interface{}
 	return resourceDedicatedHostAccountRead(d, meta)
 }
 func resourceDedicatedHostAccountDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

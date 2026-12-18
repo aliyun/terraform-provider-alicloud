@@ -11,7 +11,8 @@ import (
 	"testing"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 )
 
@@ -26,7 +27,7 @@ import (
 // CMS endpoint is an httptest server. The respond callback returns the canned
 // JSON payload for each request, and an unexpected path fails the scenario
 // instead of returning a misleading success.
-func cmsContactGroupTestClient(t *testing.T, respond func(r *http.Request) map[string]interface{}) *connectivity.AliyunClient {
+func cmsContactGroupTestClient(t *testing.T, respond func(r *http.Request) map[string]interface{}) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -43,12 +44,12 @@ func cmsContactGroupTestClient(t *testing.T, respond func(r *http.Request) map[s
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

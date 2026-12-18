@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	apig "github.com/aliyun/terraform-provider-alicloud/alicloud/service/apig"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -18,7 +19,7 @@ func TestAccAliCloudApigHttpApi_basic12898(t *testing.T) {
 	resourceId := "alicloud_apig_http_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigHttpApiMap12898)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigHttpApi")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -135,7 +136,7 @@ func TestAccAliCloudApigHttpApi_basic6880(t *testing.T) {
 	resourceId := "alicloud_apig_http_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigHttpApiMap6880)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigHttpApi")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -144,7 +145,7 @@ func TestAccAliCloudApigHttpApi_basic6880(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigHttpApiBasicDependence6880)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -233,7 +234,7 @@ func TestAccAliCloudApigHttpApi_basic9287(t *testing.T) {
 	resourceId := "alicloud_apig_http_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigHttpApiMap9287)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigHttpApi")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -242,7 +243,7 @@ func TestAccAliCloudApigHttpApi_basic9287(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigHttpApiBasicDependence9287)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -337,7 +338,7 @@ func TestAccAliCloudApigHttpApi_basic9288(t *testing.T) {
 	resourceId := "alicloud_apig_http_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigHttpApiMap9288)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigHttpApi")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -346,7 +347,7 @@ func TestAccAliCloudApigHttpApi_basic9288(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigHttpApiBasicDependence9288)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -441,7 +442,7 @@ func TestAccAliCloudApigHttpApi_basic9021(t *testing.T) {
 	resourceId := "alicloud_apig_http_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigHttpApiMap9021)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigHttpApi")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -450,7 +451,7 @@ func TestAccAliCloudApigHttpApi_basic9021(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigHttpApiBasicDependence9021)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -550,7 +551,7 @@ func TestAccAliCloudApigHttpApi_minimal(t *testing.T) {
 	resourceId := "alicloud_apig_http_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigHttpApiMapMinimal)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigHttpApi")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -613,7 +614,7 @@ func TestAccAliCloudApigHttpApi_memberOrder(t *testing.T) {
 	resourceId := "alicloud_apig_http_api.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigHttpApiMapMemberOrder)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApigHttpApi")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

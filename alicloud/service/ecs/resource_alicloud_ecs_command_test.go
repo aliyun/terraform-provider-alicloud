@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	ecs "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -25,7 +25,7 @@ func TestAccAliCloudECSCommand_basic(t *testing.T) {
 	resourceId := "alicloud_ecs_command.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsCommandMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsCommand")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -52,7 +52,7 @@ func TestAccAliCloudECSCommand_basic(t *testing.T) {
 		if rs.Primary.ID == commandIdBeforeReplace {
 			return fmt.Errorf("command ID %q did not change after working_dir replacement", rs.Primary.ID)
 		}
-		ecsService := ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		ecsService := ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 		if _, err := ecsService.DescribeEcsCommand(commandIdBeforeReplace); err == nil {
 			return fmt.Errorf("replaced command %q still exists", commandIdBeforeReplace)
 		} else if !errs.NotFoundError(err) {
@@ -162,7 +162,7 @@ func TestAccAliCloudECSCommand_basic1(t *testing.T) {
 	resourceId := "alicloud_ecs_command.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsCommandMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsCommand")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -214,7 +214,7 @@ func TestAccAliCloudECSCommand_workingDirOmitted(t *testing.T) {
 	invocationResourceId := "alicloud_ecs_invocation.default"
 	ra := resourceAttrInit(resourceId, AlicloudEcsCommandMap)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsCommand")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -277,7 +277,7 @@ func TestAccAliCloudECSCommand_workingDirOmitted(t *testing.T) {
 				if len(invocationIds) == 0 {
 					return nil
 				}
-				ecsService := ecs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+				ecsService := ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 				for _, id := range invocationIds {
 					err := resource.Retry(2*time.Minute, func() *resource.RetryError {
 						object, err := ecsService.DescribeEcsInvocation(id)

@@ -5,7 +5,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // ServicePackage registers the edas service's SDK v2 resources and data sources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Edas",
+		Name:     "Edas",
+		Category: "EDAS",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_edas_application", Factory: resourceAlicloudEdasApplication},
 			{TypeName: "alicloud_edas_deploy_group", Factory: resourceAlicloudEdasDeployGroup},

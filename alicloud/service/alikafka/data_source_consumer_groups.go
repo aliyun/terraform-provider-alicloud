@@ -5,7 +5,7 @@ import (
 	"regexp"
 
 	alikafkasdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alikafka"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -80,7 +80,7 @@ func DataSourceConsumerGroups() *schema.Resource {
 }
 
 func dataSourceConsumerGroupsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alikafkaService := NewAlikafkaService(client)
 
 	request := alikafkasdk.CreateGetConsumerListRequest()
@@ -137,7 +137,7 @@ func dataSourceConsumerGroupsRead(d *schema.ResourceData, meta interface{}) erro
 }
 
 func alikafkaConsumerGroupsDecriptionAttributes(d *schema.ResourceData, consumerGroupsInfo []alikafkasdk.ConsumerVO, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alikafkaService := NewAlikafkaService(client)
 	var ids []string
 	var names []string

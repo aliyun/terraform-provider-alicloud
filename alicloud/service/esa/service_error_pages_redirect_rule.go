@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -59,7 +59,7 @@ type fwReadIdentity struct {
 // for the idempotent Update/Delete, NonIdempotentWritePolicy for Create (no
 // request correlation token, so a 5xx or transport retry could duplicate the
 // rule while the first attempt's response is lost).
-func retryRpcPost(ctx context.Context, client *connectivity.AliyunClient, policy helper.RetryPolicy, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func retryRpcPost(ctx context.Context, client *tfclient.AliyunClient, policy helper.RetryPolicy, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	return helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, product, version, action, nil, request)
 	})
@@ -168,7 +168,7 @@ func errorPagesRedirectRuleNotExist(err error) bool {
 // package-level Describe convention so no test-only symbol is exported here.
 // A successful Get whose response carries no rule matching the requested
 // identity is an error, not "gone": callers would otherwise drop live state.
-func DescribeErrorPagesRedirectRule(ctx context.Context, client *connectivity.AliyunClient, id string, timeout time.Duration) (map[string]interface{}, error) {
+func DescribeErrorPagesRedirectRule(ctx context.Context, client *tfclient.AliyunClient, id string, timeout time.Duration) (map[string]interface{}, error) {
 	getValues := map[string]interface{}{"RegionId": client.RegionId, "SiteId": id}
 	parts, identityPartsErr := fwGetIdentityParts(id, ":", 2, map[int]string{}, []int{1})
 	if identityPartsErr != nil {

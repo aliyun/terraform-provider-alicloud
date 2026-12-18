@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the ComputeNest service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ComputeNest",
+		Name:     "ComputeNest",
+		Category: "Compute Nest",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_compute_nest_service_instance",

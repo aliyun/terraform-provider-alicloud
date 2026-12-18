@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Cddc service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "cddc",
+		Name:     "cddc",
+		Category: "ApsaraDB for MyBase (CDDC)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_cddc_dedicated_host",

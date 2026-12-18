@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -565,7 +565,7 @@ func ResourceSyntheticTask() *schema.Resource {
 
 func ResourceSyntheticTaskCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	action := "CreateTimingSyntheticTask"
 	var request map[string]interface{}
@@ -1036,7 +1036,7 @@ func ResourceSyntheticTaskCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceSyntheticTaskRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	armsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := armsServiceV2.DescribeArmsSyntheticTask(d.Id())
@@ -1325,7 +1325,7 @@ func ResourceSyntheticTaskRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceSyntheticTaskUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -1840,7 +1840,7 @@ func ResourceSyntheticTaskUpdate(d *schema.ResourceData, meta interface{}) error
 	}
 
 	if d.HasChange("status") {
-		client := meta.(*connectivity.AliyunClient)
+		client := meta.(*tfclient.AliyunClient)
 		armsServiceV2 := ServiceV2{client}
 		object, err := armsServiceV2.DescribeArmsSyntheticTask(d.Id())
 		if err != nil {
@@ -1914,7 +1914,7 @@ func ResourceSyntheticTaskUpdate(d *schema.ResourceData, meta interface{}) error
 
 func ResourceSyntheticTaskDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "DeleteTimingSyntheticTask"
 	var request map[string]interface{}
 	var response map[string]interface{}

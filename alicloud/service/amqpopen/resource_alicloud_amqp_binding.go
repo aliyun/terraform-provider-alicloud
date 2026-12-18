@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func ResourceAmqpBinding() *schema.Resource {
 }
 
 func resourceAliCloudAmqpBindingCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateBinding"
 	request := make(map[string]interface{})
@@ -108,7 +108,7 @@ func resourceAliCloudAmqpBindingCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudAmqpBindingRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	amqpOpenService := NewAmqpOpenService(client)
 
 	object, err := amqpOpenService.DescribeAmqpBinding(d.Id())
@@ -138,7 +138,7 @@ func resourceAliCloudAmqpBindingRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudAmqpBindingDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteBinding"
 	var response map[string]interface{}
 	var err error

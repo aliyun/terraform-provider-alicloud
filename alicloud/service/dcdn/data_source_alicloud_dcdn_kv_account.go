@@ -5,7 +5,8 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -29,7 +30,7 @@ func dataSourceAlicloudDcdnKvAccount() *schema.Resource {
 	}
 }
 func dataSourceAlicloudDcdnKvAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	dcdnService := DcdnService{client}
 	object, err := dcdnService.DescribeDcdnKvAccountStatus()
 	d.SetId("DcdnKvAccount")
@@ -52,7 +53,7 @@ func dataSourceAlicloudDcdnKvAccountRead(d *schema.ResourceData, meta interface{
 	if v, ok := d.GetOk("status"); ok {
 		request["Status"] = v
 	}
-	conn, err := meta.(*connectivity.AliyunClient).NewTeaCommonClient(connectivity.OpenDcdnService)
+	conn, err := meta.(*tfclient.AliyunClient).NewTeaCommonClient(config.OpenDcdnService)
 	if err != nil {
 		return errs.WrapError(err)
 	}

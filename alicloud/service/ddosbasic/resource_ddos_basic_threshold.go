@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -66,7 +66,7 @@ func ResourceDdosBasicThreshold() *schema.Resource {
 }
 
 func resourceDdosBasicThresholdCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "ModifyIpDefenseThreshold"
 	request := make(map[string]interface{})
@@ -103,7 +103,7 @@ func resourceDdosBasicThresholdCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceDdosBasicThresholdRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	antiddosPublicService := NewService(client)
 
 	object, err := antiddosPublicService.DescribeDdosBasicThreshold(d.Id())
@@ -161,7 +161,7 @@ func resourceDdosBasicThresholdRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceDdosBasicThresholdUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	update := false
 

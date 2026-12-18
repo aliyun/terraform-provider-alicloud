@@ -13,7 +13,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
@@ -27,10 +28,10 @@ import (
 func TestAccAliCloudCENTransitRouterVpnAttachment_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cen_transit_router_vpn_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VpnGatewayVpnAttachmentSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VpnGatewayVpnAttachmentSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCENTransitRouterVpnAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTransitRouterVpnAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -99,7 +100,7 @@ func TestAccAliCloudCENTransitRouterVpnAttachment_basic0(t *testing.T) {
 // failures instead of silent drifts.
 func TestAccAliCloudCENTransitRouterVpnAttachment_zoneMismatch(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_vpn_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VpnGatewayVpnAttachmentSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VpnGatewayVpnAttachmentSupportRegions)
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%scentrvpnattzm%d", acctest.DefaultRegionToTest, rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCENTransitRouterVpnAttachmentBasicDependence0)
@@ -258,7 +259,7 @@ func TestAccAliCloudCENTransitRouterVpnAttachment_crossAccountOrderType(t *testi
 	testAccPreCheckCENCrossAccount(t)
 	var v map[string]interface{}
 	resourceId := "alicloud_cen_transit_router_vpn_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VpnGatewayVpnAttachmentSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VpnGatewayVpnAttachmentSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCENTransitRouterVpnAttachmentMap0)
 	providerFactories, factoryProviders := cenCrossAccountProviderFactories()
 	// The attachment under test is owned by account A (TerraformUT); pick the
@@ -395,10 +396,10 @@ resource "alicloud_cen_transit_router_vpn_attachment" "default" {
 func TestAccAliCloudCENTransitRouterVpnAttachment_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_cen_transit_router_vpn_attachment.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VpnGatewayVpnAttachmentSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VpnGatewayVpnAttachmentSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCENTransitRouterVpnAttachmentMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCbnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCbnService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTransitRouterVpnAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -522,7 +523,7 @@ func TestUnitAccAlicloudCenTransitRouterVpnAttachment(t *testing.T) {
 		t.Skipped()
 	}
 
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"TransitRouterAttachments": []interface{}{
 			map[string]interface{}{
@@ -565,7 +566,7 @@ func TestUnitAccAlicloudCenTransitRouterVpnAttachment(t *testing.T) {
 		return ReadMockResponse, nil
 	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -615,7 +616,7 @@ func TestUnitAccAlicloudCenTransitRouterVpnAttachment(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -719,7 +720,7 @@ func TestUnitAccAlicloudCenTransitRouterVpnAttachment(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -776,7 +777,7 @@ func TestAccAliCloudCenTransitRouterVpnAttachment_basic10332(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_vpn_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterVpnAttachmentMap10332)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTransitRouterVpnAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -785,7 +786,7 @@ func TestAccAliCloudCenTransitRouterVpnAttachment_basic10332(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenTransitRouterVpnAttachmentBasicDependence10332)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -996,7 +997,7 @@ func TestAccAliCloudCenTransitRouterVpnAttachment_basic10409(t *testing.T) {
 	resourceId := "alicloud_cen_transit_router_vpn_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterVpnAttachmentMap10409)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTransitRouterVpnAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1005,7 +1006,7 @@ func TestAccAliCloudCenTransitRouterVpnAttachment_basic10409(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenTransitRouterVpnAttachmentBasicDependence10409)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,

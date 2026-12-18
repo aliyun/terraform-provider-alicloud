@@ -5,7 +5,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -79,7 +79,7 @@ func resourceAliCloudImageCopy() *schema.Resource {
 	}
 }
 func resourceAliCloudImageCopyCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 
 	request := ecs.CreateCopyImageRequest()
@@ -128,7 +128,7 @@ func resourceAliCloudImageCopyCreate(d *schema.ResourceData, meta interface{}) e
 	return resourceAliCloudImageCopyRead(d, meta)
 }
 func resourceAliCloudImageCopyUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	err := ecsService.updateImage(d)
 	if err != nil {
@@ -137,7 +137,7 @@ func resourceAliCloudImageCopyUpdate(d *schema.ResourceData, meta interface{}) e
 	return resourceAliCloudImageRead(d, meta)
 }
 func resourceAliCloudImageCopyRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	ecsService := Service{client}
 	object, err := ecsService.DescribeImageById(d.Id())
@@ -161,7 +161,7 @@ func resourceAliCloudImageCopyRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliCloudImageCopyDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	return ecsService.deleteImage(d)
 }

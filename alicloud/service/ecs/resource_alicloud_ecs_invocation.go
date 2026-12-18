@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -88,7 +88,7 @@ func resourceEcsInvocation() *schema.Resource {
 }
 
 func resourceEcsInvocationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "InvokeCommand"
 	request := make(map[string]interface{})
@@ -146,7 +146,7 @@ func resourceEcsInvocationCreate(d *schema.ResourceData, meta interface{}) error
 	return resourceEcsInvocationRead(d, meta)
 }
 func resourceEcsInvocationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsInvocation(d.Id())
 	if err != nil {
@@ -186,7 +186,7 @@ func resourceEcsInvocationRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceEcsInvocationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "StopInvocation"
 	request := make(map[string]interface{})

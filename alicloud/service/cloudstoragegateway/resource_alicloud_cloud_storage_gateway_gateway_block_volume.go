@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -142,7 +142,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayBlockVolume() *schema.Resource {
 }
 
 func ResourceAlicloudCloudStorageGatewayGatewayBlockVolumeCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateGatewayBlockVolume"
 	request := make(map[string]interface{})
@@ -213,7 +213,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayBlockVolumeCreate(d *schema.Resou
 	return ResourceAlicloudCloudStorageGatewayGatewayBlockVolumeRead(d, meta)
 }
 func ResourceAlicloudCloudStorageGatewayGatewayBlockVolumeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	sgwService := NewService(client)
 	object, err := sgwService.DescribeCloudStorageGatewayGatewayBlockVolume(d.Id())
 	if err != nil {
@@ -254,7 +254,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayBlockVolumeRead(d *schema.Resourc
 	return nil
 }
 func ResourceAlicloudCloudStorageGatewayGatewayBlockVolumeUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -321,7 +321,7 @@ func ResourceAlicloudCloudStorageGatewayGatewayBlockVolumeUpdate(d *schema.Resou
 	return ResourceAlicloudCloudStorageGatewayGatewayBlockVolumeRead(d, meta)
 }
 func ResourceAlicloudCloudStorageGatewayGatewayBlockVolumeDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

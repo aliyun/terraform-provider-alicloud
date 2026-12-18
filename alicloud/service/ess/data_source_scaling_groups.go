@@ -11,7 +11,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
@@ -306,7 +306,7 @@ func dataSourceAliCloudEssScalingGroups() *schema.Resource {
 }
 
 func dataSourceAliCloudEssScalingGroupsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	var response map[string]interface{}
 	var err error
@@ -385,7 +385,7 @@ func dataSourceAliCloudEssScalingGroupsRead(d *schema.ResourceData, meta interfa
 	return scalingGroupsDescriptionAttribute(d, filteredScalingGroupsTemp, meta, client)
 }
 
-func scalingGroupsDescriptionAttribute(d *schema.ResourceData, scalingGroups []interface{}, meta interface{}, client *connectivity.AliyunClient) error {
+func scalingGroupsDescriptionAttribute(d *schema.ResourceData, scalingGroups []interface{}, meta interface{}, client *tfclient.AliyunClient) error {
 	var ids []string
 	var names []string
 	var s = make([]map[string]interface{}, 0)

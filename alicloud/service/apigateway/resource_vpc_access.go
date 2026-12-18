@@ -10,7 +10,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cloudapi"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -58,7 +58,7 @@ func ResourceVpcAccess() *schema.Resource {
 }
 
 func ResourceVpcAccessCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := cloudapi.CreateSetVpcAccessRequest()
 	request.RegionId = client.RegionId
 	request.Name = d.Get("name").(string)
@@ -95,7 +95,7 @@ func ResourceVpcAccessCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceVpcAccessRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
 
 	object, err := cloudApiService.DescribeApiGatewayVpcAccess(d.Id())
@@ -120,7 +120,7 @@ func ResourceVpcAccessRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceVpcAccessDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := cloudapi.CreateRemoveVpcAccessRequest()
 	request.RegionId = client.RegionId
 	request.VpcId = d.Get("vpc_id").(string)

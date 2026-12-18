@@ -6,7 +6,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/eci"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -108,7 +108,7 @@ func ResourceEciImageCache() *schema.Resource {
 }
 
 func resourceAlicloudEciImageCacheCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eciService := NewService(client)
 
 	request := eci.CreateCreateImageCacheRequest()
@@ -165,7 +165,7 @@ func resourceAlicloudEciImageCacheCreate(d *schema.ResourceData, meta interface{
 	return resourceAlicloudEciImageCacheRead(d, meta)
 }
 func resourceAlicloudEciImageCacheRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eciService := NewService(client)
 	object, err := eciService.DescribeEciImageCache(d.Id())
 	if err != nil {
@@ -183,7 +183,7 @@ func resourceAlicloudEciImageCacheRead(d *schema.ResourceData, meta interface{})
 	return nil
 }
 func resourceAlicloudEciImageCacheDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	request := eci.CreateDeleteImageCacheRequest()
 	request.ImageCacheId = d.Id()
 	request.RegionId = client.RegionId

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -68,7 +68,7 @@ func TestAccAlicloudEcpKeyPairsDataSource(t *testing.T) {
 		FakeMapFunc:  fakeEcpKeyPairsMapFunc,
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.EcpSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.EcpSupportRegions)
 	}
 
 	EcpKeyPairsInfo.DataSourceTestCheckWithPreCheck(t, 0, preCheck, idsConf, nameRegexConf, allConf)

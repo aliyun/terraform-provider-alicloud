@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -73,7 +73,7 @@ func resourceEcsStorageCapacityUnit() *schema.Resource {
 }
 
 func resourceEcsStorageCapacityUnitCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "PurchaseStorageCapacityUnit"
 	var err error
@@ -124,7 +124,7 @@ func resourceEcsStorageCapacityUnitCreate(d *schema.ResourceData, meta interface
 	return resourceEcsStorageCapacityUnitRead(d, meta)
 }
 func resourceEcsStorageCapacityUnitRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsStorageCapacityUnit(d.Id())
 	if err != nil {
@@ -149,7 +149,7 @@ func resourceEcsStorageCapacityUnitRead(d *schema.ResourceData, meta interface{}
 	return nil
 }
 func resourceEcsStorageCapacityUnitUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	update := false

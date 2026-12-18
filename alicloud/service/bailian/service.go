@@ -3,7 +3,7 @@ package bailian
 import (
 	"fmt"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 )
 
 // ModelStudio is the OpenAPI product code for 百炼 (Bailian). The service
@@ -19,7 +19,7 @@ const (
 // package, so the encapsulated calls live here with the resource and data
 // source files.
 type Service struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // bailianRoaGetFunc / bailianRoaPostFunc mirror the connectivity.AliyunClient
@@ -34,7 +34,7 @@ type (
 
 // NewService is the exported constructor: the client field stays unexported,
 // so callers outside the package build values with it.
-func NewService(client *connectivity.AliyunClient) *Service {
+func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 

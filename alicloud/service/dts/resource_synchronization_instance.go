@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -108,7 +108,7 @@ func ResourceSynchronizationInstance() *schema.Resource {
 }
 
 func resourceSynchronizationInstanceCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDtsInstance"
 	request := make(map[string]interface{})
@@ -183,7 +183,7 @@ func resourceSynchronizationInstanceCreate(d *schema.ResourceData, meta interfac
 	return resourceSynchronizationInstanceRead(d, meta)
 }
 func resourceSynchronizationInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dtsService := NewService(client)
 	object, err := dtsService.DescribeDtsSynchronizationInstance(d.Id())
 	if err != nil {
@@ -241,7 +241,7 @@ func resourceSynchronizationInstanceDelete(d *schema.ResourceData, meta interfac
 		}
 	}
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSynchronizationJob"
 	var response map[string]interface{}
 	var err error

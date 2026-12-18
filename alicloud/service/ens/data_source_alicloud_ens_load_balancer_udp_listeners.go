@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -119,7 +119,7 @@ func DataSourceEnsLoadBalancerUdpListeners() *schema.Resource {
 }
 
 func dataSourceEnsLoadBalancerUdpListenerRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	var objects []map[string]interface{}
 
@@ -237,7 +237,7 @@ func dataSourceEnsLoadBalancerUdpListenerRead(d *schema.ResourceData, meta inter
 }
 
 func dataSourceEnsLoadBalancerUdpListenerReadDescription(d *schema.ResourceData, id string, object map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	ensServiceV2 := NewService(client)
 	getResp, err := ensServiceV2.DescribeEnsLoadBalancerUdpListener(id)

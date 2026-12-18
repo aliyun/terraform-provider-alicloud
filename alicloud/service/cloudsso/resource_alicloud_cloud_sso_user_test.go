@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -25,7 +26,7 @@ func testSweepCloudSsoDirectoryUser(region, directoryId string) error {
 	if err != nil {
 		return fmt.Errorf("error getting AliCloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -97,7 +98,7 @@ func TestAccAliCloudCloudSsoUser_basic10696(t *testing.T) {
 	resourceId := "alicloud_cloud_sso_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudSsoUserMap10696)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudsso.NewCloudSSOServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudsso.NewCloudSSOServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudSsoUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -106,7 +107,7 @@ func TestAccAliCloudCloudSsoUser_basic10696(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudSsoUserBasicDependence10696)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.CloudSsoSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CloudSsoSupportRegions)
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -281,7 +282,7 @@ func TestAccAliCloudCloudSsoUser_basic10696_twin(t *testing.T) {
 	resourceId := "alicloud_cloud_sso_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudSsoUserMap10696)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudsso.NewCloudSSOServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudsso.NewCloudSSOServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudSsoUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -290,7 +291,7 @@ func TestAccAliCloudCloudSsoUser_basic10696_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudSsoUserBasicDependence10696)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, connectivity.CloudSsoSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CloudSsoSupportRegions)
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),

@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -152,7 +152,7 @@ func resourceAlicloudCrChain() *schema.Resource {
 }
 
 func resourceAlicloudCrChainCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateChain"
 	request := make(map[string]interface{})
@@ -192,7 +192,7 @@ func resourceAlicloudCrChainCreate(d *schema.ResourceData, meta interface{}) err
 	return resourceAlicloudCrChainRead(d, meta)
 }
 func resourceAlicloudCrChainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crService := CrService{client}
 	object, err := crService.DescribeCrChain(d.Id())
 	if err != nil {
@@ -284,7 +284,7 @@ func resourceAlicloudCrChainRead(d *schema.ResourceData, meta interface{}) error
 	return nil
 }
 func resourceAlicloudCrChainUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
@@ -335,7 +335,7 @@ func resourceAlicloudCrChainUpdate(d *schema.ResourceData, meta interface{}) err
 	return resourceAlicloudCrChainRead(d, meta)
 }
 func resourceAlicloudCrChainDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -280,7 +280,7 @@ func (d *imagePipelineExecutionsDataSource) Read(ctx context.Context, req dataso
 // decodes the records and returns the state model. Read only adds the deadline,
 // diagnostics and the state write, so the same request-to-state path can be
 // exercised directly in unit tests.
-func (d *imagePipelineExecutionsDataSource) load(ctx context.Context, client *connectivity.AliyunClient, regionId string, model imagePipelineExecutionsModel) (imagePipelineExecutionsModel, error) {
+func (d *imagePipelineExecutionsDataSource) load(ctx context.Context, client *tfclient.AliyunClient, regionId string, model imagePipelineExecutionsModel) (imagePipelineExecutionsModel, error) {
 	hasImagePipelineId := !model.ImagePipelineId.IsNull() && !model.ImagePipelineId.IsUnknown() && model.ImagePipelineId.ValueString() != ""
 	hasExecutionId := !model.ExecutionId.IsNull() && !model.ExecutionId.IsUnknown() && model.ExecutionId.ValueString() != ""
 	// The configuration validator enforces this before Read; the check keeps a
@@ -391,7 +391,7 @@ func imagePipelineExecutionsNormalizedStatus(status types.String) types.String {
 	return types.StringValue(strings.Join(tokens, ","))
 }
 
-func (d *imagePipelineExecutionsDataSource) imagePipelineExecutionsDescribeAll(ctx context.Context, client *connectivity.AliyunClient, request map[string]interface{}) ([]map[string]interface{}, string, error) {
+func (d *imagePipelineExecutionsDataSource) imagePipelineExecutionsDescribeAll(ctx context.Context, client *tfclient.AliyunClient, request map[string]interface{}) ([]map[string]interface{}, string, error) {
 	initialToken := ""
 	if v, ok := request["NextToken"].(string); ok {
 		initialToken = v

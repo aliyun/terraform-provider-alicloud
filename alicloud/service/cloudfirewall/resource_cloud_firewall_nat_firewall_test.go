@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	resource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -15,11 +16,11 @@ import (
 // Case 云防火墙资源测试-v1 6822
 func TestAccAliCloudCloudFirewallNatFirewall_basic6822(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"cn-hangzhou"})
 	resourceId := "alicloud_cloud_firewall_nat_firewall.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudFirewallNatFirewallMap6822)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallNatFirewall")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -197,11 +198,11 @@ resource "alicloud_snat_entry" "defaultAKE43g" {
 // Case 云防火墙资源测试-v1 6822  twin
 func TestAccAliCloudCloudFirewallNatFirewall_basic6822_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"cn-hangzhou"})
 	resourceId := "alicloud_cloud_firewall_nat_firewall.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudFirewallNatFirewallMap6822)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallNatFirewall")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -268,11 +269,11 @@ func TestAccAliCloudCloudFirewallNatFirewall_basic6822_twin(t *testing.T) {
 // Case 云防火墙资源测试-v1 6822  raw
 func TestAccAliCloudCloudFirewallNatFirewall_basic6822_raw(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"cn-hangzhou"})
 	resourceId := "alicloud_cloud_firewall_nat_firewall.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudFirewallNatFirewallMap6822)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallNatFirewall")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -353,11 +354,11 @@ func TestAccAliCloudCloudFirewallNatFirewall_basic6822_raw(t *testing.T) {
 // resources with no DiffSuppressFunc) converges to an empty post-apply plan.
 func TestAccAliCloudCloudFirewallNatFirewallNatRouteEntryListOrder(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{"cn-hangzhou"})
 	resourceId := "alicloud_cloud_firewall_nat_firewall.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudFirewallNatFirewallMap6822)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudfirewall.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudfirewall.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudFirewallNatFirewall")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)

@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -38,7 +38,7 @@ func ResourceDomain() *schema.Resource {
 }
 
 func ResourceDomainCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDomain"
 	request := make(map[string]interface{})
@@ -66,7 +66,7 @@ func ResourceDomainCreate(d *schema.ResourceData, meta interface{}) error {
 	return ResourceDomainRead(d, meta)
 }
 func ResourceDomainRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dmService := NewDmService(client)
 	object, err := dmService.DescribeDirectMailDomain(d.Id())
 	if err != nil {
@@ -82,7 +82,7 @@ func ResourceDomainRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func ResourceDomainDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDomain"
 	var response map[string]interface{}
 	var err error

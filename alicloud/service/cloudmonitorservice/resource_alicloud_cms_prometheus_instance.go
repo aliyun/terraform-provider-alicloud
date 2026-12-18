@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -84,7 +84,7 @@ func resourceAliCloudCmsPrometheusInstance() *schema.Resource {
 
 func resourceAliCloudCmsPrometheusInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/prometheus-instances")
 	var request map[string]interface{}
@@ -139,7 +139,7 @@ func resourceAliCloudCmsPrometheusInstanceCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAliCloudCmsPrometheusInstanceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsServiceV2 := CmsServiceV2{client}
 
 	objectRaw, err := cmsServiceV2.DescribeCmsPrometheusInstance(d.Id())
@@ -168,7 +168,7 @@ func resourceAliCloudCmsPrometheusInstanceRead(d *schema.ResourceData, meta inte
 }
 
 func resourceAliCloudCmsPrometheusInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -247,7 +247,7 @@ func resourceAliCloudCmsPrometheusInstanceUpdate(d *schema.ResourceData, meta in
 
 func resourceAliCloudCmsPrometheusInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	prometheusInstanceId := d.Id()
 	action := fmt.Sprintf("/prometheus-instances/%s", prometheusInstanceId)
 	var request map[string]interface{}

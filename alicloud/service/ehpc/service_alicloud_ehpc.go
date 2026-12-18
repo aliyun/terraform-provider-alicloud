@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -14,13 +14,13 @@ import (
 )
 
 type EhpcService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewEhpcService is the exported constructor used by the package's external
 // tests (package ehpc_test); production wiring reaches the service through
 // inline EhpcService{client} construction.
-func NewEhpcService(client *connectivity.AliyunClient) *EhpcService {
+func NewEhpcService(client *tfclient.AliyunClient) *EhpcService {
 	return &EhpcService{client: client}
 }
 

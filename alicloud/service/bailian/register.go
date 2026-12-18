@@ -8,7 +8,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // the package registers both.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ModelStudio",
+		Name:     "ModelStudio",
+		Category: "Bailian (Model Studio)",
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_bailian_workspace", Factory: NewBailianWorkspaceResource},
 			{TypeName: "alicloud_bailian_api_key", Factory: NewBailianApiKeyResource},

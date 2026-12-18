@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -137,7 +137,7 @@ func resourceAliCloudCmsAggTaskGroup() *schema.Resource {
 
 func resourceAliCloudCmsAggTaskGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	instanceId := d.Get("source_prometheus_id")
 	action := fmt.Sprintf("/prometheus-instances/%s/agg-task-groups", instanceId)
@@ -221,7 +221,7 @@ func resourceAliCloudCmsAggTaskGroupCreate(d *schema.ResourceData, meta interfac
 }
 
 func resourceAliCloudCmsAggTaskGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cmsServiceV2 := CmsServiceV2{client}
 
 	objectRaw, err := cmsServiceV2.DescribeCmsAggTaskGroup(d.Id())
@@ -255,7 +255,7 @@ func resourceAliCloudCmsAggTaskGroupRead(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudCmsAggTaskGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -378,7 +378,7 @@ func resourceAliCloudCmsAggTaskGroupUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudCmsAggTaskGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	instanceId := parts[0]
 	groupId := parts[1]

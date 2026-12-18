@@ -12,7 +12,8 @@ import (
 	"time"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -54,7 +55,7 @@ func (r *emrSparkWorkspaceRecorder) count(call string) int {
 // emrSparkWorkspaceTestClient builds a real connectivity client against a
 // local HTTP server, so the requests under test are the ones that would be
 // signed and sent to the emr-serverless-spark endpoint.
-func emrSparkWorkspaceTestClient(t *testing.T, handler http.HandlerFunc) (*connectivity.AliyunClient, *emrSparkWorkspaceRecorder) {
+func emrSparkWorkspaceTestClient(t *testing.T, handler http.HandlerFunc) (*client.AliyunClient, *emrSparkWorkspaceRecorder) {
 	t.Helper()
 	recorder := &emrSparkWorkspaceRecorder{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -71,12 +72,12 @@ func emrSparkWorkspaceTestClient(t *testing.T, handler http.HandlerFunc) (*conne
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +90,7 @@ func emrSparkWorkspaceTestClient(t *testing.T, handler http.HandlerFunc) (*conne
 // newWorkspaceUnitResource builds the resource through the public factory and
 // injects the client through the Framework Configure hook, the same path the
 // provider uses.
-func newWorkspaceUnitResource(t *testing.T, apiClient *connectivity.AliyunClient) fwresource.Resource {
+func newWorkspaceUnitResource(t *testing.T, apiClient *client.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := NewWorkspaceResource()
 	configurable, ok := r.(fwresource.ResourceWithConfigure)

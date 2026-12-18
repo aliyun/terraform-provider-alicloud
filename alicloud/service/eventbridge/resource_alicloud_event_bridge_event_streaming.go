@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -87,7 +87,7 @@ func ResourceEventBridgeEventStreaming() *schema.Resource {
 }
 
 func resourceAliCloudEventBridgeEventStreamingCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventBridgeService := EventBridgeServiceV2{client}
 	var response map[string]interface{}
 	action := "CreateEventStreaming"
@@ -149,7 +149,7 @@ func resourceAliCloudEventBridgeEventStreamingCreate(d *schema.ResourceData, met
 }
 
 func resourceAliCloudEventBridgeEventStreamingRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventBridgeService := EventBridgeServiceV2{client}
 
 	object, err := eventBridgeService.DescribeEventBridgeEventStreaming(d.Id())
@@ -212,7 +212,7 @@ func resourceAliCloudEventBridgeEventStreamingRead(d *schema.ResourceData, meta 
 }
 
 func resourceAliCloudEventBridgeEventStreamingUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventBridgeService := EventBridgeServiceV2{client}
 	var response map[string]interface{}
 	var err error
@@ -285,7 +285,7 @@ func resourceAliCloudEventBridgeEventStreamingUpdate(d *schema.ResourceData, met
 }
 
 func resourceAliCloudEventBridgeEventStreamingDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eventBridgeService := EventBridgeServiceV2{client}
 	action := "DeleteEventStreaming"
 	var response map[string]interface{}

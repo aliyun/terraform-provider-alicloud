@@ -7,7 +7,8 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/edas"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	edassvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/edas"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -22,7 +23,7 @@ func TestAccAliCloudEdasApplicationPackageAttachment_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, edasAPAttachmentBasicMap)
 
 	serviceFunc := func() interface{} {
-		return edassvc.NewEdasService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return edassvc.NewEdasService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -33,7 +34,7 @@ func TestAccAliCloudEdasApplicationPackageAttachment_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EdasSupportedRegions)
+			acctest.PreCheckWithRegions(t, true, config.EdasSupportedRegions)
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -165,7 +166,7 @@ func resourceEdasAPAttachmentDependence(name string) string {
 // apply (which indexes ecu_map) on real ECU readiness instead of a fixed sleep.
 func testAccCheckEdasECUReady() resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		instanceRs, ok := s.RootModule().Resources["alicloud_instance.default"]
 		if !ok {
 			return fmt.Errorf("alicloud_instance.default not found in state")

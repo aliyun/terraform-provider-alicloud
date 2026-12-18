@@ -7,7 +7,8 @@ import "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 // auto-generation marks); factories are exported so the registry can wire them.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "eventbridge",
+		Name:     "eventbridge",
+		Category: "EventBridge",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_event_bridge_event_source_v2", Factory: ResourceEventBridgeEventSourceV2},
 			{TypeName: "alicloud_event_bridge_event_streaming", Factory: ResourceEventBridgeEventStreaming},

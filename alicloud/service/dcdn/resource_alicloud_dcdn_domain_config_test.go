@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dcdn"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudDcdnDomainConfig_ip_allow_list(t *testing.T) {
 	resourceId := "alicloud_dcdn_domain_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDCDNDomainConfigMap0)
 	serviceFunc := func() interface{} {
-		return dcdn.NewDcdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dcdn.NewDcdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -79,7 +79,7 @@ func TestAccAliCloudDcdnDomainConfig_referer_white_list(t *testing.T) {
 	resourceId := "alicloud_dcdn_domain_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDCDNDomainConfigMap0)
 	serviceFunc := func() interface{} {
-		return dcdn.NewDcdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dcdn.NewDcdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -142,7 +142,7 @@ func TestAccAliCloudDcdnDomainConfig_filetype_based_ttl_set(t *testing.T) {
 	resourceId := "alicloud_dcdn_domain_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDCDNDomainConfigMap0)
 	serviceFunc := func() interface{} {
-		return dcdn.NewDcdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dcdn.NewDcdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
@@ -231,7 +231,7 @@ func TestAccAliCloudDcdnDomainConfig_filetype_based_ttl_set_twin(t *testing.T) {
 	resourceId := "alicloud_dcdn_domain_config.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudDCDNDomainConfigMap0)
 	serviceFunc := func() interface{} {
-		return dcdn.NewDcdnService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dcdn.NewDcdnService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

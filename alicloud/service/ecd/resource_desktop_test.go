@@ -9,7 +9,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecd"
@@ -33,7 +34,7 @@ func testSweepEcdDesktop(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	prefixes := []string{
 		"tf-testAcc",
 		"tf_testAcc",
@@ -102,11 +103,11 @@ func testSweepEcdDesktop(region string) error {
 // collection-order: bypass end_user_ids -- pre-existing ForceNew TypeList attribute outside this change; reordering it would force desktop replacement and is outside this PR's scope.
 func TestAccAliCloudECDDesktop_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdUserSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdUserSupportRegions)
 	resourceId := "alicloud_ecd_desktop.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDDesktopMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdDesktop")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -254,11 +255,11 @@ func TestAccAliCloudECDDesktop_basic0(t *testing.T) {
 
 func TestAccAliCloudECDDesktop_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdUserSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdUserSupportRegions)
 	resourceId := "alicloud_ecd_desktop.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDDesktopMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdDesktop")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -317,11 +318,11 @@ func TestAccAliCloudECDDesktop_basic1(t *testing.T) {
 
 func TestAccAliCloudECDDesktop_basic2(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdUserSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdUserSupportRegions)
 	resourceId := "alicloud_ecd_desktop.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDDesktopMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdDesktop")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -577,11 +578,11 @@ func TestUnitAliCloudEcdDesktopTimersValidation(t *testing.T) {
 // requirement for the desktop_timers attribute added in this PR.
 func TestAccAliCloudECDDesktopTimersOrder(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdUserSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdUserSupportRegions)
 	resourceId := "alicloud_ecd_desktop.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDDesktopMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdDesktop")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -650,11 +651,11 @@ func TestAccAliCloudECDDesktopTimersOrder(t *testing.T) {
 
 func TestAccAliCloudECDDesktopSubnetId(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.EcdUserSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.EcdUserSupportRegions)
 	resourceId := "alicloud_ecd_desktop.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDDesktopSubnetIdMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecd.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecd.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcdDesktop")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

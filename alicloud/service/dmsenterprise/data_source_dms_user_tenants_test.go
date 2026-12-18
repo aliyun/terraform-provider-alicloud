@@ -4,11 +4,11 @@ import (
 	"testing"
 
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 func TestAccAliCloudDMSUserTenantsDataSource(t *testing.T) {
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.DMSEnterpriseSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, config.DMSEnterpriseSupportRegions)
 	resourceId := "data.alicloud_dms_user_tenants.default"
 	testAccConfig := tfacctest.DataSourceTestAccConfigFunc(resourceId, "", dataSourceDmsUserTenantsConfigDependence)
 

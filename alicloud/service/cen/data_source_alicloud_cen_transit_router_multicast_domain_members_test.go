@@ -6,13 +6,13 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
 func TestAccAlicloudCenTransitRouterMulticastDomainMemberDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000000, 9999999)
-	acctest.CheckoutSupportedRegions(t, true, connectivity.CENTransitRouterMulticastDomainMemberSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.CENTransitRouterMulticastDomainMemberSupportRegions)
 
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudCenTransitRouterMulticastDomainMemberSourceConfig(rand, map[string]string{

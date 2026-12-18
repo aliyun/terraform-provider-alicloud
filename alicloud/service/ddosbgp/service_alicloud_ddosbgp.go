@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -13,11 +13,11 @@ import (
 )
 
 type DdosbgpService struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
 // NewDdosbgpService constructs a DdosbgpService bound to the shared client.
-func NewDdosbgpService(client *connectivity.AliyunClient) *DdosbgpService {
+func NewDdosbgpService(client *tfclient.AliyunClient) *DdosbgpService {
 	return &DdosbgpService{client: client}
 }
 

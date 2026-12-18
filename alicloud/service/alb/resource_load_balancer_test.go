@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -23,7 +23,7 @@ func TestAccAliCloudAlbLoadBalancer_basic0(t *testing.T) {
 	resourceId := "alicloud_alb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -284,7 +284,7 @@ func TestAccAliCloudAlbLoadBalancer_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_alb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -376,7 +376,7 @@ func TestAccAliCloudAlbLoadBalancer_basic1(t *testing.T) {
 	resourceId := "alicloud_alb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -703,7 +703,7 @@ func TestAccAliCloudAlbLoadBalancer_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_alb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -800,7 +800,7 @@ func TestAccAliCloudAlbLoadBalancer_basic2(t *testing.T) {
 	resourceId := "alicloud_alb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -865,7 +865,7 @@ func TestAccAliCloudAlbLoadBalancer_editionUpgrade(t *testing.T) {
 	resourceId := "alicloud_alb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1120,7 +1120,7 @@ func TestAccAliCloudAlbLoadBalancer_completeBandwidthPackageIndependent(t *testi
 	attachmentResourceId := "alicloud_alb_load_balancer_common_bandwidth_package_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -1356,7 +1356,7 @@ func TestAccAliCloudAlbLoadBalancer_completeBandwidthPackageInline(t *testing.T)
 	resourceId := "alicloud_alb_load_balancer.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAlbLoadBalancerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbLoadBalancer")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -1649,7 +1649,7 @@ func checkLoadBalancerBandwidthPackageId(loadBalancerId *string, expectedBandwid
 		if expectedBandwidthPackageId != nil {
 			expected = *expectedBandwidthPackageId
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		albService := alb.NewAlbService(client)
 		deadline := time.Now().Add(time.Minute)
 		var last interface{}
@@ -1688,7 +1688,7 @@ func checkLoadBalancerBandwidthPackageStateCleared(resourceId string) resource.T
 
 func testAccDetachLoadBalancerBandwidthPackage(t *testing.T, loadBalancerId, bandwidthPackageId string) {
 	t.Helper()
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	request := map[string]interface{}{
 		"LoadBalancerId":     loadBalancerId,
 		"BandwidthPackageId": bandwidthPackageId,
@@ -1726,7 +1726,7 @@ func TestUnitAliCloudAlbLoadBalancerUnknownBandwidthPackageId(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to build resource data: %v", err)
 	}
-	err = resourceSchema.Create(d, &connectivity.AliyunClient{})
+	err = resourceSchema.Create(d, &client.AliyunClient{})
 	if err == nil || !strings.Contains(err.Error(), "bandwidth_package_id is still unknown at apply time") {
 		t.Fatalf("expected unknown bandwidth_package_id create error, got %v", err)
 	}

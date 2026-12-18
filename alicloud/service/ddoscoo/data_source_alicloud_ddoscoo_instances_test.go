@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -86,7 +86,7 @@ func TestAccAliCloudDdosCooInstanceDataSource_basic(t *testing.T) {
 		acctest.PreCheck(t)
 		acctest.PreCheckPrePaidResources(t)
 		acctest.PreCheckWithTime(t, []int{15})
-		acctest.PreCheckWithRegions(t, true, connectivity.DdoscooSupportedRegions)
+		acctest.PreCheckWithRegions(t, true, config.DdoscooSupportedRegions)
 
 	}
 	ddoscooInstanceCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, nameRegexConf, idsConf, allConf)

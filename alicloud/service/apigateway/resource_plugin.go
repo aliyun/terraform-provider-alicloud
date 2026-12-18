@@ -14,7 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -65,7 +65,7 @@ func ResourcePlugin() *schema.Resource {
 
 func ResourcePluginCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreatePlugin"
 	var request map[string]interface{}
@@ -109,7 +109,7 @@ func ResourcePluginCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourcePluginRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	apiGatewayServiceV2 := ApiGatewayServiceV2{client}
 
 	objectRaw, err := apiGatewayServiceV2.DescribeApiGatewayPlugin(d.Id())
@@ -135,7 +135,7 @@ func ResourcePluginRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourcePluginUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -188,7 +188,7 @@ func ResourcePluginUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourcePluginDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePlugin"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the ddoscoo service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ddoscoo",
+		Name:     "ddoscoo",
+		Category: "Anti-DDoS Pro (DdosCoo)",
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_ddoscoo_domain_resources",

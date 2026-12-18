@@ -8,7 +8,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	crsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cr"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -20,7 +21,7 @@ func TestAccAliCloudCrInstanceCustomizedDomain_basic11888(t *testing.T) {
 	resourceId := "alicloud_cr_instance_customized_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCrInstanceCustomizedDomainMap11888)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrInstanceCustomizedDomain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudCrInstanceCustomizedDomain_basic11888(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCrInstanceCustomizedDomainBasicDependence11888)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,
@@ -77,7 +78,7 @@ func TestAccAliCloudCrInstanceCustomizedDomain_basic11888_twin(t *testing.T) {
 	resourceId := "alicloud_cr_instance_customized_domain.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCrInstanceCustomizedDomainMap11888)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return crsvc.NewCrServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCrInstanceCustomizedDomain")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -86,7 +87,7 @@ func TestAccAliCloudCrInstanceCustomizedDomain_basic11888_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCrInstanceCustomizedDomainBasicDependence11888)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		Providers:    acctest.SDKProviders,

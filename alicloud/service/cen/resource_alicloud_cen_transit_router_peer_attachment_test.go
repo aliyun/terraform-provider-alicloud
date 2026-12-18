@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
@@ -35,7 +36,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenTRSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenTRSupportRegions)
 		},
 
 		CheckDestroy:      testAccCheckCenTransitRouterPeerAttachmentDestroy,
@@ -193,7 +194,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenTRSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenTRSupportRegions)
 		},
 
 		CheckDestroy:      testAccCheckCenTransitRouterPeerAttachmentDestroy,
@@ -258,7 +259,7 @@ var AliCloudCenTransitRouterPeerAttachmentMap = map[string]string{
 }
 
 func testAccCheckCenTransitRouterPeerAttachmentDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 	cenServiceV2 := cen.NewCenServiceV2(client)
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_cen_transit_router_peer_attachment" {
@@ -291,7 +292,7 @@ func testAccCheckCenTransitRouterPeerAttachmentExistsWithProviders(n string, res
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*tfclient.AliyunClient)
 			cbnService := cen.NewCbnService(client)
 
 			resp, err := cbnService.DescribeCenTransitRouterPeerAttachment(rs.Primary.ID)
@@ -324,7 +325,7 @@ func testAccCheckCenTransitRouterPeerAttachmentDestroyWithProviders(providers *[
 
 func testAccCheckCenTransitRouterPeerAttachmentDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
 
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*tfclient.AliyunClient)
 	cbnService := cen.NewCbnService(client)
 
 	for _, rs := range s.RootModule().Resources {
@@ -478,7 +479,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenTRSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenTRSupportRegions)
 		},
 
 		CheckDestroy:      testAccCheckCenTransitRouterPeerAttachmentDestroy,
@@ -545,7 +546,7 @@ func TestAccAliCloudCenTransitRouterPeerAttachment_force(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenTRSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenTRSupportRegions)
 		},
 
 		CheckDestroy:      testAccCheckCenTransitRouterPeerAttachmentDestroy,
@@ -636,7 +637,7 @@ func TestUnitAliCloudCenTransitRouterPeerAttachment(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"TransitRouterAttachments": []interface{}{
 			map[string]interface{}{
@@ -697,7 +698,7 @@ func TestUnitAliCloudCenTransitRouterPeerAttachment(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -748,7 +749,7 @@ func TestUnitAliCloudCenTransitRouterPeerAttachment(t *testing.T) {
 	d.SetId(fmt.Sprint("MockCenId", ":", "MockTransitRouterAttachmentId"))
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -834,7 +835,7 @@ func TestUnitAliCloudCenTransitRouterPeerAttachment(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewCbnClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCbnClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -1026,10 +1027,10 @@ func TestUnitAliCloudCenTransitRouterPeerAttachmentResourceTypeBackfill(t *testi
 	}
 	// A zero-value client is enough: every RPC below is intercepted at
 	// AliyunClient.RpcPost, before any credentials or endpoint resolution.
-	mockClient := &connectivity.AliyunClient{}
+	mockClient := &tfclient.AliyunClient{}
 
 	runRead := func(d *schema.ResourceData) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
 			return readMockResponse, nil
 		})
 		defer patches.Reset()
@@ -1078,7 +1079,7 @@ func SkipTestAccAliCloudCenTransitRouterPeerAttachment_basic3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenTRSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenTRSupportRegions)
 		},
 
 		CheckDestroy:      testAccCheckCenTransitRouterPeerAttachmentDestroy,
@@ -1178,7 +1179,7 @@ func SkipTestAccAliCloudCenTransitRouterPeerAttachment_basic6600_twin(t *testing
 	resourceId := "alicloud_cen_transit_router_peer_attachment.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCenTransitRouterPeerAttachmentMap6600)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cen.NewCenServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cen.NewCenServiceV2(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeCenTransitRouterPeerAttachment")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

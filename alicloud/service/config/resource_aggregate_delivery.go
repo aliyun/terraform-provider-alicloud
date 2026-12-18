@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -89,7 +89,7 @@ func ResourceAggregateDelivery() *schema.Resource {
 
 func ResourceAggregateDeliveryCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAggregateConfigDeliveryChannel"
 	var request map[string]interface{}
@@ -149,7 +149,7 @@ func ResourceAggregateDeliveryCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func ResourceAggregateDeliveryRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configServiceV2 := NewConfigServiceV2(client)
 
 	objectRaw, err := configServiceV2.DescribeConfigAggregateDelivery(d.Id())
@@ -207,7 +207,7 @@ func ResourceAggregateDeliveryRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceAggregateDeliveryUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configServiceV2 := NewConfigServiceV2(client)
 	objectRaw, err := configServiceV2.DescribeConfigAggregateDelivery(d.Id())
 	if err != nil {
@@ -294,7 +294,7 @@ func ResourceAggregateDeliveryUpdate(d *schema.ResourceData, meta interface{}) e
 
 func ResourceAggregateDeliveryDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteAggregateConfigDeliveryChannel"
 	var request map[string]interface{}

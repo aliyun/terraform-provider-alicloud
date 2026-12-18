@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -23,7 +23,7 @@ import (
 // resolves the method name from the alicloud_slb_load_balancer resource id via
 // reflection, so the method name and signature must match the root service exactly.
 type slbCheckService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 func (s *slbCheckService) DescribeSlbLoadBalancer(id string) (object map[string]interface{}, err error) {

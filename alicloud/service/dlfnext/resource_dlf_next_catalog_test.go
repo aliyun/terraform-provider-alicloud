@@ -12,7 +12,7 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dlfnext"
@@ -503,7 +503,7 @@ func testAccAlicloudDlfNextCatalogExists(resourceId string, v *map[string]interf
 		if rs.Primary.ID == "" {
 			return fmt.Errorf("No DlfNext Catalog ID is set")
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		object, err := dlfnext.NewService(client).DescribeCatalog(context.Background(), rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("Error describing DlfNext Catalog: %s", err)
@@ -540,7 +540,7 @@ func testAccAlicloudDlfNextCatalogCatalogId(resourceId string, v *map[string]int
 }
 
 func testAccCheckAlicloudDlfNextCatalogDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	return testAccCheckAlicloudDlfNextCatalogDestroyWithDescribe(s, dlfnext.NewService(client).DescribeCatalog)
 }
 
@@ -566,7 +566,7 @@ func testAccDlfNextCatalogBestEffortCleanup(t *testing.T, catalogName string) {
 	if meta == nil {
 		return
 	}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := dlfnext.NewService(client)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
@@ -706,7 +706,7 @@ func testAccAlicloudDlfNextCatalogRemoteOptionSet(resourceId, key, want string) 
 		if !ok {
 			return fmt.Errorf("not found: %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		obj, err := dlfnext.NewService(client).DescribeCatalog(context.Background(), rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("DescribeCatalog: %s", err)
@@ -729,7 +729,7 @@ func testAccAlicloudDlfNextCatalogRemoteOptionAbsent(resourceId, key string) res
 		if !ok {
 			return fmt.Errorf("not found: %s", resourceId)
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		obj, err := dlfnext.NewService(client).DescribeCatalog(context.Background(), rs.Primary.ID)
 		if err != nil {
 			return fmt.Errorf("DescribeCatalog: %s", err)

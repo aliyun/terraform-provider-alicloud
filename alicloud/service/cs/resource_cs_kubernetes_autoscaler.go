@@ -11,7 +11,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cs"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -160,7 +160,7 @@ func resourceCSKubernetesAutoscalerRead(d *schema.ResourceData, meta interface{}
 // resourceCSKubernetesAutoscalerUpdate define how to update autoscaler configuration
 func resourceCSKubernetesAutoscalerUpdate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	csService := CsService{client}
 
 	// any changes need to ready autoscaler.
@@ -289,7 +289,7 @@ func resourceCSKubernetesAutoscalerUpdate(d *schema.ResourceData, meta interface
 
 // delete autoscaler deployment
 func resourceCSKubernetesAutoscalerDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	regionId := client.RegionId
 
 	clusterId := d.Get("cluster_id").(string)
@@ -308,7 +308,7 @@ func resourceCSKubernetesAutoscalerDelete(d *schema.ResourceData, meta interface
 }
 
 // update scaling group config
-func UpdateScalingGroupConfiguration(client *connectivity.AliyunClient, groupId, userData string, labels string, taints string) (err error) {
+func UpdateScalingGroupConfiguration(client *tfclient.AliyunClient, groupId, userData string, labels string, taints string) (err error) {
 
 	describeScalingConfigurationsRequest := ess.CreateDescribeScalingConfigurationsRequest()
 	describeScalingConfigurationsResponse, err := client.WithEssClient(func(essClient *ess.Client) (interface{}, error) {
@@ -353,7 +353,7 @@ func UpdateScalingGroupConfiguration(client *connectivity.AliyunClient, groupId,
 	return nil
 }
 
-func GetScalingGroupSizeRange(client *connectivity.AliyunClient, groupId string) (min, max int, err error) {
+func GetScalingGroupSizeRange(client *tfclient.AliyunClient, groupId string) (min, max int, err error) {
 	describeScalingGroupRequest := ess.CreateDescribeScalingGroupsRequest()
 	describeScalingGroupRequest.RegionId = client.RegionId
 	describeScalingGroupRequest.ScalingGroupId = &[]string{groupId}
@@ -387,7 +387,7 @@ func GetScalingGroupSizeRange(client *connectivity.AliyunClient, groupId string)
 }
 
 // prepare kubeconf of kubernetes clsuter
-func DownloadUserKubeConf(client *connectivity.AliyunClient, clusterId string) (string, error) {
+func DownloadUserKubeConf(client *tfclient.AliyunClient, clusterId string) (string, error) {
 
 	describeClusterUserKubeconfigRequest := cs.CreateDescribeClusterUserKubeconfigRequest()
 	describeClusterUserKubeconfigResponse, err := client.WithOfficalCSClient(func(csClient *cs.Client) (interface{}, error) {

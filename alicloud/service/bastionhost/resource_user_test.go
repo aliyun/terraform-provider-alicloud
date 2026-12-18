@@ -12,7 +12,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bastionhost"
@@ -25,11 +26,11 @@ import (
 
 func TestAccAliCloudBastionhostUser_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_bastionhost_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudBastionhostUserMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return bastionhost.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return bastionhost.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeBastionhostUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -342,11 +343,11 @@ func TestAccAliCloudBastionhostUser_basic0(t *testing.T) {
 
 func TestAccAliCloudBastionhostUser_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_bastionhost_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudBastionhostUserMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return bastionhost.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return bastionhost.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeBastionhostUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -659,11 +660,11 @@ func TestAccAliCloudBastionhostUser_basic1(t *testing.T) {
 
 func TestAccAliCloudBastionhostUser_basic2(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_bastionhost_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudBastionhostUserMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return bastionhost.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return bastionhost.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeBastionhostUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -976,11 +977,11 @@ func TestAccAliCloudBastionhostUser_basic2(t *testing.T) {
 
 func TestAccAliCloudBastionhostUser_basic3(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	resourceId := "alicloud_bastionhost_user.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudBastionhostUserMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return bastionhost.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return bastionhost.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeBastionhostUser")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1191,7 +1192,7 @@ func TestUnitAliCloudBastionhostUser(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		// GetUser
 		"User": map[string]interface{}{
@@ -1239,7 +1240,7 @@ func TestUnitAliCloudBastionhostUser(t *testing.T) {
 
 	// Create
 	t.Run("Create", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewBastionhostClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewBastionhostClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:    tea.String("loadEndpoint error"),
 				Data:    tea.String("loadEndpoint error"),
@@ -1295,7 +1296,7 @@ func TestUnitAliCloudBastionhostUser(t *testing.T) {
 
 	// Update
 	t.Run("Update", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewBastionhostClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewBastionhostClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:    tea.String("loadEndpoint error"),
 				Data:    tea.String("loadEndpoint error"),
@@ -1510,7 +1511,7 @@ func TestUnitAliCloudBastionhostUser(t *testing.T) {
 
 	// Delete
 	t.Run("Delete", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewBastionhostClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewBastionhostClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:    tea.String("loadEndpoint error"),
 				Data:    tea.String("loadEndpoint error"),

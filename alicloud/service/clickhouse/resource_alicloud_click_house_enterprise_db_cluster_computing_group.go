@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -86,7 +86,7 @@ func ResourceClickHouseEnterpriseDbClusterComputingGroup() *schema.Resource {
 
 func resourceAliCloudClickHouseEnterpriseDbClusterComputingGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateComputingGroup"
 	var request map[string]interface{}
@@ -138,7 +138,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterComputingGroupCreate(d *schema
 }
 
 func resourceAliCloudClickHouseEnterpriseDbClusterComputingGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	clickHouseServiceV2 := NewService(client)
 
 	objectRaw, err := clickHouseServiceV2.DescribeClickHouseEnterpriseDbClusterComputingGroup(d.Id())
@@ -185,7 +185,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterComputingGroupRead(d *schema.R
 }
 
 func resourceAliCloudClickHouseEnterpriseDbClusterComputingGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -308,7 +308,7 @@ func resourceAliCloudClickHouseEnterpriseDbClusterComputingGroupUpdate(d *schema
 
 func resourceAliCloudClickHouseEnterpriseDbClusterComputingGroupDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteComputingGroup"
 	var request map[string]interface{}

@@ -11,7 +11,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	alidnssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alidns"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -35,7 +35,7 @@ func testSweepDns(region string) error {
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	queryRequest := alidnssdk.CreateDescribeDomainsRequest()
 	var allDomains []alidnssdk.DomainInDescribeDomains
 	queryRequest.PageSize = requests.NewInteger(helper.PageSizeLarge)
@@ -92,7 +92,7 @@ func TestAccAlicloudAlidns_basic(t *testing.T) {
 	var v *alidnssdk.DescribeDomainInfoResponse
 	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
 	serviceFunc := func() interface{} {
-		return alidns.NewDnsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alidns.NewDnsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 	rac := acctest.ResourceAttrCheckInit(rc, ra)

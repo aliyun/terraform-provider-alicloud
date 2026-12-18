@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ehpc"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -16,7 +16,7 @@ func TestAccAliCloudEhpcJobTemplate_basic0(t *testing.T) {
 	resourceId := "alicloud_ehpc_job_template.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEhpcJobTemplateMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ehpc.NewEhpcService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ehpc.NewEhpcService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEhpcJobTemplate")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

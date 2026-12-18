@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -62,7 +62,7 @@ func ResourceEnsSnapshot() *schema.Resource {
 
 func resourceEnsSnapshotCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateSnapshot"
 	var request map[string]interface{}
@@ -111,7 +111,7 @@ func resourceEnsSnapshotCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEnsSnapshotRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ensServiceV2 := NewService(client)
 
 	objectRaw, err := ensServiceV2.DescribeEnsSnapshot(d.Id())
@@ -135,7 +135,7 @@ func resourceEnsSnapshotRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEnsSnapshotUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -180,7 +180,7 @@ func resourceEnsSnapshotUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceEnsSnapshotDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteSnapshot"
 	var request map[string]interface{}
 	var response map[string]interface{}

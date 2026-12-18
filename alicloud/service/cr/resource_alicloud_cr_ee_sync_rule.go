@@ -11,7 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -129,7 +129,7 @@ func resourceAliCloudCrRepoSyncRule() *schema.Resource {
 
 func resourceAliCloudCrRepoSyncRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRepoSyncRule"
 	var request map[string]interface{}
@@ -214,7 +214,7 @@ func resourceAliCloudCrRepoSyncRuleCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudCrRepoSyncRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	crServiceV2 := CrServiceV2{client}
 
 	objectRaw, err := crServiceV2.DescribeCrRepoSyncRule(d.Id())
@@ -285,7 +285,7 @@ func resourceAliCloudCrRepoSyncRuleUpdate(d *schema.ResourceData, meta interface
 
 func resourceAliCloudCrRepoSyncRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteRepoSyncRule"
 	var request map[string]interface{}
 	var response map[string]interface{}

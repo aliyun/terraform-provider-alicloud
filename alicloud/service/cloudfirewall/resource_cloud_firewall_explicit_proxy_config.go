@@ -16,7 +16,8 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -229,14 +230,14 @@ func (r *explicitProxyConfigResource) Create(ctx context.Context, req resource.C
 		if recoveryErr != nil {
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Creating %s: parsing ConfigId from %s response", explicitProxyConfigTypeName, action),
-				fmt.Sprintf("the response contains no ConfigId, response: %v; retrying with the same ClientToken also failed: %v", connectivity.RedactLogValue(response), recoveryErr),
+				fmt.Sprintf("the response contains no ConfigId, response: %v; retrying with the same ClientToken also failed: %v", tfclient.RedactLogValue(response), recoveryErr),
 			)
 			return
 		}
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), recoveredId)...)
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: parsing ConfigId from %s response", explicitProxyConfigTypeName, action),
-			fmt.Sprintf("the response contains no ConfigId, response: %v. The provider recovered ConfigId %q by retrying with the same ClientToken and kept it in state so the tainted resource can be replaced or destroyed", connectivity.RedactLogValue(response), recoveredId),
+			fmt.Sprintf("the response contains no ConfigId, response: %v. The provider recovered ConfigId %q by retrying with the same ClientToken and kept it in state so the tainted resource can be replaced or destroyed", tfclient.RedactLogValue(response), recoveredId),
 		)
 		return
 	}
@@ -463,7 +464,7 @@ func (r *explicitProxyConfigResource) ImportState(ctx context.Context, req resou
 // and delete use DefaultWritePolicy, reads use DefaultReadPolicy. Unknown
 // final outcomes use fresh bounded contexts; pre-existing same-name configs
 // are never adopted.
-func explicitProxyConfigRpcCall(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, invoker string, timeout time.Duration, policy helper.RetryPolicy) (map[string]interface{}, error) {
+func explicitProxyConfigRpcCall(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}, invoker string, timeout time.Duration, policy helper.RetryPolicy) (map[string]interface{}, error) {
 	return explicitProxyConfigRpcCallWith(ctx, action, request, invoker, timeout, policy, func(ctx context.Context, endpoint string) (map[string]interface{}, error) {
 		// The lifecycle context reaches the HTTP round trip, so cancellation
 		// aborts an in-flight request instead of leaving it running.
@@ -482,7 +483,7 @@ func explicitProxyConfigRpcCallWith(ctx context.Context, action string, request 
 	response, err := helper.RetryWithPolicy(ctx, timeout, policy.WithExtraRetryable(func(e error) bool {
 		if explicitProxyConfigIsNotBuyUser(e) {
 			if endpoint == "" {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return true
 			}
 			return false
@@ -498,12 +499,12 @@ func explicitProxyConfigRpcCallWith(ctx context.Context, action string, request 
 	// instead of an unknown outcome that would trigger a recovery replay of a
 	// request that was never sent.
 	if err != nil && !attempted.Load() && ctx.Err() != nil {
-		err = fmt.Errorf("%w: %w", connectivity.ErrRpcRequestNotSent, err)
+		err = fmt.Errorf("%w: %w", tfclient.ErrRpcRequestNotSent, err)
 	}
 	// A gateway that echoes the request in a 200 response must not be able to
 	// write the signed URL (access key, signature, security token) into the
 	// provider log.
-	logs.AddDebug(action, connectivity.RedactLogValue(response), connectivity.RedactLogValue(request))
+	logs.AddDebug(action, tfclient.RedactLogValue(response), tfclient.RedactLogValue(request))
 	if err != nil {
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, invoker, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -527,7 +528,7 @@ func explicitProxyConfigCreatePolicy() helper.RetryPolicy {
 // explicitProxyConfigDescribe reads one config by GetExplicitProxyConfig. Only
 // the explicit ResourceNotFound business code is folded into the shared
 // NotFound error; transport status and message text are not absence evidence.
-func explicitProxyConfigDescribe(ctx context.Context, client *connectivity.AliyunClient, configId string, timeout time.Duration) (map[string]interface{}, error) {
+func explicitProxyConfigDescribe(ctx context.Context, client *tfclient.AliyunClient, configId string, timeout time.Duration) (map[string]interface{}, error) {
 	action := "GetExplicitProxyConfig"
 	request := map[string]interface{}{
 		"ConfigId": configId,
@@ -548,10 +549,10 @@ func explicitProxyConfigDescribe(ctx context.Context, client *connectivity.Aliyu
 // the shared not-sent sentinel makes pre-transport cancellation a definite failure.
 func explicitProxyConfigCreateOutcomeUnknown(err error) bool {
 	for err != nil {
-		if stderrors.Is(err, connectivity.ErrRpcRequestNotSent) {
+		if stderrors.Is(err, tfclient.ErrRpcRequestNotSent) {
 			return false
 		}
-		if stderrors.Is(err, connectivity.ErrRpcRejectedResponse) {
+		if stderrors.Is(err, tfclient.ErrRpcRejectedResponse) {
 			return false
 		}
 		var sdkErr *tea.SDKError
@@ -559,7 +560,7 @@ func explicitProxyConfigCreateOutcomeUnknown(err error) bool {
 			status := tea.IntValue(sdkErr.StatusCode)
 			return status >= 500 && status < 600
 		}
-		if stderrors.Is(err, connectivity.ErrUnreadableResponse) || stderrors.Is(err, context.DeadlineExceeded) || stderrors.Is(err, context.Canceled) || stderrors.Is(err, io.EOF) {
+		if stderrors.Is(err, tfclient.ErrUnreadableResponse) || stderrors.Is(err, context.DeadlineExceeded) || stderrors.Is(err, context.Canceled) || stderrors.Is(err, io.EOF) {
 			return true
 		}
 		var urlErr *url.Error
@@ -584,7 +585,7 @@ func explicitProxyConfigCreateOutcomeUnknown(err error) bool {
 // ClientToken under a bounded recovery context. If that also fails, the returned
 // diagnostic carries exact-name ConfigId candidates for manual verification and
 // cleanup; none is adopted or deleted without service-observable ownership proof.
-func explicitProxyConfigRecoverCreatedID(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (string, error) {
+func explicitProxyConfigRecoverCreatedID(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (string, error) {
 	// The write context may already be cancelled or exhausted. Recovery gets an
 	// independent bounded budget because skipping it could orphan a committed ID.
 	recoveryCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
@@ -610,7 +611,7 @@ func explicitProxyConfigRecoverCreatedID(ctx context.Context, client *connectivi
 	return configId.ValueString(), nil
 }
 
-func explicitProxyConfigConfigIDsWithName(ctx context.Context, client *connectivity.AliyunClient, name string) (map[string]struct{}, error) {
+func explicitProxyConfigConfigIDsWithName(ctx context.Context, client *tfclient.AliyunClient, name string) (map[string]struct{}, error) {
 	items, _, err := listExplicitProxyConfigs(ctx, client)
 	if err != nil {
 		return nil, fmt.Errorf("listing recovery candidates: %w", err)
@@ -629,7 +630,7 @@ func explicitProxyConfigConfigIDsWithName(ctx context.Context, client *connectiv
 	return ids, nil
 }
 
-func explicitProxyConfigRecoveryCleanupHint(ctx context.Context, client *connectivity.AliyunClient, name string) (string, error) {
+func explicitProxyConfigRecoveryCleanupHint(ctx context.Context, client *tfclient.AliyunClient, name string) (string, error) {
 	// Replay may have consumed the write budget; cleanup discovery gets its own
 	// bounded read budget instead of returning immediately without candidate IDs.
 	recoveryCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), explicitProxyConfigReadTimeout)

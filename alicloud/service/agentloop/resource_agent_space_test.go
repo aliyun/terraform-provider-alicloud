@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/agentloop"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,7 @@ func TestAccAliCloudAgentloopAgentSpace_basic11075(t *testing.T) {
 	var v map[string]interface{}
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAgentloopAgentSpaceMap11075)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return agentloop.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return agentloop.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAgentSpace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -28,7 +29,7 @@ func TestAccAliCloudAgentloopAgentSpace_basic11075(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAgentloopAgentSpaceBasicDependence11075)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -122,7 +123,7 @@ func TestAccAliCloudAgentloopAgentSpace_basic11076(t *testing.T) {
 	var v map[string]interface{}
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAgentloopAgentSpaceMap11076)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return agentloop.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return agentloop.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAgentSpace")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -131,7 +132,7 @@ func TestAccAliCloudAgentloopAgentSpace_basic11076(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudAgentloopAgentSpaceBasicDependence11076)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),

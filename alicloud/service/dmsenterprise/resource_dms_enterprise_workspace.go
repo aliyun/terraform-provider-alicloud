@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -52,7 +52,7 @@ func resourceAliCloudDmsEnterpriseWorkspace() *schema.Resource {
 
 func resourceAliCloudDmsEnterpriseWorkspaceCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateWorkspace"
 	var request map[string]interface{}
@@ -91,7 +91,7 @@ func resourceAliCloudDmsEnterpriseWorkspaceCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAliCloudDmsEnterpriseWorkspaceRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dmsEnterpriseServiceV2 := DMSEnterpriseServiceV2{client}
 
 	objectRaw, err := dmsEnterpriseServiceV2.DescribeDmsEnterpriseWorkspace(d.Id())
@@ -113,7 +113,7 @@ func resourceAliCloudDmsEnterpriseWorkspaceRead(d *schema.ResourceData, meta int
 }
 
 func resourceAliCloudDmsEnterpriseWorkspaceUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -159,7 +159,7 @@ func resourceAliCloudDmsEnterpriseWorkspaceUpdate(d *schema.ResourceData, meta i
 
 func resourceAliCloudDmsEnterpriseWorkspaceDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteWorkspace"
 	var request map[string]interface{}
 	var response map[string]interface{}

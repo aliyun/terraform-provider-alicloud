@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -46,7 +46,7 @@ func ResourceEnterpriseSnapshotPolicyAttachment() *schema.Resource {
 
 func resourceEnterpriseSnapshotPolicyAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "BindEnterpriseSnapshotPolicy"
 	var request map[string]interface{}
@@ -85,7 +85,7 @@ func resourceEnterpriseSnapshotPolicyAttachmentCreate(d *schema.ResourceData, me
 }
 
 func resourceEnterpriseSnapshotPolicyAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ebsServiceV2 := NewEbsServiceV2(client)
 
 	objectRaw, err := ebsServiceV2.DescribeEbsEnterpriseSnapshotPolicyAttachment(d.Id())
@@ -112,7 +112,7 @@ func resourceEnterpriseSnapshotPolicyAttachmentRead(d *schema.ResourceData, meta
 
 func resourceEnterpriseSnapshotPolicyAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "UnbindEnterpriseSnapshotPolicy"
 	var request map[string]interface{}

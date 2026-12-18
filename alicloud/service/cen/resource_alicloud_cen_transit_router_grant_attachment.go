@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -62,7 +62,7 @@ func resourceAliCloudCenTransitRouterGrantAttachment() *schema.Resource {
 
 func resourceAliCloudCenTransitRouterGrantAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "GrantInstanceToTransitRouter"
 	var request map[string]interface{}
@@ -111,7 +111,7 @@ func resourceAliCloudCenTransitRouterGrantAttachmentCreate(d *schema.ResourceDat
 }
 
 func resourceAliCloudCenTransitRouterGrantAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cenServiceV2 := NewCenServiceV2(client)
 
 	objectRaw, err := cenServiceV2.DescribeCenTransitRouterGrantAttachment(d.Id())
@@ -136,7 +136,7 @@ func resourceAliCloudCenTransitRouterGrantAttachmentRead(d *schema.ResourceData,
 }
 
 func resourceAliCloudCenTransitRouterGrantAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -179,7 +179,7 @@ func resourceAliCloudCenTransitRouterGrantAttachmentUpdate(d *schema.ResourceDat
 
 func resourceAliCloudCenTransitRouterGrantAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "RevokeInstanceFromTransitRouter"
 	var request map[string]interface{}

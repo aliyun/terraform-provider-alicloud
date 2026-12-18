@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cs"
 	aliyungocs "github.com/denverdino/aliyungo/cs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -34,7 +34,7 @@ func TestAccAliCloudCSServerlessKubernetes_basic(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csServerlessKubernetesBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -294,7 +294,7 @@ func TestAccAliCloudCSServerlessKubernetes_encryption(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csServerlessKubernetesBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -378,7 +378,7 @@ func TestAccAliCloudCSServerlessKubernetesAuto(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csServerlessKubernetesBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 
@@ -669,7 +669,7 @@ func TestAccAliCloudCSServerlessKubernetes_collectionOrder(t *testing.T) {
 	ra := acctest.ResourceAttrInit(resourceId, csServerlessKubernetesBasicMap)
 
 	serviceFunc := func() interface{} {
-		return cs.NewCsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cs.NewCsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}
 	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
 

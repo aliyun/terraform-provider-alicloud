@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -98,7 +98,7 @@ func ResourceInvocation() *schema.Resource {
 
 func resourceInvocationCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "RunCommand"
 	var request map[string]interface{}
@@ -184,7 +184,7 @@ func resourceInvocationCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInvocationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	efloServiceV2 := EfloServiceV2{client}
 
 	_, err := efloServiceV2.DescribeEfloInvocation(d.Id())
@@ -201,7 +201,7 @@ func resourceInvocationRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceInvocationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

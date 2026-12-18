@@ -11,7 +11,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tflogs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -35,7 +36,7 @@ func testSweepDMSEnterpriseInstances(region string) error {
 	if err != nil {
 		return tferrs.WrapErrorf(err, "Error getting Alicloud client.")
 	}
-	rpcClient := rawClient.(*connectivity.AliyunClient)
+	rpcClient := rawClient.(*client.AliyunClient)
 
 	prefixes := []string{
 		"tf-testAcc",
@@ -101,12 +102,12 @@ func testSweepDMSEnterpriseInstances(region string) error {
 }
 
 func TestAccAliCloudDMSEnterprise(t *testing.T) {
-	tfacctest.CheckoutSupportedRegions(t, true, connectivity.DMSEnterpriseSupportRegions)
+	tfacctest.CheckoutSupportedRegions(t, true, config.DMSEnterpriseSupportRegions)
 	resourceId := "alicloud_dms_enterprise_instance.default"
 	rac := tfacctest.ResourceAttrCheckInit(
 		tfacctest.ResourceCheckInit(resourceId, &map[string]interface{}{},
 			func() interface{} {
-				return dmsenterprise.NewDmsEnterpriseService(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+				return dmsenterprise.NewDmsEnterpriseService(tfacctest.Provider.Meta().(*client.AliyunClient))
 			}),
 		tfacctest.ResourceAttrInit(resourceId, map[string]string{}))
 
@@ -347,7 +348,7 @@ func resourceDMSEnterpriseCheckDestroy(rc *tfacctest.ResourceCheck) func(*terraf
 				continue
 			}
 
-			aliClient := tfacctest.Provider.Meta().(*connectivity.AliyunClient)
+			aliClient := tfacctest.Provider.Meta().(*client.AliyunClient)
 			dmsEnterpriseService := dmsenterprise.NewDmsEnterpriseService(aliClient)
 			resp, err := dmsEnterpriseService.DescribeDmsEnterpriseInstance(rs.Primary.ID)
 			if err != nil {

@@ -11,7 +11,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	chatbot "github.com/aliyun/terraform-provider-alicloud/alicloud/service/chatbot"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
@@ -163,10 +164,10 @@ func testAccChatbotFaqCategoryIds(t *testing.T) []string {
 	if err != nil {
 		t.Fatalf("build chatbot fixture credential: %v", err)
 	}
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey:            accessKey,
 		SecretKey:            secretKey,
-		Region:               connectivity.Region(region),
+		Region:               config.Region(region),
 		RegionId:             region,
 		AccountType:          "test",
 		Protocol:             "https",
@@ -175,7 +176,7 @@ func testAccChatbotFaqCategoryIds(t *testing.T) []string {
 		SkipRegionValidation: true,
 		Credential:           credential,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatalf("build chatbot fixture client: %v", err)
 	}

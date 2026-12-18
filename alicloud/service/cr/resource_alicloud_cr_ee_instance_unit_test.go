@@ -11,7 +11,8 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/credentials-go/credentials"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -50,7 +51,7 @@ import (
 //     the CN vs INTL path is selected by setting Config.AccountType ("test"
 //     => false, "International" => true) instead of patching the method.
 func TestUnitCrEeInstanceIntlEmptyListSelfHeal(t *testing.T) {
-	newClient := func(accountType string) *connectivity.AliyunClient {
+	newClient := func(accountType string) *tfclient.AliyunClient {
 		credential, err := credentials.NewCredential(new(credentials.Config).
 			SetType("access_key").
 			SetAccessKeyId("test-key").
@@ -58,10 +59,10 @@ func TestUnitCrEeInstanceIntlEmptyListSelfHeal(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to create credential: %s", err)
 		}
-		config := &connectivity.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		config := &config.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 			RegionId: "cn-hangzhou", AccountType: accountType, Protocol: "http", Endpoints: new(sync.Map),
 			SignVersion: new(sync.Map), SkipRegionValidation: true}
-		c, err := connectivity.NewClient(config)
+		c, err := tfclient.NewClient(config)
 		if err != nil {
 			t.Fatalf("failed to create client: %s", err)
 		}
@@ -178,11 +179,11 @@ func TestUnitCrEeInstanceIntlEmptyListSelfHeal(t *testing.T) {
 // the tea-rpc DoRequest layer mocked the same way as
 // TestUnitCrEeInstanceIntlEmptyListSelfHeal above. The mock dispatches on the
 // DoRequest action name (the first parameter, see rpcRequest in
-// alicloud/connectivity/client.go) and captures the request bodies. The state
+// alicloud/client/client.go) and captures the request bodies. The state
 // waiter's first poll runs immediately, so the canned RUNNING GetInstance
 // response keeps the create subtest fast.
 func TestUnitCrEeInstanceRenewalRequestGuards(t *testing.T) {
-	newClient := func() *connectivity.AliyunClient {
+	newClient := func() *tfclient.AliyunClient {
 		credential, err := credentials.NewCredential(new(credentials.Config).
 			SetType("access_key").
 			SetAccessKeyId("test-key").
@@ -190,10 +191,10 @@ func TestUnitCrEeInstanceRenewalRequestGuards(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to create credential: %s", err)
 		}
-		config := &connectivity.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		config := &config.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 			RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http", Endpoints: new(sync.Map),
 			SignVersion: new(sync.Map), SkipRegionValidation: true}
-		c, err := connectivity.NewClient(config)
+		c, err := tfclient.NewClient(config)
 		if err != nil {
 			t.Fatalf("failed to create client: %s", err)
 		}
@@ -438,7 +439,7 @@ func TestUnitCrEeInstanceRenewalRequestGuards(t *testing.T) {
 // call because the retry mutates the same request map in place when switching
 // the product code.
 func TestUnitCrEeInstanceRenewalSiteCorrectionBoundsRequests(t *testing.T) {
-	newClient := func() *connectivity.AliyunClient {
+	newClient := func() *tfclient.AliyunClient {
 		credential, err := credentials.NewCredential(new(credentials.Config).
 			SetType("access_key").
 			SetAccessKeyId("test-key").
@@ -446,10 +447,10 @@ func TestUnitCrEeInstanceRenewalSiteCorrectionBoundsRequests(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to create credential: %s", err)
 		}
-		config := &connectivity.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		config := &config.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 			RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http", Endpoints: new(sync.Map),
 			SignVersion: new(sync.Map), SkipRegionValidation: true}
-		c, err := connectivity.NewClient(config)
+		c, err := tfclient.NewClient(config)
 		if err != nil {
 			t.Fatalf("failed to create client: %s", err)
 		}
@@ -534,7 +535,7 @@ func TestUnitCrEeInstanceRenewalSiteCorrectionBoundsRequests(t *testing.T) {
 	// newPlan builds the in-place renewal update from a prior state. The
 	// prior state must reach Apply: a nil state would mark the resource new
 	// and skip the whole renewal block.
-	newPlan := func(t *testing.T, cli *connectivity.AliyunClient) (*sdktf.InstanceDiff, *sdktf.InstanceState) {
+	newPlan := func(t *testing.T, cli *tfclient.AliyunClient) (*sdktf.InstanceDiff, *sdktf.InstanceState) {
 		prev := schema.TestResourceDataRaw(t, crResource.Schema, map[string]interface{}{
 			"instance_name":  "tf-unit-cr",
 			"instance_type":  "Standard",
@@ -629,7 +630,7 @@ func TestUnitCrEeInstanceRenewalSiteCorrectionBoundsRequests(t *testing.T) {
 //     SetRenewal exactly once with the configured period (the guard only
 //     blocks an AutoRenewal plan that stages no positive period).
 func TestUnitCrEeInstanceUnmanagedRenewalKeepsObservedPeriod(t *testing.T) {
-	newClient := func() *connectivity.AliyunClient {
+	newClient := func() *tfclient.AliyunClient {
 		credential, err := credentials.NewCredential(new(credentials.Config).
 			SetType("access_key").
 			SetAccessKeyId("test-key").
@@ -637,10 +638,10 @@ func TestUnitCrEeInstanceUnmanagedRenewalKeepsObservedPeriod(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to create credential: %s", err)
 		}
-		config := &connectivity.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		config := &config.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 			RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http", Endpoints: new(sync.Map),
 			SignVersion: new(sync.Map), SkipRegionValidation: true}
-		c, err := connectivity.NewClient(config)
+		c, err := tfclient.NewClient(config)
 		if err != nil {
 			t.Fatalf("failed to create client: %s", err)
 		}

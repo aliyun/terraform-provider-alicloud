@@ -24,7 +24,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
@@ -442,7 +442,7 @@ func ecsNeedRetry(err error) bool {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return false
 	}
-	var unreadable *connectivity.UnreadableResponseError
+	var unreadable *client.UnreadableResponseError
 	if errors.As(err, &unreadable) && unreadable.StatusCode >= 500 {
 		return true
 	}

@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ebs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -15,11 +16,11 @@ import (
 // lintignore: AT001
 func SkipTestAccAlicloudEbsDedicatedBlockStorageCluster_basic(t *testing.T) {
 	var v map[string]interface{}
-	acctest.PreCheckWithRegions(t, true, connectivity.EbsDedicatedBlockStorageClusterRegions)
+	acctest.PreCheckWithRegions(t, true, config.EbsDedicatedBlockStorageClusterRegions)
 	resourceId := "alicloud_ebs_dedicated_block_storage_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEbsDedicatedBlockStorageClusterMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ebs.NewEbsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ebs.NewEbsService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEbsDedicatedBlockStorageCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

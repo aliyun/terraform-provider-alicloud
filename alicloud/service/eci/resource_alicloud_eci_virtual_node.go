@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -107,7 +107,7 @@ func ResourceEciVirtualNode() *schema.Resource {
 }
 
 func resourceAlicloudEciVirtualNodeCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateVirtualNode"
 	request := make(map[string]interface{})
@@ -176,7 +176,7 @@ func resourceAlicloudEciVirtualNodeCreate(d *schema.ResourceData, meta interface
 	return resourceAlicloudEciVirtualNodeRead(d, meta)
 }
 func resourceAlicloudEciVirtualNodeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eciService := NewService(client)
 	object, err := eciService.DescribeEciVirtualNode(d.Id())
 	if err != nil {
@@ -201,7 +201,7 @@ func resourceAlicloudEciVirtualNodeUpdate(d *schema.ResourceData, meta interface
 	return resourceAlicloudEciVirtualNodeRead(d, meta)
 }
 func resourceAlicloudEciVirtualNodeDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteVirtualNode"
 	var response map[string]interface{}
 	var err error

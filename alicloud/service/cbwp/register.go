@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the Cbwp service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Cbwp",
+		Name:     "Cbwp",
+		Category: "EIP Bandwidth Plan (CBWP)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_common_bandwidth_package",

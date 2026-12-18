@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -46,7 +46,7 @@ func ResourceRdcOrganization() *schema.Resource {
 }
 
 func resourceRdcOrganizationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateDevopsOrganization"
 	request := make(map[string]interface{})
@@ -82,7 +82,7 @@ func resourceRdcOrganizationCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceRdcOrganizationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	service := NewService(client)
 	object, err := service.DescribeRdcOrganization(d.Id())
 	if err != nil {
@@ -103,7 +103,7 @@ func resourceRdcOrganizationUpdate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceRdcOrganizationDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteDevopsOrganization"
 	var response map[string]interface{}
 	var err error

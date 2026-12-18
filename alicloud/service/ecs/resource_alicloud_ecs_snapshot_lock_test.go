@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -78,7 +78,7 @@ func testAccCheckEcsSnapshotLockDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_ecs_snapshot_lock" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		_, err := ecs.NewService(client).DescribeSnapshotLock(rs.Primary.ID)
 		if err != nil {
 			if errs.NotFoundError(err) {

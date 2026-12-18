@@ -4,7 +4,8 @@ import (
 	"time"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -39,9 +40,9 @@ func dataSourceServiceRead(d *schema.ResourceData, meta interface{}) error {
 	}
 	action := "OpenDataWorksStandardService"
 	request := map[string]interface{}{
-		"Region": meta.(*connectivity.AliyunClient).RegionId,
+		"Region": meta.(*client.AliyunClient).RegionId,
 	}
-	conn, err := meta.(*connectivity.AliyunClient).NewTeaCommonClient(connectivity.DataWorksService)
+	conn, err := meta.(*client.AliyunClient).NewTeaCommonClient(config.DataWorksService)
 	if err != nil {
 		return errs.WrapError(err)
 	}

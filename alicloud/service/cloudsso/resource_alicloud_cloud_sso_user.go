@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -94,7 +94,7 @@ func resourceAliCloudCloudSsoUser() *schema.Resource {
 
 func resourceAliCloudCloudSsoUserCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateUser"
 	var request map[string]interface{}
@@ -153,7 +153,7 @@ func resourceAliCloudCloudSsoUserCreate(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudCloudSsoUserRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudSSOServiceV2 := CloudSSOServiceV2{client}
 
 	objectRaw, err := cloudSSOServiceV2.DescribeCloudSsoUser(d.Id())
@@ -193,7 +193,7 @@ func resourceAliCloudCloudSsoUserRead(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudCloudSsoUserUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -356,7 +356,7 @@ func resourceAliCloudCloudSsoUserUpdate(d *schema.ResourceData, meta interface{}
 
 func resourceAliCloudCloudSsoUserDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteUser"
 	var request map[string]interface{}

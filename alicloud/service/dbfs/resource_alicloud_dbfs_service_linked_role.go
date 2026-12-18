@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -39,7 +39,7 @@ func ResourceServiceLinkedRole() *schema.Resource {
 	}
 }
 func resourceAlicloudDbfsServiceLinkedRoleCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateServiceLinkedRole"
 	request := map[string]interface{}{}
@@ -69,7 +69,7 @@ func resourceAlicloudDbfsServiceLinkedRoleCreate(d *schema.ResourceData, meta in
 }
 
 func resourceAlicloudDbfsServiceLinkedRoleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dbfsService := Service{client}
 	object, err := dbfsService.DescribeDbfsServiceLinkedRole(d.Id())
 	if err != nil {
@@ -86,7 +86,7 @@ func resourceAlicloudDbfsServiceLinkedRoleRead(d *schema.ResourceData, meta inte
 }
 
 func resourceAlicloudDbfsServiceLinkedRoleDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteServiceLinkedRole"
 	var response map[string]interface{}
 	var err error

@@ -7,7 +7,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/apigateway"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -19,7 +20,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6378(t *testing.T) {
 	resourceId := "alicloud_api_gateway_access_control_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayAccessControlListMap6378)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApiGatewayAccessControlList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6378(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -146,7 +147,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6402(t *testing.T) {
 	resourceId := "alicloud_api_gateway_access_control_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayAccessControlListMap6402)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApiGatewayAccessControlList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -156,7 +157,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6402(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -218,7 +219,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6378_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_access_control_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayAccessControlListMap6378)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApiGatewayAccessControlList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -228,7 +229,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6378_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -267,7 +268,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6402_twin(t *testing.T) {
 	resourceId := "alicloud_api_gateway_access_control_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayAccessControlListMap6402)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApiGatewayAccessControlList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -277,7 +278,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6402_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -309,7 +310,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6378_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_access_control_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayAccessControlListMap6378)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApiGatewayAccessControlList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -319,7 +320,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6378_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -391,7 +392,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6402_raw(t *testing.T) {
 	resourceId := "alicloud_api_gateway_access_control_list.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApiGatewayAccessControlListMap6402)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apigateway.NewApiGatewayServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeApiGatewayAccessControlList")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -401,7 +402,7 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6402_raw(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

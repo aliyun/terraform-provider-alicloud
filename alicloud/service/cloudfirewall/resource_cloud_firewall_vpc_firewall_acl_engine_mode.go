@@ -6,7 +6,7 @@ import (
 	"time"
 
 	jsonpath "github.com/PaesslerAG/jsonpath"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -50,7 +50,7 @@ func ResourceCloudFirewallVpcFirewallAclEngineMode() *schema.Resource {
 }
 
 func resourceVpcFirewallAclEngineModeCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "ModifyVpcFirewallAclEngineMode"
 	var response map[string]interface{}
@@ -89,7 +89,7 @@ func resourceVpcFirewallAclEngineModeCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceVpcFirewallAclEngineModeRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeCloudFirewallVpcFirewallAclEngineMode(d.Id())
@@ -115,7 +115,7 @@ func resourceVpcFirewallAclEngineModeRead(d *schema.ResourceData, meta interface
 }
 
 func resourceVpcFirewallAclEngineModeUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

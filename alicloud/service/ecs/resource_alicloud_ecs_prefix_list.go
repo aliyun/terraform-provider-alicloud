@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -67,7 +67,7 @@ func resourceEcsPrefixList() *schema.Resource {
 }
 
 func resourceEcsPrefixListCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreatePrefixList"
 	request := make(map[string]interface{})
@@ -113,7 +113,7 @@ func resourceEcsPrefixListCreate(d *schema.ResourceData, meta interface{}) error
 	return resourceEcsPrefixListRead(d, meta)
 }
 func resourceEcsPrefixListRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsPrefixList(d.Id())
 	if err != nil {
@@ -152,7 +152,7 @@ func resourceEcsPrefixListRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 func resourceEcsPrefixListUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -215,7 +215,7 @@ func resourceEcsPrefixListUpdate(d *schema.ResourceData, meta interface{}) error
 	return resourceEcsPrefixListRead(d, meta)
 }
 func resourceEcsPrefixListDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeletePrefixList"
 	var response map[string]interface{}
 	var err error

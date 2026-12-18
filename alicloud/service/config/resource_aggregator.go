@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -87,7 +87,7 @@ func ResourceAggregator() *schema.Resource {
 
 func ResourceAggregatorCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateAggregator"
 	var request map[string]interface{}
@@ -153,7 +153,7 @@ func ResourceAggregatorCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAggregatorRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configServiceV2 := NewConfigServiceV2(client)
 
 	objectRaw, err := configServiceV2.DescribeConfigAggregator(d.Id())
@@ -200,7 +200,7 @@ func ResourceAggregatorRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAggregatorUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -272,7 +272,7 @@ func ResourceAggregatorUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceAggregatorDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAggregators"
 	var request map[string]interface{}
 	var response map[string]interface{}

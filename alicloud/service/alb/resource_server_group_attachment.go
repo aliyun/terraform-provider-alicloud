@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
@@ -62,7 +62,7 @@ func serverGroupAttachmentWriteUncertain(err error, extra func(error) bool) bool
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, connectivity.ErrUnreadableResponse) {
+	if errors.Is(err, tfclient.ErrUnreadableResponse) {
 		return true
 	}
 	var urlErr *url.Error
@@ -772,7 +772,7 @@ func (s *AlbServiceV2) DescribeAlbServerGroupAttachment(id string) (object map[s
 // albServerGroupAttachmentEntry lists the servers of the referenced group and
 // returns the entry matching the attachment identity, or nil when neither the
 // group nor the entry is present.
-func albServerGroupAttachmentEntry(ctx context.Context, client *connectivity.AliyunClient, attachmentId serverGroupAttachmentId) (map[string]interface{}, error) {
+func albServerGroupAttachmentEntry(ctx context.Context, client *tfclient.AliyunClient, attachmentId serverGroupAttachmentId) (map[string]interface{}, error) {
 	timeout := serverGroupAttachmentQueryTimeout
 	if deadline, ok := ctx.Deadline(); ok {
 		if remaining := time.Until(deadline); remaining < timeout {

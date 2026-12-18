@@ -15,7 +15,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -89,12 +90,12 @@ func TestUnitDirectMailSweeperPrefixes(t *testing.T) {
 }
 
 func testSweepDirectMailDedicatedIpPool(region string) error {
-	rawClient, err := sweep.SharedClientForRegionWithBackendRegions(region, true, connectivity.DmSupportRegions)
+	rawClient, err := sweep.SharedClientForRegionWithBackendRegions(region, true, config.DmSupportRegions)
 	if err != nil {
 		log.Printf("error getting Alicloud client: %s", err)
 		return nil
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	action := "DedicatedIpPoolList"
 	request := map[string]interface{}{
 		"PageIndex": 1,
@@ -174,7 +175,7 @@ func TestAccAliCloudDirectMailDedicatedIpPool_basic(t *testing.T) {
 	resourceId := "alicloud_direct_mail_dedicated_ip_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDirectMailDedicatedIpPoolMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDirectMailDedicatedIpPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -184,7 +185,7 @@ func TestAccAliCloudDirectMailDedicatedIpPool_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DmSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
 		},
 		// No IDRefreshName here: the SDK v2 ID-only refresh rebuilds a minimal
 		// provider config, which would drop the assume_role block and query the
@@ -227,7 +228,7 @@ func TestAccAliCloudDirectMailDedicatedIpPool_singleMember(t *testing.T) {
 	resourceId := "alicloud_direct_mail_dedicated_ip_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDirectMailDedicatedIpPoolMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDirectMailDedicatedIpPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -237,7 +238,7 @@ func TestAccAliCloudDirectMailDedicatedIpPool_singleMember(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DmSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -289,7 +290,7 @@ func TestAccAliCloudDirectMailDedicatedIpPool_buyResourceIds(t *testing.T) {
 	resourceId := "alicloud_direct_mail_dedicated_ip_pool.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDirectMailDedicatedIpPoolMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return directmail.NewDirectMailServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDirectMailDedicatedIpPool")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -299,7 +300,7 @@ func TestAccAliCloudDirectMailDedicatedIpPool_buyResourceIds(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.DmSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
 		},
 		// No IDRefreshName here: the SDK v2 ID-only refresh rebuilds a minimal
 		// provider config, which would drop the assume_role block and query the
@@ -470,7 +471,7 @@ func testAccCheckDirectMailDedicatedIpPoolSameId(resourceId string, poolId *stri
 // with the provider's client (the same target-role credentials) and waits
 // until the pool reports no members.
 func testAccDirectMailDedicatedIpPoolClearMembersExternally(t *testing.T, poolId *string) {
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*client.AliyunClient)
 	request := map[string]interface{}{
 		"Id":             *poolId,
 		"RegionId":       client.RegionId,
@@ -535,7 +536,7 @@ func AlicloudDirectMailDedicatedIpPoolBasicDependence0(name string) string {
 // directMailTestClient returns a client whose DirectMail RPC calls go to a
 // local httptest server, so request parameters and responses are observable
 // without cloud credentials.
-func directMailTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func directMailTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -552,12 +553,12 @@ func directMailTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

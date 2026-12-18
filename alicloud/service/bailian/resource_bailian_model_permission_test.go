@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bailian"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -64,7 +64,7 @@ func testAccCheckBailianModelPermissionDestroy(s *terraform.State) error {
 		if rs.Type != "alicloud_bailian_model_permission" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		items, err := bailian.NewService(client).ListModelPermissions(rs.Primary.ID)
 		if err != nil {
 			if errs.NotFoundError(err) {
@@ -350,7 +350,7 @@ func testAccGrantBailianModelOutOfBand(model string) resource.TestCheckFunc {
 		if !ok {
 			return fmt.Errorf("workspace resource not found in state")
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		client := acctest.Provider.Meta().(*client.AliyunClient)
 		if err := bailian.NewService(client).GrantModelPermission(rs.Primary.ID, model); err != nil {
 			return fmt.Errorf("granting %s out of band to workspace %s failed: %s", model, rs.Primary.ID, err)
 		}

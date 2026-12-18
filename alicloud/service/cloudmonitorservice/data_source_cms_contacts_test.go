@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -285,7 +285,7 @@ func createCmsContactsGroupFixture(t *testing.T, rand int) *cmsContactsGroupFixt
 			t.Fatalf("configuring the provider for the group fixture: %v", diagnostics)
 		}
 	}
-	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 
 	fixture := &cmsContactsGroupFixture{
 		groupName:   fmt.Sprintf("tf-testaccCmsContactsGrp%d", rand),
@@ -312,7 +312,7 @@ func createCmsContactsGroupFixture(t *testing.T, rand int) *cmsContactsGroupFixt
 // controlled error, and a subtest that fails marks its parent test as failed
 // too, so the error return keeps the observation of the Goexit-triggering
 // step possible without failing the unit test that pins the cleanup.
-func provisionCmsContactsGroupFixture(t *testing.T, client *connectivity.AliyunClient, fixture *cmsContactsGroupFixture, email string) error {
+func provisionCmsContactsGroupFixture(t *testing.T, client *tfclient.AliyunClient, fixture *cmsContactsGroupFixture, email string) error {
 	t.Helper()
 
 	contactResponse, err := client.RoaPost("Cms", "2024-03-30", "/contact", nil, nil, map[string]interface{}{
@@ -349,7 +349,7 @@ func provisionCmsContactsGroupFixture(t *testing.T, client *connectivity.AliyunC
 // raw API. It is a package-level variable so the failure-path unit test can
 // replace it with a controlled error — never a real or shared resource — and
 // prove the contact created first is still cleaned up when this step fails.
-var cmsContactsCreateContactGroup = func(client *connectivity.AliyunClient, groupName string, contactIds []string) (map[string]interface{}, error) {
+var cmsContactsCreateContactGroup = func(client *tfclient.AliyunClient, groupName string, contactIds []string) (map[string]interface{}, error) {
 	return client.RoaPost("Cms", "2024-03-30", "/contactGroup", nil, nil, map[string]interface{}{
 		"name":     groupName,
 		"contacts": contactIds,
@@ -361,7 +361,7 @@ var cmsContactsCreateContactGroup = func(client *connectivity.AliyunClient, grou
 // endpoints that take a JSON-encoded id list in the query string. Failures
 // are reported with t.Errorf because the function runs from a t.Cleanup
 // handler, where t.Fatalf is not allowed.
-func deleteCmsContactsGroupFixture(t *testing.T, client *connectivity.AliyunClient, fixture *cmsContactsGroupFixture) {
+func deleteCmsContactsGroupFixture(t *testing.T, client *tfclient.AliyunClient, fixture *cmsContactsGroupFixture) {
 	t.Helper()
 
 	if fixture.groupId != "" {
@@ -481,7 +481,7 @@ type cmsContactsHarness struct {
 // newCmsContactsHarness builds the data source through its public factory and
 // injects the real AliyunClient through the normal Framework Configure hook,
 // so Meta() returns the test client and Read calls the genuine ROA transport.
-func newCmsContactsHarness(t *testing.T, client *connectivity.AliyunClient) *cmsContactsHarness {
+func newCmsContactsHarness(t *testing.T, client *tfclient.AliyunClient) *cmsContactsHarness {
 	t.Helper()
 	ctx := context.Background()
 	ds := cloudmonitorservice.NewContactsDataSource()
@@ -792,7 +792,7 @@ func TestUnitCmsContactsGroupFixtureCleansContactOnGroupFailure(t *testing.T) {
 	})
 
 	original := cmsContactsCreateContactGroup
-	cmsContactsCreateContactGroup = func(*connectivity.AliyunClient, string, []string) (map[string]interface{}, error) {
+	cmsContactsCreateContactGroup = func(*tfclient.AliyunClient, string, []string) (map[string]interface{}, error) {
 		return nil, fmt.Errorf("injected contact group creation failure")
 	}
 	t.Cleanup(func() { cmsContactsCreateContactGroup = original })

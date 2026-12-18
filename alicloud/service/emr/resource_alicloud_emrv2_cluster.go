@@ -12,7 +12,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -916,7 +916,7 @@ func ResourceEmrV2Cluster() *schema.Resource {
 }
 
 func resourceEmrV2ClusterCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "RunCluster"
 	var err error
@@ -1365,7 +1365,7 @@ func resourceEmrV2ClusterCreate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceEmrV2ClusterRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	emrService := NewService(client)
 
 	object, err := emrService.GetEmrV2Cluster(d.Id())
@@ -2108,7 +2108,7 @@ func resourceEmrV2ClusterRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceEmrV2ClusterUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var err error
 	var response map[string]interface{}
 	d.Partial(true)
@@ -3112,7 +3112,7 @@ func resourceEmrV2ClusterUpdate(d *schema.ResourceData, meta interface{}) error 
 }
 
 func resourceEmrV2ClusterDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	emrService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -3206,7 +3206,7 @@ func resourceEmrV2ClusterDelete(d *schema.ResourceData, meta interface{}) error 
 }
 
 func deleteSubscriptionInstances(d *schema.ResourceData, meta interface{}, instances []interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := NewService(client)
 	request := ecs.CreateModifyInstanceChargeTypeRequest()
 	var instanceIds []interface{}

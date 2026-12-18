@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -596,7 +597,7 @@ func ResourceCSManagedKubernetes() *schema.Resource {
 }
 
 func resourceCSManagedKubernetesCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	roa, _ := client.NewRoaCsClient()
 	csClient := CsClient{roa}
 
@@ -880,7 +881,7 @@ func resourceCSManagedKubernetesCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceCSManagedKubernetesRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rosClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, ResourceName, "InitializeClient", err)
@@ -1218,7 +1219,7 @@ func UpgradeAlicloudKubernetesCluster(d *schema.ResourceData, meta interface{}) 
 	clusterId := d.Id()
 	version := d.Get("version").(string)
 	action := "UpgradeCluster"
-	c := meta.(*connectivity.AliyunClient)
+	c := meta.(*tfclient.AliyunClient)
 	rosCsClient, err := c.NewRoaCsClient()
 	if err != nil {
 		return err
@@ -1282,14 +1283,14 @@ func UpgradeAlicloudKubernetesCluster(d *schema.ResourceData, meta interface{}) 
 
 func migrateAlicloudManagedKubernetesCluster(d *schema.ResourceData, meta interface{}) error {
 	action := "MigrateCluster"
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	csService := CsService{client}
 
 	migrateClusterRequest := map[string]string{
 		"type": "ManagedKubernetes",
 		"spec": d.Get("cluster_spec").(string),
 	}
-	conn, err := meta.(*connectivity.AliyunClient).NewTeaRoaCommonClient(connectivity.OpenAckService)
+	conn, err := meta.(*tfclient.AliyunClient).NewTeaRoaCommonClient(config.OpenAckService)
 	if err != nil {
 		return errs.WrapError(err)
 	}
@@ -1317,14 +1318,14 @@ func migrateAlicloudManagedKubernetesCluster(d *schema.ResourceData, meta interf
 
 func updateKubernetesClusterTag(d *schema.ResourceData, meta interface{}) error {
 	action := "ModifyClusterTags"
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	csService := CsService{client}
 
 	var modifyClusterTagsRequest []aliyungocs.Tag
 	if tags, err := ConvertCsTags(d); err == nil {
 		modifyClusterTagsRequest = tags
 	}
-	conn, err := meta.(*connectivity.AliyunClient).NewTeaRoaCommonClient(connectivity.OpenAckService)
+	conn, err := meta.(*tfclient.AliyunClient).NewTeaRoaCommonClient(config.OpenAckService)
 	if err != nil {
 		return errs.WrapError(err)
 	}
@@ -1355,7 +1356,7 @@ func updateKubernetesClusterTag(d *schema.ResourceData, meta interface{}) error 
 
 func updateControlPlaneLog(d *schema.ResourceData, meta interface{}) error {
 	request := &roacs.UpdateControlPlaneLogRequest{}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	csClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return err
@@ -1410,7 +1411,7 @@ func updateControlPlaneLog(d *schema.ResourceData, meta interface{}) error {
 }
 
 func checkControlPlaneLogEnable(d *schema.ResourceData, meta interface{}) error {
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*tfclient.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return err
 	}
@@ -1450,7 +1451,7 @@ func checkControlPlaneLogEnable(d *schema.ResourceData, meta interface{}) error 
 
 func updateClusterAuditConfig(d *schema.ResourceData, meta interface{}) error {
 	request := &roacs.UpdateClusterAuditLogConfigRequest{}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	csClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return err
@@ -1505,7 +1506,7 @@ func updateClusterAuditConfig(d *schema.ResourceData, meta interface{}) error {
 }
 
 func getClusterAuditProject(d *schema.ResourceData, meta interface{}) error {
-	client, err := meta.(*connectivity.AliyunClient).NewRoaCsClient()
+	client, err := meta.(*tfclient.AliyunClient).NewRoaCsClient()
 	if err != nil {
 		return err
 	}
@@ -1541,7 +1542,7 @@ func getClusterAuditProject(d *schema.ResourceData, meta interface{}) error {
 }
 
 func updateClusterKMSEncryption(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	csClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return err
@@ -1601,7 +1602,7 @@ func kmsEncryptionDiffSuppressFunc(k, old, new string, d *schema.ResourceData) b
 func modifyManagedK8sCluster(d *schema.ResourceData, meta interface{}, invoker *helper.Invoker) error {
 	updated := false
 	request := &roacs.ModifyClusterRequest{}
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	csClient, err := client.NewRoaCsClient()
 	csService := CsService{client}
 

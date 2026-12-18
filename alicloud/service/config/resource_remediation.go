@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -71,7 +71,7 @@ func ResourceRemediation() *schema.Resource {
 }
 
 func ResourceRemediationCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRemediation"
 	var request map[string]interface{}
@@ -125,7 +125,7 @@ func ResourceRemediationCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceRemediationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configServiceV2 := NewConfigServiceV2(client)
 
 	objectRaw, err := configServiceV2.DescribeConfigRemediation(d.Id())
@@ -150,7 +150,7 @@ func ResourceRemediationRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceRemediationUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	update := false
 	update = false
@@ -206,7 +206,7 @@ func ResourceRemediationUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceRemediationDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DeleteRemediations"
 	var request map[string]interface{}

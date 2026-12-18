@@ -7,7 +7,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -85,7 +85,7 @@ func ResourceReportTemplate() *schema.Resource {
 
 func ResourceReportTemplateCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateReportTemplate"
 	var request map[string]interface{}
@@ -158,7 +158,7 @@ func ResourceReportTemplateCreate(d *schema.ResourceData, meta interface{}) erro
 }
 
 func ResourceReportTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	configServiceV2 := NewConfigServiceV2(client)
 
 	objectRaw, err := configServiceV2.DescribeConfigReportTemplate(d.Id())
@@ -196,7 +196,7 @@ func ResourceReportTemplateRead(d *schema.ResourceData, meta interface{}) error 
 }
 
 func ResourceReportTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -281,7 +281,7 @@ func ResourceReportTemplateUpdate(d *schema.ResourceData, meta interface{}) erro
 
 func ResourceReportTemplateDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteReportTemplate"
 	var request map[string]interface{}
 	var response map[string]interface{}

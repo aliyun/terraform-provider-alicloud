@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -97,7 +97,7 @@ func ResourcePluginClass() *schema.Resource {
 }
 
 func resourcePluginClassCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := fmt.Sprintf("/v1/plugin-classes")
 	var request map[string]interface{}
@@ -147,7 +147,7 @@ func resourcePluginClassCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourcePluginClassRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	apigServiceV2 := NewService(client)
 
 	objectRaw, err := apigServiceV2.DescribeApigPluginClass(d.Id())
@@ -174,7 +174,7 @@ func resourcePluginClassRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourcePluginClassDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	pluginClassId := d.Id()
 	action := fmt.Sprintf("/v1/plugin-classes/%s", pluginClassId)
 	var request map[string]interface{}

@@ -13,7 +13,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dts"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -1117,7 +1118,7 @@ func checkDtsSynchronizationJobDestroy(resourceId string) resource.TestCheckFunc
 			if rs.Type != "alicloud_dts_synchronization_job" {
 				continue
 			}
-			client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+			client := acctest.Provider.Meta().(*client.AliyunClient)
 			if _, err := dts.NewService(client).DescribeDtsSynchronizationJob(rs.Primary.ID); err != nil {
 				if errs.NotFoundError(err) {
 					continue
@@ -1145,7 +1146,7 @@ func checkDtsSynchronizationJobDestroy(resourceId string) resource.TestCheckFunc
 // server. It is shared by the synchronization and subscription identity
 // regressions because both resources exercise the same identity contract
 // through the shared service helpers (validateJobIdentity / importJob).
-func dtsJobImportTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+func dtsJobImportTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -1156,8 +1157,8 @@ func dtsJobImportTestClient(t *testing.T, handler http.HandlerFunc) *connectivit
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
-	config := &connectivity.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential, RegionId: "eu-west-1", AccountType: "test", Protocol: "http", Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true}
-	client, err := connectivity.NewClient(config)
+	config := &config.Config{AccessKey: "test-key", SecretKey: "test-secret", Credential: credential, RegionId: "eu-west-1", AccountType: "test", Protocol: "http", Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true}
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -72,7 +72,7 @@ func ResourceEnvServiceMonitor() *schema.Resource {
 
 func ResourceEnvServiceMonitorCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateEnvServiceMonitor"
 	var request map[string]interface{}
@@ -119,7 +119,7 @@ func ResourceEnvServiceMonitorCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func ResourceEnvServiceMonitorRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	armsServiceV2 := ServiceV2{client}
 
 	objectRaw, err := armsServiceV2.DescribeArmsEnvServiceMonitor(d.Id())
@@ -142,7 +142,7 @@ func ResourceEnvServiceMonitorRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceEnvServiceMonitorUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -188,7 +188,7 @@ func ResourceEnvServiceMonitorUpdate(d *schema.ResourceData, meta interface{}) e
 
 func ResourceEnvServiceMonitorDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteEnvServiceMonitor"
 	var request map[string]interface{}

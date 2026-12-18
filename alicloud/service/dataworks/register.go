@@ -9,7 +9,8 @@ import (
 // alicloud_dataworks_service share the same factory (DataSourceService).
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "dataworks-public",
+		Name:     "dataworks-public",
+		Category: "DataWorks",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_data_works_data_source_shared_rule",

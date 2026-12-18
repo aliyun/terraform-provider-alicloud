@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -55,7 +55,7 @@ func resourceAliCloudCenPrivateZone() *schema.Resource {
 }
 
 func resourceAliCloudCenPrivateZoneCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 
 	request := cbn.CreateRoutePrivateZoneInCenToVpcRequest()
@@ -97,7 +97,7 @@ func resourceAliCloudCenPrivateZoneCreate(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudCenPrivateZoneRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cbnService := NewCbnService(client)
 
 	object, err := cbnService.DescribeCenPrivateZone(d.Id())
@@ -124,7 +124,7 @@ func resourceAliCloudCenPrivateZoneRead(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliCloudCenPrivateZoneDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

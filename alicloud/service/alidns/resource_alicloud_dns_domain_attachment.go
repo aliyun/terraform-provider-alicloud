@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	alidnssdk "github.com/aliyun/alibaba-cloud-sdk-go/services/alidns"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -41,7 +41,7 @@ func resourceAlicloudAlidnsDomainAttachmentCreate(d *schema.ResourceData, meta i
 }
 
 func resourceAlicloudAlidnsDomainAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dnsService := NewDnsService(client)
 
 	object, err := dnsService.DescribeAlidnsDomainAttachment(d.Id())
@@ -59,7 +59,7 @@ func resourceAlicloudAlidnsDomainAttachmentRead(d *schema.ResourceData, meta int
 
 }
 func resourceAlicloudAlidnsDomainAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dnsService := NewDnsService(client)
 
 	o, n := d.GetChange("domain_names")
@@ -117,7 +117,7 @@ func resourceAlicloudAlidnsDomainAttachmentUpdate(d *schema.ResourceData, meta i
 }
 
 func resourceAlicloudAlidnsdomainAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dnsService := NewDnsService(client)
 
 	domainNames := d.Get("domain_names").(*schema.Set).List()

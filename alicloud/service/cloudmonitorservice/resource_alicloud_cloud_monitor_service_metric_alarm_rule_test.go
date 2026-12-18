@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +19,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12863(t *testing.T) 
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12863)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -263,7 +263,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12864(t *testing.T) 
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12864)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -522,7 +522,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12865(t *testing.T) 
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12865)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -701,7 +701,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12866(t *testing.T) 
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12866)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -900,7 +900,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12867(t *testing.T) 
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12867)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1089,7 +1089,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12868(t *testing.T) 
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12868)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1348,7 +1348,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12869(t *testing.T) 
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12869)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1701,7 +1701,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12870(t *testing.T) 
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12870)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1890,7 +1890,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12863_twin(t *testin
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12863)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1963,7 +1963,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12864_twin(t *testin
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12864)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2054,7 +2054,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12865_twin(t *testin
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12865)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2122,7 +2122,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12866_twin(t *testin
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12866)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2195,7 +2195,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12867_twin(t *testin
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12867)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2268,7 +2268,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12868_twin(t *testin
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12868)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2350,7 +2350,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12869_twin(t *testin
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12869)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2454,7 +2454,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12870_twin(t *testin
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12870)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2527,7 +2527,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12863_raw(t *testing
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12863)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2635,7 +2635,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12864_raw(t *testing
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12864)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2759,7 +2759,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12865_raw(t *testing
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12865)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2844,7 +2844,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12866_raw(t *testing
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12866)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -2941,7 +2941,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12867_raw(t *testing
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12867)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3052,7 +3052,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12868_raw(t *testing
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12868)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3161,7 +3161,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12869_raw(t *testing
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12869)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3318,7 +3318,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_basic12870_raw(t *testing
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12870)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3423,7 +3423,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_targets(t *testing.T) {
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudMonitorServiceMetricAlarmRuleTargetsMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3600,7 +3600,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_multiKeyResources(t *test
 	var v map[string]interface{}
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, acctest.ResourceAttrInit(resourceId, map[string]string{}))
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -3674,7 +3674,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_labelsOrder(t *testing.T)
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12863)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3754,7 +3754,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_expressionListOrder(t *te
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12864)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -3844,7 +3844,7 @@ func TestAccAliCloudCloudMonitorServiceMetricAlarmRule_prometheusAnnotationsOrde
 	resourceId := "alicloud_cloud_monitor_service_metric_alarm_rule.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudMonitorServiceMetricAlarmRuleMap12863)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return cloudmonitorservice.NewCloudMonitorServiceServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCloudMonitorServiceMetricAlarmRule")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

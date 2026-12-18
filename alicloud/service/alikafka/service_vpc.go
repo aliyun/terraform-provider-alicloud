@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 )
@@ -17,7 +17,7 @@ import (
 // necessary local copy, no behavior change). The root bare aliases are
 // qualified to the errs/logs leaf packages they already resolve to.
 type VpcService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 // DescribeVswitch mirrors alicloud.VpcService.DescribeVswitch

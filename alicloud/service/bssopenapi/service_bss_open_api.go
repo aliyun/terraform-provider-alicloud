@@ -6,7 +6,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfconvert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	tferrs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -15,7 +16,7 @@ import (
 )
 
 type BssOpenApiService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 const ModulesSizeLimit = 50
@@ -52,7 +53,7 @@ func (s *BssOpenApiService) QueryAvailableInstances(id, instanceRegion, productC
 			if !client.IsInternationalAccount() && tferrs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = productCodeIntl
 				request["ProductType"] = productTypeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -63,7 +64,7 @@ func (s *BssOpenApiService) QueryAvailableInstances(id, instanceRegion, productC
 			if productTypeIntl != "" {
 				request["ProductType"] = productTypeIntl
 			}
-			endpoint = connectivity.BssOpenAPIEndpointInternational
+			endpoint = config.BssOpenAPIEndpointInternational
 			response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
 			if err != nil {
 				if tfhelper.NeedRetry(err) {
@@ -123,7 +124,7 @@ func (s *BssOpenApiService) QueryAvailableInstancesWithoutProductType(id, instan
 			}
 			if !client.IsInternationalAccount() && tferrs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = productCodeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -134,7 +135,7 @@ func (s *BssOpenApiService) QueryAvailableInstancesWithoutProductType(id, instan
 		}
 		if !client.IsInternationalAccount() && len(resp.([]interface{})) < 1 {
 			request["ProductCode"] = productCodeIntl
-			endpoint = connectivity.BssOpenAPIEndpointInternational
+			endpoint = config.BssOpenAPIEndpointInternational
 			response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
 			if err != nil {
 				if tfhelper.NeedRetry(err) {
@@ -234,7 +235,7 @@ func (s *BssOpenApiService) DescribeCloudFirewallInstanceOrderDetail(orderId str
 				return retry.RetryableError(err)
 			}
 			if !client.IsInternationalAccount() && tferrs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -317,7 +318,7 @@ func (s *BssOpenApiService) QueryAvailableInstanceList(instanceRegion, productCo
 			if !client.IsInternationalAccount() && tferrs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductType"] = productTypeIntl
 				request["ProductCode"] = productCodeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -383,7 +384,7 @@ func (s *BssOpenApiService) GetInstanceTypePrice(productCode, productType, payme
 					return retry.RetryableError(err)
 				}
 				if !client.IsInternationalAccount() && tferrs.IsExpectedErrors(err, []string{"NotApplicable"}) {
-					endpoint = connectivity.BssOpenAPIEndpointInternational
+					endpoint = config.BssOpenAPIEndpointInternational
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)

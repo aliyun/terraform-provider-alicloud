@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,7 +70,7 @@ func resourceAliCloudDcdnDomainConfig() *schema.Resource {
 }
 
 func resourceAliCloudDcdnDomainConfigCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dcdnService := DcdnService{client}
 	var response map[string]interface{}
 	action := "BatchSetDcdnDomainConfigs"
@@ -151,7 +151,7 @@ func resourceAliCloudDcdnDomainConfigCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudDcdnDomainConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dcdnService := &DcdnService{client: client}
 
 	object, err := dcdnService.DescribeDcdnDomainConfig(d.Id())
@@ -212,7 +212,7 @@ func resourceAliCloudDcdnDomainConfigRead(d *schema.ResourceData, meta interface
 }
 
 func resourceAliCloudDcdnDomainConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dcdnService := DcdnService{client}
 	var response map[string]interface{}
 
@@ -280,7 +280,7 @@ func resourceAliCloudDcdnDomainConfigUpdate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudDcdnDomainConfigDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dcdnService := DcdnService{client}
 	action := "DeleteDcdnSpecificConfig"
 	var response map[string]interface{}

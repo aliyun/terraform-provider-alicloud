@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the DBFS service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "DBFS",
+		Name:     "DBFS",
+		Category: "Database File System (DBFS)",
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_dbfs_instance",

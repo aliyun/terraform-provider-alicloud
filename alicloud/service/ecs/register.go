@@ -9,7 +9,8 @@ import (
 // here; the root alicloud package delegates ECS types to this package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Ecs",
+		Name:     "Ecs",
+		Category: "ECS",
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_ecs_plan_maintenance_window", Factory: NewPlanMaintenanceWindowResource},
 			{TypeName: "alicloud_ecs_snapshot_lock", Factory: NewSnapshotLockResource},

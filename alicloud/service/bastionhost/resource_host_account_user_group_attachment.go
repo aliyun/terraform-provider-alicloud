@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -54,7 +54,7 @@ func resourceHostAccountUserGroupAttachmentCreate(d *schema.ResourceData, meta i
 	return resourceHostAccountUserGroupAttachmentUpdate(d, meta)
 }
 func resourceHostAccountUserGroupAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	yundunBastionhostService := NewService(client)
 	object, err := yundunBastionhostService.DescribeBastionhostHostAccountUserGroupAttachment(d.Id())
 	if err != nil {
@@ -86,7 +86,7 @@ func resourceHostAccountUserGroupAttachmentRead(d *schema.ResourceData, meta int
 	return nil
 }
 func resourceHostAccountUserGroupAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	if d.HasChange("host_account_ids") {
 		parts, err := helper.ParseResourceId(d.Id(), 3)
 		if err != nil {
@@ -160,7 +160,7 @@ func resourceHostAccountUserGroupAttachmentUpdate(d *schema.ResourceData, meta i
 	return resourceHostAccountUserGroupAttachmentRead(d, meta)
 }
 func resourceHostAccountUserGroupAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts, err := helper.ParseResourceId(d.Id(), 3)
 	if err != nil {
 		return errs.WrapError(err)

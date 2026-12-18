@@ -19,7 +19,8 @@ import (
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -154,12 +155,12 @@ func TestUnitAlicloudAlbListenerIdleTimeoutRequestLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := client.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -363,12 +364,12 @@ func TestUnitAlicloudAlbListenerIdleTimeoutRequestLifecycle(t *testing.T) {
 }
 
 func TestAccAliCloudALBListener_basic0(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_alb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBListenerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -695,12 +696,12 @@ func TestAccAliCloudALBListener_basic0(t *testing.T) {
 }
 
 func TestAccAliCloudALBListener_basic1(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_alb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBListenerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -814,12 +815,12 @@ func TestAccAliCloudALBListener_basic1(t *testing.T) {
 }
 
 func TestAccAliCloudALBListener_basic2(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_alb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBListenerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -927,12 +928,12 @@ func TestAccAliCloudALBListener_basic2(t *testing.T) {
 }
 
 func TestAccAliCloudALBListener_basic3(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_alb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBListenerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1116,12 +1117,12 @@ func TestAccAliCloudALBListener_basic3(t *testing.T) {
 }
 
 func TestAccAliCloudALBListener_basic4(t *testing.T) {
-	acctest.CheckoutSupportedRegions(t, true, connectivity.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
 	var v map[string]interface{}
 	resourceId := "alicloud_alb_listener.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBListenerMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return alb.NewAlbService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeAlbListener")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

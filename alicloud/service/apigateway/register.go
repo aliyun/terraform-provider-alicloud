@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the apigateway service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "ApiGateway",
+		Name:     "ApiGateway",
+		Category: "API Gateway",
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_api_gateway_access_control_list", Factory: ResourceAccessControlList},
 			{TypeName: "alicloud_api_gateway_acl_entry_attachment", Factory: ResourceAclEntryAttachment},

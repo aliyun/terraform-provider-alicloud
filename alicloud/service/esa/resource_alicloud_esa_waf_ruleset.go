@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -67,7 +67,7 @@ func resourceAliCloudEsaWafRuleset() *schema.Resource {
 
 func resourceAliCloudEsaWafRulesetCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateWafRuleset"
 	var request map[string]interface{}
@@ -110,7 +110,7 @@ func resourceAliCloudEsaWafRulesetCreate(d *schema.ResourceData, meta interface{
 }
 
 func resourceAliCloudEsaWafRulesetRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaWafRuleset(d.Id())
@@ -135,7 +135,7 @@ func resourceAliCloudEsaWafRulesetRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudEsaWafRulesetUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -181,7 +181,7 @@ func resourceAliCloudEsaWafRulesetUpdate(d *schema.ResourceData, meta interface{
 
 func resourceAliCloudEsaWafRulesetDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteWafRuleset"
 	var request map[string]interface{}

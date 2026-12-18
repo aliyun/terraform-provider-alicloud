@@ -7,7 +7,7 @@ import (
 	"time"
 
 	jsonpath "github.com/PaesslerAG/jsonpath"
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -122,7 +122,7 @@ func ResourceCloudFirewallFwSwitch() *schema.Resource {
 
 func resourceFwSwitchCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "PutEnableFwSwitch"
 	var request map[string]interface{}
@@ -186,7 +186,7 @@ func resourceFwSwitchCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceFwSwitchRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudFirewallServiceV2 := NewService(client)
 
 	objectRaw, err := cloudFirewallServiceV2.DescribeCloudFirewallFwSwitchWithMemberUid(d.Id(), d.Get("member_uid").(int))
@@ -231,7 +231,7 @@ func resourceFwSwitchUpdate(d *schema.ResourceData, meta interface{}) error {
 
 func resourceFwSwitchDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "PutDisableFwSwitch"
 	var request map[string]interface{}
 	var response map[string]interface{}

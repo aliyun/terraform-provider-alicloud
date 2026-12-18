@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -877,7 +877,7 @@ func ResourceEciContainerGroup() *schema.Resource {
 }
 
 func resourceAliCloudEciContainerGroupCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eciService := NewService(client)
 	var response map[string]interface{}
 	action := "CreateContainerGroup"
@@ -1317,7 +1317,7 @@ func buildEciAcrRegistryInfoRequest(acrRegistryInfos []interface{}) []map[string
 }
 
 func resourceAliCloudEciContainerGroupRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eciService := NewService(client)
 	object, err := eciService.DescribeEciContainerGroup(d.Id())
 	if err != nil {
@@ -1780,7 +1780,7 @@ func getConfigFileContent(d *schema.ResourceData, name interface{}, path interfa
 }
 
 func resourceAliCloudEciContainerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eciService := NewService(client)
 	var response map[string]interface{}
 	var err error
@@ -2113,7 +2113,7 @@ func resourceAliCloudEciContainerGroupUpdate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudEciContainerGroupDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteContainerGroup"
 	var response map[string]interface{}
 	var err error

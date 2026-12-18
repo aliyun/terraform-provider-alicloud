@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -100,7 +100,7 @@ func ResourceClickHouseAccount() *schema.Resource {
 }
 
 func resourceAlicloudClickHouseAccountCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateAccount"
 	request := make(map[string]interface{})
@@ -137,7 +137,7 @@ func resourceAlicloudClickHouseAccountCreate(d *schema.ResourceData, meta interf
 	return resourceAlicloudClickHouseAccountUpdate(d, meta)
 }
 func resourceAlicloudClickHouseAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	clickhouseService := NewService(client)
 	object, err := clickhouseService.DescribeClickHouseAccount(d.Id())
 	if err != nil {
@@ -173,7 +173,7 @@ func resourceAlicloudClickHouseAccountRead(d *schema.ResourceData, meta interfac
 	return nil
 }
 func resourceAlicloudClickHouseAccountUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
@@ -312,7 +312,7 @@ func resourceAlicloudClickHouseAccountUpdate(d *schema.ResourceData, meta interf
 	return resourceAlicloudClickHouseAccountRead(d, meta)
 }
 func resourceAlicloudClickHouseAccountDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	clickhouseService := NewService(client)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {

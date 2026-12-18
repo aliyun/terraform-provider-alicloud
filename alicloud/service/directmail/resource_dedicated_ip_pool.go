@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -80,7 +80,7 @@ func ResourceDedicatedIpPool() *schema.Resource {
 
 func ResourceDedicatedIpPoolCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "DedicatedIpPoolCreate"
 	var request map[string]interface{}
@@ -118,7 +118,7 @@ func ResourceDedicatedIpPoolCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func ResourceDedicatedIpPoolRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	directMailServiceV2 := NewDirectMailServiceV2(client)
 
 	objectRaw, err := directMailServiceV2.DescribeDirectMailDedicatedIpPool(d.Id())
@@ -166,7 +166,7 @@ func ResourceDedicatedIpPoolRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourceDedicatedIpPoolUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DedicatedIpPoolUpdate"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -233,7 +233,7 @@ func ResourceDedicatedIpPoolUpdate(d *schema.ResourceData, meta interface{}) err
 
 func ResourceDedicatedIpPoolDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DedicatedIpPoolDelete"
 	var request map[string]interface{}
 	var response map[string]interface{}

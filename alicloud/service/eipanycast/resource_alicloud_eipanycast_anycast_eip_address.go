@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -81,7 +81,7 @@ func ResourceAnycastEipAddress() *schema.Resource {
 
 func resourceAnycastEipAddressCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "AllocateAnycastEipAddress"
 	var request map[string]interface{}
@@ -141,7 +141,7 @@ func resourceAnycastEipAddressCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAnycastEipAddressRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	eipanycastService := NewService(client)
 
 	objectRaw, err := eipanycastService.DescribeEipanycastAnycastEipAddress(d.Id())
@@ -171,7 +171,7 @@ func resourceAnycastEipAddressRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAnycastEipAddressUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -288,7 +288,7 @@ func resourceAnycastEipAddressUpdate(d *schema.ResourceData, meta interface{}) e
 
 func resourceAnycastEipAddressDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "ReleaseAnycastEipAddress"
 	var request map[string]interface{}
 	var response map[string]interface{}

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -19,7 +19,7 @@ func TestAccAliCloudECSSecurityGroup_basic8588(t *testing.T) {
 	resourceId := "alicloud_security_group.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsSecurityGroupMap8588)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsSecurityGroup")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -155,7 +155,7 @@ func TestAccAliCloudECSSecurityGroup_basic8588_twin(t *testing.T) {
 	resourceId := "alicloud_security_group.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsSecurityGroupMap8588)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsSecurityGroup")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -211,7 +211,7 @@ func TestAccAliCloudECSSecurityGroup_basic8600(t *testing.T) {
 	resourceId := "alicloud_security_group.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsSecurityGroupMap8588)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsSecurityGroup")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -337,7 +337,7 @@ func TestAccAliCloudECSSecurityGroup_basic8600_twin(t *testing.T) {
 	resourceId := "alicloud_security_group.default"
 	ra := resourceAttrInit(resourceId, AliCloudEcsSecurityGroupMap8588)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsSecurityGroup")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
@@ -392,7 +392,7 @@ func TestAccAliCloudECSSecurityGroup_Multi(t *testing.T) {
 	resourceId := "alicloud_security_group.default.5"
 	ra := resourceAttrInit(resourceId, AliCloudEcsSecurityGroupMap8588)
 	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ecssvc.NewServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeEcsSecurityGroup")
 	rac := resourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.resourceAttrMapUpdateSet()

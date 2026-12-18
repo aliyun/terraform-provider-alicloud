@@ -17,7 +17,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eip"
@@ -32,12 +33,12 @@ import (
 // eipTestClientForRegion delegates to sweep.SharedClientForRegion so the EIP
 // test suite reuses the shared, region-isolated sweeper client (account/STS
 // fallback and signature handled there) instead of a package-local copy.
-func eipTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func eipTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	raw, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return nil, err
 	}
-	return raw.(*connectivity.AliyunClient), nil
+	return raw.(*tfclient.AliyunClient), nil
 }
 
 func init() {
@@ -141,7 +142,7 @@ func TestAccAliCloudEIPAddress_basic0(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -297,10 +298,10 @@ data "alicloud_resource_manager_resource_groups" "default"{
 func TestAccAliCloudEIPAddress_basic1(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_eip_address.default"
-	acctest.CheckoutSupportedRegions(t, true, connectivity.VPCPublicIpAddressPoolCidrBlockSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.VPCPublicIpAddressPoolCidrBlockSupportRegions)
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap1)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -425,7 +426,7 @@ func TestAccAliCloudEIPAddress_basic2(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap2)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -435,7 +436,7 @@ func TestAccAliCloudEIPAddress_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EipAddressBGPProSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EipAddressBGPProSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -536,7 +537,7 @@ func SkipTestAccAliCloudEIPAddress_basic3(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap3)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -585,7 +586,7 @@ func TestAccAliCloudEIPAddress_basic4(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap4)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -630,7 +631,7 @@ func SkipTestAccAliCloudEIPAddress_basic5(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -685,7 +686,7 @@ func TestAccAliCloudEIPAddress_basic6(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -738,7 +739,7 @@ func TestAccAliCloudEIPAddress_basic7(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap4)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -783,7 +784,7 @@ func TestAccAliCloudEIPAddress_basic8(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -836,7 +837,7 @@ func TestAccAliCloudEIPAddress_basic9(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -846,7 +847,7 @@ func TestAccAliCloudEIPAddress_basic9(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.VpcDhcpOptionsSetSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.VpcDhcpOptionsSetSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -913,7 +914,7 @@ func TestAccAliCloudEIPAddress_basic13(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -923,7 +924,7 @@ func TestAccAliCloudEIPAddress_basic13(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.VpcDhcpOptionsSetSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.VpcDhcpOptionsSetSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -968,7 +969,7 @@ func TestAccAliCloudEIPAddress_basic9_ip(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -978,7 +979,7 @@ func TestAccAliCloudEIPAddress_basic9_ip(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.EipAddressZoneSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.EipAddressZoneSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1023,7 +1024,7 @@ func TestAccAliCloudEIPAddress_basic10(t *testing.T) {
 	resourceId := "alicloud_eip_address.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudEIPAddressMap4)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return eip.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeEipAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -1163,7 +1164,7 @@ func TestUnitAlicloudEIPAddress(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -1222,7 +1223,7 @@ func TestUnitAlicloudEIPAddress(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),
@@ -1455,7 +1456,7 @@ func TestUnitAlicloudEIPAddress(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewVpcClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewVpcClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       tea.String("loadEndpoint error"),
 			Data:       tea.String("loadEndpoint error"),

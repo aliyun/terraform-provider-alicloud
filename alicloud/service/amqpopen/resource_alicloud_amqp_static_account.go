@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -102,7 +102,7 @@ func ResourceAmqpStaticAccount() *schema.Resource {
 }
 
 func resourceAliCloudAmqpStaticAccountCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateOrGetAccount"
 	request := make(map[string]interface{})
@@ -194,7 +194,7 @@ func resourceAliCloudAmqpStaticAccountCreate(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudAmqpStaticAccountRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	amqpOpenService := NewAmqpOpenService(client)
 
 	object, err := amqpOpenService.DescribeAmqpStaticAccount(d.Id())
@@ -407,7 +407,7 @@ func amqpStaticAccountSecretKeyDiffSuppressFunc(k, old, new string, d *schema.Re
 }
 
 func resourceAliCloudAmqpStaticAccountDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteAccount"
 	var response map[string]interface{}
 	var err error

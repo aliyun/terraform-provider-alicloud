@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ackone"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -20,7 +21,7 @@ func TestAccAliCloudAckOneCluster_basic4593(t *testing.T) {
 	resourceId := "alicloud_ack_one_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckOneClusterMap4593)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ackone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ackone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -30,7 +31,7 @@ func TestAccAliCloudAckOneCluster_basic4593(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.AckOneSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.AckOneSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -72,7 +73,7 @@ func TestAccAliCloudAckOneCluster_basic4593_XFlow(t *testing.T) {
 	resourceId := "alicloud_ack_one_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckOneClusterMap4593)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ackone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ackone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -82,7 +83,7 @@ func TestAccAliCloudAckOneCluster_basic4593_XFlow(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.AckOneSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.AckOneSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -121,7 +122,7 @@ func TestAccAliCloudAckOneCluster_basic4593_twin(t *testing.T) {
 	resourceId := "alicloud_ack_one_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckOneClusterMap4593)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ackone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ackone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -131,7 +132,7 @@ func TestAccAliCloudAckOneCluster_basic4593_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.AckOneSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.AckOneSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -166,7 +167,7 @@ func TestAccAliCloudAckOneCluster_updateArgocdEnabled(t *testing.T) {
 	resourceId := "alicloud_ack_one_cluster.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudAckOneClusterMap4593)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return ackone.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return ackone.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeCluster")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -176,7 +177,7 @@ func TestAccAliCloudAckOneCluster_updateArgocdEnabled(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.AckOneSupportRegions)
+			acctest.PreCheckWithRegions(t, true, config.AckOneSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),

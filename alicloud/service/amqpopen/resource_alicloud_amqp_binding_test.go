@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/amqpopen"
@@ -28,7 +28,7 @@ func TestAccAliCloudAmqpBinding_basic0(t *testing.T) {
 	resourceId := "alicloud_amqp_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAmqpBindingMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -76,7 +76,7 @@ func TestAccAliCloudAmqpBinding_basic0_twin(t *testing.T) {
 	resourceId := "alicloud_amqp_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAmqpBindingMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -126,7 +126,7 @@ func TestAccAliCloudAmqpBinding_basic1(t *testing.T) {
 	resourceId := "alicloud_amqp_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAmqpBindingMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -174,7 +174,7 @@ func TestAccAliCloudAmqpBinding_basic1_twin(t *testing.T) {
 	resourceId := "alicloud_amqp_binding.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAmqpBindingMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return amqpopen.NewAmqpOpenService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeAmqpBinding")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -290,7 +290,7 @@ func TestUnitAliCloudAmqpBinding(t *testing.T) {
 		t.Skipf("Skipping the test case with err: %s", err)
 		t.Skipped()
 	}
-	rawClient = rawClient.(*connectivity.AliyunClient)
+	rawClient = rawClient.(*tfclient.AliyunClient)
 	ReadMockResponse := map[string]interface{}{
 		"Data": map[string]interface{}{
 			"Bindings": []interface{}{
@@ -347,7 +347,7 @@ func TestUnitAliCloudAmqpBinding(t *testing.T) {
 	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewOnsproxyClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewOnsproxyClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),
@@ -399,7 +399,7 @@ func TestUnitAliCloudAmqpBinding(t *testing.T) {
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewOnsproxyClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewOnsproxyClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 			return nil, &tea.SDKError{
 				Code:       helper.String("loadEndpoint error"),
 				Data:       helper.String("loadEndpoint error"),

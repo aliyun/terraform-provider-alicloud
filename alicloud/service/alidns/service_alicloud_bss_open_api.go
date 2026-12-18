@@ -6,7 +6,8 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -21,7 +22,7 @@ import (
 // Root symbols are translated to their leaf-package equivalents (helper, errs,
 // logs) exactly as the rest of this package's migration did.
 type bssOpenApiService struct {
-	client *connectivity.AliyunClient
+	client *client.AliyunClient
 }
 
 func (s *bssOpenApiService) QueryAvailableInstances(id, instanceRegion, productCode, productType, productCodeIntl, productTypeIntl string) (object map[string]interface{}, err error) {
@@ -56,7 +57,7 @@ func (s *bssOpenApiService) QueryAvailableInstances(id, instanceRegion, productC
 			if !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
 				request["ProductCode"] = productCodeIntl
 				request["ProductType"] = productTypeIntl
-				endpoint = connectivity.BssOpenAPIEndpointInternational
+				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -67,7 +68,7 @@ func (s *bssOpenApiService) QueryAvailableInstances(id, instanceRegion, productC
 			if productTypeIntl != "" {
 				request["ProductType"] = productTypeIntl
 			}
-			endpoint = connectivity.BssOpenAPIEndpointInternational
+			endpoint = config.BssOpenAPIEndpointInternational
 			response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
 			if err != nil {
 				if helper.NeedRetry(err) {

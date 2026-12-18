@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -15,10 +15,10 @@ import (
 )
 
 type AlidnsServiceV2 struct {
-	client *connectivity.AliyunClient
+	client *tfclient.AliyunClient
 }
 
-func NewAlidnsServiceV2(client *connectivity.AliyunClient) *AlidnsServiceV2 {
+func NewAlidnsServiceV2(client *tfclient.AliyunClient) *AlidnsServiceV2 {
 	return &AlidnsServiceV2{client: client}
 }
 

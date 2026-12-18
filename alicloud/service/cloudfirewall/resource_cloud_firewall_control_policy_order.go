@@ -5,7 +5,8 @@ import (
 	"log"
 	"time"
 
-	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -45,7 +46,7 @@ func ResourceCloudFirewallControlPolicyOrder() *schema.Resource {
 }
 
 func resourceControlPolicyOrderCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	var err error
 	var endpoint string
@@ -64,7 +65,7 @@ func resourceControlPolicyOrderCreate(d *schema.ResourceData, meta interface{}) 
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-				endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+				endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -84,7 +85,7 @@ func resourceControlPolicyOrderCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceControlPolicyOrderRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	cloudfwService := NewService(client)
 
 	object, err := cloudfwService.DescribeCloudFirewallControlPolicy(d.Id())
@@ -109,7 +110,7 @@ func resourceControlPolicyOrderRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func resourceControlPolicyOrderUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	update := false
 
@@ -139,7 +140,7 @@ func resourceControlPolicyOrderUpdate(d *schema.ResourceData, meta interface{}) 
 					wait()
 					return retry.RetryableError(err)
 				} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
-					endpoint = connectivity.CloudFirewallOpenAPIEndpointControlPolicy
+					endpoint = config.CloudFirewallOpenAPIEndpointControlPolicy
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)

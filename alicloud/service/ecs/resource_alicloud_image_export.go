@@ -5,7 +5,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -42,7 +42,7 @@ func resourceAliCloudImageExport() *schema.Resource {
 }
 
 func resourceAliCloudImageExportCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client: client}
 
 	request := ecs.CreateExportImageRequest()
@@ -68,7 +68,7 @@ func resourceAliCloudImageExportCreate(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudImageExportRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ecsService := Service{client: client}
 
 	object, err := ecsService.DescribeImageById(d.Id())
@@ -84,7 +84,7 @@ func resourceAliCloudImageExportRead(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudImageExportDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	ossService := osssvc.NewOssService(client)
 	var requestInfo *oss.Client

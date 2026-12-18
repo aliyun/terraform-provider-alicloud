@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -108,7 +108,7 @@ func bailianRedactApiKey(object map[string]interface{}) map[string]interface{} {
 // the shared write path for the API key enable/disable/update actions; the
 // non-idempotent ResetApiKey deliberately bypasses it and submits exactly once
 // (see bailianResetApiKey in resource_bailian_api_key.go).
-func bailianRoaPutRaw(client *connectivity.AliyunClient, action string, query map[string]*string, body interface{}) (map[string]interface{}, error) {
+func bailianRoaPutRaw(client *tfclient.AliyunClient, action string, query map[string]*string, body interface{}) (map[string]interface{}, error) {
 	var response map[string]interface{}
 	var err error
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -133,7 +133,7 @@ func bailianRoaPutRaw(client *connectivity.AliyunClient, action string, query ma
 // bailianRoaPutNoBody performs a bodyless RoaPut (enable/disable) and treats the
 // supplied expected codes as success, since enabling an already-enabled key is
 // idempotent.
-func bailianRoaPutNoBody(client *connectivity.AliyunClient, action string, expectedCodes []string) error {
+func bailianRoaPutNoBody(client *tfclient.AliyunClient, action string, expectedCodes []string) error {
 	query := make(map[string]*string)
 	_, err := bailianRoaPutRaw(client, action, query, nil)
 	if err != nil {

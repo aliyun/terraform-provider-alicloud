@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -79,7 +79,7 @@ func TestAccAlicloudClickHouseAccountDataSource(t *testing.T) {
 		FakeMapFunc:  fakeAlicloudClickHouseAccountDataSourceNameMapFunc,
 	}
 	preCheck := func() {
-		acctest.PreCheckWithRegions(t, true, connectivity.ClickHouseSupportRegions)
+		acctest.PreCheckWithRegions(t, true, config.ClickHouseSupportRegions)
 	}
 	alicloudClickHouseAccountBusesCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, nameRegexConf, statusConf, allConf)
 }

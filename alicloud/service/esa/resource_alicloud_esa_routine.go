@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,7 +70,7 @@ func resourceAliCloudEsaRoutine() *schema.Resource {
 
 func resourceAliCloudEsaRoutineCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateRoutine"
 	var request map[string]interface{}
@@ -116,7 +116,7 @@ func resourceAliCloudEsaRoutineCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudEsaRoutineRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaRoutine(d.Id())
@@ -156,7 +156,7 @@ func resourceAliCloudEsaRoutineUpdate(d *schema.ResourceData, meta interface{}) 
 
 func resourceAliCloudEsaRoutineDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteRoutine"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -196,7 +196,7 @@ func resourceAliCloudEsaRoutineDelete(d *schema.ResourceData, meta interface{}) 
 // POST, then commit the staged code into a formal code version
 // (CommitRoutineStagingCode). The committed version is stored in latest_code_version.
 func esaRoutineUploadAndCommit(d *schema.ResourceData, meta interface{}, code string) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	name := d.Id()
 
 	// Step 1: obtain the OSS upload credential for the staging code.

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -75,7 +75,7 @@ func ResourceDasSqlLogConfig() *schema.Resource {
 }
 
 func resourceDasSqlLogConfigCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -123,7 +123,7 @@ func resourceDasSqlLogConfigCreate(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceDasSqlLogConfigRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	dasService := NewService(client)
 
 	objectRaw, err := dasService.DescribeDasSqlLogConfig(d.Id())
@@ -155,7 +155,7 @@ func resourceDasSqlLogConfigRead(d *schema.ResourceData, meta interface{}) error
 }
 
 func resourceDasSqlLogConfigUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}

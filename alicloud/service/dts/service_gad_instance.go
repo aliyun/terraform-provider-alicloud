@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -244,7 +244,7 @@ func fwTimeoutDuration(value types.Object, operation string, fallback time.Durat
 
 // retryRpcPost mirrors alicloud's retry.Retry+NeedRetry wrapper around RpcPost.
 // RpcPost returns *tea.SDKError, so the classifier only handles that path.
-func retryRpcPost(client *connectivity.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func retryRpcPost(client *tfclient.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	wait := incrementalWait(3*time.Second, 5*time.Second)
 	var response map[string]interface{}
 	err := retry.Retry(timeout, func() *retry.RetryError {
@@ -266,7 +266,7 @@ func retryRpcPost(client *connectivity.AliyunClient, product, version, action st
 }
 
 // retryRpcGet preserves query parameters for RPC APIs whose metadata only permits GET.
-func retryRpcGet(client *connectivity.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+func retryRpcGet(client *tfclient.AliyunClient, product, version, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	wait := incrementalWait(3*time.Second, 5*time.Second)
 	var response map[string]interface{}
 	err := retry.Retry(timeout, func() *retry.RetryError {
@@ -377,7 +377,7 @@ func isExpectedErrors(err error, codes []string) bool {
 
 // gadInstanceGet describes the resource by id. Returns (nil, nil) when it is gone, mirroring
 // v1 GwlbServiceV2.DescribeGwlbListener (Get RPC + retry + ResourceNotFound -> not found).
-func gadInstanceGet(client *connectivity.AliyunClient, id string, includeSecondary ...bool) (map[string]interface{}, error) {
+func gadInstanceGet(client *tfclient.AliyunClient, id string, includeSecondary ...bool) (map[string]interface{}, error) {
 	completeRead := len(includeSecondary) == 0 || includeSecondary[0]
 	getValues := map[string]interface{}{"RegionId": client.RegionId, "GadInstanceId": id}
 	request := map[string]interface{}{}
@@ -409,7 +409,7 @@ func gadInstanceGet(client *connectivity.AliyunClient, id string, includeSeconda
 	return gadInstanceCompleteRead(client, response, id, completeRead)
 }
 
-func gadInstanceCompleteRead(client *connectivity.AliyunClient, object map[string]interface{}, id string, includeSecondary bool) (map[string]interface{}, error) {
+func gadInstanceCompleteRead(client *tfclient.AliyunClient, object map[string]interface{}, id string, includeSecondary bool) (map[string]interface{}, error) {
 	object = fwNormalizeResponse(object, []fwMapping{
 		{Source: "$.CreateTime", Target: "$.CreateTime", Encoding: "", Constant: "", Repeat: false, Values: map[string]string{}},
 		{Source: "$.DbEngineType", Target: "$.DbEngineType", Encoding: "", Constant: "", Repeat: false, Values: map[string]string{}},

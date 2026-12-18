@@ -6,7 +6,7 @@ import (
 
 	roacs "github.com/alibabacloud-go/cs-20151215/v8/client"
 	"github.com/alibabacloud-go/tea/tea"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -74,7 +74,7 @@ func DataSourceCSKubernetesVersion() *schema.Resource {
 }
 
 func dataSourceCSKubernetesVersionRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	var resp []*roacs.DescribeKubernetesVersionMetadataResponseBody
 	var err error
@@ -122,7 +122,7 @@ func dataSourceCSKubernetesVersionRead(d *schema.ResourceData, meta interface{})
 	return nil
 }
 
-func describeKubernetesVersionMetadata(d *schema.ResourceData, client *connectivity.AliyunClient) ([]*roacs.DescribeKubernetesVersionMetadataResponseBody, error) {
+func describeKubernetesVersionMetadata(d *schema.ResourceData, client *tfclient.AliyunClient) ([]*roacs.DescribeKubernetesVersionMetadataResponseBody, error) {
 	csClient, err := client.NewRoaCsClient()
 	if err != nil {
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, "InitializeClient", err)

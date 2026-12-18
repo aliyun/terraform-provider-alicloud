@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	tfacctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	dmsenterprise "github.com/aliyun/terraform-provider-alicloud/alicloud/service/dmsenterprise"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -15,12 +16,12 @@ import (
 // Test DmsEnterprise Workspace. >>> Resource test cases, automatically generated.
 // Case workspace_testcases_new_打包 11210
 func TestAccAliCloudDmsEnterpriseWorkspace_basic11210(t *testing.T) {
-	tfacctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	tfacctest.CheckoutSupportedRegions(t, true, []config.Region{"cn-hangzhou"})
 	var v map[string]interface{}
 	resourceId := "alicloud_dms_enterprise_workspace.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudDmsEnterpriseWorkspaceMap11210)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dmsenterprise.NewDMSEnterpriseServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dmsenterprise.NewDMSEnterpriseServiceV2(tfacctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDmsEnterpriseWorkspace")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -29,7 +30,7 @@ func TestAccAliCloudDmsEnterpriseWorkspace_basic11210(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AliCloudDmsEnterpriseWorkspaceBasicDependence11210)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,
@@ -80,12 +81,12 @@ func TestAccAliCloudDmsEnterpriseWorkspace_basic11210(t *testing.T) {
 }
 
 func TestAccAliCloudDmsEnterpriseWorkspace_basic11210_twin(t *testing.T) {
-	tfacctest.CheckoutSupportedRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+	tfacctest.CheckoutSupportedRegions(t, true, []config.Region{"cn-hangzhou"})
 	var v map[string]interface{}
 	resourceId := "alicloud_dms_enterprise_workspace.default"
 	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudDmsEnterpriseWorkspaceMap11210)
 	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dmsenterprise.NewDMSEnterpriseServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dmsenterprise.NewDMSEnterpriseServiceV2(tfacctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDmsEnterpriseWorkspace")
 	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -94,7 +95,7 @@ func TestAccAliCloudDmsEnterpriseWorkspace_basic11210_twin(t *testing.T) {
 	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AliCloudDmsEnterpriseWorkspaceBasicDependence11210)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			tfacctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			tfacctest.PreCheck(t)
 		},
 		ProviderFactories: tfacctest.SDKProviderFactories,

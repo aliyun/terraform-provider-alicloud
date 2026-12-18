@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -96,7 +96,7 @@ func resourceAliCloudEsaHttpRequestHeaderModificationRule() *schema.Resource {
 
 func resourceAliCloudEsaHttpRequestHeaderModificationRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateHttpRequestHeaderModificationRule"
 	var request map[string]interface{}
@@ -167,7 +167,7 @@ func resourceAliCloudEsaHttpRequestHeaderModificationRuleCreate(d *schema.Resour
 }
 
 func resourceAliCloudEsaHttpRequestHeaderModificationRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaHttpRequestHeaderModificationRule(d.Id())
@@ -212,7 +212,7 @@ func resourceAliCloudEsaHttpRequestHeaderModificationRuleRead(d *schema.Resource
 }
 
 func resourceAliCloudEsaHttpRequestHeaderModificationRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -293,7 +293,7 @@ func resourceAliCloudEsaHttpRequestHeaderModificationRuleUpdate(d *schema.Resour
 
 func resourceAliCloudEsaHttpRequestHeaderModificationRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteHttpRequestHeaderModificationRule"
 	var request map[string]interface{}

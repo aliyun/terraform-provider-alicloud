@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -177,7 +177,7 @@ func resourceAliCloudEhpcQueue() *schema.Resource {
 
 func resourceAliCloudEhpcQueueCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateQueue"
 	var request map[string]interface{}
@@ -309,7 +309,7 @@ func resourceAliCloudEhpcQueueCreate(d *schema.ResourceData, meta interface{}) e
 }
 
 func resourceAliCloudEhpcQueueRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	ehpcServiceV2 := EhpcServiceV2{client}
 
 	objectRaw, err := ehpcServiceV2.DescribeEhpcQueue(d.Id())
@@ -385,7 +385,7 @@ func resourceAliCloudEhpcQueueRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAliCloudEhpcQueueUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -544,7 +544,7 @@ func resourceAliCloudEhpcQueueUpdate(d *schema.ResourceData, meta interface{}) e
 
 func resourceAliCloudEhpcQueueDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteQueues"
 	var request map[string]interface{}

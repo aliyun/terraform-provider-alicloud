@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the EHPC service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "EHPC",
+		Name:     "EHPC",
+		Category: "Elastic High Performance Computing (EHPC)",
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_ehpc_clusters",

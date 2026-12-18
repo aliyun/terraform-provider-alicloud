@@ -15,7 +15,8 @@ import (
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/brainindustrial"
@@ -31,19 +32,19 @@ import (
 // credential, ALICLOUD_* / ALIBABA_CLOUD_* account-id/type fallback and the
 // region-isolated endpoint cache as the root suite, instead of a lossy local
 // copy that only handled AK/STS with a single global endpoint map.
-func brainIndustrialTestClientForRegion(region string) (*connectivity.AliyunClient, error) {
+func brainIndustrialTestClientForRegion(region string) (*tfclient.AliyunClient, error) {
 	rawClient, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return nil, err
 	}
-	return rawClient.(*connectivity.AliyunClient), nil
+	return rawClient.(*tfclient.AliyunClient), nil
 }
 
 // brainIndustrialSweepSupportedRegion mirrors the root-suite
 // testSweepPreCheckWithRegions(region, false, BrainIndustrialRegions): sweep
 // only runs in the regions that actually support Brain Industrial.
 func brainIndustrialSweepSupportedRegion(region string) bool {
-	for _, r := range connectivity.BrainIndustrialRegions {
+	for _, r := range config.BrainIndustrialRegions {
 		if region == string(r) {
 			return true
 		}
@@ -127,7 +128,7 @@ func TestAccAliCloudBrainIndustrialPidOrganization_basic(t *testing.T) {
 	resourceId := "alicloud_brain_industrial_pid_organization.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudBrainIndustrialPidOrganizationMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return brainindustrial.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return brainindustrial.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribePidOrganization")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -137,7 +138,7 @@ func TestAccAliCloudBrainIndustrialPidOrganization_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.BrainIndustrialRegions)
+			acctest.PreCheckWithRegions(t, true, config.BrainIndustrialRegions)
 		},
 
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -245,7 +246,7 @@ func TestUnitAliCloudBrainIndustrialPidOrganization(t *testing.T) {
 	}
 
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAistudioClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAistudioClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -300,7 +301,7 @@ func TestUnitAliCloudBrainIndustrialPidOrganization(t *testing.T) {
 	}
 
 	// Update
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAistudioClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAistudioClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),
@@ -396,7 +397,7 @@ func TestUnitAliCloudBrainIndustrialPidOrganization(t *testing.T) {
 	}
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "NewAistudioClient", func(_ *connectivity.AliyunClient) (*client.Client, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAistudioClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String("loadEndpoint error"),
 			Data:       helper.String("loadEndpoint error"),

@@ -9,7 +9,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
@@ -724,7 +724,7 @@ func dataSourceAlicloudEssEciScalingConfigurations() *schema.Resource {
 }
 
 func dataSourceAlicloudEssEciScalingConfigurationsRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 
 	var response map[string]interface{}
 	var err error
@@ -807,7 +807,7 @@ func dataSourceAlicloudEssEciScalingConfigurationsRead(d *schema.ResourceData, m
 	return eciScalingConfigurationsDescriptionAttribute(d, filteredConfigsTemp, meta, client)
 }
 
-func eciScalingConfigurationsDescriptionAttribute(d *schema.ResourceData, configs []interface{}, meta interface{}, client *connectivity.AliyunClient) error {
+func eciScalingConfigurationsDescriptionAttribute(d *schema.ResourceData, configs []interface{}, meta interface{}, client *tfclient.AliyunClient) error {
 	var ids []string
 	var names []string
 	var s = make([]map[string]interface{}, 0)

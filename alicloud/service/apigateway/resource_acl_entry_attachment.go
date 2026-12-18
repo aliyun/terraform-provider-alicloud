@@ -10,7 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -49,7 +49,7 @@ func ResourceAclEntryAttachment() *schema.Resource {
 }
 
 func ResourceAclEntryAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "AddAccessControlListEntry"
 	var response map[string]interface{}
 	var err error
@@ -93,7 +93,7 @@ func ResourceAclEntryAttachmentCreate(d *schema.ResourceData, meta interface{}) 
 }
 
 func ResourceAclEntryAttachmentRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	apiGatewayServiceV2 := ApiGatewayServiceV2{client}
 
 	objectRaw, err := apiGatewayServiceV2.DescribeApiGatewayAclEntryAttachmentAttribute(d.Id())
@@ -124,7 +124,7 @@ func ResourceAclEntryAttachmentRead(d *schema.ResourceData, meta interface{}) er
 }
 
 func ResourceAclEntryAttachmentDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "RemoveAccessControlListEntry"
 	var response map[string]interface{}
 	var err error

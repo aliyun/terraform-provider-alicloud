@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the DTS service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "Dts",
+		Name:     "Dts",
+		Category: "Data Transmission Service (DTS)",
 		Resources: []conns.Resource{
 			{
 				TypeName: "alicloud_dts_check_job",

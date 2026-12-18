@@ -13,7 +13,8 @@ import (
 
 	"github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	apig "github.com/aliyun/terraform-provider-alicloud/alicloud/service/apig"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -31,7 +32,7 @@ func TestAccAliCloudApigGateway_basic9249(t *testing.T) {
 	resourceId := "alicloud_apig_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigGatewayMap9249)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApigGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -40,7 +41,7 @@ func TestAccAliCloudApigGateway_basic9249(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigGatewayBasicDependence9249)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -179,7 +180,7 @@ func TestAccAliCloudApigGateway_basic9246(t *testing.T) {
 	resourceId := "alicloud_apig_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigGatewayMap9246)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApigGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -188,7 +189,7 @@ func TestAccAliCloudApigGateway_basic9246(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigGatewayBasicDependence9246)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -339,7 +340,7 @@ func TestAccAliCloudApigGateway_basic10903(t *testing.T) {
 	resourceId := "alicloud_apig_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigGatewayMap10903)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApigGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -348,7 +349,7 @@ func TestAccAliCloudApigGateway_basic10903(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigGatewayBasicDependence10903)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -515,7 +516,7 @@ func TestAccAliCloudApigGateway_basic_edition(t *testing.T) {
 	resourceId := "alicloud_apig_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudApigGatewayEditionMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApigGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -524,7 +525,7 @@ func TestAccAliCloudApigGateway_basic_edition(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudApigGatewayEditionDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -617,7 +618,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 	resourceId := "alicloud_apig_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudApigGatewayLogConfigSlsProjectMap)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return apig.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeApigGateway")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
@@ -627,7 +628,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 	var gatewayId string
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -702,7 +703,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 					if gatewayId == "" {
 						t.Fatalf("apig gateway ID is empty before the out-of-band feature clear")
 					}
-					client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+					client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 					apigService := apig.NewService(client)
 					clearedValue, err := json.Marshal(map[string]interface{}{
 						"gatewayId":       gatewayId,
@@ -836,7 +837,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 						"log_config.0.sls.0.project_name": name + "-second",
 					}),
 					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
 						if err != nil {
 							return err
@@ -888,7 +889,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 			{
 				// Disable logging without clearing the selected project, while preserving an unmanaged feature key.
 				PreConfig: func() {
-					client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+					client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 					apigService := apig.NewService(client)
 					feature, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-request-response")
 					if err != nil {
@@ -941,7 +942,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 						"log_config.0.sls.0.project_name": name + "-second",
 					}),
 					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
 						if err != nil {
 							return err
@@ -987,7 +988,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 						"log_config.0.sls.0.project_name": name + "-second",
 					}),
 					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
 						if err != nil {
 							return err
@@ -1030,7 +1031,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 						"log_config.0.sls.0.project_name": "",
 					}),
 					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
 						if err != nil {
 							return err
@@ -1066,7 +1067,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 						"log_config.0.sls.0.project_name": acctest.REMOVEKEY,
 					}),
 					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
 						if err != nil {
 							return err
@@ -1133,7 +1134,7 @@ const unitApigGatewayLogFeature = "log-request-response"
 
 const unitApigGatewayBody = `{"code":"Ok","message":"success","data":{"gatewayId":"` + unitApigGatewayId + `","name":"unit-gateway","status":"Running"}}`
 
-func newUnitApigGatewayClient(t *testing.T, featuresBody string) *connectivity.AliyunClient {
+func newUnitApigGatewayClient(t *testing.T, featuresBody string) *tfclient.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -1153,7 +1154,7 @@ func newUnitApigGatewayClient(t *testing.T, featuresBody string) *connectivity.A
 	return newUnitApigGatewayClientWithEndpoint(t, endpoint)
 }
 
-func newUnitApigGatewayClientWithEndpoint(t *testing.T, endpoint string) *connectivity.AliyunClient {
+func newUnitApigGatewayClientWithEndpoint(t *testing.T, endpoint string) *tfclient.AliyunClient {
 	t.Helper()
 	t.Setenv("NO_PROXY", endpoint)
 	credential, err := credentials.NewCredential(new(credentials.Config).
@@ -1162,12 +1163,12 @@ func newUnitApigGatewayClientWithEndpoint(t *testing.T, endpoint string) *connec
 		t.Fatalf("build unit credential: %s", err)
 	}
 	endpoints := new(sync.Map)
-	config := &connectivity.Config{
+	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := connectivity.NewClient(config)
+	client, err := tfclient.NewClient(config)
 	if err != nil {
 		t.Fatalf("build unit client: %s", err)
 	}
@@ -1191,7 +1192,7 @@ func newUnitApigGatewayState(t *testing.T, attributes map[string]string) *schema
 	})
 }
 
-func resourceGatewayReadForUnitTest(d *schema.ResourceData, client *connectivity.AliyunClient) error {
+func resourceGatewayReadForUnitTest(d *schema.ResourceData, client *tfclient.AliyunClient) error {
 	return apig.ResourceGateway().Read(d, client)
 }
 

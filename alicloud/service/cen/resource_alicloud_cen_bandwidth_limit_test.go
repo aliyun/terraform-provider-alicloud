@@ -10,7 +10,8 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cen"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
@@ -35,7 +36,7 @@ func testSweepCenBandwidthLimit(region string) error {
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
 	}
-	client := rawClient.(*connectivity.AliyunClient)
+	client := rawClient.(*client.AliyunClient)
 	cbnService := cen.NewCbnService(client)
 	cenService := cen.NewCenService(client)
 
@@ -129,7 +130,7 @@ func SkipTestAccAlicloudCenBandwidthLimit_basic(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenNoSkipRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenNoSkipRegions)
 		},
 
 		// module name
@@ -175,7 +176,7 @@ func SkipTestAccAlicloudCenBandwidthLimit_multi(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.CenNoSkipRegions)
+			acctest.PreCheckWithRegions(t, true, config.CenNoSkipRegions)
 		},
 
 		// module name
@@ -470,7 +471,7 @@ func testAccCheckCenBandwidthLimitExistsWithProviders(n string, cenBwpLimit *cbn
 				continue
 			}
 
-			client := provider.Meta().(*connectivity.AliyunClient)
+			client := provider.Meta().(*client.AliyunClient)
 			cenService := cen.NewCenService(client)
 
 			instance, err := cenService.DescribeCenBandwidthLimit(rs.Primary.ID)
@@ -500,7 +501,7 @@ func testAccCheckCenBandwidthLimitDestroyWithProviders(providers *[]*schema.Prov
 }
 
 func testAccCheckCenBandwidthLimitDestroyWithProvider(s *terraform.State, provider *schema.Provider) error {
-	client := provider.Meta().(*connectivity.AliyunClient)
+	client := provider.Meta().(*client.AliyunClient)
 	cenService := cen.NewCenService(client)
 
 	for _, rs := range s.RootModule().Resources {

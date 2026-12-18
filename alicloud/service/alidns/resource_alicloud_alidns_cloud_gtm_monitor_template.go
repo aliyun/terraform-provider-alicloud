@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -99,7 +99,7 @@ func resourceAliCloudAlidnsCloudGtmMonitorTemplate() *schema.Resource {
 
 func resourceAliCloudAlidnsCloudGtmMonitorTemplateCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCloudGtmMonitorTemplate"
 	var request map[string]interface{}
@@ -160,7 +160,7 @@ func resourceAliCloudAlidnsCloudGtmMonitorTemplateCreate(d *schema.ResourceData,
 }
 
 func resourceAliCloudAlidnsCloudGtmMonitorTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	alidnsServiceV2 := NewAlidnsServiceV2(client)
 
 	objectRaw, err := alidnsServiceV2.DescribeAlidnsCloudGtmMonitorTemplate(d.Id())
@@ -203,7 +203,7 @@ func resourceAliCloudAlidnsCloudGtmMonitorTemplateRead(d *schema.ResourceData, m
 }
 
 func resourceAliCloudAlidnsCloudGtmMonitorTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -316,7 +316,7 @@ func resourceAliCloudAlidnsCloudGtmMonitorTemplateUpdate(d *schema.ResourceData,
 
 func resourceAliCloudAlidnsCloudGtmMonitorTemplateDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	action := "DeleteCloudGtmMonitorTemplate"
 	var request map[string]interface{}
 	var response map[string]interface{}

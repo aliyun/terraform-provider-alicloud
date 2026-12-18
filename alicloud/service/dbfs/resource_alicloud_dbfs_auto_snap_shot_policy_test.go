@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dbfs"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -15,11 +16,11 @@ import (
 func TestAccAliCloudDbfsAutoSnapShotPolicy_basic2601(t *testing.T) {
 	var v map[string]interface{}
 	t.Skip("This resource has been deprecated since v1.279.0 and will be removed in the future. See: https://help.aliyun.com/en/dbfs/")
-	acctest.CheckoutSupportedRegions(t, true, connectivity.DBFSSystemSupportRegions)
+	acctest.CheckoutSupportedRegions(t, true, config.DBFSSystemSupportRegions)
 	resourceId := "alicloud_dbfs_auto_snap_shot_policy.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudDbfsAutoSnapShotPolicyMap2601)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return dbfs.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		return dbfs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
 	}, "DescribeDbfsAutoSnapShotPolicy")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()

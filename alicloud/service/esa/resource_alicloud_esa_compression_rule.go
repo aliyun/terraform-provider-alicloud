@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -84,7 +84,7 @@ func resourceAliCloudEsaCompressionRule() *schema.Resource {
 
 func resourceAliCloudEsaCompressionRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 
 	action := "CreateCompressionRule"
 	var request map[string]interface{}
@@ -144,7 +144,7 @@ func resourceAliCloudEsaCompressionRuleCreate(d *schema.ResourceData, meta inter
 }
 
 func resourceAliCloudEsaCompressionRuleRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	esaServiceV2 := EsaServiceV2{client}
 
 	objectRaw, err := esaServiceV2.DescribeEsaCompressionRule(d.Id())
@@ -174,7 +174,7 @@ func resourceAliCloudEsaCompressionRuleRead(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliCloudEsaCompressionRuleUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -247,7 +247,7 @@ func resourceAliCloudEsaCompressionRuleUpdate(d *schema.ResourceData, meta inter
 
 func resourceAliCloudEsaCompressionRuleDelete(d *schema.ResourceData, meta interface{}) error {
 
-	client := meta.(*connectivity.AliyunClient)
+	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteCompressionRule"
 	var request map[string]interface{}
