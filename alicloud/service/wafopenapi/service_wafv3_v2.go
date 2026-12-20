@@ -641,3 +641,115 @@ func (s *Wafv3ServiceV2) DescribeWafv3AddressBookAddresses(id string) (object ma
 }
 
 // DescribeWafv3AddressBook >>> Encapsulated.
+
+// DescribeWafv3CloudResource finds one cloud product already added to WAF.
+// DDoS domains are identified by CloudResourceId, which CreateCloudResource returns.
+func (s *Wafv3ServiceV2) DescribeWafv3CloudResource(id string) (object map[string]interface{}, err error) {
+	parts, err := helper.ParseResourceIdN(id, 2)
+	if err != nil {
+		return object, errs.WrapError(err)
+	}
+
+	items, err := s.DescribeWafv3CloudResources(map[string]interface{}{
+		"InstanceId":      parts[0],
+		"CloudResourceId": parts[1],
+	})
+	if err != nil {
+		return object, errs.WrapError(err)
+	}
+	for _, item := range items {
+		if fmt.Sprint(item["CloudResourceId"]) == parts[1] {
+			return item, nil
+		}
+	}
+	return object, errs.WrapErrorf(errs.NotFoundErr("Wafv3CloudResource", id), errs.NotFoundMsg, parts[1])
+}
+
+// DescribeWafv3CloudResources pages through DescribeCloudResourceList.
+// request may contain InstanceId, CloudResourceId, ResourceProduct, ResourceDomain,
+// ResourceInstanceId and Port. RegionId is filled from the client when absent.
+func (s *Wafv3ServiceV2) DescribeWafv3CloudResources(request map[string]interface{}) ([]map[string]interface{}, error) {
+	client := s.client
+	if _, ok := request["RegionId"]; !ok {
+		request["RegionId"] = client.RegionId
+	}
+	if _, ok := request["MaxResults"]; !ok {
+		request["MaxResults"] = 100
+	}
+
+	action := "DescribeCloudResourceList"
+	result := make([]map[string]interface{}, 0)
+	nextToken := ""
+	for page := 0; page < 50; page++ {
+		query := make(map[string]interface{})
+		body := make(map[string]interface{}, len(request)+1)
+		for key, value := range request {
+			body[key] = value
+		}
+		if nextToken != "" {
+			body["NextToken"] = nextToken
+		}
+
+		var response map[string]interface{}
+		var err error
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+		err = retry.Retry(1*time.Minute, func() *retry.RetryError {
+			response, err = client.RpcPost("waf-openapi", "2021-10-01", action, query, body, true)
+			if err != nil {
+				if helper.NeedRetry(err) {
+					wait()
+					return retry.RetryableError(err)
+				}
+				return retry.NonRetryableError(err)
+			}
+			return nil
+		})
+		logs.AddDebug(action, response, body)
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"Waf.Instance.ValidFaild", "Waf.Pullin.CloudResourceInvalid", "Waf.Control.DefenseResourceEmpty"}) {
+				return nil, errs.WrapErrorf(errs.NotFoundErr("Wafv3CloudResource", fmt.Sprint(request["CloudResourceId"])), errs.NotFoundMsg, response)
+			}
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, fmt.Sprint(request["InstanceId"]), action, errs.AlibabaCloudSdkGoERROR)
+		}
+
+		rawList, _ := jsonpath.Get("$.CloudResourceList", response)
+		for _, raw := range cloudResourceInterfaceList(rawList) {
+			item, ok := raw.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			result = append(result, item)
+		}
+
+		token := fmt.Sprint(response["NextToken"])
+		if token == "" || token == "<nil>" || token == nextToken {
+			break
+		}
+		nextToken = token
+	}
+	return result, nil
+}
+
+func (s *Wafv3ServiceV2) Wafv3CloudResourceStateRefreshFunc(id string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeWafv3CloudResource(id)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		return object, "Available", nil
+	}
+}
+
+func cloudResourceInterfaceList(raw interface{}) []interface{} {
+	switch values := raw.(type) {
+	case nil:
+		return nil
+	case []interface{}:
+		return values
+	default:
+		return nil
+	}
+}
