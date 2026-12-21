@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_shared_targets"
-sidebar_current: "docs-alicloud-datasource-resource-manager-shared-targets"
 description: |-
   Provides a list of Resource Manager Shared Targets to the user.
 ---

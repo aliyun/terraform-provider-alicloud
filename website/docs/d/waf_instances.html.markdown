@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_waf_instances"
-sidebar_current: "docs-alicloud-datasource-waf-instances"
 description: |-
   Provides a datasource to retrieve WAF instances.
 ---

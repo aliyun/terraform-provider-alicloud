@@ -2,7 +2,6 @@
 subcategory: "Elastic Block Storage (EBS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ebs_regions"
-sidebar_current: "docs-alicloud-datasource-ebs-regions"
 description: |-
   Provides a list of Ebs Regions to the user.
 ---

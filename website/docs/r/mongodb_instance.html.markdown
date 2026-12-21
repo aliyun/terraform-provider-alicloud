@@ -2,7 +2,6 @@
 subcategory: "MongoDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mongodb_instance"
-sidebar_current: "docs-alicloud-resource-mongodb-instance"
 description: |-
   Provides a MongoDB instance resource.
 ---

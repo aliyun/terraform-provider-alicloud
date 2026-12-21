@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_gateway_budget_policy"
-sidebar_current: "docs-alicloud-resource-polardb-gateway-budget-policy"
 description: |-
   Provides a PolarDB AI Gateway Budget Policy resource.
 ---

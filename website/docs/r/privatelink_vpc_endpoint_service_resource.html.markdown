@@ -62,6 +62,7 @@ resource "alicloud_slb_load_balancer" "example" {
   vswitch_id         = alicloud_vswitch.example.id
   load_balancer_spec = "slb.s2.small"
   address_type       = "intranet"
+  delete_protection  = "on"
 }
 
 resource "alicloud_privatelink_vpc_endpoint" "example" {
@@ -71,9 +72,10 @@ resource "alicloud_privatelink_vpc_endpoint" "example" {
   vpc_endpoint_name  = var.name
 }
 resource "alicloud_privatelink_vpc_endpoint_service_resource" "example" {
-  service_id    = alicloud_privatelink_vpc_endpoint_service.example.id
-  resource_id   = alicloud_slb_load_balancer.example.id
-  resource_type = "slb"
+  service_id             = alicloud_privatelink_vpc_endpoint_service.example.id
+  resource_id            = alicloud_slb_load_balancer.example.id
+  resource_type          = "slb"
+  auto_allocated_enabled = true
 }
 ```
 
@@ -83,6 +85,9 @@ resource "alicloud_privatelink_vpc_endpoint_service_resource" "example" {
 
 The following arguments are supported:
 
+* `auto_allocated_enabled` - (Optional, Computed, Bool, Available since 待发布) Specifies whether the service resource is automatically allocated. A zone must keep at least one automatically allocated service resource: disabling or detaching the last one while other service resources remain in the zone is rejected, so when several service resources in one zone are removed, keep the automatically allocated one for last. Removing this argument keeps the current server-side value unchanged. Valid values:
+  - `true`: the service resource is automatically allocated.
+  - `false`: the service resource is not automatically allocated.
 * `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error code is returned. If the request passes the dry run, the DryRunOperation error code is returned.
   - **false (default)**: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
@@ -100,7 +105,13 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<service_id>:<resource_id>:<zone_id>`.
+* `ip` - (String, Available since 待发布) The IP address of the service resource.
 * `region_id` - (String, Available since v1.235.0) The ID of the region where the service resource is deployed.
+* `related_deprecated_endpoint_count` - (Int, Available since 待发布) The number of endpoint connections, in a smooth migration, that are associated with the replaced service resource.
+* `related_endpoint_count` - (Int, Available since 待发布) The number of endpoint connections associated with the service resource.
+* `resource_support_ipv6` - (Bool, Available since 待发布) Whether the endpoint service supports IPv6.
+* `vpc_id` - (String, Available since 待发布) The ID of the VPC to which the service resource belongs.
+* `vswitch_id` - (String, Available since 待发布) The ID of the vSwitch to which the service resource belongs.
 
 ## Timeouts
 

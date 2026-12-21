@@ -2,7 +2,6 @@
 subcategory: "Chatbot"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_chatbot_agents"
-sidebar_current: "docs-alicloud-resource-chatbot-agents"
 description: |-
   Provides a list of Chatbot Agents to the user.
 ---

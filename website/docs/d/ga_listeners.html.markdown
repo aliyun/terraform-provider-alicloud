@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_listeners"
-sidebar_current: "docs-alicloud-datasource-ga-listeners"
 description: |-
   Provides a list of Global Accelerator (GA) Listeners to the user.
 ---

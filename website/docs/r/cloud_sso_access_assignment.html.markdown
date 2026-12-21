@@ -2,7 +2,6 @@
 subcategory: "Cloud SSO"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_sso_access_assignment"
-sidebar_current: "docs-alicloud-resource-cloud-sso-access-assignment"
 description: |-
   Provides a Alicloud Cloud SSO Access Assignment resource.
 ---

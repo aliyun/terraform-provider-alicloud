@@ -2,7 +2,6 @@
 subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_event_streaming"
-sidebar_current: "docs-alicloud-resource-event-bridge-event-streaming"
 description: |-
   Provides a Alicloud Event Bridge Event Streaming resource.
 ---

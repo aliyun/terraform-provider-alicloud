@@ -2,7 +2,6 @@
 subcategory: "Cloud Native API Gateway (APIG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_apig_services"
-sidebar_current: "docs-alicloud-datasource-apig-services"
 description: |-
   Provides a list of APIG Service owned by an Alibaba Cloud account.
 ---

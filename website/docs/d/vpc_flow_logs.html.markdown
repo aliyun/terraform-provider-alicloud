@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_flow_logs"
-sidebar_current: "docs-alicloud-datasource-vpc-flow-logs"
 description: |-
   Provides a list of Vpc Flow Logs to the user.
 ---

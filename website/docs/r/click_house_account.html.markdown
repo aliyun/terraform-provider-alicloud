@@ -2,7 +2,6 @@
 subcategory: "ClickHouse"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_click_house_account"
-sidebar_current: "docs-alicloud-resource-click-house-account"
 description: |-
   Provides a Alicloud Click House Account resource.
 ---

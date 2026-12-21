@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_auto_provisioning_group"
-sidebar_current: "docs-alicloud-resource-auto-provisioning-group"
 description: |-
   Provides a ECS Auto Provisioning group resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_stores"
-sidebar_current: "docs-alicloud-datasource-log-stores"
 description: |-
   Provides a list of log stores to the user.
 ---

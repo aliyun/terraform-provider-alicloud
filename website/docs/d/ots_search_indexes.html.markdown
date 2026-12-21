@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_search_indexes"
-sidebar_current: "docs-alicloud-datasource-ots-search-indexes"
 description: |-
   Provides a list of OTS search indexes to the user.
 ---

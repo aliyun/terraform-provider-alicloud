@@ -2,7 +2,6 @@
 subcategory: "CDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cdn_domain_config"
-sidebar_current: "docs-alicloud-resource-cdn-domain-config"
 description: |-
   Provides a Alicloud Cdn Domain Config resource.
 ---

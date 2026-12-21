@@ -2,7 +2,6 @@
 subcategory: "Elastic Container Instance (ECI)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eci_zones"
-sidebar_current: "docs-alicloud-datasource-eci-zones"
 description: |-
   Provides a list of ECI available zones to the user.
 ---

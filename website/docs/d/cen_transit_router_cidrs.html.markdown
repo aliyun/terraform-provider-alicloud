@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_cidrs"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-cidrs"
 description: |-
   Provides a list of Cen Transit Router Cidrs to the user.
 ---

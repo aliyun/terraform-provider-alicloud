@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_accounts"
-sidebar_current: "docs-alicloud-datasource-rds-accounts"
 description: |-
   Provides a list of Rds Accounts to the user.
 ---

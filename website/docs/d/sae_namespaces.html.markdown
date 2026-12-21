@@ -2,7 +2,6 @@
 subcategory: "Serverless App Engine (SAE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sae_namespaces"
-sidebar_current: "docs-alicloud-datasource-sae-namespaces"
 description: |-
   Provides a list of Sae Namespaces to the user.
 ---

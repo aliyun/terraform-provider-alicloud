@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_smartag_flow_log"
-sidebar_current: "docs-alicloud-resource-smartag-flow-log"
 description: |-
   Provides a Alicloud Smartag Flow Log resource.
 ---

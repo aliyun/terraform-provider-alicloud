@@ -70,7 +70,14 @@ func (s *PrivateLinkServiceV2) ListPrivateLinkVpcEndpointServiceResources(servic
 	action := "ListVpcEndpointServiceResources"
 	resources = make([]interface{}, 0)
 	nextToken := ""
+	// One deadline for the whole traversal: giving every page its own retry
+	// budget would let a throttled multi-page lookup run for pages × budget.
+	deadline := time.Now().Add(5 * time.Minute)
 	for {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return resources, errs.WrapErrorf(fmt.Errorf("ListVpcEndpointServiceResources for %s exceeded the pagination deadline", serviceId), errs.DefaultErrorMsg, serviceId, action, errs.AlibabaCloudSdkGoERROR)
+		}
 		request := map[string]interface{}{
 			"ServiceId":  serviceId,
 			"RegionId":   client.RegionId,
@@ -80,17 +87,12 @@ func (s *PrivateLinkServiceV2) ListPrivateLinkVpcEndpointServiceResources(servic
 			request["NextToken"] = nextToken
 		}
 		var response map[string]interface{}
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-			response, err = client.RpcPost("Privatelink", "2020-04-15", action, nil, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		pageTimeout := remaining
+		if pageTimeout > time.Minute {
+			pageTimeout = time.Minute
+		}
+		response, err = helper.RetryWithPolicy(context.Background(), pageTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("Privatelink", "2020-04-15", action, nil, request, false)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
@@ -114,10 +116,19 @@ func (s *PrivateLinkServiceV2) ListPrivateLinkVpcEndpointServiceResources(servic
 			}
 		}
 
-		if response["NextToken"] == nil || fmt.Sprint(response["NextToken"]) == "" {
+		token := ""
+		if v := response["NextToken"]; v != nil {
+			token = fmt.Sprint(v)
+		}
+		if token == "" {
 			break
 		}
-		nextToken = fmt.Sprint(response["NextToken"])
+		// A stuck cursor means the traversal did not finish; reporting an error
+		// keeps the caller from treating unread pages as "no match".
+		if token == nextToken {
+			return resources, errs.WrapErrorf(fmt.Errorf("ListVpcEndpointServiceResources returned a repeated NextToken %q for %s", token, serviceId), errs.DefaultErrorMsg, serviceId, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		nextToken = token
 	}
 
 	return resources, nil
@@ -437,53 +448,21 @@ func (s *PrivateLinkServiceV2) PrivateLinkVpcEndpointServiceUserStateRefreshFunc
 // DescribePrivateLinkVpcEndpointServiceResource <<< Encapsulated get interface for PrivateLink VpcEndpointServiceResource.
 
 func (s *PrivateLinkServiceV2) DescribePrivateLinkVpcEndpointServiceResource(id string) (object map[string]interface{}, err error) {
-	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
 	parts := strings.Split(id, ":")
-	if len(parts) > 3 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 3, len(parts)))
+	if len(parts) < 2 || len(parts) > 3 {
+		return object, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d or %d, got %d", id, 2, 3, len(parts)))
 	}
-	action := "ListVpcEndpointServiceResources"
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["ServiceId"] = parts[0]
-	request["RegionId"] = client.RegionId
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Privatelink", "2020-04-15", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
-	})
-	logs.AddDebug(action, response, request)
+	resources, err := s.ListPrivateLinkVpcEndpointServiceResources(parts[0])
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"EndpointServiceNotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceResource", id), errs.NotFoundMsg, response)
+		return object, err
+	}
+
+	for _, v := range resources {
+		item, ok := v.(map[string]interface{})
+		if !ok {
+			continue
 		}
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-	}
-
-	v, err := jsonpath.Get("$.Resources[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Resources[*]", response)
-	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceResource", id), errs.NotFoundMsg, response)
-	}
-
-	result, _ := v.([]interface{})
-	for _, v := range result {
-		item := v.(map[string]interface{})
 		if fmt.Sprint(item["ResourceId"]) != parts[1] {
 			continue
 		}
@@ -492,7 +471,8 @@ func (s *PrivateLinkServiceV2) DescribePrivateLinkVpcEndpointServiceResource(id 
 		}
 		return item, nil
 	}
-	return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceResource", id), errs.NotFoundMsg, response)
+
+	return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceResource", id), errs.NotFoundMsg, id)
 }
 
 func (s *PrivateLinkServiceV2) PrivateLinkVpcEndpointServiceResourceStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

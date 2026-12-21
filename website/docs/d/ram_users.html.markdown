@@ -2,7 +2,6 @@
 subcategory: "RAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ram_users"
-sidebar_current: "docs-alicloud-datasource-ram-users"
 description: |-
   Provides a list of ram users available to the user.
 ---

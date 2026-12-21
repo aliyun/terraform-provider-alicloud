@@ -2,7 +2,6 @@
 subcategory: "Database File System (DBFS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dbfs_instance_attachment"
-sidebar_current: "docs-alicloud-resource-dbfs-instance-attachment"
 description: |-
   Provides a Alicloud Database File System (DBFS) Instance Attachment resource.
 ---

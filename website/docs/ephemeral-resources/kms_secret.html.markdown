@@ -2,7 +2,6 @@
 subcategory: "KMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kms_secret"
-sidebar_current: "docs-alicloud-ephemeral-kms-secret"
 description: |-
     Retrieves the value of a KMS secret without persisting it to the state or plan.
 ---

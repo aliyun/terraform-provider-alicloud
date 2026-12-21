@@ -43,6 +43,7 @@ resource "alicloud_threat_detection_client_file_protect" "default" {
   alert_level = "0"
   switch_id   = "FILE_PROTECT_RULE_SWITCH_TYPE_1693474122929"
   rule_name   = "rule_example"
+  platform    = "linux"
 }
 ```
 
@@ -59,6 +60,7 @@ The following arguments are supported:
   - `3`: Critical.
 * `file_ops` - (Required, List) file operation.
 * `file_paths` - (Required, List) file path.
+* `platform` - (Optional, Computed, ForceNew, String, Available since v2.8.0) The type of the operating system. Valid values: `windows`, `linux`. If you do not specify this parameter, the value assigned by the service is used. Removing this parameter from the configuration retains the existing value; explicitly changing this value forces a new resource to be created.
 * `proc_paths` - (Required, List) process path.
 * `rule_action` - (Required, String) rule action, pass or alert. Valid values: `pass`, `alert`.
 * `rule_name` - (Required, String) ruleName.

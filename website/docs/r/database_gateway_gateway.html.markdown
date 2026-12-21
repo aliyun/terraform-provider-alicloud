@@ -2,7 +2,6 @@
 subcategory: "Database Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_database_gateway_gateway"
-sidebar_current: "docs-alicloud-resource-database-gateway-gateway"
 description: |-
   Provides a Alicloud Database Gateway Gateway resource.
 ---

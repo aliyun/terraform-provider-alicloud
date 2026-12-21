@@ -2,7 +2,6 @@
 subcategory: "Tair (Redis OSS-Compatible) and Memcache (KVStore)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kvstore_instance_engines"
-sidebar_current: "docs-alicloud-datasource-kvstore-instance-engines"
 description: |-
   Provides a list of Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance engines info.
 ---

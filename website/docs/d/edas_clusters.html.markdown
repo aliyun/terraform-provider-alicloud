@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_clusters"
-sidebar_current: "docs-alicloud-datasource-edas-clusters"
 description: |-
     Provides a list of EDAS clusters available to the user.
 ---

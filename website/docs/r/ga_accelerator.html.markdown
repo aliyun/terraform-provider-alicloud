@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_accelerator"
-sidebar_current: "docs-alicloud-resource-ga-accelerator"
 description: |-
   Provides a Alicloud Global Accelerator (GA) Accelerator resource.
 ---

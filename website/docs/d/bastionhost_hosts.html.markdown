@@ -2,7 +2,6 @@
 subcategory: "Bastion Host"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bastionhost_hosts"
-sidebar_current: "docs-alicloud-datasource-bastionhost-hosts"
 description: |-
   Provides a list of Bastionhost Hosts to the user.
 ---

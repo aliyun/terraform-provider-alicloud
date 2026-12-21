@@ -75,6 +75,8 @@ KNOWN_REVIEW_ERRORS = PERMANENT_REVIEW_ERRORS | {
     'review_preparation_timeout', 'code_api_response_too_large', 'code_api_transport_failed',
     'code_api_retry_exhausted', 'review_io_unavailable', 'review_storage_unavailable',
     'review_invalid_state', 'review_invalid_input', 'review_dependency_unavailable',
+    'review_changed_files_unavailable', 'review_changed_files_incomplete',
+    'review_metadata_unavailable', 'review_head_unavailable',
 }
 
 
@@ -91,7 +93,7 @@ def review_error(exc):
     return None
 
 
-def request(path, token, body=None, deadline=None):
+def request(path, token, body=None, deadline=None, has_task=True):
     """Call ACube, waiting out a temporary outage such as a preproduction redeploy.
 
     RETRY_STATUSES answers, refused or dropped connections, timeouts, invalid HTTP status
@@ -106,6 +108,7 @@ def request(path, token, body=None, deadline=None):
     give_up = time.monotonic() + UNAVAILABLE_WINDOW_SECONDS
     if deadline is not None:
         give_up = min(give_up, deadline)
+    hint = 'check task in ACube' if has_task else 'review not started'
     last_detail = None
     for attempt in itertools.count(1):
         try:
@@ -120,11 +123,11 @@ def request(path, token, body=None, deadline=None):
                     raise http.client.IncompleteRead(raw, missing)
                 return json.loads(raw)
         except urllib.error.HTTPError as exc:
-            failure, status = 'ACube HTTP %s; check task in ACube' % exc.code, 'HTTP %s' % exc.code
+            failure, status = 'ACube HTTP %s; %s' % (exc.code, hint), 'HTTP %s' % exc.code
             detail = review_error(exc) if exc.code == 503 else None
             if detail:
                 status += ' ' + detail
-                last_detail = 'ACube ' + status + '; check task in ACube'
+                last_detail = 'ACube %s; %s' % (status, hint)
                 failure = last_detail
                 if detail in PERMANENT_REVIEW_ERRORS:
                     raise RuntimeError(failure) from None
@@ -245,11 +248,15 @@ def apply_ci_gate(report, review_kind='formal'):
         else:
             blocking.append(fid)
     service = report.get('conclusion')
-    # A temporary disposition during formal planning must not finalize the check.
+    # Keep polling formal reviews while ACube still reports pending (planning or in-flight verifications).
     if (review_kind == 'formal' and service == 'pending' and blocking
-            and report.get('gatePolicy') == FORMAL_INCREMENTAL):
-        result['resultKind'] = 'VERIFYING'
-        result['gateMessage'] = '等待 ACube 完成分流和处置：' + '、'.join(blocking + waiting)
+            and (waiting or report.get('gatePolicy') == FORMAL_INCREMENTAL)):
+        result['ciConclusion'], result['resultKind'] = 'pending', 'VERIFYING'
+        if waiting:
+            result['gateMessage'] = '已有 {n} 项确认阻断（{blocked}），继续等待其余 Agent 实测结论：{waiting}。'.format(
+                n=len(blocking), blocked='、'.join(blocking), waiting='、'.join(waiting))
+        else:
+            result['gateMessage'] = '等待 ACube 完成分流和处置：' + '、'.join(blocking)
     elif blocking:
         result['blockingFindingIds'] = blocking
         result['ciConclusion'], result['resultKind'] = 'failure', 'FINDINGS_BLOCKED'
@@ -304,13 +311,17 @@ def render(report, url, label, head):
               '（在 MR 评论下回复，或 Agent 实测未复现后自动驳回）。P2 不阻断。**')
     if report.get('gatePolicy') == FORMAL_INCREMENTAL:
         policy = '**通过条件：本 MR 引入、扩大、改变行为的 P0/P1 和延续的历史阻断项均已修复、驳回或忽略。存量 P0/P1 在后台实测，P2/P3 在本页展示。**'
+    failed_unstarted = report.get('status') == 'failed' and not report.get('taskId')
     parts = ['# ' + label, '## ' + REPLY_GUIDE, REPLY_RULES, policy,
-             '- 提交：`' + head + '`', '- 任务：' + text(report.get('taskId', '未创建' if skipped else '待创建')),
+             '- 提交：`' + head + '`',
+             '- 任务：' + text(report.get('taskId', '未创建' if (skipped or failed_unstarted) else '待创建')),
              '- 状态：' + text(report.get('status', 'pending')),
              '- CI 结论：' + text(report.get('ciConclusion', report.get('conclusion', 'pending'))),
              '- 次要入口：<a href="' + html.escape(url, quote=True) + '" target="_blank" rel="noopener noreferrer">ACube 评审报告 ↗</a>']
     if report.get('gateMessage'):
         parts += ['## ' + ('跳过原因' if skipped else '处理指引'), text(report['gateMessage'])]
+    elif failed_unstarted:
+        parts += ['## 处理指引', text('评审尚未启动，CI 未获取到 ACube 任务（未创建或回执丢失）；请查看下方错误原因并重跑本检查，仍失败请联系 ACube 维护者。')]
     if 'ciConclusion' in report:
         parts += ['- ACube 原始结论：' + text(report.get('conclusion', 'pending'))]
     if report.get('reused'):
@@ -470,7 +481,7 @@ def main():
         path = '/api/v1/provider_runs/ci-reviews/' + kind
         body = {'mr': int(mr), 'headSha': head, 'runId': run, 'contentReuseVersion': 'review-content-v1'}
         deadline = time.monotonic() + 7 * 3600
-        receipt = request(path, token_value, body, deadline=deadline)
+        receipt = request(path, token_value, body, deadline=deadline, has_task=False)
         message = None
         while receipt.get('reused') is True:
             if not valid_reuse(receipt, head, mr):
@@ -486,7 +497,7 @@ def main():
             # Agent verification of the reused report is still running. The same run asks again;
             # ACube re-validates reuse and returns the latest dispositions.
             wait(deadline, REUSE_POLL_SECONDS)
-            receipt = request(path, token_value, body, deadline=deadline)
+            receipt = request(path, token_value, body, deadline=deadline, has_task=bool(report.get('taskId')))
         if receipt.get('status') == 'skipped':
             # ACube decided at once not to run the review and started no task, e.g. no service code changed.
             if receipt.get('conclusion') != 'success' or receipt.get('headSha') != head or receipt.get('mr') != int(mr):
@@ -499,6 +510,7 @@ def main():
         task_id = receipt.get('taskId', '')
         if not re.fullmatch(r'review_[0-9a-f]{32}', task_id):
             raise RuntimeError('Invalid task receipt')
+        report['taskId'] = task_id
         print(label + ' task=' + task_id + ' head=' + head, flush=True)
         while True:
             report = request(path + '/' + task_id + '?' + urllib.parse.urlencode({'mr': mr, 'headSha': head}), token_value,

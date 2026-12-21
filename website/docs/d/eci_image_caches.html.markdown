@@ -2,7 +2,6 @@
 subcategory: "Elastic Container Instance (ECI)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eci_image_caches"
-sidebar_current: "docs-alicloud-eci-image-caches"
 description: |-
   Provides a collection of ECI Image Cache to the specified filters.
 ---

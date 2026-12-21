@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sag_client_user"
-sidebar_current: "docs-alicloud-resource-sag-client-user"
 description: |-
   Provides a Sag ClientUser resource.
 ---

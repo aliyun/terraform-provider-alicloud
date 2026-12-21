@@ -2,7 +2,6 @@
 subcategory: "ActionTrail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_actiontrail"
-sidebar_current: "docs-alicloud-resource-actiontrail"
 description: |-
   Provides a Alicloud Actiontrail Trail resource.
 ---

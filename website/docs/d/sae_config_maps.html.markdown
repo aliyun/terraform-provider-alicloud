@@ -2,7 +2,6 @@
 subcategory: "Serverless App Engine (SAE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sae_config_maps"
-sidebar_current: "docs-alicloud-datasource-sae-config-maps"
 description: |-
   Provides a list of Sae Config Maps to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Certificate Management Service (Original SSL Certificate)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ssl_certificates_service_instance_certificates"
-sidebar_current: "docs-alicloud-datasource-ssl-certificates-service-instance-certificates"
 description: |-
   Provides a list of Ssl Certificates Service Instance Certificate owned by an Alibaba Cloud account.
 ---

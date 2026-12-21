@@ -2,7 +2,6 @@
 subcategory: "DMS Enterprise"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dms_enterprise_user"
-sidebar_current: "docs-alicloud-resource-dms-enterprise-user"
 description: |-
   Provides a DMS Enterprise User resource.
 ---

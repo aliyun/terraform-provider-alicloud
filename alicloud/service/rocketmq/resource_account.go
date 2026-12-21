@@ -46,6 +46,12 @@ func ResourceAccount() *schema.Resource {
 				Type:     schema.TypeString,
 				Required: true,
 			},
+			"remark": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validators.StringLenBetweenRune(1, 256),
+			},
 			"username": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -69,6 +75,9 @@ func resourceAccountCreate(d *schema.ResourceData, meta interface{}) error {
 	request = make(map[string]interface{})
 	request["username"] = d.Get("username")
 	request["password"] = d.Get("password")
+	if v, ok := d.GetOk("remark"); ok {
+		request["remark"] = v
+	}
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -109,6 +118,7 @@ func resourceAccountRead(d *schema.ResourceData, meta interface{}) error {
 
 	d.Set("account_status", objectRaw["accountStatus"])
 	d.Set("password", objectRaw["password"])
+	d.Set("remark", objectRaw["remark"])
 	d.Set("username", objectRaw["username"])
 
 	parts := strings.Split(d.Id(), ":")
@@ -146,6 +156,13 @@ func resourceAccountUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 	if v, ok := d.GetOk("password"); ok {
 		query["password"] = helper.StringPointer(v.(string))
+	}
+
+	if !d.IsNewResource() && d.HasChange("remark") {
+		update = true
+	}
+	if v, ok := d.GetOk("remark"); ok {
+		query["remark"] = helper.StringPointer(v.(string))
 	}
 
 	body = request

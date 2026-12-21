@@ -2,7 +2,6 @@
 subcategory: "Application Real-Time Monitoring Service (ARMS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_arms_dispatch_rules"
-sidebar_current: "docs-alicloud-datasource-arms-dispatch-rules"
 description: |-
   Provides a list of Arms Dispatch Rules to the user.
 ---

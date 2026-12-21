@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_route_table_associations"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-route-table-associations"
 description: |-
   Provides a list of CEN Transit Router Route Table Association owned by an Alibaba Cloud account.
 ---

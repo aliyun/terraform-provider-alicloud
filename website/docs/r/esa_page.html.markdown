@@ -56,6 +56,7 @@ The following arguments are supported:
   -> **NOTE:** The API supports additional `ContentType` values; the complete list is determined by the server. Passing a `ContentType` that does not match the actual format of `Content` may cause rendering errors on the client.
 * `description` - (Optional, String) The description of the custom error page.
 * `page_name` - (Required, String) The name of the custom response page.
+* `site_ids` - (Optional, List, Available since v2.8.0) The list of site IDs that the custom error page is bound to. When set, it replaces the existing bindings, and an empty list removes all bindings. When `site_ids` is omitted, the bindings returned by the API are preserved, including for an existing page that already has bindings (for example a page upgrading from a provider version without `site_ids`, or an imported page), and updates to other attributes do not change bindings. If you create a page without `site_ids`, the page is created but is not bound to any site. A site can be bound to only one page of the same type.
 
 ## Attributes Reference
 

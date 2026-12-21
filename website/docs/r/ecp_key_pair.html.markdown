@@ -2,7 +2,6 @@
 subcategory: "Elastic Cloud Phone (ECP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecp_key_pair"
-sidebar_current: "docs-alicloud-resource-ecp-key-pair"
 description: |-
   Provides a Alicloud Elastic Cloud Phone (ECP) Key Pair resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_deployment_sets"
-sidebar_current: "docs-alicloud-datasource-ecs-deployment-sets"
 description: |-
   Provides a list of Ecs Deployment Sets to the user.
 ---

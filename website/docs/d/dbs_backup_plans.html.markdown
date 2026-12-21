@@ -2,7 +2,6 @@
 subcategory: "Database Backup (DBS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dbs_backup_plans"
-sidebar_current: "docs-alicloud-datasource-dbs-backup-plans"
 description: |-
   Provides a list of Dbs Backup Plans to the user.
 ---

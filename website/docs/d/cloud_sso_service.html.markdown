@@ -2,7 +2,6 @@
 subcategory: "Cloud SSO"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_sso_service"
-sidebar_current: "docs-alicloud-datasource-cloud-sso-service"
 description: |-
   Provides a datasource to open Cloud Sso Service automatically.
 ---

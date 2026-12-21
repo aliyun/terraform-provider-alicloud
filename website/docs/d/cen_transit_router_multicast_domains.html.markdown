@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_multicast_domains"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-multicast-domains"
 description: |-
   Provides a list of Cen Transit Router Multicast Domains to the user.
 ---
@@ -62,6 +61,8 @@ The following attributes are exported in addition to the arguments listed above:
 The domains supports the following attributes:
 
 * `id` - (String) The ID of the Transit Router Multicast Domain.
+* `cen_id` - (String) The ID of the CEN instance.
+* `region_id` - (String) The ID of the region where the multicast domain is deployed.
 * `transit_router_id` - (String) The ID of the transit router.
 * `transit_router_multicast_domain_id` - (String) The ID of the Transit Router Multicast Domain.
 * `transit_router_multicast_domain_name` - (String) The name of the Transit Router Multicast Domain.

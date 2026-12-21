@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_chart_repositories"
-sidebar_current: "docs-alicloud-datasource-cr-chart-repositories"
 description: |-
   Provides a list of Cr Chart Repositories to the user.
 ---

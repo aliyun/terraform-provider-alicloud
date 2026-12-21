@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_network_acls"
-sidebar_current: "docs-alicloud-datasource-network-acls"
 description: |-
   Provides a list of Network Acls to the user.
 ---

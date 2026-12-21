@@ -2,7 +2,6 @@
 subcategory: "NAT Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_forward_entries"
-sidebar_current: "docs-alicloud-datasource-forward-entries"
 description: |-
     Provides a list of Forward Entries owned by an Alibaba Cloud account.
 ---

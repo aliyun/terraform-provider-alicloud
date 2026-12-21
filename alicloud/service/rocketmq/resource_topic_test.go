@@ -1,15 +1,28 @@
 package rocketmq_test
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"sync"
 	"testing"
 
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rocketmq"
+	vpcservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	testingterraform "github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // Test Rocketmq Topic. >>> Resource test cases, automatically generated.
@@ -777,6 +790,7 @@ func TestAccAliCloudRocketmqTopic_basic4416_twin(t *testing.T) {
 // plan drift). Validates Topic Create/Read/Update/Import/Delete.
 func TestAccAliCloudRocketmqTopic_basicSupported(t *testing.T) {
 	var v map[string]interface{}
+	var created []testAccRocketmqTopicResource
 	resourceId := "alicloud_rocketmq_topic.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqTopicMapSupported)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -794,7 +808,10 @@ func TestAccAliCloudRocketmqTopic_basicSupported(t *testing.T) {
 			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy: resource.ComposeTestCheckFunc(
+			rac.CheckResourceDestroy(),
+			testAccCheckRocketmqTopicResourcesReleased(&created),
+		),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -808,6 +825,7 @@ func TestAccAliCloudRocketmqTopic_basicSupported(t *testing.T) {
 						"topic_name":   name,
 						"message_type": "NORMAL",
 					}),
+					testAccCaptureRocketmqTopicResources(&created),
 				),
 			},
 			{
@@ -817,6 +835,29 @@ func TestAccAliCloudRocketmqTopic_basicSupported(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"remark": "1111",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"lite_topic_expiration": "30",
+				}),
+				ExpectError: regexp.MustCompile(`lite_topic_expiration requires message_type = "LITE"`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"lite_topic_expiration": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"message_type":          "NORMAL",
+						"lite_topic_expiration": acctest.NOSET,
 					}),
 				),
 			},
@@ -888,4 +929,525 @@ resource "alicloud_rocketmq_instance" "default" {
   }
 }
 `, name)
+}
+
+// Case lite topic expiration: covers defaults, updates, removal, permanent retention and import.
+func TestAccAliCloudRocketmqTopic_basicLiteTopicExpiration(t *testing.T) {
+	var v map[string]interface{}
+	var created []testAccRocketmqTopicResource
+	resourceId := "alicloud_rocketmq_topic.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudRocketmqTopicMapLiteTopicExpiration)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rocketmq.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeTopic")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%srocketmqtopic%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudRocketmqTopicBasicDependenceSupported)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
+			acctest.PreCheckWithRegions(t, true, config.RocketMQSupportRegions)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy: resource.ComposeTestCheckFunc(
+			rac.CheckResourceDestroy(),
+			testAccCheckRocketmqTopicResourcesReleased(&created),
+		),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"instance_id":  "${alicloud_rocketmq_instance.default.id}",
+					"topic_name":   name,
+					"message_type": "LITE",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_id":           acctest.CHECKSET,
+						"topic_name":            name,
+						"message_type":          "LITE",
+						"lite_topic_expiration": "-1",
+					}),
+					testAccCaptureRocketmqTopicResources(&created),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"lite_topic_expiration": "30",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"lite_topic_expiration": "30",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"lite_topic_expiration": "60",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"lite_topic_expiration": "60",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"lite_topic_expiration": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"lite_topic_expiration": "60",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"lite_topic_expiration": "-1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"lite_topic_expiration": "-1",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"lite_topic_expiration": "20",
+				}),
+				ExpectError: regexp.MustCompile(`expected lite_topic_expiration to be in the range \(30 - 720\), got 20`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"lite_topic_expiration": "0",
+				}),
+				ExpectError: regexp.MustCompile(`(?s)expected lite_topic_expiration to be one of \[-1\], got 0.*expected lite_topic_expiration to be in the range \(30 - 720\), got 0`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"lite_topic_expiration": "-1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"lite_topic_expiration": "-1",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+		},
+	})
+}
+
+var AliCloudRocketmqTopicMapLiteTopicExpiration = map[string]string{
+	"status":      acctest.CHECKSET,
+	"create_time": acctest.CHECKSET,
+	"region_id":   acctest.CHECKSET,
+}
+
+type testAccRocketmqTopicResource struct {
+	resourceType string
+	id           string
+}
+
+func testAccCaptureRocketmqTopicResources(target *[]testAccRocketmqTopicResource) resource.TestCheckFunc {
+	return func(s *testingterraform.State) error {
+		var captured []testAccRocketmqTopicResource
+		for _, address := range []string{
+			"alicloud_rocketmq_topic.default",
+			"alicloud_rocketmq_instance.default",
+			"alicloud_vpc.createVPC",
+			"alicloud_vswitch.createVSwitch",
+		} {
+			rs, ok := s.RootModule().Resources[address]
+			if !ok {
+				return fmt.Errorf("not found: %s", address)
+			}
+			if rs.Primary.ID == "" {
+				return fmt.Errorf("no ID is set: %s", address)
+			}
+			captured = append(captured, testAccRocketmqTopicResource{resourceType: rs.Type, id: rs.Primary.ID})
+		}
+		*target = captured
+		return nil
+	}
+}
+
+func testAccCheckRocketmqTopicResourcesReleased(created *[]testAccRocketmqTopicResource) resource.TestCheckFunc {
+	return func(s *testingterraform.State) error {
+		if len(*created) == 0 {
+			return fmt.Errorf("no created resources were captured")
+		}
+		client := acctest.Provider.Meta().(*client.AliyunClient)
+		rocketmqService := rocketmq.NewService(client)
+		vpcService := vpcservice.NewVpcService(client)
+		for _, createdResource := range *created {
+			var err error
+			switch createdResource.resourceType {
+			case "alicloud_rocketmq_topic":
+				_, err = rocketmqService.DescribeTopic(createdResource.id)
+			case "alicloud_rocketmq_instance":
+				_, err = rocketmqService.DescribeInstance(createdResource.id)
+			case "alicloud_vpc":
+				_, err = vpcService.DescribeVpc(createdResource.id)
+			case "alicloud_vswitch":
+				_, err = vpcService.DescribeVswitch(createdResource.id)
+			default:
+				return fmt.Errorf("unsupported resource type: %s", createdResource.resourceType)
+			}
+			if err == nil {
+				return fmt.Errorf("%s %s still exists", createdResource.resourceType, createdResource.id)
+			}
+			if !errs.NotFoundError(err) {
+				return fmt.Errorf("checking release of %s %s: %w", createdResource.resourceType, createdResource.id, err)
+			}
+		}
+		return nil
+	}
+}
+
+func TestUnitAliCloudRocketmqTopicLiteExpirationCreateWire(t *testing.T) {
+	r := rocketmq.ResourceTopic()
+	for _, tc := range []struct {
+		name       string
+		expiration *int
+	}{
+		{name: "omitted"},
+		{name: "permanent", expiration: func() *int { v := -1; return &v }()},
+		{name: "thirty_minutes", expiration: func() *int { v := 30; return &v }()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fixture, client := newRocketmqTraceOnFixture(t)
+			config := map[string]interface{}{
+				"instance_id":  "rmq-fixture-instance",
+				"topic_name":   "topic-fixture",
+				"message_type": "LITE",
+			}
+			if tc.expiration != nil {
+				config["lite_topic_expiration"] = *tc.expiration
+			}
+			diff, err := r.Diff(context.Background(), nil, terraform.NewResourceConfigRaw(config), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff == nil || diff.Empty() {
+				t.Fatal("expected a CreateTopic diff")
+			}
+			if _, diags := r.Apply(context.Background(), nil, diff, client); !diags.HasError() {
+				t.Fatal("expected the fixture read failure after capturing CreateTopic")
+			}
+			requests := fixture.captured(http.MethodPost, "/instances/rmq-fixture-instance/topics/topic-fixture")
+			if len(requests) != 1 {
+				t.Fatalf("CreateTopic requests = %d, want 1", len(requests))
+			}
+			var body map[string]interface{}
+			if err := json.Unmarshal(requests[0].body, &body); err != nil {
+				t.Fatal(err)
+			}
+			value, present := body["liteTopicExpiration"]
+			if tc.expiration == nil && present {
+				t.Fatalf("omitted lite_topic_expiration was serialized as %v", value)
+			}
+			if tc.expiration != nil && value != float64(*tc.expiration) {
+				t.Fatalf("liteTopicExpiration = %v, want %d", value, *tc.expiration)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudRocketmqTopicLiteExpirationUpdateWire(t *testing.T) {
+	r := rocketmq.ResourceTopic()
+	for _, tc := range []struct {
+		name          string
+		expiration    *int
+		remark        string
+		wantUpdate    bool
+		wantBodyValue interface{}
+	}{
+		{name: "removed_argument_retains_remote_value", remark: "before"},
+		{name: "unrelated_update_omits_expiration", remark: "after", wantUpdate: true},
+		{name: "restore_permanent", expiration: func() *int { v := -1; return &v }(), remark: "before", wantUpdate: true, wantBodyValue: float64(-1)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fixture, client := newRocketmqTraceOnFixture(t)
+			old := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+				"instance_id":           "rmq-fixture-instance",
+				"topic_name":            "topic-fixture",
+				"message_type":          "LITE",
+				"remark":                "before",
+				"lite_topic_expiration": 60,
+			})
+			old.SetId("rmq-fixture-instance:topic-fixture")
+			config := map[string]interface{}{
+				"instance_id":  "rmq-fixture-instance",
+				"topic_name":   "topic-fixture",
+				"message_type": "LITE",
+				"remark":       tc.remark,
+			}
+			if tc.expiration != nil {
+				config["lite_topic_expiration"] = *tc.expiration
+			}
+			diff, err := r.Diff(context.Background(), old.State(), terraform.NewResourceConfigRaw(config), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !tc.wantUpdate {
+				if diff != nil && !diff.Empty() {
+					t.Fatalf("removing an Optional+Computed argument produced a diff: %#v", diff)
+				}
+				if requests := fixture.captured(http.MethodPatch, "/instances/rmq-fixture-instance/topics/topic-fixture"); len(requests) != 0 {
+					t.Fatalf("removal unexpectedly sent %d UpdateTopic requests", len(requests))
+				}
+				return
+			}
+			if diff == nil || diff.Empty() {
+				t.Fatal("expected an UpdateTopic diff")
+			}
+			if _, diags := r.Apply(context.Background(), old.State(), diff, client); !diags.HasError() {
+				t.Fatal("expected the fixture read failure after capturing UpdateTopic")
+			}
+			requests := fixture.captured(http.MethodPatch, "/instances/rmq-fixture-instance/topics/topic-fixture")
+			if len(requests) != 1 {
+				t.Fatalf("UpdateTopic requests = %d, want 1", len(requests))
+			}
+			var body map[string]interface{}
+			if err := json.Unmarshal(requests[0].body, &body); err != nil {
+				t.Fatal(err)
+			}
+			value, present := body["liteTopicExpiration"]
+			if tc.wantBodyValue == nil && present {
+				t.Fatalf("unrelated update serialized liteTopicExpiration as %v", value)
+			}
+			if tc.wantBodyValue != nil && value != tc.wantBodyValue {
+				t.Fatalf("liteTopicExpiration = %v, want %v", value, tc.wantBodyValue)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudRocketmqTopicLiteExpirationReadNormalizesUnset(t *testing.T) {
+	r := rocketmq.ResourceTopic()
+	for _, tc := range []struct {
+		name        string
+		messageType string
+		value       interface{}
+		valueIsSet  bool
+		want        interface{}
+	}{
+		{name: "field_absent", messageType: "LITE", want: -1},
+		{name: "numeric_zero", messageType: "LITE", value: 0, valueIsSet: true, want: -1},
+		{name: "configured_value", messageType: "LITE", value: 60, valueIsSet: true, want: 60},
+		{name: "non_lite_zero", messageType: "NORMAL", value: 0, valueIsSet: true, want: nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				if req.Method != http.MethodGet || req.URL.Path != "/instances/rmq-fixture-instance/topics/topic-fixture" {
+					t.Errorf("unexpected fixture request: %s %s", req.Method, req.URL.Path)
+					w.WriteHeader(http.StatusNotFound)
+					return
+				}
+				data := map[string]interface{}{
+					"instanceId":  "rmq-fixture-instance",
+					"topicName":   "topic-fixture",
+					"messageType": tc.messageType,
+					"status":      "RUNNING",
+					"createTime":  "2026-12-11T00:00:00Z",
+					"regionId":    "cn-hangzhou",
+					"maxSendTps":  1000,
+					"remark":      "fixture",
+				}
+				if tc.valueIsSet {
+					data["liteTopicExpiration"] = tc.value
+				}
+				w.Header().Set("Content-Type", "application/json")
+				if err := json.NewEncoder(w).Encode(map[string]interface{}{"data": data}); err != nil {
+					t.Error(err)
+				}
+			}))
+			defer server.Close()
+
+			credential, err := credentials.NewCredential(new(credentials.Config).
+				SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			endpoints := new(sync.Map)
+			endpoint := strings.TrimPrefix(server.URL, "http://")
+			t.Setenv("NO_PROXY", endpoint)
+			client, err := client.NewClient(&config.Config{
+				AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+				AccountId: "1234567890123456", RegionId: "cn-hangzhou", AccountType: "test",
+				Protocol: "http", Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			endpoints.Store("rocketmq", endpoint)
+
+			d := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+				"instance_id":  "rmq-fixture-instance",
+				"topic_name":   "topic-fixture",
+				"message_type": tc.messageType,
+			})
+			d.SetId("rmq-fixture-instance:topic-fixture")
+			if err := r.Read(d, client); err != nil {
+				t.Fatal(err)
+			}
+			value, present := d.State().Attributes["lite_topic_expiration"]
+			if tc.want == nil {
+				if present {
+					t.Fatalf("non-LITE lite_topic_expiration is present as %q", value)
+				}
+				return
+			}
+			if !present || value != fmt.Sprint(tc.want) {
+				t.Fatalf("lite_topic_expiration = %q (present=%t), want %v", value, present, tc.want)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudRocketmqTopicLiteExpirationRejectsZero(t *testing.T) {
+	r := rocketmq.ResourceTopic()
+	diags := r.Validate(terraform.NewResourceConfigRaw(map[string]interface{}{
+		"instance_id":           "rmq-fixture-instance",
+		"topic_name":            "topic-fixture",
+		"message_type":          "LITE",
+		"lite_topic_expiration": 0,
+	}))
+	if !diags.HasError() {
+		t.Fatal("explicit zero passed resource validation")
+	}
+	validationText := ""
+	for _, diagnostic := range diags {
+		validationText += diagnostic.Summary + " " + diagnostic.Detail + "\n"
+	}
+	if !regexp.MustCompile(`(?s)expected lite_topic_expiration to be one of \[-1\], got 0.*expected lite_topic_expiration to be in the range \(30 - 720\), got 0`).MatchString(validationText) {
+		t.Fatalf("explicit zero validation diagnostics = %s", validationText)
+	}
+}
+
+func TestUnitAliCloudRocketmqTopicLiteExpirationRejectsFifteenToTwentyNine(t *testing.T) {
+	r := rocketmq.ResourceTopic()
+	for _, value := range []int{15, 20, 29} {
+		t.Run(fmt.Sprint(value), func(t *testing.T) {
+			diags := r.Validate(terraform.NewResourceConfigRaw(map[string]interface{}{
+				"instance_id":           "rmq-fixture-instance",
+				"topic_name":            "topic-fixture",
+				"message_type":          "LITE",
+				"lite_topic_expiration": value,
+			}))
+			if !diags.HasError() {
+				t.Fatalf("value %d passed resource validation", value)
+			}
+			validationText := ""
+			for _, diagnostic := range diags {
+				validationText += diagnostic.Summary + " " + diagnostic.Detail + "\n"
+			}
+			expected := fmt.Sprintf("expected lite_topic_expiration to be in the range (30 - 720), got %d", value)
+			if !strings.Contains(validationText, expected) {
+				t.Fatalf("validation diagnostics = %s, want %q", validationText, expected)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudRocketmqTopicLiteExpirationRequiresLiteMessageType(t *testing.T) {
+	r := rocketmq.ResourceTopic()
+	for _, tc := range []struct {
+		name        string
+		messageType string
+		omitType    bool
+		update      bool
+	}{
+		{name: "create_normal", messageType: "NORMAL"},
+		{name: "create_omitted", omitType: true},
+		{name: "update_normal", messageType: "NORMAL", update: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			config := map[string]interface{}{
+				"instance_id":           "rmq-fixture-instance",
+				"topic_name":            "topic-fixture",
+				"lite_topic_expiration": 30,
+			}
+			if !tc.omitType {
+				config["message_type"] = tc.messageType
+			}
+			var state *terraform.InstanceState
+			if tc.update {
+				old := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+					"instance_id":  "rmq-fixture-instance",
+					"topic_name":   "topic-fixture",
+					"message_type": "NORMAL",
+					"remark":       "before",
+				})
+				old.SetId("rmq-fixture-instance:topic-fixture")
+				state = old.State()
+				config["remark"] = "after"
+			}
+			fixture, client := newRocketmqTraceOnFixture(t)
+			diff, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(config), nil)
+			diagnosticText := ""
+			if err == nil {
+				if diff == nil || diff.Empty() {
+					t.Fatal("expected a Create or Update diff")
+				}
+				_, diags := r.Apply(context.Background(), state, diff, client)
+				if !diags.HasError() {
+					t.Fatal("non-LITE lite_topic_expiration combination was applied")
+				}
+				for _, diagnostic := range diags {
+					diagnosticText += diagnostic.Summary + " " + diagnostic.Detail + "\n"
+				}
+			} else {
+				diagnosticText = err.Error()
+			}
+			if !strings.Contains(diagnosticText, `lite_topic_expiration requires message_type = "LITE"`) {
+				t.Fatalf("validation diagnostics = %s", diagnosticText)
+			}
+			method := http.MethodPost
+			if tc.update {
+				method = http.MethodPatch
+			}
+			if requests := fixture.captured(method, "/instances/rmq-fixture-instance/topics/topic-fixture"); len(requests) != 0 {
+				t.Fatalf("invalid combination sent %d API requests", len(requests))
+			}
+		})
+	}
 }

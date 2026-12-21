@@ -161,20 +161,24 @@ func (s *BssOpenApiService) GetInstanceTypePrice(productCode, productType, payme
 		request["SubscriptionType"] = "PayAsYouGo"
 	}
 
-	moduleLength := len(modules)
+	// The callers only invoke pricing with a non-empty module list; keep that case
+	// a no-op instead of sending a request whose ModuleList would be absent.
+	if len(modules) == 0 {
+		return nil, nil
+	}
 
-	for {
-		if len(modules) < ModulesSizeLimit {
-			moduleLength = len(modules)
-
-			request["ModuleList"] = modules
-		} else {
-			tmp := modules[:ModulesSizeLimit]
-			modules = modules[ModulesSizeLimit:]
-			moduleLength = len(tmp)
-
-			request["ModuleList"] = &tmp
+	// Send at most ModulesSizeLimit modules per request. An empty ModuleList makes
+	// BSS fail with MissingModuleList, so a module count that is an exact multiple
+	// of ModulesSizeLimit must not produce a trailing empty batch.
+	for len(modules) > 0 {
+		batchSize := len(modules)
+		if batchSize > ModulesSizeLimit {
+			batchSize = ModulesSizeLimit
 		}
+		batch := modules[:batchSize]
+		modules = modules[batchSize:]
+
+		request["ModuleList"] = batch
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
@@ -202,6 +206,7 @@ func (s *BssOpenApiService) GetInstanceTypePrice(productCode, productType, payme
 			return object, errs.WrapError(err)
 		}
 
+		batchPriceCount := 0
 		for _, originalCosts := range v.([]interface{}) {
 			originalCostArg := originalCosts.(map[string]interface{})
 
@@ -211,11 +216,13 @@ func (s *BssOpenApiService) GetInstanceTypePrice(productCode, productType, payme
 					return nil, err
 				}
 				priceList = append(priceList, priceListItem)
+				batchPriceCount++
 			}
 		}
-
-		if moduleLength < ModulesSizeLimit {
-			break
+		// Callers consume priceList by position, so a short batch would shift every
+		// following price onto the wrong module; fail loudly instead of mispricing.
+		if batchPriceCount != len(batch) {
+			return object, errs.WrapErrorf(nil, "%s returned %d price details for %d modules", action, batchPriceCount, len(batch))
 		}
 	}
 

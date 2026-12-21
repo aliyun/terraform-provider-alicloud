@@ -2,7 +2,6 @@
 subcategory: "Eflo"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eflo_subnets"
-sidebar_current: "docs-alicloud-datasource-eflo-subnets"
 description: |-
   Provides a list of Eflo Subnet owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_dhcp_options_sets"
-sidebar_current: "docs-alicloud-datasource-vpc-dhcp-options-sets"
 description: |-
   Provides a list of Vpc Dhcp Options Sets to the user.
 ---

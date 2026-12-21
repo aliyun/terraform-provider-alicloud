@@ -2,7 +2,6 @@
 subcategory: "Quick BI"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_quick_bi_user"
-sidebar_current: "docs-alicloud-resource-quick-bi-user"
 description: |-
   Provides a Alicloud Quick BI User resource.
 ---

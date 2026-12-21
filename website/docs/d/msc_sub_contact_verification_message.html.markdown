@@ -2,7 +2,6 @@
 subcategory: "Message Center (MscSub)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_msc_sub_contact_verification_message"
-sidebar_current: "docs-alicloud-datasource-msc-sub-contact-verification-message"
 description: |-
     Provide a data source to send the verification message to the user.
 ---

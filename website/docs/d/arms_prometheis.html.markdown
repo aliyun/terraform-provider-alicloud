@@ -2,7 +2,6 @@
 subcategory: "Application Real-Time Monitoring Service (ARMS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_arms_prometheis"
-sidebar_current: "docs-alicloud-datasource-arms-prometheis"
 description: |-
   Provides a list of Arms Prometheis to the user.
 ---

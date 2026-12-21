@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_ingestion"
-sidebar_current: "docs-alicloud-resource-log-ingestion"
 description: |-
   Provides a Alicloud log ingestion resource.
 ---

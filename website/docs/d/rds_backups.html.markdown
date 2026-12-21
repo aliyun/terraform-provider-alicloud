@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_backups"
-sidebar_current: "docs-alicloud-datasource-rds-backups"
 description: |-
   Provides a list of Rds Backups to the user.
 ---

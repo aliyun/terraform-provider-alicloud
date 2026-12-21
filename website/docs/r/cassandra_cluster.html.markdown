@@ -2,7 +2,6 @@
 subcategory: "Cassandra"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cassandra_cluster"
-sidebar_current: "docs-alicloud-resource-cassandra-cluster"
 description: |-
   Provides a Cassandra cluster resource.
 ---

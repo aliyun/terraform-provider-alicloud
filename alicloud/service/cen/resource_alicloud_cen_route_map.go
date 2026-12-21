@@ -27,6 +27,7 @@ func resourceAlicloudCenRouteMap() *schema.Resource {
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(6 * time.Minute),
+			Update: schema.DefaultTimeout(6 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
 			"as_path_match_mode": {
@@ -87,6 +88,14 @@ func resourceAlicloudCenRouteMap() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 				Default:  false,
+			},
+			"destination_region_ids": {
+				Type:     schema.TypeSet,
+				Optional: true,
+				MaxItems: 64,
+				Elem: &schema.Schema{
+					Type: schema.TypeString,
+				},
 			},
 			"destination_route_table_ids": {
 				Type:     schema.TypeSet,
@@ -244,6 +253,10 @@ func resourceAlicloudCenRouteMapCreate(d *schema.ResourceData, meta interface{})
 	if v, ok := d.GetOkExists("destination_instance_ids_reverse_match"); ok {
 		request.DestinationInstanceIdsReverseMatch = requests.NewBoolean(v.(bool))
 	}
+	if v, ok := d.GetOk("destination_region_ids"); ok {
+		destinationRegionIds := convert.ExpandStringList(v.(*schema.Set).List())
+		request.DestinationRegionIds = &destinationRegionIds
+	}
 	if v, ok := d.GetOk("destination_route_table_ids"); ok {
 		destinationRouteTableIds := convert.ExpandStringList(v.(*schema.Set).List())
 		request.DestinationRouteTableIds = &destinationRouteTableIds
@@ -349,6 +362,7 @@ func resourceAlicloudCenRouteMapRead(d *schema.ResourceData, meta interface{}) e
 	d.Set("destination_cidr_blocks", object.DestinationCidrBlocks.DestinationCidrBlock)
 	d.Set("destination_instance_ids", object.DestinationInstanceIds.DestinationInstanceId)
 	d.Set("destination_instance_ids_reverse_match", object.DestinationInstanceIdsReverseMatch)
+	d.Set("destination_region_ids", object.DestinationRegionIds.DestinationRegionId)
 	d.Set("destination_route_table_ids", object.DestinationRouteTableIds.DestinationRouteTableId)
 	d.Set("map_result", object.MapResult)
 	d.Set("match_asns", object.MatchAsns.MatchAsn)
@@ -372,6 +386,7 @@ func resourceAlicloudCenRouteMapRead(d *schema.ResourceData, meta interface{}) e
 }
 func resourceAlicloudCenRouteMapUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	cbnService := NewCbnService(client)
 	parts, err := helper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return errs.WrapError(err)
@@ -431,6 +446,11 @@ func resourceAlicloudCenRouteMapUpdate(d *schema.ResourceData, meta interface{})
 		update = true
 	}
 	request.DestinationInstanceIdsReverseMatch = requests.NewBoolean(d.Get("destination_instance_ids_reverse_match").(bool))
+	if d.HasChange("destination_region_ids") {
+		update = true
+	}
+	destinationRegionIds := convert.ExpandStringList(d.Get("destination_region_ids").(*schema.Set).List())
+	request.DestinationRegionIds = &destinationRegionIds
 	if d.HasChange("destination_route_table_ids") {
 		update = true
 	}
@@ -501,9 +521,13 @@ func resourceAlicloudCenRouteMapUpdate(d *schema.ResourceData, meta interface{})
 		raw, err := client.WithCbnClient(func(cbnClient *cbn.Client) (interface{}, error) {
 			return cbnClient.ModifyCenRouteMap(request)
 		})
-		logs.AddDebug(request.GetActionName(), raw)
+		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
+		}
+		stateConf := helper.BuildStateConf([]string{}, []string{"Active"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, cbnService.CenRouteMapStateRefreshFunc(d.Id(), []string{}))
+		if _, err := stateConf.WaitForState(); err != nil {
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	return resourceAlicloudCenRouteMapRead(d, meta)

@@ -2,7 +2,6 @@
 subcategory: "Cloud SSO"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_sso_directories"
-sidebar_current: "docs-alicloud-datasource-cloud-sso-directories"
 description: |-
   Provides a list of Cloud Sso Directories to the user.
 ---

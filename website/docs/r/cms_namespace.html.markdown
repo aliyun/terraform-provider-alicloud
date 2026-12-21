@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_namespace"
-sidebar_current: "docs-alicloud-resource-cms-namespace"
 description: |-
   Provides a Alicloud Cloud Monitor Service Namespace resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_account_deletion_check_task"
-sidebar_current: "docs-alicloud-datasource-resource-manager-account-deletion-check-task"
 description: |-
   Provides a datasource to open the Resource Manager Account Deletion Check Task.
 ---

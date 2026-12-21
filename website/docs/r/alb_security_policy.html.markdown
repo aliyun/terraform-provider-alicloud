@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_security_policy"
-sidebar_current: "docs-alicloud-resource-alb-security-policy"
 description: |-
   Provides a Alicloud ALB Security Policy resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_gateway_model_service"
-sidebar_current: "docs-alicloud-resource-polardb-gateway-model-service"
 description: |-
   Provides a PolarDB AI Gateway Model Service resource.
 ---

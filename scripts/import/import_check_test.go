@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -10,13 +13,16 @@ import (
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 func TestImportCapabilitiesFCExample(t *testing.T) {
 	dir := t.TempDir()
 	state := `{"resources":[
 {"mode":"managed","type":"alicloud_oss_bucket_object","name":"code","instances":[{"attributes":{"id":"code.zip"}}]},
-{"mode":"managed","type":"alicloud_fcv3_function","name":"default","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":"function-id"}}]}
+{"mode":"managed","type":"alicloud_fcv3_function","name":"default","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":"function-id"}}]},
+{"mode":"managed","type":"alicloud_instance","name":"ms","instances":[{"attributes":{"id":"i-123"}}]},
+{"mode":"managed","type":"alicloud_ecs_network_interface","name":"ms","instances":[{"attributes":{"id":"eni-123"}}]}
 ]}`
 	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
 		t.Fatal(err)
@@ -37,7 +43,7 @@ func TestImportCapabilitiesFCExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(got), "oss_bucket_object") || !strings.Contains(string(got), "alicloud_fcv3_function.default-import") {
+	if strings.Contains(string(got), "oss_bucket_object") || strings.Contains(string(got), "alicloud_instance") || strings.Contains(string(got), "alicloud_ecs_network_interface") || !strings.Contains(string(got), "alicloud_fcv3_function.default-import") {
 		t.Fatalf("wrong import selection: %s", got)
 	}
 	raw, err := os.ReadFile(filepath.Join(dir, "import-capabilities.json"))
@@ -48,8 +54,18 @@ func TestImportCapabilitiesFCExample(t *testing.T) {
 	if err := json.Unmarshal(raw, &report); err != nil {
 		t.Fatal(err)
 	}
-	if len(report.Selected) != 1 || len(report.Skipped) != 1 || report.Skipped[0].Address != "alicloud_oss_bucket_object.code" {
+	if len(report.Selected) != 1 || len(report.Skipped) != 3 {
 		t.Fatalf("unexpected capability report: %+v", report)
+	}
+	expectedSkips := map[string]string{
+		"alicloud_oss_bucket_object.code":   "no Importer",
+		"alicloud_instance.ms":              "generated-config exception: conflicting optional attributes and range-validated zero values emitted by -generate-config-out",
+		"alicloud_ecs_network_interface.ms": "generated-config exception: conflicting optional attributes and range-validated zero values emitted by -generate-config-out",
+	}
+	for _, skip := range report.Skipped {
+		if want, ok := expectedSkips[skip.Address]; !ok || !strings.Contains(skip.Reason, want) {
+			t.Fatalf("unexpected skip: %+v", skip)
+		}
 	}
 	after, err := os.ReadFile(filepath.Join(dir, "terraform.tfstate"))
 	if err != nil || string(after) != state {
@@ -694,4 +710,636 @@ import {
 	if strings.Count(genOut, "provider") != 1 || !strings.Contains(genOut, "provider = alicloud.owner") {
 		t.Fatalf("expected only the moved alias binding in generate.tf, got:\n%s", genOut)
 	}
+}
+
+func TestUnitParseDocumentedManualImportOptionalFields(t *testing.T) {
+	md := `
+## Argument Reference
+
+* ` + "`account_password`" + ` - (Optional, Sensitive, String) Password. **Note: This parameter is not returned by the API and must be manually configured after import.**
+* ` + "`log_config`" + ` - (Optional, List) Log config. **Note: This parameter is not returned by the API and must be manually configured after import.**
+* ` + "`zone_config`" + ` - (Required, Set) Zone config. **Note: This parameter is not returned by the API and must be manually configured after import.**
+* ` + "`account_description`" + ` - (Optional, String) Description.
+`
+	got := parseDocumentedManualImportOptionalFields(md)
+	want := []string{"account_password", "log_config"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("optional documented fields=%v, want=%v", got, want)
+	}
+	// Required parsing keeps its existing contract and excludes Optional fields.
+	requiredGot := parseDocumentedManualImportFields(md)
+	if len(requiredGot) != 1 || requiredGot[0] != "zone_config" {
+		t.Fatalf("required documented fields=%v, want [zone_config]", requiredGot)
+	}
+}
+
+func TestUnitRealDocsDeclarePolardbAccountConditionalPasswordOverrides(t *testing.T) {
+	docsDir := filepath.Join("..", "..", "website", "docs", "r")
+	got := documentedManualImportFields(docsDir, "alicloud_polardb_account")
+	want := map[string]bool{
+		"account_password":            true,
+		"account_password_wo":         true,
+		"account_password_wo_version": true,
+		"kms_encrypted_password":      true,
+	}
+	if len(got) != len(want) {
+		t.Fatalf("expected polardb_account overrides %v, got %v", want, got)
+	}
+	for _, field := range got {
+		if !want[field] {
+			t.Fatalf("unexpected polardb_account override %q in %v", field, got)
+		}
+	}
+	// Documented Optional fields outside a conditional-required group stay untouched.
+	gtm := documentedManualImportFields(docsDir, "alicloud_alidns_gtm_instance")
+	for _, field := range gtm {
+		if field == "sms_notification_count" {
+			t.Fatalf("optional non-conditional field must not be collected, got %v", gtm)
+		}
+	}
+}
+
+func TestUnitPatchGeneratedConfigRestoresDocumentedConditionalPasswordGroup(t *testing.T) {
+	dir := t.TempDir()
+	docsDir := filepath.Join(dir, "docs")
+	if err := os.MkdirAll(docsDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	doc := `## Argument Reference
+
+* ` + "`account_description`" + ` - (Optional, String) Description. **Note: This parameter is not returned by the API and must be manually configured after import.**
+* ` + "`account_password`" + ` - (Optional, Sensitive, String) Password. **Note: This parameter is not returned by the API and must be manually configured after import.**
+* ` + "`account_password_wo`" + ` - (Optional, WriteOnly, String) Write-only password. **Note: This parameter is not returned by the API and must be manually configured after import.**
+* ` + "`kms_encrypted_password`" + ` - (Optional, String) KMS password. **Note: This parameter is not returned by the API and must be manually configured after import.**
+`
+	if err := os.WriteFile(filepath.Join(docsDir, "polardb_account.html.markdown"), []byte(doc), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mainTf := `
+resource "alicloud_polardb_account" "default" {
+  db_cluster_id    = "pc-default"
+  account_name     = "demo"
+  account_password = "Example1234"
+}
+
+resource "alicloud_polardb_account" "kms" {
+  db_cluster_id          = "pc-kms"
+  account_name           = "kms_demo"
+  kms_encrypted_password = "kms-cipher"
+}
+
+resource "alicloud_polardb_account" "wo" {
+  db_cluster_id              = "pc-wo"
+  account_name               = "wo_demo"
+  account_password_wo        = "WoExample1234"
+  account_password_wo_version = 1
+}
+`
+	generateTf := `
+resource "alicloud_polardb_account" "default-import" {
+  db_cluster_id    = "pc-default"
+  account_name     = "demo"
+  account_password = null # sensitive
+  account_description = "generated"
+}
+
+resource "alicloud_polardb_account" "kms-import" {
+  db_cluster_id = "pc-kms"
+  account_name  = "kms_demo"
+}
+
+resource "alicloud_polardb_account" "wo-import" {
+  db_cluster_id               = "pc-wo"
+  account_name                = "wo_demo"
+  account_password_wo         = null # sensitive
+  account_password_wo_version = 1
+}
+`
+	importMap := `{
+  "alicloud_polardb_account.default-import": {"type": "alicloud_polardb_account", "name": "default"},
+  "alicloud_polardb_account.kms-import": {"type": "alicloud_polardb_account", "name": "kms"},
+  "alicloud_polardb_account.wo-import": {"type": "alicloud_polardb_account", "name": "wo"}
+}`
+	for name, content := range map[string]string{
+		"main.tf":         mainTf,
+		"generate.tf":     generateTf,
+		importMapFilename: importMap,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	applied, err := patchGeneratedConfig(dir, docsDir)
+	if err != nil {
+		t.Fatalf("patchGeneratedConfig error: %v", err)
+	}
+	want := map[string]bool{
+		"alicloud_polardb_account.default-import.account_password":   true,
+		"alicloud_polardb_account.kms-import.kms_encrypted_password": true,
+		"alicloud_polardb_account.wo-import.account_password_wo":     true,
+	}
+	if len(applied) != len(want) {
+		t.Fatalf("applied=%v, want keys %v", applied, want)
+	}
+	for _, entry := range applied {
+		if !want[entry] {
+			t.Fatalf("unexpected override %q in %v", entry, applied)
+		}
+	}
+
+	patched, err := os.ReadFile(filepath.Join(dir, "generate.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, diags := hclsyntax.ParseConfig(patched, "generate.tf", hcl.InitialPos); diags.HasErrors() {
+		t.Fatalf("patched generate.tf failed hclsyntax parse: %s\n%s", diags.Error(), patched)
+	}
+	text := string(patched)
+	for _, needle := range []string{
+		`= "Example1234"`,
+		`= "kms-cipher"`,
+		`= "WoExample1234"`,
+		`ignore_changes = [account_password]`,
+		`ignore_changes = [kms_encrypted_password]`,
+		`ignore_changes = [account_password_wo]`,
+	} {
+		if !strings.Contains(text, needle) {
+			t.Fatalf("expected patched generate.tf to contain %q, got:\n%s", needle, text)
+		}
+	}
+	if strings.Contains(text, "= null") {
+		t.Fatalf("expected the null literals to be replaced, got:\n%s", text)
+	}
+	if strings.Count(text, "account_description") != 1 || !strings.Contains(text, `account_description = "generated"`) {
+		t.Fatalf("optional non-conditional field must not be patched, got:\n%s", text)
+	}
+
+	again, err := patchGeneratedConfig(dir, docsDir)
+	if err != nil {
+		t.Fatalf("second patchGeneratedConfig error: %v", err)
+	}
+	if len(again) != 0 {
+		t.Fatalf("expected second run to apply nothing, got %v", again)
+	}
+}
+
+func TestUnitConditionallyRequiredFieldsIncludesGroupMembers(t *testing.T) {
+	res := &schema.Resource{Schema: map[string]*schema.Schema{
+		"account_password": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			AtLeastOneOf: []string{"account_password", "kms_encrypted_password"},
+		},
+		"kms_encrypted_password": {
+			Type:     schema.TypeString,
+			Optional: true,
+		},
+		"account_description": {
+			Type:     schema.TypeString,
+			Optional: true,
+		},
+	}}
+	got := conditionallyRequiredFieldsForSchema(res)
+	if !got["account_password"] || !got["kms_encrypted_password"] {
+		t.Fatalf("expected the AtLeastOneOf group members to be restored, got %v", got)
+	}
+	if got["account_description"] {
+		t.Fatalf("unrelated Optional field must not be restored, got %v", got)
+	}
+}
+
+func TestUnitSelectDocumentedManualImportFieldsAddsOnlyDeclaredRequiredWithCompanions(t *testing.T) {
+	res := &schema.Resource{Schema: map[string]*schema.Schema{
+		"write_only": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			AtLeastOneOf: []string{"write_only", "alt"},
+			RequiredWith: []string{"write_only_version", "undocumented_companion"},
+		},
+		"write_only_version": {
+			Type:     schema.TypeInt,
+			Optional: true,
+		},
+		"alt": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			AtLeastOneOf: []string{"write_only", "alt"},
+		},
+		"plain": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			RequiredWith: []string{"plain_companion"},
+		},
+		"plain_companion": {
+			Type:     schema.TypeString,
+			Optional: true,
+		},
+		"undocumented_companion": {
+			Type:     schema.TypeString,
+			Optional: true,
+		},
+	}}
+	got := selectDocumentedManualImportFields(
+		[]string{"required_field"},
+		[]string{"write_only", "write_only_version", "alt", "plain", "plain_companion"},
+		res,
+	)
+	want := map[string]bool{
+		"required_field":     true,
+		"write_only":         true,
+		"write_only_version": true,
+		"alt":                true,
+	}
+	if len(got) != len(want) {
+		t.Fatalf("selected fields=%v, want keys %v", got, want)
+	}
+	for _, field := range got {
+		if !want[field] {
+			t.Fatalf("unexpected selected field %q in %v", field, got)
+		}
+	}
+}
+
+func TestUnitPatchGeneratedConfigRestoresDocumentedWriteOnlyPasswordCompanion(t *testing.T) {
+	dir := t.TempDir()
+	docsDir := filepath.Join(dir, "docs")
+	if err := os.MkdirAll(docsDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	doc := `## Argument Reference
+
+* ` + "`account_description`" + ` - (Optional, String) Description. **Note: This parameter is not returned by the API and must be manually configured after import.**
+* ` + "`account_password_wo`" + ` - (Optional, WriteOnly, String) Write-only password. **Note: This parameter is not returned by the API and must be manually configured after import.**
+* ` + "`account_password_wo_version`" + ` - (Optional, Int) Version of the write-only password. **Note: This parameter is not returned by the API and must be manually configured after import.**
+`
+	if err := os.WriteFile(filepath.Join(docsDir, "polardb_account.html.markdown"), []byte(doc), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mainTf := `resource "alicloud_polardb_account" "missing" {
+  db_cluster_id               = "pc-missing"
+  account_name                = "missing_demo"
+  account_password_wo         = "WoExample1234"
+  account_password_wo_version = 1
+  account_description         = "main-only"
+}
+
+resource "alicloud_polardb_account" "nulls" {
+  db_cluster_id               = "pc-nulls"
+  account_name                = "nulls_demo"
+  account_password_wo         = "WoExample5678"
+  account_password_wo_version = 2
+}
+`
+	generateTf := `resource "alicloud_polardb_account" "missing-import" {
+  db_cluster_id = "pc-missing"
+  account_name  = "missing_demo"
+}
+
+resource "alicloud_polardb_account" "nulls-import" {
+  db_cluster_id               = "pc-nulls"
+  account_name                = "nulls_demo"
+  account_password_wo         = null # sensitive
+  account_password_wo_version = null
+}
+`
+	importMap := `{
+  "alicloud_polardb_account.missing-import": {"type": "alicloud_polardb_account", "name": "missing"},
+  "alicloud_polardb_account.nulls-import": {"type": "alicloud_polardb_account", "name": "nulls"}
+}`
+	for name, content := range map[string]string{
+		"main.tf":         mainTf,
+		"generate.tf":     generateTf,
+		importMapFilename: importMap,
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	applied, err := patchGeneratedConfig(dir, docsDir)
+	if err != nil {
+		t.Fatalf("patchGeneratedConfig error: %v", err)
+	}
+	want := map[string]bool{
+		"alicloud_polardb_account.missing-import.account_password_wo":         true,
+		"alicloud_polardb_account.missing-import.account_password_wo_version": true,
+		"alicloud_polardb_account.nulls-import.account_password_wo":           true,
+		"alicloud_polardb_account.nulls-import.account_password_wo_version":   true,
+	}
+	if len(applied) != len(want) {
+		t.Fatalf("applied=%v, want keys %v", applied, want)
+	}
+	for _, entry := range applied {
+		if !want[entry] {
+			t.Fatalf("unexpected override %q in %v", entry, applied)
+		}
+	}
+
+	patched, err := os.ReadFile(filepath.Join(dir, "generate.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, diags := hclsyntax.ParseConfig(patched, "generate.tf", hcl.InitialPos); diags.HasErrors() {
+		t.Fatalf("patched generate.tf failed hclsyntax parse: %s\n%s", diags.Error(), patched)
+	}
+	text := string(patched)
+	for _, needle := range []string{
+		`= "WoExample1234"`,
+		`= "WoExample5678"`,
+		`account_password_wo_version = 1`,
+		`account_password_wo_version = 2`,
+		`ignore_changes = [account_password_wo, account_password_wo_version]`,
+	} {
+		if !strings.Contains(text, needle) {
+			t.Fatalf("expected patched generate.tf to contain %q, got:\n%s", needle, text)
+		}
+	}
+	if strings.Contains(text, "= null") {
+		t.Fatalf("expected the null literals to be replaced, got:\n%s", text)
+	}
+	if strings.Contains(text, "main-only") {
+		t.Fatalf("undocumented Optional field must not be patched, got:\n%s", text)
+	}
+	if strings.Count(text, "ignore_changes = [account_password_wo, account_password_wo_version]") != 2 {
+		t.Fatalf("ignore_changes must contain only the documented password pair on both blocks, got:\n%s", text)
+	}
+
+	again, err := patchGeneratedConfig(dir, docsDir)
+	if err != nil {
+		t.Fatalf("second patchGeneratedConfig error: %v", err)
+	}
+	if len(again) != 0 {
+		t.Fatalf("expected second run to apply nothing, got %v", again)
+	}
+}
+
+func writeExecFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0755); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func copyFile(t *testing.T, src, dst string) {
+	t.Helper()
+	raw, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dst, raw, 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func runDocsExampleHarness(t *testing.T, extraEnv map[string]string) (int, string, string) {
+	t.Helper()
+	repoRoot := filepath.Join("..", "..")
+	parent := t.TempDir()
+	repoDir := filepath.Join(parent, "terraform-provider-alicloud")
+	for _, rel := range []string{"ci/tasks/docs-example.sh", "ci/tasks/utils.sh", "ci/tasks/docs-example-provider.tf"} {
+		copyFile(t, filepath.Join(repoRoot, rel), filepath.Join(repoDir, rel))
+	}
+	for path, content := range map[string]string{
+		"version.json":                 "{}\n",
+		"metadata.json":                "{}\n",
+		"pr_id":                        "41371\n",
+		"ci/assets/open-service/.keep": "",
+		"website/docs/r/polardb_account.html.markdown": "# polardb_account\n\n## Example Usage\n\n```terraform\nresource \"alicloud_polardb_account\" \"default\" {\n  name = \"example\"\n}\n```\n",
+	} {
+		dst := filepath.Join(repoDir, path)
+		if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dst, []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fakeBin := filepath.Join(parent, "fakebin")
+	writeExecFile(t, filepath.Join(fakeBin, "apt-get"), "#!/usr/bin/env bash\nexit 0\n")
+	writeExecFile(t, filepath.Join(fakeBin, "tar"), "#!/usr/bin/env bash\nexit 0\n")
+	writeExecFile(t, filepath.Join(fakeBin, "unzip"), "#!/usr/bin/env bash\nexit 0\n")
+	writeExecFile(t, filepath.Join(fakeBin, "aliyun"), "#!/usr/bin/env bash\nexit 0\n")
+	writeExecFile(t, filepath.Join(fakeBin, "realpath"), "#!/usr/bin/env bash\nexit 0\n")
+	writeExecFile(t, filepath.Join(fakeBin, "gh"), `#!/usr/bin/env bash
+if [[ "$1" == "version" ]]; then echo "gh version 2.27.0"; exit 0; fi
+if [[ "$1" == "pr" && "$2" == "diff" ]]; then echo "website/docs/r/polardb_account.html.markdown"; exit 0; fi
+if [[ "$1" == "pr" && "$2" == "checks" ]]; then printf 'DocsExampleTest\tpending\thttps://github.com/actions/123\n'; exit 0; fi
+exit 0
+`)
+	writeExecFile(t, filepath.Join(fakeBin, "go"), `#!/usr/bin/env bash
+if [[ "$1" == "build" ]]; then
+  shift
+  out=""
+  while [[ $# -gt 0 ]]; do
+    if [[ "$1" == "-o" ]]; then out="$2"; shift 2; else shift; fi
+  done
+  mkdir -p "$(dirname "$out")"
+  : > "$out"
+  exit 0
+fi
+if [[ "$1" == "run" ]]; then
+  shift; shift || true
+  if [[ "${1:-}" == "-patch-generated" ]]; then
+    dir="$2"
+    if [[ "${MOCK_PATCH_FAIL:-0}" == "1" ]]; then echo "patch invocation failed" >&2; exit 1; fi
+    : > "$dir/import-overrides.json"
+    : > "$MOCK_STATE_DIR/patch-called"
+    echo "[import-override] applied documented non-importable field: alicloud_polardb_account.default-import.account_password"
+    exit 0
+  fi
+  dir="${1:-}"
+  if [[ -n "$dir" && -d "$dir" ]]; then : > "$dir/import.tf"; fi
+  exit 0
+fi
+exit 0
+`)
+	writeExecFile(t, filepath.Join(fakeBin, "terraform"), `#!/usr/bin/env bash
+dir=""
+if [[ "$1" == -chdir=* ]]; then dir="${1#-chdir=}"; shift; fi
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  init) exit 0 ;;
+  plan)
+    for arg in "$@"; do
+      if [[ "$arg" == -destroy ]]; then echo "No changes. No objects need to be destroyed."; exit 0; fi
+      if [[ "$arg" == -generate-config-out=* ]]; then
+        printf 'resource "alicloud_polardb_account" "default-import" {\n  account_password = null\n}\n' > "$dir/generate.tf"
+        if [[ "${MOCK_FIRST_PLAN_SUCCESS:-0}" == "1" ]]; then
+          echo "Plan: 0 to add, 0 to change, 0 to destroy."
+          exit 0
+        fi
+        echo "Plan: 3 to import, 0 to add, 0 to change, 0 to destroy."
+        echo "Error: Missing required argument" >&2
+        exit 1
+      fi
+    done
+    if [[ -f "$MOCK_STATE_DIR/patch-called" ]]; then
+      if [[ "${MOCK_RETRY_FAIL:-0}" == "1" ]]; then echo "Plan: 1 to add, 0 to change, 0 to destroy."; exit 2; fi
+      if [[ "${MOCK_RETRY_TEN:-0}" == "1" ]]; then echo "Plan: 10 to add, 0 to change, 0 to destroy."; exit 2; fi
+      echo "Plan: 0 to add, 0 to change, 0 to destroy."
+      exit 0
+    fi
+    echo "No changes. Your infrastructure matches the configuration."
+    exit 0
+    ;;
+  apply)
+    printf 'post-apply-state\n' > "$dir/terraform.tfstate"
+    echo "Apply complete! Resources: 4 added, 0 changed, 0 destroyed."
+    exit 0
+    ;;
+  *) exit 0 ;;
+esac
+`)
+	home := filepath.Join(parent, "home")
+	if err := os.MkdirAll(home, 0755); err != nil {
+		t.Fatal(err)
+	}
+	env := []string{
+		"PATH=" + fakeBin + ":" + os.Getenv("PATH"),
+		"HOME=" + home,
+		"MOCK_STATE_DIR=" + parent,
+		"ALICLOUD_ACCESS_KEY=test-ak",
+		"ALICLOUD_SECRET_KEY=test-sk",
+		"ALICLOUD_REGION=eu-central-1",
+		"ALICLOUD_ACCOUNT_ID=123456",
+		"OSS_BUCKET_NAME=test-bucket",
+		"OSS_BUCKET_REGION=eu-central-1",
+		"GITHUB_TOKEN=test-token",
+		"ALICLOUD_ACCESS_KEY_FOR_SERVICE=test-service-ak",
+		"ALICLOUD_SECRET_KEY_FOR_SERVICE=test-service-sk",
+	}
+	for key, value := range extraEnv {
+		env = append(env, key+"="+value)
+	}
+	cmd := exec.Command("bash", filepath.Join("terraform-provider-alicloud", "ci", "tasks", "docs-example.sh"))
+	cmd.Dir = parent
+	cmd.Env = env
+	var buf bytes.Buffer
+	cmd.Stdout = &buf
+	cmd.Stderr = &buf
+	err := cmd.Run()
+	code := 0
+	if err != nil {
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) {
+			code = exitErr.ExitCode()
+		} else {
+			t.Fatalf("runner harness failed to execute: %v\n%s", err, buf.String())
+		}
+	}
+	return code, buf.String(), repoDir
+}
+
+func docsExampleLogHighlights(text string) string {
+	var lines []string
+	for _, line := range strings.Split(text, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.Contains(trimmed, "import diff check") || strings.Contains(trimmed, "import patch check") ||
+			strings.Contains(trimmed, "import-override") || strings.Contains(trimmed, "Error: Missing required argument") ||
+			strings.Contains(trimmed, "Plan: 3 to import") || strings.Contains(trimmed, "Plan: 4 to import") ||
+			strings.Contains(trimmed, "Plan: 0 to add") || strings.Contains(trimmed, "Plan: 10 to add") ||
+			strings.Contains(trimmed, "Plan: 1 to add") ||
+			strings.HasPrefix(trimmed, "--- PASS:") || strings.HasPrefix(trimmed, "--- FAIL:") {
+			lines = append(lines, trimmed)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func TestUnitDocsExampleRunnerImportPatchFlow(t *testing.T) {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash is required for the docs-example runner regression")
+	}
+	t.Run("success after patch", func(t *testing.T) {
+		code, output, repoDir := runDocsExampleHarness(t, nil)
+		if code != 0 {
+			t.Fatalf("expected success, got exit %d:\n%s", code, output)
+		}
+		for _, want := range []string{"import diff check: success", "--- PASS: resource_alicloud_polardb_account_example_0"} {
+			if !strings.Contains(output, want) {
+				t.Fatalf("expected output to contain %q, got:\n%s", want, output)
+			}
+		}
+		logBytes, err := os.ReadFile(filepath.Join(repoDir, "terraform-example.import.check.log"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(logBytes), "[import-override] applied documented non-importable field") {
+			t.Fatalf("expected import override log, got:\n%s", logBytes)
+		}
+		t.Logf("success runner highlights:\n%s", docsExampleLogHighlights(output+"\n"+string(logBytes)))
+		t.Logf("gating verified: first plan failed with generate.tf present, patch applied, isolated retry plan zero-diff accepted")
+		t.Logf("cleanup verified: import.tf/generate.tf/import-overrides.json/terraform.tfstate.bak removed, retry log removed, terraform.tfstate restored")
+		exampleDir := filepath.Join(repoDir, "resource_alicloud_polardb_account_example_0")
+		for _, artifact := range []string{"import.tf", "generate.tf", "import-overrides.json", "terraform.tfstate.bak"} {
+			if _, err := os.Stat(filepath.Join(exampleDir, artifact)); !os.IsNotExist(err) {
+				t.Fatalf("expected %s to be cleaned up, err=%v", artifact, err)
+			}
+		}
+		if _, err := os.Stat(filepath.Join(exampleDir, "terraform.tfstate")); err != nil {
+			t.Fatalf("expected original terraform.tfstate restored: %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(repoDir, "terraform-example.import.check.log.retry")); !os.IsNotExist(err) {
+			t.Fatalf("expected retry log cleaned up, err=%v", err)
+		}
+	})
+
+	t.Run("retry failure is not masked by first plan summary", func(t *testing.T) {
+		code, output, repoDir := runDocsExampleHarness(t, map[string]string{"MOCK_RETRY_FAIL": "1"})
+		if code == 0 {
+			t.Fatalf("expected failure, got exit 0:\n%s", output)
+		}
+		if !strings.Contains(output, "import diff check: fail") || strings.Contains(output, "import diff check: success") {
+			t.Fatalf("expected import diff failure, got:\n%s", output)
+		}
+		t.Logf("retry-failure runner highlights:\n%s", docsExampleLogHighlights(output))
+		exampleDir := filepath.Join(repoDir, "resource_alicloud_polardb_account_example_0")
+		for _, artifact := range []string{"generate.tf", "import-overrides.json"} {
+			if _, err := os.Stat(filepath.Join(exampleDir, artifact)); !os.IsNotExist(err) {
+				t.Fatalf("expected %s cleaned up after failure, err=%v", artifact, err)
+			}
+		}
+		if _, err := os.Stat(filepath.Join(repoDir, "terraform-example.import.check.log.retry")); !os.IsNotExist(err) {
+			t.Fatalf("expected retry log cleaned up after failure, err=%v", err)
+		}
+		t.Logf("retry-failure cleanup verified: generate.tf/import-overrides.json/retry log removed after failure")
+	})
+
+	t.Run("ten-to-add retry summary is not mistaken for zero diff", func(t *testing.T) {
+		code, output, _ := runDocsExampleHarness(t, map[string]string{"MOCK_RETRY_TEN": "1"})
+		if code == 0 {
+			t.Fatalf("expected failure, got exit 0:\n%s", output)
+		}
+		if !strings.Contains(output, "import diff check: fail") || strings.Contains(output, "import diff check: success") {
+			t.Fatalf("expected import diff failure, got:\n%s", output)
+		}
+	})
+
+	t.Run("patch failure is propagated", func(t *testing.T) {
+		code, output, _ := runDocsExampleHarness(t, map[string]string{"MOCK_PATCH_FAIL": "1"})
+		if code == 0 {
+			t.Fatalf("expected failure, got exit 0:\n%s", output)
+		}
+		if !strings.Contains(output, "import patch check: fail") {
+			t.Fatalf("expected distinct patch failure marker, got:\n%s", output)
+		}
+		t.Logf("patch-failure runner highlights:\n%s", docsExampleLogHighlights(output))
+	})
+
+	t.Run("successful first import plan does not invoke patch", func(t *testing.T) {
+		code, output, repoDir := runDocsExampleHarness(t, map[string]string{"MOCK_FIRST_PLAN_SUCCESS": "1"})
+		if code != 0 {
+			t.Fatalf("expected success, got exit %d:\n%s", code, output)
+		}
+		if _, err := os.Stat(filepath.Join(repoDir, "..", "patch-called")); !os.IsNotExist(err) {
+			t.Fatalf("patch must not run when first import plan succeeds, err=%v", err)
+		}
+	})
 }

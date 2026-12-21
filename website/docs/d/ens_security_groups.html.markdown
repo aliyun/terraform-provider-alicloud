@@ -2,7 +2,6 @@
 subcategory: "ENS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ens_security_groups"
-sidebar_current: "docs-alicloud-datasource-ens-security-groups"
 description: |-
   Provides a list of ENS Security Groups to the user.
 ---

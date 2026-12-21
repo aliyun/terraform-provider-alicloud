@@ -2,7 +2,6 @@
 subcategory: "Service Mesh"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_service_mesh_extension_provider"
-sidebar_current: "docs-alicloud-resource-service-mesh-extension-provider"
 description: |-
   Provides a Alicloud Service Mesh Extension Provider resource.
 ---

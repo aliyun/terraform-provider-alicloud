@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_peer_connections"
-sidebar_current: "docs-alicloud-datasource-vpc-peer-connections"
 description: |-
   Provides a list of Vpc Peer Connections to the user.
 ---

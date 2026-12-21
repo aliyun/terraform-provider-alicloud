@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alidns_instances"
-sidebar_current: "docs-alicloud-datasource-alidns-instances"
 description: |-
     Provides a list of instances available to the Alidns.
 ---

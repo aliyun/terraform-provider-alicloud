@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_connect_networks"
-sidebar_current: "docs-alicloud-datasource-cloud-connect-networks"
 description: |-
     Provides a list of CCN(Cloud Connect Network) instances owned by an Alibaba Cloud account.
 ---

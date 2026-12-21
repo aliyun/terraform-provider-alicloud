@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_dynamo_table"
-sidebar_current: "docs-alicloud-resource-polardb-dynamo-table"
 description: |-
   Provides a PolarDB DynamoDB-compatible table resource.
 ---

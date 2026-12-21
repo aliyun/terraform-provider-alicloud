@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_vpc_firewall_cen"
-sidebar_current: "docs-alicloud-resource-cloud-firewall-vpc-firewall-cen"
 description: |-
   Provides a Alicloud Cloud Firewall Vpc Firewall Cen resource.
 ---
@@ -15,6 +14,8 @@ For information about Cloud Firewall Vpc Firewall Cen and how to use it, see [Wh
 
 -> **NOTE:** Available since v1.194.0.
 
+~> **NOTE:** The service documents `firewall_vpc_zone_id`, `firewall_vpc_standby_zone_id`, `firewall_vpc_cidr_block` and `firewall_vswitch_cidr_block` as taking effect only when the first VPC firewall is created in the local region of the CEN. `vswitch_id` instead identifies the interface vSwitch in each protected VPC and is read from that firewall's own ENI; it is not the shared firewall VPC's vSwitch. For later firewalls, the service may return the existing shared values for the four documented arguments and `firewall_vswitch_zone_id`, so Read preserves the configured values of those five arguments during normal refresh. All six arguments are `ForceNew`: changing any of them destroys the firewall and creates a new one, which interrupts the protected traffic during the rebuild. Importing a later firewall can therefore plan a replacement when the five firewall VPC arguments are configured, while `vswitch_id` is compared with the vSwitch reported for that firewall's own ENI. The provider does not infer primary or standby zones from `FirewallServiceZones`, whose list order has no published contract. The manually selected acceptance scenarios use same-region CEN attachments; cross-region behavior is outside the required acceptance scope.
+
 ## Example Usage
 
 Basic Usage
@@ -26,16 +27,77 @@ Basic Usage
 </div></div>
 
 ```terraform
-# These resource primary keys should be replaced with your actual values.
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+data "alicloud_account" "current" {
+}
+
+data "alicloud_regions" "current" {
+  current = true
+}
+
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = "tf-example-vpc-firewall-cen"
+  cidr_block = "192.168.0.0/16"
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "192.168.10.0/24"
+  zone_id      = data.alicloud_zones.default.zones[0].id
+  vswitch_name = "tf-example-vpc-firewall-cen"
+}
+
+resource "alicloud_vpc" "second" {
+  vpc_name   = "tf-example-vpc-firewall-cen-second"
+  cidr_block = "172.16.0.0/12"
+}
+
+resource "alicloud_cen_instance" "default" {
+  cen_instance_name = "tf-example-vpc-firewall-cen"
+  description       = "tf-example-vpc-firewall-cen"
+}
+
+resource "alicloud_cen_instance_attachment" "default" {
+  instance_id              = alicloud_cen_instance.default.id
+  child_instance_id        = alicloud_vpc.default.id
+  child_instance_type      = "VPC"
+  child_instance_region_id = data.alicloud_regions.current.ids[0]
+  child_instance_owner_id  = data.alicloud_account.current.id
+}
+
+resource "alicloud_cen_instance_attachment" "second" {
+  instance_id              = alicloud_cen_instance.default.id
+  child_instance_id        = alicloud_vpc.second.id
+  child_instance_type      = "VPC"
+  child_instance_region_id = data.alicloud_regions.current.ids[0]
+  child_instance_owner_id  = data.alicloud_account.current.id
+}
+
 resource "alicloud_cloud_firewall_vpc_firewall_cen" "default" {
-  cen_id = "cen-xxx"
+  cen_id = alicloud_cen_instance_attachment.second.instance_id
   local_vpc {
-    network_instance_id = "vpc-xxx"
+    network_instance_id = alicloud_cen_instance_attachment.default.child_instance_id
   }
   status            = "open"
-  member_uid        = "14151*****827022"
-  vpc_region        = "cn-hangzhou"
-  vpc_firewall_name = "tf-vpc-firewall-name"
+  member_uid        = data.alicloud_account.current.id
+  vpc_region        = data.alicloud_regions.current.ids[0]
+  vpc_firewall_name = "tf-example-vpc-firewall-cen"
+  vswitch_id        = alicloud_vswitch.default.id
 }
 ```
 
@@ -56,6 +118,12 @@ The following arguments are supported:
   - `zh`: Chinese.
   - `en`: English.
 * `local_vpc` - (Required, ForceNew) The details of the VPC. See [`local_vpc`](#local_vpc) below.
+* `vswitch_id` - (Optional, Computed, ForceNew, String, Available since 待发布) The ID of the vSwitch to which the Cloud Firewall interface belongs. The firewall places its interface on this vSwitch. Read refreshes the argument from the interface vSwitch reported by the service, so remote changes are detected and import compares the authoritative per-firewall value.
+* `firewall_vpc_zone_id` - (Optional, Computed, ForceNew, String, Available since 待发布) The primary zone ID of the firewall. If you are sensitive to business latency, you can specify the same zone as the vSwitch of the business VPC. If you do not set it, the service allocates a zone automatically. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
+* `firewall_vpc_standby_zone_id` - (Optional, Computed, ForceNew, String, Available since 待发布) The standby zone ID of the firewall. The firewall switches to the standby zone only when the primary zone is unavailable. If you do not set it, the service allocates a standby zone automatically. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
+* `firewall_vpc_cidr_block` - (Optional, Computed, ForceNew, String, Available since 待发布) The CIDR block of the VPC used by the firewall. The subnet mask must not be greater than 28 bits. Defaults to `10.0.0.0/8`. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
+* `firewall_vswitch_cidr_block` - (Optional, Computed, ForceNew, String, Available since 待发布) The CIDR block of the vSwitch used by the firewall. The subnet mask must not be greater than 29 bits and the CIDR block must be a subnet of `firewall_vpc_cidr_block`. Defaults to `10.219.219.216/29`. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
+* `firewall_vswitch_zone_id` - (Optional, Computed, ForceNew, String, Available since 待发布) The zone ID of the vSwitch used by the firewall.
 
 ---
 

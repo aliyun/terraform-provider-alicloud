@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_er"
-sidebar_current: "docs-alicloud-resource-dcdn-er"
 description: |-
   Provides a Alicloud DCDN Er resource.
 ---

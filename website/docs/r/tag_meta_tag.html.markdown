@@ -2,7 +2,6 @@
 subcategory: "TAG"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_tag_meta_tag"
-sidebar_current: "docs-alicloud-resource-tag-meta-tag"
 description: |-
   Provides a Alicloud Tag Meta Tag resource.
 ---

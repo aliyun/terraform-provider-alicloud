@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_datasets"
-sidebar_current: "docs-alicloud-datasource-cms-datasets"
 description: |-
   Provides a list of Cms Datasets to the user.
 ---

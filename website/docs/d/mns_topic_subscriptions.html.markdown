@@ -2,7 +2,6 @@
 subcategory: "Message Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mns_topic_subscriptions"
-sidebar_current: "docs-alicloud-datasource-mns-topic-subscriptions"
 description: |-
   Provides a list of mns topic subscriptions available to the user.
 ---

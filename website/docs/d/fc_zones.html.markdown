@@ -2,7 +2,6 @@
 subcategory: "Function Compute Service (FC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fc_zones"
-sidebar_current: "docs-alicloud-datasource-fc-zones"
 description: |-
     Provides a list of availability zones for FunctionCompute that can be used by an Alibaba Cloud account.
 ---

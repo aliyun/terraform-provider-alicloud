@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_batch_task"
-sidebar_current: "docs-alicloud-resource-polardb-batch-task"
 description: |-
   Provides a PolarDB Batch Task resource.
 ---

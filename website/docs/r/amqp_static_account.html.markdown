@@ -2,7 +2,6 @@
 subcategory: "RabbitMQ (AMQP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_amqp_static_account"
-sidebar_current: "docs-alicloud-resource-amqp-static-account"
 description: |-
   Provides a Alicloud Amqp Static Account resource.
 ---

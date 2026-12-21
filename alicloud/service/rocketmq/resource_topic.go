@@ -2,9 +2,11 @@
 package rocketmq
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,16 +15,19 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func ResourceTopic() *schema.Resource {
 	return &schema.Resource{
-		Create: resourceTopicCreate,
-		Read:   resourceTopicRead,
-		Update: resourceTopicUpdate,
-		Delete: resourceTopicDelete,
+		Create:        resourceTopicCreate,
+		Read:          resourceTopicRead,
+		Update:        resourceTopicUpdate,
+		Delete:        resourceTopicDelete,
+		CustomizeDiff: resourceTopicCustomizeDiff,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -41,6 +46,12 @@ func ResourceTopic() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"lite_topic_expiration": {
+				Type:         schema.TypeInt,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.Any(validators.IntInSlice([]int{-1}), validators.IntBetween(30, 720)),
+			},
 			"max_send_tps": {
 				Type:     schema.TypeInt,
 				Optional: true,
@@ -49,7 +60,7 @@ func ResourceTopic() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				ForceNew:     true,
-				ValidateFunc: validators.StringInSlice([]string{"NORMAL", "FIFO", "DELAY", "TRANSACTION"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"NORMAL", "FIFO", "DELAY", "TRANSACTION", "LITE"}, false),
 			},
 			"region_id": {
 				Type:     schema.TypeString,
@@ -74,6 +85,25 @@ func ResourceTopic() *schema.Resource {
 	}
 }
 
+func resourceTopicCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	raw := d.GetRawConfig()
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() {
+		return nil
+	}
+	expiration := raw.GetAttr("lite_topic_expiration")
+	if expiration.IsNull() || !expiration.IsKnown() {
+		return nil
+	}
+	messageType := raw.GetAttr("message_type")
+	if !messageType.IsKnown() {
+		return nil
+	}
+	if messageType.IsNull() || messageType.AsString() != "LITE" {
+		return fmt.Errorf("lite_topic_expiration requires message_type = %q", "LITE")
+	}
+	return nil
+}
+
 func resourceTopicCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
@@ -96,6 +126,12 @@ func resourceTopicCreate(d *schema.ResourceData, meta interface{}) error {
 	}
 	if v, ok := d.GetOkExists("max_send_tps"); ok {
 		request["maxSendTps"] = v
+	}
+	if v, ok := d.GetOk("lite_topic_expiration"); ok {
+		if d.Get("message_type").(string) != "LITE" {
+			return fmt.Errorf("lite_topic_expiration requires message_type = %q", "LITE")
+		}
+		request["liteTopicExpiration"] = v
 	}
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -142,6 +178,16 @@ func resourceTopicRead(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	d.Set("create_time", objectRaw["createTime"])
+	liteTopicExpiration := objectRaw["liteTopicExpiration"]
+	if fmt.Sprint(objectRaw["messageType"]) == "LITE" {
+		// GetTopic omits the unset default or returns numeric zero; expose the documented -1 sentinel in configuration and import state.
+		if liteTopicExpiration == nil {
+			liteTopicExpiration = -1
+		} else if value, err := strconv.ParseFloat(fmt.Sprint(liteTopicExpiration), 64); err == nil && value == 0 {
+			liteTopicExpiration = -1
+		}
+		d.Set("lite_topic_expiration", liteTopicExpiration)
+	}
 	d.Set("max_send_tps", objectRaw["maxSendTps"])
 	d.Set("message_type", objectRaw["messageType"])
 	d.Set("region_id", objectRaw["regionId"])
@@ -181,6 +227,15 @@ func resourceTopicUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 	if v, ok := d.GetOkExists("max_send_tps"); ok && v.(int) != 0 {
 		request["maxSendTps"] = v
+	}
+	if d.HasChange("lite_topic_expiration") {
+		update = true
+		if v, ok := d.GetOk("lite_topic_expiration"); ok {
+			if d.Get("message_type").(string) != "LITE" {
+				return fmt.Errorf("lite_topic_expiration requires message_type = %q", "LITE")
+			}
+			request["liteTopicExpiration"] = v
+		}
 	}
 
 	body = request

@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_search_index"
-sidebar_current: "docs-alicloud-resource-ots-search-index"
 description: |-
   Provides an OTS (Open Table Service) search index resource.
 ---
@@ -261,7 +260,7 @@ The field_schema supports the following:
 * `field_name` - (Required, ForceNew, String) Specifies the name of the field in the search index. The value is used as a column name. A field in a search index can be a primary key column or an attribute column.
 * `field_type` - (Required, ForceNew, String) Specifies the type of the field. Type: String. Valid values: `Text`, `Long`, `Double`, `Boolean`, `Keyword`, `Date`, `GeoPoint`, `FuzzyKeyword`, `Nested`, `Vector`. The Provider supports `Nested` and `Vector` only as top-level fields.
 * `is_array` - (Optional, ForceNew, Bool) Specifies whether the value is an array. Type: Boolean. This parameter is not supported for `Nested`, `Vector` or `FuzzyKeyword` fields.
-* `index` - (Optional, ForceNew, Bool) Specifies whether to enable indexing for the column. Type: Boolean. Defaults to `true`. A `Nested` container may set this to `false`; virtual fields must set it to `true`.
+* `index` - (Optional, ForceNew, Bool) Specifies whether to enable indexing for the column. Type: Boolean. Defaults to `true`. This parameter is not supported for `Nested` fields, which are always indexed; virtual fields must set it to `true`.
 * `analyzer` - (Optional, ForceNew, String) Specifies the type of the analyzer that you want to use. Type: String. If fieldType is set to Text, you can configure this parameter. Otherwise, the default analyzer type single-word tokenization is used. Valid values: `SingleWord`, `Split`, `MinWord`, `MaxWord`, `Fuzzy`.
 * `enable_sort_and_agg` - (Optional, ForceNew, Bool) Specifies whether to enable sorting and aggregation. Type: Boolean. Sorting can be enabled only for fields for which `enable_sort_and_agg` is set to true. `Nested`, `Text` and `FuzzyKeyword` fields do not support sorting or aggregation.
 * `store` - (Optional, ForceNew, Bool) Specifies whether to store the value of the field in the search index. Type: Boolean. If you set store to true, you can read the value of the field from the search index without querying the data table. This improves query performance. This parameter is not supported for `Nested` fields. When omitted, `Vector`, `FuzzyKeyword` and virtual fields follow the SDK default (`false` for `Text`, `true` for the other types), while the other top-level field types (all except `Nested`, which does not support `store`) keep the previous behavior and are created with `store = false`.
@@ -271,7 +270,7 @@ The field_schema supports the following:
 * `vector_options` - (Optional, ForceNew, List) The vector settings of a field whose `field_type` is `Vector`. Required for `Vector` fields and not supported for other field types. See [`vector_options`](#schema-field_schema-vector_options) below. Available since v2.4.0.
 * `sub_field_schemas` - (Optional, ForceNew, Set) The sub-fields of a top-level field whose `field_type` is `Nested`; required in that case. Only one nesting level is supported. See [`sub_field_schemas`](#schema-field_schema-sub_field_schemas) below. Available since v2.4.0.
 
-  -> **NOTE:** The Provider rejects attributes that do not apply to a `Nested` container itself (`is_array = true`, `store = true`, a non-empty `analyzer`, `enable_sort_and_agg = true` and `is_virtual_field = true`). `Vector` fields are not supported as `Nested` sub-fields.
+  -> **NOTE:** The Provider rejects attributes that do not apply to a `Nested` container itself (`index = false`, `is_array = true`, `store = true`, a non-empty `analyzer`, `enable_sort_and_agg = true` and `is_virtual_field = true`) at plan time, so an invalid configuration fails before any resource is created or replaced; omit `index` on a `Nested` field, which is always indexed. `Vector` fields are not supported as `Nested` sub-fields.
 
 ---
 

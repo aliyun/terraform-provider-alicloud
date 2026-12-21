@@ -2,7 +2,6 @@
 subcategory: "DMS Enterprise"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dms_user_tenants"
-sidebar_current: "docs-alicloud-datasource-dms-user-tenants"
 description: |-
     Provides a list of available DMS Enterprise User Tenants.
 ---

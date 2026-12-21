@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_db_zones"
-sidebar_current: "docs-alicloud-datasource-db-zones"
 description: |-
     Provides a list of availability zones for RDS that can be used by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Message Center (MscSub)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_msc_sub_subscriptions"
-sidebar_current: "docs-alicloud-datasource-msc-sub-subscriptions"
 description: |-
     Provides a list of Message Center Subscriptions to the user.
 ---

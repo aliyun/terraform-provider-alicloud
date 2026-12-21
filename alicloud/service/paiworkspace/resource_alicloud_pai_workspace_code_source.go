@@ -12,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -35,6 +36,11 @@ func ResourcePaiWorkspaceCodeSource() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ValidateFunc: validators.StringInSlice([]string{"PRIVATE", "PUBLIC"}, false),
+			},
+			"clone_type": {
+				Type:         schema.TypeInt,
+				Optional:     true,
+				ValidateFunc: validators.IntInSlice([]int{0, 1}),
 			},
 			"code_branch": {
 				Type:     schema.TypeString,
@@ -81,6 +87,31 @@ func ResourcePaiWorkspaceCodeSource() *schema.Resource {
 	}
 }
 
+// paiWorkspaceCodeSourceConfiguredCloneType reports whether clone_type was explicitly configured and its value.
+// d.Get materializes an omitted TypeInt as 0, so the raw configuration is the only source distinguishing an
+// omitted argument (leave CloneType out of the request) from an explicit 0 (send CloneType: 0).
+func paiWorkspaceCodeSourceConfiguredCloneType(d *schema.ResourceData) (bool, int, error) {
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute("clone_type") {
+		return false, 0, nil
+	}
+	rawValue, diagnostics := d.GetRawConfigAt(cty.GetAttrPath("clone_type"))
+	if diagnostics.HasError() {
+		return false, 0, fmt.Errorf("error retrieving clone_type from configuration: %s", diagnostics[0].Summary)
+	}
+	if !rawValue.IsKnown() {
+		return false, 0, fmt.Errorf("clone_type is still unknown at apply time")
+	}
+	if rawValue.IsNull() {
+		return false, 0, nil
+	}
+	if rawValue.Type() != cty.Number {
+		return false, 0, fmt.Errorf("unexpected clone_type configuration type %s", rawValue.Type().FriendlyName())
+	}
+	value, _ := rawValue.AsBigFloat().Int64()
+	return true, int(value), nil
+}
+
 func resourceAliCloudPaiWorkspaceCodeSourceCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
@@ -112,6 +143,14 @@ func resourceAliCloudPaiWorkspaceCodeSourceCreate(d *schema.ResourceData, meta i
 	request["Accessibility"] = d.Get("accessibility")
 	if v, ok := d.GetOk("code_commit"); ok {
 		request["CodeCommit"] = v
+	}
+	// An omitted argument leaves CloneType out, while an explicit 0 is sent as CloneType: 0.
+	configured, cloneType, cloneTypeErr := paiWorkspaceCodeSourceConfiguredCloneType(d)
+	if cloneTypeErr != nil {
+		return cloneTypeErr
+	}
+	if configured {
+		request["CloneType"] = cloneType
 	}
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -159,6 +198,11 @@ func resourceAliCloudPaiWorkspaceCodeSourceRead(d *schema.ResourceData, meta int
 	}
 	if objectRaw["CodeCommit"] != nil {
 		d.Set("code_commit", objectRaw["CodeCommit"])
+	}
+	// clone_type is deliberately Optional (not Computed): an omitted argument means the documented 0 default,
+	// so an existing or imported code source with remote CloneType=1 plans back to 0 unless clone_type is configured.
+	if objectRaw["CloneType"] != nil {
+		d.Set("clone_type", objectRaw["CloneType"])
 	}
 	if objectRaw["CodeRepo"] != nil {
 		d.Set("code_repo", objectRaw["CodeRepo"])
@@ -269,6 +313,11 @@ func resourceAliCloudPaiWorkspaceCodeSourceUpdate(d *schema.ResourceData, meta i
 	if v, ok := d.GetOk("code_commit"); ok || d.HasChange("code_commit") {
 		request["CodeCommit"] = v
 	}
+	if d.HasChange("clone_type") {
+		update = true
+	}
+	// UpdateCodeSource resets omitted body fields, so CloneType must be sent even when unchanged.
+	request["CloneType"] = d.Get("clone_type")
 	if d.HasChange("code_repo_user_name") {
 		update = true
 	}

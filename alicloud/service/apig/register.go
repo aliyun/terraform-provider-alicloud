@@ -47,6 +47,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_apig_policy_attachment",
 				Factory:  NewPolicyAttachmentResource,
 			},
+			{
+				TypeName: "alicloud_apig_plugin_attachment",
+				Factory:  NewPluginAttachmentResource,
+			},
 		},
 		DataSources: []conns.DataSource{
 			{
@@ -56,6 +60,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_apig_policy_attachments",
 				Factory:  NewPolicyAttachmentsDataSource,
+			},
+			{
+				TypeName: "alicloud_apig_plugin_attachments",
+				Factory:  NewPluginAttachmentsDataSource,
 			},
 		},
 	}

@@ -2,7 +2,6 @@
 subcategory: "Data Security Center (SDDP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sddp_config"
-sidebar_current: "docs-alicloud-resource-sddp-config"
 description: |-
   Provides a Alicloud Data Security Center Config resource.
 ---

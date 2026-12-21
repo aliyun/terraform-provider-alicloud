@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_vswitch_cidr_reservation"
-sidebar_current: "docs-alicloud-resource-vpc-vswitch-cidr-reservation"
 description: |-
   Provides a Alicloud Vpc Vswitch Cidr Reservation resource.
 ---

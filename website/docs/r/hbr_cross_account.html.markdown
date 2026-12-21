@@ -36,10 +36,45 @@ provider "alicloud" {
 }
 
 
+data "alicloud_resource_manager_accounts" "default" {}
+
 resource "alicloud_hbr_cross_account" "default" {
-  cross_account_user_id   = "1"
+  cross_account_user_id   = data.alicloud_resource_manager_accounts.default.accounts[0].id
   cross_account_role_name = var.name
   alias                   = var.name
+}
+```
+
+Resource Directory Mode
+
+The resource-directory mode does not require `cross_account_role_name` or `alias`. The member account ID must belong to the configured resource directory.
+
+```terraform
+provider "alicloud" {
+  region = "cn-guangzhou"
+}
+
+data "alicloud_resource_manager_accounts" "default" {}
+
+locals {
+  healthy_members = [
+    for item in data.alicloud_resource_manager_accounts.default.accounts : item
+    if contains(["CreateSuccess", "InviteSuccess", "PromoteSuccess"], item.status) &&
+    try(item.deletion_status, "") != "Deleting"
+  ]
+  member_account_id = try(local.healthy_members[0].id, "")
+}
+
+resource "alicloud_hbr_cross_account" "resource_directory" {
+  cross_account_type    = "CROSS_ACCOUNT_BY_RD"
+  cross_account_user_id = local.member_account_id
+
+  lifecycle {
+    precondition {
+      condition     = length(local.healthy_members) > 0
+      error_message = "A healthy resource-directory member account that is not pending deletion is required."
+    }
+  }
 }
 ```
 
@@ -49,15 +84,16 @@ resource "alicloud_hbr_cross_account" "default" {
 
 The following arguments are supported:
 
-* `alias` - (Optional, ForceNew, String) Backup account alias
-* `cross_account_role_name` - (Required, ForceNew, String) The name of RAM role that the backup account authorizes the management account to manage its resources
+* `alias` - (Optional, ForceNew, String) Backup account alias. It is required when `cross_account_type` is `CROSS_ACCOUNT` and must not be set when `cross_account_type` is `CROSS_ACCOUNT_BY_RD`.
+* `cross_account_role_name` - (Optional, ForceNew, Computed, String) The name of the RAM role that the backup account authorizes the management account to manage its resources. It is required when `cross_account_type` is `CROSS_ACCOUNT` and must not be set when `cross_account_type` is `CROSS_ACCOUNT_BY_RD`.
+* `cross_account_type` - (Optional, ForceNew, Computed, String, Available since 待发布) The cross-account mode. Valid values: `CROSS_ACCOUNT` (RAM-role based) and `CROSS_ACCOUNT_BY_RD` (resource-directory based). Defaults to `CROSS_ACCOUNT`.
 * `cross_account_user_id` - (Required, ForceNew, Int) The uid of the backup account.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `id` - The ID of the resource supplied above.The value is formulated as `<cross_account_user_id>:<cross_account_role_name>`.
+* `id` - The ID of the resource supplied above. The value is formulated as `<cross_account_user_id>:<cross_account_role_name>`. In resource-directory mode the role name is empty, so the ID ends with a colon: `<cross_account_user_id>:`.
 * `create_time` - (Int) Timestamp of the creation time
 
 ## Timeouts
@@ -73,4 +109,10 @@ Hybrid Backup Recovery (HBR) Cross Account can be imported using the id, which c
 
 ```shell
 $ terraform import alicloud_hbr_cross_account.example <cross_account_user_id>:<cross_account_role_name>
+```
+
+For a resource-directory relationship, use `<cross_account_user_id>:` with the trailing colon preserved:
+
+```shell
+$ terraform import alicloud_hbr_cross_account.resource_directory <cross_account_user_id>:
 ```

@@ -2,7 +2,6 @@
 subcategory: "PrivateZone"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pvtz_user_vpc_authorization"
-sidebar_current: "docs-alicloud-resource-pvtz-user-vpc-authorization"
 description: |-
   Provides a Alicloud Private Zone User Vpc Authorization resource.
 ---

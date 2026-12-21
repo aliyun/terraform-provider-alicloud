@@ -2,7 +2,6 @@
 subcategory: "Serverless App Engine (SAE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sae_grey_tag_route"
-sidebar_current: "docs-alicloud-resource-sae-grey_tag_route"
 description: |-
   Provides a Alicloud Serverless App Engine (SAE) GreyTagRoute resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_ddr_instance"
-sidebar_current: "docs-alicloud-resource-rds-ddr-instance"
 description: |-
   Provide RDS remote disaster recovery instance resources.
 ---

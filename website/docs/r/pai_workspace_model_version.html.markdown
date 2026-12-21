@@ -103,6 +103,7 @@ The following arguments are supported:
   - Pending: To be determined.
   - Approved: Allow to go online.
   - Rejected: Online is not allowed.
+* `distillation_spec` - (Optional, Computed, String, Available since v2.6.0) The distillation configuration, in JSON object format. If omitted, the value returned by the service is used.
 * `extra_info` - (Optional, Map) Other information.
 * `format_type` - (Optional, ForceNew, String) The format of the model. Valid values:
   - OfflineModel

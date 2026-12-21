@@ -2,7 +2,6 @@
 subcategory: "Data Transmission Service (DTS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dts_check_job"
-sidebar_current: "docs-alicloud-resource-dts-check-job"
 description: |-
   Provides a Alicloud DTS Check Job resource.
 ---

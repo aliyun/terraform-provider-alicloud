@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_bandwidth_package"
-sidebar_current: "docs-alicloud-resource-cen-bandwidth-package"
 description: |-
   Provides a Alicloud CEN bandwidth package resource.
 ---
@@ -63,6 +62,10 @@ The following arguments are supported:
 * `auto_renew` - (Optional, Bool, Available since v1.267.0) Whether to enable auto-renewal for the bandwidth package. Only applicable when `payment_type` is `PrePaid`. Valid values: `true`, `false`. Default to `false`.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
+* `auto_renew_duration` - (Optional, ForceNew, Int) The duration of each auto-renewal period, in months. Only applicable when `auto_renew` is set to `true`. Valid values: `1` to `12`. Default to `1`.
+
+  -> **NOTE:** The parameter only takes effect during resource creation and is not refreshed from the API. Explicitly modifying it forces the bandwidth package to be recreated, while importing an existing package whose state does not hold the attribute does not trigger a replacement.
+* `tags` - (Optional, Map) The tags of the resource.
 
 ## Attributes Reference
 
@@ -71,6 +74,7 @@ The following attributes are exported:
 * `id` - The ID of the bandwidth package.
 * `expired_time` - (String) The time of the bandwidth package to expire.
 * `status` - (String) The association status of the bandwidth package.
+* `tags` - (Optional, Map) The tags of the resource.
 
 ## Timeouts
 

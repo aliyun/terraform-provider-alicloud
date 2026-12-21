@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dns_domain_txt_guid"
-sidebar_current: "docs-alicloud-datasource-dns-domain-txt-guid"
 description: |-
     Provides the generation of txt records to realize the retrieval and verification of domain names.
 ---

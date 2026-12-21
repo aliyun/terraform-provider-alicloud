@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "e71029a94e275546d6baa6e5d16f34b754a7474ab4726f726a5166173b73f2a4",
+      "ready": true,
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = { source = \"aliyun/alicloud\" }\n    random = { source = \"hashicorp/random\" }\n  }\n}\n\nvariable \"name\" {\n  default = \"terraform_example\"\n}\n\nprovider \"alicloud\" {\n  region = \"cn-shenzhen\"\n}\n\nresource \"random_integer\" \"suffix\" {\n  min = 10000\n  max = 99999\n}\n\nresource \"alicloud_pai_workspace_workspace\" \"defaultgklBnM\" {\n  description    = \"for-pop-example\"\n  display_name   = \"CodeSourceTest_1732796227\"\n  workspace_name = \"${var.name}_${random_integer.suffix.result}\"\n  env_types      = [\"prod\"]\n}\n\n\nresource \"alicloud_pai_workspace_code_source\" \"default\" {\n  mount_path             = \"/mnt/code/dir_01/\"\n  code_repo              = \"https://github.com/mattn/go-sqlite3.git\"\n  description            = \"desc-01\"\n  code_repo_access_token = \"token-01\"\n  accessibility          = \"PRIVATE\"\n  display_name           = \"codesource-example-01\"\n  workspace_id           = alicloud_pai_workspace_workspace.defaultgklBnM.id\n  code_branch            = \"master\"\n  code_repo_user_name    = \"user-01\"\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

@@ -336,6 +336,119 @@ test_ignored_retry_loop_is_accepted() {
 $guard_output"
 }
 
+test_retry_changes() {
+	local repository="$1/changes" path=alicloud/service/adb/service.go base head
+	setup_repo "$repository"
+	local before='package adb
+func create() {
+	retry.RetryContext(ctx, timeout, func() *retry.RetryError {
+		request["Zone"] = zone
+		if retryCount >= 3 {
+			return nil
+		}
+		return nil
+	})
+}'
+	commit_file "$repository" "$path" "$before" base
+	base="$(git -C "$repository" rev-parse HEAD)"
+	local decision
+	# #11651 and #11639: adding exceptions or counters to an existing loop.
+	for decision in 'if errs.IsExpectedErrors(err, []string{"InternalError"}) { return retry.RetryableError(err) }' \
+		'retryCount++' 'if errs.NoCodeRegexRetry(err) { return nil }'; do
+		commit_file "$repository" "$path" "${before/zone/zone; $decision}" decision
+		head="$(git -C "$repository" rev-parse HEAD)"
+		if run_guard "$repository" "$base" "$head"; then die "accepted $decision"; fi
+		assert_output_contains "legacy retry decision changed"
+		if [[ "$decision" == *NoCodeRegexRetry* ]]; then assert_output_contains "deprecated retry predicate"; fi
+	done
+	commit_file "$repository" "$path" "$(sed '/if retryCount/,/}/d' <<<"$before")" deletion
+	head="$(git -C "$repository" rev-parse HEAD)"
+	if run_guard "$repository" "$base" "$head"; then die "accepted removed limit"; fi
+	assert_output_contains "legacy retry decision changed"
+
+	local request
+	request="$(sed 's/= zone/= otherZone; log.Print("retryCount++")/; s/3 {/3 { \/\/ limit/' <<<"$before")"
+	commit_file "$repository" "$path" "$request" request
+	head="$(git -C "$repository" rev-parse HEAD)"
+	run_guard "$repository" "$base" "$head" || die "request field flagged $guard_output"
+
+	git -C "$repository" mv "$path" alicloud/service/adb/moved.go
+	commit_file "$repository" alicloud/service/adb/moved.go "${before/zone/zone; retryCount++}" rename
+	head="$(git -C "$repository" rev-parse HEAD)"
+	if run_guard "$repository" "$base" "$head"; then die "missed rename"; fi
+	assert_output_contains "legacy retry decision changed"
+}
+
+test_policy_limits() {
+	local repository="$1/limits" path=alicloud/service/adb/service.go base head
+	setup_repo "$repository"
+	commit_file "$repository" "$path" 'package adb' base
+	base="$(git -C "$repository" rev-parse HEAD)"
+	commit_file "$repository" "$path" 'package adb
+func create() {
+	p.WithExtraCodes(
+		"InternalError",
+	)
+	p.WithExtraRetryable(func(err error) bool {
+		return matches(err, "SocketTimeout.Exception")
+	})
+	p.MaxServer5xxRetries = helper.RetryUnlimited
+	p = helper.RetryPolicy{MaxServer5xxRetries: -42}
+}' limits
+	head="$(git -C "$repository" rev-parse HEAD)"
+	if run_guard "$repository" "$base" "$head"; then die "accepted unbounded policy"; fi
+	assert_output_contains "bounded retry code InternalError"
+	assert_output_contains "bounded retry code SocketTimeout.Exception"
+	assert_output_contains "service.go:9: MaxServer5xxRetries"
+	assert_output_contains "service.go:10: MaxServer5xxRetries"
+}
+
+test_retry_guard_edge_cases() {
+	local repository="$1/edge-cases" path=alicloud/service/adb/service.go base head
+	setup_repo "$repository"
+	local before='package adb
+func create() {
+	retry.RetryContext(ctx, timeout, func() *retry.RetryError {
+		request["Zone"] = zone
+		if errs.IsExpectedErrors(err, []string{"http://example.com"}) {
+			return retry.RetryableError(err)
+		}
+		return nil
+	})
+}'
+	commit_file "$repository" "$path" "$before" base
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	# Non-retry counters, generic comparisons, and comment-only edits on URL literals must pass.
+	local benign
+	benign="$(sed 's/= zone/= otherZone; pageCount++; if totalItems > 3 { _ = pageCount }/; s|"http://example.com"}) {|"http://example.com"}) { // doc|' <<<"$before")"
+	commit_file "$repository" "$path" "$benign" benign
+	head="$(git -C "$repository" rev-parse HEAD)"
+	run_guard "$repository" "$base" "$head" || die "benign legacy loop edit flagged
+$guard_output"
+
+	# Pure rename with benign edit must pass (only target file hunks counted, diff headers skipped).
+	git -C "$repository" mv "$path" alicloud/service/adb/moved.go
+	commit_file "$repository" alicloud/service/adb/moved.go "$benign" moved
+	head="$(git -C "$repository" rev-parse HEAD)"
+	run_guard "$repository" "$base" "$head" || die "benign rename flagged
+$guard_output"
+
+	# Large diff (>140 KiB) must not hit Linux MAX_ARG_STRLEN / E2BIG.
+	local large_file="$repository/alicloud/service/adb/large.go"
+	{
+		echo "package adb"
+		echo "func large() {"
+		awk 'BEGIN { for (i = 0; i < 3000; i++) printf "\t_ = \"padding-line-%04d-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n", i }'
+		echo "}"
+	} >"$large_file"
+	git -C "$repository" add alicloud/service/adb/large.go
+	git -C "$repository" commit -qm "large"
+	head="$(git -C "$repository" rev-parse HEAD)"
+	run_guard "$repository" "$base" "$head" || die "large diff failed guard
+$guard_output"
+}
+
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
@@ -353,5 +466,8 @@ test_untouched_legacy_retry_loop_is_accepted "$tmp_dir"
 test_multiline_rpc_auto_retry_is_rejected "$tmp_dir"
 test_multiline_rpc_no_retry_is_accepted "$tmp_dir"
 test_ignored_retry_loop_is_accepted "$tmp_dir"
+test_retry_changes "$tmp_dir"
+test_policy_limits "$tmp_dir"
+test_retry_guard_edge_cases "$tmp_dir"
 
 echo "retry-policy-guard tests: all passed"

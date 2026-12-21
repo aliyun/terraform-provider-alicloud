@@ -2,7 +2,6 @@
 subcategory: "MongoDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mongodb_accounts"
-sidebar_current: "docs-alicloud-datasource-mongodb-accounts"
 description: |-
   Provides a list of Mongodb Accounts to the user.
 ---

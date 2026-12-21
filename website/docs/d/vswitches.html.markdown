@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vswitches"
-sidebar_current: "docs-alicloud-datasource-vswitches"
 description: |-
     Provides a list of vSwitch owned by an Alibaba Cloud account.
 ---

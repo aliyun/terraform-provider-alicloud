@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_connect_network_grant"
-sidebar_current: "docs-alicloud-resource-cloud-connect-network-grant"
 description: |-
   Provides a Alicloud Cloud Connect Network Grant resource.
 ---

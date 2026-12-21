@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for PostgreSQL (GPDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_gpdb_api_keys"
-sidebar_current: "docs-alicloud-datasource-gpdb-api-keys"
 description: |-
   Provides a list of Gpdb Api Key owned by an Alibaba Cloud account.
 ---

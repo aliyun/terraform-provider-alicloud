@@ -2,18 +2,25 @@ package privatelink
 
 import (
 	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	credentials "github.com/aliyun/credentials-go/credentials"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -278,4 +285,74 @@ func TestUnitAlicloudPrivatelinkVpcEndpointConnection(t *testing.T) {
 		}
 	}
 
+}
+
+func TestUnitAlicloudPrivatelinkVpcEndpointConnectionBandwidthWire(t *testing.T) {
+	var updateBandwidth string
+	var updateCount int
+	var listCount int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Form.Get("Action") {
+		case "UpdateVpcEndpointConnectionAttribute":
+			updateCount++
+			updateBandwidth = r.Form.Get("Bandwidth")
+			_, _ = w.Write([]byte(`{}`))
+		case "ListVpcEndpointConnections":
+			listCount++
+			_, _ = w.Write([]byte(`{"Connections":[{"Bandwidth":50000,"TrafficControlMode":"BandwidthLimit","ConnectionStatus":"Connected","EndpointId":"ep-test","ServiceId":"epsrv-test","EndpointOwnerId":123456789}]}`))
+		default:
+			t.Errorf("unexpected action: %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	assert.NoError(t, err)
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	endpoints := new(sync.Map)
+	endpoints.Store("privatelink", endpoint)
+	rawClient, err := tfclient.NewClient(&tfconfig.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	})
+	assert.NoError(t, err)
+
+	state := &sdktf.InstanceState{
+		ID: "epsrv-test:ep-test",
+		Attributes: map[string]string{
+			"service_id":           "epsrv-test",
+			"endpoint_id":          "ep-test",
+			"bandwidth":            "1024",
+			"traffic_control_mode": "BandwidthLimit",
+			"status":               "Connected",
+		},
+	}
+	diff := sdktf.NewInstanceDiff()
+	diff.Attributes["bandwidth"] = &sdktf.ResourceAttrDiff{Old: "1024", New: "50000"}
+	d, err := schema.InternalMap(ResourceVpcEndpointConnection().Schema).Data(state, diff)
+	assert.NoError(t, err)
+
+	err = resourceAliCloudPrivateLinkVpcEndpointConnectionUpdate(d, rawClient)
+	assert.NoError(t, err)
+	assert.Equal(t, 1, updateCount)
+	assert.Equal(t, "50000", updateBandwidth)
+	assert.GreaterOrEqual(t, listCount, 2)
+	assert.Equal(t, 50000, d.Get("bandwidth"))
+	assert.Equal(t, "BandwidthLimit", d.Get("traffic_control_mode"))
+
+	assert.NoError(t, d.Set("bandwidth", 1024))
+	err = resourceAliCloudPrivateLinkVpcEndpointConnectionRead(d, rawClient)
+	assert.NoError(t, err)
+	assert.Equal(t, 50000, d.Get("bandwidth"))
+	assert.GreaterOrEqual(t, listCount, 3)
 }

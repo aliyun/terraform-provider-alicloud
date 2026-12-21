@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_polar_fs_instances"
-sidebar_current: "docs-alicloud-datasource-polardb-polar-fs-instances"
 description: |-
   Provides a list of PolarDB PolarFS instances.
 ---

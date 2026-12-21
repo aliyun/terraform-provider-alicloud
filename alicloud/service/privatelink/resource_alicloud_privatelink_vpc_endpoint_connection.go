@@ -36,7 +36,7 @@ func ResourceVpcEndpointConnection() *schema.Resource {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: validators.IntBetween(100, 10240),
+				ValidateFunc: validators.IntBetween(100, 50000),
 			},
 			"traffic_control_mode": {
 				Type:         schema.TypeString,

@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_cross_region_backups"
-sidebar_current: "docs-alicloud-datasource-rds-cross-region-backups"
 description: |-
   Provides a list of Rds Cross Region Backups to the user.
 ---

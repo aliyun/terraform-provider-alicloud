@@ -2,7 +2,6 @@
 subcategory: "Quotas"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_quotas_application_info"
-sidebar_current: "docs-alicloud-resource-quotas-application-info"
 description: |-
   Provides a Alicloud Quotas Application Info resource.
 ---

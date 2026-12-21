@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_schedule"
-sidebar_current: "docs-alicloud-resource-ess-schedule"
 description: |-
   Provides a ESS schedule resource.
 ---

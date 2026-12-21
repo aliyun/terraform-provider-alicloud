@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_namespaces"
-sidebar_current: "docs-alicloud-datasource-edas-namespaces"
 description: |-
   Provides a list of Edas Namespaces to the user.
 ---

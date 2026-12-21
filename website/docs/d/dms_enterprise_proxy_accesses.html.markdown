@@ -2,7 +2,6 @@
 subcategory: "DMS Enterprise"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dms_enterprise_proxy_accesses"
-sidebar_current: "docs-alicloud-datasource-dms-enterprise-proxy-accesses"
 description: |-
   Provides a list of DMS Enterprise Proxy Access owned by an Alibaba Cloud account.
 ---

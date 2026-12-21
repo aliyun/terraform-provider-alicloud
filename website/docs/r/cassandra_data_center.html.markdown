@@ -2,7 +2,6 @@
 subcategory: "Cassandra"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cassandra_data_center"
-sidebar_current: "docs-alicloud-resource-cassandra-data-center"
 description: |-
   Provides a Cassandra dataCenter resource.
 ---

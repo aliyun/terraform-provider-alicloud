@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sag_qos_policy"
-sidebar_current: "docs-alicloud-resource-sag-qos-policy"
 description: |-
   Provides a Sag Qos Policy resource.
 ---

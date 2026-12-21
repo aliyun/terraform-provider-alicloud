@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_listener"
-sidebar_current: "docs-alicloud-resource-slb-listener"
 description: |-
   Provides a Alicloud Classic Load Balancer (SLB) Listener resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Elastic Container Instance (ECI)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eci_container_groups"
-sidebar_current: "docs-alicloud-datasource-eci-container-groups"
 description: |-
   Provides a list of Eci Container Groups to the user.
 ---

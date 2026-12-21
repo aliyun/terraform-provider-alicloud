@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_traffic_mirror_filter_egress_rules"
-sidebar_current: "docs-alicloud-datasource-vpc-traffic-mirror-filter-egress-rules"
 description: |-
   Provides a list of Vpc Traffic Mirror Filter Egress Rules to the user.
 ---

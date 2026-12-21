@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_restore_jobs"
-sidebar_current: "docs-alicloud-datasource-hbr-restore-jobs"
 description: |-
   Provides a list of Hybrid Backup Recovery (HBR) Restore Jobs to the user.
 ---

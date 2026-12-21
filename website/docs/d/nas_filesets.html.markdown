@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_filesets"
-sidebar_current: "docs-alicloud-datasource-nas-filesets"
 description: |-
   Provides a list of Nas Filesets to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "SchedulerX"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_schedulerx_namespaces"
-sidebar_current: "docs-alicloud-datasource-schedulerx-namespaces"
 description: |-
   Provides a list of Schedulerx Namespaces to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Simple Application Server"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_simple_application_server_custom_images"
-sidebar_current: "docs-alicloud-datasource-simple-application-server-custom-images"
 description: |-
   Provides a list of Simple Application Server Custom Images to the user.
 ---

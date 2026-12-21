@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_subnet"
-sidebar_current: "docs-alicloud-resource-subnet"
 description: |-
   Provides a Alicloud VPC Subnet resource.
 ---

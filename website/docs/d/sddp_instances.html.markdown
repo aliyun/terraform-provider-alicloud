@@ -2,7 +2,6 @@
 subcategory: "Data Security Center (SDDP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sddp_instances"
-sidebar_current: "docs-alicloud-datasource-sddp-instances"
 description: |-
   Provides a list of Sddp Instances to the user.
 ---

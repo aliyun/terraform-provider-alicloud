@@ -2,7 +2,6 @@
 subcategory: "Message Center (MscSub)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_msc_sub_contact"
-sidebar_current: "docs-alicloud-resource-msc-sub-contact"
 description: |-
   Provides a Alicloud Message Center Contact resource.
 ---

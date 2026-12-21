@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_endpoint_group_ip_address_cidr_blocks"
-sidebar_current: "docs-alicloud-datasource-ga-endpoint-group-ip-address-cidr-blocks"
 description: |-
   Provides a list of Global Accelerator (GA) Endpoint Group Ip Address Cidr Blocks to the user.
 ---

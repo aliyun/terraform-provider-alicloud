@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_bandwidth_package"
-sidebar_current: "docs-alicloud-resource-ga-bandwidth-package"
 description: |-
   Provides a Alicloud Global Accelerator (GA) Bandwidth Package resource.
 ---

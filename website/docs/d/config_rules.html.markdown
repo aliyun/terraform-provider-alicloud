@@ -2,7 +2,6 @@
 subcategory: "Cloud Config (Config)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_config_rules"
-sidebar_current: "docs-alicloud-datasource-config-rules"
 description: |-
   Provides a list of Config Rules to the user.
 ---

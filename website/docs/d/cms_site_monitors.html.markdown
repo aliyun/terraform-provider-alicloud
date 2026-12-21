@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_site_monitors"
-sidebar_current: "docs-alicloud-datasource-cms-site-monitors"
 description: |-
   Provides a list of Cloud Monitor Service Site Monitor owned by an Alibaba Cloud account.
 ---

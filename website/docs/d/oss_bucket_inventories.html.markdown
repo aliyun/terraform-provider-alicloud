@@ -2,7 +2,6 @@
 subcategory: "OSS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oss_bucket_inventories"
-sidebar_current: "docs-alicloud-datasource-oss-bucket-inventories"
 description: |-
   Provides a list of Oss Bucket Inventory owned by an Alibaba Cloud account.
 ---

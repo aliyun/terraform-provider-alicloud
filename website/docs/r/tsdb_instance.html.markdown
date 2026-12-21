@@ -2,7 +2,6 @@
 subcategory: "Time Series Database (TSDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_tsdb_instance"
-sidebar_current: "docs-alicloud-resource-tsdb-instance"
 description: |-
   Provides a Alicloud Time Series Database (TSDB) Instance resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_waf_certificates"
-sidebar_current: "docs-alicloud-datasource-waf-certificates"
 description: |-
   Provides a list of Web Application Firewall Certificates to the user.
 ---

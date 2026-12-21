@@ -2,7 +2,6 @@
 subcategory: "KMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kms_plaintext"
-sidebar_current: "docs-alicloud-ephemeral-kms-plaintext"
 description: |-
     Decrypts a KMS ciphertext without persisting the plaintext to the state or plan.
 ---

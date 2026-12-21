@@ -2,7 +2,6 @@
 subcategory: "Database File System (DBFS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dbfs_instances"
-sidebar_current: "docs-alicloud-datasource-dbfs-instances"
 description: |-
   Provides a list of DBFS Instances to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_traffic_mirror_service"
-sidebar_current: "docs-alicloud-datasource-vpc-traffic-mirror-service"
 description: |-
   Provides a datasource to open the VPC Traffic Mirror service automatically.
 ---

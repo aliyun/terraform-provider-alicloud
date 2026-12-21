@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_event_notify_policies"
-sidebar_current: "docs-alicloud-datasource-cms-event-notify-policies"
 description: |-
   Provides a list of Cms Event Notify Policy owned by an Alibaba Cloud account.
 ---

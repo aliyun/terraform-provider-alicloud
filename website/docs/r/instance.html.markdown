@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_instance"
-sidebar_current: "docs-alicloud-resource-instance"
 description: |-
   Provides an ECS instance resource.
 ---
@@ -32,6 +31,10 @@ terraform {
   }
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 variable "name" {
   default = "terraform-example"
 }
@@ -40,8 +43,11 @@ variable "instance_type" {
   default = "ecs.g7.large"
 }
 
-variable "image_id" {
-  default = "ubuntu_18_04_64_20G_alibase_20190624.vhd"
+data "alicloud_images" "default" {
+  name_regex    = "^ubuntu_[0-9]+_[0-9]+_x64*"
+  most_recent   = true
+  owners        = "system"
+  instance_type = var.instance_type
 }
 
 # Create a new ECS instance for a VPC
@@ -51,10 +57,9 @@ resource "alicloud_security_group" "group" {
   vpc_id              = alicloud_vpc.vpc.id
 }
 
-resource "alicloud_kms_key" "key" {
-  description            = "Hello KMS"
-  pending_window_in_days = "7"
-  status                 = "Enabled"
+data "alicloud_kms_keys" "key" {
+  filters        = "[{\"Key\":\"KeyState\",\"Values\":[\"Enabled\"]},{\"Key\":\"KeySpec\",\"Values\":[\"Aliyun_AES_256\"]},{\"Key\":\"KeyUsage\",\"Values\":[\"ENCRYPT/DECRYPT\"]},{\"Key\":\"CreatorType\",\"Values\":[\"User\"]}]"
+  enable_details = false
 }
 
 data "alicloud_zones" "default" {
@@ -77,7 +82,6 @@ resource "alicloud_vswitch" "vswitch" {
 }
 
 resource "alicloud_instance" "instance" {
-  # cn-beijing
   availability_zone = data.alicloud_zones.default.zones.0.id
   security_groups   = alicloud_security_group.group.*.id
 
@@ -86,7 +90,7 @@ resource "alicloud_instance" "instance" {
   system_disk_category       = "cloud_essd"
   system_disk_name           = var.name
   system_disk_description    = "test_foo_system_disk_description"
-  image_id                   = var.image_id
+  image_id                   = data.alicloud_images.default.images.0.id
   instance_name              = var.name
   vswitch_id                 = alicloud_vswitch.vswitch.id
   internet_max_bandwidth_out = 10
@@ -96,7 +100,7 @@ resource "alicloud_instance" "instance" {
     category    = "cloud_essd"
     description = "disk2"
     encrypted   = true
-    kms_key_id  = alicloud_kms_key.key.id
+    kms_key_id  = data.alicloud_kms_keys.key.ids.0
   }
 }
 ```

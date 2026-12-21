@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_resource_group"
-sidebar_current: "docs-alicloud-resource-resource-manager-resource-group"
 description: |-
   Provides a Alicloud Resource Manager Resource Group resource.
 ---

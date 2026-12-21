@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_nas_backup_plan"
-sidebar_current: "docs-alicloud-resource-hbr-nas-backup-plan"
 description: |-
   Provides a Alicloud Hybrid Backup Recovery (HBR) Nas Backup Plan resource.
 ---

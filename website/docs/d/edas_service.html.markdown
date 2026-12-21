@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_service"
-sidebar_current: "docs-alicloud-datasource-edas-service"
 description: |-
     Provides a datasource to open the EDAS service automatically.
 ---

@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_search"
-sidebar_current: "docs-alicloud-datasource-polardb-search"
 description: |-
   Provides the PolarDB Search engine information of a cluster.
 ---

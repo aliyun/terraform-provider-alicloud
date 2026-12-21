@@ -36,7 +36,8 @@ func TestAccAliCloudECSDedicatedHostCluster_basic0(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"zone_id": CHECKSET,
+						"zone_id":           CHECKSET,
+						"resource_group_id": "",
 					}),
 				),
 			},
@@ -136,6 +137,7 @@ func TestAccAliCloudECSDedicatedHostCluster_basic1(t *testing.T) {
 						"tags.Created":                "TF",
 						"tags.For":                    "DDH_Cluster_Test",
 						"dry_run":                     "false",
+						"resource_group_id":           "",
 					}),
 				),
 			},

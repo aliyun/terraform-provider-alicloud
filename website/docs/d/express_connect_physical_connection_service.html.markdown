@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_express_connect_physical_connection_service"
-sidebar_current: "docs-alicloud-datasource-express-connect-physical-connection-service"
 description: |-
     Provides a datasource to open the physical connection service automatically.
 ---

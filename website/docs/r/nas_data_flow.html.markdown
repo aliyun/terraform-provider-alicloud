@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_data_flow"
-sidebar_current: "docs-alicloud-resource-nas-data-flow"
 description: |-
   Provides a Alicloud File Storage (NAS) Data Flow resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Native API Gateway (APIG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_apig_ai_model_providers"
-sidebar_current: "docs-alicloud-datasource-apig-ai-model-providers"
 description: |-
   Provides a list of Apig Ai Model Provider owned by an Alibaba Cloud account.
 ---

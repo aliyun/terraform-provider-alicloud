@@ -2,6 +2,7 @@ package esa
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"log"
@@ -41,6 +42,12 @@ func resourceAliCloudEsaRoutine() *schema.Resource {
 			"description": {
 				Type:     schema.TypeString,
 				Optional: true,
+				ForceNew: true,
+			},
+			"has_assets": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
 				ForceNew: true,
 			},
 			"code": {
@@ -85,17 +92,23 @@ func resourceAliCloudEsaRoutineCreate(d *schema.ResourceData, meta interface{}) 
 	if v, ok := d.GetOk("description"); ok {
 		request["Description"] = v
 	}
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RpcPost("ESA", "2024-09-10", action, query, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"Site.ServiceBusy", "TooManyRequests", "LockFailed"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+
+	if v, ok := d.GetOkExists("has_assets"); ok {
+		request["HasAssets"] = v
+	}
+	policy := helper.NonIdempotentWritePolicy().WithExtraCodes(
+		"Site.ServiceBusy",
+		"TooManyRequests",
+		"LockFailed",
+		"InternalOperationError",
+		"DependedByOthers",
+		"InternalException",
+		"UserOperationStatusIsLocked",
+	)
+	ctx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutCreate))
+	defer cancel()
+	response, err = helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), policy, func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(ctx, "ESA", "2024-09-10", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 
@@ -131,6 +144,7 @@ func resourceAliCloudEsaRoutineRead(d *schema.ResourceData, meta interface{}) er
 
 	d.Set("create_time", objectRaw["CreateTime"])
 	d.Set("description", objectRaw["Description"])
+	d.Set("has_assets", objectRaw["HasAssets"])
 
 	d.Set("name", d.Id())
 

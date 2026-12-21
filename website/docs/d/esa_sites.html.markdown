@@ -2,7 +2,6 @@
 subcategory: "ESA"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_esa_sites"
-sidebar_current: "docs-alicloud-datasource-esa-sites"
 description: |-
   Provides a list of Esa Site owned by an Alibaba Cloud account.
 ---

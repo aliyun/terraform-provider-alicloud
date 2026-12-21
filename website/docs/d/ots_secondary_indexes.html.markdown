@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_secondary_indexes"
-sidebar_current: "docs-alicloud-datasource-ots-secondary-indexes"
 description: |-
   Provides a list of ots secondary indexes to the user.
 ---

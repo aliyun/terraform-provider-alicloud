@@ -2,7 +2,6 @@
 subcategory: "Bastion Host"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bastionhost_users"
-sidebar_current: "docs-alicloud-datasource-bastionhost-users"
 description: |-
   Provides a list of Bastionhost Users to the user.
 ---

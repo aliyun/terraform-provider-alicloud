@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_service"
-sidebar_current: "docs-alicloud-datasource-log-service"
 description: |-
     Provides a datasource for Log service.
 ---

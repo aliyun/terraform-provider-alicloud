@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_simple_office_site"
-sidebar_current: "docs-alicloud-resource-ecd-simple-office-site"
 description: |-
   Provides a Alicloud ECD Simple Office Site resource.
 ---

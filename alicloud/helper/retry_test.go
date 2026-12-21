@@ -23,6 +23,7 @@ func (e retryPolicyHTTPStatusError) Error() string       { return "unreadable re
 func (e retryPolicyHTTPStatusError) HTTPStatusCode() int { return int(e) }
 
 func TestNeedRetry(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
 	testCases := []struct {
 		name string
 		err  error
@@ -554,6 +555,72 @@ func TestUnitClassifyRetryError(t *testing.T) {
 				t.Errorf("ClassifyRetryError() = %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestUnitRetryTerminalContextBeforeExtra(t *testing.T) {
+	for _, err := range []error{context.Canceled, context.DeadlineExceeded} {
+		if got := ClassifyRetryError(err, func(error) bool {
+			t.Error("extra called for terminal context")
+			return true
+		}); got != RetryClassNonRetryable {
+			t.Errorf("%v classified as %v", err, got)
+		}
+	}
+}
+
+func TestUnitNeedRetryServerCap(t *testing.T) {
+	for _, raw := range []string{"", "bad", "-1", "1", " 00 "} {
+		t.Setenv(EnvRetryMax5xx, raw)
+		if NeedRetry(&tea.SDKError{Message: tea.String("code: 500, failure")}) != (raw != " 00 ") {
+			t.Errorf("unexpected 500 decision for %q", raw)
+		}
+	}
+	for _, err := range []error{
+		&tea.SDKError{Code: tea.String("Throttling")},
+		&tea.SDKError{Message: tea.String("code: 502")},
+		&tea.SDKError{Message: tea.String("code: 503")},
+		&tea.SDKError{Message: tea.String("code: 504")},
+		&tea.SDKError{Message: tea.String("Client.Timeout")},
+		errors.New("Post https://example.com: connection reset"),
+	} {
+		if !NeedRetry(err) {
+			t.Errorf("zero cap suppressed %v", err)
+		}
+	}
+}
+
+func TestUnitRetryWriteAttempts(t *testing.T) {
+	for _, tc := range []struct {
+		code   string
+		status int
+		cap    string
+		policy RetryPolicy
+		want   int
+	}{
+		{"InternalError", 200, "", DefaultWritePolicy(), 2},
+		{"Other.InternalError", 200, "", DefaultWritePolicy(), 1},
+		{"SocketTimeout.Exception", 500, "", DefaultWritePolicy(), 4},
+		{"SocketTimeout.Exception", 200, "", NonIdempotentWritePolicy(), 1},
+		{"", 502, "", DefaultWritePolicy(), 4},
+		{"", 503, "", DefaultWritePolicy(), 4},
+		{"", 504, "", DefaultWritePolicy(), 4},
+		{"", 500, "0", DefaultWritePolicy(), 1},
+		{"", 503, "0", DefaultWritePolicy(), 4},
+		{"Throttling", 500, "0", DefaultWritePolicy(), 5},
+	} {
+		t.Setenv(EnvRetryMax5xx, tc.cap)
+		attempts := 0
+		err := Retry(context.Background(), time.Second, fastPolicy(tc.policy), func() error {
+			attempts++
+			if attempts == 5 {
+				return nil
+			}
+			return &tea.SDKError{Code: tea.String(tc.code), StatusCode: tea.Int(tc.status)}
+		})
+		if attempts != tc.want || (err == nil) != (tc.want == 5) {
+			t.Errorf("%q status %d cap %q got %d attempts, want %d, err %v", tc.code, tc.status, tc.cap, attempts, tc.want, err)
+		}
 	}
 }
 

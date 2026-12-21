@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_ecs_backup_clients"
-sidebar_current: "docs-alicloud-datasource-hbr-ecs-backup-clients"
 description: |-
   Provides a list of Hybrid Backup Recovery (HBR) Ecs Backup Clients to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_network_acl_attachment"
-sidebar_current: "docs-alicloud-resource-network-acl-attachment"
 description: |-
   Provides a Alicloud Network Acl Attachment resource.
 ---

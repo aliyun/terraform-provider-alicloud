@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_attachment"
-sidebar_current: "docs-alicloud-resource-ess-attachment"
 description: |-
   Provides a ESS Attachment resource to attach or remove ECS instances.
 ---

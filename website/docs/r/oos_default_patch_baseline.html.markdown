@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_default_patch_baseline"
-sidebar_current: "docs-alicloud-resource-oos-default-patch-baseline"
 description: |-
   Provides a Alicloud Oos Default Patch Baseline resource.
 ---

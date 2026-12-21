@@ -2,7 +2,6 @@
 subcategory: "Cloud SSO"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_sso_scim_server_credential"
-sidebar_current: "docs-alicloud-resource-cloud-sso-scim-server-credential"
 description: |-
   Provides a Alicloud Cloud SSO SCIM Server Credential resource.
 ---

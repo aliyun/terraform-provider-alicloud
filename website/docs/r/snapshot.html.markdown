@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_snapshot"
-sidebar_current: "docs-alicloud-resource-snapshot"
 description: |-
   Provides an ECS snapshot resource.
 ---

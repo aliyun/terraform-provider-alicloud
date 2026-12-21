@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_bandwidth_limits"
-sidebar_current: "docs-alicloud-datasource-cen-bandwidth-limits"
 description: |-
     Provides a list of CEN Bandwidth Limits owned by an Alibaba Cloud account.
 ---
@@ -45,10 +44,12 @@ The following attributes are exported in addition to the arguments listed above:
 The limits supports the following attributes:
 
 * `instance_id` - (String) ID of the CEN instance.
+* `bandwidth_package_id` - (String) The ID of the cross-region bandwidth package used by the interconnected regions.
+* `bandwidth_type` - (String) The bandwidth type of the interconnected regions. Valid value: `BandwidthPackage`.
+* `cen_id` - (String) The ID of the CEN instance.
+* `geographic_span_id` - (String) The ID of the geographic span of the interconnected regions.
 * `local_region_id` - (String) ID of local region.
 * `opposite_region_id` - (String) ID of opposite region.
 * `status` - (String) Status of the CEN Bandwidth Limit, including "Active" and "Modifying".
 * `bandwidth_limit` - (Int) The bandwidth limit configured for the interconnected regions communication.
 * `transit_router_attachment_id` - (String) The ID of the transit router attachment associated with the bandwidth limit.
-* `bandwidth_package_id` - (String) The ID of the bandwidth package that provides the bandwidth for the cross-region connection.
-* `geographic_span_id` - (String) The ID of the geographic span of the cross-region bandwidth, such as `China-North-America`.

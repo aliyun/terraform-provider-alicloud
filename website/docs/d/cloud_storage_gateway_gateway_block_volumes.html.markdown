@@ -2,7 +2,6 @@
 subcategory: "Cloud Storage Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_storage_gateway_gateway_block_volumes"
-sidebar_current: "docs-alicloud-datasource-cloud-storage-gateway-gateway-block-volumes"
 description: |-
   Provides a list of Cloud Storage Gateway Gateway Block Volumes to the user.
 ---

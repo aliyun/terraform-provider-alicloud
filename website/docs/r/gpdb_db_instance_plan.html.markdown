@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for PostgreSQL (GPDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_gpdb_db_instance_plan"
-sidebar_current: "docs-alicloud-resource-gpdb-db-instance-plan"
 description: |-
   Provides a Alicloud AnalyticDB for PostgreSQL (GPDB) DB Instance Plan resource.
 ---

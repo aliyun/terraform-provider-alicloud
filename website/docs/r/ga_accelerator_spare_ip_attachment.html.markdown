@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_accelerator_spare_ip_attachment"
-sidebar_current: "docs-alicloud-resource-ga-accelerator-spare-ip-attachment"
 description: |-
   Provides a Alicloud Global Accelerator (GA) Accelerator Spare Ip Attachment resource.
 ---

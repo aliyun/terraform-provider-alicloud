@@ -362,3 +362,84 @@ func TestUnitRpcPostWithContextUsesConfiguredReadTimeout(t *testing.T) {
 		t.Fatalf("the attempt returned after %s; client_read_timeout=300ms was not applied", elapsed)
 	}
 }
+
+// TestUnitRpcPostWithContextAndEndpoint pins the fixed-endpoint context-aware
+// path used by products the Location service cannot resolve (cloud-siem). It
+// must (1) skip endpoint discovery entirely, (2) send no request for an already
+// cancelled context, and (3) abort an in-flight request when the lifecycle ends.
+func TestUnitRpcPostWithContextAndEndpoint(t *testing.T) {
+	var mu sync.Mutex
+	requests := 0
+	started := make(chan struct{}, 4)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests++
+		mu.Unlock()
+		started <- struct{}{}
+		<-r.Context().Done()
+	}))
+	t.Cleanup(func() {
+		server.CloseClientConnections()
+		server.Close()
+	})
+	client := newContextRPCTestClient(t, server.URL)
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+
+	t.Run("pre-cancelled context sends no request", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		before := requestCount(&mu, &requests)
+		_, err := client.RpcPostWithContextAndEndpoint(ctx, "cloud-siem", "2024-12-12", "ListDetectionRules", nil, map[string]interface{}{}, endpoint)
+		if !errors.Is(err, context.Canceled) || !errors.Is(err, ErrRpcRequestNotSent) {
+			t.Fatalf("error = %v, want context.Canceled and ErrRpcRequestNotSent", err)
+		}
+		if after := requestCount(&mu, &requests); after != before {
+			t.Fatalf("HTTP attempts grew from %d to %d for a pre-cancelled context", before, after)
+		}
+	})
+
+	t.Run("in-flight cancellation aborts the request", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		result := make(chan error, 1)
+		go func() {
+			_, err := client.RpcPostWithContextAndEndpoint(ctx, "cloud-siem", "2024-12-12", "ListDetectionRules", nil, map[string]interface{}{}, endpoint)
+			result <- err
+		}()
+		select {
+		case <-started:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("the request never reached the fixed endpoint")
+		}
+		cancel()
+		select {
+		case err := <-result:
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("error = %v, want context.Canceled", err)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatalf("the cancelled call did not return")
+		}
+	})
+
+	t.Run("fixed endpoint decodes a normal response", func(t *testing.T) {
+		okServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"RequestId":"req-1","DetectionRules":[],"TotalCount":0}`))
+		}))
+		t.Cleanup(okServer.Close)
+		okEndpoint := strings.TrimPrefix(okServer.URL, "http://")
+		result, err := client.RpcPostWithContextAndEndpoint(context.Background(), "cloud-siem", "2024-12-12", "ListDetectionRules", nil, map[string]interface{}{}, okEndpoint)
+		if err != nil {
+			t.Fatalf("RpcPostWithContextAndEndpoint returned an error: %s", err)
+		}
+		if result["RequestId"] != "req-1" {
+			t.Fatalf("RequestId = %v, want req-1", result["RequestId"])
+		}
+	})
+}
+
+func requestCount(mu *sync.Mutex, requests *int) int {
+	mu.Lock()
+	defer mu.Unlock()
+	return *requests
+}

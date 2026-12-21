@@ -2,7 +2,6 @@
 subcategory: "Serverless App Engine (SAE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sae_ingresses"
-sidebar_current: "docs-alicloud-datasource-sae-ingresses"
 description: |-
   Provides a list of Sae Ingresses to the user.
 ---

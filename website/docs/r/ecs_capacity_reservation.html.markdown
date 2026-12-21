@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_capacity_reservation"
-sidebar_current: "docs-alicloud-resource-ecs-capacity-reservation"
 description: |-
   Provides a Alicloud Ecs Capacity Reservation resource.
 ---

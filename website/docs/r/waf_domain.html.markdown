@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_waf_domain"
-sidebar_current: "docs-alicloud-resource-waf-domain"
 description: |-
   Provides a Web Application Firewall Domain resource.
 ---

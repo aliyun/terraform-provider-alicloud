@@ -2,7 +2,6 @@
 subcategory: "VPN Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpn_gateway_zones"
-sidebar_current: "docs-alicloud-datasource-vpn-gateway-zones"
 description: |-
   Provides a list of VPN Gateway Zone owned by an Alibaba Cloud account.
 ---

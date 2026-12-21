@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_invocations"
-sidebar_current: "docs-alicloud-datasource-ecs-invocations"
 description: |-
   Provides a list of Ecs Invocations to the user.
 ---

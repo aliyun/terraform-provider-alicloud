@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_acls"
-sidebar_current: "docs-alicloud-datasource-slb-acls"
 description: |-
     Provides a list of server load balancer acls (access control lists) to the user.
 ---

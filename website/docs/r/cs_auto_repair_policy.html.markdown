@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_auto_repair_policy"
-sidebar_current: "docs-alicloud-resource-cs-auto-repair-policy"
 description: |-
   Provides a Alicloud Container Service for Kubernetes (ACK) Auto Repair Policy resource.
 ---

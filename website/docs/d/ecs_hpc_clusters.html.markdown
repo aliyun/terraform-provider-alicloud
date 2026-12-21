@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_hpc_clusters"
-sidebar_current: "docs-alicloud-datasource-ecs-hpc-clusters"
 description: |-
   Provides a list of Ecs Hpc Clusters to the user.
 ---

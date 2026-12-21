@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_k8s_slb_attachment"
-sidebar_current: "docs-alicloud-resource-edas-k8s-slb-attachment"
 description: |-
   Binds SLBs to an EDAS k8s application.
 ---

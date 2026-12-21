@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_instance_attachment"
-sidebar_current: "docs-alicloud-resource-ots-instance-attachment"
 description: |-
   Provides an OTS (Open Table Service) resource to attach VPC to instance.
 ---

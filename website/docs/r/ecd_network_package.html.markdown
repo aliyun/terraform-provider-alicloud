@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_network_package"
-sidebar_current: "docs-alicloud-resource-ecd-network-package"
 description: |-
   Provides a Alicloud ECD Network Package resource.
 ---

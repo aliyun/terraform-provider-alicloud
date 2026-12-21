@@ -2,7 +2,6 @@
 subcategory: "ROS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ros_stack_groups"
-sidebar_current: "docs-alicloud-datasource-ros-stack-groups"
 description: |-
   Provides a list of Ros Stack Groups to the user.
 ---

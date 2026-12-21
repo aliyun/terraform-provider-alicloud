@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_bgp_networks"
-sidebar_current: "docs-alicloud-datasource-vpc-bgp-networks"
 description: |-
   Provides a list of Vpc Bgp Networks to the user.
 ---

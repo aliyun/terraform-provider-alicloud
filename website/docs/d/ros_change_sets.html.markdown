@@ -2,7 +2,6 @@
 subcategory: "ROS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ros_change_sets"
-sidebar_current: "docs-alicloud-datasource-ros-change-sets"
 description: |-
   Provides a list of Ros Change Sets to the user.
 ---

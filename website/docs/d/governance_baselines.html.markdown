@@ -2,7 +2,6 @@
 subcategory: "Governance"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_governance_baselines"
-sidebar_current: "docs-alicloud-datasource-governance-baselines"
 description: |-
   Provides a list of Governance Baseline owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_image_export"
-sidebar_current: "docs-alicloud-resource-image-export"
 description: |-
   Provides an ECS image export resource.
 ---

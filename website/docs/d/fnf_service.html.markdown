@@ -2,7 +2,6 @@
 subcategory: "Serverless Workflow (FnF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fnf_service"
-sidebar_current: "docs-alicloud-datasource-fnf-service"
 description: |-
     Provides a datasource to open the Fnf service automatically.
 ---

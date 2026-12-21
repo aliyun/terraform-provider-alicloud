@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_vul_whitelist"
-sidebar_current: "docs-alicloud-resource-threat-detection-vul-whitelist"
 description: |-
   Provides a Alicloud Threat Detection Vul Whitelist resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "KMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kms_key_version"
-sidebar_current: "docs-alicloud-resource-kms-key-version"
 description: |-
   Provides a Alikms key version resource.
 ---

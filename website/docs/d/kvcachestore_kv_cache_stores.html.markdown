@@ -2,7 +2,6 @@
 subcategory: "Kvcachestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kvcachestore_kv_cache_stores"
-sidebar_current: "docs-alicloud-datasource-kvcachestore-kv-cache-stores"
 description: |-
   Provides a list of Kvcachestore Kv Cache Store owned by an Alibaba Cloud account.
 ---

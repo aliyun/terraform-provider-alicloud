@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_havip"
-sidebar_current: "docs-alicloud-resource-havip"
 description: |-
   Provides a Alicloud HaVip resource.
 ---

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -396,16 +397,18 @@ func getResourceAttachmentWithRetry(ctx context.Context, client *client.AliyunCl
 // isAcceleratorNotExist reports the error returned when the accelerator itself
 // is gone, which also means its associations are gone.
 func isAcceleratorNotExist(err error) bool {
-	return errs.IsExpectedErrors(err, []string{"NotExist.Accelerator"})
+	var sdkErr *tea.SDKError
+	return errors.As(err, &sdkErr) && tea.StringValue(sdkErr.Code) == "NotExist.Accelerator"
 }
 
-// locate_ar is the CRM not-found detail returned when the target association
-// disappears between the Delete pre-read and DisassociateResources.
+// isResourceAttachmentNotFoundError accepts only GA's authoritative absence errors.
 func isResourceAttachmentNotFoundError(err error) bool {
-	if isAcceleratorNotExist(err) {
-		return true
+	var sdkErr *tea.SDKError
+	if !errors.As(err, &sdkErr) {
+		return false
 	}
-	return errs.IsExpectedErrors(err, []string{"InvalidParameter"}) && strings.Contains(err.Error(), "locate_ar")
+	code := tea.StringValue(sdkErr.Code)
+	return code == "NotExist.Accelerator" || code == "NotExist.AssociateResource"
 }
 
 // isAcceleratorStateError reports the definite rejection raised while the

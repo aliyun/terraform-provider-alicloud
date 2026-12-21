@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_aicluster"
-sidebar_current: "docs-alicloud-resource-polardb-aicluster"
 description: |-
   Provides a PolarDB AI Cluster resource.
 ---

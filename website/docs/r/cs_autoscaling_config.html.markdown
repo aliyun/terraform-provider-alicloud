@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_autoscaling_config"
-sidebar_current: "docs-alicloud-cs-autoscaling-config"
 description: |-
   Provides a Alicloud resource to configure auto scaling for for ACK cluster.
 ---

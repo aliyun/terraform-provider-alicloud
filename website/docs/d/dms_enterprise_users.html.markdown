@@ -2,7 +2,6 @@
 subcategory: "DMS Enterprise"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dms_enterprise_users"
-sidebar_current: "docs-alicloud-datasource-dms-enterprise-users"
 description: |-
     Provides a list of available DMS Enterprise Users.
 ---

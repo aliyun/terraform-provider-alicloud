@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_service"
-sidebar_current: "docs-alicloud-datasource-nas-service"
 description: |-
     Provides a datasource to open the NAS service automatically.
 ---

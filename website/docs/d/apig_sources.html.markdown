@@ -2,7 +2,6 @@
 subcategory: "Cloud Native API Gateway (APIG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_apig_sources"
-sidebar_current: "docs-alicloud-datasource-apig-sources"
 description: |-
   Provides a list of Apig Source owned by an Alibaba Cloud account.
 ---

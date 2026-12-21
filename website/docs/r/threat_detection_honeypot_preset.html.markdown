@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_honeypot_preset"
-sidebar_current: "docs-alicloud-resource-threat_detection-honeypot-preset"
 description: |-
   Provides a Alicloud Threat Detection Honeypot Preset resource.
 ---

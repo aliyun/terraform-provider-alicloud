@@ -2,7 +2,6 @@
 subcategory: "Anti-DDoS Pro (DdosBgp)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ddosbgp_instances"
-sidebar_current: "docs-alicloud-datasource-ddoscoo-instances"
 description: |-
   Provides a list of Anti-DDoS Advanced(Ddosbgp) instances available to the user.
 ---

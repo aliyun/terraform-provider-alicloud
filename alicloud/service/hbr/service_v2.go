@@ -1,12 +1,15 @@
 package hbr
 
 import (
+	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -202,56 +205,80 @@ func (s *HbrServiceV2) HbrPolicyBindingStateRefreshFuncWithApi(id string, field 
 // DescribeHbrPolicyBinding >>> Encapsulated.
 // DescribeHbrCrossAccount <<< Encapsulated get interface for Hbr CrossAccount.
 
+func hbrCrossAccountUserId(value interface{}) string {
+	if text, ok := value.(string); ok {
+		return text
+	}
+	if number, err := convert.FormatInt(value); err == nil {
+		return fmt.Sprint(number)
+	}
+	return fmt.Sprint(value)
+}
+
 func (s *HbrServiceV2) DescribeHbrCrossAccount(id string) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
 	var response map[string]interface{}
-	var query map[string]interface{}
 	parts := strings.Split(id, ":")
 	if len(parts) != 2 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
+		return nil, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
 	}
 	action := "DescribeCrossAccounts"
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
+	request := map[string]interface{}{
+		"PageNumber": 1,
+		"PageSize":   99,
+	}
+	query := make(map[string]interface{})
+	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Minute)
+	defer cancel()
+	deadline, _ := ctx.Deadline()
+	fetched := 0
 
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("hbr", "2017-09-08", action, query, request, true)
-
+	for {
+		response, err = helper.RetryWithPolicy(ctx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContextUseNumber(ctx, "hbr", "2017-09-08", action, query, request)
+		})
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+
+		v, err := jsonpath.Get("$.CrossAccounts.CrossAccount[*]", response)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.CrossAccounts.CrossAccount[*]", response)
+		}
+
+		result, ok := v.([]interface{})
+		if !ok {
+			return object, errs.WrapError(fmt.Errorf("invalid CrossAccount list response for %s", id))
+		}
+		for _, raw := range result {
+			item, ok := raw.(map[string]interface{})
+			if !ok {
+				return object, errs.WrapError(fmt.Errorf("invalid CrossAccount list element for %s: %T", id, raw))
 			}
-			return retry.NonRetryableError(err)
+			if hbrCrossAccountUserId(item["CrossAccountUserId"]) != parts[0] {
+				continue
+			}
+			if parts[1] != "" {
+				if fmt.Sprint(item["CrossAccountRoleName"]) != parts[1] {
+					continue
+				}
+			} else if fmt.Sprint(item["CrossAccountType"]) != "CROSS_ACCOUNT_BY_RD" {
+				continue
+			}
+			return item, nil
 		}
-		return nil
-	})
-	logs.AddDebug(action, response, request)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-	}
 
-	v, err := jsonpath.Get("$.CrossAccounts.CrossAccount[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.CrossAccounts.CrossAccount[*]", response)
-	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("CrossAccount", id), errs.NotFoundMsg, response)
-	}
-
-	result, _ := v.([]interface{})
-	for _, v := range result {
-		item := v.(map[string]interface{})
-		if fmt.Sprint(item["CrossAccountRoleName"]) != parts[1] {
-			continue
+		pageNumber := request["PageNumber"].(int)
+		totalCount, err := strconv.Atoi(fmt.Sprint(response["TotalCount"]))
+		if err != nil {
+			return object, errs.WrapError(fmt.Errorf("invalid TotalCount in %s response for %s: %w", action, id, err))
 		}
-		if fmt.Sprint(item["CrossAccountUserId"]) != parts[0] {
-			continue
+		fetched += len(result)
+		if len(result) == 0 || fetched >= totalCount {
+			break
 		}
-		return item, nil
+		request["PageNumber"] = pageNumber + 1
 	}
 	return object, errs.WrapErrorf(errs.NotFoundErr("CrossAccount", id), errs.NotFoundMsg, response)
 }

@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_ee_sync_rules"
-sidebar_current: "docs-alicloud-datasource-cr-ee-sync-rules"
 description: |-
   Provides a list of Container Registry Enterprise Edition sync rules.
 ---

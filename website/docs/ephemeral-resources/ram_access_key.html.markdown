@@ -2,7 +2,6 @@
 subcategory: "RAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ram_access_key"
-sidebar_current: "docs-alicloud-ephemeral-ram-access-key"
 description: |-
     Creates a RAM access key for the duration of an ephemeral reference and revokes it on close, without persisting the secret to state.
 ---

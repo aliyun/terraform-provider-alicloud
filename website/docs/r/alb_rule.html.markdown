@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_rule"
-sidebar_current: "docs-alicloud-resource-alb-rule"
 description: |-
   Provides a Alicloud Application Load Balancer (ALB) Rule resource.
 ---

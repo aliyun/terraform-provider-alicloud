@@ -2,7 +2,6 @@
 subcategory: "Cloud Config (Config)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_config_remediation"
-sidebar_current: "docs-alicloud-resource-config-remediation"
 description: |-
   Provides a Alicloud Config Remediation resource.
 ---

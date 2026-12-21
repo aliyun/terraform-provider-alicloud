@@ -129,7 +129,7 @@ func TestAccAliCloudECSLaunchTemplateBasic(t *testing.T) {
 							"size":                 "50",
 							"delete_with_instance": "true",
 							"encrypted":            "true",
-							"kms_key_id":           "${alicloud_kms_key.default.id}",
+							"kms_key_id":           "${local.kms_key_id}",
 						},
 					},
 				}),
@@ -208,7 +208,7 @@ func TestAccAliCloudECSLaunchTemplateBasic(t *testing.T) {
 							"encrypted":            "true",
 							"performance_level":    "PL1",
 							"size":                 "25",
-							"kms_key_id":           "${alicloud_kms_key.default.id}",
+							"kms_key_id":           "${local.kms_key_id}",
 						},
 					},
 				}),
@@ -1091,7 +1091,7 @@ func TestAccAliCloudECSLaunchTemplateMulti(t *testing.T) {
 							"size":                 "40",
 							"delete_with_instance": "false",
 							"encrypted":            "true",
-							"kms_key_id":           "${alicloud_kms_key.default.id}",
+							"kms_key_id":           "${local.kms_key_id}",
 						},
 					},
 					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
@@ -1120,7 +1120,7 @@ func TestAccAliCloudECSLaunchTemplateMulti(t *testing.T) {
 						{
 							"name":        "disk2",
 							"description": "test2",
-							"kms_key_id":  "${alicloud_kms_key.default.id}",
+							"kms_key_id":  "${local.kms_key_id}",
 						},
 					},
 				}),
@@ -1178,7 +1178,7 @@ func TestAccAliCloudECSLaunchTemplateSystemDiskEncryptedPreserved(t *testing.T) 
 					"size":                 "40",
 					"delete_with_instance": "false",
 					"encrypted":            "true",
-					"kms_key_id":           "${alicloud_kms_key.default.id}",
+					"kms_key_id":           "${local.kms_key_id}",
 				},
 			},
 			"vswitch_id": "${alicloud_vswitch.shareVswitch1.id}",
@@ -1306,17 +1306,11 @@ resource "alicloud_security_group" "update" {
   vpc_id              = "${data.alicloud_vpcs.default.ids.0}"
 }
 
-resource "alicloud_kms_key" "default" {
-  description            = var.name
-  pending_window_in_days = "7"
-  status                 = "Enabled"
-}
-
 resource "alicloud_resource_manager_resource_group" "test" {
   resource_group_name = var.name
   display_name        = var.name
 }
-`, name)
+`, name) + testAccKMSKeyConfig
 }
 
 func resourceLaunchTemplateConfigDependence1(name string) string {

@@ -2,7 +2,6 @@
 subcategory: "Serverless Workflow (FnF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fnf_execution"
-sidebar_current: "docs-alicloud-resource-fnf-execution"
 description: |-
   Provides a Alicloud Serverless Workflow Execution resource.
 ---

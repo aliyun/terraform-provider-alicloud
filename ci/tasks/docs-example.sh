@@ -158,6 +158,8 @@ exampleTerraformImportCheckTmpLog=terraform-example.import.check.log
 exampleTerraformImportCheckErrorTmpLog=terraform-example.import.error.log
 docsExampleTestRunLog=terraform-example.run.log
 docsExampleTestRunResultLog=terraform-example.run.result.log
+# Keep in sync with importOverrideResult in scripts/import/import_check.go.
+exampleImportOverridesFile="import-overrides.json"
 declare -A allExample
 allExample["init"]=1
 for fileName in ${changeFiles[@]}; do
@@ -259,8 +261,29 @@ for fileName in ${changeFiles[@]}; do
             # import check
             go run scripts/import/import_check.go ${exampleFileName}
             cp ${exampleFileName}/terraform.tfstate ${exampleFileName}/terraform.tfstate.bak
-            planResult=$({ terraform -chdir=${exampleFileName} plan -out tf.tfplan -generate-config-out=generate.tf; } >${exampleTerraformImportCheckTmpLog})
-            haveDiff=$(cat ${exampleTerraformImportCheckTmpLog} | grep "0 to add, 0 to change, 0 to destroy")
+            planResult=0
+            terraform -chdir=${exampleFileName} plan -out tf.tfplan -generate-config-out=generate.tf >${exampleTerraformImportCheckTmpLog} 2>&1 || planResult=$?
+            haveDiff=$(cat ${exampleTerraformImportCheckTmpLog} | grep -E 'Plan: ([0-9]+ to import, )?0 to add, 0 to change, 0 to destroy')
+            if [[ -f ${exampleFileName}/generate.tf ]] && [[ $planResult -ne 0 || ${haveDiff} == "" ]]; then
+              # Restore documented non-importable fields (such as password sources
+              # the API never returns) before judging the import plan again.
+              rm -f ${exampleFileName}/${exampleImportOverridesFile}
+              patchResult=0
+              go run scripts/import/import_check.go -patch-generated ${exampleFileName} >>${exampleTerraformImportCheckTmpLog} 2>&1 || patchResult=$?
+              if [[ $patchResult -ne 0 ]]; then
+                echo -e "\033[31m - import patch check: fail.\033[0m" | tee -a ${docsExampleTestRunResultLog}
+                planResult=$patchResult
+                haveDiff=""
+              elif [[ -f ${exampleFileName}/${exampleImportOverridesFile} ]]; then
+                retryLog="${exampleTerraformImportCheckTmpLog}.retry"
+                haveDiff=""
+                planResult=0
+                terraform -chdir=${exampleFileName} plan -out tf.tfplan >${retryLog} 2>&1 || planResult=$?
+                cat ${retryLog} >>${exampleTerraformImportCheckTmpLog}
+                haveDiff=$(cat ${retryLog} | grep -E 'Plan: ([0-9]+ to import, )?0 to add, 0 to change, 0 to destroy')
+                rm -f ${retryLog}
+              fi
+            fi
             if [[ $planResult -ne 0 || ${haveDiff} == "" ]]; then
               # TODO: skip it before fixing most resource type import issue
               failed=true
@@ -293,6 +316,8 @@ for fileName in ${changeFiles[@]}; do
         mv ${exampleFileName}/terraform.tfstate.bak ${exampleFileName}/terraform.tfstate
         rm -rf ${exampleFileName}/import.tf
         rm -rf ${exampleFileName}/generate.tf
+        rm -rf ${exampleFileName}/${exampleImportOverridesFile}
+        rm -f ${exampleTerraformImportCheckTmpLog}.retry
         # run destory
         failed=false
         echo "=== RUN   ${exampleFileName} DESTROY" | tee -a ${docsExampleTestRunLog} ${docsExampleTestRunResultLog}

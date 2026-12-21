@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_kubernetes_version"
-sidebar_current: "docs-alicloud-datasource-cs-kubernetes-version"
 description: |-
   Provides a data source to query the details of the Kubernetes version supported by ACK.
 

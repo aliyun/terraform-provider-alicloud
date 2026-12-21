@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_key_pairs"
-sidebar_current: "docs-alicloud-datasource-ecs-key-pairs"
 description: |-
   Provides a list of Ecs Key Pairs to the user.
 ---

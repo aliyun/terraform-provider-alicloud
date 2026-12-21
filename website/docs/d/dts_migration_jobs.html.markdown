@@ -2,7 +2,6 @@
 subcategory: "Data Transmission Service (DTS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dts_migration_jobs"
-sidebar_current: "docs-alicloud-datasource-dts-migration-jobs"
 description: |-
   Provides a list of Dts Migration Jobs to the user.
 ---

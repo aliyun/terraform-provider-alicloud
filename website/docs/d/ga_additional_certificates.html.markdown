@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_additional_certificates"
-sidebar_current: "docs-alicloud-datasource-ga-additional-certificates"
 description: |-
   Provides a list of Ga Additional Certificates to the user.
 ---

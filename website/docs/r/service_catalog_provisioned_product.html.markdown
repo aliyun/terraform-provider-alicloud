@@ -2,7 +2,6 @@
 subcategory: "Service Catalog"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_service_catalog_provisioned_product"
-sidebar_current: "docs-alicloud-resource-service-catalog-provisioned-product"
 description: |-
   Provides an Alicloud Service Catalog Provisioned Product resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_baseline_strategy"
-sidebar_current: "docs-alicloud-resource-threat-detection-baseline-strategy"
 description: |-
   Provides a Alicloud Threat Detection Baseline Strategy resource.
 ---

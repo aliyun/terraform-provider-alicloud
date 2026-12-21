@@ -2,7 +2,6 @@
 subcategory: "PrivateZone"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pvtz_zone_attachment"
-sidebar_current: "docs-alicloud-resource-pvtz-zone-attachment"
 description: |-
   Provides vpcs bound to Alicloud Private Zone resource.
 ---

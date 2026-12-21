@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for MySQL (ADB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_adb_backup_policy"
-sidebar_current: "docs-alicloud-resource-adb-backup-policy"
 description: |-
   Provides a ADB backup policy resource.
 ---

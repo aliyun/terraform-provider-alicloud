@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_server_group"
-sidebar_current: "docs-alicloud-resource-slb-server-group"
 description: |-
   Provides a Alicloud Load Balancer Virtual Backend Server Group resource.
 ---
@@ -88,10 +87,10 @@ The following arguments are supported:
 
 The servers mapping supports the following:
 
-* `type` - (Optional, String, Available since v1.51.0) Specify the type of the backend server. Default value: `ecs`. Valid values: `ecs`, `eni`.
+* `type` - (Optional, String, Available since v1.51.0) Specify the type of the backend server. Default value: `ecs`. Valid values: `ecs`, `eni`, `eci`.
 * `port` - (Required, Int) The port used by the backend server. Valid values: `1` to `65535`.
 * `weight` - (Optional, Int) Weight of the backend server. Default value: `100`. Valid values: `0` to `100`.
-* `server_ids` - (Required, List) The list of Elastic Compute Service (ECS) Ids or Elastic Network Interface (ENI) Ids.
+* `server_ids` - (Required, List) The list of Elastic Compute Service (ECS) Ids, Elastic Network Interface (ENI) Ids or Elastic Container Instance (ECI) container group Ids.
 
 ## Attributes Reference
 

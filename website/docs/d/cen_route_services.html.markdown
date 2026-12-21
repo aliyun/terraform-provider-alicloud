@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_route_services"
-sidebar_current: "docs-alicloud-datasource-cen-route-services"
 description: |-
     Provides a list of CEN Route Service owned by an Alibaba Cloud account.
 ---

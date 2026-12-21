@@ -70,6 +70,7 @@ EOF
 
 The following arguments are supported:
 
+* `allow_console_login` - (Optional, Computed, Bool, Available since v2.6.0) Specifies whether the RAM role is allowed to log on to the console. When this argument is omitted on creation, the parameter is not sent and the service decides; when it is removed from an existing role, the current value is preserved. Set `false` to disable console logon.
 * `assume_role_policy_document` - (Optional, Computed, String, Available since v1.252.0) The trust policy as a JSON string. Use `jsonencode` or a JSON heredoc to specify the accounts, services, or identity providers allowed to assume the role. On creation, this argument is required unless at least one of the deprecated `document`, `ram_users`, or `services` arguments is provided. Conflicts with the deprecated `document`, `version`, `ram_users`, and `services` arguments.
 * `description` - (Optional, String) The description of the RAM role. The description must be `1` to `1024` characters in length.
 * `max_session_duration` - (Optional, Computed, Int, Available since v1.105.0) The maximum session time of the RAM role. Default value: `3600`. Valid values: `3600` to `43200`.

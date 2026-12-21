@@ -52,6 +52,19 @@ func ResourceAliCloudGaBandwidthPackageAttachment() *schema.Resource {
 	}
 }
 
+func validateGaBandwidthPackageAttachmentId(field, value string) error {
+	if value == "" || value == "<nil>" || strings.TrimSpace(value) == "" {
+		return fmt.Errorf("alicloud_ga_bandwidth_package_attachment: %s must not be empty", field)
+	}
+	if strings.TrimSpace(value) != value {
+		return fmt.Errorf("alicloud_ga_bandwidth_package_attachment: %s must not contain leading or trailing whitespace: %q", field, value)
+	}
+	if strings.Contains(value, ":") {
+		return fmt.Errorf("alicloud_ga_bandwidth_package_attachment: invalid resource id: %s %q", field, value)
+	}
+	return nil
+}
+
 func resourceAliCloudGaBandwidthPackageAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	gaService := Service{client}
@@ -63,6 +76,15 @@ func resourceAliCloudGaBandwidthPackageAttachmentCreate(d *schema.ResourceData, 
 	request["RegionId"] = client.RegionId
 	request["AcceleratorId"] = d.Get("accelerator_id")
 	request["BandwidthPackageId"] = d.Get("bandwidth_package_id")
+
+	acceleratorId := fmt.Sprint(request["AcceleratorId"])
+	if err := validateGaBandwidthPackageAttachmentId("accelerator_id", acceleratorId); err != nil {
+		return err
+	}
+	bandwidthPackageId := fmt.Sprint(request["BandwidthPackageId"])
+	if err := validateGaBandwidthPackageAttachmentId("bandwidth_package_id", bandwidthPackageId); err != nil {
+		return err
+	}
 
 	runtime := util.RuntimeOptions{}
 	runtime.SetAutoretry(true)
@@ -84,7 +106,9 @@ func resourceAliCloudGaBandwidthPackageAttachmentCreate(d *schema.ResourceData, 
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ga_bandwidth_package_attachment", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	d.SetId(fmt.Sprintf("%v:%v", request["AcceleratorId"], response["BandwidthPackageId"]))
+	// The request parameters are already validated, so the resource identity is
+	// known without relying on the optional BandwidthPackageId response echo.
+	d.SetId(fmt.Sprintf("%s:%s", acceleratorId, bandwidthPackageId))
 
 	stateConf := helper.BuildStateConf([]string{}, []string{"binded"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, gaService.GaBandwidthPackageAttachmentStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
@@ -151,6 +175,9 @@ func resourceAliCloudGaBandwidthPackageAttachmentUpdate(d *schema.ResourceData, 
 	request["TargetBandwidthPackageId"] = oldBandwidthPackageId
 
 	if update {
+		if err := validateGaBandwidthPackageAttachmentId("bandwidth_package_id", newBandwidthPackageId); err != nil {
+			return err
+		}
 		action := "ReplaceBandwidthPackage"
 		var err error
 

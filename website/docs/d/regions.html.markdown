@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_regions"
-sidebar_current: "docs-alicloud-datasource-regions"
 description: |-
     Provides a list of regions that can be used by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_nat_firewalls"
-sidebar_current: "docs-alicloud-datasource-cloud-firewall-nat-firewalls"
 description: |-
   Provides a list of Cloud Firewall Nat Firewall owned by an Alibaba Cloud account.
 ---

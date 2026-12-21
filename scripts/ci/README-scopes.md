@@ -86,6 +86,14 @@ restores, so a generated import config always drifts back to those defaults and
 the zero-mutation plan cannot hold. The resource ACC import tests list the same
 fields in `ImportStateVerifyIgnore`; examples embedding a cluster still verify
 the import of their remaining supported resources.
+The ECS instance (`alicloud_instance`) and network interface
+(`alicloud_ecs_network_interface`) carry a validation-side exception:
+`terraform plan -generate-config-out` emits both sides of their ConflictsWith
+pairs (ipv4/ipv6 prefixes and addresses, secondary private IP counts) plus
+range-validated zero values (`auto_renew_period`, `http_put_response_hop_limit`),
+so the generated import config fails schema validation before the zero-mutation
+plan can run. Their apply and destroy phases remain required; examples embedding
+them still verify the import of their remaining supported resources.
 The RDS account (`alicloud_rds_account`) joins the same exception list from the
 opposite direction: its account password is a sensitive ExactlyOneOf group
 (`account_password`, `account_password_wo`, `kms_encrypted_password`,

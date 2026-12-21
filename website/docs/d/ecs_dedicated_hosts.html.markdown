@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_dedicated_hosts"
-sidebar_current: "docs-alicloud-datasource-ecs-dedicated-hosts"
 description: |-
   Provides a list of ECS Dedicated Hosts to the user.
 ---

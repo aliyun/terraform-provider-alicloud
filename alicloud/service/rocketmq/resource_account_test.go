@@ -2,6 +2,8 @@ package rocketmq_test
 
 import (
 	"fmt"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -26,6 +28,8 @@ func TestAccAliCloudRocketmqAccount_basic10054(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tfaccrocketmq%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudRocketmqAccountBasicDependence10054)
+	// Enable provider wire logging (logs.AddDebug) for this case to capture remark Create/Update/Get.
+	t.Setenv("DEBUG", "terraform")
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
@@ -39,14 +43,22 @@ func TestAccAliCloudRocketmqAccount_basic10054(t *testing.T) {
 					"instance_id": "${alicloud_rocketmq_instance.default9hAb83.id}",
 					"username":    name,
 					"password":    "1739867871",
+					"remark":      "remark10054",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"instance_id": acctest.CHECKSET,
 						"username":    name,
 						"password":    acctest.CHECKSET,
+						"remark":      "remark10054",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -65,6 +77,133 @@ func TestAccAliCloudRocketmqAccount_basic10054(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"account_status": "DISABLE",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark": "remark10054updated",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"remark": "remark10054updated",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"remark": "remark10054updated",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"password": "1739867873",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"password": acctest.CHECKSET,
+						"remark":   "remark10054updated",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark": "remark10054b",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"remark": "remark10054b",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark": "",
+				}),
+				ExpectError: regexp.MustCompile(`expected length of remark to be in the range \(1 - 256\)`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark": "remark10054b",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"remark": "remark10054b",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark":   "",
+					"password": "1739867874",
+				}),
+				ExpectError: regexp.MustCompile(`expected length of remark to be in the range \(1 - 256\)`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark": "remark10054b",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"password": acctest.CHECKSET,
+						"remark":   "remark10054b",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark": strings.Repeat("a", 257),
+				}),
+				ExpectError: regexp.MustCompile(`expected length of remark to be in the range \(1 - 256\)`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark": "remark10054b",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"remark": "remark10054b",
 					}),
 				),
 			},
@@ -114,9 +253,6 @@ resource "alicloud_rocketmq_instance" "default9hAb83" {
   instance_name   = var.name
   sub_series_code = "cluster_ha"
   remark          = "example"
-  software {
-    maintain_time = "02:00-06:00"
-  }
 
   tags = {
     Created = "TF"
@@ -226,14 +362,22 @@ func TestAccAliCloudRocketmqAccount_basicSupported(t *testing.T) {
 					"instance_id": "${alicloud_rocketmq_instance.default.id}",
 					"username":    name,
 					"password":    "1739867871",
+					"remark":      "remark-supported",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"instance_id": acctest.CHECKSET,
 						"username":    name,
 						"password":    acctest.CHECKSET,
+						"remark":      "remark-supported",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -252,6 +396,16 @@ func TestAccAliCloudRocketmqAccount_basicSupported(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"account_status": "DISABLE",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"remark": "remark-supported-updated",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"remark": "remark-supported-updated",
 					}),
 				),
 			},

@@ -2,7 +2,6 @@
 subcategory: "CDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cdn_blocked_regions"
-sidebar_current: "docs-alicloud-datasource-cdn-blocked-regions"
 description: |-
   Provides a list of Cdn Blocked Regions to the user.
 ---

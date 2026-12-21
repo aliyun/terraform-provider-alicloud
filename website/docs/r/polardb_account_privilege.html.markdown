@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_account_privilege"
-sidebar_current: "docs-alicloud-resource-polardb-account-privilege"
 description: |-
   Provides a PolarDB account privilege resource.
 ---

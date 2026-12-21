@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_load_balancer_common_bandwidth_package_attachment"
-sidebar_current: "docs-alicloud-resource-alb-load-balancer-common-bandwidth-package-attachment"
 description: |-
   Provides a Alicloud Alb Load Balancer Common Bandwidth Package Attachment resource.
 ---

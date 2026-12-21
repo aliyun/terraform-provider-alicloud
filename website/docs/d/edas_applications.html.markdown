@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_applications"
-sidebar_current: "docs-alicloud-datasource-edas-applications"
 description: |-
     Provides a list of EDAS applications available to the user.
 ---

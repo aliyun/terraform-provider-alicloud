@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_havips"
-sidebar_current: "docs-alicloud-datasource-havips"
 description: |-
   Provides a list of Havips to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "KMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kms_alias"
-sidebar_current: "docs-alicloud-resource-kms-alias"
 description: |-
   Provides a Alicloud KMS Alias resource.
 ---

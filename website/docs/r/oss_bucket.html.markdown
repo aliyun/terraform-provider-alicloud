@@ -2,7 +2,6 @@
 subcategory: "OSS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oss_bucket"
-sidebar_current: "docs-alicloud-resource-oss-bucket"
 description: |-
   Provides a resource to create a oss bucket.
 ---

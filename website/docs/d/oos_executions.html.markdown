@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_executions"
-sidebar_current: "docs-alicloud-datasource-oos-executions"
 description: |-
     Provides a list of OOS Executions.
 ---

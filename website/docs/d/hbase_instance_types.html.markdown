@@ -2,7 +2,6 @@
 subcategory: "HBase"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbase_instance_types"
-sidebar_current: "docs-alicloud-datasource-hbase-instance-types"
 description: |-
     Provides a list of availability instance_types for HBase that can be used by an Alibaba Cloud account.
 ---

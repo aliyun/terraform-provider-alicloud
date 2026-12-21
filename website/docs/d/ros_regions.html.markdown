@@ -2,7 +2,6 @@
 subcategory: "ROS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ros_regions"
-sidebar_current: "docs-alicloud-datasource-ros-regions"
 description: |-
   Provides a list of Ros Regions to the user.
 ---

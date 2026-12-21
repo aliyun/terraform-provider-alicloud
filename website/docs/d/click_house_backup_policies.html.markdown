@@ -2,7 +2,6 @@
 subcategory: "ClickHouse"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_click_house_backup_policies"
-sidebar_current: "docs-alicloud-datasource-click-house-backup-policies"
 description: |-
   Provides a list of Click House Backup Policies to the user.
 ---

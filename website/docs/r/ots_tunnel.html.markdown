@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_tunnel"
-sidebar_current: "docs-alicloud-resource-ots-tunnel"
 description: |-
   Provides an OTS (Open Table Service) tunnel resource.
 ---

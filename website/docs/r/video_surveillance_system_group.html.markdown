@@ -2,7 +2,6 @@
 subcategory: "Video Surveillance System"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_video_surveillance_system_group"
-sidebar_current: "docs-alicloud-resource-video-surveillance-system-group"
 description: |-
   Provides a Alicloud Video Surveillance System Group resource.
 ---

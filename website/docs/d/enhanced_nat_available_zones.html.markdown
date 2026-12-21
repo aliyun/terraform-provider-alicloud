@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_enhanced_nat_available_zones"
-sidebar_current: "docs-alicloud-datasource-enhanced-nat-available-zones"
 description: |-
     Provides a list of available zones by the enhanced Nat Gateway.
 ---

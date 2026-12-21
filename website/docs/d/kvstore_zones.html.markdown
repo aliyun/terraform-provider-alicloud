@@ -2,7 +2,6 @@
 subcategory: "Tair (Redis OSS-Compatible) and Memcache (KVStore)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kvstore_zones"
-sidebar_current: "docs-alicloud-datasource-kvstore-zones"
 description: |-
     Provides a list of availability zones for Tair (Redis OSS-Compatible) And Memcache (KVStore) that can be used by an Alibaba Cloud account.
 ---

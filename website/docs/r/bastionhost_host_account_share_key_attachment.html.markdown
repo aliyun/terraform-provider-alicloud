@@ -2,7 +2,6 @@
 subcategory: "Bastion Host"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bastionhost_host_account_share_key_attachment"
-sidebar_current: "docs-alicloud-resource-bastionhost-host-account-share-key-attachment"
 description: |-
   Provides a Alicloud Bastion Host Host Account Share Key Attachment resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "RocketMQ"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rocketmq_instances"
-sidebar_current: "docs-alicloud-datasource-rocketmq-instances"
 description: |-
   Provides a collection of RocketMQ 5.0 instances in the current region.
 ---

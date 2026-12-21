@@ -2,7 +2,6 @@
 subcategory: "Bastion Host"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bastionhost_host_share_key"
-sidebar_current: "docs-alicloud-resource-bastionhost-host-share-key"
 description: |-
   Provides a Alicloud Bastion Host Host Share Key resource.
 ---

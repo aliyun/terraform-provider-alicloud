@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_instances"
-sidebar_current: "docs-alicloud-datasource-cen-instances"
 description: |-
     Provides a list of CEN(Cloud Enterprise Network) instances owned by an Alibaba Cloud account.
 ---

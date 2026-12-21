@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sag_acl"
-sidebar_current: "docs-alicloud-resource-sag-acl"
 description: |-
   Provides a Sag Acl resource.
 ---

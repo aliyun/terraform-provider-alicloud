@@ -2,7 +2,6 @@
 subcategory: "RAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ram_account_alias"
-sidebar_current: "docs-alicloud-datasource-ram-account-alias"
 description: |-
     Provides an alias of the Alibaba Cloud account.
 ---

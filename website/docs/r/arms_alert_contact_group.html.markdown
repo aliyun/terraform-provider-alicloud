@@ -2,7 +2,6 @@
 subcategory: "Application Real-Time Monitoring Service (ARMS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_arms_alert_contact_group"
-sidebar_current: "docs-alicloud-resource-arms-alert-contact-group"
 description: |-
   Provides a Alicloud Application Real-Time Monitoring Service (ARMS) Alert Contact Group resource.
 ---

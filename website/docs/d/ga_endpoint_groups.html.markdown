@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_endpoint_groups"
-sidebar_current: "docs-alicloud-datasource-ga-endpoint-groups"
 description: |-
   Provides a list of Global Accelerator (GA) Endpoint Groups to the user.
 ---

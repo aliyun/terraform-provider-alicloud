@@ -2,7 +2,6 @@
 subcategory: "Elastic Cloud Phone (ECP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecp_instances"
-sidebar_current: "docs-alicloud-datasource-ecp-instances"
 description: |-
   Provides a list of Ecp Instances to the user.
 ---

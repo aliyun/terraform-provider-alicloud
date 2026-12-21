@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_collation_time_zones"
-sidebar_current: "docs-alicloud-rds-collation-time-zones"
 description: |-
   Operation to query the character set collations and time zones available for use in ApsaraDB RDS.
 ---

@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_polar_fs_endpoint"
-sidebar_current: "docs-alicloud-resource-polardb-polar-fs-endpoint"
 description: |-
   Provides a PolarDB PolarFS endpoint resource.
 ---

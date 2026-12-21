@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_eci_scaling_configurations"
-sidebar_current: "docs-alicloud_ess_eci_scaling_configurations"
 description: |-
     Provides a list of ECI scaling configurations available to the user.
 ---

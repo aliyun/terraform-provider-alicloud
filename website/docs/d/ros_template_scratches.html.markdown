@@ -2,7 +2,6 @@
 subcategory: "ROS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ros_template_scratches"
-sidebar_current: "docs-alicloud-datasource-ros-template-scratches"
 description: |-
   Provides a list of Ros Template Scratches to the user.
 ---

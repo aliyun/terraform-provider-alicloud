@@ -15,6 +15,13 @@ import (
 	schema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+var cloudFirewallVpcFirewallCenCreateSyncRetryCodes = []string{
+	"ResourceNotFound.Cen",
+	"ErrorCenNotFound",
+	"InvalidParameter.VpcNotAttachedToCen",
+	"ErrorVpcNotAttachedToCen",
+}
+
 func ResourceCloudFirewallVpcFirewallCen() *schema.Resource {
 	return &schema.Resource{
 		Create: resourceVpcFirewallCenCreate,
@@ -57,6 +64,48 @@ func ResourceCloudFirewallVpcFirewallCen() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 				ForceNew: true,
+			},
+			"vswitch_id": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Computed:    true,
+				ForceNew:    true,
+				Description: "The ID of the vSwitch to which the Cloud Firewall interface belongs.",
+			},
+			"firewall_vpc_zone_id": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Computed:    true,
+				ForceNew:    true,
+				Description: "The primary zone ID of the firewall. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.",
+			},
+			"firewall_vpc_standby_zone_id": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Computed:    true,
+				ForceNew:    true,
+				Description: "The standby zone ID of the firewall. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.",
+			},
+			"firewall_vpc_cidr_block": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Computed:    true,
+				ForceNew:    true,
+				Description: "The CIDR block of the VPC used by the firewall. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.",
+			},
+			"firewall_vswitch_cidr_block": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Computed:    true,
+				ForceNew:    true,
+				Description: "The CIDR block of the vSwitch used by the firewall. It must be a subnet of `firewall_vpc_cidr_block`. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.",
+			},
+			"firewall_vswitch_zone_id": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Computed:    true,
+				ForceNew:    true,
+				Description: "The zone ID of the vSwitch used by the firewall.",
 			},
 			"local_vpc": {
 				Type:     schema.TypeList,
@@ -216,6 +265,30 @@ func resourceVpcFirewallCenCreate(d *schema.ResourceData, meta interface{}) erro
 		request["NetworkInstanceId"] = networkInstanceId
 	}
 
+	if v, ok := d.GetOk("vswitch_id"); ok {
+		request["VSwitchId"] = v
+	}
+
+	if v, ok := d.GetOk("firewall_vpc_zone_id"); ok {
+		request["FirewallVpcZoneId"] = v
+	}
+
+	if v, ok := d.GetOk("firewall_vpc_standby_zone_id"); ok {
+		request["FirewallVpcStandbyZoneId"] = v
+	}
+
+	if v, ok := d.GetOk("firewall_vpc_cidr_block"); ok {
+		request["FirewallVpcCidrBlock"] = v
+	}
+
+	if v, ok := d.GetOk("firewall_vswitch_cidr_block"); ok {
+		request["FirewallVSwitchCidrBlock"] = v
+	}
+
+	if v, ok := d.GetOk("firewall_vswitch_zone_id"); ok {
+		request["FirewallVSwitchZoneId"] = v
+	}
+
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
 		response, err = client.RpcPostWithEndpoint("Cloudfw", "2017-12-07", action, nil, request, false, endpoint)
@@ -223,10 +296,18 @@ func resourceVpcFirewallCenCreate(d *schema.ResourceData, meta interface{}) erro
 			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
-			} else if errs.IsExpectedErrors(err, []string{"ErrorVpcFirewallNotFound"}) {
+			} else if errs.IsExpectedErrors(err, []string{"ErrorVpcFirewallNotFound"}) || errs.IsExpectedErrors(err, cloudFirewallVpcFirewallCenCreateSyncRetryCodes) {
+				// CEN and attachment visibility is asynchronous, so request an asset sync before retrying.
 				if err := cloudfwService.CreateVpcFirewallTask(); err != nil {
 					log.Println("[ERROR] syncing cen configure failed by api CreateVpcFirewallTask. Error:", err)
 				}
+				wait()
+				return retry.RetryableError(err)
+			} else if errs.IsExpectedErrors(err, []string{"ErrorFirewallStatus", "ErrorFirewallExistDeleting", "ErrorSwitchZoneTaskDoing"}) {
+				// The service answers these transient states while a firewall in the
+				// same firewall VPC is still being created, deleted or zone-switched.
+				// They resolve on their own, so wait within the create budget instead
+				// of failing the first call.
 				wait()
 				return retry.RetryableError(err)
 			} else if errs.IsExpectedErrors(err, []string{"not buy user"}) {
@@ -297,8 +378,10 @@ func resourceVpcFirewallCenRead(d *schema.ResourceData, meta interface{}) error 
 	localVpcMap["attachment_name"] = localVpcRaw["AttachmentName"]
 	localVpcMap["defend_cidr_list"] = localVpcRaw["DefendCidrList"].([]interface{})
 	eniListMaps := make([]map[string]interface{}, 0)
-	eniListRaw := localVpcRaw["EniList"]
-	for _, value1 := range eniListRaw.([]interface{}) {
+	// DescribeVpcFirewallCenDetail does not guarantee EniList, so a missing or
+	// null value must degrade to an empty list instead of a failed assertion.
+	eniListRaw, _ := localVpcRaw["EniList"].([]interface{})
+	for _, value1 := range eniListRaw {
 		eniList := value1.(map[string]interface{})
 		eniListMap := make(map[string]interface{})
 		eniListMap["eni_id"] = eniList["EniId"]
@@ -341,6 +424,12 @@ func resourceVpcFirewallCenRead(d *schema.ResourceData, meta interface{}) error 
 	d.Set("local_vpc", localVpcMaps)
 	d.Set("status", convertCloudFirewallVpcFirewallCenStatusRequest(object["FirewallSwitchStatus"]))
 	d.Set("vpc_firewall_name", object["VpcFirewallName"])
+
+	// Later firewalls in one CEN region can return the existing shared values for
+	// the five firewall VPC settings, so those values only fill unset state.
+	// vswitch_id is authoritative per-firewall ENI data and must refresh drift.
+	firewallVpcArgs := cloudFirewallVpcFirewallCenFirewallVpcArgs(object)
+	applyCloudFirewallVpcFirewallCenFirewallVpcArgs(d, firewallVpcArgs)
 
 	return nil
 }
@@ -504,6 +593,7 @@ func resourceVpcFirewallCenDelete(d *schema.ResourceData, meta interface{}) erro
 
 	return nil
 }
+
 func convertCloudFirewallVpcFirewallCenStatusRequest(source interface{}) interface{} {
 	switch source {
 	case "closed":
@@ -512,4 +602,72 @@ func convertCloudFirewallVpcFirewallCenStatusRequest(source interface{}) interfa
 		return "open"
 	}
 	return source
+}
+
+// cloudFirewallVpcFirewallCenFirewallVpcArgs resolves create-only arguments from
+// DescribeVpcFirewallCenDetail without assuming list order.
+func cloudFirewallVpcFirewallCenFirewallVpcArgs(object map[string]interface{}) map[string]interface{} {
+	args := make(map[string]interface{})
+	localVpcRaw, _ := object["LocalVpc"].(map[string]interface{})
+	if eniVSwitchId := uniqueCloudFirewallVpcFirewallCenEniVSwitchId(localVpcRaw); eniVSwitchId != "" {
+		args["vswitch_id"] = eniVSwitchId
+	}
+
+	firewallVpcRaw, ok := object["FirewallVpc"].(map[string]interface{})
+	if !ok {
+		return args
+	}
+	if zoneId, ok := firewallVpcRaw["ZoneId"].(string); ok && zoneId != "" {
+		args["firewall_vpc_zone_id"] = zoneId
+	}
+	if standbyZoneId, ok := firewallVpcRaw["StandbyZoneId"].(string); ok && standbyZoneId != "" {
+		args["firewall_vpc_standby_zone_id"] = standbyZoneId
+	}
+	args["firewall_vpc_cidr_block"] = firewallVpcRaw["VpcCidr"]
+	args["firewall_vswitch_cidr_block"] = firewallVpcRaw["VswitchCidr"]
+	args["firewall_vswitch_zone_id"] = firewallVpcRaw["VswitchZoneId"]
+	return args
+}
+
+func applyCloudFirewallVpcFirewallCenFirewallVpcArgs(d *schema.ResourceData, args map[string]interface{}) {
+	if v, ok := args["vswitch_id"]; ok {
+		d.Set("vswitch_id", v)
+	}
+	if _, ok := d.GetOk("firewall_vpc_zone_id"); !ok {
+		d.Set("firewall_vpc_zone_id", args["firewall_vpc_zone_id"])
+	}
+	if _, ok := d.GetOk("firewall_vpc_standby_zone_id"); !ok {
+		d.Set("firewall_vpc_standby_zone_id", args["firewall_vpc_standby_zone_id"])
+	}
+	if _, ok := d.GetOk("firewall_vpc_cidr_block"); !ok {
+		d.Set("firewall_vpc_cidr_block", args["firewall_vpc_cidr_block"])
+	}
+	if _, ok := d.GetOk("firewall_vswitch_cidr_block"); !ok {
+		d.Set("firewall_vswitch_cidr_block", args["firewall_vswitch_cidr_block"])
+	}
+	if _, ok := d.GetOk("firewall_vswitch_zone_id"); !ok {
+		d.Set("firewall_vswitch_zone_id", args["firewall_vswitch_zone_id"])
+	}
+}
+
+// uniqueCloudFirewallVpcFirewallCenEniVSwitchId avoids guessing when multiple
+// ENIs report conflicting vSwitches and the API provides no selection contract.
+func uniqueCloudFirewallVpcFirewallCenEniVSwitchId(localVpcRaw map[string]interface{}) string {
+	rawEniList, _ := localVpcRaw["EniList"].([]interface{})
+	result := ""
+	for _, rawEni := range rawEniList {
+		eni, ok := rawEni.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		v, ok := eni["EniVSwitchId"].(string)
+		if !ok || v == "" {
+			continue
+		}
+		if result != "" && result != v {
+			return ""
+		}
+		result = v
+	}
+	return result
 }

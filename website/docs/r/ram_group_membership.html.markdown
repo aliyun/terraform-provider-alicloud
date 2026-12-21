@@ -2,7 +2,6 @@
 subcategory: "RAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ram_group_membership"
-sidebar_current: "docs-alicloud-resource-ram-group-membership"
 description: |-
   Provides a RAM Group membership resource.
 ---

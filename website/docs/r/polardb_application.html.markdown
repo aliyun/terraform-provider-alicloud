@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_application"
-sidebar_current: "docs-alicloud-resource-polardb-application"
 description: |-
   Provides a PolarDB Application resource.
 ---

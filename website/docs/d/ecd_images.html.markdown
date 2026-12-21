@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_images"
-sidebar_current: "docs-alicloud-datasource-ecd-images"
 description: |-
   Provides a list of Ecd Images to the user.
 ---

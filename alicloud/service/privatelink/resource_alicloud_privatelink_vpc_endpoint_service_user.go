@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -328,9 +329,10 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceUserUpdate(d *schema.ResourceD
 		return client.RpcPost("Privatelink", "2020-04-15", removeAction, query, removeRequest, false)
 	})
 	logs.AddDebug(removeAction, response, removeRequest)
-	// The old entry may already be gone (e.g. a retry after a failed add);
-	// proceed to add the new one in that case.
-	if err != nil && !errs.NotFoundError(err) {
+	// The old entry (or its parent endpoint service) may already be gone
+	// (e.g. a retry after a failed add, or the service was deleted out of
+	// band); proceed to add the new one in that case.
+	if err != nil && !isVpcEndpointServiceUserNotFound(err) {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, oldId, removeAction, errs.AlibabaCloudSdkGoERROR)
 	}
 
@@ -465,7 +467,10 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceUserDelete(d *schema.ResourceD
 	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if errs.NotFoundError(err) {
+		// A parent endpoint service (or whitelist entry) that was deleted out
+		// of band returns HTTP 400 with the EndpointServiceNotFound code, whose
+		// message does not contain "NotFound"; treat it as already removed.
+		if isVpcEndpointServiceUserNotFound(err) {
 			return nil
 		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
@@ -488,6 +493,29 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceUserWaitVisible(id string, met
 		return privateLinkServiceV2.DescribePrivateLinkVpcEndpointServiceUser(id)
 	})
 	return err
+}
+
+// vpcEndpointServiceUserNotFoundCode is the exact Privatelink contract error
+// code returned by RemoveUserFromVpcEndpointService when the parent endpoint
+// service or the whitelist entry no longer exists. The API returns it with
+// HTTP 400 and a message that does not contain "NotFound", so
+// errs.NotFoundError does not classify it.
+const vpcEndpointServiceUserNotFoundCode = "EndpointServiceNotFound"
+
+// isVpcEndpointServiceUserNotFound reports whether err means the whitelist
+// entry (or its parent endpoint service) is already gone. Only the exact
+// contract code is matched: errs.IsExpectedErrors also accepts a code that is
+// a prefix of the expected code and Data substrings, which could misclassify
+// permission or parameter errors as not found.
+func isVpcEndpointServiceUserNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errs.NotFoundError(err) {
+		return true
+	}
+	sdkErr, ok := err.(*tea.SDKError)
+	return ok && tea.StringValue(sdkErr.Code) == vpcEndpointServiceUserNotFoundCode
 }
 
 // userIdFromUserARN extracts the account uid from an account-level ARN

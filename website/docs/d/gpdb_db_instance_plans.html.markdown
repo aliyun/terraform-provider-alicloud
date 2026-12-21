@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for PostgreSQL (GPDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_gpdb_db_instance_plans"
-sidebar_current: "docs-alicloud-datasource-gpdb-db-instance-plans"
 description: |-
   Provides a list of Gpdb Db Instance Plans to the user.
 ---

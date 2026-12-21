@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alidns_instance"
-sidebar_current: "docs-alicloud-resource-alidns-instance"
 description: |-
   Provides a Alicloud Alidns Instance resource.
 ---

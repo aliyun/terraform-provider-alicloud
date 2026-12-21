@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_elasticity_assurances"
-sidebar_current: "docs-alicloud-datasource-ecs-elasticity-assurances"
 description: |-
   Provides a list of Ecs Elasticity Assurance owned by an Alibaba Cloud account.
 ---

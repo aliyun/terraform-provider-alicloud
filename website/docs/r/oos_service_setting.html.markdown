@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_service_setting"
-sidebar_current: "docs-alicloud-resource-oos-service-setting"
 description: |-
   Provides a Alicloud OOS Service Setting resource.
 ---

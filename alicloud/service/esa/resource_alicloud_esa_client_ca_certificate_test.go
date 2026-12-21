@@ -1,7 +1,9 @@
 package esa_test
 
+// collection-order: bypass client_ca_certificate_hostnames -- pre-existing stock TypeList unchanged by this change; this PR only adds computed serial_number and fingerprint_sha256, and the generated cases do not exercise a reorder
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -35,19 +37,25 @@ func TestAccAliCloudEsaClientCaCertificate_basic12003(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"site_id":     "${data.alicloud_esa_sites.default.sites.0.site_id}",
-					"certificate": "-----BEGIN CERTIFICATE-----\\nMIIDRjCCAi6gAwIBAgIUMyxyjbmKN+WbxMEC+mMyojIIjLAwDQYJKoZIhvcNAQEF\\nBQAwPDEXMBUGA1UEAwwOU1NMZXllIFJvb3QgQ0ExFDASBgNVBAoMC1NTTGV5ZSBJ\\nbmMuMQswCQYDVQQGEwJDTjAeFw0yNjA0MDEwNTMwMDBaFw0yNjA2MzAwNTMwMDBa\\nMFwxCzAJBgNVBAYTAkNOMQ8wDQYDVQQIDAbljJfkuqwxDzANBgNVBAcMBuWMl+S6\\nrDENMAsGA1UECgwEMTEyMzEcMBoGA1UEAwwTZXhhbXBsZS10ZXN0MTIzLmNvbTCC\\nASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANGsJLaIkRXg37YMuIHDkZg2\\n/xJ2R/ckiRwzdvkF3PVt3ceG7ZyAUcREspw9ytuTnCaAZh7kCWduNxsmR1WhURI4\\nJ2xYRjzjWTkzWsuKcKpHg12kkZ38+s3d3cG/TfSqHWu213kFsoeAT3O6zauWu+9r\\nrl6N6aYUZZnPSguiRfqaw67+KR6g8KEC6dgmG2a3QzMUWxNz8yvxs+1j5xgMCzic\\nAl133UIryKrDwciXGocAdzXdtjRQZPaHipewG3XrPmyuh2f5K4imaRPrbO2yPAc8\\ns/XSEGjw3hEdGLjAEJDd1GFAnb/dDVA4DAmwPmZqT53GnrcgSXCH7mTjmcP34K0C\\nAwEAAaMgMB4wCwYDVR0RBAQwAoIAMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcN\\nAQEFBQADggEBAITEC5mQd7Wc7uY34FcttRNXQbOcQKQVoxfY8R6xThbsPOZZanvj\\nI6FZ30PAUm1A25WOZMHlPUXYpmyDD0RAQNDYgcLi9UcYY1YYqLqIrUoZNqnOB7ZF\\n2vdHPKCcHzUSroY5fx/9er0DJwY8x+PvSmNS8/9kq+jRa1QMWY7F383tAORs/vKu\\nW1rvvgBVco8e+RFamU54OVCrATNtpzOUNFJ2g0IDVYhUlpab7Lx5C6IGccCAIGfw\\nmc7EVDIDUcJlDTxx5N/ILWl+1M4be3335ZWTUhxp7gTOA+XIUKHCQE6c47OIUDLg\\niVUaDyfcbHu8BDlZi1bYL4pl+3RndU/LBMg=\\n-----END CERTIFICATE-----",
+					"certificate": testEsaClientCaCertificateExampleDomain,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"site_id":     acctest.CHECKSET,
-						"certificate": "-----BEGIN CERTIFICATE-----\nMIIDRjCCAi6gAwIBAgIUMyxyjbmKN+WbxMEC+mMyojIIjLAwDQYJKoZIhvcNAQEF\nBQAwPDEXMBUGA1UEAwwOU1NMZXllIFJvb3QgQ0ExFDASBgNVBAoMC1NTTGV5ZSBJ\nbmMuMQswCQYDVQQGEwJDTjAeFw0yNjA0MDEwNTMwMDBaFw0yNjA2MzAwNTMwMDBa\nMFwxCzAJBgNVBAYTAkNOMQ8wDQYDVQQIDAbljJfkuqwxDzANBgNVBAcMBuWMl+S6\nrDENMAsGA1UECgwEMTEyMzEcMBoGA1UEAwwTZXhhbXBsZS10ZXN0MTIzLmNvbTCC\nASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANGsJLaIkRXg37YMuIHDkZg2\n/xJ2R/ckiRwzdvkF3PVt3ceG7ZyAUcREspw9ytuTnCaAZh7kCWduNxsmR1WhURI4\nJ2xYRjzjWTkzWsuKcKpHg12kkZ38+s3d3cG/TfSqHWu213kFsoeAT3O6zauWu+9r\nrl6N6aYUZZnPSguiRfqaw67+KR6g8KEC6dgmG2a3QzMUWxNz8yvxs+1j5xgMCzic\nAl133UIryKrDwciXGocAdzXdtjRQZPaHipewG3XrPmyuh2f5K4imaRPrbO2yPAc8\ns/XSEGjw3hEdGLjAEJDd1GFAnb/dDVA4DAmwPmZqT53GnrcgSXCH7mTjmcP34K0C\nAwEAAaMgMB4wCwYDVR0RBAQwAoIAMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcN\nAQEFBQADggEBAITEC5mQd7Wc7uY34FcttRNXQbOcQKQVoxfY8R6xThbsPOZZanvj\nI6FZ30PAUm1A25WOZMHlPUXYpmyDD0RAQNDYgcLi9UcYY1YYqLqIrUoZNqnOB7ZF\n2vdHPKCcHzUSroY5fx/9er0DJwY8x+PvSmNS8/9kq+jRa1QMWY7F383tAORs/vKu\nW1rvvgBVco8e+RFamU54OVCrATNtpzOUNFJ2g0IDVYhUlpab7Lx5C6IGccCAIGfw\nmc7EVDIDUcJlDTxx5N/ILWl+1M4be3335ZWTUhxp7gTOA+XIUKHCQE6c47OIUDLg\niVUaDyfcbHu8BDlZi1bYL4pl+3RndU/LBMg=\n-----END CERTIFICATE-----",
+						"certificate": testEsaClientCaCertificateExampleDomainState,
 					}),
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"client_ca_certificate_hostnames": []string{
-						"test1.example-test123.com", "test2.example-test123.com", "test3.example-test123.com"},
+						"test1.${data.alicloud_esa_sites.default.sites.0.site_name}", "test2.${data.alicloud_esa_sites.default.sites.0.site_name}", "test3.${data.alicloud_esa_sites.default.sites.0.site_name}"},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -56,15 +64,27 @@ func TestAccAliCloudEsaClientCaCertificate_basic12003(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"client_ca_certificate_hostnames": []string{
-						"test3.example-test123.com"},
+						"test3.${data.alicloud_esa_sites.default.sites.0.site_name}"},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"client_ca_certificate_hostnames.#": "1",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -77,9 +97,15 @@ func TestAccAliCloudEsaClientCaCertificate_basic12003(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"client_ca_certificate_hostnames": []string{
-						"test1.example-test123.com", "test2.example-test123.com", "test3.example-test123.com"},
+						"test1.${data.alicloud_esa_sites.default.sites.0.site_name}", "test2.${data.alicloud_esa_sites.default.sites.0.site_name}", "test3.${data.alicloud_esa_sites.default.sites.0.site_name}"},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -121,15 +147,15 @@ func TestAccAliCloudEsaClientCaCertificate_basic12003_twin(t *testing.T) {
 					"client_ca_cert_name": name,
 					"site_id":             "${data.alicloud_esa_sites.default.sites.0.site_id}",
 					"client_ca_certificate_hostnames": []string{
-						"test1.example-test123.com", "test2.example-test123.com", "test3.example-test123.com"},
-					"certificate": "-----BEGIN CERTIFICATE-----\\nMIIDRjCCAi6gAwIBAgIUMyxyjbmKN+WbxMEC+mMyojIIjLAwDQYJKoZIhvcNAQEF\\nBQAwPDEXMBUGA1UEAwwOU1NMZXllIFJvb3QgQ0ExFDASBgNVBAoMC1NTTGV5ZSBJ\\nbmMuMQswCQYDVQQGEwJDTjAeFw0yNjA0MDEwNTMwMDBaFw0yNjA2MzAwNTMwMDBa\\nMFwxCzAJBgNVBAYTAkNOMQ8wDQYDVQQIDAbljJfkuqwxDzANBgNVBAcMBuWMl+S6\\nrDENMAsGA1UECgwEMTEyMzEcMBoGA1UEAwwTZXhhbXBsZS10ZXN0MTIzLmNvbTCC\\nASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANGsJLaIkRXg37YMuIHDkZg2\\n/xJ2R/ckiRwzdvkF3PVt3ceG7ZyAUcREspw9ytuTnCaAZh7kCWduNxsmR1WhURI4\\nJ2xYRjzjWTkzWsuKcKpHg12kkZ38+s3d3cG/TfSqHWu213kFsoeAT3O6zauWu+9r\\nrl6N6aYUZZnPSguiRfqaw67+KR6g8KEC6dgmG2a3QzMUWxNz8yvxs+1j5xgMCzic\\nAl133UIryKrDwciXGocAdzXdtjRQZPaHipewG3XrPmyuh2f5K4imaRPrbO2yPAc8\\ns/XSEGjw3hEdGLjAEJDd1GFAnb/dDVA4DAmwPmZqT53GnrcgSXCH7mTjmcP34K0C\\nAwEAAaMgMB4wCwYDVR0RBAQwAoIAMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcN\\nAQEFBQADggEBAITEC5mQd7Wc7uY34FcttRNXQbOcQKQVoxfY8R6xThbsPOZZanvj\\nI6FZ30PAUm1A25WOZMHlPUXYpmyDD0RAQNDYgcLi9UcYY1YYqLqIrUoZNqnOB7ZF\\n2vdHPKCcHzUSroY5fx/9er0DJwY8x+PvSmNS8/9kq+jRa1QMWY7F383tAORs/vKu\\nW1rvvgBVco8e+RFamU54OVCrATNtpzOUNFJ2g0IDVYhUlpab7Lx5C6IGccCAIGfw\\nmc7EVDIDUcJlDTxx5N/ILWl+1M4be3335ZWTUhxp7gTOA+XIUKHCQE6c47OIUDLg\\niVUaDyfcbHu8BDlZi1bYL4pl+3RndU/LBMg=\\n-----END CERTIFICATE-----",
+						"test1.${data.alicloud_esa_sites.default.sites.0.site_name}", "test2.${data.alicloud_esa_sites.default.sites.0.site_name}", "test3.${data.alicloud_esa_sites.default.sites.0.site_name}"},
+					"certificate": testEsaClientCaCertificateExampleDomain,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"client_ca_cert_name":               name,
 						"site_id":                           acctest.CHECKSET,
 						"client_ca_certificate_hostnames.#": "3",
-						"certificate":                       "-----BEGIN CERTIFICATE-----\nMIIDRjCCAi6gAwIBAgIUMyxyjbmKN+WbxMEC+mMyojIIjLAwDQYJKoZIhvcNAQEF\nBQAwPDEXMBUGA1UEAwwOU1NMZXllIFJvb3QgQ0ExFDASBgNVBAoMC1NTTGV5ZSBJ\nbmMuMQswCQYDVQQGEwJDTjAeFw0yNjA0MDEwNTMwMDBaFw0yNjA2MzAwNTMwMDBa\nMFwxCzAJBgNVBAYTAkNOMQ8wDQYDVQQIDAbljJfkuqwxDzANBgNVBAcMBuWMl+S6\nrDENMAsGA1UECgwEMTEyMzEcMBoGA1UEAwwTZXhhbXBsZS10ZXN0MTIzLmNvbTCC\nASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANGsJLaIkRXg37YMuIHDkZg2\n/xJ2R/ckiRwzdvkF3PVt3ceG7ZyAUcREspw9ytuTnCaAZh7kCWduNxsmR1WhURI4\nJ2xYRjzjWTkzWsuKcKpHg12kkZ38+s3d3cG/TfSqHWu213kFsoeAT3O6zauWu+9r\nrl6N6aYUZZnPSguiRfqaw67+KR6g8KEC6dgmG2a3QzMUWxNz8yvxs+1j5xgMCzic\nAl133UIryKrDwciXGocAdzXdtjRQZPaHipewG3XrPmyuh2f5K4imaRPrbO2yPAc8\ns/XSEGjw3hEdGLjAEJDd1GFAnb/dDVA4DAmwPmZqT53GnrcgSXCH7mTjmcP34K0C\nAwEAAaMgMB4wCwYDVR0RBAQwAoIAMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcN\nAQEFBQADggEBAITEC5mQd7Wc7uY34FcttRNXQbOcQKQVoxfY8R6xThbsPOZZanvj\nI6FZ30PAUm1A25WOZMHlPUXYpmyDD0RAQNDYgcLi9UcYY1YYqLqIrUoZNqnOB7ZF\n2vdHPKCcHzUSroY5fx/9er0DJwY8x+PvSmNS8/9kq+jRa1QMWY7F383tAORs/vKu\nW1rvvgBVco8e+RFamU54OVCrATNtpzOUNFJ2g0IDVYhUlpab7Lx5C6IGccCAIGfw\nmc7EVDIDUcJlDTxx5N/ILWl+1M4be3335ZWTUhxp7gTOA+XIUKHCQE6c47OIUDLg\niVUaDyfcbHu8BDlZi1bYL4pl+3RndU/LBMg=\n-----END CERTIFICATE-----",
+						"certificate":                       testEsaClientCaCertificateExampleDomainState,
 					}),
 				),
 			},
@@ -144,9 +170,11 @@ func TestAccAliCloudEsaClientCaCertificate_basic12003_twin(t *testing.T) {
 }
 
 var AliCloudEsaClientCaCertificateMap12003 = map[string]string{
-	"status":            acctest.CHECKSET,
-	"create_time":       acctest.CHECKSET,
-	"client_ca_cert_id": acctest.CHECKSET,
+	"status":             acctest.CHECKSET,
+	"create_time":        acctest.CHECKSET,
+	"client_ca_cert_id":  acctest.CHECKSET,
+	"fingerprint_sha256": acctest.CHECKSET,
+	"serial_number":      acctest.CHECKSET,
 }
 
 func AliCloudEsaClientCaCertificateBasicDependence12003(name string) string {
@@ -165,3 +193,8 @@ data "alicloud_esa_sites" "default" {
 
 // generated by https://www.ssleye.com/ssltool/self_sign.html
 const testEsaClientCaCertificate = `-----BEGIN CERTIFICATE-----\nMIIDLDCCAhSgAwIBAgIUbW7alHwt3HICHGVsLkqpW9Cd4oIwDQYJKoZIhvcNAQEL\nBQAwLjEQMA4GA1UEAwwHdGVzdC1jYTENMAsGA1UECgwEdGVzdDELMAkGA1UEBhMC\nQ04wHhcNMjYwNjAxMDMyMzEzWhcNMzYwNTI5MDMyMzEzWjAuMRAwDgYDVQQDDAd0\nZXN0LWNhMQ0wCwYDVQQKDAR0ZXN0MQswCQYDVQQGEwJDTjCCASIwDQYJKoZIhvcN\nAQEBBQADggEPADCCAQoCggEBAJvUEYwZodySRvwKaHVFgJsGe85tXYDzcHMlBS/7\n904+hVg/zPn3W83vlGHg0S9TUjDDYz+mx9XtGqbVTLNsnAFw6jnPvg6LoK3BE6fN\nT/muS4tkVN7zfKekC6RIPqpDoZEAVfXNzIdg31WdRhfDsUZ7ZgseTsh/o+0ophq/\nz8MwlLd0PYJJNQx+lvmBsBaqXKZ15+TXN4WwZ4Y0euXrX5uCd/eU+KrtsultZb/5\nF1yGR7ON2QCeYe0F1Csi+mdfuniipBtt4evtGRFRkTewzLPSoo8R/IokO50vtfl7\nNTTlwVw+N777PJZF5j0XdjGWtlxL98XpxkugpXSzsWUAewMCAwEAAaNCMEAwDwYD\nVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAYYwHQYDVR0OBBYEFIPFTEjW2zDy\nKmmsULjCisAJyu9QMA0GCSqGSIb3DQEBCwUAA4IBAQCSbwv8pOa1Tmv3eUCju4lW\n09JIYAE+H6n3tYRCwao0UdJ69c8yyNVVzbYf/3IbYBPs73OwW8sk3kKlZAHaPcUF\nFsCixLskgWKrJyCcK+sCt0c8JC+GeBHmJcncaq0E7XzxNB5R0KY2w6S7KCjeK1G9\niNsxvAVqNpISuHByd1LNKOT5S1niUx9Yd9eQTCcXEzZnE8Y2tf+gkUPjG9+5kxKL\nXHT3Choi7HjUYmwduKpV7wOAJdlBuyHegBii2xzRhdSriqffbqfczy9D5XSC6Q+w\nyF2ugGWW1IXF10DkMH3ixzbdGTohIUHpRZea3ELKhshMEo6ZqIhCLG3dv1kyeRG+\n-----END CERTIFICATE-----`
+
+// Self-signed test CA (basicConstraints CA:TRUE, keyCertSign/cRLSign) valid until 2036.
+const testEsaClientCaCertificateExampleDomain = `-----BEGIN CERTIFICATE-----\nMIIDJTCCAg2gAwIBAgIUUhe46tf/qg33aiqrt6Kb8YZUZDcwDQYJKoZIhvcNAQEL\nBQAwOjELMAkGA1UEBhMCQ04xDTALBgNVBAoMBDExMjMxHDAaBgNVBAMME2V4YW1w\nbGUtdGVzdDEyMy5jb20wHhcNMjYxMjA1MTMwODM2WhcNMzYxMjAyMTMwODM2WjA6\nMQswCQYDVQQGEwJDTjENMAsGA1UECgwEMTEyMzEcMBoGA1UEAwwTZXhhbXBsZS10\nZXN0MTIzLmNvbTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALYtlGdo\n05jFv+gMUonOXdX3xFNEzrDIvOdod2mGPYrih5nZtLntYJAD5jVSHW68D9fu4Ipy\ncBv3PIpc/pYsX4XbzJVIPwKz4Inh0yjtB47j+kzypbWSU1t8GH+IyTA/mqPI56It\n43D08vWcZFf7eD5KbjBAMsFXN6lPOrL1fUjzeX4zgUUwJR0CFkECi6Ro32oHFN+Z\n1wF84JFuyJSvylhuMyegJmjX4h4IG59Tn95XxPEXVfFCxBrjgKFvC/DZW5kDbXm/\n2wMbqTHE/MD0ND4Y7watG0zwHpEfYLi8potaEOm2spD58PJFuu56nRbLQONKPLnc\nWCgjlixDlZcs/qMCAwEAAaMjMCEwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8E\nBAMCAQYwDQYJKoZIhvcNAQELBQADggEBAG8LNqSoDuj3ksChLdIJFmUIPsPjuJ+K\nS/c1RP3e2ko9GPqUtXjgV+ri+nI8SLK2uoZfVrfQnvm/wC1IklL1VizeCCA+UqSX\nhIOmJPKeDZrYu+LZ6OMJ6NcsGtY1toEkRKxjZ/DpjD+M3IAUEBsTjVzEdlt70170\nT7ZSfaHQitlpLwkxPzFGjI3WmAtK2Gs9FowXSb/qpBnn+b8PWuM4nqCUfoMTpNDH\n9PBD8tIvlNVNC5n/G3MOLyOVzYLtA3KUoos+3ywekkSaTBLi//qnTmFm49YfJNFz\n3IGAFqlNcFI6noVGD/13vXaV1T8REcMh7jcTdQoHVIGFVUv7x7UdfBE=\n-----END CERTIFICATE-----`
+
+var testEsaClientCaCertificateExampleDomainState = strings.ReplaceAll(testEsaClientCaCertificateExampleDomain, "\\n", "\n")

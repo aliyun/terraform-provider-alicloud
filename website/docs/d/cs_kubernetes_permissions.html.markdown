@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_kubernetes_permissions"
-sidebar_current: "docs-alicloud-datasource-cs-kubernetes-permissions"
 description: |-
   Provides a list of Ram user permissions.
 ---

@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_search"
-sidebar_current: "docs-alicloud-resource-polardb-search"
 description: |-
   Provides a PolarDB Search AutoETL resource.
 ---

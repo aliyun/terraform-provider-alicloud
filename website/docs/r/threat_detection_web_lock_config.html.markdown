@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_web_lock_config"
-sidebar_current: "docs-alicloud-resource-threat_detection-web-lock-config"
 description: |-
   Provides a Alicloud Threat Detection Web Lock Config resource.
 ---

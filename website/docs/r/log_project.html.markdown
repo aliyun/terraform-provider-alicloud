@@ -124,6 +124,7 @@ The following arguments are supported:
   - The name can contain only lowercase letters, digits, and hyphens (-).
   - It must start and end with a lowercase letter or number.
   - The value contains 3 to 63 characters.
+* `recycle_bin_enabled` - (Optional, Computed, Bool, Available since v2.8.0) Whether to enable the recycle bin of the project. If not specified, the value returned by the service is used and read back. Set `true` to enable the recycle bin or `false` to disable it. Removing this argument keeps the current value. Changing this value updates the project in place.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.212.0) The ID of the resource group.
 * `tags` - (Optional, Map) Tag.
 

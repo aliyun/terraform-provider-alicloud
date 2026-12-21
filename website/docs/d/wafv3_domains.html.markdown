@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_wafv3_domains"
-sidebar_current: "docs-alicloud-datasource-wafv3-domains"
 description: |-
   Provides a list of Wafv3 Domain owned by an Alibaba Cloud account.
 ---

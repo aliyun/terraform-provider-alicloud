@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_ecs_backup_plans"
-sidebar_current: "docs-alicloud-datasource-hbr-ecs_backup_plans"
 description: |-
   Provides a list of Hybrid Backup Recovery (HBR) EcsBackupPlans to the user.
 ---

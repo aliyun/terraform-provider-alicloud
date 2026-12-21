@@ -2,7 +2,6 @@
 subcategory: "Direct Mail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_direct_mail_receiverses"
-sidebar_current: "docs-alicloud-datasource-direct-mail-receiverses"
 description: |-
   Provides a list of Direct Mail Receiverses to the user.
 ---

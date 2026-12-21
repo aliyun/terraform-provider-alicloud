@@ -2,7 +2,6 @@
 subcategory: "Cloud SSO"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_sso_group"
-sidebar_current: "docs-alicloud-resource-cloud-sso-group"
 description: |-
   Provides a Alicloud Cloud Sso Group resource.
 ---

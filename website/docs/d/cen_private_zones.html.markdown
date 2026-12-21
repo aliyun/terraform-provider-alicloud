@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_private_zones"
-sidebar_current: "docs-alicloud-datasource-cen-private-zones"
 description: |-
     Provides a list of CEN(Cloud Enterprise Network) Private Zones owned by an Alibaba Cloud account.
 ---

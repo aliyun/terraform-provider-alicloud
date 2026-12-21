@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_multicast_domain_associations"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-multicast-domain-associations"
 description: |-
   Provides a list of Cen Transit Router Multicast Domain Associations to the user.
 ---

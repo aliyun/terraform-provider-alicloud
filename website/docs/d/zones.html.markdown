@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_zones"
-sidebar_current: "docs-alicloud-datasource-zones"
 description: |-
   Provides a list of availability zones that can be used by an Alibaba Cloud account.
 ---

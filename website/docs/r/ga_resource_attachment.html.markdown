@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_resource_attachment"
-sidebar_current: "docs-alicloud-resource-ga-resource-attachment"
 description: |-
   Provides a Alicloud Global Accelerator (GA) Resource Attachment resource.
 ---
@@ -90,4 +89,4 @@ The ID must contain exactly four non-empty segments. A backslash may escape only
 
 If a Create request is cancelled, or has an unknown outcome whose effect is not observed before the operation deadline, Terraform retains the ID and an unconfirmed-ownership marker. Read and Update retain that recovery state instead of treating a missing record as confirmed absence, and Delete is refused without sending another write. Inspect the association, forget the old state with `terraform state rm` or a `removed` block without destroying the remote association, import the canonical ID again, and refresh before retrying Delete. If the association effect is observed and Create completes successfully, Terraform manages it as a confirmed resource that can be refreshed and deleted normally.
 
-An association in `wafRelease` is terminal because the WAF instance has already been released. Delete treats this state as complete without issuing another unbind request or waiting for the record to disappear. If the association disappears between the Delete pre-read and unbind request, an `InvalidParameter` response containing the CRM not-found detail `locate_ar` is treated as already absent; other `InvalidParameter` responses remain errors.
+An association in `wafRelease` is terminal because the WAF instance has already been released. Delete treats this state as complete without issuing another unbind request or waiting for the record to disappear. If the association disappears between the Delete pre-read and unbind request, a `NotExist.AssociateResource` response is treated as already absent. `NotExist.Accelerator` is also treated as absent because the accelerator and its associations are gone. Other responses, including `InvalidParameter`, remain errors.

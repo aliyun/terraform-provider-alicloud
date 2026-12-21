@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ack_service"
-sidebar_current: "docs-alicloud-datasource-ack-service"
 description: |-
     Provides a datasource to open the Container Service (CS) service automatically.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_instance_attachments"
-sidebar_current: "docs-alicloud-datasource-cen-instance-attachments"
 description: |-
     Provides a list of CEN(Cloud Enterprise Network) Instance Attachments by an Alibaba Cloud Account.
 ---

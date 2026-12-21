@@ -2,7 +2,6 @@
 subcategory: "RocketMQ (Ons)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ons_instances"
-sidebar_current: "docs-alicloud-datasource-ons-instances"
 description: |-
     Provides a list of ons instances available to the user.
 ---

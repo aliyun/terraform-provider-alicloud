@@ -2,7 +2,6 @@
 subcategory: "Enterprise Mobile Application Studio (MHUB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mhub_apps"
-sidebar_current: "docs-alicloud-datasource-mhub-apps"
 description: |-
   Provides a list of Mhub Apps to the user.
 ---

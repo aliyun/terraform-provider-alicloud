@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_master_slave_server_group"
-sidebar_current: "docs-alicloud-resource-slb-master-slave-server-group"
 description: |-
   Provides a Load Banlancer Master Slave Server Group resource.
 ---
@@ -51,7 +50,6 @@ data "alicloud_instance_types" "ms_server_group" {
   availability_zone    = data.alicloud_zones.ms_server_group.zones[0].id
   cpu_core_count       = 2
   memory_size          = 8
-  instance_type_family = "ecs.g6"
   system_disk_category = "cloud_essd"
 }
 
@@ -162,7 +160,7 @@ The following arguments are supported:
 
 * `load_balancer_id` - (Required, ForceNew, String) The Load Balancer ID which is used to launch a new master slave server group.
 * `name` - (Required, ForceNew, String) Name of the master slave server group.
-* `servers` - (Optional, ForceNew) A list of ECS instances to be added. Only two ECS instances can be supported in one resource. See [`servers`](#servers) below.
+* `servers` - (Optional, ForceNew) A list of backend servers (ECS instances, ENIs or ECI container groups) to be added. Only two servers can be supported in one resource. See [`servers`](#servers) below.
 
   -> **NOTE:** The parameter is immutable after resource creation. Changing any value in `servers`, including `description`, forces the master slave server group to be replaced (destroyed and recreated).
 * `delete_protection_validation` - (Optional, Bool, Available in 1.63.0+) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default to `false`.
@@ -173,10 +171,10 @@ The following arguments are supported:
 
 The servers mapping supports the following:
 
-* `server_id` - (Required, String) A list backend server ID (ECS instance ID).
+* `server_id` - (Required, String) A backend server ID (ECS instance ID, ENI ID or ECI container group ID).
 * `port` - (Required, Int) The port used by the backend server. Valid value range: [1-65535].
 * `weight` - (Optional, Int) Weight of the backend server. Valid value range: [0-100]. Default to `100`.
-* `type` - (Optional, String, Available in 1.51.0+) Type of the backend server. Valid value ecs, eni. Default to `ecs`. Valid values: `eni`, `ecs`.
+* `type` - (Optional, String, Available in 1.51.0+) Type of the backend server. Valid value ecs, eni, eci. Default to `ecs`. Valid values: `eni`, `ecs`, `eci`.
 * `server_type` - (Optional, String) The server type of the backend server. Valid value Master, Slave. Valid values: `Master`, `Slave`.
 * `description` - (Optional, ForceNew, String) The description of the backend server. It must be 1 to 80 characters in length and can contain Chinese characters, letters, digits, hyphens (-), forward slashes (/), periods (.) and underscores (_). Available since v2.4.0.
 

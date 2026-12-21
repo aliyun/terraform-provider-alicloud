@@ -1,7 +1,6 @@
 ---
 layout: "alicloud"
 page_title: "Alicloud: alicloud_file_crc64_checksum"
-sidebar_current: "docs-alicloud-datasource-file-crc64-checksum"
 description: |-
     Provides compute file crc64 checksum.
 ---

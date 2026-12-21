@@ -2,7 +2,6 @@
 subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_event_sources"
-sidebar_current: "docs-alicloud-datasource-event-bridge-event-sources"
 description: |-
   Provides a list of Event Bridge Event Sources to the user.
 ---

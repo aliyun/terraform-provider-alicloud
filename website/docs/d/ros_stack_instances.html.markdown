@@ -2,7 +2,6 @@
 subcategory: "ROS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ros_stack_instances"
-sidebar_current: "docs-alicloud-datasource-ros-stack-instances"
 description: |-
   Provides a list of Ros Stack Instances to the user.
 ---

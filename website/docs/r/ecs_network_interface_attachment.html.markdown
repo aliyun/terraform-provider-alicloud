@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_network_interface_attachment"
-sidebar_current: "docs-alicloud-resource-ecs-network-interface-attachment"
 description: |-
   Provides a Alicloud ECS Network Interface Attachment resource.
 ---

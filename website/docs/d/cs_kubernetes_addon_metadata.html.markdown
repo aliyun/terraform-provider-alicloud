@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_kubernetes_addon_metadata"
-sidebar_current: "docs-alicloud-datasource-cs-kubernetes-addon_metadata"
 description: |-
   Provide metadata of kubernetes cluster addons.
 ---

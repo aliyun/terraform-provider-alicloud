@@ -2,7 +2,6 @@
 subcategory: "Time Series Database (TSDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_tsdb_zones"
-sidebar_current: "docs-alicloud-datasource-tsdb-zones"
 description: |-
   Provides a list of Time Series Database (TSDB) instance available zones to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Data Security Center (SDDP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sddp_data_limits"
-sidebar_current: "docs-alicloud-datasource-sddp-data-limits"
 description: |-
   Provides a list of Sddp Data Limits to the user.
 ---

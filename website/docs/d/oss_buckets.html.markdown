@@ -2,7 +2,6 @@
 subcategory: "OSS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oss_buckets"
-sidebar_current: "docs-alicloud-datasource-oss-buckets"
 description: |-
     Provides a list of OSS buckets to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sls_machine_groups"
-sidebar_current: "docs-alicloud-datasource-sls-machine-groups"
 description: |-
   Provides a list of Sls Machine Group owned by an Alibaba Cloud account.
 ---

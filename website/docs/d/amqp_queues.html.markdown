@@ -2,7 +2,6 @@
 subcategory: "RabbitMQ (AMQP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_amqp_queues"
-sidebar_current: "docs-alicloud-datasource-amqp-queues"
 description: |-
   Provides a list of Amqp Queues to the user.
 ---

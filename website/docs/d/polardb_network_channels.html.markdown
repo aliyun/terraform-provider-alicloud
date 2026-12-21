@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_network_channels"
-sidebar_current: "docs-alicloud-datasource-polardb-network-channels"
 description: |-
   Queries PolarDB network channels for a source cluster.
 ---

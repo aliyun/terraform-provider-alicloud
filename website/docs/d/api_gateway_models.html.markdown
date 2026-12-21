@@ -2,7 +2,6 @@
 subcategory: "API Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_api_gateway_models"
-sidebar_current: "docs-alicloud-datasource-api-gateway-models"
 description: |-
   Provides a list of Api Gateway Models to the user.
 ---

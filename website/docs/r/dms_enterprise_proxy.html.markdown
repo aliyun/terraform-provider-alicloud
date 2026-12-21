@@ -2,7 +2,6 @@
 subcategory: "DMS Enterprise"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dms_enterprise_proxy"
-sidebar_current: "docs-alicloud-resource-dms-enterprise-proxy"
 description: |-
   Provides a Alicloud DMS Enterprise Proxy resource.
 ---

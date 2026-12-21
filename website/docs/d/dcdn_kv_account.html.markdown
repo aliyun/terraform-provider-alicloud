@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_kv_account"
-sidebar_current: "docs-alicloud-datasource-dcdn-kv-account"
 description: |-
   Provides a datasource to open the DCDN kv account automatically.
 ---

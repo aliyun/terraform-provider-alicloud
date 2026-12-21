@@ -2,7 +2,6 @@
 subcategory: "Bastion Host"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bastionhost_instances"
-sidebar_current: "docs-alicloud-bastionhost-instances"
 description: |-
   Provides a list of cloud Bastionhost instances available to the user.
 ---

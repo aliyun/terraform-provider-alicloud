@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_service"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-service"
 description: |-
     Provides a datasource to open the CEN Transit Router Service automatically.
 ---

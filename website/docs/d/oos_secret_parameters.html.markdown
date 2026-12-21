@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_secret_parameters"
-sidebar_current: "docs-alicloud-datasource-oos-secret-parameters"
 description: |-
   Provides a list of Oos Secret Parameters to the user.
 ---

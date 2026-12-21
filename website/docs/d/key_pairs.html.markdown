@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_key_pairs"
-sidebar_current: "docs-alicloud-datasource-key-pairs"
 description: |-
     Provides a list of available key pairs that can be used by an Alibaba Cloud account.
 ---

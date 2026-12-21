@@ -2,7 +2,6 @@
 subcategory: "PrivateLink"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_privatelink_vpc_endpoint_service_users"
-sidebar_current: "docs-alicloud-datasource-privatelink-vpc-endpoint-service-users"
 description: |-
   Provides a list of Privatelink Vpc Endpoint Service Users to the user.
 ---

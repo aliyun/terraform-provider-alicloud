@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_wafv3_instances"
-sidebar_current: "docs-alicloud-datasource-wafv3-instances"
 description: |-
   Provides a list of Wafv3 Instance owned by an Alibaba Cloud account.
 ---

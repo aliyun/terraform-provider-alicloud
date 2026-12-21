@@ -2,7 +2,6 @@
 subcategory: "Tair (Redis OSS-Compatible) and Memcache (KVStore)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kvstore_connection"
-sidebar_current: "docs-alicloud-resource-kvstore-connection"
 description: |-
   Operate the public network ip of the specified resource.
 ---

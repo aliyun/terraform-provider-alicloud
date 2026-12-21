@@ -2,7 +2,6 @@
 subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_service"
-sidebar_current: "docs-alicloud-datasource-event-bridge-service"
 description: |-
     Provides a datasource to open the Event Bridge service automatically.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Native API Gateway (APIG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_apig_routes"
-sidebar_current: "docs-alicloud-datasource-apig-routes"
 description: |-
   Provides a list of Apig Route owned by an Alibaba Cloud account.
 ---

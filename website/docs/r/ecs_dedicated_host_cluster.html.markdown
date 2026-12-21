@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_dedicated_host_cluster"
-sidebar_current: "docs-alicloud-resource-ecs-dedicated-host-cluster"
 description: |-
   Provides a Alicloud ECS Dedicated Host Cluster resource.
 ---
@@ -56,6 +55,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Dedicated Host Cluster.
+* `resource_group_id` - (Computed, String, Available since v2.8.0) The ID of the resource group to which the dedicated host cluster belongs. It is empty when the cluster belongs to the default resource group.
 
 ## Import
 

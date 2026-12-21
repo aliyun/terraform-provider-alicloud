@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_nas_file_systems"
-sidebar_current: "docs-alicloud-datasource-ecd-nas-file-systems"
 description: |-
   Provides a list of Ecd Nas File Systems to the user.
 ---

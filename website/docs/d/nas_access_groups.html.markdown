@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_access_groups"
-sidebar_current: "docs-alicloud-datasource-nas-access-groups"
 description: |-
   Provides a list of Access Groups owned by an Alibaba Cloud account.
 ---

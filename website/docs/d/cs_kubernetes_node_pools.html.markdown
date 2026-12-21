@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_kubernetes_node_pools"
-sidebar_current: "docs-alicloud-datasource-cs-kubernetes-node-pools"
 description: |-
   Provides a list of Ack Nodepool owned by an Alibaba Cloud account.
 ---

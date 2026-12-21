@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_tls_inspect_ca_certificates"
-sidebar_current: "docs-alicloud-datasource-cloud-firewall-tls-inspect-ca-certificates"
 description: |-
   Provides a list of Cloud Firewall Tls Inspect Ca Certificate owned by an Alibaba Cloud account.
 ---

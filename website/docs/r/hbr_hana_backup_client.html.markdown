@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_hana_backup_client"
-sidebar_current: "docs-alicloud-resource-hbr-hana-backup-client"
 description: |-
   Provides a Alicloud Hybrid Backup Recovery (HBR) Hana Backup Client resource.
 ---

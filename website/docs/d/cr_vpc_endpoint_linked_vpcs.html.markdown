@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_vpc_endpoint_linked_vpcs"
-sidebar_current: "docs-alicloud-datasource-cr-vpc-endpoint-linked-vpcs"
 description: |-
   Provides a list of CR Vpc Endpoint Linked Vpcs to the user.
 ---

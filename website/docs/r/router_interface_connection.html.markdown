@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_router_interface_connection"
-sidebar_current: "docs-alicloud-resource-router-interface-connection"
 description: |-
   Provides a VPC router interface connection resource to connect two VPCs.
 ---

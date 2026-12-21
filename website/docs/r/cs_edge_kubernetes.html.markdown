@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_edge_kubernetes"
-sidebar_current: "docs-alicloud-resource-cs-edge-kubernetes"
 description: |-
   Provides a Alicloud resource to manage container edge kubernetes cluster.
 ---

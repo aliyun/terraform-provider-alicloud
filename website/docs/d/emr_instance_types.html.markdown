@@ -2,7 +2,6 @@
 subcategory: "E-MapReduce (EMR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_emr_instance_types"
-sidebar_current: "docs-alicloud-datasource-emr-instance-types"
 description: |-
     Provides a collection of ecs instance types when create emr cluster according to the specified filters.
 ---

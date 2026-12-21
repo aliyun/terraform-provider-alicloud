@@ -2,7 +2,6 @@
 subcategory: "Network Load Balancer (NLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nlb_listeners"
-sidebar_current: "docs-alicloud-datasource-nlb-listeners"
 description: |-
   Provides a list of Nlb Listeners to the user.
 ---

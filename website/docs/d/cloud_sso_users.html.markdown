@@ -2,7 +2,6 @@
 subcategory: "Cloud SSO"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_sso_users"
-sidebar_current: "docs-alicloud-datasource-cloud-sso-users"
 description: |-
   Provides a list of Cloud Sso Users to the user.
 ---

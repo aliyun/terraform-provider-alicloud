@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_endpoints"
-sidebar_current: "docs-alicloud-datasource-polardb-endpoints"
 description: |-
     Provides a collection of PolarDB endpoints according to the specified filters.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_zones"
-sidebar_current: "docs-alicloud-datasource-slb-zones"
 description: |-
     Provides a list of availability zones for SLB that can be used by an Alibaba Cloud account.
 ---

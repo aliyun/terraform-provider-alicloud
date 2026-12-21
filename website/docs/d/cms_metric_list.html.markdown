@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_metric_list"
-sidebar_current: "docs-alicloud-datasource-cms-metric-list"
 description: |-
   Provides the datapoints of a specified Cloud Monitor metric to the user.
 ---

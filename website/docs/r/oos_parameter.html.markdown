@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_parameter"
-sidebar_current: "docs-alicloud-resource-oos-parameter"
 description: |-
   Provides a Alicloud OOS Parameter resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "SelectDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_selectdb_db_instance"
-sidebar_current: "docs-alicloud-resource-selectdb-db-instance"
 description: |-
   Provides a Alicloud SelectDB DBInstance resource.
 ---

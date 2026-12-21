@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sag_acls"
-sidebar_current: "docs-alicloud-resource-sag-acls"
 description: |-
   Provides the access control list (ACL) function in the form of whitelists and blacklists for different SAG instances.
 ---

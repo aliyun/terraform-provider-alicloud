@@ -2,7 +2,6 @@
 subcategory: "DMS Enterprise"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dms_enterprise_instance"
-sidebar_current: "docs-alicloud-resource-dms-enterprise-instance"
 description: |-
   Provides a DMS Enterprise Instance resource.
 ---

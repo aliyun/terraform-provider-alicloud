@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_acls"
-sidebar_current: "docs-alicloud-datasource-alb-acls"
 description: |-
   Provides a list of Application Load Balancer (ALB) Acls to the user.
 ---

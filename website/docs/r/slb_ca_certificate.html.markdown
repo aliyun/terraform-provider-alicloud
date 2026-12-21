@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_ca_certificate"
-sidebar_current: "docs-alicloud-resource-slb-ca-certificate"
 description: |-
   Provides a Load Banlancer CA Certificate resource.
 ---

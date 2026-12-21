@@ -61,6 +61,14 @@ func dataSourceAlicloudCenTransitRouterMulticastDomains() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"cen_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"region_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"transit_router_id": {
 							Type:     schema.TypeString,
 							Computed: true,
@@ -183,10 +191,14 @@ func dataSourceAlicloudCenTransitRouterMulticastDomainsRead(d *schema.ResourceDa
 	s := make([]map[string]interface{}, 0)
 	for _, object := range objects {
 		mapping := map[string]interface{}{
-			"id":                                   fmt.Sprint(object["TransitRouterMulticastDomainId"]),
-			"transit_router_id":                    fmt.Sprint(object["TransitRouterId"]),
-			"transit_router_multicast_domain_id":   fmt.Sprint(object["TransitRouterMulticastDomainId"]),
-			"transit_router_multicast_domain_name": object["TransitRouterMulticastDomainName"],
+			"id": fmt.Sprint(object["TransitRouterMulticastDomainId"]),
+			// keep the nil guard consistent with the sibling fields: a missing
+			// CenId/RegionId key decodes to an empty string instead of "<nil>"
+			"cen_id":                                      object["CenId"],
+			"region_id":                                   object["RegionId"],
+			"transit_router_id":                           fmt.Sprint(object["TransitRouterId"]),
+			"transit_router_multicast_domain_id":          fmt.Sprint(object["TransitRouterMulticastDomainId"]),
+			"transit_router_multicast_domain_name":        object["TransitRouterMulticastDomainName"],
 			"transit_router_multicast_domain_description": object["TransitRouterMulticastDomainDescription"],
 			"status": object["Status"],
 		}

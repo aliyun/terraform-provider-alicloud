@@ -23,6 +23,7 @@ import (
 	slssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/denverdino/aliyungo/cs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -182,6 +183,294 @@ func TestUnitAliCloudLogProjectDataRedundancyTypeCreate(t *testing.T) {
 				require.NotContains(t, body, "dataRedundancyType")
 			}
 			require.Equal(t, "ZRS", d.Get("data_redundancy_type"))
+		})
+	}
+}
+
+func logProjectUnitRawConfigValue(r *schema.Resource, attrs map[string]interface{}) cty.Value {
+	schemaType := r.CoreConfigSchema().ImpliedType()
+	values := make(map[string]cty.Value, len(schemaType.AttributeTypes()))
+	for name, attrType := range schemaType.AttributeTypes() {
+		values[name] = cty.NullVal(attrType)
+	}
+	for key, value := range attrs {
+		switch typed := value.(type) {
+		case string:
+			values[key] = cty.StringVal(typed)
+		case bool:
+			values[key] = cty.BoolVal(typed)
+		}
+	}
+	return cty.ObjectVal(values)
+}
+
+func newLogProjectUnitClient(t *testing.T, server *httptest.Server) *client.AliyunClient {
+	t.Helper()
+	t.Setenv("HTTP_PROXY", server.URL)
+	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("test-ak").SetAccessKeySecret("test-sk"))
+	require.NoError(t, err)
+	conf := config.Config{
+		RegionId:             "cn-hangzhou",
+		AccountType:          "Domestic",
+		Credential:           credential,
+		AccessKey:            "test-ak",
+		SecretKey:            "test-sk",
+		SkipRegionValidation: true,
+		Protocol:             "http",
+		Endpoints:            new(sync.Map),
+		SignVersion:          new(sync.Map),
+	}
+	c, err := client.NewClient(&conf)
+	require.NoError(t, err)
+	proxy, err := url.Parse(server.URL)
+	require.NoError(t, err)
+	conf.Endpoints.Store("sls", "sls.invalid:"+proxy.Port())
+	_, err = c.WithLogClient(func(lc *sls.Client) (interface{}, error) {
+		lc.Endpoint = "http://sls.invalid"
+		transport := &http.Transport{Proxy: http.ProxyURL(proxy)}
+		t.Cleanup(transport.CloseIdleConnections)
+		lc.SetHTTPClient(&http.Client{Transport: transport})
+		return nil, nil
+	})
+	require.NoError(t, err)
+	return c
+}
+
+// TestUnitAliCloudLogProjectRecycleBinEnabledCreate pins the CreateProject
+// request body on the wire: an explicitly configured recycle_bin_enabled value
+// (including false) must be sent as recycleBinEnabled, while an omitted
+// argument must leave the key absent.
+func TestUnitAliCloudLogProjectRecycleBinEnabledCreate(t *testing.T) {
+	r := logProjectResource(t)
+	boolPtr := func(v bool) *bool { return &v }
+	for _, tc := range []struct {
+		name          string
+		configured    *bool
+		wantInRequest bool
+		wantValue     bool
+	}{
+		{"omits_when_unset", nil, false, false},
+		{"sends_explicit_false", boolPtr(false), true, false},
+		{"sends_explicit_true", boolPtr(true), true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var createBody map[string]interface{}
+			var mu sync.Mutex
+			remoteRecycle := false
+			if tc.configured != nil {
+				remoteRecycle = *tc.configured
+			}
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				w.Header().Set("Content-Type", "application/json")
+				switch request.Method + " " + request.URL.Path {
+				case "POST /":
+					body, err := io.ReadAll(request.Body)
+					if err != nil {
+						t.Error(err)
+					}
+					decoded := make(map[string]interface{})
+					if err := json.Unmarshal(body, &decoded); err != nil {
+						t.Errorf("CreateProject body is not JSON: %s", body)
+					}
+					createBody = decoded
+					fmt.Fprint(w, `{}`)
+				case "GET /":
+					fmt.Fprintf(w, `{"projectName":"test-project","recycleBinEnabled":%t}`, remoteRecycle)
+				case "GET /tags":
+					fmt.Fprint(w, `{"tagResources":[]}`)
+				case "GET /policy":
+					fmt.Fprint(w, `{}`)
+				default:
+					t.Errorf("unexpected request %s %s", request.Method, request.URL.Path)
+					http.NotFound(w, request)
+				}
+			}))
+			defer server.Close()
+
+			cli := newLogProjectUnitClient(t, server)
+			attrs := map[string]interface{}{"project_name": "test-project"}
+			if tc.configured != nil {
+				attrs["recycle_bin_enabled"] = *tc.configured
+			}
+			config := sdkterraform.NewResourceConfigRaw(attrs)
+			diff, err := r.Diff(context.Background(), nil, config, cli)
+			require.NoError(t, err)
+			diff.RawConfig = logProjectUnitRawConfigValue(r, attrs)
+			state, diags := r.Apply(context.Background(), nil, diff, cli)
+			require.False(t, diags.HasError(), "%v", diags)
+
+			mu.Lock()
+			body := createBody
+			mu.Unlock()
+			require.NotNil(t, body)
+			require.Equal(t, "test-project", body["projectName"])
+			if tc.wantInRequest {
+				require.Contains(t, body, "recycleBinEnabled")
+				require.Equal(t, tc.wantValue, body["recycleBinEnabled"])
+			} else {
+				require.NotContains(t, body, "recycleBinEnabled")
+			}
+			require.Equal(t, fmt.Sprintf("%t", remoteRecycle), state.Attributes["recycle_bin_enabled"])
+		})
+	}
+}
+
+// TestUnitAliCloudLogProjectRecycleBinEnabledUpdate pins the UpdateProject
+// request body on the wire across multi-step transitions: a description-only
+// update omits an unset recycle_bin_enabled, an explicit recycle_bin_enabled
+// change is sent together with the required description, and an unrelated
+// update after removing the argument keeps the remote value without writing
+// the field back.
+func TestUnitAliCloudLogProjectRecycleBinEnabledUpdate(t *testing.T) {
+	r := logProjectResource(t)
+	boolPtr := func(v bool) *bool { return &v }
+	type expectedPut struct {
+		called  bool
+		desc    string
+		recycle *bool
+	}
+	for _, tc := range []struct {
+		name      string
+		steps     []map[string]interface{}
+		wantPuts  []expectedPut
+		wantState map[string]string
+	}{
+		{
+			name: "description_only_update_omits_unset_recycle",
+			steps: []map[string]interface{}{
+				{"project_name": "test-project", "description": "one"},
+				{"project_name": "test-project", "description": "two"},
+			},
+			wantPuts: []expectedPut{{called: true, desc: "two", recycle: nil}},
+			wantState: map[string]string{
+				"description":         "two",
+				"recycle_bin_enabled": "false",
+			},
+		},
+		{
+			name: "recycle_change_sends_description_and_value",
+			steps: []map[string]interface{}{
+				{"project_name": "test-project", "recycle_bin_enabled": false},
+				{"project_name": "test-project", "recycle_bin_enabled": true},
+				{"project_name": "test-project", "recycle_bin_enabled": false},
+			},
+			wantPuts: []expectedPut{
+				{called: true, desc: "", recycle: boolPtr(true)},
+				{called: true, desc: "", recycle: boolPtr(false)},
+			},
+			wantState: map[string]string{
+				"recycle_bin_enabled": "false",
+			},
+		},
+		{
+			name: "removed_recycle_survives_unrelated_update",
+			steps: []map[string]interface{}{
+				{"project_name": "test-project", "recycle_bin_enabled": true},
+				{"project_name": "test-project"},
+				{"project_name": "test-project", "description": "two"},
+			},
+			wantPuts: []expectedPut{
+				{called: false},
+				{called: true, desc: "two", recycle: nil},
+			},
+			wantState: map[string]string{
+				"description":         "two",
+				"recycle_bin_enabled": "true",
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var putBodies []map[string]interface{}
+			var mu sync.Mutex
+			remoteRecycle := false
+			if configured, ok := tc.steps[0]["recycle_bin_enabled"].(bool); ok {
+				remoteRecycle = configured
+			}
+			remoteDesc, _ := tc.steps[0]["description"].(string)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				w.Header().Set("Content-Type", "application/json")
+				switch request.Method + " " + request.URL.Path {
+				case "POST /":
+					fmt.Fprint(w, `{}`)
+				case "PUT /":
+					body, err := io.ReadAll(request.Body)
+					if err != nil {
+						t.Error(err)
+					}
+					decoded := make(map[string]interface{})
+					if err := json.Unmarshal(body, &decoded); err != nil {
+						t.Errorf("UpdateProject body is not JSON: %s", body)
+					}
+					putBodies = append(putBodies, decoded)
+					if v, ok := decoded["description"].(string); ok {
+						remoteDesc = v
+					}
+					if v, ok := decoded["recycleBinEnabled"].(bool); ok {
+						remoteRecycle = v
+					}
+					fmt.Fprint(w, `{}`)
+				case "GET /":
+					fmt.Fprintf(w, `{"projectName":"test-project","description":%q,"recycleBinEnabled":%t}`, remoteDesc, remoteRecycle)
+				case "GET /tags":
+					fmt.Fprint(w, `{"tagResources":[]}`)
+				case "GET /policy":
+					fmt.Fprint(w, `{}`)
+				default:
+					t.Errorf("unexpected request %s %s", request.Method, request.URL.Path)
+					http.NotFound(w, request)
+				}
+			}))
+			defer server.Close()
+
+			cli := newLogProjectUnitClient(t, server)
+			firstConfig := sdkterraform.NewResourceConfigRaw(tc.steps[0])
+			diff, err := r.Diff(context.Background(), nil, firstConfig, cli)
+			require.NoError(t, err)
+			diff.RawConfig = logProjectUnitRawConfigValue(r, tc.steps[0])
+			state, diags := r.Apply(context.Background(), nil, diff, cli)
+			require.False(t, diags.HasError(), "%v", diags)
+
+			for index, step := range tc.steps[1:] {
+				mu.Lock()
+				putsBefore := len(putBodies)
+				mu.Unlock()
+				stepConfig := sdkterraform.NewResourceConfigRaw(step)
+				diff, err = r.Diff(context.Background(), state, stepConfig, cli)
+				require.NoError(t, err)
+				if diff != nil && len(diff.Attributes) > 0 {
+					diff.RawConfig = logProjectUnitRawConfigValue(r, step)
+					state, diags = r.Apply(context.Background(), state, diff, cli)
+					require.False(t, diags.HasError(), "%v", diags)
+				}
+				mu.Lock()
+				stepBodies := append([]map[string]interface{}(nil), putBodies[putsBefore:]...)
+				mu.Unlock()
+				want := tc.wantPuts[index]
+				if !want.called {
+					require.Empty(t, stepBodies, "transition %d: expected no UpdateProject call", index+1)
+					continue
+				}
+				require.Len(t, stepBodies, 1, "transition %d: expected one UpdateProject call", index+1)
+				require.Equal(t, want.desc, stepBodies[0]["description"])
+				if want.recycle != nil {
+					require.Contains(t, stepBodies[0], "recycleBinEnabled")
+					require.Equal(t, *want.recycle, stepBodies[0]["recycleBinEnabled"])
+				} else {
+					require.NotContains(t, stepBodies[0], "recycleBinEnabled")
+				}
+			}
+
+			mu.Lock()
+			finalRecycle := remoteRecycle
+			mu.Unlock()
+			for key, want := range tc.wantState {
+				require.Equal(t, want, state.Attributes[key])
+			}
+			require.Equal(t, fmt.Sprintf("%t", finalRecycle), state.Attributes["recycle_bin_enabled"])
 		})
 	}
 }
@@ -672,6 +961,131 @@ func TestAccAliCloudLogProject_dataRedundancyType(t *testing.T) {
 					testAccCheck(map[string]string{
 						"project_name":         name,
 						"data_redundancy_type": "ZRS",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudLogProject_recycleBinEnabled(t *testing.T) {
+	var v *sls.LogProject
+	resourceId := "alicloud_log_project.default"
+	ra := acctest.ResourceAttrInit(resourceId, logProjectMap)
+	serviceFunc := func() interface{} {
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testacclogproject-%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceLogProjectConfigDependence)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"project_name":        name,
+					"recycle_bin_enabled": true,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"project_name":        name,
+						"recycle_bin_enabled": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"project_name":        name,
+					"recycle_bin_enabled": false,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"project_name":        name,
+						"recycle_bin_enabled": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"project_name":        name,
+					"recycle_bin_enabled": true,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"project_name":        name,
+						"recycle_bin_enabled": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"project_name":        name,
+					"recycle_bin_enabled": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"project_name":        name,
+						"recycle_bin_enabled": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "tf unit test",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":         "tf unit test",
+						"recycle_bin_enabled": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"recycle_bin_enabled": false,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":         "tf unit test",
+						"recycle_bin_enabled": "false",
 					}),
 				),
 			},

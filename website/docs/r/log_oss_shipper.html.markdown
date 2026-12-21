@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_oss_shipper"
-sidebar_current: "docs-alicloud-resource-log-oss-shipper"
 description: |-
   Provides a Alicloud log oss shipper resource.
 ---

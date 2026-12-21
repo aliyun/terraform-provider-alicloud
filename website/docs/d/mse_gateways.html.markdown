@@ -2,7 +2,6 @@
 subcategory: "Microservice Engine (MSE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mse_gateways"
-sidebar_current: "docs-alicloud-datasource-mse-gateways"
 description: |-
   Provides a list of Mse Gateways to the user.
 ---

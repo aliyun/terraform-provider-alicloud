@@ -2,7 +2,6 @@
 subcategory: "AliKafka"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alikafka_sasl_acls"
-sidebar_current: "docs-alicloud-datasource-alikafka-sasl-acls"
 description: |-
     Provides a list of alikafka sasl acls available to the user.
 ---

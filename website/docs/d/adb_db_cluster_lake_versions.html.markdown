@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for MySQL (ADB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_adb_db_cluster_lake_versions"
-sidebar_current: "docs-alicloud-datasource-adb-db-cluster-lake-versions"
 description: |-
   Provides a list of Adb DBCluster Lake Versions to the user.
 ---

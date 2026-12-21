@@ -71,7 +71,7 @@ class CacheBootstrapTest(unittest.TestCase):
             'commit', '-qm', 'fixture', cwd=repo)
         return run('git', 'rev-parse', 'HEAD', cwd=repo).stdout.strip()
 
-    def test_all_ten_consumers_share_the_compatibility_bootstrap(self):
+    def test_all_eleven_consumers_share_the_compatibility_bootstrap(self):
         count = 0
         for name in WORKFLOWS:
             text = (ROOT / '.github/workflows' / (name + '.yml')).read_text()
@@ -81,7 +81,7 @@ class CacheBootstrapTest(unittest.TestCase):
                                  'Prepare writable Go/tool cache')
                 self.assertEqual(body, self.body)
                 count += 1
-        self.assertEqual(count, 10)
+        self.assertEqual(count, 11)
 
     def test_head_helper_runs_and_errors_are_not_silenced(self):
         self.write_helper(self.repo, 'head', 23)

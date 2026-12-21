@@ -22,7 +22,7 @@ For information about Realtime Compute Vvp Namespace and how to use it, see [Wha
 
 -> **NOTE:** `resource_spec` consumes the capacity purchased on the parent instance. A workspace created with a `resource_spec` also gets a default namespace, named `<workspace_name>-default` for a single-availability-zone workspace and `<workspace_name>-default-ha` for a multi-availability-zone one. Unless the workspace explicitly sets `default_namespace_resource_spec`, that namespace takes the whole spec; with an explicit `default_namespace_resource_spec`, it takes that configured allocation instead. Adding another namespace requires enough unused workspace capacity: scale the workspace up in the console or by calling `ModifyInstanceSpec` first when necessary. A namespace that needs more capacity than the workspace has left fails with error code `903040`.
 
--> **NOTE:** A namespace requires at least 1 CU. `resource_spec.cpu` must be at least 1 and `resource_spec.memory_gb` must be exactly 4 times `resource_spec.cpu` (for example 2/8, 3/12 or 4/16). The provider rejects other values while planning, instead of letting the request fail at the API.
+-> **NOTE:** A namespace requires at least 1 CU. `resource_spec.cpu` must be at least 1 and `resource_spec.memory_gb` must be exactly 4 times `resource_spec.cpu` (for example `2/8`, `3/12` or `4/16`). The provider rejects other values while planning, instead of letting the request fail at the API.
 
 -> **NOTE:** Although `resource_spec` is optional in the schema, the API rejects a namespace without an allocated spec (`903038`), so set it in practice.
 
@@ -65,7 +65,7 @@ resource "alicloud_realtime_compute_vvp_namespace" "default" {
 }
 ```
 
-A workspace prepared for additional namespaces looks like this. Its `resource_spec` is 4/16 and its `default_namespace_resource_spec` is explicitly limited to 1/4, so the default namespace takes 1/4 and enough workspace capacity remains for a 2/8 namespace. To use this workspace with the namespace example above, set `vvp_instance_id` to this workspace's ID. Without the explicit limit, the default namespace consumes the whole `resource_spec`; scale the workspace up before adding another namespace.
+A workspace prepared for additional namespaces looks like this. Its `resource_spec` is `4/16` and its `default_namespace_resource_spec` is explicitly limited to `1/4`, so the default namespace takes `1/4` and enough workspace capacity remains for a `2/8` namespace. To use this workspace with the namespace example above, set `vvp_instance_id` to this workspace's ID. Without the explicit limit, the default namespace consumes the whole `resource_spec`; scale the workspace up before adding another namespace.
 
 ```terraform
 variable "name" {

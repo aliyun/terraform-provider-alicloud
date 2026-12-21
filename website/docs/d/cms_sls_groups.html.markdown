@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_sls_groups"
-sidebar_current: "docs-alicloud-datasource-cms-sls-groups"
 description: |-
   Provides a list of Cms Sls Groups to the user.
 ---

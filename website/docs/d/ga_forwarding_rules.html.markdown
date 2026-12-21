@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_forwarding_rules"
-sidebar_current: "docs-alicloud-datasource-ga-forwarding-rules"
 description: |-
   Provides a list of Global Accelerator (GA) Forwarding Rules to the user.
 ---

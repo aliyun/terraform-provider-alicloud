@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_udm_snapshots"
-sidebar_current: "docs-alicloud-datasource-hbr-udm-snapshots"
 description: |-
   Provides a list of Hbr Udm Snapshot owned by an Alibaba Cloud account.
 ---

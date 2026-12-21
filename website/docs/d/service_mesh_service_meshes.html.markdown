@@ -2,7 +2,6 @@
 subcategory: "Service Mesh"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_service_mesh_service_meshes"
-sidebar_current: "docs-alicloud-datasource-service-mesh-service-meshes"
 description: |-
   Provides a list of Service Mesh Service Meshes to the user.
 ---

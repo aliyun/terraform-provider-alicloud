@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_invocation"
-sidebar_current: "docs-alicloud-resource-ecs-invocation"
 description: |-
   Provides a Alicloud ECS Invocation resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Network Load Balancer (NLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nlb_server_groups"
-sidebar_current: "docs-alicloud-datasource-nlb-server-groups"
 description: |-
   Provides a list of Nlb Server Groups to the user.
 ---

@@ -2,8 +2,11 @@
 package esa
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
+	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
@@ -12,6 +15,7 @@ import (
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func resourceAliCloudEsaPage() *schema.Resource {
@@ -45,6 +49,15 @@ func resourceAliCloudEsaPage() *schema.Resource {
 				Type:     schema.TypeString,
 				Required: true,
 			},
+			"site_ids": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				Elem: &schema.Schema{
+					Type:         schema.TypeString,
+					ValidateFunc: validation.StringMatch(regexp.MustCompile(`^[1-9][0-9]*$`), "site_ids must contain canonical positive decimal site IDs"),
+				},
+			},
 		},
 	}
 }
@@ -68,6 +81,17 @@ func resourceAliCloudEsaPageCreate(d *schema.ResourceData, meta interface{}) err
 	request["ContentType"] = d.Get("content_type")
 	if v, ok := d.GetOk("content"); ok {
 		request["Content"] = v
+	}
+	if v, ok := d.GetOk("site_ids"); ok {
+		siteIds, err := expandEsaPageSiteIds(v.([]interface{}))
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		siteIdsJson, err := json.Marshal(siteIds)
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		request["SiteIds"] = string(siteIdsJson)
 	}
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -118,6 +142,9 @@ func resourceAliCloudEsaPageRead(d *schema.ResourceData, meta interface{}) error
 	if objectRaw["Name"] != nil {
 		d.Set("page_name", objectRaw["Name"])
 	}
+	if siteIds, ok := objectRaw["SiteIds"].([]interface{}); ok {
+		d.Set("site_ids", flattenEsaPageSiteIds(siteIds))
+	}
 
 	return nil
 }
@@ -151,6 +178,18 @@ func resourceAliCloudEsaPageUpdate(d *schema.ResourceData, meta interface{}) err
 		update = true
 	}
 	request["Content"] = d.Get("content")
+	if d.HasChange("site_ids") {
+		update = true
+		siteIds, err := expandEsaPageSiteIds(d.Get("site_ids").([]interface{}))
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		siteIdsJson, err := json.Marshal(siteIds)
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		request["SiteIds"] = string(siteIdsJson)
+	}
 	if update {
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -208,4 +247,38 @@ func resourceAliCloudEsaPageDelete(d *schema.ResourceData, meta interface{}) err
 	}
 
 	return nil
+}
+
+func expandEsaPageSiteIds(raw []interface{}) ([]int64, error) {
+	siteIds := make([]int64, 0, len(raw))
+	for _, item := range raw {
+		value := fmt.Sprint(item)
+		siteId, err := strconv.ParseInt(value, 10, 64)
+		if err != nil || strconv.FormatInt(siteId, 10) != value {
+			return nil, fmt.Errorf("invalid site id %q", value)
+		}
+		siteIds = append(siteIds, siteId)
+	}
+	return siteIds, nil
+}
+
+func flattenEsaPageSiteIds(raw []interface{}) []string {
+	siteIds := make([]string, 0, len(raw))
+	for _, item := range raw {
+		switch v := item.(type) {
+		case json.Number:
+			siteIds = append(siteIds, v.String())
+		case float64:
+			siteIds = append(siteIds, strconv.FormatFloat(v, 'f', -1, 64))
+		case int64:
+			siteIds = append(siteIds, strconv.FormatInt(v, 10))
+		case int:
+			siteIds = append(siteIds, strconv.Itoa(v))
+		case string:
+			siteIds = append(siteIds, v)
+		default:
+			siteIds = append(siteIds, fmt.Sprint(v))
+		}
+	}
+	return siteIds
 }

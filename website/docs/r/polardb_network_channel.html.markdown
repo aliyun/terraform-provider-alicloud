@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_network_channel"
-sidebar_current: "docs-alicloud-resource-polardb-network-channel"
 description: |-
   Provides a PolarDB network channel resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_waf_policies"
-sidebar_current: "docs-alicloud-datasource-dcdn-waf-policies"
 description: |-
   Provides a list of Dcdn Waf Policies to the user.
 ---

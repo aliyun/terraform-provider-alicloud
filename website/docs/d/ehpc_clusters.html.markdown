@@ -2,7 +2,6 @@
 subcategory: "Elastic High Performance Computing (EHPC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ehpc_clusters"
-sidebar_current: "docs-alicloud-datasource-ehpc-clusters"
 description: |-
   Provides a list of Ehpc Clusters to the user.
 ---

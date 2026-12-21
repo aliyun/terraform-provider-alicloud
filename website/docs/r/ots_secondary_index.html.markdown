@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_secondary_index"
-sidebar_current: "docs-alicloud-resource-ots-secondary-index"
 description: |-
   Provides an OTS (Open Table Service) secondary index resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for PostgreSQL (GPDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_gpdb_log_backups"
-sidebar_current: "docs-alicloud-datasource-gpdb-logbackups"
 description: |-
   Provides a list of Gpdb Log Backup owned by an Alibaba Cloud account.
 ---

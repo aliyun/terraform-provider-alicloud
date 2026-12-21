@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_gateway_rate_limit_policies"
-sidebar_current: "docs-alicloud-datasource-polardb-gateway-rate-limit-policies"
 description: |-
   Provides a list of PolarDB AI Gateway Rate Limit Policies.
 ---

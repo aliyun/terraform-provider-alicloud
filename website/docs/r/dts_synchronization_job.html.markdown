@@ -2,7 +2,6 @@
 subcategory: "Data Transmission Service (DTS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dts_synchronization_job"
-sidebar_current: "docs-alicloud-resource-dts-synchronization-job"
 description: |-
   Provides a Alicloud DTS Synchronization Job resource.
 ---

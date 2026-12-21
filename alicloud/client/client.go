@@ -87,6 +87,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/features"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awscredentials "github.com/aws/aws-sdk-go-v2/credentials"
 	awsdynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
@@ -2047,6 +2049,38 @@ func (client *AliyunClient) AccountId() (string, error) {
 	return client.accountId, nil
 }
 
+// AccountIdWithContext resolves the account ID under ctx, so a cold STS
+// GetCallerIdentity lookup spends the caller's operation budget and is
+// cancelled together with the operation. A cached account ID returns
+// immediately without a request.
+func (client *AliyunClient) AccountIdWithContext(ctx context.Context) (string, error) {
+	if client.accountId != "" {
+		return client.accountId, nil
+	}
+
+	client.accountIdMutex.Lock()
+	defer client.accountIdMutex.Unlock()
+	if client.accountId != "" {
+		return client.accountId, nil
+	}
+
+	log.Printf("[DEBUG] account_id not provided, attempting to retrieve it automatically...")
+	endpoint := client.config.StsEndpoint
+	if endpoint == "" {
+		endpoint = config.LoadEndpoint(client.config.RegionId, config.STSCode)
+	}
+	data, err := client.RpcPostWithContextAndEndpoint(ctx, "sts", "2015-04-01", "GetCallerIdentity", nil, nil, endpoint)
+	if err != nil {
+		return "", err
+	}
+	accountId, _ := data["AccountId"].(string)
+	if accountId == "" {
+		return "", fmt.Errorf("caller identity doesn't contain any AccountId")
+	}
+	client.accountId = accountId
+	return client.accountId, nil
+}
+
 // getAccountType determines and returns the account type (Domestic or International) based on the client's configuration and API endpoint.
 // This function first checks if the AccountType is already set in the client configuration. If so, it returns that value directly.
 // Otherwise, it defaults the account type to "Domestic" and initializes a request to query available instances through the BssOpenApi API.
@@ -3042,6 +3076,46 @@ func (c contextHTTPClient) Call(request *http.Request, transport *http.Transport
 	return httpClient.Do(request.WithContext(c.ctx))
 }
 
+// contextDaraHTTPClient binds a dara/openapi HTTP exchange to the caller's
+// lifecycle context. The openapi client builds the request without a context;
+// attaching the operation context here keeps cancellation and the deadline on
+// the wire while the SDK's gateway SPI (SLS signing) stays unchanged.
+type contextDaraHTTPClient struct {
+	ctx           context.Context
+	logSLSRequest bool
+}
+
+func (c contextDaraHTTPClient) Call(request *http.Request, transport *http.Transport) (*http.Response, error) {
+	if c.logSLSRequest {
+		requestURI := request.URL.EscapedPath()
+		if processorName := request.URL.Query().Get("processorName"); processorName != "" {
+			requestURI += "?processorName=" + url.QueryEscape(processorName)
+		}
+		log.Printf("[DEBUG] SLS HTTP request: %s %s", request.Method, requestURI)
+	}
+	if transport != nil {
+		defer transport.CloseIdleConnections()
+	}
+	httpClient := &http.Client{
+		Transport: transport,
+		// Signed credentials must not follow a redirect to another endpoint.
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	response, err := httpClient.Do(request.WithContext(c.ctx))
+	if err != nil {
+		return nil, err
+	}
+	if response.StatusCode >= http.StatusMultipleChoices && response.StatusCode < http.StatusBadRequest {
+		// A 3xx answer to a signed request is an explicit rejection, never a
+		// successful response body.
+		response.Body.Close()
+		return nil, fmt.Errorf("signed request was rejected with redirect HTTP %d", response.StatusCode)
+	}
+	return response, nil
+}
+
 // ErrUnreadableResponse reports that the request reached the service but its
 // response could not be decoded, so the caller cannot tell whether the request
 // was applied. Callers that write resources reconcile this against the remote
@@ -3737,6 +3811,10 @@ func (client *AliyunClient) RpcGetNoRetry(apiProductCode string, apiVersion stri
 	return client.rpcRequest("GET", apiProductCode, apiVersion, apiName, query, body, false, "")
 }
 
+func sdkAutoRetry(enabled bool) bool {
+	return enabled && !helper.Server5xxRetriesSuppressed()
+}
+
 func (client *AliyunClient) rpcRequest(method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, autoRetry bool, endpoint string) (map[string]interface{}, error) {
 	return client.rpcRequestWithTimeouts(method, apiProductCode, apiVersion, apiName, query, body, autoRetry, endpoint)
 }
@@ -3751,7 +3829,7 @@ func (client *AliyunClient) rpcRequestWithTimeouts(method string, apiProductCode
 		}
 	}
 	if client.useV4ForProduct(apiProductCode) {
-		return client.rpcV4(context.Background(), apiProductCode, endpoint, method, apiVersion, apiName, query, body, autoRetry)
+		return client.rpcV4(context.Background(), apiProductCode, endpoint, method, apiVersion, apiName, query, body, sdkAutoRetry(autoRetry))
 	}
 	sdkConfig := client.teaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
@@ -3776,7 +3854,7 @@ func (client *AliyunClient) rpcRequestWithTimeouts(method string, apiProductCode
 		return nil, err
 	}
 	runtime := &util.RuntimeOptions{}
-	runtime.SetAutoretry(autoRetry)
+	runtime.SetAutoretry(sdkAutoRetry(autoRetry))
 	response, err := conn.DoRequest(tea.String(apiName), nil, tea.String(method), tea.String(apiVersion), tea.String("AK"), query, body, runtime)
 	// This shared path returns the SDK error unchanged. Sanitizing its text would
 	// have to replace the concrete *errors.ServerError / *errors.ClientError with a
@@ -3950,10 +4028,10 @@ func (client *AliyunClient) roaRequest(method string, apiProductCode string, api
 		}
 		params := &openapi.Params{Style: tea.String("ROA"), Method: tea.String(method), Version: tea.String(apiVersion),
 			Action: tea.String(apiName), Pathname: tea.String(pathName), ReqBodyType: tea.String("json")}
-		return client.commonV4(context.Background(), apiProductCode, endpoint, params, &openapi.OpenApiRequest{Query: query, Headers: headers, Body: body}, autoRetry)
+		return client.commonV4(context.Background(), apiProductCode, endpoint, params, &openapi.OpenApiRequest{Query: query, Headers: headers, Body: body}, sdkAutoRetry(autoRetry))
 	}
 	runtime := &util.RuntimeOptions{}
-	runtime.SetAutoretry(autoRetry)
+	runtime.SetAutoretry(sdkAutoRetry(autoRetry))
 	return client.roaRequestWithRuntime(method, apiProductCode, apiVersion, apiName, pathName, query, headers, body, runtime)
 }
 
@@ -4331,9 +4409,32 @@ func normalizeOssOpenAPIResponse(response map[string]interface{}) (map[string]in
 //	hostMap - API parameters in hostMap
 //	autoRetry - whether to auto retry while the runtime has a 5xx error
 func (client *AliyunClient) Do(apiProductCode string, apiParams *openapi.Params, query map[string]*string, body interface{}, headers map[string]*string, hostMap map[string]*string, autoRetry bool) (map[string]interface{}, error) {
+	return client.do(nil, apiProductCode, apiParams, query, body, headers, hostMap, autoRetry)
+}
+
+// DoWithContext invokes an OpenAPI (SDK v2) request whose HTTP exchange is
+// bound to ctx: cancelling the operation or reaching its deadline aborts the
+// request already on the wire. Signing and the SLS gateway SPI are assembled
+// exactly as in Do.
+func (client *AliyunClient) DoWithContext(ctx context.Context, apiProductCode string, apiParams *openapi.Params, query map[string]*string, body interface{}, headers map[string]*string, hostMap map[string]*string) (map[string]interface{}, error) {
+	return client.do(ctx, apiProductCode, apiParams, query, body, headers, hostMap, false)
+}
+
+func (client *AliyunClient) do(ctx context.Context, apiProductCode string, apiParams *openapi.Params, query map[string]*string, body interface{}, headers map[string]*string, hostMap map[string]*string, autoRetry bool) (map[string]interface{}, error) {
+	var err error
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	signingProduct := apiProductCode
 	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
-	endpoint, err := client.loadApiEndpoint(apiProductCode)
+	var endpoint string
+	if ctx != nil {
+		endpoint, err = client.loadApiEndpointWithContext(ctx, apiProductCode)
+	} else {
+		endpoint, err = client.loadApiEndpoint(apiProductCode)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -4389,9 +4490,12 @@ func (client *AliyunClient) Do(apiProductCode string, apiParams *openapi.Params,
 			return nil, err
 		}
 	}
+	if ctx != nil {
+		openapiClient.HttpClient = contextDaraHTTPClient{ctx: ctx, logSLSRequest: apiProductCode == "sls" && logs.DebugOn()}
+	}
 	var response map[string]interface{}
 	runtime := &utilV2.RuntimeOptions{}
-	runtime.SetAutoretry(autoRetry)
+	runtime.SetAutoretry(sdkAutoRetry(autoRetry))
 	if apiParams.Style != nil && *apiParams.Style == "RPC" {
 		response, err = openapiClient.CallApi(apiParams, &openapi.OpenApiRequest{Query: query, Body: body, Headers: headers, HostMap: hostMap}, runtime)
 	} else {

@@ -2,7 +2,6 @@
 subcategory: "VPC IPAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_ipam_ipam_scopes"
-sidebar_current: "docs-alicloud-datasource-vpc-ipam-ipam-scopes"
 description: |-
   Provides a list of Vpc Ipam Ipam Scope owned by an Alibaba Cloud account.
 ---

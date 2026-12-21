@@ -2,6 +2,7 @@
 package resourcemanager
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -10,7 +11,6 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -65,19 +65,12 @@ func ResourceSavedQueryCreate(d *schema.ResourceData, meta interface{}) error {
 		request["Description"] = v
 	}
 	request["Name"] = d.Get("saved_query_name")
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RpcPost("ResourceCenter", "2022-12-01", action, query, request, false)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		logs.AddDebug(action, response, request)
-		return nil
+	response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutCreate), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("ResourceCenter", "2022-12-01", action, query, request, false)
 	})
+	if err == nil {
+		logs.AddDebug(action, response, request)
+	}
 
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_resource_manager_saved_query", action, errs.AlibabaCloudSdkGoERROR)
@@ -135,19 +128,12 @@ func ResourceSavedQueryUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 	request["Name"] = d.Get("saved_query_name")
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("ResourceCenter", "2022-12-01", action, query, request, false)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			logs.AddDebug(action, response, request)
-			return nil
+		response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("ResourceCenter", "2022-12-01", action, query, request, false)
 		})
+		if err == nil {
+			logs.AddDebug(action, response, request)
+		}
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
@@ -166,20 +152,12 @@ func ResourceSavedQueryDelete(d *schema.ResourceData, meta interface{}) error {
 	query := make(map[string]interface{})
 	request = make(map[string]interface{})
 	query["QueryId"] = d.Id()
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.RpcPost("ResourceCenter", "2022-12-01", action, query, request, false)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		logs.AddDebug(action, response, request)
-		return nil
+	response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutDelete), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("ResourceCenter", "2022-12-01", action, query, request, false)
 	})
+	if err == nil {
+		logs.AddDebug(action, response, request)
+	}
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"NotExists.QueryId"}) {

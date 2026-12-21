@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_backup_policy"
-sidebar_current: "docs-alicloud-resource-polardb-backup-policy"
 description: |-
   Provides a PolarDB backup policy resource.
 ---

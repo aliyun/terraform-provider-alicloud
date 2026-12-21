@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_gateway_route_table_attachment"
-sidebar_current: "docs-alicloud-resource-vpc-gateway-route-table-attachment"
 description: |-
   Provides a Alicloud VPC Gateway Route Table Attachment resource.
 ---

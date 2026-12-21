@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_lifecycle_hooks"
-sidebar_current: "docs-alicloud_ess_lifecycle_hooks"
 description: |-
     Provides a list of lifecycle hooks available to the user.
 ---

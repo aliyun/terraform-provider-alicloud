@@ -2,7 +2,6 @@
 subcategory: "Cloud Storage Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_storage_gateway_express_sync"
-sidebar_current: "docs-alicloud-resource-cloud-storage-gateway-express-sync"
 description: |-
   Provides a Alicloud Cloud Storage Gateway Express Sync resource.
 ---

@@ -9,6 +9,42 @@ func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:     "ThreatDetection",
 		Category: "Security Center",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_threat_detection_data_storage",
+				Factory:  NewDataStorageResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_response_rule",
+				Factory:  NewResponseRuleResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_detection_rule",
+				Factory:  NewDetectionRuleResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_playbook",
+				Factory:  NewPlaybookResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_threat_detection_data_storages",
+				Factory:  NewDataStoragesDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_response_rules",
+				Factory:  NewResponseRulesDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_detection_rules",
+				Factory:  NewDetectionRulesDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_playbooks",
+				Factory:  NewPlaybooksDataSource,
+			},
+		},
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_security_center_group",

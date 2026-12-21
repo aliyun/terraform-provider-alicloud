@@ -2,7 +2,6 @@
 subcategory: "Message Center (MscSub)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_msc_sub_webhooks"
-sidebar_current: "docs-alicloud-datasource-msc-sub-webhooks"
 description: |-
   Provides a list of Msc Sub Webhooks to the user.
 ---

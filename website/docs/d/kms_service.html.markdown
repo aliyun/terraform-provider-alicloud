@@ -2,7 +2,6 @@
 subcategory: "KMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kms_service"
-sidebar_current: "docs-alicloud-datasource-kms-service"
 description: |-
     Provides a datasource to open the KMS service automatically.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Certificate Management Service (Original SSL Certificate)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cas_certificates"
-sidebar_current: "docs-alicloud-datasource-cas-certificates"
 description: |-
   Provides a list of certs available to the user.
 ---

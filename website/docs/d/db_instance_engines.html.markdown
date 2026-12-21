@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_db_instance_engines"
-sidebar_current: "docs-alicloud-datasource-db-instance-engines"
 description: |-
     Provides a list of RDS instacne engines resource info.
 ---

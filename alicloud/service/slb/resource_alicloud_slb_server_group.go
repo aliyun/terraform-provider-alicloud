@@ -53,7 +53,7 @@ func ResourceServerGroup() *schema.Resource {
 							Type:         schema.TypeString,
 							Optional:     true,
 							Default:      string(ECS),
-							ValidateFunc: validators.StringInSlice([]string{"ecs", "eni"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"ecs", "eni", "eci"}, false),
 						},
 						"port": {
 							Type:         schema.TypeInt,

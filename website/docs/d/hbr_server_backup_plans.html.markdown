@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_server_backup_plans"
-sidebar_current: "docs-alicloud-datasource-hbr-server-backup-plans"
 description: |-
   Provides a list of Hbr Server Backup Plans to the user.
 ---

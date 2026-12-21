@@ -231,7 +231,7 @@ func extractStatusCodeFromMessage(msg string) int {
 }
 
 // ClassifyRetryError classifies err into a RetryErrorClass.
-// Precedence: extra predicate -> transport/client-timeout -> structured API error
+// Precedence: cancellation -> extra predicate -> transport/client-timeout -> structured API error
 // (explicit terminal exclusions -> throttling -> transient infra -> generic 5xx).
 func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 	if err == nil {
@@ -239,10 +239,6 @@ func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 	}
 
 	unwrapped := unwrapComplexError(err)
-	if extra != nil && (extra(err) || (unwrapped != err && extra(unwrapped))) {
-		return RetryClassCustom
-	}
-
 	if stdErrors.Is(unwrapped, context.Canceled) {
 		return RetryClassNonRetryable
 	}
@@ -251,6 +247,9 @@ func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 		if !stdErrors.As(unwrapped, &urlErr) {
 			return RetryClassNonRetryable
 		}
+	}
+	if extra != nil && (extra(err) || (unwrapped != err && extra(unwrapped))) {
+		return RetryClassCustom
 	}
 	if stdErrors.Is(unwrapped, io.EOF) || stdErrors.Is(unwrapped, io.ErrUnexpectedEOF) || stdErrors.Is(unwrapped, syscall.ECONNRESET) {
 		return RetryClassTransientInfra
@@ -312,11 +311,11 @@ func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 		return RetryClassThrottling
 	}
 
-	if code == ServiceUnavailable || statusCode == 502 || statusCode == 503 || statusCode == 504 || messageStatusCode == 502 || messageStatusCode == 503 || messageStatusCode == 504 || strings.Contains(msg, "Client.Timeout") {
+	if code == "SocketTimeout.Exception" || code == ServiceUnavailable || statusCode == 502 || statusCode == 503 || statusCode == 504 || messageStatusCode == 502 || messageStatusCode == 503 || messageStatusCode == 504 || strings.Contains(msg, "Client.Timeout") {
 		return RetryClassTransientInfra
 	}
 
-	if messageStatusCode >= 500 && messageStatusCode <= 599 {
+	if code == "InternalError" || messageStatusCode >= 500 && messageStatusCode <= 599 {
 		return RetryClassServer5xx
 	}
 
@@ -357,14 +356,21 @@ func (p RetryPolicy) budgetForClass(class RetryErrorClass) int {
 	}
 }
 
+// Server5xxRetriesSuppressed reports whether ALICLOUD_RETRY_MAX_5XX=0 is set.
+// When true, RetryWithPolicy, legacy NeedRetry loops, and SDK-layer autoRetry
+// suppress 5xx / SDK automatic retries (e.g. during ACC or defect-reproduction runs).
+func Server5xxRetriesSuppressed() bool {
+	return effectiveServer5xxBudget(1) == 0
+}
+
 // NeedRetry reports whether err is transient and the caller should retry.
-// It is reused verbatim from the root package (alicloud/errors.go).
+// A zero environment cap also suppresses generic 5xx retries in legacy loops.
 // NeedRetry and IncrementalWait lived in the deleted package
 // alicloud/retry, whose name collided with the SDK helper/retry and forced
 // a sdkretry alias at every call site; they live in this package so
 // service packages can import the SDK helper/retry under its natural name.
 func NeedRetry(err error) bool {
-	if err == nil {
+	if err == nil || (Server5xxRetriesSuppressed() && ClassifyRetryError(err, nil) == RetryClassServer5xx) {
 		return false
 	}
 
@@ -411,10 +417,10 @@ var incrementalWaitJitter = rand.Float64
 
 // incrementalBackoff returns the jittered wait before the (retryCount+1)-th retry.
 func incrementalBackoff(retryCount int, firstDuration time.Duration, increaseDuration time.Duration) time.Duration {
-	return incrementalBackoffWithCap(retryCount, firstDuration, increaseDuration, 20*time.Second)
+	return incrementalBackoffWithCap(retryCount, firstDuration, increaseDuration, 20*time.Second, incrementalWaitJitter)
 }
 
-func incrementalBackoffWithCap(retryCount int, firstDuration time.Duration, increaseDuration time.Duration, maxDuration time.Duration) time.Duration {
+func incrementalBackoffWithCap(retryCount int, firstDuration time.Duration, increaseDuration time.Duration, maxDuration time.Duration, jitter func() float64) time.Duration {
 	if maxDuration <= 0 {
 		maxDuration = 20 * time.Second
 	}
@@ -425,7 +431,7 @@ func incrementalBackoffWithCap(retryCount int, firstDuration time.Duration, incr
 	if upper < 0 {
 		upper = 0
 	}
-	return time.Duration(upper * incrementalWaitJitter())
+	return time.Duration(upper * jitter())
 }
 
 // IncrementalWait returns a wait function with incremental backoff; it is
@@ -461,13 +467,15 @@ func IncrementalWaitContext(ctx context.Context, firstDuration time.Duration, in
 // incrementalWaitContext is IncrementalWait for a lifecycle operation: the backoff sleep is
 // abandoned as soon as ctx is done and capped at the operation deadline.
 func incrementalWaitContext(ctx context.Context, deadline time.Time, firstDuration time.Duration, increaseDuration time.Duration) func() bool {
+	// The SDK callback may outlive its caller on cancellation.
+	jitter := incrementalWaitJitter
 	retryCount := 0
 	return func() bool {
 		remaining := time.Until(deadline)
 		if remaining <= 0 {
 			return false
 		}
-		sleep := incrementalBackoff(retryCount, firstDuration, increaseDuration)
+		sleep := incrementalBackoffWithCap(retryCount, firstDuration, increaseDuration, 20*time.Second, jitter)
 		if sleep > remaining {
 			sleep = remaining
 		}
@@ -488,7 +496,7 @@ func incrementalWaitContext(ctx context.Context, deadline time.Time, firstDurati
 func incrementalWaitContextWithCap(ctx context.Context, firstDuration time.Duration, increaseDuration time.Duration, maxDuration time.Duration) func() bool {
 	retryCount := 0
 	return func() bool {
-		delay := incrementalBackoffWithCap(retryCount, firstDuration, increaseDuration, maxDuration)
+		delay := incrementalBackoffWithCap(retryCount, firstDuration, increaseDuration, maxDuration, incrementalWaitJitter)
 		retryCount++
 		if delay <= 0 {
 			return ctx.Err() == nil

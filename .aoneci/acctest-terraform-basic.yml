@@ -99,7 +99,7 @@ jobs:
           bash scripts/ci/retry-quick-gate_test.sh
           bash scripts/ci/worktree-snapshot_test.sh
           python3 -m unittest discover -s scripts/example-check -p 'test_*.py'
-          go test ./scripts/compatibility ./scripts/title
+          go test ./scripts/compatibility ./scripts/title ./scripts/ci/staticdefect
       - name: Provider template freshness
         run: |
           set -euo pipefail
@@ -143,6 +143,23 @@ jobs:
           eval "$range"
           GO111MODULE=off GOWORK=off go run scripts/ci/accscope/main.go scripts/ci/accscope/layout.go \
             -base "$DIFF_BASE" -head "$DIFF_HEAD" -layout-only
+  StaticDefectGuard:
+    needs: CheckScope
+    when: ${{ jobs.CheckScope.outputs.applicable == 'yes' }}
+    steps:
+      - uses: checkout
+        inputs:
+          fetch-depth: '32'
+      - uses: setup-env
+        inputs:
+          go-version: '1.26.10'
+      - name: Check deterministic static defects
+        run: |
+          set -euo pipefail
+          range=$(python3 scripts/ci/aone-range.py)
+          eval "$range"
+          GO111MODULE=off GOWORK=off go run scripts/ci/staticdefect/main.go \
+            -base "$DIFF_BASE" -head "$DIFF_HEAD"
   BreakingChange:
     needs: CheckScope
     when: ${{ jobs.CheckScope.outputs.applicable == 'yes' }}

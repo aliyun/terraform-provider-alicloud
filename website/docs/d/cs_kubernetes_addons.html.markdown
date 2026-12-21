@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_kubernetes_addons"
-sidebar_current: "docs-alicloud-datasource-cs-kubernetes-addons"
 description: |-
   Provides a list of available addons.
 ---

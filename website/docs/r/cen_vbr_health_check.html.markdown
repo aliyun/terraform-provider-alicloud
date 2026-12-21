@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_vbr_health_check"
-sidebar_current: "docs-alicloud-resource-cen-vbr-health-check"
 description: |-
   Provides a Alicloud CEN VBR HealthCheck resource.
 ---

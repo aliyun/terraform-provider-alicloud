@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_parameter_groups"
-sidebar_current: "docs-alicloud-datasource-rds-parameter-groups"
 description: |-
   Provides a list of Rds Parameter Groups to the user.
 ---

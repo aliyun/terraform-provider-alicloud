@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_baseline_strategies"
-sidebar_current: "docs-alicloud-datasource-threat-detection-baseline-strategies"
 description: |-
   Provides a list of Threat Detection Baseline Strategy owned by an Alibaba Cloud account.
 ---

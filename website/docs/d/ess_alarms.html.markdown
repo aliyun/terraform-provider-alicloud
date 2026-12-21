@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_alarms"
-sidebar_current: "docs-alicloud_ess_alarms"
 description: |-
     Provides a list of alarms available to the user.
 ---

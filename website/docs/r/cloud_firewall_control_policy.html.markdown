@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_control_policy"
-sidebar_current: "docs-alicloud-resource-cloud-firewall-control-policy"
 description: |-
   Provides a Alicloud Cloud Firewall Control Policy resource.
 ---

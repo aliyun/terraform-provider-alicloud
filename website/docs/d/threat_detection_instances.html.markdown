@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_instances"
-sidebar_current: "docs-alicloud-datasource-threat_detection-instances"
 description: |-
   Provides a list of Threat Detection Instance owned by an Alibaba Cloud account.
 ---

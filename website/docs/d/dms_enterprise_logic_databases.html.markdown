@@ -2,7 +2,6 @@
 subcategory: "DMS Enterprise"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dms_enterprise_logic_databases"
-sidebar_current: "docs-alicloud-datasource-dms-enterprise-logic-databases"
 description: |-
   Provides a list of DMS Enterprise Logic Database owned by an Alibaba Cloud account.
 ---

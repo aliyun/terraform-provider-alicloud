@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_express_connect_grant_rule_to_cens"
-sidebar_current: "docs-alicloud-datasource-express-connect-grant-rule-to-cens"
 description: |-
   Provides a list of Express Connect Grant Rule To Cens to the user.
 ---

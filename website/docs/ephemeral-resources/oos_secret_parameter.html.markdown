@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_secret_parameter"
-sidebar_current: "docs-alicloud-ephemeral-oos-secret-parameter"
 description: |-
     Retrieves the decrypted value of an OOS secret parameter without persisting it to the state or plan.
 ---

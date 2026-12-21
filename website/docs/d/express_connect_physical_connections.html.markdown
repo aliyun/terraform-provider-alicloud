@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_express_connect_physical_connections"
-sidebar_current: "docs-alicloud-datasource-express-connect-physical-connections"
 description: |-
   Provides a list of Express Connect Physical Connections to the user.
 ---

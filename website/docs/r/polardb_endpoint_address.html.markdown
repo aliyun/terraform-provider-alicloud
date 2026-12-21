@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_endpoint_address"
-sidebar_current: "docs-alicloud-resource-poalrdb-endpoint"
 description: |-
   Provides a PolarDB instance endpoint resource.
 ---

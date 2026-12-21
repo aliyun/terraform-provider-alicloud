@@ -2,7 +2,6 @@
 subcategory: "Anti-DDoS Pro (DdosCoo)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ddoscoo_instances"
-sidebar_current: "docs-alicloud-datasource-ddoscoo-instances"
 description: |-
   Provides a list of BGP-Line Anti-DDoS Pro(DdosCoo) instances to the user.
 ---

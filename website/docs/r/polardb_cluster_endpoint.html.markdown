@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_cluster_endpoint"
-sidebar_current: "docs-alicloud-resource-poalrdb-cluster-endpoint"
 description: |-
   Provides a PolarDB instance cluster endpoint resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_dashboard"
-sidebar_current: "docs-alicloud-resource-log-dashboard"
 description: |-
   Provides a Alicloud Log Dashboard resource.
 ---

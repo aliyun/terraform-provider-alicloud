@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_public_ip_address_pool_cidr_blocks"
-sidebar_current: "docs-alicloud-datasource-vpc-public-ip-address-pool-cidr-blocks"
 description: |-
   Provides a list of Vpc Public Ip Address Pool Cidr Blocks to the user.
 ---

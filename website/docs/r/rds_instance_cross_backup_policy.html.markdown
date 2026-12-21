@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_instance_cross_backup_policy"
-sidebar_current: "docs-alicloud-resource-rds-instance-cross-backup-policy"
 description: |-
   Provide RDS disaster recovery backup policy resources.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_acls"
-sidebar_current: "docs-alicloud-datasource-ga-acls"
 description: |-
   Provides a list of Ga Acls to the user.
 ---

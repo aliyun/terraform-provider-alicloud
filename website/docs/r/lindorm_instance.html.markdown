@@ -2,7 +2,6 @@
 subcategory: "Lindorm"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_lindorm_instance"
-sidebar_current: "docs-alicloud-resource-lindorm-instance"
 description: |-
   Provides a Alicloud Lindorm Instance resource.
 ---

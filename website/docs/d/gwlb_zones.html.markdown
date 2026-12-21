@@ -2,7 +2,6 @@
 subcategory: "GWLB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_gwlb_zones"
-sidebar_current: "docs-alicloud-datasource-gwlb-zones"
 description: |-
   Provides a list of Gwlb Zone owned by an Alibaba Cloud account.
 ---

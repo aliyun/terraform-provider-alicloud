@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_alert"
-sidebar_current: "docs-alicloud-resource-log-alert"
 description: |-
   Provides a Alicloud log alert resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_clusters"
-sidebar_current: "docs-alicloud-datasource-polardb-clusters"
 description: |-
     Provides a collection of PolarDB clusters according to the specified filters.
 ---

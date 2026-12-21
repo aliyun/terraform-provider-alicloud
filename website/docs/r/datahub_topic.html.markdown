@@ -2,7 +2,6 @@
 subcategory: "Datahub Service (DataHub)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_datahub_topic"
-sidebar_current: "docs-alicloud-resource-datahub-topic"
 description: |-
   Provides a Alicloud datahub topic resource.
 ---

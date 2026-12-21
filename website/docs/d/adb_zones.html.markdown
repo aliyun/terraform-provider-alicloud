@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for MySQL (ADB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_adb_zones"
-sidebar_current: "docs-alicloud-datasource-adb-zones"
 description: |-
     Provides a list of availability zones for ADB that can be used by an Alibaba Cloud account.
 ---

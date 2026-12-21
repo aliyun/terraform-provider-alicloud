@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_security_group_rule"
-sidebar_current: "docs-alicloud-resource-security-group-rule"
 description: |-
   Provides a Alicloud Security Group Rule resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "ActionTrail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_actiontrail_history_delivery_jobs"
-sidebar_current: "docs-alicloud-datasource-actiontrail-history-delivery-jobs"
 description: |-
   Provides a list of Actiontrail History Delivery Jobs to the user.
 ---

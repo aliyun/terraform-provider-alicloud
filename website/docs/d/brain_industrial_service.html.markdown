@@ -2,7 +2,6 @@
 subcategory: "Brain Industrial"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_brain_industrial_service"
-sidebar_current: "docs-alicloud-datasource-brain_industrial-service"
 description: |-
     Provides a datasource to open the Brain Industrial service automatically.
 ---

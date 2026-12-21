@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_alert_resource"
-sidebar_current: "docs-alicloud-datasource-log-alert-resource"
 description: |-
     Provides a datasource to init SLS Alert resources automatically.
 ---

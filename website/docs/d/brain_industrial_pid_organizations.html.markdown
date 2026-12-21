@@ -2,7 +2,6 @@
 subcategory: "Brain Industrial"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_brain_industrial_pid_organizations"
-sidebar_current: "docs-alicloud-datasource-brain-industrial-pid-organizations"
 description: |-
   Provides a list of Brain Industrial Pid Organizations to the user.
 ---

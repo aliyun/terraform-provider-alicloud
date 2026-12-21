@@ -13,8 +13,10 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func ResourcePaiWorkspaceModelVersion() *schema.Resource {
@@ -36,6 +38,20 @@ func ResourcePaiWorkspaceModelVersion() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 				Computed: true,
+			},
+			"distillation_spec": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.StringIsJSON,
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					equal, _ := helper.CompareJsonTemplateAreEquivalent(old, new)
+					return equal
+				},
+				StateFunc: func(v interface{}) string {
+					jsonString, _ := validators.NormalizeJsonString(v)
+					return jsonString
+				},
 			},
 			// lintignore: S006
 			"extra_info": {
@@ -182,6 +198,13 @@ func resourceAliCloudPaiWorkspaceModelVersionCreate(d *schema.ResourceData, meta
 	if v, ok := d.GetOk("metrics"); ok {
 		request["Metrics"] = v
 	}
+	if v, ok := d.GetOk("distillation_spec"); ok {
+		distillationSpec := convert.ConvertJsonStringToObject(v)
+		if distillationSpec == nil {
+			return fmt.Errorf("distillation_spec must be a JSON object")
+		}
+		request["DistillationSpec"] = distillationSpec
+	}
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -231,6 +254,11 @@ func resourceAliCloudPaiWorkspaceModelVersionRead(d *schema.ResourceData, meta i
 	d.Set("source_id", objectRaw["SourceId"])
 	d.Set("source_type", objectRaw["SourceType"])
 	d.Set("training_spec", objectRaw["TrainingSpec"])
+	if v, ok := objectRaw["DistillationSpec"]; ok && v != nil {
+		d.Set("distillation_spec", convert.ConvertObjectToJsonString(v))
+	} else {
+		d.Set("distillation_spec", "")
+	}
 	d.Set("uri", objectRaw["Uri"])
 	d.Set("version_description", objectRaw["VersionDescription"])
 	d.Set("version_name", objectRaw["VersionName"])
@@ -298,6 +326,16 @@ func resourceAliCloudPaiWorkspaceModelVersionUpdate(d *schema.ResourceData, meta
 	}
 	if v, ok := d.GetOk("inference_spec"); ok {
 		request["InferenceSpec"] = v
+	}
+	if d.HasChange("distillation_spec") {
+		update = true
+	}
+	if v, ok := d.GetOk("distillation_spec"); ok {
+		distillationSpec := convert.ConvertJsonStringToObject(v)
+		if distillationSpec == nil {
+			return fmt.Errorf("distillation_spec must be a JSON object")
+		}
+		request["DistillationSpec"] = distillationSpec
 	}
 	if d.HasChange("options") {
 		update = true

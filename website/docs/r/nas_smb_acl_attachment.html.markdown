@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_smb_acl_attachment"
-sidebar_current: "docs-alicloud-resource-nas-smb-acl-attachment"
 description: |-
   Provides a Alicloud Nas Smb Acl resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_suspend_process"
-sidebar_current: "docs-alicloud-resource-ess-suspend-process"
 description: |-
   Provides a ESS Suspend Process resource to suspend or resume process for scaling group.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Storage Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_storage_gateway_express_sync_share_attachment"
-sidebar_current: "docs-alicloud-resource-cloud-storage-gateway-express-sync-share-attachment"
 description: |-
   Provides a Alicloud Cloud Storage Gateway Express Sync Share Attachment resource.
 ---

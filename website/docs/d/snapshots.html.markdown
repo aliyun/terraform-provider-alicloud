@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_snapshots"
-sidebar_current: "docs-alicloud-datasource-snapshots"
 description: |-
   Provides a data source to get a list of snapshot according to the specified filters.
 ---

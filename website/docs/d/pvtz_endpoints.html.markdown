@@ -2,7 +2,6 @@
 subcategory: "PrivateZone"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pvtz_endpoints"
-sidebar_current: "docs-alicloud-datasource-pvtz-endpoints"
 description: |-
   Provides a list of Pvtz Endpoints to the user.
 ---

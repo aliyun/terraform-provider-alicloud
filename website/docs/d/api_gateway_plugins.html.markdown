@@ -2,7 +2,6 @@
 subcategory: "API Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_api_gateway_plugins"
-sidebar_current: "docs-alicloud-datasource-api-gateway-plugins"
 description: |-
   Provides a list of Api Gateway Plugins to the user.
 ---

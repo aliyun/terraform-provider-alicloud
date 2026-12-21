@@ -2,7 +2,6 @@
 subcategory: "Service Catalog"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_service_catalog_portfolios"
-sidebar_current: "docs-alicloud-datasource-service_catalog-portfolios"
 description: |-
   Provides a list of Service Catalog Portfolio owned by an Alibaba Cloud account.
 ---

@@ -45,6 +45,13 @@ func resourceAliCloudThreatDetectionClientFileProtect() *schema.Resource {
 				Required: true,
 				Elem:     &schema.Schema{Type: schema.TypeString},
 			},
+			"platform": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ValidateFunc: validators.StringInSlice([]string{"linux", "windows"}, false),
+			},
 			"proc_paths": {
 				Type:     schema.TypeList,
 				Required: true,
@@ -100,6 +107,9 @@ func resourceAliCloudThreatDetectionClientFileProtectCreate(d *schema.ResourceDa
 		request["FileOps"] = fileOpsMaps
 	}
 
+	if v, ok := d.GetOk("platform"); ok {
+		request["Platform"] = v
+	}
 	request["RuleAction"] = d.Get("rule_action")
 	if v, ok := d.GetOk("alert_level"); ok {
 		request["AlertLevel"] = v
@@ -155,6 +165,7 @@ func resourceAliCloudThreatDetectionClientFileProtectRead(d *schema.ResourceData
 	d.Set("alert_level", objectRaw["AlertLevel"])
 	d.Set("rule_action", objectRaw["Action"])
 	d.Set("rule_name", objectRaw["RuleName"])
+	d.Set("platform", objectRaw["Platform"])
 	d.Set("status", objectRaw["Status"])
 	d.Set("switch_id", objectRaw["SwitchId"])
 	fileOps1Raw := make([]interface{}, 0)

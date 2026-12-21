@@ -2,7 +2,6 @@
 subcategory: "Application Real-Time Monitoring Service (ARMS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_arms_remote_writes"
-sidebar_current: "docs-alicloud-datasource-arms-remote-writes"
 description: |-
   Provides a list of Arms Remote Writes to the user.
 ---

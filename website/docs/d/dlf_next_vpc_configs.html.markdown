@@ -2,7 +2,6 @@
 subcategory: "Data Lake Formation (DLF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dlf_next_vpc_configs"
-sidebar_current: "docs-alicloud-datasource-dlf-next-vpc-configs"
 description: |-
   This data source provides the Dlf Next VpcConfigs of the current Alicloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for MySQL (ADB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_adb_connection"
-sidebar_current: "docs-alicloud-resource-adb-connection"
 description: |-
   Provides an ADB cluster connection resource.
 ---

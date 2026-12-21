@@ -2,7 +2,6 @@
 subcategory: "Elastic IP Address (EIP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eip"
-sidebar_current: "docs-alicloud-resource-eip"
 description: |-
   Provides a ECS EIP resource.
 ---

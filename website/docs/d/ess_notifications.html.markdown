@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_notifications"
-sidebar_current: "docs-alicloud_ess_notifications"
 description: |-
     Provides a list of notifications available to the user.
 ---

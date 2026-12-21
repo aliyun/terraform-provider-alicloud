@@ -2,7 +2,6 @@
 subcategory: "Bastion Host"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bastionhost_host"
-sidebar_current: "docs-alicloud-resource-bastionhost-host"
 description: |-
   Provides a Alicloud Bastion Host Host resource.
 ---

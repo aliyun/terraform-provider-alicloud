@@ -2,7 +2,6 @@
 subcategory: "MongoDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mongodb_serverless_instances"
-sidebar_current: "docs-alicloud-datasource-mongodb-serverless-instances"
 description: |-
   Provides a list of Mongodb Serverless Instances to the user.
 ---

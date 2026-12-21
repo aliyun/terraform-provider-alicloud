@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_ipv6_cidr_blocks"
-sidebar_current: "docs-alicloud-datasource-vpc-ipv6-cidr-blocks"
 description: |-
   Provides a list of VPC Ipv6 Cidr Block owned by an Alibaba Cloud account.
 ---

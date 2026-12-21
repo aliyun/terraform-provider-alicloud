@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_listeners"
-sidebar_current: "docs-alicloud-datasource-slb-listeners"
 description: |-
     Provides a list of server load balancer listeners to the user.
 ---

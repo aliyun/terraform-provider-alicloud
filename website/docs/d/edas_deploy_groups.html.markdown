@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_deploy_groups"
-sidebar_current: "docs-alicloud-datasource-edas-deploy-groups"
 description: |-
     Provides a list of EDAS deploy groups available to the user.
 ---

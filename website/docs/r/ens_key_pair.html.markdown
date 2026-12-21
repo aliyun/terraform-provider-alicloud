@@ -2,7 +2,6 @@
 subcategory: "ENS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ens_key_pair"
-sidebar_current: "docs-alicloud-resource-ens-key-pair"
 description: |-
   Provides a Alicloud ENS Key Pair resource.
 ---

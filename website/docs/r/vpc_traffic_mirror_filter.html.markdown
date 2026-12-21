@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_traffic_mirror_filter"
-sidebar_current: "docs-alicloud-resource-vpc-traffic-mirror-filter"
 description: |-
   Provides a Alicloud VPC Traffic Mirror Filter resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_multicast_domain_sources"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-multicast-domain-sources"
 description: |-
   Provides a list of Cen Transit Router Multicast Domain Source owned by an Alibaba Cloud account.
 ---

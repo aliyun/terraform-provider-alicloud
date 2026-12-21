@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_metric_rule_templates"
-sidebar_current: "docs-alicloud-datasource-cms-metric-rule-templates"
 description: |-
     Provides a list of Cms Metric Rule Templates to the user.
 ---

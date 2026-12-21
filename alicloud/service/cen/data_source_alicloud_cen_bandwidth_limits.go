@@ -67,6 +67,14 @@ func dataSourceAlicloudCenBandwidthLimits() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"bandwidth_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"cen_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"geographic_span_id": {
 							Type:     schema.TypeString,
 							Computed: true,
@@ -158,6 +166,8 @@ func cenInterRegionBandwidthLimitsAttributes(d *schema.ResourceData, allCenBwLim
 			"bandwidth_limit":              cenBwLimit["BandwidthLimit"],
 			"transit_router_attachment_id": cenBwLimit["TransitRouterAttachmentId"],
 			"bandwidth_package_id":         cenBwLimit["BandwidthPackageId"],
+			"bandwidth_type":               cenBwLimit["BandwidthType"],
+			"cen_id":                       cenBwLimit["CenId"],
 			"geographic_span_id":           cenBwLimit["GeographicSpanId"],
 		}
 

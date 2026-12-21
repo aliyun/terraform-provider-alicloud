@@ -2,7 +2,6 @@
 subcategory: "Bastion Host"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bastionhost_host_accounts"
-sidebar_current: "docs-alicloud-datasource-bastionhost-host-accounts"
 description: |-
   Provides a list of Bastionhost Host Accounts to the user.
 ---

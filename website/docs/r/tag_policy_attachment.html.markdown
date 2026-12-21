@@ -2,7 +2,6 @@
 subcategory: "TAG"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_tag_policy_attachment"
-sidebar_current: "docs-alicloud-resource-tag-policy-attachment"
 description: |-
   Provides a Alicloud Tag Policy Attachment resource.
 ---

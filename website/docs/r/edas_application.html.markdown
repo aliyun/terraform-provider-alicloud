@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_application"
-sidebar_current: "docs-alicloud-resource-edas-application"
 description: |-
   Creates an EDAS ecs application on EDAS.
 ---

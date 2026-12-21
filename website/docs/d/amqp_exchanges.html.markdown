@@ -2,7 +2,6 @@
 subcategory: "RabbitMQ (AMQP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_amqp_exchanges"
-sidebar_current: "docs-alicloud-datasource-amqp-exchanges"
 description: |-
   Provides a list of Amqp Exchanges to the user.
 ---

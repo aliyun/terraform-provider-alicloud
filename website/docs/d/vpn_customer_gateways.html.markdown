@@ -2,7 +2,6 @@
 subcategory: "VPN Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpn_customer_gateways"
-sidebar_current: "docs-alicloud-datasource-vpn-customer-gateways"
 description: |-
     Provides a list of VPN customer gateways which owned by an Alicloud account.
 ---

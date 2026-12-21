@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpcs"
-sidebar_current: "docs-alicloud-datasource-vpcs"
 description: |-
     Provides a list of VPCs owned by an Alibaba Cloud account.
 ---

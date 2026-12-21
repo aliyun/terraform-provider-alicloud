@@ -2,7 +2,6 @@
 subcategory: "Function Compute Service (FC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fc_service"
-sidebar_current: "docs-alicloud-datasource-fc-service"
 description: |-
     Provides a datasource to open the FC service automatically.
 ---

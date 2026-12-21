@@ -2,7 +2,6 @@
 subcategory: "Cloud Config (Config)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_config_delivery_channels"
-sidebar_current: "docs-alicloud-datasource-config-delivery-channels"
 description: |-
     Provides a list of Config Delivery Channels to the user.
 ---

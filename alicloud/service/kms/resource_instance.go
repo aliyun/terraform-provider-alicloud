@@ -117,16 +117,11 @@ func resourceAliCloudKmsInstance() *schema.Resource {
 				ValidateFunc: validators.StringInSlice([]string{"Subscription", "PayAsYouGo"}, false),
 			},
 			"period": {
-				Type:         schema.TypeInt,
-				Optional:     true,
-				Default:      1,
-				ValidateFunc: validators.IntInSlice([]int{0, 1, 2, 3, 6, 12, 24, 36}),
-				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					if v, ok := d.GetOk("payment_type"); ok && v.(string) == "PayAsYouGo" {
-						return true
-					}
-					return false
-				},
+				Type:             schema.TypeInt,
+				Optional:         true,
+				Default:          1,
+				ValidateFunc:     validators.IntInSlice([]int{0, 1, 2, 3, 6, 12, 24, 36}),
+				DiffSuppressFunc: kmsInstancePeriodDiffSuppressFunc,
 			},
 			"product_version": {
 				Type:         schema.TypeString,
@@ -135,15 +130,14 @@ func resourceAliCloudKmsInstance() *schema.Resource {
 				ValidateFunc: validators.StringInSlice([]string{"3", "5"}, false),
 			},
 			"renew_period": {
-				Type:         schema.TypeInt,
-				Optional:     true,
-				ValidateFunc: validators.IntBetween(0, 36),
-				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					if v, ok := d.GetOk("payment_type"); ok && v.(string) == "PayAsYouGo" {
-						return true
-					}
-					return false
-				},
+				Type:             schema.TypeInt,
+				Optional:         true,
+				ValidateFunc:     validators.IntBetween(0, 36),
+				DiffSuppressFunc: kmsInstanceRenewPeriodDiffSuppressFunc,
+			},
+			"renew_period_last_applied": {
+				Type:     schema.TypeInt,
+				Computed: true,
 			},
 			"renew_status": {
 				Type:         schema.TypeString,
@@ -218,6 +212,16 @@ func resourceAliCloudKmsInstance() *schema.Resource {
 				ForceNew:         true,
 				Elem:             &schema.Schema{Type: schema.TypeString},
 				DiffSuppressFunc: kmsInstanceIdsOrderDiffSuppressFunc,
+			},
+			"vswitch_ids_last_applied": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem:     &schema.Schema{Type: schema.TypeString},
+			},
+			"zone_ids_last_applied": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem:     &schema.Schema{Type: schema.TypeString},
 			},
 		},
 	}
@@ -465,6 +469,8 @@ func resourceAliCloudKmsInstanceRead(d *schema.ResourceData, meta interface{}) e
 	}
 
 	d.Set("zone_ids", zoneIdsRaw)
+	kmsInstanceRecordAppliedIds(d)
+	kmsInstanceSeedAppliedIds(d, vswitchIdsRaw, zoneIdsRaw)
 
 	objectRaw, err = kmsServiceV2.DescribeInstanceQueryAvailableInstances(d)
 	if err != nil && !errs.NotFoundError(err) {
@@ -473,6 +479,8 @@ func resourceAliCloudKmsInstanceRead(d *schema.ResourceData, meta interface{}) e
 
 	d.Set("renew_period", objectRaw["RenewalDuration"])
 	d.Set("renew_status", objectRaw["RenewStatus"])
+	kmsInstanceRecordAppliedRenewPeriod(d)
+	kmsInstanceSeedAppliedRenewPeriod(d)
 
 	objectRaw, err = kmsServiceV2.DescribeInstanceListTagResources(d.Id())
 	if err != nil && !errs.NotFoundError(err) && !errs.IsExpectedErrors(err, []string{"Rejected.Uninitialized"}) {
@@ -932,35 +940,6 @@ func resourceAliCloudKmsInstanceDelete(d *schema.ResourceData, meta interface{})
 	return nil
 }
 
-// kmsInstanceIdsOrderDiffSuppressFunc suppresses order-only changes to vswitch_ids and
-// zone_ids. The API does not report their order back, and both fields are ForceNew, so
-// without this an order-only difference would destroy and recreate a live instance.
-func kmsInstanceIdsOrderDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
-	oldValue, newValue := d.GetChange(strings.SplitN(k, ".", 2)[0])
-	return kmsInstanceEqualIgnoringOrder(oldValue, newValue)
-}
-
-func kmsInstanceEqualIgnoringOrder(old, new interface{}) bool {
-	oldList := convert.ConvertToInterfaceArray(old)
-	newList := convert.ConvertToInterfaceArray(new)
-	if len(oldList) != len(newList) {
-		return false
-	}
-
-	counter := make(map[string]int, len(oldList))
-	for _, item := range oldList {
-		counter[fmt.Sprint(item)]++
-	}
-	for _, item := range newList {
-		key := fmt.Sprint(item)
-		counter[key]--
-		if counter[key] < 0 {
-			return false
-		}
-	}
-	return true
-}
-
 func convertKmsInstanceKmsInstanceChargeTypeResponse(source interface{}) interface{} {
 	source = fmt.Sprint(source)
 	switch source {
@@ -970,4 +949,255 @@ func convertKmsInstanceKmsInstanceChargeTypeResponse(source interface{}) interfa
 		return "PayAsYouGo"
 	}
 	return source
+}
+
+// kmsInstancePeriodDiffSuppressFunc bounds the drift rule for period: the
+// subscription duration is only submitted on create, the update request never
+// carries it, and the API reports nothing Read could store. An imported state
+// therefore holds no period at all, and the schema default showing up against
+// the empty state value would surface an in-place change no apply acts on.
+// A create diff also reports the empty old value, and suppressing it would
+// drop the attribute from the planned instance, so the create request would
+// be built without the duration: never suppress a resource that has no ID yet.
+func kmsInstancePeriodDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
+	if d == nil || d.Id() == "" {
+		return false
+	}
+	return kmsInstancePeriodChangeSuppressed(d.Get("payment_type"), old)
+}
+
+func kmsInstancePeriodChangeSuppressed(paymentType interface{}, old string) bool {
+	if v, ok := paymentType.(string); ok && v == "PayAsYouGo" {
+		return true
+	}
+	// Only an imported state records no period: every applied state carries the
+	// configured value. The provider would not act on the difference anyway,
+	// so keep it out of the plan.
+	return old == ""
+}
+
+// kmsInstanceIdsOrderDiffSuppressFunc suppresses cosmetic vswitch_ids and
+// zone_ids differences. GetKmsInstance reports the full deployment of the
+// instance, primary plus backend-managed standby entries, in arbitrary order,
+// and both fields are ForceNew: without suppression an unchanged
+// configuration would destroy and recreate a live instance holding keys on
+// every plan. Removing or switching a configured entry stays a real
+// difference and keeps forcing a replacement; see
+// kmsInstanceIdsChangeSuppressed for the exact rule.
+func kmsInstanceIdsOrderDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
+	if d != nil {
+		attr := strings.SplitN(k, ".", 2)[0]
+		oldValue, newValue := d.GetChange(attr)
+		return kmsInstanceIdsChangeSuppressed(oldValue, newValue, d.Get(attr+"_last_applied"))
+	}
+	// No ResourceData carries the two sides (the bounded-suppressor unit net
+	// calls this function with a nil d), so fall back to the comma-separated
+	// serialization. Without the recorded configuration only order can be told
+	// apart; removals and additions stay real differences.
+	return kmsInstanceIdsChangeSuppressed(kmsInstanceSplitMembers(old), kmsInstanceSplitMembers(new), nil)
+}
+
+// kmsInstanceSplitMembers parses the comma-separated serialization of one side of a
+// vswitch_ids or zone_ids value when no ResourceData carries it.
+func kmsInstanceSplitMembers(s string) interface{} {
+	if s == "" {
+		return []interface{}{}
+	}
+	return strings.Split(s, ",")
+}
+
+// kmsInstanceRenewPeriodDiffSuppressFunc bounds the drift rule for renew_period:
+// the order query reports RenewalDuration = 0 while renewal is manual, so a
+// configured period would show up as an in-place change on every plan. The
+// zero from the backend is not drift only while the configuration still asks
+// for the period recorded at the last apply (renew_period_last_applied); an
+// explicit change to the period stays a real difference, so SetRenewal still
+// submits the new period. The difference also becomes real as soon as
+// renew_status is AutoRenewal, the only status that acts on the period.
+func kmsInstanceRenewPeriodDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
+	return kmsInstanceRenewPeriodChangeSuppressed(d.Get("payment_type"), d.Get("renew_status"), d.Get("renew_period_last_applied"), old, new)
+}
+
+func kmsInstanceRenewPeriodChangeSuppressed(paymentType, renewStatus, applied interface{}, old, new string) bool {
+	if v, ok := paymentType.(string); ok && v == "PayAsYouGo" {
+		return true
+	}
+	if v, ok := renewStatus.(string); ok && v == "ManualRenewal" && old == "0" {
+		// The backend reports no period while renewal is manual. That zero only
+		// masks the difference while the configuration equals the period
+		// recorded at the last apply; a configuration that differs from the
+		// record is an explicit change and stays visible.
+		return fmt.Sprint(applied) == new
+	}
+	return false
+}
+
+// kmsInstanceIdsChangeSuppressed reports whether a vswitch_ids or zone_ids
+// difference is cosmetic. old is what the API reported, new is the current
+// configuration and applied is the configuration recorded at the last apply
+// (zone_ids_last_applied / vswitch_ids_last_applied):
+//
+//   - old and new equal as multisets: an order-only change, the API does not
+//     report the order the configuration asked for.
+//   - new asking for an entry old does not report: a real difference, never
+//     suppressed.
+//   - applied empty: the state was written by a provider version without the
+//     bookkeeping attributes or by terraform import. The extra state entries
+//     cannot be told apart from configured entries the user removed, so the
+//     difference stays visible and keeps forcing a replacement rather than
+//     silently diverging from the configuration. The apply that follows
+//     records the configuration, and later plans of an unchanged
+//     configuration converge to no change.
+//   - otherwise new equals the last applied configuration, so every extra
+//     old entry was appended by the backend: suppressed. A new that differs
+//     from the last applied configuration removed or switched a configured
+//     entry and forces a replacement.
+func kmsInstanceIdsChangeSuppressed(old, new, applied interface{}) bool {
+	oldList := convert.ConvertToInterfaceArray(old)
+	newList := convert.ConvertToInterfaceArray(new)
+	if kmsInstanceIdsMultisetEqual(oldList, newList) {
+		return true
+	}
+	if !kmsInstanceIdsMultisetWithin(oldList, newList) {
+		return false
+	}
+	appliedList := convert.ConvertToInterfaceArray(applied)
+	if len(appliedList) == 0 {
+		return false
+	}
+	return kmsInstanceIdsMultisetEqual(newList, appliedList)
+}
+
+// kmsInstanceIdsMultisetEqual reports whether old and new hold the same
+// entries counting duplicates, order aside.
+func kmsInstanceIdsMultisetEqual(old, new []interface{}) bool {
+	return kmsInstanceIdsMultisetWithin(old, new) && kmsInstanceIdsMultisetWithin(new, old)
+}
+
+// kmsInstanceIdsMultisetWithin reports whether every entry of new is present
+// in old, counting duplicates and ignoring order.
+func kmsInstanceIdsMultisetWithin(old, new []interface{}) bool {
+	counter := make(map[string]int, len(old))
+	for _, item := range old {
+		counter[fmt.Sprint(item)]++
+	}
+	for _, item := range new {
+		key := fmt.Sprint(item)
+		counter[key]--
+		if counter[key] < 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// kmsInstanceRecordAppliedIds records the configured zone and vSwitch IDs in
+// the zone_ids_last_applied and vswitch_ids_last_applied attributes whenever
+// Terraform hands the SDK the raw configuration: the Read calls at the end of
+// a create or an update apply, which run with the diff attached. Plain plan
+// refreshes run without a configuration and leave the recorded values
+// untouched, so they keep describing the last applied configuration.
+func kmsInstanceRecordAppliedIds(d *schema.ResourceData) {
+	rawConfig := d.GetRawConfig()
+	if !rawConfig.IsKnown() || rawConfig.IsNull() || !rawConfig.Type().IsObjectType() {
+		return
+	}
+	configType := rawConfig.Type()
+	// providerlint requires a literal, constant, or the string map range key as
+	// the Set key, so the map is keyed by the bookkeeping attribute itself and
+	// ranged with that key in the Set call.
+	bookkeeping := map[string]string{
+		"zone_ids_last_applied":    "zone_ids",
+		"vswitch_ids_last_applied": "vswitch_ids",
+	}
+	for lastApplied, attr := range bookkeeping {
+		if !configType.HasAttribute(attr) {
+			continue
+		}
+		if value := rawConfig.GetAttr(attr); value.IsKnown() && !value.IsNull() && value.LengthInt() > 0 {
+			// Read writes the API deployment into the schema attribute above, so
+			// d.Get would hand back the API list, not the configuration. Take the
+			// entries from the raw configuration itself instead: last-applied
+			// must equal the configuration the user applied.
+			ids := make([]interface{}, 0, value.LengthInt())
+			for it := value.ElementIterator(); it.Next(); {
+				_, entry := it.Element()
+				if !entry.IsKnown() || entry.IsNull() {
+					continue
+				}
+				ids = append(ids, entry.AsString())
+			}
+			_ = d.Set(lastApplied, ids)
+		}
+	}
+}
+
+// kmsInstanceSeedAppliedIds initializes the bookkeeping attributes when the
+// state carries no record yet and this Read has no configuration to record
+// from: a state written by terraform import, or by a provider version without
+// the bookkeeping attributes. The backend deployment is the stand-in. The two
+// computed attributes stay non-empty, so a plan after an import no longer
+// surfaces a spurious "known after apply" change on them; the suppression
+// decisions do not change, because the seeded record equals the old state, and
+// a configuration that differs from the old state never equals the record (see
+// kmsInstanceIdsChangeSuppressed: that branch only suppresses when the
+// configuration equals the record). The first apply then overwrites the seed
+// with the real configuration.
+func kmsInstanceSeedAppliedIds(d *schema.ResourceData, vswitchIdsRaw, zoneIdsRaw []interface{}) {
+	seeds := map[string][]interface{}{
+		"vswitch_ids_last_applied": vswitchIdsRaw,
+		"zone_ids_last_applied":    zoneIdsRaw,
+	}
+	for attr, seed := range seeds {
+		if len(seed) == 0 {
+			continue
+		}
+		if recorded, ok := d.Get(attr).([]interface{}); ok && len(recorded) > 0 {
+			continue
+		}
+		_ = d.Set(attr, seed)
+	}
+}
+
+// kmsInstanceRecordAppliedRenewPeriod records the configured renew_period in
+// the renew_period_last_applied attribute whenever Terraform hands the SDK the
+// raw configuration: the Read calls at the end of a create or an update apply,
+// which run with the diff attached. Plain plan refreshes run without a
+// configuration and leave the recorded value untouched, so it keeps describing
+// the last applied configuration. Read has already stored the order query's
+// value into renew_period by the time this runs, so the value is taken from
+// the raw configuration itself, not from d.Get.
+func kmsInstanceRecordAppliedRenewPeriod(d *schema.ResourceData) {
+	rawConfig := d.GetRawConfig()
+	if !rawConfig.IsKnown() || rawConfig.IsNull() || !rawConfig.Type().IsObjectType() {
+		return
+	}
+	if !rawConfig.Type().HasAttribute("renew_period") {
+		return
+	}
+	if value := rawConfig.GetAttr("renew_period"); value.IsKnown() && !value.IsNull() {
+		period, _ := value.AsBigFloat().Int64()
+		_ = d.Set("renew_period_last_applied", period)
+	}
+}
+
+// kmsInstanceSeedAppliedRenewPeriod initializes renew_period_last_applied
+// when the state carries no record yet and this Read has no configuration to
+// record from: a state written by terraform import, or by a provider version
+// without the attribute. The value Read just stored from the order query is
+// the stand-in, so a plan after an import no longer surfaces a spurious
+// "known after apply" change on the computed attribute. The seed equals the
+// old value the suppression rule compares against, so the suppression
+// decisions do not change: the rule only hides the backend's zero while the
+// configuration equals the record, and any diff the rule sees holds a
+// configuration that differs from the old state, hence from the seed. The
+// first apply then overwrites the seed with the real configuration.
+func kmsInstanceSeedAppliedRenewPeriod(d *schema.ResourceData) {
+	// The set layer Read writes through outranks the state layer, so a record
+	// kmsInstanceRecordAppliedRenewPeriod just wrote — or a record an earlier
+	// apply persisted in the state — is never overwritten by the backend value.
+	if _, recorded := d.GetOkExists("renew_period_last_applied"); recorded {
+		return
+	}
+	_ = d.Set("renew_period_last_applied", d.Get("renew_period"))
 }

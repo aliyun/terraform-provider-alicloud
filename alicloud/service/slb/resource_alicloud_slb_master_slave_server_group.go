@@ -65,7 +65,7 @@ func ResourceMasterSlaveServerGroup() *schema.Resource {
 							Type:         schema.TypeString,
 							Optional:     true,
 							Default:      string(ECS),
-							ValidateFunc: validation.StringInSlice([]string{"eni", "ecs"}, false),
+							ValidateFunc: validation.StringInSlice([]string{"eni", "ecs", "eci"}, false),
 						},
 						"server_type": {
 							Type:         schema.TypeString,

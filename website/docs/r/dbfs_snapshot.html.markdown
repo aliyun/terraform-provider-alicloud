@@ -2,7 +2,6 @@
 subcategory: "Database File System (DBFS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dbfs_snapshot"
-sidebar_current: "docs-alicloud-resource-dbfs-snapshot"
 description: |-
   Provides a Alicloud Database File System (DBFS) Snapshot resource.
 ---

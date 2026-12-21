@@ -2,7 +2,6 @@
 subcategory: "Message Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mns_queues"
-sidebar_current: "docs-alicloud-datasource-mns-queues"
 description: |-
   Provides a list of mns queues available to the user.
 ---

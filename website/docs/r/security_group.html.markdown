@@ -114,6 +114,7 @@ The following attributes are exported:
 
 * `id` - The resource ID in terraform of Security Group.
 * `create_time` - (String, Available since v1.239.0) The time when the security group was created.
+* `service_managed` - (Bool, Available since 待发布) Indicates whether the security group is a system-managed security group. A value of `true` means the security group is used by a cloud product or a virtual carrier.
 
 ## Timeouts
 

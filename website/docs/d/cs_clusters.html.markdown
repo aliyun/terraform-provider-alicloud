@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_clusters"
-sidebar_current: "docs-alicloud-datasource-cs-clusters"
 description: |-
   Provides a list of Ack Cluster owned by an Alibaba Cloud account.
 ---

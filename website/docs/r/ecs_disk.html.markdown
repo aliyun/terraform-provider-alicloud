@@ -29,10 +29,9 @@ data "alicloud_zones" "example" {
   available_resource_creation = "VSwitch"
 }
 
-resource "alicloud_kms_key" "example" {
-  description            = "terraform-example"
-  pending_window_in_days = "7"
-  status                 = "Enabled"
+data "alicloud_kms_keys" "example" {
+  filters        = "[{\"Key\":\"KeyState\",\"Values\":[\"Enabled\"]},{\"Key\":\"KeySpec\",\"Values\":[\"Aliyun_AES_256\"]},{\"Key\":\"KeyUsage\",\"Values\":[\"ENCRYPT/DECRYPT\"]},{\"Key\":\"CreatorType\",\"Values\":[\"User\"]}]"
+  enable_details = false
 }
 
 resource "alicloud_ecs_disk" "example" {
@@ -42,7 +41,7 @@ resource "alicloud_ecs_disk" "example" {
   category    = "cloud_efficiency"
   size        = "30"
   encrypted   = true
-  kms_key_id  = alicloud_kms_key.example.id
+  kms_key_id  = data.alicloud_kms_keys.example.ids.0
   tags = {
     Name = "terraform-example"
   }

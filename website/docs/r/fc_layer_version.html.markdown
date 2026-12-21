@@ -2,7 +2,6 @@
 subcategory: "Function Compute Service (FC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fc_layer_version"
-sidebar_current: "docs-alicloud-resource-fc-layer-version"
 description: |-
   Provides a Alicloud FC Layer Version resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for PostgreSQL (GPDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_gpdb_zones"
-sidebar_current: "docs-alicloud-datasource-gpdb-zones"
 description: |-
     Provides a list of availability zones for Gpdb that can be used by an Alibaba Cloud account.
 ---

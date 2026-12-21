@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_image_share_permission"
-sidebar_current: "docs-alicloud-resource-image-share-permission"
 description: |-
   Provides an ECS image share permission resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_dhcp_options_set_attachment"
-sidebar_current: "docs-alicloud-resource-vpc-dhcp-options-set-attachment"
 description: |-
   Provides a Alicloud VPC Dhcp Options Set Attachment resource.
 ---

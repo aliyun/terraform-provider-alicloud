@@ -2,7 +2,6 @@
 subcategory: "Cloud SSO"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_sso_access_configuration"
-sidebar_current: "docs-alicloud-resource-cloud-sso-access-configuration"
 description: |-
   Provides a Alicloud Cloud SSO Access Configuration resource.
 ---

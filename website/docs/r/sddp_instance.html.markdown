@@ -2,7 +2,6 @@
 subcategory: "Data Security Center (SDDP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sddp_instance"
-sidebar_current: "docs-alicloud-resource-sddp-instance"
 description: |-
   Provides a Alicloud Data Security Center Instance resource.
 ---

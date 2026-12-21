@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_wafv3_defense_resources"
-sidebar_current: "docs-alicloud-datasource-wafv3-defense-resources"
 description: |-
   Lists the protection objects of a WAF 3.0 instance.
 ---

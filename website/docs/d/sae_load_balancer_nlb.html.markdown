@@ -2,7 +2,6 @@
 subcategory: "Serverless App Engine (SAE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sae_load_balancer_nlb"
-sidebar_current: "docs-alicloud-datasource-sae-load-balancer-nlb"
 description: |-
   Provides a data source to query the NLB (Network Load Balancer) bindings of a Serverless App Engine (SAE) application.
 ---

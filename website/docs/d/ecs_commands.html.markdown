@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_commands"
-sidebar_current: "docs-alicloud-datasource-ecs-commands"
 description: |-
   Provides a list of Ecs Commands to the user.
 ---

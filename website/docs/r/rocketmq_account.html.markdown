@@ -58,9 +58,6 @@ resource "alicloud_rocketmq_instance" "default9hAb83" {
   instance_name   = var.name
   sub_series_code = "cluster_ha"
   remark          = "example"
-  software {
-    maintain_time = "02:00-06:00"
-  }
   tags = {
     Created = "TF"
     For     = "example"
@@ -89,6 +86,7 @@ resource "alicloud_rocketmq_account" "default" {
   instance_id    = alicloud_rocketmq_instance.default9hAb83.id
   username       = "tfexample"
   password       = "1741835136"
+  remark         = "remark-example"
 }
 ```
 
@@ -101,6 +99,7 @@ The following arguments are supported:
 * `account_status` - (Optional, Computed, String) The status of the account. Valid values: `DISABLE`, `ENABLE`.
 * `instance_id` - (Required, ForceNew, String) The instance ID.
 * `password` - (Required, String) The password of the account.
+* `remark` - (Optional, Computed, String, Available since v2.8.0) The remark of the account. The length must be between 1 and 256 characters; an empty string is rejected during validation. When this argument is omitted or removed from the configuration, the existing remark on the server is retained and is not cleared.
 * `username` - (Required, ForceNew, String) The username of the account.
 
 ## Attributes Reference

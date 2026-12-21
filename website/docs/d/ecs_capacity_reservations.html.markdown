@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_capacity_reservations"
-sidebar_current: "docs-alicloud-datasource-ecs-capacity-reservations"
 description: |-
   Provides a list of Ecs Capacity Reservation owned by an Alibaba Cloud account.
 ---

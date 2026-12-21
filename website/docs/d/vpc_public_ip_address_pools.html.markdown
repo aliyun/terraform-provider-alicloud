@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_public_ip_address_pools"
-sidebar_current: "docs-alicloud-datasource-vpc-public-ip-address-pools"
 description: |-
   Provides a list of Vpc Public Ip Address Pools to the user.
 ---

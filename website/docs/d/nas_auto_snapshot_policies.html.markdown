@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_auto_snapshot_policies"
-sidebar_current: "docs-alicloud-datasource-nas-auto-snapshot-policies"
 description: |-
   Provides a list of Auto Snapshot Policies owned by an Alibaba Cloud account.
 ---

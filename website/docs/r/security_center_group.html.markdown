@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_security_center_group"
-sidebar_current: "docs-alicloud-resource-security-center-group"
 description: |-
   Provides a Alicloud Security Center Group resource.
 ---

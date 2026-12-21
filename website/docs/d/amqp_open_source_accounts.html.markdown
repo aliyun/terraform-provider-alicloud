@@ -2,7 +2,6 @@
 subcategory: "RabbitMQ (AMQP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_amqp_open_source_accounts"
-sidebar_current: "docs-alicloud-datasource-amqp-open-source-accounts"
 description: |-
   Provides a list of RabbitMQ (AMQP) Open Source Account owned by an Alibaba Cloud account.
 ---

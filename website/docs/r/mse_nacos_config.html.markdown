@@ -2,7 +2,6 @@
 subcategory: "Microservice Engine (MSE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mse_nacos_config"
-sidebar_current: "docs-alicloud-resource-mse-nacos-config"
 description: |-
   Provides a Alicloud Microservice Engine (MSE) Nacos Config resource.
 ---

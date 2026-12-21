@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_db_instance_endpoint"
-sidebar_current: "docs-alicloud-resource-rds-db-instance-endpoint"
 description: |-
   Provide RDS cluster instance endpoint connection resources.
 ---

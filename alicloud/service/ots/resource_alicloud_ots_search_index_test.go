@@ -462,7 +462,6 @@ resource "alicloud_ots_search_index" "default" {
     field_schema {
       field_name = "nested_col"
       field_type = "Nested"
-      index      = false
       sub_field_schemas {
         field_name          = "nested_long"
         field_type          = "Long"
@@ -631,9 +630,11 @@ func checkSearchIndexSchemaFields() resource.TestCheckFunc {
 			}
 		}
 
+		// Nested fields are always indexed and the value is omitted on both the
+		// request and the response, so only guard against a disabled read-back.
 		nestedContainer := fields["nested_col"]
-		if nestedContainer.Index == nil || *nestedContainer.Index {
-			return fmt.Errorf("nested_col index is not disabled")
+		if nestedContainer.Index != nil && !*nestedContainer.Index {
+			return fmt.Errorf("nested_col index is disabled, but Nested fields are always indexed")
 		}
 
 		nestedLong := fields["nested_long"]
@@ -891,6 +892,18 @@ func TestAccAliCloudOtsSearchIndex_invalidSchema(t *testing.T) {
       }
     }`),
 				ExpectError: regexp.MustCompile("does not support is_array"),
+			},
+			{
+				Config: resourceSearchIndexInvalidConfig(name, `field_schema {
+      field_name = "col1"
+      field_type = "Nested"
+      index      = false
+      sub_field_schemas {
+        field_name = "nested_long"
+        field_type = "Long"
+      }
+    }`),
+				ExpectError: regexp.MustCompile("does not support disabling index"),
 			},
 			{
 				Config: resourceSearchIndexInvalidConfig(name, `field_schema {
@@ -2222,6 +2235,157 @@ func TestUnitOtsSearchIndexBooleanRequestShape(t *testing.T) {
 			}
 			if field.SortAndAgg == nil || field.GetSortAndAgg() != testCase.wantSortAgg {
 				t.Fatalf("enable_sort_and_agg is %v, want %v", field.SortAndAgg, testCase.wantSortAgg)
+			}
+		})
+	}
+}
+
+// TestUnitOtsSearchIndexNestedIndexRequestShape pins the wire value of the
+// optional `index` argument through the public create path and the actual
+// CreateSearchIndex HTTP request: a Nested field never carries Index, while
+// the other fields always send it.
+func TestUnitOtsSearchIndexNestedIndexRequestShape(t *testing.T) {
+	nestedField := func(index interface{}) map[string]interface{} {
+		field := searchIndexFixtureNestedField(searchIndexFixtureSubField(nil))
+		if index != nil {
+			field["index"] = index
+		}
+		return field
+	}
+	subField := func(index interface{}) map[string]interface{} {
+		field := searchIndexFixtureSubField(nil)
+		if index != nil {
+			field["index"] = index
+		}
+		return field
+	}
+	cases := []struct {
+		name      string
+		field     map[string]interface{}
+		fieldName string
+		wantNil   bool
+		wantIndex bool
+	}{
+		{"nested omitted", nestedField(nil), "nested_col", true, false},
+		{"nested explicit true", nestedField(true), "nested_col", true, false},
+		{"nested sub-field omitted", searchIndexFixtureNestedField(subField(nil)), "nested_sub", false, true},
+		{"nested sub-field explicit false", searchIndexFixtureNestedField(subField(false)), "nested_sub", false, false},
+		{"keyword explicit true", map[string]interface{}{"field_name": "keyword_col", "field_type": "Keyword", "index": true}, "keyword_col", false, true},
+		{"keyword explicit false", map[string]interface{}{"field_name": "keyword_col", "field_type": "Keyword", "index": false}, "keyword_col", false, false},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fixture := newSearchIndexFixture(t, "test-instance", "test_table", "test_index", nil)
+			request, _, err := fixture.create(searchIndexFixtureBaseConfig([]interface{}{testCase.field}), searchIndexFixtureOptions{})
+			if err != nil {
+				t.Fatalf("create through the public resource failed: %v", err)
+			}
+			field := searchIndexFixturePbField(request.GetSchema(), testCase.fieldName)
+			if field == nil {
+				t.Fatalf("%s was not present in the CreateSearchIndex request", testCase.fieldName)
+			}
+			if testCase.wantNil {
+				if field.Index != nil {
+					t.Fatalf("%s wire index is %v, want omitted (nil)", testCase.fieldName, field.GetIndex())
+				}
+				return
+			}
+			if field.Index == nil {
+				t.Fatalf("%s wire index was not serialized, want %v", testCase.fieldName, testCase.wantIndex)
+			}
+			if field.GetIndex() != testCase.wantIndex {
+				t.Fatalf("%s wire index is %v, want %v", testCase.fieldName, field.GetIndex(), testCase.wantIndex)
+			}
+		})
+	}
+}
+
+// TestUnitOtsSearchIndexNestedIndexPlanRejection covers the plan-time
+// CustomizeDiff rejection of a top-level Nested field_schema with an explicit
+// `index = false`: the configuration must fail before the resource is created
+// or replaced instead of failing after a replacement destroyed the old index.
+func TestUnitOtsSearchIndexNestedIndexPlanRejection(t *testing.T) {
+	resourceOtsSearchIndex := ots.ResourceOtsSearchIndex()
+	impliedType := resourceOtsSearchIndex.CoreConfigSchema().ImpliedType()
+
+	nestedField := func(index interface{}) map[string]interface{} {
+		field := searchIndexFixtureNestedField(searchIndexFixtureSubField(nil))
+		if index != nil {
+			field["index"] = index
+		}
+		return field
+	}
+	keywordField := func(index interface{}) map[string]interface{} {
+		return map[string]interface{}{"field_name": "keyword_col", "field_type": "Keyword", "index": index}
+	}
+
+	cases := []struct {
+		name         string
+		fields       []interface{}
+		unknownIndex bool
+		wantError    string
+	}{
+		{
+			name:      "explicit false on a top-level Nested field is rejected at plan time",
+			fields:    []interface{}{nestedField(false)},
+			wantError: `field "nested_col" of type Nested does not support disabling index`,
+		},
+		{
+			name:   "omitted index on a top-level Nested field stays valid",
+			fields: []interface{}{nestedField(nil)},
+		},
+		{
+			name:   "explicit true on a top-level Nested field stays valid",
+			fields: []interface{}{nestedField(true)},
+		},
+		{
+			name:   "explicit false on a non-Nested field stays valid",
+			fields: []interface{}{keywordField(false)},
+		},
+		{
+			name: "explicit false on a Nested sub-field stays valid",
+			fields: []interface{}{searchIndexFixtureNestedField(map[string]interface{}{
+				"field_name": "nested_sub", "field_type": "Keyword", "index": false,
+			})},
+		},
+		{
+			// Unknown values defer the decision to the apply-time guard in
+			// parseFieldSchema once they resolve.
+			name:         "unknown booleans are not rejected at plan time",
+			fields:       []interface{}{nestedField(false)},
+			unknownIndex: true,
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			config := searchIndexFixtureBaseConfig(testCase.fields)
+			data := sdkSchema.TestResourceDataRaw(t, resourceOtsSearchIndex.Schema, config)
+			data.SetId(fmt.Sprintf("%s:%s:%s:Search", "test-instance", "test_table", "test_index"))
+			prior := data.State()
+			prior.RawConfig = searchIndexRawConfigValue(t, impliedType, config, nil)
+			if testCase.unknownIndex {
+				var err error
+				prior.RawConfig, err = cty.Transform(prior.RawConfig, func(_ cty.Path, value cty.Value) (cty.Value, error) {
+					if value.Type() == cty.Bool {
+						return cty.UnknownVal(cty.Bool), nil
+					}
+					return value, nil
+				})
+				if err != nil {
+					t.Fatalf("make raw booleans unknown: %v", err)
+				}
+			}
+			_, err := resourceOtsSearchIndex.Diff(context.Background(), prior, sdkterraform.NewResourceConfigRaw(config), nil)
+			if testCase.wantError != "" {
+				if err == nil || !strings.Contains(err.Error(), testCase.wantError) {
+					t.Fatalf("plan-time rejection = %v, want it to contain %q", err, testCase.wantError)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected plan-time rejection: %v", err)
 			}
 		})
 	}

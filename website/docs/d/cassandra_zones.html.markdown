@@ -2,7 +2,6 @@
 subcategory: "Cassandra"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cassandra_zones"
-sidebar_current: "docs-alicloud-datasource-cassandra-zones"
 description: |-
     Provides a list of availability zones for Cassandra that can be used by an Alibaba Cloud account.
 ---

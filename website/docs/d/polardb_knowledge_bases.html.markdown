@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_knowledge_bases"
-sidebar_current: "docs-alicloud-datasource-polardb-knowledge-bases"
 description: |-
   Provides a list of PolarDB Knowledge Bases.
 ---

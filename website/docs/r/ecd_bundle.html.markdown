@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_bundle"
-sidebar_current: "docs-alicloud-resource-ecd-bundle"
 description: |-
   Provides a Alicloud ECD Bundle resource.
 ---

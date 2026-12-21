@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_image_import"
-sidebar_current: "docs-alicloud-resource-image-import"
 description: |-
   Provides a Alicloud ECS Image Import resource.
 ---

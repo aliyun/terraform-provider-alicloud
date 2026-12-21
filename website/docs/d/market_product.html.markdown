@@ -2,7 +2,6 @@
 subcategory: "Marketplace"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_market_product"
-sidebar_current: "docs-alicloud-datasource-market-product"
 description: |-
     Provides details of a Market product item.
 ---

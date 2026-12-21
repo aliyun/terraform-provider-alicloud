@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_traffic_marking_policies"
-sidebar_current: "docs-alicloud-datasource-cen-traffic-marking-policies"
 description: |-
   Provides a list of Cen Traffic Marking Policies to the user.
 ---

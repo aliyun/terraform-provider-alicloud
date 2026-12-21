@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_service"
-sidebar_current: "docs-alicloud-datasource-ots-service"
 description: |-
     Provides a datasource to open the Table Staore service automatically.
 ---

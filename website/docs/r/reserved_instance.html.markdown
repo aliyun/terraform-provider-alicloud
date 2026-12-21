@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_reserved_instance"
-sidebar_current: "docs-alicloud-resource-reserved-instance"
 description: |-
   Provides an ECS Reserved Instance resource.
 ---

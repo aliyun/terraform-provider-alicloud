@@ -2,7 +2,6 @@
 subcategory: "Microservice Engine (MSE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mse_cluster"
-sidebar_current: "docs-alicloud-resource-mse-cluster"
 description: |-
   Provides an Alicloud MSE Cluster resource.
 ---

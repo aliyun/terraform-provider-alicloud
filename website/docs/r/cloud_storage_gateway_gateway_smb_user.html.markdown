@@ -2,7 +2,6 @@
 subcategory: "Cloud Storage Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_storage_gateway_gateway_smb_user"
-sidebar_current: "docs-alicloud-resource-cloud-storage-gateway-gateway-smb-user"
 description: |-
   Provides a Alicloud Cloud Storage Gateway Gateway SMB User resource.
 ---

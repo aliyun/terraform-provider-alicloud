@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_alert_rules_v2"
-sidebar_current: "docs-alicloud-datasource-cms-alert-rules-v2"
 description: |-
   Provides a list of Cms Alert Rule V2 owned by an Alibaba Cloud account.
 ---

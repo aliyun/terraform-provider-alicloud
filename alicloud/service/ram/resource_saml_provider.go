@@ -14,6 +14,7 @@ import (
 	"github.com/blues/jsonata-go"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func ResourceSamlProvider() *schema.Resource {
@@ -34,6 +35,12 @@ func ResourceSamlProvider() *schema.Resource {
 			"arn": {
 				Type:     schema.TypeString,
 				Computed: true,
+			},
+			"authn_sign_algo": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.StringInSlice([]string{"rsa-sha1", "rsa-sha256"}, false),
 			},
 			"description": {
 				Type:     schema.TypeString,
@@ -76,6 +83,10 @@ func ResourceSamlProviderCreate(d *schema.ResourceData, meta interface{}) error 
 	if v, ok := d.GetOk("description"); ok {
 		request["Description"] = v
 	}
+
+	if v, ok := d.GetOk("authn_sign_algo"); ok {
+		request["AuthnSignAlgo"] = v
+	}
 	request["EncodedSAMLMetadataDocument"] = d.Get("encodedsaml_metadata_document")
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -116,6 +127,7 @@ func ResourceSamlProviderRead(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	d.Set("arn", objectRaw["Arn"])
+	d.Set("authn_sign_algo", objectRaw["AuthnSignAlgo"])
 	d.Set("description", objectRaw["Description"])
 	d.Set("update_date", objectRaw["UpdateDate"])
 	d.Set("saml_provider_name", objectRaw["SAMLProviderName"])
@@ -145,6 +157,11 @@ func ResourceSamlProviderUpdate(d *schema.ResourceData, meta interface{}) error 
 	if d.HasChange("description") {
 		update = true
 		request["NewDescription"] = d.Get("description")
+	}
+
+	if d.HasChange("authn_sign_algo") {
+		update = true
+		request["AuthnSignAlgo"] = d.Get("authn_sign_algo")
 	}
 
 	if d.HasChange("encodedsaml_metadata_document") {

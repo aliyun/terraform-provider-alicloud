@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_flowlogs"
-sidebar_current: "docs-alicloud-datasource-cen-flowlogs"
 description: |-
   Provides a list of Cen Flow Log owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_acl_entry_attachment"
-sidebar_current: "docs-alicloud-resource-slb-acl-entry-attachment"
 description: |-
   Provides a Acl entry attachment resource.
 ---

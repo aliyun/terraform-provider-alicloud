@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_security_policies"
-sidebar_current: "docs-alicloud-datasource-alb-security-policies"
 description: |-
   Provides a list of Alb Security Policies to the user.
 ---

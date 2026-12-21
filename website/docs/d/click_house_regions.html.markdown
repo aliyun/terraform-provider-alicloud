@@ -2,7 +2,6 @@
 subcategory: "ClickHouse"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_click_house_regions"
-sidebar_current: "docs-alicloud-datasource-click-house-regions"
 description: |-
   Provides a list of Click House Regions to the user.
 ---

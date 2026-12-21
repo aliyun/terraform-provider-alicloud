@@ -2,7 +2,6 @@
 subcategory: "Serverless App Engine (SAE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sae_instance_specifications"
-sidebar_current: "docs-alicloud-datasource-sae-instance-specifications"
 description: |-
   Provides a list of Sae Instance Specifications to the user.
 ---

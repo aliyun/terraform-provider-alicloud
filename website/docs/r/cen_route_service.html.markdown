@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_route_service"
-sidebar_current: "docs-alicloud-resource-cen-route-service"
 description: |-
   Provides a Alicloud CEN Route Service resource.
 ---

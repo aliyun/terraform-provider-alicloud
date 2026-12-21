@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_service"
-sidebar_current: "docs-alicloud-datasource-dcdn-service"
 description: |-
     Provides a datasource to open the DCDN service automatically.
 ---

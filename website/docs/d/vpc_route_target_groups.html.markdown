@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_route_target_groups"
-sidebar_current: "docs-alicloud-datasource-vpc-route-target-groups"
 description: |-
   Provides a list of VPC Route Target Group owned by an Alibaba Cloud account.
 ---

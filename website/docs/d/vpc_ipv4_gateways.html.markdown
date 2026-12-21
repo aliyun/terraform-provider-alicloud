@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_ipv4_gateways"
-sidebar_current: "docs-alicloud-datasource-vpc-ipv4-gateways"
 description: |-
   Provides a list of Vpc Ipv4 Gateways to the user.
 ---

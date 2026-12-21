@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_wafv3_defense_resource_log_statuses"
-sidebar_current: "docs-alicloud-datasource-wafv3-defense-resource-log-statuses"
 description: |-
   Provides the log collection switches of WAF 3.0 protection objects.
 ---

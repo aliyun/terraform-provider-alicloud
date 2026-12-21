@@ -2,7 +2,6 @@
 subcategory: "SelectDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_selectdb_db_instances"
-sidebar_current: "docs-alicloud-datasource-selectdb-db-instances"
 description: |-
   Provides a list of SelectDB DBInstance to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "HBase"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbase_instances"
-sidebar_current: "docs-alicloud-datasource-hbase-instances"
 description: |-
     Provides a collection of HBase instances according to the specified filters.
 ---

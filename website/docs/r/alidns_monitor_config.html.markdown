@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alidns_monitor_config"
-sidebar_current: "docs-alicloud-resource-alidns-monitor-config"
 description: |-
   Provides a Alicloud DNS Monitor Config resource.
 ---

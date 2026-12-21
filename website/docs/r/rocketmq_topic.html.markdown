@@ -63,9 +63,6 @@ resource "alicloud_rocketmq_instance" "createInstance" {
   sub_series_code = "cluster_ha"
   remark          = "example"
   ip_whitelists   = ["192.168.0.0/16", "10.10.0.0/16", "172.168.0.0/16"]
-  software {
-    maintain_time = "02:00-06:00"
-  }
   tags = {
     Created = "TF"
     For     = "example"
@@ -100,11 +97,12 @@ resource "alicloud_rocketmq_topic" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew, String) Instance ID.
+* `instance_id` - (Required, ForceNew, String) The ID of the instance to which the topic belongs.
+* `lite_topic_expiration` - (Optional, Int, Available since v2.8.0) The expiration time of a LITE topic, in minutes. Valid values: `-1` and integers from `30` to `720`. Defaults to `-1`. When omitted during creation, the topic never expires and this attribute is `-1` in state. Removing this argument after configuration retains the current remote value; set `lite_topic_expiration = -1` explicitly to restore permanent retention. Only valid when `message_type` is set to `LITE`; this attribute is not set for non-LITE topics.
 * `max_send_tps` - (Optional, Int, Available since v1.247.0) The maximum TPS for message sending.
-* `message_type` - (Optional, ForceNew, String) Message type. Valid values: `NORMAL`, `FIFO`, `DELAY`, `TRANSACTION`.
-* `remark` - (Optional, String) Custom remarks.
-* `topic_name` - (Required, ForceNew, String) Topic name and identification.
+* `message_type` - (Optional, ForceNew, String) The type of messages in the topic that you want to create. Valid values: `NORMAL`, `FIFO`, `DELAY`, `TRANSACTION`, `LITE`.
+* `remark` - (Optional, String) The description of the topic that you want to create.
+* `topic_name` - (Required, ForceNew, String) The name of the topic to be created, used for identifying the topic, and it must be globally unique. The name supports letters `a` to `z` or `A` to `Z`, numbers `0` to `9`, and underscores (`_`), hyphens (`-`). Length restrictions: `1` to `60` characters.
 
 ## Attributes Reference
 

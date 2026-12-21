@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_tables"
-sidebar_current: "docs-alicloud-datasource-ots-tables"
 description: |-
     Provides a list of ots tables to the user.
 ---

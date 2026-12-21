@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_scaling_rules"
-sidebar_current: "docs-alicloud_ess_scaling_rules"
 description: |-
     Provides a list of scaling rules available to the user.
 ---

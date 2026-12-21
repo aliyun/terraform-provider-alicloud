@@ -2,7 +2,6 @@
 subcategory: "OSS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oss_bucket_replication"
-sidebar_current: "docs-alicloud-resource-oss-bucket-replication"
 description: |-
   Provides a OSS bucket replication configuration resource.
 ---

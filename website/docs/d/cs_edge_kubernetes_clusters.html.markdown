@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_edge_kubernetes_clusters"
-sidebar_current: "docs-alicloud-datasource-cs-edge-kubernetes-clusters"
 description: |-
   Provides a list of Container Service Edge Kubernetes Clusters to be used by the alicloud_cs_edge_kubernetes_clusters resource.
 ---

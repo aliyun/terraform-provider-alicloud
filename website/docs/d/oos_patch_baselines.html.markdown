@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_patch_baselines"
-sidebar_current: "docs-alicloud-datasource-oos-patch-baselines"
 description: |-
   Provides a list of Oos Patch Baselines to the user.
 ---

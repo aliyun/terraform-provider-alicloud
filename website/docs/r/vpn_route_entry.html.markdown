@@ -2,7 +2,6 @@
 subcategory: "VPN Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpn_route_entry"
-sidebar_current: "docs-alicloud-resource-vpn-route-entry"
 description: |-
   Provides a Alicloud VPN Route Entry resource.
 ---

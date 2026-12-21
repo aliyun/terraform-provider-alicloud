@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_application_group"
-sidebar_current: "docs-alicloud-resource-oos-application-group"
 description: |-
   Provides a Alicloud OOS Application Group resource.
 ---

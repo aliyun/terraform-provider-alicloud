@@ -2,7 +2,6 @@
 subcategory: "Quotas"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_quotas_template_quota"
-sidebar_current: "docs-alicloud-resource-quotas-template-quota"
 description: |-
   Provides a Alicloud Quotas Template Quota resource.
 ---

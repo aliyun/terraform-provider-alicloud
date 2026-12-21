@@ -21,5 +21,8 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_pai_workspace_user_config", Factory: ResourcePaiWorkspaceUserConfig},
 			{TypeName: "alicloud_pai_workspace_code_source", Factory: ResourcePaiWorkspaceCodeSource},
 		},
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_pai_workspace_default_workspace", Factory: NewDefaultWorkspaceResource},
+		},
 	}
 }

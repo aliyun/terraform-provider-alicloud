@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_state_configurations"
-sidebar_current: "docs-alicloud-datasource-oos-state-configurations"
 description: |-
   Provides a list of Oos State Configurations to the user.
 ---

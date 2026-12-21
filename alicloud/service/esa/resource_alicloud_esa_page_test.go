@@ -213,4 +213,183 @@ variable "name" {
 `, name)
 }
 
+// Case resource_Page_siteIds
+func TestAccAliCloudESAPageresource_Page_siteIds(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_esa_page.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudESAPageresource_Page_siteIdsMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeEsaPage")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sESAPage%d", acctest.DefaultRegionToTest, rand)
+
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudESAPageresource_Page_siteIdsBasicDependence)
+	// Enable provider wire logging (logs.AddDebug) for this case to capture site_ids Create/Update/Get payloads.
+	t.Setenv("DEBUG", "terraform")
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description":  "test resource html page with site ids",
+					"content_type": "text/html",
+					"content":      "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9InpoLUNOIj4KICA8aGVhZD4KICAgIDx0aXRsZT40MDMgRm9yYmlkZGVuPC90aXRsZT4KICA8L2hlYWQ+CiAgPGJvZHk+CiAgICA8aDE+NDAzIEZvcmJpZGRlbjwvaDE+CiAgPC9ib2R5Pgo8L2h0bWw+",
+					"page_name":    "resource_test_site_ids_page",
+					"site_ids": []string{
+						"${alicloud_esa_site.site_a.id}",
+						"${alicloud_esa_site.site_b.id}",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"site_ids.#": "2",
+						"site_ids.0": acctest.CHECKSET,
+						"site_ids.1": acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "site_ids.0", "alicloud_esa_site.site_a", "id"),
+					resource.TestCheckResourceAttrPair(resourceId, "site_ids.1", "alicloud_esa_site.site_b", "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "test resource html page with site ids modify description",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": "test resource html page with site ids modify description",
+						"site_ids.#":  "2",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "site_ids.0", "alicloud_esa_site.site_a", "id"),
+					resource.TestCheckResourceAttrPair(resourceId, "site_ids.1", "alicloud_esa_site.site_b", "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"site_ids": []string{
+						"${alicloud_esa_site.site_b.id}",
+						"${alicloud_esa_site.site_a.id}",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"site_ids.#": "2",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "site_ids.0", "alicloud_esa_site.site_b", "id"),
+					resource.TestCheckResourceAttrPair(resourceId, "site_ids.1", "alicloud_esa_site.site_a", "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"site_ids": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"site_ids.#": "2",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "site_ids.0", "alicloud_esa_site.site_b", "id"),
+					resource.TestCheckResourceAttrPair(resourceId, "site_ids.1", "alicloud_esa_site.site_a", "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"site_ids": []string{},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"site_ids.#": "0",
+						"site_ids.0": acctest.REMOVEKEY,
+						"site_ids.1": acctest.REMOVEKEY,
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"site_ids": []string{
+						"${alicloud_esa_site.site_a.id}",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"site_ids.#": "1",
+						"site_ids.0": acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "site_ids.0", "alicloud_esa_site.site_a", "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+var AliCloudESAPageresource_Page_siteIdsMap = map[string]string{
+	"id": acctest.CHECKSET,
+}
+
+func AliCloudESAPageresource_Page_siteIdsBasicDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+data "alicloud_esa_sites" "default" {
+    plan_subscribe_type = "enterpriseplan"
+}
+
+resource "alicloud_esa_site" "site_a" {
+    site_name    = "a-${replace(lower(var.name), "-", "")}.queniuwk.cn"
+    access_type  = "NS"
+    coverage     = "overseas"
+    instance_id  = data.alicloud_esa_sites.default.sites.0.instance_id
+    flatten_mode = "flatten_at_root"
+}
+
+resource "alicloud_esa_site" "site_b" {
+    site_name    = "b-${replace(lower(var.name), "-", "")}.queniuwk.cn"
+    access_type  = "NS"
+    coverage     = "overseas"
+    instance_id  = data.alicloud_esa_sites.default.sites.0.instance_id
+    flatten_mode = "flatten_at_root"
+}
+
+`, name)
+}
+
 // Test ESA Page. <<< Resource test cases, automatically generated.

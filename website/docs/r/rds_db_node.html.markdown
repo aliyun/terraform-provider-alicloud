@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_db_node"
-sidebar_current: "docs-alicloud-resource-rds-db-node"
 description: |-
   Provide RDS cluster instance to increase node resources.
 ---

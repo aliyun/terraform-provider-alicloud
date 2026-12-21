@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_scheduled_tasks"
-sidebar_current: "docs-alicloud_ess_scheduled_tasks"
 description: |-
     Provides a list of scheduled tasks available to the user.
 ---

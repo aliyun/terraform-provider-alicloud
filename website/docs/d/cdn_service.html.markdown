@@ -2,7 +2,6 @@
 subcategory: "CDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cdn_service"
-sidebar_current: "docs-alicloud-datasource-cdn-service"
 description: |-
   Provides a datasource to open the CDN service automatically.
 ---

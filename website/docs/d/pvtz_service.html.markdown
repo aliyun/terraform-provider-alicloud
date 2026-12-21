@@ -2,7 +2,6 @@
 subcategory: "PrivateZone"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pvtz_service"
-sidebar_current: "docs-alicloud-datasource-pvtz-service"
 description: |-
   Provides a datasource to open the Private Zone service automatically.
 ---

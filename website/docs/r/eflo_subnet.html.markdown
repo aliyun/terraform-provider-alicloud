@@ -2,7 +2,6 @@
 subcategory: "Eflo"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eflo_subnet"
-sidebar_current: "docs-alicloud-resource-eflo-subnet"
 description: |-
   Provides a Alicloud Eflo Subnet resource.
 ---

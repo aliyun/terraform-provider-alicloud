@@ -2,7 +2,6 @@
 subcategory: "SelectDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_selectdb_db_clusters"
-sidebar_current: "docs-alicloud-datasource-selectdb-db-clusters"
 description: |-
   Provides a list of SelectDB DBCluster to the user.
 ---

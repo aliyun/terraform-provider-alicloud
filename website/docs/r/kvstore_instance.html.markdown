@@ -2,7 +2,6 @@
 subcategory: "Tair (Redis OSS-Compatible) and Memcache (KVStore)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kvstore_instance"
-sidebar_current: "docs-alicloud-resource-kvstore-instance"
 description: |-
   Provides a Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance resource.
 ---

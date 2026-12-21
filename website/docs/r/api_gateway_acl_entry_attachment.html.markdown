@@ -2,7 +2,6 @@
 subcategory: "API Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_api_gateway_acl_entry_attachment"
-sidebar_current: "docs-alicloud-resource-api-gateway-acl-entry-attachment"
 description: |-
   Provides an Alicloud Api Gateway ACL Entry Attachment Resource.
 ---

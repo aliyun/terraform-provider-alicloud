@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb"
-sidebar_current: "docs-alicloud-resource-slb"
 description: |-
   Provides an Application Load Banlancer resource.
 ---

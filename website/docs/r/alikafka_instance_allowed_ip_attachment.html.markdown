@@ -2,7 +2,6 @@
 subcategory: "AliKafka"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alikafka_instance_allowed_ip_attachment"
-sidebar_current: "docs-alicloud-resource-alikafka-instance-allowed-ip-attachment"
 description: |-
   Provides a Alicloud AliKafka Instance Allowed Ip Attachment resource.
 ---

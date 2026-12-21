@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for MySQL (ADB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_adb_db_cluster"
-sidebar_current: "docs-alicloud-resource-adb-db-cluster"
 description: |-
   Provides a Alicloud AnalyticDB for MySQL (ADB) DBCluster resource.
 ---

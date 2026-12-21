@@ -2,7 +2,6 @@
 subcategory: "RAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sts_token"
-sidebar_current: "docs-alicloud-ephemeral-sts-token"
 description: |-
     Fetches a temporary access credential by assuming a RAM role without persisting it to the state or plan.
 ---

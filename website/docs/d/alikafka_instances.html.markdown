@@ -2,7 +2,6 @@
 subcategory: "AliKafka"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alikafka_instances"
-sidebar_current: "docs-alicloud-datasource-alikafka-instances"
 description: |-
     Provides a list of alikafka instances available to the user.
 ---

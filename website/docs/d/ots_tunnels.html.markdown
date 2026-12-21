@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_tunnels"
-sidebar_current: "docs-alicloud-datasource-ots-tunnels"
 description: |-
   Provides a list of ots tunnels to the user.
 ---

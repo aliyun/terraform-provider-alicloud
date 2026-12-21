@@ -49,11 +49,11 @@ func TestAccAliCloudPrivatelinkVpcEndpointConnection_basic(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"bandwidth": "1000",
+					"bandwidth": "50000",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"bandwidth": "1000",
+						"bandwidth": "50000",
 					}),
 				),
 			},
