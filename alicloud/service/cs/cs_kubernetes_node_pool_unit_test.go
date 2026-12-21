@@ -580,7 +580,7 @@ func TestUnitAutoRepairPolicyUpdatePayloadRateLimits(t *testing.T) {
 
 func TestUnitNodePoolAutoRepairPolicySchema(t *testing.T) {
 	resource := ResourceAckNodepool()
-	require.Len(t, resource.ValidateRawResourceConfigFuncs, 1)
+	require.Len(t, resource.ValidateRawResourceConfigFuncs, 2)
 
 	management := resource.Schema["management"].Elem.(*schema.Resource).Schema
 	policy := management["auto_repair_policy"].Elem.(*schema.Resource).Schema

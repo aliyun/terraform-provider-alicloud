@@ -9136,3 +9136,148 @@ func TestAccAliCloudAckNodepool_instancePatterns(t *testing.T) {
 		},
 	})
 }
+
+func resourceCSNodePoolConfigDependence_NodeComponents(name string) string {
+	return resourceCSNodePoolConfigDependence(name) + `
+variable "p2p_root" {
+  default = "127.0.0.1"
+}
+
+data "alicloud_instance_types" "cloud_essd_components" {
+  availability_zone    = data.alicloud_zones.default.zones.0.id
+  kubernetes_node_role = "Worker"
+  system_disk_category = "cloud_essd"
+  instance_type_family = "ecs.c7"
+  sorted_by            = "Price"
+}
+
+data "alicloud_cs_kubernetes_node_pool_components" "available" {
+  cluster_id     = local.cluster_id
+  nodepool_type  = "ess"
+  instance_types = [data.alicloud_instance_types.cloud_essd_components.instance_types.0.id]
+  image_type     = "AliyunLinux4ContainerOptimized"
+}
+`
+}
+
+func TestAccAliCloudCSKubernetesNodePool_nodeComponents(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_cs_kubernetes_node_pool.default"
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cs.NewAckServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeAckNodepool")
+	rac := acctest.ResourceAttrCheckInit(rc, acctest.ResourceAttrInit(resourceId, map[string]string{}))
+
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccNodePoolComponents-%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceCSNodePoolConfigDependence_NodeComponents)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"node_pool_name":       name,
+					"cluster_id":           "${local.cluster_id}",
+					"vswitch_ids":          []string{"${local.vswitch_id}"},
+					"instance_types":       []string{"${data.alicloud_instance_types.cloud_essd_components.instance_types.0.id}"},
+					"key_name":             "${alicloud_key_pair.default.key_name}",
+					"system_disk_category": "cloud_essd",
+					"system_disk_size":     "40",
+					"image_type":           "AliyunLinux4ContainerOptimized",
+					"desired_size":         "1",
+					"node_components": []map[string]interface{}{
+						{
+							"name":    "ack-dadi",
+							"version": "${data.alicloud_cs_kubernetes_node_pool_components.available.components[0].version}",
+							"config": []map[string]interface{}{
+								{"custom_config": "${jsonencode({cacheSizeGB = 16})}"},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "node_components.#", "1"),
+					resource.TestCheckResourceAttr(resourceId, "node_components.0.name", "ack-dadi"),
+					resource.TestCheckResourceAttr(resourceId, "node_components.0.config.0.custom_config", `{"cacheSizeGB":16}`),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"node_components": []map[string]interface{}{
+						{
+							"name":    "ack-dadi",
+							"version": "${data.alicloud_cs_kubernetes_node_pool_components.available.components[0].version}",
+							"config": []map[string]interface{}{
+								{"custom_config": "${jsonencode({cacheSizeGB = 32})}"},
+							},
+						},
+						{
+							"name":    "ack-p2pagent",
+							"version": "${data.alicloud_cs_kubernetes_node_pool_components.available.components[1].version}",
+							"config": []map[string]interface{}{
+								{"custom_config": "${jsonencode({p2pRoot = var.p2p_root})}"},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "node_components.#", "2"),
+					resource.TestCheckResourceAttr(resourceId, "node_components.0.name", "ack-dadi"),
+					resource.TestCheckResourceAttr(resourceId, "node_components.0.config.0.custom_config", `{"cacheSizeGB":32}`),
+					resource.TestCheckResourceAttr(resourceId, "node_components.1.name", "ack-p2pagent"),
+				),
+			},
+			{
+				// Reordering components carries no API change; the post-apply plan must converge.
+				Config: testAccConfig(map[string]interface{}{
+					"node_components": []map[string]interface{}{
+						{
+							"name":    "ack-p2pagent",
+							"version": "${data.alicloud_cs_kubernetes_node_pool_components.available.components[1].version}",
+							"config": []map[string]interface{}{
+								{"custom_config": "${jsonencode({p2pRoot = var.p2p_root})}"},
+							},
+						},
+						{
+							"name":    "ack-dadi",
+							"version": "${data.alicloud_cs_kubernetes_node_pool_components.available.components[0].version}",
+							"config": []map[string]interface{}{
+								{"custom_config": "${jsonencode({cacheSizeGB = 32})}"},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "node_components.#", "2"),
+					resource.TestCheckResourceAttr(resourceId, "node_components.0.name", "ack-p2pagent"),
+					resource.TestCheckResourceAttr(resourceId, "node_components.1.name", "ack-dadi"),
+					resource.TestCheckResourceAttr(resourceId, "node_components.1.config.0.custom_config", `{"cacheSizeGB":32}`),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"node_components": []map[string]interface{}{
+						{
+							"name":    "ack-dadi",
+							"version": "${data.alicloud_cs_kubernetes_node_pool_components.available.components[0].version}",
+							"config": []map[string]interface{}{
+								{"custom_config": "${jsonencode({cacheSizeGB = 32})}"},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "node_components.#", "1"),
+					resource.TestCheckResourceAttr(resourceId, "node_components.0.name", "ack-dadi"),
+					resource.TestCheckResourceAttr(resourceId, "node_components.0.config.0.custom_config", `{"cacheSizeGB":32}`),
+				),
+			},
+		},
+	})
+}
