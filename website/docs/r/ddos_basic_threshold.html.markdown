@@ -2,7 +2,6 @@
 subcategory: "Anti-DDoS Basic"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ddos_basic_threshold"
-sidebar_current: "docs-alicloud-resource-ddos-basic-threshold"
 description: |-
   Provides a Alicloud Ddos Basic Threshold resource.
 ---

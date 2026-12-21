@@ -2,7 +2,6 @@
 subcategory: "Data Lake Formation (DLF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dlf_next_catalogs"
-sidebar_current: "docs-alicloud-datasource-dlf-next-catalogs"
 description: |-
   Provides a list of DLF Next Catalogs to the user.
 ---

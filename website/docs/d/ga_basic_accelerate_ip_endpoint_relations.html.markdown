@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_basic_accelerate_ip_endpoint_relations"
-sidebar_current: "docs-alicloud-datasource-ga-basic-accelerate-ip-endpoint-relations"
 description: |-
   Provides a list of Global Accelerator (GA) Basic Accelerate Ip Endpoint Relations to the user.
 ---

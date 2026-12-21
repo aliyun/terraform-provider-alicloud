@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_snapshots"
-sidebar_current: "docs-alicloud-datasource-nas-snapshots"
 description: |-
   Provides a list of Nas Snapshots to the user.
 ---

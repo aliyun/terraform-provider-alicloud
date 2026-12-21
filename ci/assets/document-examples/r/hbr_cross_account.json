@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "55f0bf423447a3badceeb9acd2ecf7af3f88f2c412854ab0110491f35a7980f4",
+      "documentationOnly": "The role-based example requires an international resource-directory management account. The default domestic pool is not applicable; the same source example passed ACube example task 81949 with the intl account route."
+    },
+    {
+      "id": "example-2",
+      "blocks": [
+        2
+      ],
+      "originalSha256": "b741ff1ad6df323c8e2713a5eed54f8f8773033f708f4516a2964f3c65e575e5",
+      "documentationOnly": "The resource-directory example requires an international resource-directory management account and a healthy member. The default domestic pool is not applicable; the same source example passed ACube example task 81950 with the intl account route."
+    }
+  ]
+}

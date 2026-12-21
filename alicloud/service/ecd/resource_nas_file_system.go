@@ -29,9 +29,10 @@ func ResourceNasFileSystem() *schema.Resource {
 		},
 		Schema: map[string]*schema.Schema{
 			"description": {
-				Type:     schema.TypeString,
-				Optional: true,
-				ForceNew: true,
+				Type:        schema.TypeString,
+				Optional:    true,
+				ForceNew:    true,
+				Description: "Description of the NAS file system.",
 			},
 			"mount_target_domain": {
 				Type:     schema.TypeString,
@@ -44,14 +45,16 @@ func ResourceNasFileSystem() *schema.Resource {
 				Computed: true,
 			},
 			"nas_file_system_name": {
-				Type:     schema.TypeString,
-				Optional: true,
-				ForceNew: true,
+				Type:        schema.TypeString,
+				Optional:    true,
+				ForceNew:    true,
+				Description: "Name of the NAS file system. The file name must be 2 to 128 characters in length, must start with an uppercase or lowercase letter or a Chinese character, cannot start with http:// or https://, and can contain digits, underscores (_), or hyphens (-).",
 			},
 			"office_site_id": {
-				Type:     schema.TypeString,
-				Required: true,
-				ForceNew: true,
+				Type:        schema.TypeString,
+				Required:    true,
+				ForceNew:    true,
+				Description: "Workspace ID.",
 			},
 			"status": {
 				Type:     schema.TypeString,
@@ -61,6 +64,11 @@ func ResourceNasFileSystem() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 				Default:  false,
+			},
+			"zone_id": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: "The zone ID of the NAS file system.",
 			},
 		},
 	}
@@ -124,6 +132,7 @@ func resourceNasFileSystemRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("office_site_id", object["OfficeSiteId"])
 	d.Set("status", object["FileSystemStatus"])
 	d.Set("file_system_id", object["FileSystemId"])
+	d.Set("zone_id", object["ZoneId"])
 	return nil
 }
 func resourceNasFileSystemUpdate(d *schema.ResourceData, meta interface{}) error {

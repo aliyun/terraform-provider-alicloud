@@ -1158,6 +1158,20 @@ func consistencyCheckAttributes(resourceName string, resourceAttributeFromDocs, 
 		}
 	}
 	for attributeKey, _ := range resourceAttributeFromDocs {
+		// The timeouts construct is documentation, not a schema attribute
+		// reference, and the forward loop above already skips it together with
+		// its members. This direction must stay symmetric. A framework resource
+		// declares the official timeouts block as a single `timeouts` attribute,
+		// while an R8.11 `### `timeouts`` sub-section expands into
+		// `timeouts.create`, `timeouts.update` and `timeouts.delete` in the docs
+		// map, and a page may also carry a bare `timeouts` bullet above its
+		// `## Timeouts` section. Neither dialect can be compared against the
+		// flattened schema: SDKv2 declares timeouts on schema.Resource rather
+		// than inside the Schema map, and the static framework parser cannot see
+		// the external module's block members.
+		if attributeKey == "timeouts" || strings.HasPrefix(attributeKey, "timeouts.") {
+			continue
+		}
 		if _, ok := resourceAttributes[attributeKey]; !ok && attributeKey != "id" {
 			isConsistent = false
 			log.Errorf("'%v' which described in the docs not found in the resource schema", attributeKey)

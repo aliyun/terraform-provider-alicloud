@@ -2,7 +2,6 @@
 subcategory: "Cassandra"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cassandra_clusters"
-sidebar_current: "docs-alicloud-datasource-cassandra-clusters"
 description: |-
     Provides a collection of Cassandra clusters according to the specified filters.
 ---

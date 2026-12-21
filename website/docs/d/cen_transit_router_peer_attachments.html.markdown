@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_peer_attachments"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-peer-attachments"
 description: |-
   Provides a list of CEN Transit Router peer attachments owned by an Alibaba Cloud account.
 ---

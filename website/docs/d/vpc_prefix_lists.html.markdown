@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_prefix_lists"
-sidebar_current: "docs-alicloud-datasource-vpc-prefix-lists"
 description: |-
   Provides a list of Vpc Prefix Lists to the user.
 ---

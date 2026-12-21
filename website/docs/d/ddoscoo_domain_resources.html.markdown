@@ -2,7 +2,6 @@
 subcategory: "Anti-DDoS Pro (DdosCoo)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ddoscoo_domain_resources"
-sidebar_current: "docs-alicloud-datasource-ddoscoo-domain-resources"
 description: |-
   Provides a list of Ddoscoo Domain Resources to the user.
 ---

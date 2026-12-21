@@ -2,7 +2,6 @@
 subcategory: "Lindorm"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_lindorm_instances"
-sidebar_current: "docs-alicloud-datasource-lindorm-instances"
 description: |-
   Provides a list of Lindorm Instances to the user.
 ---

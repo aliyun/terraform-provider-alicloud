@@ -2,7 +2,6 @@
 subcategory: "EIP Bandwidth Plan (CBWP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_common_bandwidth_packages"
-sidebar_current: "docs-alicloud-datasource-common-bandwidth-packages"
 description: |-
     Provides a list of Common Bandwidth Packages owned by an Alibaba Cloud account.
 ---

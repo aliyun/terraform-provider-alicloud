@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_oss_backup_plans"
-sidebar_current: "docs-alicloud-datasource-hbr-oss_backup_plans"
 description: |-
   Provides a list of Hybrid Backup Recovery (HBR) OssBackupPlans to the user.
 ---

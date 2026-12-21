@@ -51,6 +51,7 @@ func TestUnitAlicloudECSDedicatedHostCluster(t *testing.T) {
 					"DedicatedHostClusterName": "dedicated_host_cluster_name",
 					"Description":              "description",
 					"ZoneId":                   "zone_id",
+					"ResourceGroupId":          "rg-mock-id",
 					"Tags": map[string]interface{}{
 						"key": "value",
 					},
@@ -370,5 +371,16 @@ func TestUnitAlicloudECSDedicatedHostCluster(t *testing.T) {
 		err := resourceEcsDedicatedHostClusterRead(d, rawClient)
 		patcheDorequest.Reset()
 		assert.NotNil(t, err)
+	})
+
+	t.Run("ReadNormal", func(t *testing.T) {
+		d.SetId("MockDedicatedHostClusterId")
+		patcheDorequest := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			return responseMock["ReadNormal"]("")
+		})
+		err := resourceEcsDedicatedHostClusterRead(d, rawClient)
+		patcheDorequest.Reset()
+		assert.Nil(t, err)
+		assert.Equal(t, "rg-mock-id", d.Get("resource_group_id"))
 	})
 }

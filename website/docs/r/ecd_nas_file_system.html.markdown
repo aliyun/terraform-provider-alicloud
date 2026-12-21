@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_nas_file_system"
-sidebar_current: "docs-alicloud-resource-ecd-nas-file-system"
 description: |-
   Provides a Alicloud ECD Nas File System resource.
 ---
@@ -56,10 +55,13 @@ resource "alicloud_ecd_nas_file_system" "example" {
 The following arguments are supported:
 
 * `file_system_id` - (Optional, Computed, String) The filesystem id of nas file system.
-* `description` - (Optional, ForceNew, String) The description of nas file system.
+* `description` - (Optional, ForceNew, String) Description of the NAS file system.
 * `mount_target_domain` - (Optional, Computed, String) The domain of mount target.
-* `nas_file_system_name` - (Optional, ForceNew, String) The name of nas file system.
-* `office_site_id` - (Required, ForceNew, String) The ID of office site.
+* `nas_file_system_name` - (Optional, ForceNew, String) Name of the NAS file system. The file name must follow these rules:
+  - Length: 2 to 128 English or Chinese characters.
+  - Must start with an uppercase or lowercase letter or a Chinese character, cannot start with http:// or https://.
+  - Can include numbers, underscores (_), or hyphens (-).
+* `office_site_id` - (Required, ForceNew, String) Workspace ID.
 * `reset` - (Optional, Bool) The mount point is in an inactive state, reset the mount point of the NAS file system. Default to `false`.
 
 ## Attributes Reference
@@ -68,6 +70,7 @@ The following attributes are exported:
 
 * `id` - The resource ID in terraform of Nas File System.
 * `status` - (String) The status of nas file system. Valid values: `Pending`, `Running`, `Stopped`,`Deleting`, `Deleted`, `Invalid`.
+* `zone_id` - (String, Available since v2.8.0) The zone ID of the NAS file system.
 
 ## Timeouts
 

@@ -2,7 +2,6 @@
 subcategory: "KMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kms_secret"
-sidebar_current: "docs-alicloud-resource-kms-secret"
 description: |-
   Provides a Alicloud KMS Secret resource.
 ---

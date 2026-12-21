@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_prefix_list"
-sidebar_current: "docs-alicloud-resource-ecs-prefix-list"
 description: |-
   Provides a Alicloud ECS Prefix List resource.
 ---

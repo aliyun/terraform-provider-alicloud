@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_waf_domain"
-sidebar_current: "docs-alicloud-resource-dcdn-waf-domain"
 description: |-
   Provides a Alicloud DCDN Waf Domain resource.
 ---

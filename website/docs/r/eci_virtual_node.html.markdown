@@ -2,7 +2,6 @@
 subcategory: "Elastic Container Instance (ECI)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eci_virtual_node"
-sidebar_current: "docs-alicloud-resource-eci-virtual-node"
 description: |-
   Provides a Alicloud ECI Virtual Node resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_route_map"
-sidebar_current: "docs-alicloud-resource-cen-route-map"
 description: |-
   Provides a Alicloud CEN manage route map resource.
 ---
@@ -85,6 +84,7 @@ resource "alicloud_cen_route_map" "default" {
   source_instance_ids_reverse_match      = "false"
   destination_instance_ids               = [alicloud_cen_instance_attachment.example_sh.child_instance_id]
   destination_instance_ids_reverse_match = "false"
+  destination_region_ids                 = [var.destination_region]
   source_route_table_ids                 = [alicloud_vpc.example_hz.route_table_id]
   destination_route_table_ids            = [alicloud_vpc.example_sh.route_table_id]
   source_child_instance_types            = ["VPC"]
@@ -122,6 +122,7 @@ The following arguments are supported:
 * `source_instance_ids_reverse_match` - (Optional, Bool) Indicates whether to enable the reverse match method for the SourceInstanceIds match condition. Valid values: `false`, `true`. Default to `false`.
 * `destination_instance_ids` - (Optional, Set) A match statement that indicates the list of IDs of the destination instances.
 * `destination_instance_ids_reverse_match` - (Optional, Bool) Indicates whether to enable the reverse match method for the DestinationInstanceIds match condition. Valid values: `false`, `true`. Default to `false`.
+* `destination_region_ids` - (Optional, Set, Available since v2.8.0) A match statement that indicates the list of IDs of the destination regions. You can enter a maximum of 64 region IDs.
 * `source_route_table_ids` - (Optional, Set) A match statement that indicates the list of IDs of the source route tables. You can enter a maximum of 32 route table IDs.
 * `destination_route_table_ids` - (Optional, Set) A match statement that indicates the list of IDs of the destination route tables. You can enter a maximum of 32 route table IDs.
 * `source_child_instance_types` - (Optional, Set) A match statement that indicates the list of source instance types. Valid values: `VPC`, `VBR`, `CCN`.
@@ -152,6 +153,7 @@ The RouteMapId attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 6 mins) Used when create the resource.
+* `update` - (Defaults to 6 mins) Used when updating the resource.
 
 ## Import
 

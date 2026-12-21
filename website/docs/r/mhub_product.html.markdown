@@ -2,7 +2,6 @@
 subcategory: "Enterprise Mobile Application Studio (MHUB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mhub_product"
-sidebar_current: "docs-alicloud-resource-mhub-product"
 description: |-
   Provides a Alicloud MHUB Product resource.
 ---

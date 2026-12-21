@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_artifact_subscription_rules"
-sidebar_current: "docs-alicloud-datasource-cr-artifact-subscription-rules"
 description: |-
   Provides a list of Cr Artifact Subscription Rule owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Direct Mail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_direct_mail_mail_addresses"
-sidebar_current: "docs-alicloud-datasource-direct-mail-mail-addresses"
 description: |-
   Provides a list of Direct Mail Mail Addresses to the user.
 ---

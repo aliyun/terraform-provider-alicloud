@@ -2,7 +2,6 @@
 subcategory: "VPN Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ssl_vpn_servers"
-sidebar_current: "docs-alicloud-datasource-ssl-vpn-servers"
 description: |-
     Provides a list of SSL-VPN servers which owned by an Alicloud account.
 ---

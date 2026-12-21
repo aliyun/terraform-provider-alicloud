@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_network_interface"
-sidebar_current: "docs-alicloud-resource-network-interface"
 description: |-
   Provides an ECS Elastic Network Interface resource.
 ---

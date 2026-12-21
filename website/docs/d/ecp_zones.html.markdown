@@ -2,7 +2,6 @@
 subcategory: "Elastic Cloud Phone (ECP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecp_zones"
-sidebar_current: "docs-alicloud-datasource-ecp-zones"
 description: |-
   Provides a list of Ecp available zones to the user.
 ---

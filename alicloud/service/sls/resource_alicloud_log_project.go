@@ -14,6 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	ctyjson "github.com/hashicorp/go-cty/cty/json"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -61,6 +62,11 @@ func resourceAliCloudSlsProject() *schema.Resource {
 				ExactlyOneOf: []string{"project_name", "name"},
 				ForceNew:     true,
 				ValidateFunc: validators.StringMatch(regexp.MustCompile("^[0-9a-zA-Z_-]+$"), "The name of the log project. It is the only in one Alicloud account. The project name is globally unique in Alibaba Cloud and cannot be modified after it is created. The naming rules are as follows:- The project name must be globally unique. - The name can contain only lowercase letters, digits, and hyphens (-). - It must start and end with a lowercase letter or number. - The value contains 3 to 63 characters."),
+			},
+			"recycle_bin_enabled": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
 			},
 			"resource_group_id": {
 				Type:     schema.TypeString,
@@ -115,6 +121,30 @@ func equivalentLogProjectPolicies(old, new string) bool {
 	return a.RawEquals(b.Value)
 }
 
+// logProjectConfiguredRecycleBinEnabled reports whether recycle_bin_enabled was
+// explicitly configured and its value. It distinguishes an omitted argument
+// (leave the request field out) from an explicit false (send false).
+func logProjectConfiguredRecycleBinEnabled(d *schema.ResourceData) (bool, bool, error) {
+	rawConfig := d.GetRawConfig()
+	if rawConfig.IsNull() {
+		return false, false, nil
+	}
+	rawValue, diagnostics := d.GetRawConfigAt(cty.GetAttrPath("recycle_bin_enabled"))
+	if diagnostics.HasError() {
+		return false, false, fmt.Errorf("error retrieving recycle_bin_enabled from configuration: %s", diagnostics[0].Summary)
+	}
+	if !rawValue.IsKnown() {
+		return false, false, fmt.Errorf("recycle_bin_enabled is still unknown at apply time")
+	}
+	if rawValue.IsNull() {
+		return false, false, nil
+	}
+	if rawValue.Type() != cty.Bool {
+		return false, false, fmt.Errorf("unexpected recycle_bin_enabled configuration type %s", rawValue.Type().FriendlyName())
+	}
+	return rawValue.True(), true, nil
+}
+
 func resourceAliCloudSlsProjectCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
@@ -142,6 +172,13 @@ func resourceAliCloudSlsProjectCreate(d *schema.ResourceData, meta interface{}) 
 	}
 	if v, ok := d.GetOk("data_redundancy_type"); ok {
 		request["dataRedundancyType"] = v
+	}
+	recycleBinEnabled, configured, err := logProjectConfiguredRecycleBinEnabled(d)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if configured {
+		request["recycleBinEnabled"] = recycleBinEnabled
 	}
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -189,6 +226,9 @@ func resourceAliCloudSlsProjectRead(d *schema.ResourceData, meta interface{}) er
 	if v, ok := objectRaw["dataRedundancyType"]; ok && v != nil && v != "" {
 		d.Set("data_redundancy_type", v)
 	}
+	if v, ok := objectRaw["recycleBinEnabled"]; ok && v != nil {
+		d.Set("recycle_bin_enabled", v)
+	}
 
 	objectRaw, err = slsServiceV2.DescribeListTagResources(d.Id())
 	if err != nil {
@@ -228,10 +268,19 @@ func resourceAliCloudSlsProjectUpdate(d *schema.ResourceData, meta interface{}) 
 	body = make(map[string]interface{})
 	hostMap = make(map[string]*string)
 	hostMap["project"] = helper.StringPointer(d.Id())
-	if !d.IsNewResource() && d.HasChange("description") {
+	if !d.IsNewResource() && (d.HasChange("description") || d.HasChange("recycle_bin_enabled")) {
 		update = true
 	}
 	request["description"] = d.Get("description")
+	if update {
+		recycleBinEnabled, configured, err := logProjectConfiguredRecycleBinEnabled(d)
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		if configured {
+			request["recycleBinEnabled"] = recycleBinEnabled
+		}
+	}
 	body = request
 	if update {
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)

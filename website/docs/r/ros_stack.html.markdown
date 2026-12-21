@@ -2,7 +2,6 @@
 subcategory: "ROS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ros_stack"
-sidebar_current: "docs-alicloud-resource-ros-stack"
 description: |-
   Provides a Alicloud ROS Stack resource.
 ---

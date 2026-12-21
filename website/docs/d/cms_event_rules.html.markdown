@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_event_rules"
-sidebar_current: "docs-alicloud-datasource-cms-event-rules"
 description: |-
   Provides a list of Cms Event Rules to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "BSS OpenAPI"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bss_open_api_products"
-sidebar_current: "docs-alicloud-datasource-bss-openapi-products"
 description: |-
   Provides a list of Bss Open Api Product owned by an Alibaba Cloud account.
 ---

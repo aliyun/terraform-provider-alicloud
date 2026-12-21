@@ -2,7 +2,6 @@
 subcategory: "Data Transmission Service (DTS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dts_migration_instance"
-sidebar_current: "docs-alicloud-resource-dts-migration-instance"
 description: |-
   Provides a Alicloud DTS Migration Instance resource.
 ---

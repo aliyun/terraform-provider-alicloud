@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_upgrade_db_instance"
-sidebar_current: "docs-alicloud-resource-rds-upgrade-db-instance"
 description: |-
   Provides a Alicloud RDS Upgrade DB Instance resource.
 ---

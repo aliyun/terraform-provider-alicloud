@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_express_connect_router_interfaces"
-sidebar_current: "docs-alicloud-datasource-express-connect-router-interfaces"
 description: |-
   Provides a list of Router Interface owned by an Alibaba Cloud account.
 ---

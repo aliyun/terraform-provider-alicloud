@@ -2,7 +2,6 @@
 subcategory: "Data Transmission Service (DTS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dts_synchronization_instance"
-sidebar_current: "docs-alicloud-resource-dts-synchronization-instance"
 description: |-
   Provides a Alicloud DTS Synchronization Instance resource.
 ---

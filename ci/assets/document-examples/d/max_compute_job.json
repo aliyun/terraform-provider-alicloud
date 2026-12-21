@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [1],
+      "originalSha256": "c4f3720e84e4eeda5dea3865eec29f0572000555ee6584c019ff2cc54e49c8be",
+      "ready": true,
+      "documentationOnly": "The example requires an existing transient MaxCompute job instance. The 2022-01-04 control-plane API used by this data source cannot create a job, and the standard documentation-example environment does not provide a real instance ID. Keep source syntax validation and prose review without submitting a lifecycle task or using a fabricated job ID."
+    }
+  ]
+}

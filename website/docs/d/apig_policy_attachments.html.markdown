@@ -2,7 +2,6 @@
 subcategory: "Cloud Native API Gateway (APIG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_apig_policy_attachments"
-sidebar_current: "docs-alicloud-datasource-apig-policyattachments"
 description: |-
   Provides a list of Apig Policy Attachments owned by an Alibaba Cloud account.
 ---

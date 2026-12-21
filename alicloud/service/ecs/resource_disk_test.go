@@ -544,7 +544,7 @@ func TestAccAliCloudECSDisk_basic8018_twin(t *testing.T) {
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1, 100)
 	name := fmt.Sprintf("tf-testacc%d", rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsDiskBasicDependence8018MultiAttach)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, withKMSKey(AliCloudEcsDiskBasicDependence8018MultiAttach))
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -560,7 +560,7 @@ func TestAccAliCloudECSDisk_basic8018_twin(t *testing.T) {
 					"name":                 name,
 					"enable_auto_snapshot": "false",
 					"encrypted":            "true",
-					"kms_key_id":           "${alicloud_kms_key.default.id}",
+					"kms_key_id":           "${local.kms_key_id}",
 					"multi_attach":         "Enabled",
 					"payment_type":         "PayAsYouGo",
 					"performance_level":    "PL2",
@@ -861,7 +861,7 @@ func TestAccAliCloudECSDisk_basic8019_twin(t *testing.T) {
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1, 100)
 	name := fmt.Sprintf("tf-testacc%d", rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsDiskBasicDependence8018)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, withKMSKey(AliCloudEcsDiskBasicDependence8018))
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -879,7 +879,7 @@ func TestAccAliCloudECSDisk_basic8019_twin(t *testing.T) {
 					"disk_name":            name,
 					"enable_auto_snapshot": "false",
 					"encrypted":            "true",
-					"kms_key_id":           "${alicloud_kms_key.default.id}",
+					"kms_key_id":           "${local.kms_key_id}",
 					"payment_type":         "PayAsYouGo",
 					"provisioned_iops":     "100",
 					"resource_group_id":    "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
@@ -1047,12 +1047,6 @@ func AliCloudEcsDiskBasicDependence8018(name string) string {
  		available_resource_creation = "VSwitch"
  		available_disk_category     = "cloud_essd"
 	}
-
-	resource "alicloud_kms_key" "default" {
-  		description            = var.name
-  		pending_window_in_days = "7"
-  		key_state              = "Enabled"
-	}
 `, name)
 }
 
@@ -1084,12 +1078,6 @@ func AliCloudEcsDiskBasicDependence8018MultiAttach(name string) string {
 			flatten([for t in data.alicloud_instance_types.current_gen.instance_types : t.availability_zones]),
 			flatten([for t in data.alicloud_instance_types.previous_gen.instance_types : t.availability_zones]),
 		)
-	}
-
-	resource "alicloud_kms_key" "default" {
-		description            = var.name
-		pending_window_in_days = "7"
-		key_state              = "Enabled"
 	}
 `, name)
 }

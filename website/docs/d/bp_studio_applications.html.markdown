@@ -2,7 +2,6 @@
 subcategory: "Cloud Architect Design Tools (BPStudio)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bp_studio_applications"
-sidebar_current: "docs-alicloud-datasource-bp-studio-applications"
 description: |-
   Provides a list of Cloud Architect Design Tools Applications to the user.
 ---

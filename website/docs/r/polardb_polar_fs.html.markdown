@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_polar_fs"
-sidebar_current: "docs-alicloud-resource-polardb-polar-fs"
 description: |-
   Provides a PolarDB PolarFS resource.
 ---

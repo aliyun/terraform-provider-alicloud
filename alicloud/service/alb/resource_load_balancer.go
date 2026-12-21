@@ -1,13 +1,18 @@
 package alb
 
 import (
+	"context"
+	"crypto/sha256"
 	"fmt"
 	"log"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -19,11 +24,12 @@ import (
 )
 
 func ResourceLoadBalancer() *schema.Resource {
-	return &schema.Resource{
-		Create: resourceLoadBalancerCreate,
-		Read:   resourceLoadBalancerRead,
-		Update: resourceLoadBalancerUpdate,
-		Delete: resourceLoadBalancerDelete,
+	loadBalancer := &schema.Resource{
+		Create:        resourceLoadBalancerCreate,
+		Read:          resourceLoadBalancerRead,
+		Update:        resourceLoadBalancerUpdate,
+		Delete:        resourceLoadBalancerDelete,
+		CustomizeDiff: resourceLoadBalancerCustomizeDiff,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -167,6 +173,31 @@ func ResourceLoadBalancer() *schema.Resource {
 				Optional: true,
 				Computed: true,
 			},
+			// Request-only modifier for UpdateLoadBalancerZones and
+			// UpdateLoadBalancerAddressTypeConfig; the query API does not return it.
+			"retain_resource_type": {
+				Type:     schema.TypeSet,
+				Optional: true,
+				Elem: &schema.Schema{
+					Type:         schema.TypeString,
+					ValidateFunc: validators.StringInSlice([]string{"eip"}, false),
+				},
+			},
+			// Computed reflects the security groups bound to the instance, including
+			// bindings created independently through
+			// alicloud_alb_load_balancer_security_group_attachment. Changing this
+			// argument forces a new ALB instance, except that a non-empty
+			// configuration that is a strict subset of the current state is
+			// rejected at plan time; removing it keeps the current bindings. To
+			// bind or detach security groups without replacing the instance, use
+			// the attachment resource instead of this argument.
+			"security_group_ids": {
+				Type:     schema.TypeSet,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+				Elem:     &schema.Schema{Type: schema.TypeString},
+			},
 			"status": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -179,7 +210,8 @@ func ResourceLoadBalancer() *schema.Resource {
 			},
 			"zone_mappings": {
 				Type:     schema.TypeSet,
-				Required: true,
+				Optional: true,
+				Computed: true,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"intranet_address": {
@@ -269,9 +301,339 @@ func ResourceLoadBalancer() *schema.Resource {
 			},
 		},
 	}
+	zoneMappingsSchema := loadBalancer.Schema["zone_mappings"]
+	zoneMappingsSchema.Set = loadBalancerZoneMappingsHash()
+	return loadBalancer
+}
+
+// The Optional+Computed subfields (eip_type, allocation_id, intranet_address)
+// are intentionally excluded from the set hash to avoid R3.10 drift between
+// omitted configuration and response-backfilled state. CustomizeDiff compares
+// the effective fingerprint so explicit changes to those subfields still reach
+// Update.
+func loadBalancerZoneMappingsHash() schema.SchemaSetFunc {
+	return func(v interface{}) int {
+		zoneMapping, ok := v.(map[string]interface{})
+		if !ok {
+			return schema.HashString(v)
+		}
+		return schema.HashString(loadBalancerMappingString(zoneMapping["zone_id"]) + "\x00" + loadBalancerMappingString(zoneMapping["vswitch_id"]))
+	}
+}
+
+func loadBalancerMappingString(value interface{}) string {
+	if value == nil {
+		return ""
+	}
+	if v, ok := value.(string); ok {
+		return v
+	}
+	return fmt.Sprint(value)
+}
+
+// The ALB API treats an omitted zone EipType as the documented default "Common".
+// Normalizing that default in the marker keeps an Intranet ALB (whose response
+// omits EipType) in sync with an explicit eip_type = "Common" configuration
+// without inventing values in Read.
+func loadBalancerZoneMappingsMarker(zoneMappings []map[string]interface{}) string {
+	entries := make([]string, 0, len(zoneMappings))
+	for _, zoneMapping := range zoneMappings {
+		eipType := loadBalancerMappingString(zoneMapping["eip_type"])
+		if eipType == "Common" {
+			eipType = ""
+		}
+		entries = append(entries, strings.Join([]string{
+			loadBalancerMappingString(zoneMapping["zone_id"]),
+			loadBalancerMappingString(zoneMapping["vswitch_id"]),
+			eipType,
+			loadBalancerMappingString(zoneMapping["allocation_id"]),
+			loadBalancerMappingString(zoneMapping["intranet_address"]),
+		}, "\x00"))
+	}
+	sort.Strings(entries)
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(entries, "\x01"))))
+}
+
+func loadBalancerZoneMappingsFromSet(set *schema.Set) []map[string]interface{} {
+	zoneMappings := make([]map[string]interface{}, 0)
+	if set == nil {
+		return zoneMappings
+	}
+	for _, item := range set.List() {
+		if zoneMapping, ok := item.(map[string]interface{}); ok {
+			zoneMappings = append(zoneMappings, zoneMapping)
+		}
+	}
+	return zoneMappings
+}
+
+// loadBalancerZoneMappingsFromValue extracts a wholly known zone_mappings
+// collection from a raw resource value. The bool result reports whether the
+// collection was available and fully known.
+func loadBalancerZoneMappingsFromValue(raw cty.Value, priorState *schema.Set) ([]map[string]interface{}, bool, error) {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute("zone_mappings") {
+		return nil, false, nil
+	}
+	rawZones := raw.GetAttr("zone_mappings")
+	if !rawZones.IsKnown() || rawZones.IsNull() || !rawZones.CanIterateElements() {
+		return nil, false, nil
+	}
+	zoneMappings, unknown, err := loadBalancerZoneMappingsFromRawConfig(raw, priorState)
+	if err != nil || unknown {
+		return nil, false, err
+	}
+	return zoneMappings, true, nil
+}
+
+// security_group_ids is Optional+Computed+ForceNew. When the prior state holds
+// bindings that the configuration does not declare (for example security groups
+// attached independently through
+// alicloud_alb_load_balancer_security_group_attachment), planning a smaller
+// configured set would silently schedule a destructive replacement. Stop the
+// plan with an explicit message instead.
+func loadBalancerSecurityGroupIdsCustomizeDiff(d *schema.ResourceDiff) error {
+	if d.Id() == "" {
+		return nil
+	}
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute("security_group_ids") {
+		return nil
+	}
+	configuredRaw := rawConfig.GetAttr("security_group_ids")
+	if configuredRaw.IsNull() || !configuredRaw.IsWhollyKnown() {
+		return nil
+	}
+	configured := make(map[string]bool)
+	for it := configuredRaw.ElementIterator(); it.Next(); {
+		value, _ := it.Element()
+		if value.Type() == cty.String && !value.IsNull() {
+			configured[value.AsString()] = true
+		}
+	}
+	if len(configured) == 0 {
+		return nil
+	}
+	oldValue, _ := d.GetChange("security_group_ids")
+	oldSet, ok := oldValue.(*schema.Set)
+	if !ok || oldSet == nil {
+		return nil
+	}
+	current := make(map[string]bool, oldSet.Len())
+	for _, item := range oldSet.List() {
+		if id, ok := item.(string); ok && id != "" {
+			current[id] = true
+		}
+	}
+	extra := make([]string, 0)
+	for id := range current {
+		if !configured[id] {
+			extra = append(extra, id)
+		}
+	}
+	if len(extra) == 0 {
+		return nil
+	}
+	for id := range configured {
+		if !current[id] {
+			return nil
+		}
+	}
+	sort.Strings(extra)
+	return fmt.Errorf("security_group_ids controls the complete security group set when configured: the current state contains security groups not declared in the configuration (%s), such as bindings added by alicloud_alb_load_balancer_security_group_attachment; include all bound security groups in security_group_ids, manage security groups with alicloud_alb_load_balancer_security_group_attachment instead of this argument, or set security_group_ids = [] to replace the instance without inline security groups", strings.Join(extra, ", "))
+}
+
+func resourceLoadBalancerCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if err := loadBalancerSecurityGroupIdsCustomizeDiff(d); err != nil {
+		return err
+	}
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute("zone_mappings") {
+		return nil
+	}
+	rawZones := rawConfig.GetAttr("zone_mappings")
+	if rawZones.IsNull() || (rawZones.IsWhollyKnown() && rawZones.LengthInt() == 0) {
+		if d.Id() == "" {
+			return fmt.Errorf("zone_mappings is required")
+		}
+		// zone_mappings is Optional+Computed; existing or imported resources
+		// keep their state values when the block is omitted from configuration.
+		// Terraform represents an omitted nested block as a known empty set
+		// rather than null, so both shapes take this path.
+		return nil
+	}
+	if d.Id() == "" {
+		return nil
+	}
+	oldValue, _ := d.GetChange("zone_mappings")
+	var priorState *schema.Set
+	if set, ok := oldValue.(*schema.Set); ok {
+		priorState = set
+	}
+	priorZoneMappings := loadBalancerZoneMappingsFromSet(priorState)
+	// The proposed new state already incorporates lifecycle.ignore_changes. If
+	// it matches the prior state, the plan excluded any zone change and we must
+	// not force one back into the diff.
+	if plannedZoneMappings, planned, err := loadBalancerZoneMappingsFromValue(d.GetRawPlan(), priorState); err != nil {
+		return err
+	} else if planned && loadBalancerZoneMappingsMarker(plannedZoneMappings) == loadBalancerZoneMappingsMarker(priorZoneMappings) {
+		return nil
+	}
+	desiredZoneMappings, unknown, err := loadBalancerZoneMappingsFromRawConfig(rawConfig, priorState)
+	if err != nil {
+		return err
+	}
+	if unknown {
+		return d.SetNewComputed("zone_mappings")
+	}
+	if loadBalancerZoneMappingsMarker(desiredZoneMappings) != loadBalancerZoneMappingsMarker(priorZoneMappings) {
+		return d.SetNewComputed("zone_mappings")
+	}
+	return nil
+}
+
+func loadBalancerZoneMappingsUpdate(rawPlan cty.Value, rawConfig cty.Value, priorState *schema.Set) ([]map[string]interface{}, bool, error) {
+	priorZoneMappings := loadBalancerZoneMappingsFromSet(priorState)
+	// The planned state reflects the change Terraform actually accepted. When
+	// lifecycle.ignore_changes excluded zone_mappings, planned equals prior and
+	// no UpdateLoadBalancerZones request may be sent.
+	if plannedZoneMappings, planned, err := loadBalancerZoneMappingsFromValue(rawPlan, priorState); err != nil {
+		return nil, false, err
+	} else if planned {
+		if loadBalancerZoneMappingsMarker(plannedZoneMappings) == loadBalancerZoneMappingsMarker(priorZoneMappings) {
+			return nil, false, nil
+		}
+		return plannedZoneMappings, true, nil
+	}
+	// Planned zone_mappings is unknown when CustomizeDiff forces the set into
+	// the plan for an accepted change; use the configured values then.
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute("zone_mappings") {
+		return nil, false, nil
+	}
+	rawZones := rawConfig.GetAttr("zone_mappings")
+	if rawZones.IsNull() || (rawZones.IsWhollyKnown() && rawZones.LengthInt() == 0) {
+		return nil, false, nil
+	}
+	desiredZoneMappings, unknown, err := loadBalancerZoneMappingsFromRawConfig(rawConfig, priorState)
+	if err != nil {
+		return nil, false, err
+	}
+	if unknown {
+		return nil, false, fmt.Errorf("zone_mappings configuration is not known during update")
+	}
+	return desiredZoneMappings, loadBalancerZoneMappingsMarker(desiredZoneMappings) != loadBalancerZoneMappingsMarker(priorZoneMappings), nil
+}
+
+func loadBalancerZoneMappingsFromRawConfig(rawConfig cty.Value, priorState *schema.Set) ([]map[string]interface{}, bool, error) {
+	if rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute("zone_mappings") {
+		return nil, false, nil
+	}
+	rawZones := rawConfig.GetAttr("zone_mappings")
+	if !rawZones.IsKnown() {
+		return nil, true, nil
+	}
+	if rawZones.IsNull() || !rawZones.CanIterateElements() {
+		return nil, false, nil
+	}
+	priorByZone := make(map[string]map[string]interface{})
+	if priorState != nil {
+		for _, item := range priorState.List() {
+			priorMapping, ok := item.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			zoneID := loadBalancerMappingString(priorMapping["zone_id"])
+			if zoneID != "" {
+				priorByZone[zoneID] = priorMapping
+			}
+		}
+	}
+	desired := make([]map[string]interface{}, 0)
+	for it := rawZones.ElementIterator(); it.Next(); {
+		_, element := it.Element()
+		if !element.IsKnown() {
+			return nil, true, nil
+		}
+		if element.IsNull() {
+			continue
+		}
+		if !element.Type().IsObjectType() {
+			return nil, false, fmt.Errorf("unexpected zone_mappings configuration type %s", element.Type().FriendlyName())
+		}
+		zoneIDValue := element.GetAttr("zone_id")
+		vSwitchIDValue := element.GetAttr("vswitch_id")
+		if !zoneIDValue.IsKnown() || !vSwitchIDValue.IsKnown() {
+			return nil, true, nil
+		}
+		if zoneIDValue.IsNull() || vSwitchIDValue.IsNull() || zoneIDValue.Type() != cty.String || vSwitchIDValue.Type() != cty.String {
+			return nil, false, fmt.Errorf("zone_mappings elements require string zone_id and vswitch_id")
+		}
+		zoneID := zoneIDValue.AsString()
+		vSwitchID := vSwitchIDValue.AsString()
+		mapping := map[string]interface{}{
+			"zone_id":    zoneID,
+			"vswitch_id": vSwitchID,
+		}
+		priorMapping := priorByZone[zoneID]
+		if priorMapping != nil && loadBalancerMappingString(priorMapping["vswitch_id"]) != vSwitchID {
+			// A new vSwitch inside the same zone is a different element; omitted
+			// optional fields must not inherit the old vSwitch's addresses.
+			priorMapping = nil
+		}
+		for _, field := range []string{"eip_type", "allocation_id", "intranet_address"} {
+			value := element.GetAttr(field)
+			if !value.IsKnown() {
+				return nil, true, nil
+			}
+			if value.IsNull() {
+				if priorMapping != nil {
+					mapping[field] = loadBalancerMappingString(priorMapping[field])
+				} else {
+					mapping[field] = ""
+				}
+				continue
+			}
+			if value.Type() != cty.String {
+				return nil, false, fmt.Errorf("zone_mappings.%s must be a string", field)
+			}
+			mapping[field] = value.AsString()
+		}
+		desired = append(desired, mapping)
+	}
+	return desired, false, nil
 }
 
 func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error {
+	// Tainted destroy/create skips CustomizeDiff, so creation must enforce the
+	// zone_mappings requirement before any request is built. Collect all local
+	// input failures before touching the client so callers get every field error.
+	var validationErrs []string
+	zoneMappings, _ := d.Get("zone_mappings").(*schema.Set)
+	if zoneMappings == nil || zoneMappings.Len() == 0 {
+		validationErrs = append(validationErrs, "zone_mappings is required")
+	}
+
+	// bandwidth_package_id is Optional+Computed, so the planned value can carry a
+	// bandwidth package attached independently. Only send it inline when the user
+	// configured it.
+	rawBandwidthPackageId, diags := d.GetRawConfigAt(cty.GetAttrPath("bandwidth_package_id"))
+	if diags.HasError() {
+		validationErrs = append(validationErrs, fmt.Sprintf("error retrieving bandwidth_package_id from configuration: %s", diags[0].Summary))
+	} else if !rawBandwidthPackageId.IsKnown() {
+		validationErrs = append(validationErrs, "bandwidth_package_id is still unknown at apply time and cannot be attached inline; remove the unresolved reference or attach the package with alicloud_alb_load_balancer_common_bandwidth_package_attachment after creation")
+	}
+
+	// security_group_ids is Optional+Computed, so the planned value can carry
+	// security groups read back from the instance. Only send it inline when
+	// the user configured it.
+	rawSecurityGroupIds, diags := d.GetRawConfigAt(cty.GetAttrPath("security_group_ids"))
+	if diags.HasError() {
+		validationErrs = append(validationErrs, fmt.Sprintf("error retrieving security_group_ids from configuration: %s", diags[0].Summary))
+	} else if !rawSecurityGroupIds.IsWhollyKnown() {
+		validationErrs = append(validationErrs, "security_group_ids is still unknown at apply time and cannot be attached inline; remove the unresolved reference or bind the security group with alicloud_alb_load_balancer_security_group_attachment after creation")
+	}
+	if len(validationErrs) > 0 {
+		return errs.WrapError(fmt.Errorf("%s", strings.Join(validationErrs, "; ")))
+	}
 
 	client := meta.(*client.AliyunClient)
 
@@ -295,20 +657,18 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 		request["Tags"] = tagsMap
 	}
 
-	if v, ok := d.GetOk("zone_mappings"); ok {
-		zoneMappingsMapsArray := make([]interface{}, 0)
-		for _, dataLoop1 := range v.(*schema.Set).List() {
-			dataLoop1Tmp := dataLoop1.(map[string]interface{})
-			dataLoop1Map := make(map[string]interface{})
-			dataLoop1Map["ZoneId"] = dataLoop1Tmp["zone_id"]
-			dataLoop1Map["AllocationId"] = dataLoop1Tmp["allocation_id"]
-			dataLoop1Map["EipType"] = dataLoop1Tmp["eip_type"]
-			dataLoop1Map["VSwitchId"] = dataLoop1Tmp["vswitch_id"]
-			dataLoop1Map["IntranetAddress"] = dataLoop1Tmp["intranet_address"]
-			zoneMappingsMapsArray = append(zoneMappingsMapsArray, dataLoop1Map)
-		}
-		request["ZoneMappings"] = zoneMappingsMapsArray
+	zoneMappingsMapsArray := make([]interface{}, 0)
+	for _, dataLoop1 := range zoneMappings.List() {
+		dataLoop1Tmp := dataLoop1.(map[string]interface{})
+		dataLoop1Map := make(map[string]interface{})
+		dataLoop1Map["ZoneId"] = dataLoop1Tmp["zone_id"]
+		dataLoop1Map["AllocationId"] = dataLoop1Tmp["allocation_id"]
+		dataLoop1Map["EipType"] = dataLoop1Tmp["eip_type"]
+		dataLoop1Map["VSwitchId"] = dataLoop1Tmp["vswitch_id"]
+		dataLoop1Map["IntranetAddress"] = dataLoop1Tmp["intranet_address"]
+		zoneMappingsMapsArray = append(zoneMappingsMapsArray, dataLoop1Map)
 	}
+	request["ZoneMappings"] = zoneMappingsMapsArray
 
 	request["AddressType"] = d.Get("address_type")
 	if v, ok := d.GetOk("load_balancer_name"); ok {
@@ -335,16 +695,6 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 
 	objectDataLocalMap1 := make(map[string]interface{})
 
-	// bandwidth_package_id is Optional+Computed, so the planned value can carry a
-	// bandwidth package attached independently. Only send it inline when the user
-	// configured it.
-	rawBandwidthPackageId, diags := d.GetRawConfigAt(cty.GetAttrPath("bandwidth_package_id"))
-	if diags.HasError() {
-		return errs.WrapError(fmt.Errorf("error retrieving bandwidth_package_id from configuration: %s", diags[0].Summary))
-	}
-	if !rawBandwidthPackageId.IsKnown() {
-		return errs.WrapError(fmt.Errorf("bandwidth_package_id is still unknown at apply time and cannot be attached inline; remove the unresolved reference or attach the package with alicloud_alb_load_balancer_common_bandwidth_package_attachment after creation"))
-	}
 	if !rawBandwidthPackageId.IsNull() {
 		if v := rawBandwidthPackageId.AsString(); v != "" {
 			objectDataLocalMap1["BandwidthPackageId"] = v
@@ -364,6 +714,19 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 		request["AddressAllocatedMode"] = v
 	}
 	request["VpcId"] = d.Get("vpc_id")
+	if !rawSecurityGroupIds.IsNull() {
+		if v, ok := d.GetOk("security_group_ids"); ok {
+			securityGroupIdsMapsArray := make([]interface{}, 0)
+			for _, securityGroupId := range v.(*schema.Set).List() {
+				securityGroupIdsMapsArray = append(securityGroupIdsMapsArray, map[string]interface{}{
+					"SecurityGroupId": securityGroupId,
+				})
+			}
+			if len(securityGroupIdsMapsArray) > 0 {
+				request["SecurityGroupIds"] = securityGroupIdsMapsArray
+			}
+		}
+	}
 	if v, ok := d.GetOk("deletion_protection_config"); ok {
 		jsonPathResult7, err := jsonpath.Get("$[0].enabled", v)
 		if err == nil && jsonPathResult7 != "" {
@@ -494,65 +857,87 @@ func resourceLoadBalancerRead(d *schema.ResourceData, meta interface{}) error {
 	zoneMappingsMaps := make([]map[string]interface{}, 0)
 	if zoneMappingsRaw != nil {
 		for _, zoneMappingsChildRaw := range zoneMappingsRaw.([]interface{}) {
-			zoneMappingsMap := make(map[string]interface{})
 			zoneMappingsChildRaw := zoneMappingsChildRaw.(map[string]interface{})
-			zoneMappingsMap["vswitch_id"] = zoneMappingsChildRaw["VSwitchId"]
-			zoneMappingsMap["zone_id"] = zoneMappingsChildRaw["ZoneId"]
-
-			loadBalancerAddressesChildRawArrayObj, _ := jsonpath.Get("$.LoadBalancerAddresses[*]", zoneMappingsChildRaw)
-			loadBalancerAddressesChildRawArray := make([]interface{}, 0)
-			if loadBalancerAddressesChildRawArrayObj != nil {
-				loadBalancerAddressesChildRawArray = loadBalancerAddressesChildRawArrayObj.([]interface{})
-			}
-			loadBalancerAddressesChildRaw := make(map[string]interface{})
-			if len(loadBalancerAddressesChildRawArray) > 0 {
-				loadBalancerAddressesChildRaw = loadBalancerAddressesChildRawArray[0].(map[string]interface{})
-			}
-
-			zoneMappingsMap["address"] = loadBalancerAddressesChildRaw["Address"]
-			zoneMappingsMap["allocation_id"] = loadBalancerAddressesChildRaw["AllocationId"]
-			zoneMappingsMap["eip_type"] = loadBalancerAddressesChildRaw["EipType"]
-			zoneMappingsMap["intranet_address"] = loadBalancerAddressesChildRaw["IntranetAddress"]
-			zoneMappingsMap["ipv6_address"] = loadBalancerAddressesChildRaw["Ipv6Address"]
-
-			loadBalancerAddressesRaw := zoneMappingsChildRaw["LoadBalancerAddresses"]
-			loadBalancerAddressesMaps := make([]map[string]interface{}, 0)
-			if loadBalancerAddressesRaw != nil {
-				for _, loadBalancerAddressesChildRaw := range loadBalancerAddressesRaw.([]interface{}) {
-					loadBalancerAddressesMap := make(map[string]interface{})
-					loadBalancerAddressesChildRaw := loadBalancerAddressesChildRaw.(map[string]interface{})
-					loadBalancerAddressesMap["address"] = loadBalancerAddressesChildRaw["Address"]
-					loadBalancerAddressesMap["allocation_id"] = loadBalancerAddressesChildRaw["AllocationId"]
-					loadBalancerAddressesMap["eip_type"] = loadBalancerAddressesChildRaw["EipType"]
-					loadBalancerAddressesMap["intranet_address"] = loadBalancerAddressesChildRaw["IntranetAddress"]
-					loadBalancerAddressesMap["intranet_address_hc_status"] = loadBalancerAddressesChildRaw["IntranetAddressHcStatus"]
-					loadBalancerAddressesMap["ipv6_address"] = loadBalancerAddressesChildRaw["Ipv6Address"]
-					loadBalancerAddressesMap["ipv6_address_hc_status"] = loadBalancerAddressesChildRaw["Ipv6AddressHcStatus"]
-
-					ipv4LocalAddressesRaw := make([]interface{}, 0)
-					if loadBalancerAddressesChildRaw["Ipv4LocalAddresses"] != nil {
-						ipv4LocalAddressesRaw = loadBalancerAddressesChildRaw["Ipv4LocalAddresses"].([]interface{})
-					}
-
-					loadBalancerAddressesMap["ipv4_local_addresses"] = ipv4LocalAddressesRaw
-					ipv6LocalAddressesRaw := make([]interface{}, 0)
-					if loadBalancerAddressesChildRaw["Ipv6LocalAddresses"] != nil {
-						ipv6LocalAddressesRaw = loadBalancerAddressesChildRaw["Ipv6LocalAddresses"].([]interface{})
-					}
-
-					loadBalancerAddressesMap["ipv6_local_addresses"] = ipv6LocalAddressesRaw
-					loadBalancerAddressesMaps = append(loadBalancerAddressesMaps, loadBalancerAddressesMap)
-				}
-			}
-			zoneMappingsMap["load_balancer_addresses"] = loadBalancerAddressesMaps
-			zoneMappingsMaps = append(zoneMappingsMaps, zoneMappingsMap)
+			zoneMappingsMaps = append(zoneMappingsMaps, loadBalancerZoneMappingFromRaw(zoneMappingsChildRaw))
 		}
 	}
 	if err := d.Set("zone_mappings", zoneMappingsMaps); err != nil {
 		return err
 	}
+	securityGroupIds := make([]interface{}, 0)
+	if securityGroupIdsRaw, ok := objectRaw["SecurityGroupIds"]; ok && securityGroupIdsRaw != nil {
+		ids, ok := securityGroupIdsRaw.([]interface{})
+		if !ok {
+			return errs.WrapErrorf(fmt.Errorf("unexpected SecurityGroupIds type %T in GetLoadBalancerAttribute response", securityGroupIdsRaw), errs.IdMsg, d.Id())
+		}
+		securityGroupIds = ids
+	}
+	if err := d.Set("security_group_ids", securityGroupIds); err != nil {
+		return err
+	}
 
 	return nil
+}
+
+func loadBalancerZoneMappingFromRaw(zoneMappingsChildRaw map[string]interface{}) map[string]interface{} {
+	zoneMappingsMap := make(map[string]interface{})
+	zoneMappingsMap["vswitch_id"] = zoneMappingsChildRaw["VSwitchId"]
+	zoneMappingsMap["zone_id"] = zoneMappingsChildRaw["ZoneId"]
+
+	loadBalancerAddressesChildRawArrayObj, _ := jsonpath.Get("$.LoadBalancerAddresses[*]", zoneMappingsChildRaw)
+	loadBalancerAddressesChildRawArray := make([]interface{}, 0)
+	if loadBalancerAddressesChildRawArrayObj != nil {
+		loadBalancerAddressesChildRawArray = loadBalancerAddressesChildRawArrayObj.([]interface{})
+	}
+	loadBalancerAddressesChildRaw := make(map[string]interface{})
+	if len(loadBalancerAddressesChildRawArray) > 0 {
+		loadBalancerAddressesChildRaw = loadBalancerAddressesChildRawArray[0].(map[string]interface{})
+	}
+
+	// The GetLoadBalancerAttribute response exposes EipType only on each
+	// LoadBalancerAddresses element; the zone-level parent value comes from
+	// the first address in the response.
+	parentEipType, _ := loadBalancerAddressesChildRaw["EipType"].(string)
+	zoneMappingsMap["address"] = loadBalancerAddressesChildRaw["Address"]
+	zoneMappingsMap["allocation_id"] = loadBalancerAddressesChildRaw["AllocationId"]
+	zoneMappingsMap["eip_type"] = parentEipType
+	zoneMappingsMap["intranet_address"] = loadBalancerAddressesChildRaw["IntranetAddress"]
+	zoneMappingsMap["ipv6_address"] = loadBalancerAddressesChildRaw["Ipv6Address"]
+
+	loadBalancerAddressesRaw := zoneMappingsChildRaw["LoadBalancerAddresses"]
+	loadBalancerAddressesMaps := make([]map[string]interface{}, 0)
+	if loadBalancerAddressesRaw != nil {
+		for _, loadBalancerAddressesChildRaw := range loadBalancerAddressesRaw.([]interface{}) {
+			loadBalancerAddressesMap := make(map[string]interface{})
+			loadBalancerAddressesChildRaw := loadBalancerAddressesChildRaw.(map[string]interface{})
+			// Each address keeps its own response EipType; zone-level EipType
+			// must not overwrite per-address values.
+			addressEipType, _ := loadBalancerAddressesChildRaw["EipType"].(string)
+			loadBalancerAddressesMap["address"] = loadBalancerAddressesChildRaw["Address"]
+			loadBalancerAddressesMap["allocation_id"] = loadBalancerAddressesChildRaw["AllocationId"]
+			loadBalancerAddressesMap["eip_type"] = addressEipType
+			loadBalancerAddressesMap["intranet_address"] = loadBalancerAddressesChildRaw["IntranetAddress"]
+			loadBalancerAddressesMap["intranet_address_hc_status"] = loadBalancerAddressesChildRaw["IntranetAddressHcStatus"]
+			loadBalancerAddressesMap["ipv6_address"] = loadBalancerAddressesChildRaw["Ipv6Address"]
+			loadBalancerAddressesMap["ipv6_address_hc_status"] = loadBalancerAddressesChildRaw["Ipv6AddressHcStatus"]
+
+			ipv4LocalAddressesRaw := make([]interface{}, 0)
+			if loadBalancerAddressesChildRaw["Ipv4LocalAddresses"] != nil {
+				ipv4LocalAddressesRaw = loadBalancerAddressesChildRaw["Ipv4LocalAddresses"].([]interface{})
+			}
+
+			loadBalancerAddressesMap["ipv4_local_addresses"] = ipv4LocalAddressesRaw
+			ipv6LocalAddressesRaw := make([]interface{}, 0)
+			if loadBalancerAddressesChildRaw["Ipv6LocalAddresses"] != nil {
+				ipv6LocalAddressesRaw = loadBalancerAddressesChildRaw["Ipv6LocalAddresses"].([]interface{})
+			}
+
+			loadBalancerAddressesMap["ipv6_local_addresses"] = ipv6LocalAddressesRaw
+			loadBalancerAddressesMaps = append(loadBalancerAddressesMaps, loadBalancerAddressesMap)
+		}
+	}
+	zoneMappingsMap["load_balancer_addresses"] = loadBalancerAddressesMaps
+	return zoneMappingsMap
 }
 
 func resourceLoadBalancerUpdate(d *schema.ResourceData, meta interface{}) error {
@@ -857,25 +1242,36 @@ func resourceLoadBalancerUpdate(d *schema.ResourceData, meta interface{}) error 
 	request["LoadBalancerId"] = d.Id()
 
 	request["ClientToken"] = helper.BuildClientToken(action)
-	if !d.IsNewResource() && d.HasChange("zone_mappings") {
-		update = true
-	}
-	if v, ok := d.GetOk("zone_mappings"); ok || d.HasChange("zone_mappings") {
-		zoneMappingsMapsArray := make([]interface{}, 0)
-		for _, dataLoop := range v.(*schema.Set).List() {
-			dataLoopTmp := dataLoop.(map[string]interface{})
-			dataLoopMap := make(map[string]interface{})
-			dataLoopMap["ZoneId"] = dataLoopTmp["zone_id"]
-			dataLoopMap["IntranetAddress"] = dataLoopTmp["intranet_address"]
-			dataLoopMap["AllocationId"] = dataLoopTmp["allocation_id"]
-			dataLoopMap["EipType"] = dataLoopTmp["eip_type"]
-			dataLoopMap["VSwitchId"] = dataLoopTmp["vswitch_id"]
-			zoneMappingsMapsArray = append(zoneMappingsMapsArray, dataLoopMap)
+	if !d.IsNewResource() {
+		oldValue, _ := d.GetChange("zone_mappings")
+		var priorState *schema.Set
+		if set, ok := oldValue.(*schema.Set); ok {
+			priorState = set
 		}
-		request["ZoneMappings"] = zoneMappingsMapsArray
+		desiredZoneMappings, zoneMappingsChanged, zoneMappingsErr := loadBalancerZoneMappingsUpdate(d.GetRawPlan(), d.GetRawConfig(), priorState)
+		if zoneMappingsErr != nil {
+			return zoneMappingsErr
+		}
+		if zoneMappingsChanged {
+			update = true
+			zoneMappingsMapsArray := make([]interface{}, 0, len(desiredZoneMappings))
+			for _, dataLoopTmp := range desiredZoneMappings {
+				dataLoopMap := make(map[string]interface{})
+				dataLoopMap["ZoneId"] = dataLoopTmp["zone_id"]
+				dataLoopMap["IntranetAddress"] = dataLoopTmp["intranet_address"]
+				dataLoopMap["AllocationId"] = dataLoopTmp["allocation_id"]
+				dataLoopMap["EipType"] = dataLoopTmp["eip_type"]
+				dataLoopMap["VSwitchId"] = dataLoopTmp["vswitch_id"]
+				zoneMappingsMapsArray = append(zoneMappingsMapsArray, dataLoopMap)
+			}
+			request["ZoneMappings"] = zoneMappingsMapsArray
+		}
 	}
 
 	if update {
+		if v, ok := d.GetOk("retain_resource_type"); ok {
+			request["RetainResourceType"] = convert.ExpandStringList(v.(*schema.Set).List())
+		}
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Alb", "2020-06-16", action, query, request, true)
@@ -911,6 +1307,9 @@ func resourceLoadBalancerUpdate(d *schema.ResourceData, meta interface{}) error 
 	request["AddressType"] = d.Get("address_type")
 
 	if update {
+		if v, ok := d.GetOk("retain_resource_type"); ok {
+			request["RetainResourceType"] = convert.ExpandStringList(v.(*schema.Set).List())
+		}
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Alb", "2020-06-16", action, query, request, true)

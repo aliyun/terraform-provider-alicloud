@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_character_set_names"
-sidebar_current: "docs-alicloud-datasource-rds-character-set-names"
 description: |-
   Provide character sets supported by available RDS instances for Alibaba Cloud accounts.
 ---

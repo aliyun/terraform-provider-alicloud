@@ -2,7 +2,6 @@
 subcategory: "Quotas"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_quotas_quotas"
-sidebar_current: "docs-alicloud-datasource-quotas-quotas"
 description: |-
   Provides a list of Quotas Quotas to the user.
 ---

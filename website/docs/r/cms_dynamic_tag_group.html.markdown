@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_dynamic_tag_group"
-sidebar_current: "docs-alicloud-resource-cms-dynamic-tag-group"
 description: |-
   Provides a Alicloud Cloud Monitor Service Dynamic Tag Group resource.
 ---

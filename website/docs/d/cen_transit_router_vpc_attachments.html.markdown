@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_vpc_attachments"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-vpc-attachments"
 description: |-
   Provides a list of CEN Transit Router VPC Attachments to the user.
 ---

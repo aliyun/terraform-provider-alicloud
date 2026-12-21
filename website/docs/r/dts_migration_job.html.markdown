@@ -2,7 +2,6 @@
 subcategory: "Data Transmission Service (DTS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dts_migration_job"
-sidebar_current: "docs-alicloud-resource-dts-migration-job"
 description: |-
   Provides a Alicloud DTS Migration Job resource.
 ---

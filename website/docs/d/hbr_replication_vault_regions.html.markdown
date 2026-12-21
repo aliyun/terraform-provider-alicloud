@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_replication_vault_regions"
-sidebar_current: "docs-alicloud-datasource-hbr-replication-vault-regions"
 description: |-
   Provides a list of HBR Replication Vault Regions to the user.
 ---

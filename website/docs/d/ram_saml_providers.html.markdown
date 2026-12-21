@@ -2,7 +2,6 @@
 subcategory: "RAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ram_saml_providers"
-sidebar_current: "docs-alicloud-datasource-ram-saml-providers"
 description: |-
   Provides a list of Ram Saml Providers to the user.
 ---

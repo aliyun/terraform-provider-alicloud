@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_attachments"
-sidebar_current: "docs-alicloud-datasource-slb-attachments"
 description: |-
     Provides a list of server load balancer attachments to the user.
 ---

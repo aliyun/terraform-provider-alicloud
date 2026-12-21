@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_chains"
-sidebar_current: "docs-alicloud-datasource-cr-chains"
 description: |-
   Provides a list of Cr Chains to the user.
 ---

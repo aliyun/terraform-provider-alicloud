@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_ip_set"
-sidebar_current: "docs-alicloud-resource-ga-ip-set"
 description: |-
   Provides a Alicloud Global Accelerator (GA) Ip Set resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "PrivateZone"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pvtz_resolver_zones"
-sidebar_current: "docs-alicloud-datasource-pvtz-resolver-zones"
 description: |-
   Provides a list of Private Zone Resolver available zones to the user.
 ---

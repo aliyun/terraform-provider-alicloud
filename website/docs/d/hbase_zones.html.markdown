@@ -2,7 +2,6 @@
 subcategory: "HBase"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbase_zones"
-sidebar_current: "docs-alicloud-datasource-hbase-zones"
 description: |-
     Provides a list of availability zones for HBase that can be used by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Anti-DDoS Pro (DdosCoo)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ddoscoo_scheduler_rule"
-sidebar_current: "docs-alicloud-resource-ddoscoo-scheduler-rule"
 description: |-
   Provides a Alicloud DdosCoo Scheduler Rule resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_projects"
-sidebar_current: "docs-alicloud-datasource-log-projects"
 description: |-
   Provides a list of log projects to the user.
 ---

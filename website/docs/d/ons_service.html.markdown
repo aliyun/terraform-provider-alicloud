@@ -2,7 +2,6 @@
 subcategory: "RocketMQ (Ons)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ons_service"
-sidebar_current: "docs-alicloud-datasource-ons-service"
 description: |-
     Provides a datasource to open the ONS service automatically.
 ---

@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_storage_capacity_units"
-sidebar_current: "docs-alicloud-datasource-ecs-storage-capacity-units"
 description: |-
   Provides a list of Ecs Storage Capacity Units to the user.
 ---

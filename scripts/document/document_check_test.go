@@ -110,7 +110,6 @@ func validGuideDocument() []string {
 		"---",
 		`layout: "alicloud"`,
 		`page_title: "Alibaba Cloud Account Guide"`,
-		`sidebar_current: "docs-alicloud-guide-alicloud-account-guide"`,
 		"description: |-",
 		"  Sign up Alibaba Cloud and distinguish its type.",
 		"---",
@@ -177,6 +176,17 @@ func TestUnitDocumentCheckAcceptsIdentityImport(t *testing.T) {
 	}
 	if code := checkDocument(writeDocument(t, "website/docs/r/demo.html.markdown", document)); code != 0 {
 		t.Fatalf("resource page with identity import rejected with exit code %d", code)
+	}
+}
+
+func TestUnitDocumentCheckRejectsDeadSidebarCurrentField(t *testing.T) {
+	document := validResourceDocument()
+	withDeadField := make([]string, 0, len(document)+1)
+	withDeadField = append(withDeadField, document[:3]...)
+	withDeadField = append(withDeadField, `sidebar_current: "docs-alicloud-resource-demo"`)
+	withDeadField = append(withDeadField, document[3:]...)
+	if code := checkDocument(writeDocument(t, "website/docs/r/demo.html.markdown", withDeadField)); code != 1 {
+		t.Fatalf("page with a sidebar_current field returned exit code %d, want 1", code)
 	}
 }
 

@@ -103,6 +103,11 @@ func dataSourceAlicloudCenRouteMaps() *schema.Resource {
 							Type:     schema.TypeBool,
 							Computed: true,
 						},
+						"destination_region_ids": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem:     &schema.Schema{Type: schema.TypeString},
+						},
 						"destination_route_table_ids": {
 							Type:     schema.TypeList,
 							Computed: true,
@@ -281,6 +286,7 @@ func dataSourceAlicloudCenRouteMapsRead(d *schema.ResourceData, meta interface{}
 			"destination_cidr_blocks":                object.DestinationCidrBlocks.DestinationCidrBlock,
 			"destination_instance_ids":               object.DestinationInstanceIds.DestinationInstanceId,
 			"destination_instance_ids_reverse_match": object.DestinationInstanceIdsReverseMatch,
+			"destination_region_ids":                 object.DestinationRegionIds.DestinationRegionId,
 			"destination_route_table_ids":            object.DestinationRouteTableIds.DestinationRouteTableId,
 			"map_result":                             object.MapResult,
 			"match_asns":                             object.MatchAsns.MatchAsn,

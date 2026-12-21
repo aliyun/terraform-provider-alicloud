@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_db_instance_security_group_rules"
-sidebar_current: "docs-alicloud-datasource-rds-db-instance-security-group-rules"
 description: |-
   Provides a list of security group rules of an ApsaraDB RDS instance.
 ---

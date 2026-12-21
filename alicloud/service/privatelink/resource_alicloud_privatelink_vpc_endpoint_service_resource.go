@@ -2,6 +2,7 @@
 package privatelink
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -31,18 +33,39 @@ func ResourceVpcEndpointServiceResource() *schema.Resource {
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
+			"auto_allocated_enabled": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
 			"dry_run": {
 				Type:     schema.TypeBool,
 				Optional: true,
 			},
+			"ip": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"region_id": {
 				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"related_deprecated_endpoint_count": {
+				Type:     schema.TypeInt,
+				Computed: true,
+			},
+			"related_endpoint_count": {
+				Type:     schema.TypeInt,
 				Computed: true,
 			},
 			"resource_id": {
 				Type:     schema.TypeString,
 				Required: true,
 				ForceNew: true,
+			},
+			"resource_support_ipv6": {
+				Type:     schema.TypeBool,
+				Computed: true,
 			},
 			"resource_type": {
 				Type:         schema.TypeString,
@@ -54,6 +77,14 @@ func ResourceVpcEndpointServiceResource() *schema.Resource {
 				Type:     schema.TypeString,
 				Required: true,
 				ForceNew: true,
+			},
+			"vpc_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"vswitch_id": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"zone_id": {
 				Type:     schema.TypeString,
@@ -68,6 +99,8 @@ func ResourceVpcEndpointServiceResource() *schema.Resource {
 func resourceAliCloudPrivateLinkVpcEndpointServiceResourceCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
+	startedAt := time.Now()
+	createTimeout := d.Timeout(schema.TimeoutCreate)
 
 	action := "AttachResourceToVpcEndpointService"
 	var request map[string]interface{}
@@ -115,6 +148,20 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceResourceCreate(d *schema.Resou
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
+	// AttachResourceToVpcEndpointService has no auto-allocation parameter, so a
+	// configured value is applied right after the resource shows up. Reuse the
+	// remaining create budget instead of stacking another full timeout on top
+	// of the attach and wait budgets.
+	if privateLinkVpcEndpointServiceResourceAutoAllocatedConfigured(d) {
+		remaining := createTimeout - time.Since(startedAt)
+		if remaining <= 0 {
+			return errs.WrapErrorf(fmt.Errorf("create timeout reached before applying auto_allocated_enabled for %s", d.Id()), errs.DefaultErrorMsg, d.Id(), "UpdateVpcEndpointServiceResourceAttribute", errs.AlibabaCloudSdkGoERROR)
+		}
+		if err := updatePrivateLinkVpcEndpointServiceResourceAutoAllocated(client, d, remaining); err != nil {
+			return err
+		}
+	}
+
 	return resourceAliCloudPrivateLinkVpcEndpointServiceResourceRead(d, meta)
 }
 
@@ -144,6 +191,27 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceResourceRead(d *schema.Resourc
 	if objectRaw["ZoneId"] != nil {
 		d.Set("zone_id", objectRaw["ZoneId"])
 	}
+	if objectRaw["VpcId"] != nil {
+		d.Set("vpc_id", objectRaw["VpcId"])
+	}
+	if objectRaw["VSwitchId"] != nil {
+		d.Set("vswitch_id", objectRaw["VSwitchId"])
+	}
+	if objectRaw["Ip"] != nil {
+		d.Set("ip", objectRaw["Ip"])
+	}
+	if objectRaw["AutoAllocatedEnabled"] != nil {
+		d.Set("auto_allocated_enabled", objectRaw["AutoAllocatedEnabled"])
+	}
+	if objectRaw["ResourceSupportIPv6"] != nil {
+		d.Set("resource_support_ipv6", objectRaw["ResourceSupportIPv6"])
+	}
+	if objectRaw["RelatedEndpointCount"] != nil {
+		d.Set("related_endpoint_count", objectRaw["RelatedEndpointCount"])
+	}
+	if objectRaw["RelatedDeprecatedEndpointCount"] != nil {
+		d.Set("related_deprecated_endpoint_count", objectRaw["RelatedDeprecatedEndpointCount"])
+	}
 
 	parts := strings.Split(d.Id(), ":")
 	d.Set("service_id", parts[0])
@@ -152,7 +220,56 @@ func resourceAliCloudPrivateLinkVpcEndpointServiceResourceRead(d *schema.Resourc
 }
 
 func resourceAliCloudPrivateLinkVpcEndpointServiceResourceUpdate(d *schema.ResourceData, meta interface{}) error {
-	log.Printf("[INFO] Cannot update resource Alicloud Resource Vpc Endpoint Service Resource.")
+	client := meta.(*client.AliyunClient)
+
+	if d.HasChange("auto_allocated_enabled") {
+		if err := updatePrivateLinkVpcEndpointServiceResourceAutoAllocated(client, d, d.Timeout(schema.TimeoutUpdate)); err != nil {
+			return err
+		}
+	}
+
+	return resourceAliCloudPrivateLinkVpcEndpointServiceResourceRead(d, meta)
+}
+
+func privateLinkVpcEndpointServiceResourceAutoAllocatedConfigured(d *schema.ResourceData) bool {
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || rawConfig.IsNull() {
+		return false
+	}
+	// A value that is still unknown at plan time is still configured; the
+	// apply-time value is the one sent.
+	return !rawConfig.GetAttr("auto_allocated_enabled").IsNull()
+}
+
+func updatePrivateLinkVpcEndpointServiceResourceAutoAllocated(apiClient *client.AliyunClient, d *schema.ResourceData, timeout time.Duration) error {
+	parts := strings.Split(d.Id(), ":")
+	// A malformed import ID reaches Update, so keep the guard rather than
+	// indexing below it.
+	if len(parts) < 2 || len(parts) > 3 {
+		return errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d or %d, got %d", d.Id(), 2, 3, len(parts)))
+	}
+	action := "UpdateVpcEndpointServiceResourceAttribute"
+	request := map[string]interface{}{
+		"RegionId":             apiClient.RegionId,
+		"ServiceId":            parts[0],
+		"ResourceId":           parts[1],
+		"AutoAllocatedEnabled": d.Get("auto_allocated_enabled"),
+		"DryRun":               d.Get("dry_run"),
+		"ClientToken":          helper.BuildClientToken(action),
+	}
+	if len(parts) == 3 {
+		request["ZoneId"] = parts[2]
+	}
+
+	policy := helper.DefaultWritePolicy().WithExtraCodes("EndpointServiceOperationDenied", "ConcurrentCallNotSupported", "SystemBusy")
+	response, err := helper.RetryWithPolicy(context.Background(), timeout, policy, func() (map[string]interface{}, error) {
+		return apiClient.RpcPost("Privatelink", "2020-04-15", action, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+
 	return nil
 }
 

@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_ipa_domain"
-sidebar_current: "docs-alicloud-resource-dcdn-ipa-domain"
 description: |-
   Provides a Alicloud DCDN Ipa Domain resource.
 ---

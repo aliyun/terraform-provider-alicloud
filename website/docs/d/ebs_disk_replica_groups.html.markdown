@@ -2,7 +2,6 @@
 subcategory: "Elastic Block Storage (EBS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ebs_disk_replica_groups"
-sidebar_current: "docs-alicloud-datasource-ebs-disk-replica-groups"
 description: |-
   Provides a list of Ebs Disk Replica Groups to the user.
 ---

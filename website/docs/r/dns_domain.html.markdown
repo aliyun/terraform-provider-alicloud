@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dns_domain"
-sidebar_current: "docs-alicloud-resource-dns-domain"
 description: |-
   Provides a DNS domain resource.
 ---

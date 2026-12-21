@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ram_role_attachment"
-sidebar_current: "docs-alicloud-resource-ram-role-attachment"
 description: |-
   Provides a RAM role attachment resource to bind role for several ECS instances.
 ---

@@ -442,6 +442,7 @@ var AliCloudEcsSecurityGroupMap8588 = map[string]string{
 	"create_time":         CHECKSET,
 	"inner_access_policy": CHECKSET,
 	"security_group_type": CHECKSET,
+	"service_managed":     "false",
 	"vpc_id":              CHECKSET,
 }
 

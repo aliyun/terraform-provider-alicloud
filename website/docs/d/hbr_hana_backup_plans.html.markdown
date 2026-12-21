@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_hana_backup_plans"
-sidebar_current: "docs-alicloud-datasource-hbr-hana-backup-plans"
 description: |-
   Provides a list of Hbr Hana Backup Plans to the user.
 ---

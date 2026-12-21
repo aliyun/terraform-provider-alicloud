@@ -2,7 +2,6 @@
 subcategory: "MongoDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mongodb_audit_policies"
-sidebar_current: "docs-alicloud-datasource-mongodb-audit-policies"
 description: |-
   Provides a list of Mongodb Audit Policies to the user.
 ---

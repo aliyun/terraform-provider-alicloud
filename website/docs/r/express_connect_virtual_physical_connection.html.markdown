@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_express_connect_virtual_physical_connection"
-sidebar_current: "docs-alicloud-resource-express-connect-virtual-physical-connection"
 description: |-
   Provides a Alicloud Express Connect Virtual Physical Connection resource.
 ---

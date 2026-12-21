@@ -2,7 +2,6 @@
 subcategory: "Application Real-Time Monitoring Service (ARMS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_arms_integration_exporters"
-sidebar_current: "docs-alicloud-datasource-arms-integration-exporters"
 description: |-
   Provides a list of Arms Integration Exporters to the user.
 ---

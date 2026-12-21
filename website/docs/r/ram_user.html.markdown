@@ -2,7 +2,6 @@
 subcategory: "RAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ram_user"
-sidebar_current: "docs-alicloud-resource-ram-user"
 description: |-
   Provides a RAM User resource.
 ---

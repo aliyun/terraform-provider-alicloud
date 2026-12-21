@@ -146,18 +146,26 @@ func TestAccAliCloudECDNasFileSystem_basic0(t *testing.T) {
 				),
 			},
 			{
-				Config: testAccConfig(map[string]interface{}{
-					"reset": "false",
-				}),
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"reset"},
+			},
+			{
+				Config: testAccConfig(AlicloudECDNasFileSystemResetConfig()),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"reset": "false",
+						"reset":               "false",
+						"file_system_id":      acctest.CHECKSET,
+						"mount_target_domain": acctest.CHECKSET,
+						"zone_id":             acctest.CHECKSET,
 					}),
 				),
 			},
 			{
 				ResourceName:            resourceId,
 				ImportState:             true,
+				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"reset"},
 			},
 		},
@@ -167,6 +175,14 @@ func TestAccAliCloudECDNasFileSystem_basic0(t *testing.T) {
 var AlicloudECDNasFileSystemMap0 = map[string]string{
 	"mount_target_domain": acctest.CHECKSET,
 	"status":              acctest.CHECKSET,
+	"file_system_id":      acctest.CHECKSET,
+	"zone_id":             acctest.CHECKSET,
+}
+
+func AlicloudECDNasFileSystemResetConfig() map[string]interface{} {
+	return map[string]interface{}{
+		"reset": "false",
+	}
 }
 
 func AlicloudECDNasFileSystemBasicDependence0(name string) string {

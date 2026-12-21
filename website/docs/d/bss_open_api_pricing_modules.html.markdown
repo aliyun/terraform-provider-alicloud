@@ -2,7 +2,6 @@
 subcategory: "BSS OpenAPI"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_bss_open_api_pricing_modules"
-sidebar_current: "docs-alicloud-datasource-bss-openapi-pricing-modules"
 description: |-
   Provides a list of Bss Open Api Pricing Module owned by an Alibaba Cloud account.
 ---

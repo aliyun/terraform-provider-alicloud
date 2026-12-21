@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_network_interfaces"
-sidebar_current: "docs-alicloud-datasource-ecs-network-interfaces"
 description: |-
   Provides a list of Ecs Network Interfaces to the user.
 ---

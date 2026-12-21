@@ -499,6 +499,14 @@ func checkDocument(docsFileName string) int {
 				exitCode = 1
 				continue
 			}
+			if strings.HasPrefix(text, "sidebar_current:") {
+				// The Registry groups pages by subcategory and reads no other
+				// navigation key, so a sidebar_current line buys nothing and
+				// drifts away from the page it names.
+				fmt.Printf("\n[Error] line %d: Expected: no sidebar_current field (the Registry reads subcategory only). Got: %s.", line, text)
+				exitCode = 1
+				continue
+			}
 			if strings.HasPrefix(text, "page_title:") {
 				if pageTitleExpected != "" {
 					if text != pageTitleExpected {

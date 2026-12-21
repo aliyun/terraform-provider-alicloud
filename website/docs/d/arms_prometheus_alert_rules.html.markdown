@@ -2,7 +2,6 @@
 subcategory: "Application Real-Time Monitoring Service (ARMS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_arms_prometheus_alert_rules"
-sidebar_current: "docs-alicloud-datasource-arms-prometheus-alert-rules"
 description: |-
   Provides a list of Arms Prometheus Alert Rules to the user.
 ---

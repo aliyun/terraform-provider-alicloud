@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for PostgreSQL (GPDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_gpdb_elastic_instance"
-sidebar_current: "docs-alicloud-resource-gpdb-elastic-instance"
 description: |-
   Provides a flexible storage mode AnalyticDB for PostgreSQL instance resource.
 ---

@@ -218,3 +218,14 @@ class PipelineSafetyNodeDeclarationTest(unittest.TestCase):
 
     def test_the_rendered_template_keeps_the_declared_node_toolchain(self):
         self.assertEqual(self.setup_env_inputs(self.template_job).get('node-version'), '20')
+
+
+class StaticDefectGuardRenderTest(unittest.TestCase):
+    def test_static_defect_guard_uses_pinned_checker_and_safety_fixture(self):
+        cmd = adapt_command('StaticDefectGuard',
+                            'GO111MODULE=off GOWORK=off go run scripts/ci/staticdefect/main.go -base "$DIFF_BASE" -head "$DIFF_HEAD"')
+        self.assertIn('.git/provider-checker/scripts/ci/staticdefect/main.go', cmd)
+        safety = adapt_command('PipelineSafety',
+                               'python3 -m unittest discover -s scripts/ci -p test_aone_range.py\n'
+                               'go test ./scripts/compatibility ./scripts/title ./scripts/ci/staticdefect')
+        self.assertIn('run_fixture ./scripts/ci/staticdefect go test ./scripts/ci/staticdefect', safety)

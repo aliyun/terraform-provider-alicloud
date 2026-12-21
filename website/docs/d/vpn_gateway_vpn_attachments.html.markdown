@@ -2,7 +2,6 @@
 subcategory: "VPN Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpn_gateway_vpn_attachments"
-sidebar_current: "docs-alicloud-datasource-vpn-gateway-vpn-attachments"
 description: |-
   Provides a list of Vpn Gateway Vpn Attachment owned by an Alibaba Cloud account.
 ---

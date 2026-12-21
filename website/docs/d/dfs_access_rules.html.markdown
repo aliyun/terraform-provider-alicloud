@@ -2,7 +2,6 @@
 subcategory: "Apsara File Storage for HDFS (DFS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dfs_access_rules"
-sidebar_current: "docs-alicloud-datasource-dfs-access-rules"
 description: |-
   Provides a list of Dfs Access Rules to the user.
 ---

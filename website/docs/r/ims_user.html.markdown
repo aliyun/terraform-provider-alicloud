@@ -2,7 +2,6 @@
 subcategory: "IMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ims_user"
-sidebar_current: "docs-alicloud-resource-ims-user"
 description: |-
   Provides a IMS User resource.
 ---

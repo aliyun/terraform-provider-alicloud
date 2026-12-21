@@ -10,6 +10,7 @@ import (
 )
 
 func TestAccAlicloudCenRouteMapsDataSource(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 
 	idsConf := acctest.DataSourceTestAccConfig{
@@ -100,6 +101,8 @@ func TestAccAlicloudCenRouteMapsDataSource(t *testing.T) {
 			"maps.0.cen_region_id": acctest.DefaultRegionToTest,
 			"maps.0.description":   "datasource_test",
 			"maps.0.destination_instance_ids_reverse_match": acctest.CHECKSET,
+			"maps.0.destination_region_ids.#":               "1",
+			"maps.0.destination_region_ids.0":               acctest.DefaultRegionToTest,
 			"maps.0.map_result":                             "Permit",
 			"maps.0.priority":                               "3",
 			"maps.0.source_instance_ids_reverse_match":      acctest.CHECKSET,
@@ -156,6 +159,7 @@ resource "alicloud_cen_route_map" "default" {
   priority = 3
   transmit_direction = "RegionIn"
   description = "datasource_test"
+  destination_region_ids = ["${var.child_region}"]
 }
 
 data "alicloud_cen_route_maps" "default" {

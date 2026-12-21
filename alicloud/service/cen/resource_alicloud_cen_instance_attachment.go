@@ -1,6 +1,7 @@
 package cen
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -176,21 +177,19 @@ func resourceAlicloudCenInstanceAttachmentDelete(d *schema.ResourceData, meta in
 		request.ChildInstanceOwnerId = requests.NewInteger(v.(int))
 	}
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
-		raw, err := client.WithCbnClient(func(cbnClient *cbn.Client) (interface{}, error) {
-			return cbnClient.DetachCenChildInstance(request)
-		})
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"Operation.Blocking", "InvalidOperation.CenInstanceStatus", "InstanceStatus.NotSupport", "IncorrectStatus.VpcRouteTable"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
+	raw, err := helper.RetryWithPolicy(
+		context.Background(),
+		client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)),
+		helper.DefaultWritePolicy().WithExtraCodes("Operation.Blocking", "InvalidOperation.CenInstanceStatus", "InstanceStatus.NotSupport", "IncorrectStatus.VpcRouteTable", "IncorrectStatus.Vpc", "InvalidStatus.ResourceStatus"),
+		func() (interface{}, error) {
+			return client.WithCbnClient(func(cbnClient *cbn.Client) (interface{}, error) {
+				return cbnClient.DetachCenChildInstance(request)
+			})
+		},
+	)
+	if err == nil {
 		logs.AddDebug(request.GetActionName(), raw)
-		return nil
-	})
+	}
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"Bid.NotFound", "ParameterInstanceId"}) {

@@ -2,7 +2,6 @@
 subcategory: "Internet of Things (IoT)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_iot_service"
-sidebar_current: "docs-alicloud-datasource-iot-service"
 description: |-
     Provides a datasource to open the IOT service automatically.
 ---

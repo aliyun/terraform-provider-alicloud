@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_oss_export"
-sidebar_current: "docs-alicloud-resource-log-oss-export"
 description: |-
   Provides a Alicloud log oss export resource.
 ---

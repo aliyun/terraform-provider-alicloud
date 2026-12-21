@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_metric_rule_black_lists"
-sidebar_current: "docs-alicloud-datasource-cms-metric-rule-black-lists"
 description: |-
   Provides a list of Cloud Monitor Service Metric Rule Black List owned by an Alibaba Cloud account.
 ---

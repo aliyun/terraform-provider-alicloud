@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_global_database_networks"
-sidebar_current: "docs-alicloud-datasource-polardb-global-database-networks"
 description: |-
   Provides a list of PolarDB Global Database Networks to the user.
 ---

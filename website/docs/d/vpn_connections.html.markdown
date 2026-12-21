@@ -2,7 +2,6 @@
 subcategory: "VPN Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpn_connections"
-sidebar_current: "docs-alicloud-datasource-vpn-connections"
 description: |-
     Provides a list of VPN connections which owned by an Alicloud account.
 ---

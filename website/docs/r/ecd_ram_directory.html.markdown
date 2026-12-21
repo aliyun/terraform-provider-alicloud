@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_ram_directory"
-sidebar_current: "docs-alicloud-resource-ecd-ram-directory"
 description: |-
   Provides a Alicloud ECD Ram Directory resource.
 ---

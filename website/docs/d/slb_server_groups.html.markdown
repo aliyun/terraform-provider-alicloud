@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_server_groups"
-sidebar_current: "docs-alicloud-datasource-slb-server_groups"
 description: |-
     Provides a list of VServer groups related to a server load balancer to the user.
 ---

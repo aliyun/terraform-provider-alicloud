@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_disk_attachment"
-sidebar_current: "docs-alicloud-resource-disk-attachment"
 description: |-
   Provides a ECS Disk Attachment resource.
 ---

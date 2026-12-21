@@ -88,6 +88,14 @@ func ResourcePaiWorkspaceModel() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"parameter_size": {
+				Type:     schema.TypeInt,
+				Optional: true,
+				Computed: true,
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					return new == "0"
+				},
+			},
 			"task": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -125,6 +133,7 @@ func resourceAliCloudPaiWorkspaceModelCreate(d *schema.ResourceData, meta interf
 			labelsMapsArray = append(labelsMapsArray, dataLoopMap)
 		}
 		request["Labels"] = labelsMapsArray
+		request["Tag"] = labelsMapsArray
 	}
 
 	if v, ok := d.GetOk("model_description"); ok {
@@ -156,6 +165,9 @@ func resourceAliCloudPaiWorkspaceModelCreate(d *schema.ResourceData, meta interf
 	}
 	if v, ok := d.GetOk("extra_info"); ok {
 		request["ExtraInfo"] = v
+	}
+	if v, ok := d.GetOk("parameter_size"); ok {
+		request["ParameterSize"] = v
 	}
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -205,6 +217,7 @@ func resourceAliCloudPaiWorkspaceModelRead(d *schema.ResourceData, meta interfac
 	d.Set("model_type", objectRaw["ModelType"])
 	d.Set("order_number", objectRaw["OrderNumber"])
 	d.Set("origin", objectRaw["Origin"])
+	d.Set("parameter_size", objectRaw["ParameterSize"])
 	d.Set("task", objectRaw["Task"])
 	d.Set("workspace_id", objectRaw["WorkspaceId"])
 
@@ -300,6 +313,12 @@ func resourceAliCloudPaiWorkspaceModelUpdate(d *schema.ResourceData, meta interf
 	}
 	if v, ok := d.GetOk("extra_info"); ok {
 		request["ExtraInfo"] = v
+	}
+	if d.HasChange("parameter_size") {
+		update = true
+	}
+	if v, ok := d.GetOk("parameter_size"); ok {
+		request["ParameterSize"] = v
 	}
 	body = request
 	if update {

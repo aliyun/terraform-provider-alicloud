@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_service_linked_role"
-sidebar_current: "docs-alicloud-resource-rds-service-linked-role"
 description: |-
   Provides a Alicloud RDS Service Linked Role.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_prefix_list_associations"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-prefix-list-associations"
 description: |-
   Provides a list of Cen Transit Router Prefix List Associations to the user.
 ---

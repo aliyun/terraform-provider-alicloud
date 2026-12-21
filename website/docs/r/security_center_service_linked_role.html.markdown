@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_security_center_service_linked_role"
-sidebar_current: "docs-alicloud-resource-security-center-service-linked-role"
 description: |-
   Provides a Alicloud Security to create the Security Center service-linked roles(SLR).
 ---

@@ -2,7 +2,6 @@
 subcategory: "Chatbot"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_chatbot_publish_task"
-sidebar_current: "docs-alicloud-resource-chatbot-publish-task"
 description: |-
   Provides a Alicloud Chatbot Publish Task resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "RocketMQ"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rocketmq_consumer_groups"
-sidebar_current: "docs-alicloud-datasource-rocketmq-consumer-groups"
 description: |-
   Provides a collection of consumer groups of a RocketMQ 5.0 instance.
 ---

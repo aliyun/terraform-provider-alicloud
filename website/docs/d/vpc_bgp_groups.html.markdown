@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_bgp_groups"
-sidebar_current: "docs-alicloud-datasource-vpc-bgp-groups"
 description: |-
   Provides a list of Vpc Bgp Groups to the user.
 ---

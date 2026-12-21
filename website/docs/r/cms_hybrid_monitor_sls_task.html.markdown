@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_hybrid_monitor_sls_task"
-sidebar_current: "docs-alicloud-resource-cms-hybrid-monitor-sls-task"
 description: |-
   Provides a Alicloud Cloud Monitor Service Hybrid Monitor Sls Task resource.
 ---

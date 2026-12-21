@@ -2,7 +2,6 @@
 subcategory: "ROS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ros_stack_instance"
-sidebar_current: "docs-alicloud-resource-ros-stack-instance"
 description: |-
   Provides a Alicloud ROS Stack Instance resource.
 ---
@@ -56,7 +55,6 @@ resource "alicloud_ros_stack_instance" "example" {
   operation_preferences     = "{\"FailureToleranceCount\": 1, \"MaxConcurrentCount\": 2}"
   timeout_in_minutes        = "60"
   operation_description     = "tf-example"
-  retain_stacks             = "true"
   parameter_overrides {
     parameter_value = "VpcName"
     parameter_key   = "VpcName"
@@ -80,9 +78,9 @@ The following arguments are supported:
 * `stack_instance_account_id` - (Required, ForceNew, String) The account to which the stack instance belongs.
 * `stack_instance_region_id` - (Required, ForceNew, String) The region of the stack instance.
 * `stack_group_name` - (Required, ForceNew, String) The name of the stack group.
-* `retain_stacks` - (Optional, Bool) Specifies whether to retain the stack corresponding to the stack instance.Default value `false`.
+* `retain_stacks` - (Optional, Bool) Specifies whether to retain the stack corresponding to the stack instance when the stack instance is deleted. Default value `false`.
 
-  -> **NOTE:** When `retain_stacks` is `true`, the stack is retained. If the stack is retained, the corresponding stack is not deleted when the stack instance is deleted from the stack group.
+  -> **NOTE:** This argument takes effect only when the stack instance is being destroyed. It corresponds to the `RetainStacks` parameter of the [DeleteStackInstances](https://www.alibabacloud.com/help/en/ros/developer-reference/api-ros-2019-09-10-deletestackinstances) API and is not sent when the stack instance is created or updated. When `retain_stacks` is `true`, the corresponding stack is retained and is not deleted when the stack instance is deleted from the stack group.
 * `timeout_in_minutes` - (Optional, String) The timeout period that is specified for the stack creation request. Default value: `60`. Unit: `minutes`.
 
 ---

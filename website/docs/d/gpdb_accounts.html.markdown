@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for PostgreSQL (GPDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_gpdb_accounts"
-sidebar_current: "docs-alicloud-datasource-gpdb-accounts"
 description: |-
   Provides a list of Gpdb Accounts to the user.
 ---

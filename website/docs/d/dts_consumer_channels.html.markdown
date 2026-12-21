@@ -2,7 +2,6 @@
 subcategory: "Data Transmission Service (DTS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dts_consumer_channels"
-sidebar_current: "docs-alicloud-datasource-dts-consumer-channels"
 description: |-
   Provides a list of Dts Consumer Channels to the user.
 ---

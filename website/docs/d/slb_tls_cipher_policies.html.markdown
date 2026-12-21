@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_tls_cipher_policies"
-sidebar_current: "docs-alicloud-datasource-slb-tls-cipher-policies"
 description: |-
   Provides a list of Slb Tls Cipher Policies to the user.
 ---

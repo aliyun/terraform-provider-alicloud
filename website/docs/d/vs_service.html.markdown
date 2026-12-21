@@ -2,7 +2,6 @@
 subcategory: "Video Surveillance System"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vs_service"
-sidebar_current: "docs-alicloud-datasource-video-surveillance-system-service"
 description: |-
   Provides a list of Video Surveillance System service to the user.
 ---

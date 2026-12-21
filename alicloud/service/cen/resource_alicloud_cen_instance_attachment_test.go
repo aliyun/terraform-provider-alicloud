@@ -3,8 +3,6 @@ package cen_test
 import (
 	"fmt"
 	"log"
-	"os"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -139,10 +137,10 @@ func TestAccAliCloudCenInstanceAttachment_basic(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	name := fmt.Sprintf("tf-testacc-CenInstanceAttachment%v", rand)
 	// cen_owner_id / child_instance_owner_id are TypeInt account-owner fields; for
-	// same-account attach they equal the calling account, read from the env so no
-	// fabricated ID is used. cen_owner_id is write-only (never d.Set in Read), so
-	// it is also listed in ImportStateVerifyIgnore below.
-	accountId, _ := strconv.Atoi(os.Getenv("ALICLOUD_ACCOUNT_ID"))
+	// same-account attach they equal the calling account, read through the account
+	// data source so the fixture does not depend on an operator-provided ID.
+	// cen_owner_id is write-only (never d.Set in Read), so it is also listed in
+	// ImportStateVerifyIgnore below.
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceCenInstanceAttachmentConfigDependence)
 
 	resource.Test(t, resource.TestCase{
@@ -181,8 +179,8 @@ func TestAccAliCloudCenInstanceAttachment_basic(t *testing.T) {
 					"child_instance_id":        "${alicloud_vpc.default.id}",
 					"child_instance_type":      "VPC",
 					"child_instance_region_id": acctest.DefaultRegionToTest,
-					"cen_owner_id":             accountId,
-					"child_instance_owner_id":  accountId,
+					"cen_owner_id":             "${data.alicloud_account.current.id}",
+					"child_instance_owner_id":  "${data.alicloud_account.current.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -498,6 +496,9 @@ func resourceCenInstanceAttachmentConfigDependence(name string) string {
 	resource "alicloud_vpc" "default" {
 	    vpc_name = "${var.name}"
 	    cidr_block = "192.168.0.0/16"
+	}
+
+	data "alicloud_account" "current" {
 	}
 `, name)
 }

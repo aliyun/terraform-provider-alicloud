@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_alarm"
-sidebar_current: "docs-alicloud-resource-ess-alarm"
 description: |-
   Provides a ESS alarm task resource.
 ---

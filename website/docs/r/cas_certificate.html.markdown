@@ -2,7 +2,6 @@
 subcategory: "Certificate Management Service (Original SSL Certificate)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cas_certificate"
-sidebar_current: "docs-alicloud-resource-cas-certificate"
 description: |-
   Provides a Alicloud CAS Certificate resource.
 ---

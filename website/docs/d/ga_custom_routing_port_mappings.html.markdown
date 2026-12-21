@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_custom_routing_port_mappings"
-sidebar_current: "docs-alicloud-datasource-ga-custom-routing-port-mappings"
 description: |-
   Provides a list of Global Accelerator (GA) Custom Routing Port Mappings to the user.
 ---

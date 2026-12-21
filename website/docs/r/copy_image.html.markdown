@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_copy_image"
-sidebar_current: "docs-alicloud-resource-copy-image"
 description: |-
   Deprecated alias of alicloud_image_copy. Copies a custom image from one region to another.
 ---

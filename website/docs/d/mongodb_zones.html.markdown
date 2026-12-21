@@ -2,7 +2,6 @@
 subcategory: "MongoDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mongodb_zones"
-sidebar_current: "docs-alicloud-datasource-mongodb-zones"
 description: |-
     Provides a list of availability zones for mongoDB that can be used by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Apsara Agile Live (IMP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_imp_app_template"
-sidebar_current: "docs-alicloud-resource-imp-app-template"
 description: |-
   Provides a Alicloud Apsara Agile Live (IMP) App Template resource.
 ---

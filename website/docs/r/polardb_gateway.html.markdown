@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_gateway"
-sidebar_current: "docs-alicloud-resource-polardb-gateway"
 description: |-
   Provides a PolarDB Gateway resource.
 ---

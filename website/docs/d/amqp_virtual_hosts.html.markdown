@@ -2,7 +2,6 @@
 subcategory: "RabbitMQ (AMQP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_amqp_virtual_hosts"
-sidebar_current: "docs-alicloud-datasource-amqp-virtual-hosts"
 description: |-
   Provides a list of Amqp Virtual Hosts to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_monitor_group_instances"
-sidebar_current: "docs-alicloud-resource-cms-monitor-group-instances"
 description: |-
   Provides a Alicloud Cloud Monitor Service Monitor Group Instances resource.
 ---

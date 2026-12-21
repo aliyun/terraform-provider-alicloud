@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_route_tables"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-route-tables"
 description: |-
   Provides a list of CEN Transit Router Route Tables to the user.
 ---

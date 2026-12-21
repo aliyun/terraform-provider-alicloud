@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_instance_type_families"
-sidebar_current: "docs-alicloud-datasource-instance-type-families"
 description: |-
     Provides a list of ECS Instance Type Families to be used by the alicloud_instance resource.
 ---

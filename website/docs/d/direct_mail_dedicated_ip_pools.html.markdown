@@ -2,7 +2,6 @@
 subcategory: "Direct Mail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_direct_mail_dedicated_ip_pools"
-sidebar_current: "docs-alicloud-datasource-direct-mail-dedicated-ip-pools"
 description: |-
   Provides a list of Direct Mail Dedicated Ip Pool owned by an Alibaba Cloud account.
 ---

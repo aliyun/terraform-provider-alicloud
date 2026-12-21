@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_resource_directories"
-sidebar_current: "docs-alicloud-datasource-resource-manager-resource-directories"
 description: |-
     Provides a list of Resource Manager Resource Directories to the user.
 ---

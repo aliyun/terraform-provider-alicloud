@@ -2,7 +2,6 @@
 subcategory: "ActionTrail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_actiontrail_trails"
-sidebar_current: "docs-alicloud-datasource-actiontrail-trails"
 description: |-
   Provides a list of ActionTrail Trails to the specified filters.
 ---

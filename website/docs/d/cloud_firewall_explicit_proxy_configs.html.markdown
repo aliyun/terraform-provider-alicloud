@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_explicit_proxy_configs"
-sidebar_current: "docs-alicloud-datasource-cloud-firewall-explicit-proxy-configs"
 description: |-
   Provides a list of Cloud Firewall Explicit Proxy Configs to the user.
 ---

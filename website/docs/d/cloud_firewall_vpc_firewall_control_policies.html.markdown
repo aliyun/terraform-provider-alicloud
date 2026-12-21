@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_vpc_firewall_control_policies"
-sidebar_current: "docs-alicloud-datasource-cloud-firewall-vpc-firewall-control-policies"
 description: |-
   Provides a list of Cloud Firewall Vpc Firewall Control Policies to the user.
 ---

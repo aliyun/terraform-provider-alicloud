@@ -2,7 +2,6 @@
 subcategory: "Message Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mns_queue"
-sidebar_current: "docs-alicloud-resource-mns-queue"
 description: |-
   Provides a Alicloud MNS Queue resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_ipv6_addresses"
-sidebar_current: "docs-alicloud-datasource-vpc-ipv6-addresses"
 description: |-
   Provides a list of Vpc Ipv6 Addresses to the user.
 ---

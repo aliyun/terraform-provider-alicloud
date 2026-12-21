@@ -2,7 +2,6 @@
 subcategory: "Serverless Workflow (FnF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fnf_flows"
-sidebar_current: "docs-alicloud-datasource-fnf-flows"
 description: |-
   Provides a list of Fnf Flows to the user.
 ---

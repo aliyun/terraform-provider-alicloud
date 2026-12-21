@@ -2,7 +2,6 @@
 subcategory: "Simple Application Server"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_simple_application_server_instances"
-sidebar_current: "docs-alicloud-datasource-simple-application-server-instances"
 description: |-
   Provides a list of Simple Application Server Instances to the user.
 ---

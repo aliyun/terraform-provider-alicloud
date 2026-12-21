@@ -12,8 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-// collection-order: bypass vswitch_ids -- pre-existing suppressed stock TypeList (DiffSuppressFunc kmsInstanceIdsOrderDiffSuppressFunc, ForceNew); schema, suppressor and member-order coverage unchanged by this pure directory migration (route provider_handwritten)
-// collection-order: bypass zone_ids -- pre-existing suppressed stock TypeList (DiffSuppressFunc kmsInstanceIdsOrderDiffSuppressFunc, ForceNew); schema, suppressor and member-order coverage unchanged by this pure directory migration (route provider_handwritten)
 func TestAccAliCloudKmsInstance_basic4048(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_kms_instance.default"
@@ -286,7 +284,93 @@ func TestAccAliCloudKmsInstance_basic4048(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit"},
+				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudKmsInstance_idsOrderPlan(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_kms_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudKmsInstanceMap4048)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return kms.NewKmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeKmsInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%skmsinstance%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudKmsInstanceBasicDependence4048)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.KmsInstanceSupportRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_num":         "1",
+					"key_num":         "1000",
+					"secret_num":      "0",
+					"spec":            "1000",
+					"product_version": "3",
+					"vpc_id":          "${alicloud_vpc.default.id}",
+					"log":             "0",
+					"log_storage":     "0",
+					"zone_ids": []string{
+						"cn-hangzhou-k", "cn-hangzhou-j"},
+					"vswitch_ids": []string{
+						"${alicloud_vswitch.vswitch.id}", "${alicloud_vswitch.vswitch-j.id}"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"zone_ids.#":    "2",
+						"vswitch_ids.#": "2",
+					}),
+				),
+			},
+			{
+				// Reordering vswitch_ids must not plan a replacement.
+				Config: testAccConfig(map[string]interface{}{
+					"vswitch_ids": []string{
+						"${alicloud_vswitch.vswitch-j.id}", "${alicloud_vswitch.vswitch.id}"},
+				}),
+				PlanOnly: true,
+				Check:    resource.ComposeTestCheckFunc(),
+			},
+			{
+				// Reordering zone_ids must not plan a replacement either.
+				Config: testAccConfig(map[string]interface{}{
+					"zone_ids":    []string{"cn-hangzhou-j", "cn-hangzhou-k"},
+					"vswitch_ids": []string{"${alicloud_vswitch.vswitch.id}", "${alicloud_vswitch.vswitch-j.id}"},
+				}),
+				PlanOnly: true,
+				Check:    resource.ComposeTestCheckFunc(),
+			},
+			{
+				// Removing a configured entry must stay a real difference and
+				// plan the ForceNew replacement: the recorded last-applied
+				// configuration lets the suppressor tell a removal apart from
+				// backend-appended standby entries.
+				Config: testAccConfig(map[string]interface{}{
+					"zone_ids":    []string{"cn-hangzhou-k"},
+					"vswitch_ids": []string{"${alicloud_vswitch.vswitch.id}"},
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+			{
+				// Switching to the other configured entry must plan the
+				// ForceNew replacement as well.
+				Config: testAccConfig(map[string]interface{}{
+					"zone_ids":    []string{"cn-hangzhou-j"},
+					"vswitch_ids": []string{"${alicloud_vswitch.vswitch-j.id}"},
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
 			},
 		},
 	})
@@ -544,7 +628,7 @@ func TestAccAliCloudKmsInstance_basic4048_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit"},
+				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
 			},
 		},
 	})
@@ -675,7 +759,7 @@ func TestAccAliCloudKmsInstance_basic4048_postpaid(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "force_delete_without_backup", "renewal_period_unit"},
+				ImportStateVerifyIgnore: []string{"period", "force_delete_without_backup", "renewal_period_unit", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
 			},
 		},
 	})
@@ -779,7 +863,7 @@ func TestAccAliCloudKmsInstance_basic4048_postpaid_intl(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "force_delete_without_backup", "renewal_period_unit"},
+				ImportStateVerifyIgnore: []string{"period", "force_delete_without_backup", "renewal_period_unit", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
 			},
 		},
 	})
@@ -932,7 +1016,7 @@ func TestAccAliCloudKmsInstance_basic4048_intl(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit"},
+				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
 			},
 		},
 	})
@@ -1000,7 +1084,7 @@ func TestAccAliCloudKmsInstance_basic4048_intl_two_vswitches(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit"},
+				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
 			},
 			{
 				// Reordering zone_ids must not plan a replacement in the 2:2 case either.
@@ -1027,7 +1111,7 @@ func TestAccAliCloudKmsInstance_basic4048_intl_two_vswitches(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit"},
+				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
 			},
 		},
 	})
@@ -1174,7 +1258,7 @@ func TestAccAliCloudKmsInstance_basic5405(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit"},
+				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
 			},
 		},
 	})
@@ -1316,7 +1400,7 @@ func TestAccAliCloudKmsInstance_basic5405_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit"},
+				ImportStateVerifyIgnore: []string{"period", "renewal_period_unit", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
 			},
 		},
 	})
@@ -1382,7 +1466,7 @@ func TestAccAliCloudKmsInstance_postpaid_log_enabled(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"force_delete_without_backup", "log_storage"},
+				ImportStateVerifyIgnore: []string{"force_delete_without_backup", "log_storage", "period", "renew_period_last_applied", "vswitch_ids_last_applied", "zone_ids_last_applied"},
 			},
 		},
 	})

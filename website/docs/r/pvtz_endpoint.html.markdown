@@ -2,7 +2,6 @@
 subcategory: "PrivateZone"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pvtz_endpoint"
-sidebar_current: "docs-alicloud-resource-pvtz-endpoint"
 description: |-
   Provides a Alicloud Private Zone Endpoint resource.
 ---

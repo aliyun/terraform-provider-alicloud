@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "534d897d3a51b306dea632dc112ed01140eb70d957a0eff2ed4ec88d3ad4a38e",
+      "ready": true,
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\n\nvariable \"name\" {\n  default = \"terraform-example\"\n}\n\ndata \"alicloud_zones\" \"default\" {\n  available_disk_category     = \"cloud_essd\"\n  available_resource_creation = \"Instance\"\n}\n\ndata \"alicloud_images\" \"default\" {\n  most_recent  = true\n  owners       = \"system\"\n  architecture = \"x86_64\"\n  os_type      = \"linux\"\n}\n\ndata \"alicloud_instance_types\" \"default\" {\n  availability_zone    = data.alicloud_zones.default.zones.0.id\n  image_id             = data.alicloud_images.default.images.0.id\n  system_disk_category = \"cloud_essd\"\n}\n\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = var.name\n  cidr_block = \"192.168.0.0/16\"\n}\n\nresource \"alicloud_vswitch\" \"default\" {\n  vswitch_name = var.name\n  vpc_id       = alicloud_vpc.default.id\n  cidr_block   = \"192.168.192.0/24\"\n  zone_id      = data.alicloud_zones.default.zones.0.id\n}\n\nresource \"alicloud_security_group\" \"default\" {\n  security_group_name = var.name\n  vpc_id              = alicloud_vpc.default.id\n}\n\nresource \"alicloud_ecs_instance_set\" \"default\" {\n  amount                        = 1\n  image_id                      = data.alicloud_images.default.images.0.id\n  instance_type                 = data.alicloud_instance_types.default.instance_types.0.id\n  instance_name                 = var.name\n  instance_charge_type          = \"PostPaid\"\n  security_group_ids            = [alicloud_security_group.default.id]\n  vswitch_id                    = alicloud_vswitch.default.id\n  zone_id                       = data.alicloud_zones.default.zones.0.id\n  system_disk_category          = \"cloud_essd\"\n  system_disk_size              = 40\n  system_disk_name              = var.name\n  system_disk_description       = var.name\n}\n\nresource \"alicloud_ecs_diagnostic_report\" \"default\" {\n  resource_id = alicloud_ecs_instance_set.default.instance_ids[0]\n\n  additional_options = {\n    env  = \"prod\"\n    mode = \"full\"\n  }\n}\n",
+      "assertions": [
+        {
+          "id": "apply-and-converge",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import-no-changes",
+          "check": "import"
+        },
+        {
+          "id": "destroy-and-empty-state",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

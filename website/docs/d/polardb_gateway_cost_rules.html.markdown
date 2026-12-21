@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_gateway_cost_rules"
-sidebar_current: "docs-alicloud-datasource-polardb-gateway-cost-rules"
 description: |-
   Provides a list of PolarDB AI Gateway cost rules.
 ---

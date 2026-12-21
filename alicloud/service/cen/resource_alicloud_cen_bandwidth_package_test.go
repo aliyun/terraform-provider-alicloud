@@ -3,6 +3,7 @@ package cen_test
 import (
 	"fmt"
 	"log"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -305,7 +306,7 @@ func TestAccAliCloudCenBandwidthPackage_upgrade(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "auto_renew"},
+				ImportStateVerifyIgnore: []string{"period", "auto_renew", "auto_renew_duration"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -397,7 +398,7 @@ func TestAccAliCloudCenBandwidthPackage_southAmerica(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "auto_renew"},
+				ImportStateVerifyIgnore: []string{"period", "auto_renew", "auto_renew_duration"},
 			},
 		},
 	})
@@ -430,6 +431,12 @@ func TestAccAliCloudCenBandwidthPackage_basic1(t *testing.T) {
 					"cen_bandwidth_package_name": "${var.name}",
 					"payment_type":               "PrePaid",
 					"period":                     "1",
+					"auto_renew":                 "true",
+					"auto_renew_duration":        "3",
+					"tags": map[string]interface{}{
+						"Created": "Tf",
+						"For":     "TestAcc",
+					},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -438,6 +445,10 @@ func TestAccAliCloudCenBandwidthPackage_basic1(t *testing.T) {
 						"cen_bandwidth_package_name": name,
 						"payment_type":               "PrePaid",
 						"period":                     "1",
+						"auto_renew":                 "true",
+						"auto_renew_duration":        "3",
+						"tags.Created":               "Tf",
+						"tags.For":                   "TestAcc",
 					}),
 				),
 			},
@@ -445,7 +456,22 @@ func TestAccAliCloudCenBandwidthPackage_basic1(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "auto_renew"},
+				ImportStateVerifyIgnore: []string{"period", "auto_renew", "auto_renew_duration"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]interface{}{
+						"Created": "Tf",
+						"Name":    "TestAccUpdate",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.Created": "Tf",
+						"tags.Name":    "TestAccUpdate",
+						"tags.For":     acctest.REMOVEKEY,
+					}),
+				),
 			},
 		},
 	})
@@ -493,7 +519,7 @@ func TestAccAliCloudCenBandwidthPackage_basic2(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "auto_renew"},
+				ImportStateVerifyIgnore: []string{"period", "auto_renew", "auto_renew_duration"},
 			},
 		},
 	})
@@ -539,7 +565,7 @@ func TestAccAliCloudCenBandwidthPackage_basic3(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "auto_renew"},
+				ImportStateVerifyIgnore: []string{"period", "auto_renew", "auto_renew_duration"},
 			},
 		},
 	})
@@ -585,7 +611,7 @@ func TestAccAliCloudCenBandwidthPackage_basic4(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "auto_renew"},
+				ImportStateVerifyIgnore: []string{"period", "auto_renew", "auto_renew_duration"},
 			},
 		},
 	})
@@ -628,6 +654,7 @@ func TestAccAliCloudCenBandwidthPackage_basic5(t *testing.T) {
 						"payment_type":               "PrePaid",
 						"period":                     "1",
 						"auto_renew":                 "true",
+						"auto_renew_duration":        "1",
 					}),
 				),
 			},
@@ -635,7 +662,36 @@ func TestAccAliCloudCenBandwidthPackage_basic5(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "auto_renew"},
+				ImportStateVerifyIgnore: []string{"period", "auto_renew", "auto_renew_duration"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudCenBandwidthPackage_autoRenewDurationInvalid(t *testing.T) {
+	resourceId := "alicloud_cen_bandwidth_package.default"
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccCen%sBandwidthPackage-%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceCenBandwidthPackageConfigDependence_upgrade)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      nil,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"bandwidth":              "5",
+					"geographic_region_a_id": "China",
+					"geographic_region_b_id": "China",
+					"payment_type":           "PrePaid",
+					"period":                 "1",
+					"auto_renew":             "true",
+					"auto_renew_duration":    "0",
+				}),
+				ExpectError: regexp.MustCompile(`expected auto_renew_duration to be in the range \(1 - 12\), got 0`),
 			},
 		},
 	})

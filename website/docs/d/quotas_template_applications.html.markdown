@@ -2,7 +2,6 @@
 subcategory: "Quotas"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_quotas_template_applications"
-sidebar_current: "docs-alicloud-datasource-quotas-template-applications"
 description: |-
   Provides a list of Quotas Template Applications owned by an Alibaba Cloud account.
 ---

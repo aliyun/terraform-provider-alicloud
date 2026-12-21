@@ -181,13 +181,17 @@ var irregularProductEndpoint = map[string]string{
 	"esa":                     "esa.cn-hangzhou.aliyuncs.com",
 	"cas":                     "cas.aliyuncs.com",
 	"sas":                     "tds.aliyuncs.com",
-	"ros":                     "ros.aliyuncs.com",
-	"eds_aic":                 "eds-aic.cn-shanghai.aliyuncs.com",
-	"alidns":                  "alidns.aliyuncs.com",
-	"openapiexplorer":         "openapi-mcp.cn-hangzhou.aliyuncs.com",
-	"computenestsupplier":     "computenestsupplier.cn-hangzhou.aliyuncs.com",
-	"agentloop":               "agentloop.%s.aliyuncs.com",
-	"modelstudio":             "modelstudio.%s.aliyuncs.com",
+	// The Location service cannot resolve cloud_siem. ResponseRule uses the
+	// DetectionRule management-center mapping directly; this fallback also keeps
+	// generic clients and external acceptance-test helpers usable.
+	"cloud_siem":          "cloud-siem.cn-shanghai.aliyuncs.com",
+	"ros":                 "ros.aliyuncs.com",
+	"eds_aic":             "eds-aic.cn-shanghai.aliyuncs.com",
+	"alidns":              "alidns.aliyuncs.com",
+	"openapiexplorer":     "openapi-mcp.cn-hangzhou.aliyuncs.com",
+	"computenestsupplier": "computenestsupplier.cn-hangzhou.aliyuncs.com",
+	"agentloop":           "agentloop.%s.aliyuncs.com",
+	"modelstudio":         "modelstudio.%s.aliyuncs.com",
 	// Agent Sandbox: regional public endpoint sandbox.<region>.aliyuncs.com.
 	// VPC endpoint sandbox-vpc.<region>.aliyuncs.com is selected via the
 	// provider endpoints block or the ALIBABA_CLOUD_ENDPOINT_SANDBOX env var.
@@ -201,7 +205,8 @@ var irregularProductEndpoint = map[string]string{
 // Value: product endpoint
 // The priority of this configuration is higher than location service, lower than user environment variable configuration
 var irregularProductEndpointForIntlRegion = map[string]string{
-	"sas": SaSOpenAPIEndpointInternational,
+	"sas":        SaSOpenAPIEndpointInternational,
+	"cloud_siem": "cloud-siem.ap-southeast-1.aliyuncs.com",
 }
 
 // irregularProductEndpointForIntlAccount specially records those product codes that

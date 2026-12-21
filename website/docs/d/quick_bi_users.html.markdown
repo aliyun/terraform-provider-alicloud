@@ -2,7 +2,6 @@
 subcategory: "Quick BI"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_quick_bi_users"
-sidebar_current: "docs-alicloud-datasource-quick-bi-users"
 description: |-
   Provides a list of Quick BI Users to the user.
 ---

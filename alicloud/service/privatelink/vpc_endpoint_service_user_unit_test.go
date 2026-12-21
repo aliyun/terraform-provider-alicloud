@@ -2,6 +2,8 @@ package privatelink
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"reflect"
@@ -57,10 +59,16 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUser(t *testing.T) {
 		// AddUserToVpcEndpointService
 	}
 	failedResponseMock := func(errorCode string) (map[string]interface{}, error) {
+		message := errorCode
+		if errorCode == "EndpointServiceNotFound" {
+			// Contract shape: the message does not contain "NotFound", so
+			// errs.NotFoundError alone cannot recognize this code.
+			message = "The specified Service does not exist."
+		}
 		return nil, &tea.SDKError{
 			Code:       helper.String(errorCode),
 			Data:       helper.String(errorCode),
-			Message:    helper.String(errorCode),
+			Message:    helper.String(message),
 			StatusCode: tea.Int(400),
 		}
 	}
@@ -494,6 +502,271 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUserImportState(t *testing.T) 
 			}
 			if !strings.Contains(err.Error(), tc.wantError) {
 				t.Fatalf("import rejection = %q, want it to contain %q", err.Error(), tc.wantError)
+			}
+		})
+	}
+}
+
+// serviceUserUnitEndpointServiceNotFoundError is the contract error returned
+// by RemoveUserFromVpcEndpointService when the parent endpoint service (or the
+// whitelist entry) no longer exists: HTTP 400 with code EndpointServiceNotFound
+// and a message that does not contain "NotFound", so errs.NotFoundError alone
+// does not classify it as missing.
+func serviceUserUnitEndpointServiceNotFoundError() error {
+	return serviceUserUnitAPIError("EndpointServiceNotFound", "The specified Service does not exist.", 400)
+}
+
+// serviceUserUnitAPIError builds a tea.SDKError shaped like the one
+// client.formatError produces: the response payload is serialized into Data.
+func serviceUserUnitAPIError(code, message string, statusCode int) error {
+	payload, err := json.Marshal(map[string]string{
+		"Code":    code,
+		"Message": message,
+	})
+	if err != nil {
+		panic(err)
+	}
+	return serviceUserUnitAPIErrorWithData(code, message, string(payload), statusCode)
+}
+
+// serviceUserUnitAPIErrorWithData builds a tea.SDKError with an explicit
+// response Data string so tests can cover polluted payloads.
+func serviceUserUnitAPIErrorWithData(code, message, data string, statusCode int) error {
+	return &tea.SDKError{
+		Code:       helper.String(code),
+		Data:       helper.String(data),
+		Message:    helper.String(message),
+		StatusCode: tea.Int(statusCode),
+	}
+}
+
+// serviceUserUnitUpdateData builds the ResourceData Update receives when
+// user_arn changes from oldArn to newArn on an existing whitelist entry.
+func serviceUserUnitUpdateData(t *testing.T, id string, attributes map[string]interface{}, attributesDiff map[string]interface{}) *schema.ResourceData {
+	t.Helper()
+	stateData := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, attributes)
+	stateData.SetId(id)
+	state := stateData.State()
+	oldAttributes := make(map[string]interface{}, len(attributes))
+	for key, value := range attributes {
+		oldAttributes[key] = value
+	}
+	diff, err := newInstanceDiff("alicloud_privatelink_vpc_endpoint_service_user", oldAttributes, attributesDiff, state)
+	if err != nil {
+		t.Fatalf("failed to build update diff: %s", err)
+	}
+	data, err := schema.InternalMap(ResourceVpcEndpointServiceUser().Schema).Data(state, diff)
+	if err != nil {
+		t.Fatalf("failed to build update resource data: %s", err)
+	}
+	return data
+}
+
+// TestUnitAlicloudPrivatelinkVpcEndpointServiceUserDeleteNotFound covers the
+// idempotent delete contract: the exact EndpointServiceNotFound contract code
+// means the parent service or entry is already gone, while permission and
+// parameter 400/403 errors still fail the delete.
+func TestUnitAlicloudPrivatelinkVpcEndpointServiceUserDeleteNotFound(t *testing.T) {
+	rawClient := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
+	const id = "epsrv-unit:1234567890:acs:ram:*:1234567890:*"
+
+	// Guard the fixture: the realistic contract error must bypass the generic
+	// NotFoundError helper, otherwise the test could not regress the defect.
+	if errs.NotFoundError(serviceUserUnitEndpointServiceNotFoundError()) {
+		t.Fatal("EndpointServiceNotFound fixture must not be classified by errs.NotFoundError")
+	}
+
+	newDeleteData := func(t *testing.T) *schema.ResourceData {
+		t.Helper()
+		data := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+			"service_id": "epsrv-unit",
+			"user_id":    "1234567890",
+			"user_arn":   "acs:ram:*:1234567890:*",
+		})
+		data.SetId(id)
+		return data
+	}
+
+	cases := []struct {
+		name    string
+		apiErr  error
+		wantErr bool
+	}{
+		{
+			name:   "missing parent service is treated as already deleted",
+			apiErr: serviceUserUnitEndpointServiceNotFoundError(),
+		},
+		{
+			name:    "permission denied is not treated as not found",
+			apiErr:  serviceUserUnitAPIError("Forbidden.RAM", "The user is not authorized to perform this operation.", 403),
+			wantErr: true,
+		},
+		{
+			name:    "operation denied is not treated as not found",
+			apiErr:  serviceUserUnitAPIError("EndpointServiceOperationDenied", "The operation is denied.", 400),
+			wantErr: true,
+		},
+		{
+			name:    "missing user arn parameter is not treated as not found",
+			apiErr:  serviceUserUnitAPIError("MissingParam.UserArn", "The parameter UserArn is missing.", 400),
+			wantErr: true,
+		},
+		{
+			name:    "mismatched user identity is not treated as not found",
+			apiErr:  serviceUserUnitAPIError("Mismatch.UserIdAndUserArn", "The specified UserId and UserArn do not match.", 400),
+			wantErr: true,
+		},
+		{
+			name:    "code prefix of the contract code is not treated as not found",
+			apiErr:  serviceUserUnitAPIError("EndpointService", "The operation is denied.", 403),
+			wantErr: true,
+		},
+		{
+			name:    "polluted response data is not treated as not found",
+			apiErr:  serviceUserUnitAPIErrorWithData("Forbidden.RAM", "The user is not authorized to perform this operation.", `{"Code":"Forbidden.RAM","Message":"The user is not authorized to perform this operation.","Detail":"EndpointServiceNotFound"}`, 403),
+			wantErr: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var requests []map[string]interface{}
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _, _, apiName string, _, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+				if apiName != "RemoveUserFromVpcEndpointService" {
+					return nil, fmt.Errorf("unexpected API call %s", apiName)
+				}
+				requests = append(requests, body)
+				return nil, tc.apiErr
+			})
+			err := resourceAliCloudPrivateLinkVpcEndpointServiceUserDelete(newDeleteData(t), rawClient)
+			patches.Reset()
+			if len(requests) != 1 {
+				t.Fatalf("expected one RemoveUserFromVpcEndpointService request, got %d", len(requests))
+			}
+			if got := requests[0]["ServiceId"]; got != "epsrv-unit" {
+				t.Fatalf("unexpected ServiceId %v", got)
+			}
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("expected delete to return the API error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("expected delete to converge as already deleted, got %s", err)
+			}
+		})
+	}
+}
+
+// TestUnitAlicloudPrivatelinkVpcEndpointServiceUserUpdateRemoveNotFound covers
+// the update path that removes the old whitelist entry: an old entry (or
+// parent service) that returns EndpointServiceNotFound counts as already
+// removed so the replacement is still added, while permission and parameter
+// 400/403 errors fail the update before any add is attempted.
+func TestUnitAlicloudPrivatelinkVpcEndpointServiceUserUpdateRemoveNotFound(t *testing.T) {
+	rawClient := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
+	const (
+		oldArn = "acs:ram:*:1234567890:*"
+		newArn = "acs:ram:*:9876543210:*"
+		oldId  = "epsrv-unit:1234567890:" + oldArn
+		newId  = "epsrv-unit:9876543210:" + newArn
+	)
+	readResponse := map[string]interface{}{
+		"Users": []interface{}{
+			map[string]interface{}{
+				"UserId":  9876543210,
+				"UserARN": newArn,
+			},
+		},
+	}
+
+	t.Run("missing old entry still adds the replacement", func(t *testing.T) {
+		var actions []string
+		var removeBody, addBody map[string]interface{}
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _, _, apiName string, _, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			actions = append(actions, apiName)
+			switch apiName {
+			case "RemoveUserFromVpcEndpointService":
+				removeBody = body
+				return nil, serviceUserUnitEndpointServiceNotFoundError()
+			case "AddUserToVpcEndpointService":
+				addBody = body
+				return map[string]interface{}{"UserId": 9876543210}, nil
+			case "ListVpcEndpointServiceUsers":
+				return readResponse, nil
+			default:
+				return nil, fmt.Errorf("unexpected API call %s", apiName)
+			}
+		})
+		data := serviceUserUnitUpdateData(t, oldId, map[string]interface{}{
+			"service_id": "epsrv-unit",
+			"user_id":    "1234567890",
+			"user_arn":   oldArn,
+		}, map[string]interface{}{
+			"user_arn": newArn,
+		})
+		err := resourceAliCloudPrivateLinkVpcEndpointServiceUserUpdate(data, rawClient)
+		patches.Reset()
+		if err != nil {
+			t.Fatalf("expected update to continue after the old entry was reported missing, got %s", err)
+		}
+		if len(actions) < 2 || actions[0] != "RemoveUserFromVpcEndpointService" || actions[1] != "AddUserToVpcEndpointService" {
+			t.Fatalf("expected remove then add, got %v", actions)
+		}
+		if removeBody["ServiceId"] != "epsrv-unit" || removeBody["UserId"] != "1234567890" || removeBody["UserARN"] != oldArn {
+			t.Fatalf("unexpected remove request: %v", removeBody)
+		}
+		if addBody["ServiceId"] != "epsrv-unit" || addBody["UserARN"] != newArn {
+			t.Fatalf("unexpected add request: %v", addBody)
+		}
+		if data.Id() != newId {
+			t.Fatalf("expected id %q, got %q", newId, data.Id())
+		}
+	})
+
+	for _, tc := range []struct {
+		name       string
+		code       string
+		message    string
+		data       string
+		statusCode int
+	}{
+		{"permission denied fails before add", "Forbidden.RAM", "The user is not authorized to perform this operation.", "", 403},
+		{"operation denied fails before add", "EndpointServiceOperationDenied", "The operation is denied.", "", 400},
+		{"missing user arn fails before add", "MissingParam.UserArn", "The parameter UserArn is missing.", "", 400},
+		{"mismatched user identity fails before add", "Mismatch.UserIdAndUserArn", "The specified UserId and UserArn do not match.", "", 400},
+		{"code prefix of the contract code fails before add", "EndpointService", "The operation is denied.", "", 403},
+		{"polluted response data fails before add", "Forbidden.RAM", "The user is not authorized to perform this operation.", `{"Code":"Forbidden.RAM","Message":"The user is not authorized to perform this operation.","Detail":"EndpointServiceNotFound"}`, 403},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var actions []string
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _, _, apiName string, _, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+				actions = append(actions, apiName)
+				if apiName == "RemoveUserFromVpcEndpointService" {
+					if tc.data != "" {
+						return nil, serviceUserUnitAPIErrorWithData(tc.code, tc.message, tc.data, tc.statusCode)
+					}
+					return nil, serviceUserUnitAPIError(tc.code, tc.message, tc.statusCode)
+				}
+				return map[string]interface{}{}, nil
+			})
+			data := serviceUserUnitUpdateData(t, oldId, map[string]interface{}{
+				"service_id": "epsrv-unit",
+				"user_id":    "1234567890",
+				"user_arn":   oldArn,
+			}, map[string]interface{}{
+				"user_arn": newArn,
+			})
+			err := resourceAliCloudPrivateLinkVpcEndpointServiceUserUpdate(data, rawClient)
+			patches.Reset()
+			if err == nil {
+				t.Fatalf("expected update to fail for %s", tc.code)
+			}
+			if len(actions) != 1 || actions[0] != "RemoveUserFromVpcEndpointService" {
+				t.Fatalf("expected only the remove call, got %v", actions)
+			}
+			if data.Id() != oldId {
+				t.Fatalf("expected id to stay %q, got %q", oldId, data.Id())
 			}
 		})
 	}

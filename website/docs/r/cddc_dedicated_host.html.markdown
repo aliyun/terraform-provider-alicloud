@@ -2,7 +2,6 @@
 subcategory: "ApsaraDB for MyBase (CDDC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cddc_dedicated_host"
-sidebar_current: "docs-alicloud-resource-cddc-dedicated-host"
 description: |-
   Provides a Alicloud ApsaraDB for MyBase Dedicated Host resource.
 ---

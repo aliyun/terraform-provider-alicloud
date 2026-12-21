@@ -13,9 +13,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
+// collection-order: bypass labels -- pre-existing TypeList attribute not changed by this PR
 // Test PaiWorkspace ModelVersion. >>> Resource test cases, automatically generated.
 // Case ModelVersion_20241223_副本1740484379759 10362
 func TestAccAliCloudPaiWorkspaceModelVersion_basic10362(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	var v map[string]interface{}
 	resourceId := "alicloud_pai_workspace_model_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudPaiWorkspaceModelVersionMap10362)
@@ -220,6 +222,86 @@ func TestAccAliCloudPaiWorkspaceModelVersion_basic10362(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"distillation_spec": `{\"test\":\"DistillationSpec\"}`,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"distillation_spec": `{"test":"DistillationSpec"}`,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"distillation_spec": `{\"test\":\"DistillationSpec2\"}`,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"distillation_spec": `{"test":"DistillationSpec2"}`,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"distillation_spec": `{\"test2\":\"value2\",\"test1\":\"value1\"}`,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"distillation_spec": `{"test1":"value1","test2":"value2"}`,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"distillation_spec": `{}`,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"distillation_spec": `{}`,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"distillation_spec": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"distillation_spec": acctest.REMOVEKEY,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"version_description": name,
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -239,6 +321,7 @@ func TestAccAliCloudPaiWorkspaceModelVersion_basic10362(t *testing.T) {
 }
 
 func TestAccAliCloudPaiWorkspaceModelVersion_basic10362_twin(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	var v map[string]interface{}
 	resourceId := "alicloud_pai_workspace_model_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudPaiWorkspaceModelVersionMap10362)
@@ -291,6 +374,7 @@ func TestAccAliCloudPaiWorkspaceModelVersion_basic10362_twin(t *testing.T) {
 							"value": "v5",
 						},
 					},
+					"distillation_spec": `{\"test2\":\"value2\",\"test1\":\"value1\"}`,
 					"metrics": map[string]interface{}{
 						"test": "Metrics",
 					},
@@ -308,6 +392,7 @@ func TestAccAliCloudPaiWorkspaceModelVersion_basic10362_twin(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"approval_status":     "Approved",
+						"distillation_spec":   `{"test1":"value1","test2":"value2"}`,
 						"extra_info.%":        "1",
 						"extra_info.test":     "ExtraInfo",
 						"format_type":         "SavedModel",
@@ -326,6 +411,51 @@ func TestAccAliCloudPaiWorkspaceModelVersion_basic10362_twin(t *testing.T) {
 						"uri":                 "oss://hz-test-0701.oss-cn-hangzhou-internal.aliyuncs.com/checkpoints/",
 						"version_description": name,
 						"version_name":        "1.0.0",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudPaiWorkspaceModelVersion_complete10362_empty(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var v map[string]interface{}
+	resourceId := "alicloud_pai_workspace_model_version.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudPaiWorkspaceModelVersionMap10362)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return paiworkspace.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribePaiWorkspaceModelVersion")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1, 999)
+	name := fmt.Sprintf("tfacc%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudPaiWorkspaceModelVersionBasicDependence10362)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"distillation_spec": `{}`,
+					"uri":               "oss://hz-test-0701.oss-cn-hangzhou-internal.aliyuncs.com/checkpoints/",
+					"model_id":          "${alicloud_pai_workspace_model.defaultsHptEL.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"distillation_spec": `{}`,
+						"uri":               "oss://hz-test-0701.oss-cn-hangzhou-internal.aliyuncs.com/checkpoints/",
+						"model_id":          acctest.CHECKSET,
 					}),
 				),
 			},

@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_namespace"
-sidebar_current: "docs-alicloud-resource-container-registry"
 description: |-
   Provides a Alicloud resource to manage Container Registry namespaces.
 ---

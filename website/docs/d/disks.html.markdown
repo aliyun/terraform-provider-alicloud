@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_disks"
-sidebar_current: "docs-alicloud-datasource-disks"
 description: |-
     Provides a list of disks to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alidns_records"
-sidebar_current: "docs-alicloud-datasource-alidns-records"
 description: |-
     Provides a list of domain records available to the Alidns.
 ---

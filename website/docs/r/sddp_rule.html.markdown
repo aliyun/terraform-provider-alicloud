@@ -2,7 +2,6 @@
 subcategory: "Data Security Center (SDDP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sddp_rule"
-sidebar_current: "docs-alicloud-resource-sddp-rule"
 description: |-
   Provides a Alicloud Data Security Center Rule resource.
 ---

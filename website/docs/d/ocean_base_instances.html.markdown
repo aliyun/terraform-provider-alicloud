@@ -2,7 +2,6 @@
 subcategory: "OceanBase"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ocean_base_instances"
-sidebar_current: "docs-alicloud-datasource-ocean-base-instances"
 description: |-
   Provides a list of Ocean Base Instances to the user.
 ---

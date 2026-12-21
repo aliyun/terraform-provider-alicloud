@@ -2,7 +2,6 @@
 subcategory: "Tablestore"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ots_instance"
-sidebar_current: "docs-alicloud-resource-ots-instance"
 description: |-
   Provides an OTS (Open Table Service) instance resource.
 ---

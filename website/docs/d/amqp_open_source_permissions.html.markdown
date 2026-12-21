@@ -2,7 +2,6 @@
 subcategory: "RabbitMQ (AMQP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_amqp_open_source_permissions"
-sidebar_current: "docs-alicloud-datasource-amqp-open-source-permissions"
 description: |-
   Provides a list of RabbitMQ (AMQP) Open Source Permission owned by an Alibaba Cloud account.
 ---

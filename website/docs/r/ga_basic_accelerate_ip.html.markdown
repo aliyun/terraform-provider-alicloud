@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_basic_accelerate_ip"
-sidebar_current: "docs-alicloud-resource-ga-basic-accelerate-ip"
 description: |-
   Provides a Alicloud Global Accelerator (GA) Basic Accelerate IP resource.
 ---

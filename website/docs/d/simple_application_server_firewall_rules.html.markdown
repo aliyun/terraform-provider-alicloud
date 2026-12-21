@@ -2,7 +2,6 @@
 subcategory: "Simple Application Server"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_simple_application_server_firewall_rules"
-sidebar_current: "docs-alicloud-datasource-simple-application-server-firewall-rules"
 description: |-
   Provides a list of Simple Application Server Firewall Rules to the user.
 ---

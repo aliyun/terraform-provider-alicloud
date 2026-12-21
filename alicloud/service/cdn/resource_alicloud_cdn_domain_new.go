@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"regexp"
+	"strings"
 	"time"
 
 	"encoding/json"
@@ -17,6 +18,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sslcertificateservice"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -104,8 +106,9 @@ func resourceAliCloudCdnDomain() *schema.Resource {
 				ForceNew: true,
 			},
 			"env": {
-				Type:     schema.TypeString,
-				Optional: true,
+				Type:       schema.TypeString,
+				Optional:   true,
+				Deprecated: "Field `env` has been deprecated from provider version 2.8.0. The `Env` parameter was removed from the CDN OpenAPI definition and is accepted without validation by the API; the attribute is retained for backward compatibility.",
 			},
 			"resource_group_id": {
 				Type:         schema.TypeString,
@@ -184,6 +187,9 @@ func resourceAliCloudCdnDomain() *schema.Resource {
 func resourceAliCloudCdnDomainCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
+	if err := validateCdnDomainCasCertificatePrecheck(d, client); err != nil {
+		return err
+	}
 
 	// Verify root-domain ownership before adding the domain: AddCdnDomain
 	// rejects unverified domains (DomainNotRegistration / DomainOwnerVerifyFail).
@@ -405,6 +411,11 @@ func resourceAliCloudCdnDomainRead(d *schema.ResourceData, meta interface{}) err
 
 func resourceAliCloudCdnDomainUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	if !d.IsNewResource() {
+		if err := validateCdnDomainCasCertificatePrecheck(d, client); err != nil {
+			return err
+		}
+	}
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -657,6 +668,72 @@ func resourceAliCloudCdnDomainUpdate(d *schema.ResourceData, meta interface{}) e
 	}
 	d.Partial(false)
 	return resourceAliCloudCdnDomainRead(d, meta)
+}
+
+// isCdnDomainCasCertificateNotFound reports whether a CAS lookup error is a
+// definite not-found signal: either the provider's not-found wrapper built from
+// ErrorCode NotFound or a typed tea SDK 404. The wrapper keeps the SDK error in
+// ComplexError.Cause without Unwrap, so errors.As cannot reach it.
+func isCdnDomainCasCertificateNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errs.IsProviderNotFound(err) {
+		return true
+	}
+	for e := err; e != nil; {
+		ce, ok := e.(*errs.ComplexError)
+		if !ok {
+			return errs.IsTypedNotFound(e) || errs.IsResponseCodeNotFound(e)
+		}
+		e = ce.Cause
+	}
+	return false
+}
+
+// validateCdnDomainCasCertificatePrecheck rejects a CAS certificate id that the
+// CDN update could not resolve before any cloud write is issued. A CAS NotFound
+// answer blocks the update; any other lookup error is only logged: an unknown
+// lookup failure must not block the update and SetCdnDomainSSLCertificate
+// stays the authoritative check.
+func validateCdnDomainCasCertificatePrecheck(d *schema.ResourceData, client *client.AliyunClient) error {
+	if !d.HasChange("certificate_config.0.server_certificate_status") &&
+		!d.HasChange("certificate_config.0.cert_name") &&
+		!d.HasChange("certificate_config.0.cert_id") &&
+		!d.HasChange("certificate_config.0.cert_type") &&
+		!d.HasChange("certificate_config.0.server_certificate") &&
+		!d.HasChange("certificate_config.0.private_key") &&
+		!d.HasChange("certificate_config.0.cert_region") {
+		return nil
+	}
+	certIdRaw, err := jsonpath.Get("$[0].cert_id", d.Get("certificate_config"))
+	if err != nil || certIdRaw == nil {
+		return nil
+	}
+	certId := strings.TrimSpace(fmt.Sprint(certIdRaw))
+	if certId == "" {
+		return nil
+	}
+	certTypeRaw, _ := jsonpath.Get("$[0].cert_type", d.Get("certificate_config"))
+	if fmt.Sprint(certTypeRaw) != "cas" {
+		return nil
+	}
+	// Turning HTTPS off does not need the retained certificate to stay resolvable.
+	sslProtocolRaw, _ := jsonpath.Get("$[0].server_certificate_status", d.Get("certificate_config"))
+	if fmt.Sprint(sslProtocolRaw) != "on" {
+		return nil
+	}
+	certificate, precheckErr := sslcertificateservice.NewSslCertificatesServiceServiceV2(client).DescribeSslCertificatesServiceCertificate(certId)
+	if precheckErr != nil && !isCdnDomainCasCertificateNotFound(precheckErr) {
+		log.Printf("[WARN] Unable to verify CAS certificate %s before updating CDN domain %s; continuing with SetCdnDomainSSLCertificate: %v", certId, d.Id(), precheckErr)
+		return nil
+	}
+	if precheckErr == nil {
+		if certificateId, ok := certificate["Id"]; ok && certificateId != nil && strings.TrimSpace(fmt.Sprint(certificateId)) != "" {
+			return nil
+		}
+	}
+	return fmt.Errorf("certificate_config.0.cert_id %q was not found in CAS for the current account and site; the certificate may never have existed, may have been deleted, or may belong to another account or site; confirm that the current account and site own the certificate, or use server_certificate and private_key with cert_type=upload instead", certId)
 }
 
 func resourceAliCloudCdnDomainDelete(d *schema.ResourceData, meta interface{}) error {

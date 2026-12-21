@@ -2,7 +2,6 @@
 subcategory: "RabbitMQ (AMQP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_amqp_bindings"
-sidebar_current: "docs-alicloud-datasource-amqp-bindings"
 description: |-
   Provides a list of Amqp Bindings to the user.
 ---

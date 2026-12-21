@@ -2,7 +2,6 @@
 subcategory: "MaxCompute"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_maxcompute_projects"
-sidebar_current: "docs-alicloud-datasource-maxcompute-projects"
 description: |-
   Provides a datasource of Max Compute Project owned by an Alibaba Cloud account.
 ---

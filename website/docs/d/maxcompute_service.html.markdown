@@ -2,7 +2,6 @@
 subcategory: "MaxCompute"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_maxcompute_service"
-sidebar_current: "docs-alicloud-datasource-maxcompute-service"
 description: |-
     Provides a datasource to open the Maxcompute service automatically.
 ---

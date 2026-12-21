@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_instances"
-sidebar_current: "docs-alicloud-datasource-instances"
 description: |-
   Provides a list of ECS instances to the user.
 ---

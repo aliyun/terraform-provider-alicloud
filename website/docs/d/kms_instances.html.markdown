@@ -2,7 +2,6 @@
 subcategory: "KMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kms_instances"
-sidebar_current: "docs-alicloud-datasource-kms-instances"
 description: |-
   Provides a list of Kms Instance owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_wafv3_defense_rules"
-sidebar_current: "docs-alicloud-datasource-wafv3-defense-rules"
 description: |-
   Provides a list of Wafv3 Defense Rule owned by an Alibaba Cloud account.
 ---

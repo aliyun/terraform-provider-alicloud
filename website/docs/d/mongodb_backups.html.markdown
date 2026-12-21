@@ -2,7 +2,6 @@
 subcategory: "MongoDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mongodb_backups"
-sidebar_current: "docs-alicloud-datasource-mongodb-backups"
 description: |-
   Provides a list of Mongodb Backup owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Control"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_control_products"
-sidebar_current: "docs-alicloud-datasource-cloud-control-products"
 description: |-
   Provides a list of Cloud Control Product owned by an Alibaba Cloud account.
 ---

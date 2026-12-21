@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_serverless_kubernetes"
-sidebar_current: "docs-alicloud-resource-cs-serverless-kubernetes"
 description: |-
   Provides a Alicloud resource to manage container serverless kubernetes cluster.
 ---

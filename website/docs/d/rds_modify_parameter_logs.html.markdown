@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_modify_parameter_logs"
-sidebar_current: "docs-alicloud-datasource-rds-modify_parameter_logs"
 description: |-
   Provides a list of Rds Modify Parameter Logs to the user.
 ---

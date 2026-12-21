@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sls_logtail_configs"
-sidebar_current: "docs-alicloud-datasource-sls-logtail-configs"
 description: |-
   Provides a list of Sls Logtail Config owned by an Alibaba Cloud account.
 ---

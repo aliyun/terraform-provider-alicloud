@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alidns_domain_attachment"
-sidebar_current: "docs-alicloud-resource-alidns-domain-attachment"
 description: |-
   Provides bind the domain name to the Alidns instance resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "RAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ram_role_policy_attachments"
-sidebar_current: "docs-alicloud-datasource-ram-role-policy-attachments"
 description: |-
   Provides a list of Ram Role Policy Attachment owned by an Alibaba Cloud account.
 ---

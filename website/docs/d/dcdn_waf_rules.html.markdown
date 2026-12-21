@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_waf_rules"
-sidebar_current: "docs-alicloud-datasource-dcdn-waf-rules"
 description: |-
   Provides a list of Dcdn Waf Rule owned by an Alibaba Cloud account.
 ---

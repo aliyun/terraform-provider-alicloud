@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_waf_protection_module"
-sidebar_current: "docs-alicloud-resource-waf-protection-module"
 description: |-
   Provides a Alicloud Web Application Firewall(WAF) Protection Module resource.
 ---

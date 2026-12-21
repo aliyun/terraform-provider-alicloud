@@ -14,6 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -34,6 +35,11 @@ func ResourceRole() *schema.Resource {
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
+			"allow_console_login": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
 			"arn": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -139,6 +145,13 @@ func ResourceRoleCreate(d *schema.ResourceData, meta interface{}) error {
 	query := make(map[string]interface{})
 	var err error
 	request = make(map[string]interface{})
+	// GetOk cannot tell an omitted argument from an explicit false (which must be sent), so read the raw configuration.
+	if v, err := helper.GetWriteOnlyValue(d, cty.GetAttrPath("allow_console_login"), cty.Bool); err != nil {
+		return err
+	} else if v.IsKnown() && !v.IsNull() {
+		request["AllowConsoleLogin"] = v.True()
+	}
+
 	if v, ok := d.GetOk("role_name"); ok {
 		request["RoleName"] = v
 	} else if v, ok := d.GetOk("name"); ok {
@@ -224,6 +237,7 @@ func ResourceRoleRead(d *schema.ResourceData, meta interface{}) error {
 		return errs.WrapError(err)
 	}
 
+	d.Set("allow_console_login", objectRaw["AllowConsoleLogin"])
 	d.Set("arn", objectRaw["Arn"])
 	d.Set("assume_role_policy_document", objectRaw["AssumeRolePolicyDocument"])
 	d.Set("create_time", objectRaw["CreateDate"])
@@ -279,6 +293,11 @@ func ResourceRoleUpdate(d *schema.ResourceData, meta interface{}) error {
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["RoleName"] = d.Id()
+
+	if d.HasChange("allow_console_login") {
+		update = true
+		request["NewAllowConsoleLogin"] = d.Get("allow_console_login")
+	}
 
 	if d.HasChange("description") {
 		update = true

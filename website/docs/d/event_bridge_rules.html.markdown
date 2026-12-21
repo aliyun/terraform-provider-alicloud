@@ -2,7 +2,6 @@
 subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_rules"
-sidebar_current: "docs-alicloud-datasource-event-bridge-rules"
 description: |-
   Provides a list of Event Bridge Rules to the user.
 ---

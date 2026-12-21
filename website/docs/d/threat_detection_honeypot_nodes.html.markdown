@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_honeypot_nodes"
-sidebar_current: "docs-alicloud-datasource-threat_detection-honeypot-nodes"
 description: |-
   Provides a list of Threat Detection Honeypot Node owned by an Alibaba Cloud account.
 ---

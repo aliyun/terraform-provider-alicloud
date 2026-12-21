@@ -2,7 +2,6 @@
 subcategory: "Function Compute Service (FC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fc_custom_domains"
-sidebar_current: "docs-alicloud-datasource-fc-services"
 description: |-
     Provides a list of FC custom domains to the user.
 ---

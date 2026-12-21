@@ -1,7 +1,6 @@
 ---
 layout: "alicloud"
 page_title: "Alicloud: alicloud_account"
-sidebar_current: "docs-alicloud-datasource-account"
 description: |-
     Provides information about the current Alibaba Cloud account.
 ---

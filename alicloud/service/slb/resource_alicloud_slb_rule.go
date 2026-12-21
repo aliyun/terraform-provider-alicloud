@@ -1,6 +1,7 @@
 package slb
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -19,15 +21,17 @@ import (
 
 func ResourceRule() *schema.Resource {
 	return &schema.Resource{
-		Create: resourceRuleCreate,
-		Read:   resourceRuleRead,
-		Update: resourceRuleUpdate,
-		Delete: resourceRuleDelete,
+		Create:        resourceRuleCreate,
+		Read:          resourceRuleRead,
+		Update:        resourceRuleUpdate,
+		Delete:        resourceRuleDelete,
+		CustomizeDiff: validateSlbRuleHealthCheck,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(1 * time.Minute),
+			Read:   schema.DefaultTimeout(5 * time.Minute),
 			Delete: schema.DefaultTimeout(1 * time.Minute),
 			Update: schema.DefaultTimeout(1 * time.Minute),
 		},
@@ -44,6 +48,17 @@ func ResourceRule() *schema.Resource {
 				ValidateFunc: validation.IntBetween(1, 65535),
 				Required:     true,
 				ForceNew:     true,
+			},
+
+			"listener_protocol": {
+				Type:         schema.TypeString,
+				ValidateFunc: validation.StringInSlice([]string{"http", "https"}, false),
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				DiffSuppressFunc: func(_, old, new string, d *schema.ResourceData) bool {
+					return d.Id() != "" && (old == "" || new == "")
+				},
 			},
 
 			"name": {
@@ -109,7 +124,7 @@ func ResourceRule() *schema.Resource {
 			},
 			"health_check_interval": {
 				Type:             schema.TypeInt,
-				ValidateFunc:     validation.IntBetween(1, 50),
+				ValidateFunc:     validation.IntBetween(0, 50),
 				Optional:         true,
 				Default:          2,
 				DiffSuppressFunc: slbRuleHealthCheckDiffSuppressFunc,
@@ -131,28 +146,28 @@ func ResourceRule() *schema.Resource {
 				Type: schema.TypeInt,
 				ValidateFunc: validation.Any(
 					validation.IntBetween(1, 65535),
-					validation.IntInSlice([]int{-520})),
+					validation.IntInSlice([]int{-520, 0})),
 				Optional:         true,
 				Computed:         true,
 				DiffSuppressFunc: slbRuleHealthCheckDiffSuppressFunc,
 			},
 			"health_check_timeout": {
 				Type:             schema.TypeInt,
-				ValidateFunc:     validation.IntBetween(1, 300),
+				ValidateFunc:     validation.IntBetween(0, 300),
 				Optional:         true,
 				Default:          5,
 				DiffSuppressFunc: slbRuleHealthCheckDiffSuppressFunc,
 			},
 			"healthy_threshold": {
 				Type:             schema.TypeInt,
-				ValidateFunc:     validation.IntBetween(1, 10),
+				ValidateFunc:     validation.IntBetween(0, 10),
 				Optional:         true,
 				Default:          3,
 				DiffSuppressFunc: slbRuleHealthCheckDiffSuppressFunc,
 			},
 			"unhealthy_threshold": {
 				Type:             schema.TypeInt,
-				ValidateFunc:     validation.IntBetween(1, 10),
+				ValidateFunc:     validation.IntBetween(0, 10),
 				Optional:         true,
 				Default:          3,
 				DiffSuppressFunc: slbRuleHealthCheckDiffSuppressFunc,
@@ -183,7 +198,37 @@ func ResourceRule() *schema.Resource {
 	}
 }
 
+func validateSlbRuleHealthCheck(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if !d.NewValueKnown("listener_sync") || !d.NewValueKnown("health_check") {
+		return nil
+	}
+	return validateSlbRuleHealthCheckConfig(fmt.Sprint(d.Get("listener_sync")), fmt.Sprint(d.Get("health_check")), d.GetRawConfig())
+}
+
+func validateSlbRuleHealthCheckWrite(d *schema.ResourceData) error {
+	return validateSlbRuleHealthCheckConfig(fmt.Sprint(d.Get("listener_sync")), fmt.Sprint(d.Get("health_check")), d.GetRawConfig())
+}
+
+func validateSlbRuleHealthCheckConfig(listenerSync, healthCheck string, rawConfig cty.Value) error {
+	if listenerSync != string(OffFlag) || healthCheck != string(OnFlag) || rawConfig == cty.NilVal || !rawConfig.IsKnown() || rawConfig.IsNull() {
+		return nil
+	}
+	for _, field := range []string{"health_check_interval", "health_check_timeout", "health_check_connect_port", "healthy_threshold", "unhealthy_threshold"} {
+		value := rawConfig.GetAttr(field)
+		if !value.IsKnown() || value.IsNull() {
+			continue
+		}
+		if value.AsBigFloat().Sign() == 0 {
+			return fmt.Errorf("%s must be greater than 0 when listener_sync is off and health_check is on", field)
+		}
+	}
+	return nil
+}
+
 func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
+	if err := validateSlbRuleHealthCheckWrite(d); err != nil {
+		return err
+	}
 	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateRules"
@@ -210,6 +255,9 @@ func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 	request["RegionId"] = client.RegionId
 	request["LoadBalancerId"] = d.Get("load_balancer_id")
 	request["ListenerPort"] = d.Get("frontend_port")
+	if v, ok := d.GetOk("listener_protocol"); ok {
+		request["ListenerProtocol"] = v
+	}
 	request["RuleList"] = ruleMapsStr
 
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
@@ -286,10 +334,51 @@ func resourceRuleRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("cookie_timeout", object["CookieTimeout"])
 	d.Set("cookie", object["Cookie"])
 	d.Set("health_check_domain", object["HealthCheckDomain"])
-	return nil
+
+	policy := helper.DefaultReadPolicy().WithExtraCodes("SystemBusy", errs.Throttling)
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutRead))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+	for _, protocol := range []string{"http", "https"} {
+		action := "DescribeRules"
+		request := map[string]interface{}{
+			"RegionId":         client.RegionId,
+			"LoadBalancerId":   d.Get("load_balancer_id").(string),
+			"ListenerPort":     frontend_portVal,
+			"ListenerProtocol": protocol,
+		}
+		response, err := helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
+			return client.RpcGetWithContext(opCtx, "Slb", "2014-05-15", action, request, nil)
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_slb_rule", action, errs.AlibabaCloudSdkGoERROR)
+		}
+		logs.AddDebug(action, response, request)
+		rules := []interface{}{}
+		if ruleContainer, ok := response["Rules"].(map[string]interface{}); ok {
+			if value, exists := ruleContainer["Rule"]; exists && value != nil {
+				var rulesOK bool
+				rules, rulesOK = value.([]interface{})
+				if !rulesOK {
+					return fmt.Errorf("DescribeRules returned unexpected Rules.Rule type %T", value)
+				}
+			}
+		}
+		for _, item := range rules {
+			rule, ok := item.(map[string]interface{})
+			if ok && rule["RuleId"] == d.Id() {
+				d.Set("listener_protocol", protocol)
+				return nil
+			}
+		}
+	}
+	return fmt.Errorf("SLB Rule %s was not found on an HTTP or HTTPS listener of load balancer %s port %d", d.Id(), d.Get("load_balancer_id"), frontend_portVal)
 }
 
 func resourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
+	if err := validateSlbRuleHealthCheckWrite(d); err != nil {
+		return err
+	}
 	var response map[string]interface{}
 	action := "SetRule"
 	request := make(map[string]interface{})

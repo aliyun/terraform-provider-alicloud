@@ -2,7 +2,6 @@
 subcategory: "Quotas"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_quotas_quota_alarms"
-sidebar_current: "docs-alicloud-datasource-quotas-quota-alarms"
 description: |-
   Provides a list of Quotas Quota Alarms to the user.
 ---

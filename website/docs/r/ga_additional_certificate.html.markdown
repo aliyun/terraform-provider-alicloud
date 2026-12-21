@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_additional_certificate"
-sidebar_current: "docs-alicloud-resource-ga-additional-certificate"
 description: |-
   Provides a Alicloud Global Accelerator (GA) Additional Certificate resource.
 ---

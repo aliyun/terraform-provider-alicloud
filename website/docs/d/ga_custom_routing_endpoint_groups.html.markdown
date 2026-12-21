@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_custom_routing_endpoint_groups"
-sidebar_current: "docs-alicloud-datasource-ga-custom-routing-endpoint-groups"
 description: |-
   Provides a list of Global Accelerator (GA) Custom Routing Endpoint Groups to the user.
 ---

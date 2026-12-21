@@ -3,6 +3,7 @@ package ga_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -13,11 +14,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ga"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -267,7 +268,7 @@ func checkGaResourceAttachmentDestroyed(client *client.AliyunClient, rs *terrafo
 	}
 	response, err := client.RpcPost("Ga", "2019-11-20", "GetGlobalAcceleratorResources", nil, request, true)
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"NotExist.Accelerator"}) {
+		if isGaAcceleratorNotExist(err) {
 			return nil
 		}
 		return fmt.Errorf("checking resource attachment %s: %s", rs.Primary.ID, err)
@@ -340,7 +341,7 @@ func checkGaAcceleratorDestroyed(client *client.AliyunClient, rs *terraform.Reso
 	}
 	response, err := client.RpcPost("Ga", "2019-11-20", "DescribeAccelerator", nil, request, true)
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"NotExist.Accelerator"}) {
+		if isGaAcceleratorNotExist(err) {
 			return nil
 		}
 		return fmt.Errorf("checking accelerator %s created by this test: %s", rs.Primary.ID, err)
@@ -360,6 +361,11 @@ func checkGaAcceleratorDestroyed(client *client.AliyunClient, rs *terraform.Reso
 		return fmt.Errorf("accelerator %s created by this test still exists", rs.Primary.ID)
 	}
 	return fmt.Errorf("DescribeAccelerator returned AcceleratorId %q instead of %s; cleanup is unconfirmed", acceleratorId, rs.Primary.ID)
+}
+
+func isGaAcceleratorNotExist(err error) bool {
+	var sdkErr *tea.SDKError
+	return errors.As(err, &sdkErr) && tea.StringValue(sdkErr.Code) == "NotExist.Accelerator"
 }
 
 func testAccAliCloudGaResourceAttachmentConfig(name string) string {
@@ -2293,28 +2299,13 @@ func TestUnitGaResourceAttachmentDeleteTreatsWafReleaseAsTerminal(t *testing.T) 
 	})
 }
 
-func TestUnitGaResourceAttachmentDeleteMatchesLocateArNotFound(t *testing.T) {
-	t.Run("association disappeared before delete write", func(t *testing.T) {
-		visible := true
+func TestUnitGaResourceAttachmentDeleteMatchesOnlyAuthoritativeNotFound(t *testing.T) {
+	t.Run("accelerator disappeared before initial read", func(t *testing.T) {
 		api := &gaAttachmentFakeAPI{handler: func(action string, call int, w http.ResponseWriter, r *http.Request) {
-			switch action {
-			case "DisassociateResources":
-				visible = false
-				writeGaAttachmentJSON(w, http.StatusBadRequest, map[string]interface{}{
-					"Code":    "InvalidParameter",
-					"Message": "locate_ar: the association is not found",
-				})
-			case "GetGlobalAcceleratorResources":
-				records := []interface{}{}
-				if visible {
-					records = append(records, gaAttachmentRecord("active"))
-				}
-				writeGaAttachmentJSON(w, http.StatusOK, map[string]interface{}{
-					"AssociatedResources": records,
-				})
-			default:
-				writeGaAttachmentJSON(w, http.StatusOK, map[string]interface{}{})
-			}
+			writeGaAttachmentJSON(w, http.StatusBadRequest, map[string]interface{}{
+				"Code":    "NotExist.Accelerator",
+				"Message": "accelerator is not exist",
+			})
 		}}
 		h := newGaAttachmentHarness(t, api)
 		ctx := context.Background()
@@ -2322,47 +2313,173 @@ func TestUnitGaResourceAttachmentDeleteMatchesLocateArNotFound(t *testing.T) {
 
 		resp := h.delete(ctx, h.state(t, ctx, wantId))
 		if resp.Diagnostics.HasError() {
-			t.Fatalf("locate_ar not-found must converge Delete after the pre-read race: %v", resp.Diagnostics)
-		}
-		if got := api.count("DisassociateResources"); got != 1 {
-			t.Fatalf("expected one DisassociateResources request, got %d", got)
-		}
-		if got := api.count("GetGlobalAcceleratorResources"); got != 2 {
-			t.Fatalf("expected the initial read and final absent confirmation, got %d reads", got)
-		}
-	})
-
-	t.Run("ordinary invalid parameter remains an error", func(t *testing.T) {
-		api := &gaAttachmentFakeAPI{handler: func(action string, call int, w http.ResponseWriter, r *http.Request) {
-			switch action {
-			case "DisassociateResources":
-				writeGaAttachmentJSON(w, http.StatusBadRequest, map[string]interface{}{
-					"Code":    "InvalidParameter",
-					"Message": "AssociatedResourceId is invalid",
-				})
-			case "GetGlobalAcceleratorResources":
-				writeGaAttachmentJSON(w, http.StatusOK, map[string]interface{}{
-					"AssociatedResources": []interface{}{gaAttachmentRecord("active")},
-				})
-			default:
-				writeGaAttachmentJSON(w, http.StatusOK, map[string]interface{}{})
-			}
-		}}
-		h := newGaAttachmentHarness(t, api)
-		ctx := context.Background()
-		wantId := strings.Join([]string{gaAttachmentTestAcceleratorId, "WAF", "cn-hangzhou", gaAttachmentTestResourceId}, ":")
-
-		resp := h.delete(ctx, h.state(t, ctx, wantId))
-		if !resp.Diagnostics.HasError() || !diagnosticsContain(resp.Diagnostics, "InvalidParameter") {
-			t.Fatalf("an ordinary InvalidParameter must not be treated as not-found: %v", resp.Diagnostics)
-		}
-		if got := api.count("DisassociateResources"); got != 1 {
-			t.Fatalf("the definite rejection must not be replayed, got %d writes", got)
+			t.Fatalf("exact NotExist.Accelerator must converge Delete after the initial read: %v", resp.Diagnostics)
 		}
 		if got := api.count("GetGlobalAcceleratorResources"); got != 1 {
-			t.Fatalf("an ordinary InvalidParameter must not trigger effect observation, got %d reads", got)
+			t.Fatalf("expected only the initial read, got %d reads", got)
+		}
+		if got := api.count("DisassociateResources"); got != 0 {
+			t.Fatalf("an absent accelerator must not be unbound again, got %d writes", got)
 		}
 	})
+
+	for _, code := range []string{"NotExist.AssociateResource", "NotExist.Accelerator"} {
+		t.Run(code+" before delete write", func(t *testing.T) {
+			visible := true
+			api := &gaAttachmentFakeAPI{handler: func(action string, call int, w http.ResponseWriter, r *http.Request) {
+				switch action {
+				case "DisassociateResources":
+					visible = false
+					writeGaAttachmentJSON(w, http.StatusBadRequest, map[string]interface{}{
+						"Code":    code,
+						"Message": "the delete target is not exist",
+					})
+				case "GetGlobalAcceleratorResources":
+					if !visible && code == "NotExist.Accelerator" {
+						writeGaAttachmentJSON(w, http.StatusBadRequest, map[string]interface{}{
+							"Code":    "NotExist.Accelerator",
+							"Message": "accelerator is not exist",
+						})
+						return
+					}
+					records := []interface{}{}
+					if visible {
+						records = append(records, gaAttachmentRecord("active"))
+					}
+					writeGaAttachmentJSON(w, http.StatusOK, map[string]interface{}{
+						"AssociatedResources": records,
+					})
+				default:
+					writeGaAttachmentJSON(w, http.StatusOK, map[string]interface{}{})
+				}
+			}}
+			h := newGaAttachmentHarness(t, api)
+			ctx := context.Background()
+			wantId := strings.Join([]string{gaAttachmentTestAcceleratorId, "WAF", "cn-hangzhou", gaAttachmentTestResourceId}, ":")
+
+			resp := h.delete(ctx, h.state(t, ctx, wantId))
+			if resp.Diagnostics.HasError() {
+				t.Fatalf("exact %s must converge Delete after the pre-read race: %v", code, resp.Diagnostics)
+			}
+			if got := api.count("DisassociateResources"); got != 1 {
+				t.Fatalf("expected one DisassociateResources request, got %d", got)
+			}
+			if got := api.count("GetGlobalAcceleratorResources"); got != 2 {
+				t.Fatalf("expected the initial read and final absent confirmation, got %d reads", got)
+			}
+		})
+	}
+
+	for _, test := range []struct {
+		name      string
+		injection string
+		body      map[string]interface{}
+	}{
+		{name: "locate_ar invalid parameter", injection: "initial read", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "locate_ar: the association is not found"}},
+		{name: "locate_ar invalid parameter", injection: "unbind write", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "locate_ar: the association is not found"}},
+		{name: "ordinary invalid parameter", injection: "initial read", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "AssociatedResourceId is invalid"}},
+		{name: "ordinary invalid parameter", injection: "unbind write", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "AssociatedResourceId is invalid"}},
+		{name: "prefix code", injection: "initial read", body: map[string]interface{}{"Code": "NotExist", "Message": "the accelerator is not found"}},
+		{name: "prefix code", injection: "unbind write", body: map[string]interface{}{"Code": "NotExist", "Message": "the accelerator is not found"}},
+		{name: "message-only authoritative code", injection: "initial read", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "NotExist.Accelerator: the accelerator is not found"}},
+		{name: "message-only authoritative code", injection: "unbind write", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "NotExist.Accelerator: the accelerator is not found"}},
+		{name: "data-only authoritative code", injection: "initial read", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "AssociatedResourceId is invalid", "Data": map[string]interface{}{"Detail": "NotExist.Accelerator"}}},
+		{name: "data-only authoritative code", injection: "unbind write", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "AssociatedResourceId is invalid", "Data": map[string]interface{}{"Detail": "NotExist.Accelerator"}}},
+	} {
+		t.Run(test.injection+"/"+test.name, func(t *testing.T) {
+			api := &gaAttachmentFakeAPI{handler: func(action string, call int, w http.ResponseWriter, r *http.Request) {
+				if action == "GetGlobalAcceleratorResources" && test.injection == "initial read" {
+					writeGaAttachmentJSON(w, http.StatusBadRequest, test.body)
+					return
+				}
+				if action == "DisassociateResources" && test.injection == "unbind write" {
+					writeGaAttachmentJSON(w, http.StatusBadRequest, test.body)
+					return
+				}
+				if action == "GetGlobalAcceleratorResources" {
+					writeGaAttachmentJSON(w, http.StatusOK, map[string]interface{}{
+						"AssociatedResources": []interface{}{gaAttachmentRecord("active")},
+					})
+					return
+				}
+				writeGaAttachmentJSON(w, http.StatusOK, map[string]interface{}{})
+			}}
+			h := newGaAttachmentHarness(t, api)
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			wantId := strings.Join([]string{gaAttachmentTestAcceleratorId, "WAF", "cn-hangzhou", gaAttachmentTestResourceId}, ":")
+
+			resp := h.delete(ctx, h.state(t, ctx, wantId))
+			code := test.body["Code"].(string)
+			if !resp.Diagnostics.HasError() || !diagnosticsContain(resp.Diagnostics, code) {
+				t.Fatalf("%s at %s must not be treated as not-found: %v", code, test.injection, resp.Diagnostics)
+			}
+			wantWrites := 0
+			if test.injection == "unbind write" {
+				wantWrites = 1
+			}
+			if got := api.count("DisassociateResources"); got != wantWrites {
+				t.Fatalf("unexpected write count at %s: got %d, want %d", test.injection, got, wantWrites)
+			}
+			if got := api.count("GetGlobalAcceleratorResources"); got != 1 {
+				t.Fatalf("a definite rejection must not trigger more reads at %s, got %d", test.injection, got)
+			}
+			var gotId types.String
+			if diags := resp.State.GetAttribute(ctx, path.Root("id"), &gotId); diags.HasError() {
+				t.Fatalf("reading the retained id: %v", diags)
+			}
+			if gotId.ValueString() != wantId {
+				t.Fatalf("Delete dropped the id after %s rejection: got %q, want %q", test.injection, gotId.ValueString(), wantId)
+			}
+		})
+	}
+}
+
+func TestUnitGaResourceAttachmentReadMatchesOnlyExactAcceleratorNotFound(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		body map[string]interface{}
+	}{
+		{name: "exact code", body: map[string]interface{}{"Code": "NotExist.Accelerator", "Message": "accelerator is not exist"}},
+		{name: "prefix code", body: map[string]interface{}{"Code": "NotExist", "Message": "the accelerator is not found"}},
+		{name: "message-only authoritative code", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "NotExist.Accelerator: the accelerator is not found"}},
+		{name: "data-only authoritative code", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "AssociatedResourceId is invalid", "Data": map[string]interface{}{"Detail": "NotExist.Accelerator"}}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			api := &gaAttachmentFakeAPI{handler: func(action string, call int, w http.ResponseWriter, r *http.Request) {
+				writeGaAttachmentJSON(w, http.StatusBadRequest, test.body)
+			}}
+			h := newGaAttachmentHarness(t, api)
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			wantId := strings.Join([]string{gaAttachmentTestAcceleratorId, "WAF", "cn-hangzhou", gaAttachmentTestResourceId}, ":")
+
+			resp := h.read(ctx, h.state(t, ctx, wantId))
+			if got := api.count("GetGlobalAcceleratorResources"); got != 1 {
+				t.Fatalf("expected one authoritative read, got %d", got)
+			}
+			if test.name == "exact code" {
+				if resp.Diagnostics.HasError() {
+					t.Fatalf("exact NotExist.Accelerator must remove the absent resource cleanly: %v", resp.Diagnostics)
+				}
+				if !resp.State.Raw.IsNull() {
+					t.Fatalf("exact NotExist.Accelerator must remove state, got %s", resp.State.Raw)
+				}
+				return
+			}
+			code := test.body["Code"].(string)
+			if !resp.Diagnostics.HasError() || !diagnosticsContain(resp.Diagnostics, code) {
+				t.Fatalf("Read must reject %s, got %v", code, resp.Diagnostics)
+			}
+			var gotId types.String
+			if diags := resp.State.GetAttribute(ctx, path.Root("id"), &gotId); diags.HasError() {
+				t.Fatalf("reading the retained id: %v", diags)
+			}
+			if gotId.ValueString() != wantId {
+				t.Fatalf("Read dropped a live association id: got %q, want %q", gotId.ValueString(), wantId)
+			}
+		})
+	}
 }
 
 func TestUnitGaResourceAttachmentDeleteDoesNotReplayUnreadableOutcome(t *testing.T) {
@@ -2780,6 +2897,50 @@ func TestUnitGaResourceAttachmentCheckDestroyRejectsAmbiguousAcceleratorResponse
 				t.Fatalf("CheckDestroy must stop after one ambiguous DescribeAccelerator response, got %d reads", got)
 			}
 		})
+	}
+}
+
+func TestUnitGaResourceAttachmentCheckDestroyMatchesOnlyExactAcceleratorNotFound(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		body map[string]interface{}
+	}{
+		{name: "exact code", body: map[string]interface{}{"Code": "NotExist.Accelerator", "Message": "accelerator is not exist"}},
+		{name: "prefix code", body: map[string]interface{}{"Code": "NotExist", "Message": "the accelerator is not found"}},
+		{name: "message-only authoritative code", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "NotExist.Accelerator: the accelerator is not found"}},
+		{name: "data-only authoritative code", body: map[string]interface{}{"Code": "InvalidParameter", "Message": "AssociatedResourceId is invalid", "Data": map[string]interface{}{"Detail": "NotExist.Accelerator"}}},
+	} {
+		for _, operation := range []string{"attachment", "accelerator"} {
+			t.Run(operation+"/"+test.name, func(t *testing.T) {
+				api := &gaAttachmentFakeAPI{handler: func(action string, call int, w http.ResponseWriter, r *http.Request) {
+					writeGaAttachmentJSON(w, http.StatusBadRequest, test.body)
+				}}
+				server := httptest.NewServer(api)
+				defer server.Close()
+				client := newGaAttachmentTestClient(t, server.Listener.Addr().String())
+
+				var err error
+				action := "GetGlobalAcceleratorResources"
+				if operation == "attachment" {
+					rs := &terraform.ResourceState{Primary: &terraform.InstanceState{ID: "ga-test:WAF:cn-hangzhou:waf-test"}}
+					err = checkGaResourceAttachmentDestroyed(client, rs)
+				} else {
+					action = "DescribeAccelerator"
+					rs := &terraform.ResourceState{Primary: &terraform.InstanceState{ID: "ga-test"}}
+					err = checkGaAcceleratorDestroyed(client, rs)
+				}
+				if test.name == "exact code" {
+					if err != nil {
+						t.Fatalf("exact NotExist.Accelerator must confirm %s cleanup: %v", operation, err)
+					}
+				} else if err == nil || !strings.Contains(err.Error(), test.body["Code"].(string)) {
+					t.Fatalf("%s cleanup must reject %s, got %v", operation, test.body["Code"], err)
+				}
+				if got := api.count(action); got != 1 {
+					t.Fatalf("%s cleanup must stop after one response, got %d reads", operation, got)
+				}
+			})
+		}
 	}
 }
 

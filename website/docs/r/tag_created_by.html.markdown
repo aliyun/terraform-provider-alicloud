@@ -2,7 +2,6 @@
 subcategory: "TAG"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_tag_created_by"
-sidebar_current: "docs-alicloud-resource-tag-created-by"
 description: |-
   Provides a Alicloud TAG Created By resource.
 ---

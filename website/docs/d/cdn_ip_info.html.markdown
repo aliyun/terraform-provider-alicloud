@@ -2,7 +2,6 @@
 subcategory: "CDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cdn_ip_info"
-sidebar_current: "docs-alicloud-datasource-cdn-ip-info"
 description: |-
   Verify whether an IP is a CDN node.
 ---

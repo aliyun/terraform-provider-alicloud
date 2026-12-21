@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_parameter_group"
-sidebar_current: "docs-alicloud-resource-rds-parameter-group"
 description: |-
   Provides a Alicloud RDS Parameter Group resource.
 ---

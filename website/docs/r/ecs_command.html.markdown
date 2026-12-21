@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_command"
-sidebar_current: "docs-alicloud-resource-ecs-command"
 description: |-
   Provides a Alicloud ECS Command resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "SCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_scdn_domain_config"
-sidebar_current: "docs-alicloud-resource-scdn-domain-config"
 description: |-
   Provides a Alicloud Scdn domain config Resource.
 ---

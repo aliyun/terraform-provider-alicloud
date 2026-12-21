@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_zones"
-sidebar_current: "docs-alicloud-datasource-nas-zones"
 description: |-
     Provides a list of FileType owned by an Alibaba Cloud account.
 ---

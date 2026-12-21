@@ -2,7 +2,6 @@
 subcategory: "Service Catalog"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_service_catalog_launch_options"
-sidebar_current: "docs-alicloud-datasource-service-catalog-launch-options"
 description: |-
   Provides a list of Service Catalog Launch Option owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_service"
-sidebar_current: "docs-alicloud-datasource-hbr-service"
 description: |-
   Provides a datasource to open the HBR service automatically.
 ---

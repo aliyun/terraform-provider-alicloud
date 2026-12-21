@@ -2,7 +2,6 @@
 subcategory: "Tair (Redis OSS-Compatible) and Memcache (KVStore)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kvstore_permission"
-sidebar_current: "docs-alicloud-datasource-kvstore-permission"
 description: |-
   Provides data source to assigns a RAM role to Tair (Redis OSS-Compatible) And Memcache (KVStore).
 ---

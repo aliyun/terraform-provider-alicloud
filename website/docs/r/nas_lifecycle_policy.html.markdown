@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_lifecycle_policy"
-sidebar_current: "docs-alicloud-resource-nas-lifecycle-policy"
 description: |-
   Provides a Alicloud File Storage (NAS) Lifecycle Policy resource.
 ---

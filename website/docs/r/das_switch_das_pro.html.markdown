@@ -2,7 +2,6 @@
 subcategory: "DAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_das_switch_das_pro"
-sidebar_current: "docs-alicloud-resource-das-switch-das-pro"
 description: |-
   Provides a Alicloud DAS Switch Das Pro resource.
 ---

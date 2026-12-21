@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_group_metric_rule"
-sidebar_current: "docs-alicloud-resource-cms-group-metric-rule"
 description: |-
   Provides a Alicloud Cloud Monitor Service Group Metric Rule resource.
 ---

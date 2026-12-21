@@ -2,7 +2,6 @@
 subcategory: "Message Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_message_service_topics"
-sidebar_current: "docs-alicloud-datasource-message-service-topics"
 description: |-
   Provides a list of Message Notification Service Topics to the user.
 ---

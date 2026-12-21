@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_traffic_mirror_filters"
-sidebar_current: "docs-alicloud-datasource-vpc-traffic-mirror-filters"
 description: |-
   Provides a list of Vpc Traffic Mirror Filters to the user.
 ---

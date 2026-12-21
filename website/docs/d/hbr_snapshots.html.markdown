@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_snapshots"
-sidebar_current: "docs-alicloud-datasource-hbr-snapshots"
 description: |-
   Provides a list of Hybrid Backup Recovery (HBR) Snapshots to the user.
 ---

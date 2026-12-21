@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_scaling_group"
-sidebar_current: "docs-alicloud-resource-ess-scaling-group"
 description: |-
   Provides a ESS scaling group resource.
 ---

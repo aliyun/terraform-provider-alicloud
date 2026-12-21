@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_databases"
-sidebar_current: "docs-alicloud-datasource-rds-databases"
 description: |-
   Provides a list of databases of an ApsaraDB RDS instance.
 ---

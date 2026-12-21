@@ -851,3 +851,157 @@ func TestUnitConsistencyCheckNestedBlockTypeTokenInAttributesReference(t *testin
 		t.Errorf("no missing-modifier failure expected, got: %s", out)
 	}
 }
+
+// frameworkTimeoutsFixtureBody is the R8.11 shape the reporting CR used: the
+// parent entry links to a sibling `###` sub-section for timeouts, whose members
+// the docs parser expands into timeouts.create/update/delete while the schema
+// only declares the official timeouts block itself.
+func frameworkTimeoutsFixtureBody(extraArgumentLine string) string {
+	return "## Argument Reference\n\n" +
+		"* `data_set_name` - (Required) The name of the data set.\n\n" +
+		extraArgumentLine +
+		"* `timeouts` - (Optional, Object) See [timeouts](#timeouts) below.\n\n" +
+		"---\n\n" +
+		"### `timeouts`\n\n" +
+		"The `timeouts` block supports the following:\n\n" +
+		"* `create` - (Optional, String) Used when creating the data set.\n" +
+		"* `update` - (Optional, String) Used when updating the data set.\n" +
+		"* `delete` - (Optional, String) Used when deleting the data set.\n\n" +
+		"## Attributes Reference\n\n" +
+		"* `id` - The ID of the data set.\n"
+}
+
+func frameworkTimeoutsFixtureSchema() map[string]ResourceAttribute {
+	// Mirrors what the static framework parser records for an official
+	// timeouts.Block: an external selector call resolves to no static
+	// composite literal, so only the block name is recorded — never its
+	// create/update/delete members.
+	return frameworkSchemaAttributes(map[string]map[string]interface{}{
+		"data_set_name": {"Name": "data_set_name", "Type": "TypeString", "Required": true},
+		"timeouts":      {"Name": "timeouts"},
+	})
+}
+
+// TestUnitConsistencyCheckFrameworkTimeoutsNestedDocsPass is the reverse-loop
+// regression for the reported false positive. Before the fix the reverse
+// docs->schema loop reported 'timeouts.create', 'timeouts.update' and
+// 'timeouts.delete' as documented but absent from the schema, because the
+// forward loop already skips the timeouts construct while the reverse loop had
+// no symmetric exemption. The documented block is the official
+// terraform-plugin-framework-timeouts Block under R8.11.
+func TestUnitConsistencyCheckFrameworkTimeoutsNestedDocsPass(t *testing.T) {
+	schemaAttrs := frameworkTimeoutsFixtureSchema()
+	docs, err := structureFixtureDocs(t, "fixture_framework_timeouts", frameworkTimeoutsFixtureBody(""), frameworkSchemaKeySet(schemaAttrs))
+	if err != nil {
+		t.Fatalf("parseResourceDocs failed: %s", err)
+	}
+	if got := docs["timeouts"].Optional; got != "true" {
+		t.Fatalf("the parent timeouts entry must parse as (Optional, Object), got Optional=%q", got)
+	}
+	for _, member := range []string{"timeouts.create", "timeouts.update", "timeouts.delete"} {
+		if _, ok := docs[member]; !ok {
+			t.Fatalf("fixture must expand the `###` timeouts sub-section into %q, got %v", member, docs)
+		}
+	}
+
+	out := captureConsistencyLogs(t, func() {
+		if !consistencyCheckAttributes("alicloud_threat_detection_data_set", docs, schemaAttrs) {
+			t.Fatal("an official timeouts.Block documented as an R8.11 `###` timeouts sub-section must PASS")
+		}
+	})
+	if strings.Contains(out, "timeouts") {
+		t.Errorf("timeouts members must not be reported as missing from the schema, got: %s", out)
+	}
+}
+
+// TestUnitConsistencyCheckFrameworkTimeoutsKeepsReverseCheck guards the other
+// direction: the timeouts exemption must not swallow a genuinely undocumented
+// schema attribute. A non-timeouts argument that only the docs declare still
+// fails the reverse comparison and is named in the log.
+func TestUnitConsistencyCheckFrameworkTimeoutsKeepsReverseCheck(t *testing.T) {
+	schemaAttrs := frameworkTimeoutsFixtureSchema()
+	docs, err := structureFixtureDocs(t, "fixture_framework_timeouts_ghost", frameworkTimeoutsFixtureBody("* `ghost_attribute` - (Optional) A field the schema does not declare.\n\n"), frameworkSchemaKeySet(schemaAttrs))
+	if err != nil {
+		t.Fatalf("parseResourceDocs failed: %s", err)
+	}
+
+	out := captureConsistencyLogs(t, func() {
+		if consistencyCheckAttributes("alicloud_threat_detection_data_set", docs, schemaAttrs) {
+			t.Fatal("a documented non-timeouts attribute missing from the schema must still FAIL")
+		}
+	})
+	if !strings.Contains(out, "'ghost_attribute' which described in the docs not found in the resource schema") {
+		t.Errorf("expected the reverse failure to name ghost_attribute, got: %s", out)
+	}
+	if strings.Contains(out, "timeouts.") {
+		t.Errorf("timeouts members must stay exempt, got: %s", out)
+	}
+}
+
+// legacyTimeoutsFixtureBody is the older page shape still used by existing
+// resources: a parent `timeouts` bullet linking to a `## Timeouts` section. The
+// parser stops at that heading, so no member entry is recorded.
+func legacyTimeoutsFixtureBody() string {
+	return "## Argument Reference\n\n" +
+		"* `data_set_name` - (Required) The name of the data set.\n\n" +
+		"* `timeouts` - (Optional, Object) See [Timeouts](#timeouts) below.\n\n" +
+		"## Attributes Reference\n\n" +
+		"* `id` - The ID of the data set.\n\n" +
+		"## Timeouts\n\n" +
+		"* `create` - (Optional) Used when creating the data set.\n" +
+		"* `update` - (Optional) Used when updating the data set.\n" +
+		"* `delete` - (Optional) Used when deleting the data set.\n"
+}
+
+// TestUnitConsistencyCheckFrameworkLegacyTimeoutsSectionPasses keeps the old
+// `## Timeouts` page shape working for a framework resource: the parent bullet
+// is recorded, the parser stops at that heading so no member entry exists, and
+// the schema-declared timeouts block must not be demanded in the docs either.
+func TestUnitConsistencyCheckFrameworkLegacyTimeoutsSectionPasses(t *testing.T) {
+	schemaAttrs := frameworkTimeoutsFixtureSchema()
+	docs, err := structureFixtureDocs(t, "fixture_framework_timeouts_legacy", legacyTimeoutsFixtureBody(), frameworkSchemaKeySet(schemaAttrs))
+	if err != nil {
+		t.Fatalf("parseResourceDocs failed: %s", err)
+	}
+	if _, ok := docs["timeouts"]; !ok {
+		t.Fatalf("the legacy parent timeouts bullet must still be recorded, got %v", docs)
+	}
+	if _, ok := docs["timeouts.create"]; ok {
+		t.Fatalf("the legacy `## Timeouts` section must not be parsed as documented attributes, got %v", docs)
+	}
+
+	out := captureConsistencyLogs(t, func() {
+		if !consistencyCheckAttributes("alicloud_threat_detection_data_set", docs, schemaAttrs) {
+			t.Fatal("a legacy `## Timeouts` page must keep passing for a framework resource")
+		}
+	})
+	if strings.Contains(out, "timeouts") {
+		t.Errorf("no timeouts diagnostics expected, got: %s", out)
+	}
+}
+
+// TestUnitConsistencyCheckTimeoutsEntryWithoutSchemaBlockPasses covers the
+// exact-key half of the exemption. SDKv2 declares timeouts on schema.Resource
+// rather than inside the Schema map, so a page that lists a parent `timeouts`
+// bullet has a docs entry with no matching schema key and must not be reported.
+func TestUnitConsistencyCheckTimeoutsEntryWithoutSchemaBlockPasses(t *testing.T) {
+	schemaAttrs := frameworkSchemaAttributes(map[string]map[string]interface{}{
+		"data_set_name": {"Name": "data_set_name", "Type": "TypeString", "Required": true},
+	})
+	docs, err := structureFixtureDocs(t, "fixture_legacy_timeouts_no_block", legacyTimeoutsFixtureBody(), frameworkSchemaKeySet(schemaAttrs))
+	if err != nil {
+		t.Fatalf("parseResourceDocs failed: %s", err)
+	}
+	if _, ok := docs["timeouts"]; !ok {
+		t.Fatalf("fixture must record the parent timeouts bullet, got %v", docs)
+	}
+
+	out := captureConsistencyLogs(t, func() {
+		if !consistencyCheckAttributes("alicloud_timeouts_without_block", docs, schemaAttrs) {
+			t.Fatal("a documented timeouts entry without a schema block must be tolerated")
+		}
+	})
+	if strings.Contains(out, "'timeouts'") {
+		t.Errorf("the timeouts entry must not be reported as a missing schema attribute, got: %s", out)
+	}
+}

@@ -12,6 +12,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
+// collection-order: bypass repeat_weekdays -- existing schedule list unchanged by the KMS key selection
+// collection-order: bypass time_points -- existing schedule list unchanged by the KMS key selection
+// collection-order: bypass target_tags -- existing tag associations unchanged by the KMS key selection
+
 // Test Ecs AutoSnapshotPolicy. >>> Resource test cases, automatically generated.
 // Case 自动快照策略 7893
 func TestAccAliCloudECSAutoSnapshotPolicy_basic7893(t *testing.T) {
@@ -25,7 +29,7 @@ func TestAccAliCloudECSAutoSnapshotPolicy_basic7893(t *testing.T) {
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1, 999)
 	name := fmt.Sprintf("tf_testacc%d", rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsAutoSnapshotPolicyBasicDependence7893)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, withKMSKey(AliCloudEcsAutoSnapshotPolicyBasicDependence7893))
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
@@ -85,7 +89,7 @@ func TestAccAliCloudECSAutoSnapshotPolicy_basic7893(t *testing.T) {
 					"copy_encryption_configuration": []map[string]interface{}{
 						{
 							"encrypted":  "true",
-							"kms_key_id": "${alicloud_kms_key.default.id}",
+							"kms_key_id": "${local.kms_key_id}",
 						},
 					},
 				}),
@@ -197,7 +201,7 @@ func TestAccAliCloudECSAutoSnapshotPolicy_basic7893_twin(t *testing.T) {
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1, 999)
 	name := fmt.Sprintf("tf_testacc%d", rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsAutoSnapshotPolicyBasicDependence7893)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, withKMSKey(AliCloudEcsAutoSnapshotPolicyBasicDependence7893))
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
@@ -216,7 +220,7 @@ func TestAccAliCloudECSAutoSnapshotPolicy_basic7893_twin(t *testing.T) {
 					"copy_encryption_configuration": []map[string]interface{}{
 						{
 							"encrypted":  "true",
-							"kms_key_id": "${alicloud_kms_key.default.id}",
+							"kms_key_id": "${local.kms_key_id}",
 						},
 					},
 					"enable_cross_region_copy": "true",
@@ -268,12 +272,6 @@ func AliCloudEcsAutoSnapshotPolicyBasicDependence7893(name string) string {
 	data "alicloud_resource_manager_resource_groups" "default" {
   		status = "OK"
 	}
-
-	resource "alicloud_kms_key" "default" {
-  		description            = var.name
-  		pending_window_in_days = 7
-  		key_state              = "Enabled"
-	}
 `, name)
 }
 
@@ -289,7 +287,7 @@ func TestAccAliCloudECSAutoSnapshotPolicy_basic8035(t *testing.T) {
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1, 999)
 	name := fmt.Sprintf("tf_testacc%d", rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsAutoSnapshotPolicyBasicDependence7893)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, withKMSKey(AliCloudEcsAutoSnapshotPolicyBasicDependence7893))
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
@@ -349,7 +347,7 @@ func TestAccAliCloudECSAutoSnapshotPolicy_basic8035(t *testing.T) {
 					"copy_encryption_configuration": []map[string]interface{}{
 						{
 							"encrypted":  "true",
-							"kms_key_id": "${alicloud_kms_key.default.id}",
+							"kms_key_id": "${local.kms_key_id}",
 						},
 					},
 				}),
@@ -461,7 +459,7 @@ func TestAccAliCloudECSAutoSnapshotPolicy_basic8035_twin(t *testing.T) {
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1, 999)
 	name := fmt.Sprintf("tf_testacc%d", rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsAutoSnapshotPolicyBasicDependence7893)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, withKMSKey(AliCloudEcsAutoSnapshotPolicyBasicDependence7893))
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
@@ -480,7 +478,7 @@ func TestAccAliCloudECSAutoSnapshotPolicy_basic8035_twin(t *testing.T) {
 					"copy_encryption_configuration": []map[string]interface{}{
 						{
 							"encrypted":  "true",
-							"kms_key_id": "${alicloud_kms_key.default.id}",
+							"kms_key_id": "${local.kms_key_id}",
 						},
 					},
 					"enable_cross_region_copy": "true",

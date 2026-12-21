@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_desktop_groups"
-sidebar_current: "docs-alicloud-datasource-ecd-desktop-groups"
 description: |-
   Provides a list of Elastic Desktop Service (ECD) Desktop Groups owned by an Alibaba Cloud account.
 ---

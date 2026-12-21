@@ -2,7 +2,6 @@
 subcategory: "MongoDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mongodb_sharding_network_public_addresses"
-sidebar_current: "docs-alicloud-datasource-mongodb-sharding-network-public-addresses"
 description: |-
   Provides a list of Mongodb Sharding Network Public Addresses to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "SCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_scdn_domains"
-sidebar_current: "docs-alicloud-datasource-scdn-domains"
 description: |-
   Provides a list of Scdn Domains to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_honeypot_presets"
-sidebar_current: "docs-alicloud-datasource-threat_detection-honeypot-presets"
 description: |-
   Provides a list of Threat Detection Honeypot Preset owned by an Alibaba Cloud account.
 ---

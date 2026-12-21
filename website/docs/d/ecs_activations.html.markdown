@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_activations"
-sidebar_current: "docs-alicloud-datasource-ecs-activations"
 description: |-
   Provides a list of Ecs Activations to the user.
 ---

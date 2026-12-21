@@ -2,7 +2,6 @@
 subcategory: "Internet of Things (IoT)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_iot_device_groups"
-sidebar_current: "docs-alicloud-datasource-iot-device-groups"
 description: |-
   Provides a list of Iot Device Groups to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_zonal_db_cluster"
-sidebar_current: "docs-alicloud-resource-polardb-zonal-db-cluster"
 description: |-
   Provides a PolarDB zonal cluster resource.
 ---

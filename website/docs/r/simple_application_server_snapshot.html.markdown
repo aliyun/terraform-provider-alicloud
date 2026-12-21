@@ -2,7 +2,6 @@
 subcategory: "Simple Application Server"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_simple_application_server_snapshot"
-sidebar_current: "docs-alicloud-resource-simple-application-server-snapshot"
 description: |-
   Provides a Alicloud Simple Application Server Snapshot resource.
 ---

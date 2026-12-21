@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_health_check_templates"
-sidebar_current: "docs-alicloud-datasource-alb-health-check-templates"
 description: |-
   Provides a list of Alb Health Check Templates to the user.
 ---

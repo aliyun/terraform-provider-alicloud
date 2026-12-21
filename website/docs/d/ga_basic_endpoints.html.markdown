@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_basic_endpoints"
-sidebar_current: "docs-alicloud-datasource-ga-basic-endpoints"
 description: |-
   Provides a list of Global Accelerator (GA) Basic Endpoints to the user.
 ---

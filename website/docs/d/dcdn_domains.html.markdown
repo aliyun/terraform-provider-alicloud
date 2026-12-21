@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_domains"
-sidebar_current: "docs-alicloud-dcdn-domains"
 description: |-
   Provides a collection of DCDN Domains to the specified filters.
 ---

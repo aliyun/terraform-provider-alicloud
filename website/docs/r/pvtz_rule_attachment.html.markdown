@@ -2,7 +2,6 @@
 subcategory: "PrivateZone"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pvtz_rule_attachment"
-sidebar_current: "docs-alicloud-resource-pvtz-rule-attachment"
 description: |-
   Provides a Alicloud Private Zone Rule Attachment resource.
 ---

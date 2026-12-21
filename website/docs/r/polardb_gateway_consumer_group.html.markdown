@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_gateway_consumer_group"
-sidebar_current: "docs-alicloud-resource-polardb-gateway-consumer-group"
 description: |-
   Provides a PolarDB AI Gateway Consumer Group resource.
 ---

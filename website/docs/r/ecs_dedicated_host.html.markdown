@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_dedicated_host"
-sidebar_current: "docs-alicloud-resource-ecs-dedicated-host"
 description: |-
   Provides a Alibaba Cloud ecs dedicated host resource.
 ---

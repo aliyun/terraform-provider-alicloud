@@ -2,7 +2,6 @@
 subcategory: "Function Compute Service V3 (FCV3)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fcv3_triggers"
-sidebar_current: "docs-alicloud-datasource-fcv3-triggers"
 description: |-
   Provides a list of Fcv3 Trigger owned by an Alibaba Cloud account.
 ---

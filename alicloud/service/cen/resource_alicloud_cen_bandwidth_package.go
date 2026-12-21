@@ -11,6 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -114,6 +115,24 @@ func resourceAlicloudCenBandwidthPackage() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 			},
+			// create-time only like auto_renew: DescribeCenBandwidthPackage
+			// never returns the field, so an absent prior value (import or
+			// unset legacy state) never forces a replacement while an
+			// explicit change still recreates the package
+			"auto_renew_duration": {
+				Type:         schema.TypeInt,
+				Optional:     true,
+				Default:      1,
+				ForceNew:     true,
+				ValidateFunc: validation.IntBetween(1, 12),
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					// a create has no Id yet, so the empty old value there
+					// must still enter the diff and state; the guard only
+					// applies to an existing package whose prior value is
+					// missing or a legacy zero
+					return d.Id() != "" && (old == "" || old == "0")
+				},
+			},
 			"expired_time": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -122,6 +141,7 @@ func resourceAlicloudCenBandwidthPackage() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			"tags": tags.TagsSchema(),
 		},
 	}
 }
@@ -187,6 +207,11 @@ func resourceAlicloudCenBandwidthPackageCreate(d *schema.ResourceData, meta inte
 
 	if v, ok := d.GetOkExists("auto_renew"); ok {
 		request.AutoRenew = requests.NewBoolean(v.(bool))
+		// the renewal duration is documented as effective only when auto
+		// renewal is enabled, so it is sent together with AutoRenew=true
+		if v.(bool) {
+			request.AutoRenewDuration = requests.NewInteger(d.Get("auto_renew_duration").(int))
+		}
 	}
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -212,6 +237,15 @@ func resourceAlicloudCenBandwidthPackageCreate(d *schema.ResourceData, meta inte
 	stateConf := helper.BuildStateConf([]string{}, []string{"Idle"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, cbnService.CenBandwidthPackageStateRefreshFunc(d.Id(), []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+
+	// tags are applied through the shared TagResources path after creation so
+	// Create and Update share one wire encoding: the typed create request
+	// drops empty tag values while TagResources preserves them
+	if _, ok := d.GetOk("tags"); ok {
+		if err := cbnService.SetResourceTags(d, "BandwidthPackage"); err != nil {
+			return errs.WrapError(err)
+		}
 	}
 
 	return resourceAlicloudCenBandwidthPackageRead(d, meta)
@@ -249,6 +283,14 @@ func resourceAlicloudCenBandwidthPackageRead(d *schema.ResourceData, meta interf
 	//}
 	d.Set("expired_time", object.ExpiredTime)
 	d.Set("status", object.Status)
+	tagsMaps := make([]interface{}, 0)
+	for _, t := range object.Tags.Tag {
+		tagsMaps = append(tagsMaps, map[string]interface{}{
+			"Key":   t.Key,
+			"Value": t.Value,
+		})
+	}
+	d.Set("tags", tags.TagsToMap(tagsMaps))
 	return nil
 }
 func resourceAlicloudCenBandwidthPackageUpdate(d *schema.ResourceData, meta interface{}) error {
@@ -315,6 +357,13 @@ func resourceAlicloudCenBandwidthPackageUpdate(d *schema.ResourceData, meta inte
 		})
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+
+	if d.HasChange("tags") {
+		cbnService := NewCbnService(client)
+		if err := cbnService.SetResourceTags(d, "BandwidthPackage"); err != nil {
+			return errs.WrapError(err)
 		}
 	}
 	d.Partial(false)

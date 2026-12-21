@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_audit"
-sidebar_current: "docs-alicloud-resource-log-audit"
 description: |-
   Provides a Alicloud log audit resource.
 ---

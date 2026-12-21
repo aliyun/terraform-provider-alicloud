@@ -2,7 +2,6 @@
 subcategory: "IMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ims_oidc_providers"
-sidebar_current: "docs-alicloud-datasource-ims-oidc-providers"
 description: |-
   Provides a list of Ims Oidc Provider owned by an Alibaba Cloud account.
 ---

@@ -198,6 +198,7 @@ jobs:
         run_fixture scripts/example-check python3 -m unittest discover -s scripts/example-check -p 'test_*.py'
         run_fixture ./scripts/compatibility go test ./scripts/compatibility
         run_fixture ./scripts/title go test ./scripts/title
+        run_fixture ./scripts/ci/staticdefect go test ./scripts/ci/staticdefect
     - name: Provider template freshness
       run: |
         run_fixture() {
@@ -289,6 +290,58 @@ jobs:
         eval "$range"
         GO111MODULE=off GOWORK=off go run .git/provider-checker/scripts/ci/accscope/main.go .git/provider-checker/scripts/ci/accscope/layout.go \
           -base "$DIFF_BASE" -head "$DIFF_HEAD" -layout-only
+  StaticDefectGuard:
+    needs:
+    - PinChecker
+    - CheckScope
+    when: ${{ jobs.CheckScope.outputs.applicable == 'yes' }}
+    steps:
+    - uses: checkout
+      inputs:
+        fetch-depth: '32'
+    - uses: download-artifact
+      inputs:
+        name: provider-checker.sha
+        path: .git/provider-pin
+    - id: checker_pin
+      name: Load pinned checker revision
+      run: |
+        set -euo pipefail
+        if ! IFS= read -r CHECKER_SHA < .git/provider-pin/provider-checker.sha || [[ ! "$CHECKER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "Missing or invalid checker revision. Start a new pipeline run to regenerate the PinChecker artifact." >&2
+          exit 1
+        fi
+        printf %s "$CHECKER_SHA" > "$AONE_CI_OUTPUTS/sha"
+    - uses: checkout
+      inputs:
+        repository-url: https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git
+        ref: '${{ ''refs/heads/'' + (git.merge_request.targetBranch ?: git.defaultBranch) }}'
+        commit: ${{ steps.checker_pin.outputs.sha }}
+        path: .git/provider-checker
+        fetch-depth: '1'
+    - name: Verify checker and candidate revisions
+      run: |
+        set -euo pipefail
+        if ! IFS= read -r CHECKER_SHA < .git/provider-pin/provider-checker.sha || [[ ! "$CHECKER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "Missing or invalid checker revision. Start a new pipeline run to regenerate the PinChecker artifact." >&2
+          exit 1
+        fi
+        test "$(git rev-parse HEAD)" = "$CODE_HEAD"
+        actual=$(git -C .git/provider-checker rev-parse HEAD)
+        if [[ "$actual" != "$CHECKER_SHA" ]]; then
+          echo "Checker checkout is $actual, expected $CHECKER_SHA from PinChecker. Start a new pipeline run." >&2
+          exit 1
+        fi
+    - uses: setup-env
+      inputs:
+        go-version: 1.26.10
+    - name: Check deterministic static defects
+      run: |
+        set -euo pipefail
+        range=$(python3 .git/provider-checker/scripts/ci/aone-range.py)
+        eval "$range"
+        GO111MODULE=off GOWORK=off go run .git/provider-checker/scripts/ci/staticdefect/main.go \
+          -base "$DIFF_BASE" -head "$DIFF_HEAD"
   BreakingChange:
     needs:
     - PinChecker

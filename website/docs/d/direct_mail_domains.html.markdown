@@ -2,7 +2,6 @@
 subcategory: "Direct Mail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_direct_mail_domains"
-sidebar_current: "docs-alicloud-datasource-direct-mail-domains"
 description: |-
   Provides a list of Direct Mail Domains to the user.
 ---

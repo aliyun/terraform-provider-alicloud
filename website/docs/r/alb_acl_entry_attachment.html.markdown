@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_acl_entry_attachment"
-sidebar_current: "docs-alicloud-resource-alb-acl-entry-attachment"
 description: |-
   Provides a Acl entry attachment resource.
 ---

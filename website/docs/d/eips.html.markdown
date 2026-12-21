@@ -2,7 +2,6 @@
 subcategory: "Elastic IP Address (EIP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eips"
-sidebar_current: "docs-alicloud-datasource-eips"
 description: |-
     Provides a list of EIP owned by an Alibaba Cloud account.
 ---

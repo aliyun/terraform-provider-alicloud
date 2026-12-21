@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_listener_additional_certificate_attachment"
-sidebar_current: "docs-alicloud-resource-alb-listener-additional-certificate-attachment"
 description: |-
   Provides a Alicloud Application Load Balancer (ALB) Listener Additional Certificate Attachment resource.
 ---

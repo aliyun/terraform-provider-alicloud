@@ -2,7 +2,6 @@
 subcategory: "Certificate Management Service (Original SSL Certificate)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ssl_certificates_service_pca_certificate_private_key"
-sidebar_current: "docs-alicloud-datasource-ssl-certificates-service-pca-certificate-private-key"
 description: |-
   Provides the encrypted private key of a private CA client or server certificate, re-encrypted with the given password.
 ---

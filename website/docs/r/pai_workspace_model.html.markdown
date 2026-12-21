@@ -84,6 +84,7 @@ The following arguments are supported:
 * `model_type` - (Optional, String) The model type. Example: Checkpoint or LoRA.
 * `order_number` - (Optional, Int) The sequence number of the model. Can be used for custom sorting.
 * `origin` - (Optional, String) The source of the model. The community or organization to which the source model belongs, such as ModelScope or HuggingFace.
+* `parameter_size` - (Optional, Computed, Int, Available since v2.8.0) The parameter size. Unit: M (million parameters). A value of `0` is treated as unset. Removing this argument keeps the current value.
 * `task` - (Optional, String) The task of the model. Describes the specific problem that the model solves. Example: text-classification.
 * `workspace_id` - (Optional, ForceNew, Computed, String) The ID of the workspace.
 

@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_images"
-sidebar_current: "docs-alicloud-datasource-images"
 description: |-
     Provides a list of images available to the user.
 ---

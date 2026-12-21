@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "d8fbba47553c7970700376ece11e1ff4165c5f9e8acbf7f03937fa4f1c878199",
+      "ready": true,
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\n\ndata \"alicloud_zones\" \"ms_server_group\" {\n  available_disk_category     = \"cloud_essd\"\n  available_resource_creation = \"VSwitch\"\n}\n\ndata \"alicloud_instance_types\" \"ms_server_group\" {\n  availability_zone    = data.alicloud_zones.ms_server_group.zones[0].id\n  cpu_core_count       = 2\n  memory_size          = 8\n  system_disk_category = \"cloud_essd\"\n}\n\ndata \"alicloud_images\" \"image\" {\n  instance_type = data.alicloud_instance_types.ms_server_group.instance_types[0].id\n  name_regex    = \"^ubuntu_18.*64\"\n  most_recent   = true\n  owners        = \"system\"\n}\n\nvariable \"slb_master_slave_server_group\" {\n  default = \"forSlbMasterSlaveServerGroup\"\n}\n\nresource \"alicloud_vpc\" \"main\" {\n  vpc_name   = var.slb_master_slave_server_group\n  cidr_block = \"172.16.0.0/16\"\n}\n\nresource \"alicloud_vswitch\" \"main\" {\n  vpc_id       = alicloud_vpc.main.id\n  cidr_block   = \"172.16.0.0/16\"\n  zone_id      = data.alicloud_zones.ms_server_group.zones[0].id\n  vswitch_name = var.slb_master_slave_server_group\n}\n\nresource \"alicloud_security_group\" \"group\" {\n  security_group_name = var.slb_master_slave_server_group\n  vpc_id              = alicloud_vpc.main.id\n}\n\nresource \"alicloud_instance\" \"ms_server_group\" {\n  image_id                   = data.alicloud_images.image.images[0].id\n  instance_type              = data.alicloud_instance_types.ms_server_group.instance_types[0].id\n  instance_name              = var.slb_master_slave_server_group\n  count                      = 2\n  security_groups            = [alicloud_security_group.group.id]\n  internet_charge_type       = \"PayByTraffic\"\n  internet_max_bandwidth_out = \"10\"\n  availability_zone          = data.alicloud_zones.ms_server_group.zones[0].id\n  instance_charge_type       = \"PostPaid\"\n  system_disk_category       = \"cloud_essd\"\n  vswitch_id                 = alicloud_vswitch.main.id\n}\n\nresource \"alicloud_slb_load_balancer\" \"ms_server_group\" {\n  load_balancer_name = var.slb_master_slave_server_group\n  vswitch_id         = alicloud_vswitch.main.id\n  load_balancer_spec = \"slb.s2.small\"\n}\n\nresource \"alicloud_ecs_network_interface\" \"ms_server_group\" {\n  network_interface_name = var.slb_master_slave_server_group\n  vswitch_id             = alicloud_vswitch.main.id\n  security_group_ids     = [alicloud_security_group.group.id]\n  source_dest_check      = true\n}\n\nresource \"alicloud_ecs_network_interface_attachment\" \"ms_server_group\" {\n  instance_id          = alicloud_instance.ms_server_group[0].id\n  network_interface_id = alicloud_ecs_network_interface.ms_server_group.id\n}\n\nresource \"alicloud_slb_master_slave_server_group\" \"group\" {\n  load_balancer_id = alicloud_slb_load_balancer.ms_server_group.id\n  name             = var.slb_master_slave_server_group\n\n  servers {\n    server_id   = alicloud_instance.ms_server_group[0].id\n    port        = 100\n    weight      = 100\n    server_type = \"Master\"\n    description = \"master-server\"\n  }\n\n  servers {\n    server_id   = alicloud_instance.ms_server_group[1].id\n    port        = 100\n    weight      = 100\n    server_type = \"Slave\"\n    description = \"slave-server\"\n  }\n}\n\nresource \"alicloud_slb_listener\" \"tcp\" {\n  load_balancer_id             = alicloud_slb_load_balancer.ms_server_group.id\n  master_slave_server_group_id = alicloud_slb_master_slave_server_group.group.id\n  frontend_port                = \"22\"\n  protocol                     = \"tcp\"\n  bandwidth                    = \"10\"\n  health_check_type            = \"tcp\"\n  persistence_timeout          = 3600\n  healthy_threshold            = 8\n  unhealthy_threshold          = 8\n  health_check_timeout         = 8\n  health_check_interval        = 5\n  health_check_http_code       = \"http_2xx\"\n  health_check_connect_port    = 20\n  health_check_uri             = \"/console\"\n  established_timeout          = 600\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

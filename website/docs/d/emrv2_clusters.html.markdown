@@ -2,7 +2,6 @@
 subcategory: "E-MapReduce (EMR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_emrv2_clusters"
-sidebar_current: "docs-alicloud-datasource-emrv2-clusters"
 description: |-
   Provides a list of Emr Clusters to the user based on EMR's new version OpenAPI.
 ---

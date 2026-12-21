@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_domain_extensions"
-sidebar_current: "docs-alicloud-resource-slb-domain-extensions"
 description: |-
   Provides a Load Banlancer domain extension Resource and add it to one Listener.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Elasticsearch"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_elasticsearch_instances"
-sidebar_current: "docs-alicloud-datasource-elasticsearch-instances"
 description: |-
   Provides a collection of Elasticsearch instances according to the specified filters.
 ---

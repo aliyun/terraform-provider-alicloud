@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_ca_certificates"
-sidebar_current: "docs-alicloud-datasource-slb-ca-certificates"
 description: |-
     Provides a list of slb CA certificates.
 ---

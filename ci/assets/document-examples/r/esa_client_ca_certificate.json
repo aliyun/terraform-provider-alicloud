@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "92f3c1f4d973244b81d9c7c79935aa09636904a11293b104805062973776fc88",
+      "ready": true,
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\ndata \"alicloud_esa_sites\" \"default\" {\n  plan_subscribe_type = \"enterpriseplan\"\n}\n\nresource \"alicloud_esa_client_ca_certificate\" \"default\" {\n  certificate         = \"-----BEGIN CERTIFICATE-----\\nMIIDJTCCAg2gAwIBAgIUUhe46tf/qg33aiqrt6Kb8YZUZDcwDQYJKoZIhvcNAQEL\\nBQAwOjELMAkGA1UEBhMCQ04xDTALBgNVBAoMBDExMjMxHDAaBgNVBAMME2V4YW1w\\nbGUtdGVzdDEyMy5jb20wHhcNMjYxMjA1MTMwODM2WhcNMzYxMjAyMTMwODM2WjA6\\nMQswCQYDVQQGEwJDTjENMAsGA1UECgwEMTEyMzEcMBoGA1UEAwwTZXhhbXBsZS10\\nZXN0MTIzLmNvbTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALYtlGdo\\n05jFv+gMUonOXdX3xFNEzrDIvOdod2mGPYrih5nZtLntYJAD5jVSHW68D9fu4Ipy\\ncBv3PIpc/pYsX4XbzJVIPwKz4Inh0yjtB47j+kzypbWSU1t8GH+IyTA/mqPI56It\\n43D08vWcZFf7eD5KbjBAMsFXN6lPOrL1fUjzeX4zgUUwJR0CFkECi6Ro32oHFN+Z\\n1wF84JFuyJSvylhuMyegJmjX4h4IG59Tn95XxPEXVfFCxBrjgKFvC/DZW5kDbXm/\\n2wMbqTHE/MD0ND4Y7watG0zwHpEfYLi8potaEOm2spD58PJFuu56nRbLQONKPLnc\\nWCgjlixDlZcs/qMCAwEAAaMjMCEwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8E\\nBAMCAQYwDQYJKoZIhvcNAQELBQADggEBAG8LNqSoDuj3ksChLdIJFmUIPsPjuJ+K\\nS/c1RP3e2ko9GPqUtXjgV+ri+nI8SLK2uoZfVrfQnvm/wC1IklL1VizeCCA+UqSX\\nhIOmJPKeDZrYu+LZ6OMJ6NcsGtY1toEkRKxjZ/DpjD+M3IAUEBsTjVzEdlt70170\\nT7ZSfaHQitlpLwkxPzFGjI3WmAtK2Gs9FowXSb/qpBnn+b8PWuM4nqCUfoMTpNDH\\n9PBD8tIvlNVNC5n/G3MOLyOVzYLtA3KUoos+3ywekkSaTBLi//qnTmFm49YfJNFz\\n3IGAFqlNcFI6noVGD/13vXaV1T8REcMh7jcTdQoHVIGFVUv7x7UdfBE=\\n-----END CERTIFICATE-----\"\n  client_ca_cert_name = \"example\"\n  site_id             = data.alicloud_esa_sites.default.sites.0.id\n}\n",
+      "assertions": [
+        {
+          "id": "apply-and-converge",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import-no-changes",
+          "check": "import"
+        },
+        {
+          "id": "destroy-and-empty-state",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

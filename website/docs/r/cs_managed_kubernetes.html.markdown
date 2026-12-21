@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_managed_kubernetes"
-sidebar_current: "docs-alicloud-resource-cs-managed-kubernetes"
 description: |-
   Provides a Alicloud resource to manage container managed kubernetes cluster.
 ---

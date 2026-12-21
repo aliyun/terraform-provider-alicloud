@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_db_instance_security_group_rule"
-sidebar_current: "docs-alicloud-resource-rds-db-instance-security-group-rule"
 description: |-
   Provides a RDS DB Instance Security Group Rule.
 ---
@@ -46,14 +45,15 @@ data "alicloud_db_instance_classes" "default" {
   db_instance_class        = "mssql.x4.medium.s2"
 }
 
-data "alicloud_vpcs" "default" {
-  is_default = true
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
 }
 
 resource "alicloud_vswitch" "default" {
-  vpc_id       = data.alicloud_vpcs.default.ids.0
-  cidr_block   = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
-  zone_id      = data.alicloud_db_zones.default.ids.0
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_db_zones.default.ids[0]
   vswitch_name = var.name
 }
 

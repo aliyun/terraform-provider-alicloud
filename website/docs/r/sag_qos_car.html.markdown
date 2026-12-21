@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sag_qos_car"
-sidebar_current: "docs-alicloud-resource-sag-qos-car"
 description: |-
   Provides a Alicloud Sag Qos Car resource.
 ---

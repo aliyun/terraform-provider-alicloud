@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_db_readonly_instance"
-sidebar_current: "docs-alicloud-resource-db-readonly-instance"
 description: |-
   Provides an RDS readonly instance resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_alarm_contact_groups"
-sidebar_current: "docs-alicloud-datasource-cms-alarm-contact-groups"
 description: |-
   Provides a list of CMS Groups to the user.
 ---

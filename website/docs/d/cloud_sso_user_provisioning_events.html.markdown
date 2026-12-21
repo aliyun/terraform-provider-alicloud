@@ -2,7 +2,6 @@
 subcategory: "Cloud SSO"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_sso_user_provisioning_events"
-sidebar_current: "docs-alicloud-datasource-cloud-sso-user-provisioning-events"
 description: |-
   Provides a list of Cloud Sso User Provisioning Event owned by an Alibaba Cloud account.
 ---

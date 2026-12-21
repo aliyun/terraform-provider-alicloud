@@ -2,7 +2,6 @@
 subcategory: "RabbitMQ (AMQP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_amqp_instances"
-sidebar_current: "docs-alicloud-datasource-amqp-instances"
 description: |-
   Provides a list of Amqp Instances to the user.
 ---

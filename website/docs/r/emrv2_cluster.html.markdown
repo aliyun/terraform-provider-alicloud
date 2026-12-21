@@ -2,7 +2,6 @@
 subcategory: "E-MapReduce (EMR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_emrv2_cluster"
-sidebar_current: "docs-alicloud-resource-emr-cluster-new"
 description: |-
   Provides a EMR Cluster resource.
 ---

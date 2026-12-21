@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_cluster_credential"
-sidebar_current: "docs-alicloud-datasource-cs-cluster-credential"
 description: |-
   Provides a list of Container Service Cluster's credential to be used by the alicloud_cs_cluster_credential resource.
 ---

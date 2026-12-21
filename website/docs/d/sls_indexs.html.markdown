@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sls_indexs"
-sidebar_current: "docs-alicloud-datasource-sls-indexs"
 description: |-
   Provides a list of Sls Index owned by an Alibaba Cloud account.
 ---

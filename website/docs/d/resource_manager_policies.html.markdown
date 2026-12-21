@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_policies"
-sidebar_current: "docs-alicloud-datasource-resource-manager-policies"
 description: |-
     Provides a list of Resource Manager Policies to the user.
 ---

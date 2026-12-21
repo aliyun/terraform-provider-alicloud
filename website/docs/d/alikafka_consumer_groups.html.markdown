@@ -2,7 +2,6 @@
 subcategory: "AliKafka"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alikafka_consumer_groups"
-sidebar_current: "docs-alicloud-datasource-alikafka-consumer-groups"
 description: |-
     Provides a list of alikafka consumer groups available to the user.
 ---

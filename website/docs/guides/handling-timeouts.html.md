@@ -1,7 +1,6 @@
 ---
 layout: "alicloud"
 page_title: "Alicloud: Handling Timeout Errors"
-sidebar_current: "docs-alicloud-guide-handling-timeouts"
 description: |-
   Scenario-based guidance for diagnosing and preventing timeout errors when using the Alibaba Cloud Provider, including init timeouts, API request timeouts, retry and throttling, and resource-level timeouts.
 ---

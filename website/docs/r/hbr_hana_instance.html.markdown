@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_hana_instance"
-sidebar_current: "docs-alicloud-resource-hbr-hana-instance"
 description: |-
   Provides a Alicloud Hybrid Backup Recovery (HBR) Hana Instance resource.
 ---

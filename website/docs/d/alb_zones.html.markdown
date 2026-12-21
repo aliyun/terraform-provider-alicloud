@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_zones"
-sidebar_current: "docs-alicloud-datasource-alb-zones"
 description: |-
   Provides a list of Application Load Balancer (ALB) instance available zones to the user.
 ---

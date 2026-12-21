@@ -2,7 +2,6 @@
 subcategory: "Realtime Compute"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_realtime_compute_sql_files"
-sidebar_current: "docs-alicloud-datasource-realtime-compute-sql-files"
 description: |-
   Provides a list of Realtime Compute Sql File owned by an Alibaba Cloud account.
 ---

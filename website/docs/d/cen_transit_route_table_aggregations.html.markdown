@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_route_table_aggregations"
-sidebar_current: "docs-alicloud-datasource-cen-transit-route-table-aggregations"
 description: |-
   Provides a list of Cen Transit Route Table Aggregations to the user.
 ---

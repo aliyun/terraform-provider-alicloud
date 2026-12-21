@@ -2,7 +2,6 @@
 subcategory: "Service Catalog"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_service_catalog_product_as_end_users"
-sidebar_current: "docs-alicloud-datasource-service-catalog-product-as-end-users"
 description: |-
   Provides a list of Service Catalog Product As End User owned by an Alibaba Cloud account.
 ---

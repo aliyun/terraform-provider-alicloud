@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_instance_cluster_attachment"
-sidebar_current: "docs-alicloud-resource-edas-instance-cluster-attachment"
 description: |-
   Provides an EDAS instance cluster attachment resource.
 ---

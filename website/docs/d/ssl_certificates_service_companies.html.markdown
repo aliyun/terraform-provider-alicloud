@@ -2,7 +2,6 @@
 subcategory: "Certificate Management Service (Original SSL Certificate)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ssl_certificates_service_companies"
-sidebar_current: "docs-alicloud-datasource-ssl-certificates-service-companies"
 description: |-
   Provides a list of SSL Certificate Service Companies owned by an Alibaba Cloud account.
 ---

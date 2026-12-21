@@ -2,7 +2,6 @@
 subcategory: "Cloud Config (Config)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_config_aggregate_compliance_pack"
-sidebar_current: "docs-alicloud-resource-config-aggregate-compliance-pack"
 description: |-
   Provides a Alicloud Cloud Config Aggregate Compliance Pack resource.
 ---

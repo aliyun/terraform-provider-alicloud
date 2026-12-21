@@ -2,7 +2,6 @@
 subcategory: "Cloud Control"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_control_resource_types"
-sidebar_current: "docs-alicloud-datasource-cloud-control-resource-types"
 description: |-
   Provides a list of Cloud Control Resource Type owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_endpoint_acl_service"
-sidebar_current: "docs-alicloud-datasource-cr-endpoint-acl-service"
 description: |-
   Provides a list of Cr Endpoint Acl Service to the user.
 ---

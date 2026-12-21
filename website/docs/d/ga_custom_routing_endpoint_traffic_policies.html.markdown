@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_custom_routing_endpoint_traffic_policies"
-sidebar_current: "docs-alicloud-datasource-ga-custom-routing-endpoint-traffic-policies"
 description: |-
   Provides a list of Global Accelerator (GA) Custom Routing Endpoint Traffic Policies to the user.
 ---

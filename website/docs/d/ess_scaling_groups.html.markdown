@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_scaling_groups"
-sidebar_current: "docs-alicloud_ess_scaling_groups"
 description: |-
     Provides a list of scaling groups available to the user.
 ---

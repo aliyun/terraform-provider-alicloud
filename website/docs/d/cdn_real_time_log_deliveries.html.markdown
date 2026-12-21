@@ -2,7 +2,6 @@
 subcategory: "CDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cdn_real_time_log_deliveries"
-sidebar_current: "docs-alicloud-datasource-cdn-real-time-log-deliveries"
 description: |-
   Provides a list of Cdn Real Time Log Deliveries to the user.
 ---

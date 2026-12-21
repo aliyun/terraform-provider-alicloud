@@ -2,7 +2,6 @@
 subcategory: "Short Message Service (SMS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sms_short_url"
-sidebar_current: "docs-alicloud-resource-sms-short-url"
 description: |-
   Provides a Alicloud SMS Short Url resource.
 ---

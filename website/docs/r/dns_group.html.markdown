@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dns_group"
-sidebar_current: "docs-alicloud-resource-dns-group"
 description: |-
   Provides a DNS Group resource.
 ---

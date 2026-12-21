@@ -638,3 +638,189 @@ func newMasterSlaveServerGroupUnitTestClient(t *testing.T) (*client.AliyunClient
 	}
 	return client, payload
 }
+
+func TestAccAliCloudSLBMasterSlaveServerGroup_eci(t *testing.T) {
+	var v *slbsdk.DescribeMasterSlaveServerGroupAttributeResponse
+	resourceId := "alicloud_slb_master_slave_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, testAccSlbMasterSlaveServerGroupCheckMap)
+	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	})
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	// ECI ContainerGroupName only accepts lowercase letters, digits and hyphens.
+	name := fmt.Sprintf("tf-testaccslbmasterslaveservergroupeci%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceMasterSlaveServerGroupEciConfigDependence)
+	initialConfig := testAccConfig(map[string]interface{}{
+		"load_balancer_id":             "${alicloud_slb_load_balancer.default.id}",
+		"delete_protection_validation": false,
+		"name":                         "${var.name}",
+		"servers":                      masterSlaveServerGroupAccEciServers(),
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: initialConfig,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"name":      name,
+						"servers.#": "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Master",
+						"type":        "eci",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Slave",
+						"type":        "eci",
+					}),
+					checkMasterSlaveServerGroupBackendTypeRead(resourceId, "eci"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+		},
+	})
+}
+
+func masterSlaveServerGroupAccEciServers() []map[string]interface{} {
+	return []map[string]interface{}{
+		{
+			"server_id":   "${alicloud_eci_container_group.default.0.id}",
+			"port":        "100",
+			"weight":      "100",
+			"type":        "eci",
+			"server_type": "Master",
+		},
+		{
+			"server_id":   "${alicloud_eci_container_group.default.1.id}",
+			"port":        "100",
+			"weight":      "100",
+			"type":        "eci",
+			"server_type": "Slave",
+		},
+	}
+}
+
+func resourceMasterSlaveServerGroupEciConfigDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+data "alicloud_slb_zones" "default" {
+    available_slb_address_type = "vpc"
+}
+resource "alicloud_vpc" "default" {
+    vpc_name   = var.name
+    cidr_block = "192.168.0.0/16"
+}
+resource "alicloud_vswitch" "default" {
+    vswitch_name = var.name
+    vpc_id       = alicloud_vpc.default.id
+    cidr_block   = "192.168.0.0/24"
+    zone_id      = data.alicloud_slb_zones.default.zones.0.id
+}
+resource "alicloud_security_group" "default" {
+    name   = var.name
+    vpc_id = alicloud_vpc.default.id
+}
+resource "alicloud_slb_load_balancer" "default" {
+    load_balancer_name = var.name
+    vswitch_id         = alicloud_vswitch.default.id
+    load_balancer_spec = "slb.s2.small"
+    address_type       = "intranet"
+}
+resource "alicloud_eci_container_group" "default" {
+    count                = 2
+    container_group_name = "%s-${count.index}"
+    vswitch_id           = alicloud_vswitch.default.id
+    security_group_id    = alicloud_security_group.default.id
+    containers {
+        image             = "registry-vpc.%s.aliyuncs.com/eci_open/nginx:alpine"
+        name              = "nginx"
+        working_dir       = "/tmp/nginx"
+        image_pull_policy = "IfNotPresent"
+        commands          = ["/bin/sh", "-c", "sleep 9999"]
+        ports {
+            port     = 80
+            protocol = "TCP"
+        }
+    }
+}
+`, name, name, acctest.DefaultRegionToTest)
+}
+
+func checkMasterSlaveServerGroupBackendTypeRead(resourceId, wantType string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("master slave server group %s has no ID for Describe", resourceId)
+		}
+		service := slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+		response, err := service.DescribeSlbMasterSlaveServerGroup(rs.Primary.ID)
+		if err != nil {
+			return err
+		}
+		if response == nil {
+			return fmt.Errorf("master slave server group %s returned an empty Describe response", rs.Primary.ID)
+		}
+		servers := response.MasterSlaveBackendServers.MasterSlaveBackendServer
+		if len(servers) != 2 {
+			return fmt.Errorf("master slave server group %s returned %d backend servers, want 2", rs.Primary.ID, len(servers))
+		}
+		for _, server := range servers {
+			if server.Type != wantType {
+				return fmt.Errorf("Describe server %s role %s returned type %q, want %q", server.ServerId, server.ServerType, server.Type, wantType)
+			}
+		}
+		return nil
+	}
+}
+
+func TestUnitAlicloudSLBMasterSlaveServerGroupServerTypeValidation(t *testing.T) {
+	cases := []struct {
+		name    string
+		ctype   string
+		wantErr bool
+	}{
+		{name: "ecs", ctype: "ecs", wantErr: false},
+		{name: "eni", ctype: "eni", wantErr: false},
+		{name: "eci", ctype: "eci", wantErr: false},
+		{name: "invalid", ctype: "instance", wantErr: true},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			servers := masterSlaveServerGroupUnitTestServers()
+			for _, server := range servers {
+				server.(map[string]interface{})["type"] = c.ctype
+			}
+			diags := slb.ResourceMasterSlaveServerGroup().Validate(sdkterraform.NewResourceConfigRaw(map[string]interface{}{
+				"load_balancer_id": "lb-test",
+				"name":             "group-test",
+				"servers":          servers,
+			}))
+			var messages []string
+			for _, d := range diags {
+				messages = append(messages, d.Summary+" "+d.Detail)
+			}
+			report := strings.Join(messages, " | ")
+
+			if gotErr := diags.HasError(); gotErr != c.wantErr {
+				t.Fatalf("type %q: want validation error %v, got %v: %s", c.ctype, c.wantErr, gotErr, report)
+			}
+		})
+	}
+}

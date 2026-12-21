@@ -2,7 +2,6 @@
 subcategory: "Function Compute Service (FC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fc_function_async_invoke_config"
-sidebar_current: "docs-alicloud-resource-fc-function-async-invoke-config"
 description: |-
   Provides an Alicloud Function Compute Function Async Invoke Config resource.
 ---

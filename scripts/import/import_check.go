@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	providerregistry "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/registry"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
@@ -17,6 +18,7 @@ import (
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 const (
@@ -28,11 +30,12 @@ const (
 var (
 	argBulletRe     = regexp.MustCompile(`^\*\s+` + "`" + `([a-zA-Z0-9_]+)` + "`" + `\s*-\s*\(([^)]*)\)(.*)$`)
 	requiredRe      = regexp.MustCompile(`\bRequired\b`)
+	optionalRe      = regexp.MustCompile(`\bOptional\b`)
 	importHeadingRe = regexp.MustCompile(`(?mi)^##\s+Import\s*$`)
 )
 
 func main() {
-	patchGenerated := flag.Bool("patch-generated", false, "patch generate.tf with documented non-importable required fields from main.tf")
+	patchGenerated := flag.Bool("patch-generated", false, "patch generate.tf with documented non-importable fields from main.tf")
 	docsDir := flag.String("docs-dir", filepath.Join("website", "docs", "r"), "directory containing resource markdown docs")
 	flag.Parse()
 
@@ -48,7 +51,12 @@ func main() {
 			log.Println("patching generated import config failed, error: ", err)
 			os.Exit(1)
 		}
+		reportPath := filepath.Join(dir, importOverrideResult)
 		if len(applied) == 0 {
+			if err := os.Remove(reportPath); err != nil && !os.IsNotExist(err) {
+				log.Println("removing stale import override report failed, error: ", err)
+				os.Exit(1)
+			}
 			return
 		}
 		payload, err := json.MarshalIndent(ImportOverrideReport{Applied: applied}, "", "  ")
@@ -56,7 +64,7 @@ func main() {
 			log.Println("marshalling import override report failed, error: ", err)
 			os.Exit(1)
 		}
-		if err := os.WriteFile(filepath.Join(dir, importOverrideResult), payload, 0644); err != nil {
+		if err := os.WriteFile(reportPath, payload, 0644); err != nil {
 			log.Println("writing import override report failed, error: ", err)
 			os.Exit(1)
 		}
@@ -128,6 +136,20 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
 			continue
 		}
+		// ECS instances and network interfaces cannot produce a valid generated
+		// import config: -generate-config-out writes both sides of ConflictsWith
+		// pairs (ipv4_prefixes/ipv4_prefix_count, ipv6_addresses/ipv6_address_count,
+		// private_ip_addresses/secondary_private_ip_address_count) and zero values
+		// that fail range validation (auto_renew_period, http_put_response_hop_limit),
+		// so the import plan fails schema validation before the zero-mutation check
+		// can run. The resources are still fully exercised by apply and destroy.
+		if res.Type == "alicloud_instance" || res.Type == "alicloud_ecs_network_interface" {
+			address := res.Type + "." + res.Name
+			reason := "generated-config exception: conflicting optional attributes and range-validated zero values emitted by -generate-config-out"
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: reason})
+			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
+			continue
+		}
 		// RDS account import cannot hold a generated config: the account
 		// password comes from a sensitive ExactlyOneOf group
 		// (account_password, account_password_wo, kms_encrypted_password,
@@ -138,6 +160,18 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 		if res.Type == "alicloud_rds_account" {
 			address := res.Type + "." + res.Name
 			reason := "generated-config exception: the sensitive ExactlyOneOf password group is not returned by the API"
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: reason})
+			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
+			continue
+		}
+		// ROS stack instance import is structurally non-zero-mutation: the
+		// sensitive parameter_overrides set is written to generated config as
+		// redacted placeholders, so the generated import config always drifts
+		// against the imported state. The resource ACC import tests keep the
+		// state-level round-trip verified.
+		if res.Type == "alicloud_ros_stack_instance" {
+			address := res.Type + "." + res.Name
+			reason := "generated-config exception: the sensitive parameter_overrides set is redacted in generated config and always drifts"
 			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: reason})
 			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
 			continue
@@ -251,9 +285,10 @@ type ImportCapabilityReport struct {
 	Skipped  []ImportSkip `json:"skipped"`
 }
 
-// patchGeneratedConfig restores documented create-only Required attributes/blocks
-// from main.tf into generate.tf when missing from Terraform's generated config,
-// and adds only those attributes to lifecycle.ignore_changes.
+// patchGeneratedConfig restores documented non-importable required arguments
+// and Optional members of AtLeastOneOf/ExactlyOneOf groups from main.tf into
+// generate.tf when missing from Terraform's generated config, and adds only
+// those attributes to lifecycle.ignore_changes.
 func patchGeneratedConfig(dir, docsDir string) ([]string, error) {
 	genPath := filepath.Join(dir, "generate.tf")
 	genBytes, err := os.ReadFile(genPath)
@@ -321,7 +356,7 @@ func patchGeneratedConfig(dir, docsDir string) ([]string, error) {
 			patchedOnBlock = append(patchedOnBlock, field)
 			entry := fmt.Sprintf("%s.%s.%s", resType, importName, field)
 			applied = append(applied, entry)
-			log.Printf("[import-override] applied documented create-only required field: %s", entry)
+			log.Printf("[import-override] applied documented non-importable field: %s", entry)
 		}
 		if len(patchedOnBlock) > 0 {
 			addIgnoreChanges(block.Body(), patchedOnBlock)
@@ -467,16 +502,30 @@ func documentedManualImportFields(docsDir, resType string) []string {
 	if err != nil {
 		return nil
 	}
-	return parseDocumentedManualImportFields(string(raw))
+	args := parseDocumentedManualImportArguments(string(raw))
+	fields := parseDocumentedManualImportFieldsFromArguments(args)
+	optionalFields := parseDocumentedManualImportOptionalFieldsFromArguments(args)
+	if len(optionalFields) == 0 {
+		return fields
+	}
+	res := sdkv2Resource(resType)
+	if res == nil {
+		log.Printf("[import-override] skip optional manual-import fields for %s: not present in SDKv2 provider resources", resType)
+		return fields
+	}
+	return selectDocumentedManualImportFields(fields, optionalFields, res)
 }
 
-// parseDocumentedManualImportFields extracts top-level Required arguments in
-// "## Argument Reference" whose description includes manualImportDocPhrase.
-func parseDocumentedManualImportFields(markdown string) []string {
+type documentedArgument struct {
+	name  string
+	flags string
+	text  string
+}
+
+func parseDocumentedManualImportArguments(markdown string) []documentedArgument {
 	lines := strings.Split(markdown, "\n")
 	inArgRef := false
-	seen := make(map[string]bool)
-	var fields []string
+	var args []documentedArgument
 
 	var curName, curFlags string
 	var curText strings.Builder
@@ -484,12 +533,7 @@ func parseDocumentedManualImportFields(markdown string) []string {
 		if curName == "" {
 			return
 		}
-		if requiredRe.MatchString(curFlags) && strings.Contains(strings.ToLower(curText.String()), manualImportDocPhrase) {
-			if !seen[curName] {
-				seen[curName] = true
-				fields = append(fields, curName)
-			}
-		}
+		args = append(args, documentedArgument{name: curName, flags: curFlags, text: curText.String()})
 		curName = ""
 		curFlags = ""
 		curText.Reset()
@@ -524,6 +568,132 @@ func parseDocumentedManualImportFields(markdown string) []string {
 		}
 	}
 	flush()
+	return args
+}
+
+func hasManualImportDocPhrase(text string) bool {
+	return strings.Contains(strings.ToLower(text), manualImportDocPhrase)
+}
+
+// parseDocumentedManualImportFields extracts top-level Required arguments in
+// "## Argument Reference" whose description includes manualImportDocPhrase.
+func parseDocumentedManualImportFields(markdown string) []string {
+	return parseDocumentedManualImportFieldsFromArguments(parseDocumentedManualImportArguments(markdown))
+}
+
+func parseDocumentedManualImportFieldsFromArguments(args []documentedArgument) []string {
+	seen := make(map[string]bool)
+	var fields []string
+	for _, arg := range args {
+		if requiredRe.MatchString(arg.flags) && hasManualImportDocPhrase(arg.text) {
+			if !seen[arg.name] {
+				seen[arg.name] = true
+				fields = append(fields, arg.name)
+			}
+		}
+	}
+	return fields
+}
+
+// parseDocumentedManualImportOptionalFields extracts top-level Optional
+// arguments in "## Argument Reference" whose description includes
+// manualImportDocPhrase. Callers restrict these to conditionally-required
+// schema members so ordinary Optional fields are never patched.
+func parseDocumentedManualImportOptionalFields(markdown string) []string {
+	return parseDocumentedManualImportOptionalFieldsFromArguments(parseDocumentedManualImportArguments(markdown))
+}
+
+func parseDocumentedManualImportOptionalFieldsFromArguments(args []documentedArgument) []string {
+	seen := make(map[string]bool)
+	var fields []string
+	for _, arg := range args {
+		if optionalRe.MatchString(arg.flags) && !requiredRe.MatchString(arg.flags) && hasManualImportDocPhrase(arg.text) {
+			if !seen[arg.name] {
+				seen[arg.name] = true
+				fields = append(fields, arg.name)
+			}
+		}
+	}
+	return fields
+}
+
+var (
+	providerSDKResourcesOnce sync.Once
+	providerSDKResources     map[string]*schema.Resource
+)
+
+func sdkv2Resource(resType string) *schema.Resource {
+	providerSDKResourcesOnce.Do(func() {
+		providerSDKResources = sdkv2.Provider().ResourcesMap
+	})
+	return providerSDKResources[resType]
+}
+
+// selectDocumentedManualImportFields keeps Required documented fields, adds
+// documented Optional members of AtLeastOneOf/ExactlyOneOf groups, and adds a
+// selected conditional field's documented RequiredWith companion only when the
+// schema requires that companion. Plugin-framework resources are not present
+// in the SDKv2 provider map and are skipped before this function runs.
+func selectDocumentedManualImportFields(required, optional []string, res *schema.Resource) []string {
+	seen := make(map[string]bool, len(required)+len(optional))
+	var fields []string
+	for _, field := range required {
+		if !seen[field] {
+			seen[field] = true
+			fields = append(fields, field)
+		}
+	}
+	optionalSet := make(map[string]bool, len(optional))
+	for _, field := range optional {
+		optionalSet[field] = true
+	}
+	conditional := conditionallyRequiredFieldsForSchema(res)
+	for _, field := range optional {
+		if !conditional[field] || seen[field] {
+			continue
+		}
+		seen[field] = true
+		fields = append(fields, field)
+		if res == nil {
+			continue
+		}
+		s := res.Schema[field]
+		if s == nil {
+			continue
+		}
+		for _, companion := range s.RequiredWith {
+			if seen[companion] || !optionalSet[companion] {
+				continue
+			}
+			if res.Schema[companion] == nil {
+				continue
+			}
+			seen[companion] = true
+			fields = append(fields, companion)
+		}
+	}
+	return fields
+}
+
+func conditionallyRequiredFieldsForSchema(res *schema.Resource) map[string]bool {
+	fields := make(map[string]bool)
+	if res == nil {
+		return fields
+	}
+	for name, s := range res.Schema {
+		if s == nil {
+			continue
+		}
+		for _, group := range [][]string{s.AtLeastOneOf, s.ExactlyOneOf} {
+			if len(group) == 0 {
+				continue
+			}
+			fields[name] = true
+			for _, member := range group {
+				fields[member] = true
+			}
+		}
+	}
 	return fields
 }
 

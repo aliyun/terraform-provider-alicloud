@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_private_zone"
-sidebar_current: "docs-alicloud-resource-cen-private-zone"
 description: |-
   Provides a Alicloud Cloud Enterprise Network (CEN) Private Zone resource.
 ---

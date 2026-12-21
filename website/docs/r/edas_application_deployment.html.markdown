@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_application_deployment"
-sidebar_current: "docs-alicloud-resource-edas-application-deployment"
 description: |-
   Deploys applications on EDAS.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_backup_policies"
-sidebar_current: "docs-alicloud-datasource-threat-detection-backup-policies"
 description: |-
   Provides a list of Threat Detection Backup Policies to the user.
 ---

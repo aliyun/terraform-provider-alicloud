@@ -2,7 +2,6 @@
 subcategory: "Database File System (DBFS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dbfs_service_linked_role"
-sidebar_current: "docs-alicloud-resource-dbfs-service-linked-role"
 description: |-
     Provides a resource to create the Dbfs service-linked roles(SLR).
 ---

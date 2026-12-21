@@ -2,7 +2,6 @@
 subcategory: "Function Compute Service (FC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fc_triggers"
-sidebar_current: "docs-alicloud-datasource-fc-triggers"
 description: |-
     Provides a list of FC triggers to the user.
 ---

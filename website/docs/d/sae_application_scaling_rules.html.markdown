@@ -2,7 +2,6 @@
 subcategory: "Serverless App Engine (SAE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sae_application_scaling_rules"
-sidebar_current: "docs-alicloud-datasource-sae-application-scaling-rules"
 description: |-
   Provides a list of Sae Application Scaling Rules to the user.
 ---

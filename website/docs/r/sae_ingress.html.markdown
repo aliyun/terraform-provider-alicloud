@@ -2,7 +2,6 @@
 subcategory: "Serverless App Engine (SAE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sae_ingress"
-sidebar_current: "docs-alicloud-resource-sae-ingress"
 description: |-
   Provides a Alicloud Serverless App Engine (SAE) Ingress resource.
 ---

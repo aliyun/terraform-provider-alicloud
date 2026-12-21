@@ -252,6 +252,37 @@ class ReviewCiTest(unittest.TestCase):
         report['conclusion'] = 'success'
         self.assertEqual('PASSED', ci.apply_ci_gate(report)['resultKind'])
 
+    def test_formal_mixed_blocking_and_verifying_stays_pending_until_all_settle(self):
+        for incremental in (True, False):
+            with self.subTest(incremental=incremental):
+                report = {
+                    'status': 'completed',
+                    'conclusion': 'pending',
+                    'findings': [
+                        {'findingId': 'F-12', 'severity': 'p1', 'prRelation': 'introduced'},
+                        {'findingId': 'F-23', 'severity': 'p0', 'prRelation': 'introduced'},
+                    ],
+                    'dispositions': {
+                        'F-12': {'state': 'adopted', 'verdict': 'REPRODUCED'},
+                        'F-23': {'state': 'verifying'},
+                    },
+                }
+                if incremental:
+                    report['gatePolicy'] = ci.FORMAL_INCREMENTAL
+                formal = ci.apply_ci_gate(report, 'formal')
+                self.assertEqual(('pending', 'VERIFYING'), (formal['ciConclusion'], formal['resultKind']))
+                self.assertIn('已有 1 项确认阻断（F-12）', formal['gateMessage'])
+                self.assertIn('F-23', formal['gateMessage'])
+                # Sonus AI review keeps its existing fail-fast behavior on blocking findings.
+                ai = ci.apply_ci_gate(report, 'ai')
+                self.assertEqual(('failure', 'FINDINGS_BLOCKED'), (ai['ciConclusion'], ai['resultKind']))
+                # Once ACube finishes all verifications and reports failure, formal gate fails with all blockers.
+                report['dispositions']['F-23'] = {'state': 'adopted', 'verdict': 'REPRODUCED'}
+                report['conclusion'] = 'failure'
+                final = ci.apply_ci_gate(report, 'formal')
+                self.assertEqual(('failure', 'FINDINGS_BLOCKED'), (final['ciConclusion'], final['resultKind']))
+                self.assertEqual(['F-12', 'F-23'], final['blockingFindingIds'])
+
     def test_expanded_high_severity_blocks_incremental_gate_until_dismissed(self):
         report = {'gatePolicy': ci.FORMAL_INCREMENTAL, 'status': 'completed', 'conclusion': 'pending',
                   'findings': [{'findingId': 'F-01', 'severity': 'p1', 'prRelation': 'expanded'},
@@ -398,7 +429,9 @@ class ReviewCiTest(unittest.TestCase):
         with patch.dict(ci.os.environ, env), patch.object(ci, 'request', side_effect=[waiting, decided]) as request, \
                 patch.object(ci, 'publish'), patch.object(ci.time, 'sleep'), redirect_stdout(out):
             self.assertEqual(1, ci.main())
-        self.assertEqual(request.call_args_list[0], request.call_args_list[1], 'same path and body, same run')
+        self.assertEqual(request.call_args_list[0].args, request.call_args_list[1].args, 'same path and body, same run')
+        self.assertFalse(request.call_args_list[0].kwargs.get('has_task', True))
+        self.assertTrue(request.call_args_list[1].kwargs.get('has_task', False))
         log = out.getvalue()
         self.assertIn('ACUBE_REVIEW_RESULT kind=FINDINGS_BLOCKED', log)
         self.assertIn('id=F-02 severity=P1 state=adopted actor=AGENT verdict=REPRODUCED comment=99', log)
@@ -589,7 +622,9 @@ class AiReviewOnDemandTest(unittest.TestCase):
         skipped = {'status': 'skipped', 'conclusion': 'success', 'headSha': self.HEAD, 'mr': 7, 'summary': '抽检未选中本次提交。'}
         code, lines, _, request, _ = self.run_ai([reused, skipped])
         self.assertEqual(0, code)
-        self.assertEqual(request.call_args_list[0], request.call_args_list[1], 'the same run asks again')
+        self.assertEqual(request.call_args_list[0].args, request.call_args_list[1].args, 'the same run asks again')
+        self.assertFalse(request.call_args_list[0].kwargs.get('has_task', True))
+        self.assertTrue(request.call_args_list[1].kwargs.get('has_task', False))
         self.assertEqual(['抽检未选中本次提交。', 'ACUBE_REVIEW_RESULT kind=SKIPPED'], lines[-2:])
 
     def test_skip_reason_falls_back_to_reason_code_or_a_note(self):
@@ -675,4 +710,106 @@ class AiReviewOnDemandTest(unittest.TestCase):
                 self.assertIn(f'href="{expected.replace("&", "&amp;")}"', md)
                 self.assertIn(f'href="{(expected + "&finding=F-01").replace("&", "&amp;")}"', md)
                 self.assertNotIn('/buc/#/terraform/resource-review', md)
+
+    def test_start_failure_without_task_reports_diagnostic_code_without_misleading_task_hint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary_md = Path(tmp) / 'summary.md'
+            env = {'ACUBE_REVIEW_KIND': 'formal', 'ACUBE_MR': '31732019', 'ACUBE_HEAD': self.HEAD,
+                   'ACUBE_CI_RUN': '104955347', 'ACUBE_PROVIDER_RUN_TOKEN': 'x' * 32,
+                   'AONE_CI_SUMMARY_MD': str(summary_md)}
+            clock, opener, out = FakeClock(), MagicMock(), io.StringIO()
+            opener.open.side_effect = lambda req, timeout: (_ for _ in ()).throw(
+                ci.urllib.error.HTTPError(ci.ORIGIN, 503, 'error', {},
+                                          answer({'detail': 'review_changed_files_unavailable'})))
+            orig_cwd = ci.os.getcwd()
+            try:
+                ci.os.chdir(tmp)
+                with patch.dict(ci.os.environ, env), patch.object(ci.urllib.request, 'build_opener', return_value=opener), \
+                        patch.object(ci.time, 'monotonic', clock.monotonic), patch.object(ci.time, 'sleep', clock.sleep), \
+                        redirect_stdout(out), redirect_stderr(io.StringIO()):
+                    code = ci.main()
+            finally:
+                ci.os.chdir(orig_cwd)
+            lines = out.getvalue().splitlines()
+            self.assertEqual(1, code)
+            self.assertIn('review_changed_files_unavailable', lines[-1])
+            self.assertIn('review_not_started', lines[-1])
+            self.assertNotIn('check_task_in_ACube', lines[-1])
+            md = summary_md.read_text(encoding='utf-8')
+            self.assertIn('- 任务：未创建', md)
+            self.assertIn('评审尚未启动，CI 未获取到 ACube 任务（未创建或回执丢失）', md)
+            self.assertIn('review\\_changed\\_files\\_unavailable', md)
+
+    def test_first_poll_failure_preserves_created_task_id_and_avoids_unstarted_hint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary_md = Path(tmp) / 'summary.md'
+            env = {'ACUBE_REVIEW_KIND': 'formal', 'ACUBE_MR': '31732019', 'ACUBE_HEAD': self.HEAD,
+                   'ACUBE_CI_RUN': '104955348', 'ACUBE_PROVIDER_RUN_TOKEN': 'x' * 32,
+                   'AONE_CI_SUMMARY_MD': str(summary_md)}
+            clock, opener, out = FakeClock(), MagicMock(), io.StringIO()
+            calls = {'n': 0}
+
+            def open_side_effect(req, timeout):
+                calls['n'] += 1
+                if calls['n'] == 1:
+                    return answer({'taskId': self.TID})
+                raise ci.urllib.error.HTTPError(ci.ORIGIN, 503, 'error', {}, answer({'detail': 'service unavailable'}))
+
+            opener.open.side_effect = open_side_effect
+            orig_cwd = ci.os.getcwd()
+            try:
+                ci.os.chdir(tmp)
+                with patch.dict(ci.os.environ, env), patch.object(ci.urllib.request, 'build_opener', return_value=opener), \
+                        patch.object(ci.time, 'monotonic', clock.monotonic), patch.object(ci.time, 'sleep', clock.sleep), \
+                        redirect_stdout(out), redirect_stderr(io.StringIO()):
+                    code = ci.main()
+            finally:
+                ci.os.chdir(orig_cwd)
+            lines = out.getvalue().splitlines()
+            self.assertEqual(1, code)
+            self.assertIn('check_task_in_ACube', lines[-1])
+            self.assertNotIn('review_not_started', lines[-1])
+            md = summary_md.read_text(encoding='utf-8')
+            self.assertIn('- 任务：' + ci.text(self.TID), md)
+            self.assertIn('taskId=' + self.TID, md)
+            self.assertNotIn('- 任务：未创建', md)
+            self.assertNotIn('评审尚未启动', md)
+
+    def test_reuse_repoll_failure_uses_existing_task_hint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary_md = Path(tmp) / 'summary.md'
+            env = {'ACUBE_REVIEW_KIND': 'formal', 'ACUBE_MR': '31732019', 'ACUBE_HEAD': self.HEAD,
+                   'ACUBE_CI_RUN': '104955349', 'ACUBE_PROVIDER_RUN_TOKEN': 'x' * 32,
+                   'AONE_CI_SUMMARY_MD': str(summary_md)}
+            reused = {'reused': True, 'status': 'completed', 'conclusion': 'pending', 'mr': 31732019,
+                      'ciHeadSha': self.HEAD, 'headSha': 'b' * 40, 'taskId': self.TID,
+                      'reusePolicy': 'review-content-v1',
+                      'findings': [{'findingId': 'F-01', 'severity': 'p1'}],
+                      'dispositions': {'F-01': {'state': 'verifying'}}}
+            clock, opener, out = FakeClock(), MagicMock(), io.StringIO()
+            calls = {'n': 0}
+
+            def open_side_effect(req, timeout):
+                calls['n'] += 1
+                if calls['n'] == 1:
+                    return answer(reused)
+                raise ci.urllib.error.HTTPError(ci.ORIGIN, 503, 'error', {}, answer({'detail': 'service unavailable'}))
+
+            opener.open.side_effect = open_side_effect
+            orig_cwd = ci.os.getcwd()
+            try:
+                ci.os.chdir(tmp)
+                with patch.dict(ci.os.environ, env), patch.object(ci.urllib.request, 'build_opener', return_value=opener), \
+                        patch.object(ci.time, 'monotonic', clock.monotonic), patch.object(ci.time, 'sleep', clock.sleep), \
+                        redirect_stdout(out), redirect_stderr(io.StringIO()):
+                    code = ci.main()
+            finally:
+                ci.os.chdir(orig_cwd)
+            lines = out.getvalue().splitlines()
+            self.assertEqual(1, code)
+            self.assertIn('check_task_in_ACube', lines[-1])
+            self.assertNotIn('review_not_started', lines[-1])
+            md = summary_md.read_text(encoding='utf-8')
+            self.assertIn('- 任务：' + ci.text(self.TID), md)
+            self.assertNotIn('评审尚未启动', md)
 

@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_address_books"
-sidebar_current: "docs-alicloud-datasource-cloud-firewall-address-books"
 description: |-
   Provides a list of Cloud Firewall Address Books to the user.
 ---

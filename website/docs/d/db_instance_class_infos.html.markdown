@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_db_instance_class_infos"
-sidebar_current: "docs-alicloud-datasource-db-instance-class-infos"
 description: |-
     Provides a list of RDS instacne classes detailed info.
 ---

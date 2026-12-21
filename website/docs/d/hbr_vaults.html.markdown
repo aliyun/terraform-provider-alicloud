@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_vaults"
-sidebar_current: "docs-alicloud-datasource-hbr-vaults"
 description: |-
   Provides a list of Hybrid Backup Recovery (HBR) Backup vaults to the user.
 ---

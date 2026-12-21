@@ -2,7 +2,6 @@
 subcategory: "Service Catalog"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_service_catalog_product_versions"
-sidebar_current: "docs-alicloud-datasource-service_catalog-product-versions"
 description: |-
   Provides a list of Service Catalog Product Version owned by an Alibaba Cloud account.
 ---

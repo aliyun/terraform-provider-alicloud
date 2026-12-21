@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_zones"
-sidebar_current: "docs-alicloud-datasource-polardb-zones"
 description: |-
     Provides a list of availability zones for PolarDB that can be used by an Alibaba Cloud account.
 ---

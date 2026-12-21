@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_internet_endpoint"
-sidebar_current: "docs-alicloud-resource-cr-internet-endpoint"
 description: |-
   Provides a Alicloud CR Internet Endpoint resource.
 ---

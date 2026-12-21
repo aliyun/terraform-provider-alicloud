@@ -171,9 +171,11 @@ The following arguments are supported:
 * `load_balancer_name` - (Optional, String) The name of the resource
 * `modification_protection_config` - (Optional, Computed, List) Modify the Protection Configuration See [`modification_protection_config`](#modification_protection_config) below.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group
+* `retain_resource_type` - (Optional, Set, Available since v2.8.0) The types of ALB-created resources to retain when updating `zone_mappings` or `address_type`. Valid values: `eip`. When a zone is removed from an Internet-facing ALB or the address type is changed, the value is sent with the `UpdateLoadBalancerZones` or `UpdateLoadBalancerAddressTypeConfig` request so that an EIP created and bound by ALB is retained; Anycast EIPs cannot be retained and EIPs that you bound yourself are retained automatically. This argument is a request option and is not returned by the query API. Omitting this argument or setting it to an empty set does not request retention.
+* `security_group_ids` - (Optional, ForceNew, Computed, Set, Available since v2.8.0) The IDs of the security groups associated with the ALB instance. If you do not specify this parameter, the value is read back from the instance, including security groups attached by `alicloud_alb_load_balancer_security_group_attachment`. Changing this parameter forces a new ALB instance to be created and sends `SecurityGroupIds` on `CreateLoadBalancer`; as a safety guard, a non-empty configuration that is a strict subset of the current state (for example after security groups were bound through `alicloud_alb_load_balancer_security_group_attachment`) is rejected at plan time instead of scheduling a replacement, so set this parameter to an empty list first and then to the desired list to replace the instance with fewer security groups. Removing this parameter from the configuration keeps the current bindings and does not detach the security groups; to bind or detach security groups without replacing the ALB instance, use `alicloud_alb_load_balancer_security_group_attachment` instead. Do not combine this parameter with `alicloud_alb_load_balancer_security_group_attachment` on the same ALB instance.
 * `tags` - (Optional, Map) The tag of the resource
 * `vpc_id` - (Required, ForceNew, String) The ID of the virtual private cloud (VPC) where the SLB instance is deployed.
-* `zone_mappings` - (Required, Set) The zones and vSwitches. You must specify at least two zones. See [`zone_mappings`](#zone_mappings) below.
+* `zone_mappings` - (Optional, Computed, Set) The zones and vSwitches. You must specify at least one zone when creating the load balancer; if the region supports two or more zones, specify at least two zones. For an existing load balancer, this argument can be omitted to keep the current zones. See [`zone_mappings`](#zone_mappings) below.
 * `access_log_config` - (Optional, Set) The configuration of the access log. See [`access_log_config`](#access_log_config) below.
 * `deletion_protection_enabled` - (Optional, Computed, Bool) Specifies whether to enable deletion protection. Default value: `false`. Valid values:
   - `true`: Enables deletion protection.
@@ -220,7 +222,7 @@ The modification_protection_config supports the following:
 The zone_mappings supports the following:
 
 * `allocation_id` - (Optional, Computed, String, Available since v1.243.0) The ID of the EIP instance.
-* `eip_type` - (Optional, Computed, String, Available since v1.243.0) The type of the EIP instance.
+* `eip_type` - (Optional, Computed, String, Available since v1.243.0) The type of the EIP instance. Valid values: `Common`, `Anycast`. When omitted during creation, the API default `Common` is used. For an existing or imported load balancer, omitting this field keeps the current state value; the provider populates the attribute from the API response during read, and the value can be empty when the response omits the EIP type (for example, an Intranet load balancer).
 * `intranet_address` - (Optional, Computed, String, Available since v1.243.0) IPv4 private network address.
 * `vswitch_id` - (Required, String) The ID of the vSwitch that corresponds to the zone. Each zone can use only one vSwitch and subnet.
 * `zone_id` - (Required, String) The ID of the zone to which the SLB instance belongs.
@@ -235,7 +237,7 @@ The following attributes are exported:
 * `dns_name` - (String) DNS Domain Name
 * `region_id` - (String) The region ID of the resource
 * `status` - (String) Server Load Balancer Instance Status:, indicating that the instance listener will no longer forward traffic.(default).
-* `zone_mappings` - The zones and vSwitches. You must specify at least two zones.
+* `zone_mappings` - The zones and vSwitches. Specify at least one zone when creating the load balancer; if the region supports two or more zones, specify at least two zones.
 
 ---
 
@@ -263,7 +265,7 @@ The load_balancer_addresses supports the following attributes:
 
 * `address` - (String) An IP address of the IPv4 type.
 * `allocation_id` - (String) The elastic IP identifier.
-* `eip_type` - (String) The type of the public EIP. Value:
+* `eip_type` - (String) The type of the public EIP. Valid values: `Common`, `Anycast`. The value is empty when the API response omits the EIP type, including for an Intranet load balancer.
 * `intranet_address` - (String) IPv4 private network address.
 * `intranet_address_hc_status` - (String) The private network IPv4 address detection status of the application-oriented load balancing instance.
 * `ipv4_local_addresses` - (List) IPv4 Local address list. The list of addresses used by ALB to interact with the backend service.

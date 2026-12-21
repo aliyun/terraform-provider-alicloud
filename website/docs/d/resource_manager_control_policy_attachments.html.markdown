@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_control_policy_attachments"
-sidebar_current: "docs-alicloud-datasource-resource-manager-control-policy-attachments"
 description: |-
   Provides a list of Resource Manager Control Policy Attachments to the user.
 ---

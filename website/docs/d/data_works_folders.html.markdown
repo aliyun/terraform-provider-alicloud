@@ -2,7 +2,6 @@
 subcategory: "DataWorks"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_data_works_folders"
-sidebar_current: "docs-alicloud-datasource-data-works-folders"
 description: |-
   Provides a list of Data Works Folders to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "CDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cdn_fc_trigger"
-sidebar_current: "docs-alicloud-resource-cdn-fc-trigger"
 description: |-
   Provides a Alicloud CDN Fc Trigger resource.
 ---

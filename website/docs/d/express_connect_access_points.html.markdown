@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_express_connect_access_points"
-sidebar_current: "docs-alicloud-datasource-express-connect-access-points"
 description: |-
   Provides a list of Express Connect Access Points to the user.
 ---

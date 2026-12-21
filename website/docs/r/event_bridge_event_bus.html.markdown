@@ -2,7 +2,6 @@
 subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_event_bus"
-sidebar_current: "docs-alicloud-resource-event-bridge-event-bus"
 description: |-
   Provides a Alicloud Event Bridge Event Bus resource.
 ---

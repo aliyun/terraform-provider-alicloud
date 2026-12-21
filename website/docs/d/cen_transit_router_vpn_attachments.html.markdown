@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_router_vpn_attachments"
-sidebar_current: "docs-alicloud-datasource-cen-transit-router-vpn-attachments"
 description: |-
   Provides a list of Cen Transit Router Vpn Attachment owned by an Alibaba Cloud account.
 ---

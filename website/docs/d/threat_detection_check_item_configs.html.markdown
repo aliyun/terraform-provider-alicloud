@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_check_item_configs"
-sidebar_current: "docs-alicloud-datasource-threat-detection-check-item-configs"
 description: |-
   Provides a list of Threat Detection Check Item Config owned by an Alibaba Cloud account.
 ---

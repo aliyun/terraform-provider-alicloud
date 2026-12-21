@@ -2,7 +2,6 @@
 subcategory: "IMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ims_default_domain"
-sidebar_current: "docs-alicloud-datasource-ims-default-domain"
 description: |-
     Provides the default domain of the Alibaba Cloud account.
 ---

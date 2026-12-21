@@ -2,7 +2,6 @@
 subcategory: "ROS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ros_template"
-sidebar_current: "docs-alicloud-resource-ros-template"
 description: |-
   Provides a Alicloud ROS Template resource.
 ---

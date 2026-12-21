@@ -2,7 +2,6 @@
 subcategory: "Elastic Block Storage (EBS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ebs_dedicated_block_storage_clusters"
-sidebar_current: "docs-alicloud-datasource-ebs-dedicated-block-storage-clusters"
 description: |-
   Provides a list of Ebs Dedicated Block Storage Cluster owned by an Alibaba Cloud account.
 ---

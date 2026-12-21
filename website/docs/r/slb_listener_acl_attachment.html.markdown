@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_listener_acl_attachment"
-sidebar_current: "docs-alicloud-resource-slb-listener-acl-attachment"
 description: |-
   Provides a Alicloud Classic Load Balancer (SLB) Listener ACL Attachment resource.
 ---

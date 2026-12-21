@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_launch_templates"
-sidebar_current: "docs-alicloud-datasource-ecs-launch-templates"
 description: |-
   Provides a list of Ecs Launch Templates to the user.
 ---

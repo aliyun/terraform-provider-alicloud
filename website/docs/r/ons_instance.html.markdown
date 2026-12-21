@@ -2,7 +2,6 @@
 subcategory: "RocketMQ (Ons)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ons_instance"
-sidebar_current: "docs-alicloud-resource-ons-instance"
 description: |-
   Provides a Alicloud ONS Instance resource.
 ---

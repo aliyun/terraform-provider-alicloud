@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_access_log"
-sidebar_current: "docs-alicloud-resource-ga-access-log"
 description: |-
   Provides a Alicloud Global Accelerator (GA) Access Log resource.
 ---

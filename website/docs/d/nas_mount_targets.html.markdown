@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_mount_targets"
-sidebar_current: "docs-alicloud-datasource-nas-mount-targets"
 description: |-
   Provides a list of mns topic subscriptions available to the user.
 ---

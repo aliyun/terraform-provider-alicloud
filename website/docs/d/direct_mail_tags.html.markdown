@@ -2,7 +2,6 @@
 subcategory: "Direct Mail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_direct_mail_tags"
-sidebar_current: "docs-alicloud-datasource-direct-mail-tags"
 description: |-
   Provides a list of Direct Mail Tags to the user.
 ---

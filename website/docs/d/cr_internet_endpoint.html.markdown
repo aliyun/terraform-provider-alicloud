@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_internet_endpoint"
-sidebar_current: "docs-alicloud-datasource-cr-internet-endpoint"
 description: |-
   Provides the CR Internet Endpoint of the current Alibaba Cloud user.
 ---

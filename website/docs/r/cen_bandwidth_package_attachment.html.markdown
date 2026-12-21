@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_bandwidth_package_attachment"
-sidebar_current: "docs-alicloud-resource-cen-bandwidth-package-attachment"
 description: |-
   Provides a Alicloud CEN bandwidth package attachment resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_web_lock_configs"
-sidebar_current: "docs-alicloud-datasource-threat_detection-web-lock-configs"
 description: |-
   Provides a list of Threat Detection Web Lock Config owned by an Alibaba Cloud account.
 ---

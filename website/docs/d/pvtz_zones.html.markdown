@@ -2,7 +2,6 @@
 subcategory: "PrivateZone"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_pvtz_zones"
-sidebar_current: "docs-alicloud-datasource-pvtz-zones"
 description: |-
   Provides a list of Private Zones to the user.
 ---

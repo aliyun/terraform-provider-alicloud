@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_cluster_credential"
-sidebar_current: "docs-alicloud-ephemeral-cs-cluster-credential"
 description: |-
     Fetches an ACK cluster kubeconfig without persisting the credential to the state or plan.
 ---

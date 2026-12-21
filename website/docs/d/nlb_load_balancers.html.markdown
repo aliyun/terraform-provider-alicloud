@@ -2,7 +2,6 @@
 subcategory: "Network Load Balancer (NLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nlb_load_balancers"
-sidebar_current: "docs-alicloud-datasource-nlb-load-balancers"
 description: |-
   Provides a list of Nlb Load Balancers to the user.
 ---

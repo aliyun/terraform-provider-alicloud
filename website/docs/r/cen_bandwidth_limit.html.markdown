@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_bandwidth_limit"
-sidebar_current: "docs-alicloud-resource-cen-bandwidth-limit"
 description: |-
   Provides a Alicloud CEN cross-regional interconnection bandwidth configuration resource.
 ---

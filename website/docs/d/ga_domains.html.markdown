@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_domains"
-sidebar_current: "docs-alicloud-datasource-ga-domains"
 description: |-
   Provides a list of Ga Domain owned by an Alibaba Cloud account.
 ---

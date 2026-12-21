@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_vpc_firewall"
-sidebar_current: "docs-alicloud-resource-cloud-firewall-vpc-firewall"
 description: |-
   Provides a Alicloud Cloud Firewall Vpc Firewall resource.
 ---

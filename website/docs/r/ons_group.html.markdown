@@ -2,7 +2,6 @@
 subcategory: "RocketMQ (Ons)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ons_group"
-sidebar_current: "docs-alicloud-resource-ons-group"
 description: |-
   Provides a Alicloud ONS Group resource.
 ---

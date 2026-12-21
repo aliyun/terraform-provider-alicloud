@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_bandwidth_packages"
-sidebar_current: "docs-alicloud-datasource-cen-bandwidth-packages"
 description: |-
     Provides a list of CEN Bandwidth Packages owned by an Alibaba Cloud account.
 ---

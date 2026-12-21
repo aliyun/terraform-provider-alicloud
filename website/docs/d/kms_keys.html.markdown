@@ -2,7 +2,6 @@
 subcategory: "KMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kms_keys"
-sidebar_current: "docs-alicloud-datasource-kms-keys"
 description: |-
     Provides a list of available KMS Keys.
 ---

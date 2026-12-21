@@ -2,7 +2,6 @@
 subcategory: "ClickHouse"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_click_house_accounts"
-sidebar_current: "docs-alicloud-datasource-click-house-accounts"
 description: |-
   Provides a list of Click House Accounts to the user.
 ---

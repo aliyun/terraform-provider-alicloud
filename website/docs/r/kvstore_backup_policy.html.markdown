@@ -2,7 +2,6 @@
 subcategory: "Tair (Redis OSS-Compatible) and Memcache (KVStore)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kvstore_backup_policy"
-sidebar_current: "docs-alicloud-resource-kvstore-backup-policy"
 description: |-
   Provides a Backup Policy for Tair (Redis OSS-Compatible) And Memcache (KVStore) resource.
 ---

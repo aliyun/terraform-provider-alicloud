@@ -2,7 +2,6 @@
 subcategory: "Serverless App Engine (SAE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sae_applications"
-sidebar_current: "docs-alicloud-datasource-sae-applications"
 description: |-
   Provides a list of Sae Applications to the user.
 ---

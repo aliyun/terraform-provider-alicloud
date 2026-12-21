@@ -2,7 +2,6 @@
 subcategory: "Compute Nest"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_compute_nest_service_instances"
-sidebar_current: "docs-alicloud-datasource-compute-nest-service-instances"
 description: |-
   Provides a list of Compute Nest Service Instances to the user.
 ---

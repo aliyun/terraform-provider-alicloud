@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_basic_accelerate_ips"
-sidebar_current: "docs-alicloud-datasource-ga-basic-accelerate-ips"
 description: |-
   Provides a list of Global Accelerator (GA) Basic Accelerate IPs to the user.
 ---

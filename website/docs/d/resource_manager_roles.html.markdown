@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_roles"
-sidebar_current: "docs-alicloud-datasource-resource-manager-roles"
 description: |-
     Provides a list of Resource Manager Roles to the user.
 ---

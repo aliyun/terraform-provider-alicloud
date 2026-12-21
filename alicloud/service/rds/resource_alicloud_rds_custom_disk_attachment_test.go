@@ -47,6 +47,7 @@ func TestAccAliCloudRdsCustomDiskAttachment_basic12736(t *testing.T) {
 						"instance_id": acctest.CHECKSET,
 						//"delete_with_instance": "true",
 						"disk_id": acctest.CHECKSET,
+						"zone_id": acctest.CHECKSET,
 					}),
 				),
 			},
@@ -91,6 +92,7 @@ func TestAccAliCloudRdsCustomDiskAttachment_basic12736_twin(t *testing.T) {
 						"instance_id":          acctest.CHECKSET,
 						"delete_with_instance": "false",
 						"disk_id":              acctest.CHECKSET,
+						"zone_id":              acctest.CHECKSET,
 					}),
 				),
 			},
@@ -108,6 +110,7 @@ var AliCloudRdsCustomDiskAttachmentMap12736 = map[string]string{
 	"region_id":            acctest.CHECKSET,
 	"status":               acctest.CHECKSET,
 	"delete_with_instance": acctest.CHECKSET,
+	"zone_id":              acctest.CHECKSET,
 }
 
 func AliCloudRdsCustomDiskAttachmentBasicDependence12736(name string) string {
@@ -117,27 +120,28 @@ func AliCloudRdsCustomDiskAttachmentBasicDependence12736(name string) string {
 	}
 
 	data "alicloud_vpcs" "default" {
-  		name_regex = "^default-NODELETING$"
-	}
-	
-	data "alicloud_vswitches" "default" {
-  		vpc_id  = data.alicloud_vpcs.default.ids.0
-  		zone_id = "cn-hangzhou-i"
-	}
+  name_regex = "^default-NODELETING$"
+}
 
-	data "alicloud_security_groups" "default" {
-  		vpc_id     = data.alicloud_vpcs.default.ids.0
-  		name_regex = "default-NODELETING"
-	}
+data "alicloud_vswitches" "default" {
+  vpc_id  = data.alicloud_vpcs.default.ids.0
+  zone_id = "cn-hangzhou-j"
+}
+
+resource "alicloud_security_group" "default" {
+  security_group_name = var.name
+  vpc_id              = data.alicloud_vpcs.default.ids.0
+}
 
 resource "alicloud_rds_custom" "default" {
-  zone_id              = data.alicloud_vswitches.default.zone_id
+  zone_id              = data.alicloud_vswitches.default.vswitches.0.zone_id
   instance_charge_type = "PostPaid"
   vswitch_id           = data.alicloud_vswitches.default.ids.0
   amount               = "1"
-  security_group_ids   = [data.alicloud_security_groups.default.ids.0]
+  security_group_ids   = [alicloud_security_group.default.id]
   system_disk {
-    size = "40"
+    category = "cloud_essd"
+    size     = "40"
   }
   force         = true
   instance_type = "mysql.x4.xlarge.6cm"
@@ -145,9 +149,9 @@ resource "alicloud_rds_custom" "default" {
 }
 
 resource "alicloud_rds_custom_disk" "default" {
-  zone_id       = data.alicloud_vswitches.default.zone_id
+  zone_id       = data.alicloud_vswitches.default.vswitches.0.zone_id
   size          = "40"
-  disk_category = "cloud_ssd"
+  disk_category = "cloud_essd"
   auto_pay      = true
   disk_name     = "ran_disk_attach"
 }

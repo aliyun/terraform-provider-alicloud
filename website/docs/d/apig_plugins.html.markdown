@@ -2,7 +2,6 @@
 subcategory: "Cloud Native API Gateway (APIG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_apig_plugins"
-sidebar_current: "docs-alicloud-datasource-apig-plugins"
 description: |-
   Provides a list of Apig Plugin owned by an Alibaba Cloud account.
 ---

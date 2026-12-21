@@ -2,7 +2,6 @@
 subcategory: "ENS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ens_load_balancer_udp_listeners"
-sidebar_current: "docs-alicloud-datasource-ens-load-balancer-udp-listeners"
 description: |-
   Provides a list of ENS Load Balancer Udp Listener owned by an Alibaba Cloud account.
 ---

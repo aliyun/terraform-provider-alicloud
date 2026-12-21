@@ -2,7 +2,6 @@
 subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_api_destination"
-sidebar_current: "docs-alicloud-resource-event-bridge-api-destination"
 description: |-
   Provides a Alicloud Event Bridge Api Destination resource.
 ---

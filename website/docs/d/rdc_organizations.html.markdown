@@ -2,7 +2,6 @@
 subcategory: "Apsara Devops (RDC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rdc_organizations"
-sidebar_current: "docs-alicloud-datasource-rdc-organizations"
 description: |-
   Provides a list of Rdc Organizations to the user.
 ---

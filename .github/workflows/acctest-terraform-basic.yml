@@ -267,6 +267,89 @@ jobs:
           DIFF_HEAD: ${{ steps.change-range.outputs.diff_head }}
         run: bash scripts/ci/retry-policy-guard.sh
 
+  StaticDefectGuard:
+    needs: route
+    if: ${{ needs.route.outputs.relevant == 'true' }}
+    permissions:
+      contents: read
+    runs-on: ${{ needs.route.outputs.classification == 'trusted' && 'terraform-ci-lite' || fromJSON(needs.route.outputs.runner) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Resolve change range
+        id: change-range
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          CI_BASE_REPOSITORY_URL: https://github.com/${{ github.repository }}.git
+        run: scripts/ci/resolve-change-range.sh >> "$GITHUB_OUTPUT"
+      - name: Prepare writable Go/tool cache
+        # Route A: keep node-local Go/tool caches when the default HOME-owned
+        # directories are writable; redirect only the unwritable ones to a
+        # per-job $RUNNER_TEMP subdir so a polluted /home/runner on the trusted
+        # fleet no longer causes EACCES in setup-go/goimports/golangci-lint/
+        # tfproviderlint. Runs before setup-go so the env it exports is in effect
+        # for setup-go, the node-local seed restore and every later Go step.
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CI_BASE_REPOSITORY_URL: https://github.com/${{ github.repository }}.git
+        run: |
+          # Older PR checkouts may predate this helper. Keep legacy tool paths
+          # defined, then prefer the PR helper or its exact, validated base SHA.
+          echo "TF_CI_TOOLS_DIR=${TF_CI_TOOLS_DIR:-$HOME/.cache/terraform-ci-tools}" >> "$GITHUB_ENV"
+          echo "TF_DOC_TOOLS_DIR=${TF_DOC_TOOLS_DIR:-$HOME/.cache/terraform-doc-tools}" >> "$GITHUB_ENV"
+          helper=scripts/ci/ensure-writable-go-cache.sh
+          if [[ ! -s "$helper" && "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            helper="$RUNNER_TEMP/ensure-writable-go-cache.sh"
+            if ! git show "$PR_BASE_SHA:scripts/ci/ensure-writable-go-cache.sh" > "$helper" 2>/dev/null; then
+              git config --local --replace-all remote.ci-base.url "$CI_BASE_REPOSITORY_URL"
+              git config --local remote.ci-base.promisor true
+              git config --local remote.ci-base.partialclonefilter blob:none
+              if ! git fetch --no-tags --no-recurse-submodules --filter=blob:none ci-base "$PR_BASE_SHA" ||
+                 ! git show "$PR_BASE_SHA:scripts/ci/ensure-writable-go-cache.sh" > "$helper"; then
+                rm -f "$helper"
+              fi
+            fi
+          fi
+          if [[ -s "$helper" ]]; then
+            bash "$helper"
+          else
+            echo '::notice::Writable-cache helper unavailable; using runner defaults.'
+          fi
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: .go-version
+          cache: false
+      - name: Check deterministic static defects
+        env:
+          DIFF_BASE: ${{ steps.change-range.outputs.diff_base }}
+          DIFF_HEAD: ${{ steps.change-range.outputs.diff_head }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          checker=scripts/ci/staticdefect/main.go
+          if [[ ! -f "$checker" ]]; then
+            if git cat-file -e "$DIFF_BASE:$checker" 2>/dev/null; then
+              echo "Required static defect guard removed from PR head: $checker" >&2
+              exit 1
+            fi
+            if [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$PR_BASE_SHA:$checker" 2>/dev/null; then
+              checker="$RUNNER_TEMP/staticdefect_main.go"
+              git show "$PR_BASE_SHA:scripts/ci/staticdefect/main.go" > "$checker"
+            else
+              echo "Static defect guard not found in HEAD or PR base ($PR_BASE_SHA)." >&2
+              exit 1
+            fi
+          fi
+          GO111MODULE=off GOWORK=off go run "$checker" \
+            -base "$DIFF_BASE" -head "$DIFF_HEAD"
+
   BreakingChange:
     needs: route
     if: ${{ needs.route.outputs.relevant == 'true' }}

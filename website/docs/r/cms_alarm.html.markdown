@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_alarm"
-sidebar_current: "docs-alicloud-resource-cms-alarm"
 description: |-
   Provides a Alicloud Cloud Monitor Service Alarm resource.
 ---

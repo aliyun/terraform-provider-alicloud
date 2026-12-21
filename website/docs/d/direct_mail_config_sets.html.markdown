@@ -2,7 +2,6 @@
 subcategory: "Direct Mail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_direct_mail_config_sets"
-sidebar_current: "docs-alicloud-datasource-direct-mail-config-sets"
 description: |-
   Provides a list of Direct Mail Config Set owned by an Alibaba Cloud account.
 ---

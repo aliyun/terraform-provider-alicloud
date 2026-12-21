@@ -59,7 +59,7 @@ The following arguments are supported:
 * `certificate_config` - (Optional, Computed, List) Certificate configuration See [`certificate_config`](#certificate_config) below.
 * `check_url` - (Optional, String, Available since v1.206.0) Health test URL.
 * `domain_name` - (Required, ForceNew, String) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
-* `env` - (Optional, String, Available since v1.236.0) Whether to issue a certificate in grayscale. Value: staging: issued certificate in grayscale. Not passing or passing any other value is a formal certificate.
+* `env` - (Optional, String, Available since v1.236.0, Deprecated since v2.8.0) Whether to issue a certificate in grayscale. The `Env` parameter was removed from the CDN OpenAPI definition on 2025-06-24 and is accepted without validation by the API; the attribute is retained for backward compatibility. See [SetCdnDomainSSLCertificate](https://www.alibabacloud.com/help/en/cdn/developer-reference/api-cdn-2018-05-10-setcdomainsslcertificate).
 * `resource_group_id` - (Optional, Computed, String, Available since v1.67.0) The ID of the resource group.
 * `scope` - (Optional, Computed, String) Scope of the accelerated domain. Valid values are `domestic`, `overseas`, `global`. Default value is `domestic`. This parameter's setting is valid Only for the international users and domestic L3 and above users. Value:
   - `domestic`: Mainland China only.

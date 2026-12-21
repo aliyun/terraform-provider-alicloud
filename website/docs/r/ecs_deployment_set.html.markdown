@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_deployment_set"
-sidebar_current: "docs-alicloud-resource-ecs-deployment-set"
 description: |-
   Provides a Alicloud ECS Deployment Set resource.
 ---
@@ -50,7 +49,10 @@ The following arguments are supported:
   - `CancelMembershipAndStart` - Removes the instances from the deployment set and starts the instances immediately after they are failed over.
   - `KeepStopped`- Leaves the instances in the Stopped state and starts them after resources are replenished.
 * `domain` - (Deprecated since v1.243.0, String) Field `domain` has been deprecated from provider version 1.243.0. Valid values: `Default`.
-* `granularity` - (Deprecated since v1.243.0, String) Field `granularity` has been deprecated from provider version 1.243.0. Valid values: `Host`.
+* `granularity` - (Deprecated since v1.243.0, String) Field `granularity` has been deprecated from provider version 1.243.0. Valid values: `Host`, `Sw`, `Rack`. Values read from the API are normalized to this legacy capitalization.
+* `group_count` - (Optional, Int, ForceNew, Available since v2.8.0) The number of groups for the deployment set group high availability policy. Valid values: `1` to `7`. Defaults to `3`. **NOTE:** This parameter takes effect only when `strategy` is set to `AvailabilityGroup`.
+* `type` - (Optional, String, ForceNew, Available since v2.8.0) The deployment type. Defaults to `host`. Valid values: `host` (physical machine), `sw` (switch), and `rack` (rack). **NOTE:** This parameter can be set only when `strategy` is `Availability`.
+* `affinity` - (Optional, Int, Available since v2.8.0) The affinity level of the deployment set. Instances in the deployment set are distributed according to this affinity. Valid values: `1` to `10`. Defaults to `1` when omitted during creation. Removing this argument after creation retains the current remote value instead of resetting it to `1`. **NOTE:** This parameter can be set only when `strategy` is `Availability`.
 
 ## Attributes Reference
 

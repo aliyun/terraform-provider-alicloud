@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_network_interface_permissions"
-sidebar_current: "docs-alicloud-datasource-ecs-network-interface-permissions"
 description: |-
   Provides a list of Ecs Network Interface Permissions to the user.
 ---

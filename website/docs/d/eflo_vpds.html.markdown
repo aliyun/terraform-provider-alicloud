@@ -2,7 +2,6 @@
 subcategory: "Eflo"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eflo_vpds"
-sidebar_current: "docs-alicloud-datasource-eflo-vpds"
 description: |-
   Provides a list of Eflo Vpd owned by an Alibaba Cloud account.
 ---

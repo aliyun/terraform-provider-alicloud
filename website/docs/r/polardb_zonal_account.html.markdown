@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_zonal_account"
-sidebar_current: "docs-alicloud-resource-polardb-zonal-account"
 description: |-
   Provides a PolarDB Zonal account resource.
 ---

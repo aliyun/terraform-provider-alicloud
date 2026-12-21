@@ -2,7 +2,6 @@
 subcategory: "Data Lake Formation (DLF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dlf_next_permissions"
-sidebar_current: "docs-alicloud-datasource-dlf-next-permissions"
 description: |-
   This data source provides the Dlf Next Permissions of the current Alicloud account.
 ---

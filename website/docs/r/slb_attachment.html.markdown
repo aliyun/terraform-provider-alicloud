@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_attachment"
-sidebar_current: "docs-alicloud-resource-slb-attachment"
 description: |-
   Provides an Application Load Banlancer Attachment resource.
 ---

@@ -1,7 +1,6 @@
 ---
 layout: "alicloud"
 page_title: "Alicloud: alicloud_setting-alicloud-mirror.html.md"
-sidebar_current: "docs-alicloud-guide-alicloud-mirror-guide"
 description: |-
   Setting alibaba cloud provider mirror configure
 ---

@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_node_classes"
-sidebar_current: "docs-alicloud-datasource-polardb-node-classes"
 description: |-
     Provides a list of PolarDB node classes info.
 ---

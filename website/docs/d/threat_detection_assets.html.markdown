@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_assets"
-sidebar_current: "docs-alicloud-datasource-threat_detection-assets"
 description: |-
   Provides a list of Threat Detection Asset owned by an Alibaba Cloud account.
 ---

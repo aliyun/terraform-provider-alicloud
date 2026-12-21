@@ -2,7 +2,6 @@
 subcategory: "Microservice Engine (MSE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mse_znode"
-sidebar_current: "docs-alicloud-resource-mse-znode"
 description: |-
   Provides a Alicloud Microservice Engine (MSE) Znode resource.
 ---

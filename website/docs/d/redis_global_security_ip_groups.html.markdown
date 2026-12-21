@@ -2,7 +2,6 @@
 subcategory: "Tair (Redis OSS-Compatible) and Memcache (KVStore)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_redis_global_security_ip_groups"
-sidebar_current: "docs-alicloud-datasource-redis-global-security-ip-groups"
 description: |-
   Provides a list of Tair (Redis OSS-Compatible) And Memcache (KVStore) Global Security Ip Group owned by an Alibaba Cloud account.
 ---

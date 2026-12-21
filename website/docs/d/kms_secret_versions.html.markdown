@@ -2,7 +2,6 @@
 subcategory: "KMS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_kms_secret_versions"
-sidebar_current: "docs-alicloud-datasource-kms-secret-versions"
 description: |-
     Provides a list of available KMS Secret Versions.
 ---

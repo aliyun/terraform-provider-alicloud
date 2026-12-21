@@ -2,7 +2,6 @@
 subcategory: "Graph Database"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_graph_database_db_instance"
-sidebar_current: "docs-alicloud-resource-graph-database-db-instance"
 description: |-
   Provides a Alicloud Graph Database Db Instance resource.
 ---

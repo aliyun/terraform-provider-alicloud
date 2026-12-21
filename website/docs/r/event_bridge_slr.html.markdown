@@ -2,7 +2,6 @@
 subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_slr"
-sidebar_current: "docs-alicloud-resource-event-bridge-slr"
 description: |-
   Provides a Alicloud Event Bridge Service Linked Role resource.
 ---

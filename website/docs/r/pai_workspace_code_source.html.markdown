@@ -63,6 +63,11 @@ The following arguments are supported:
 * `accessibility` - (Required, String) Visibility of the code configuration, possible values:
   - `PRIVATE`: In this workspace, it is only visible to you and the administrator.
   - `PUBLIC`: In this workspace, it is visible to everyone.
+* `clone_type` - (Optional, Int, Available since v2.8.0) The clone type of the code. Defaults to `0`. Valid values:
+  - `0`: Creates a new subdirectory.
+  - `1`: Flattens to the current directory.
+
+  -> **NOTE:** When `clone_type` is omitted, the provider applies the default `0` on creation and sends `0` on updates. An existing code source whose current `CloneType` is `1` (for example, created in the console, changed out of band, or imported) is planned back to `0` unless `clone_type = 1` is set in the configuration. Set `clone_type = 1` in the configuration to keep flat cloning, or `clone_type = 0` to explicitly select a new subdirectory.
 * `code_branch` - (Optional, String) Code repository branch.
 * `code_commit` - (Optional, String) The code CommitId.
 * `code_repo` - (Required, String) Code repository address.

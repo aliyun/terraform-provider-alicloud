@@ -2,7 +2,6 @@
 subcategory: "EventBridge"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_event_bridge_event_buses"
-sidebar_current: "docs-alicloud-datasource-event-bridge-event-buses"
 description: |-
   Provides a list of Event Bridge Event Buses to the user.
 ---

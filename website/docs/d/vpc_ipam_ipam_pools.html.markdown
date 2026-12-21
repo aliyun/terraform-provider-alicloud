@@ -2,7 +2,6 @@
 subcategory: "VPC IPAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_ipam_ipam_pools"
-sidebar_current: "docs-alicloud-datasource-vpc-ipam-ipam-pools"
 description: |-
   Provides a list of Vpc Ipam Ipam Pool owned by an Alibaba Cloud account.
 ---

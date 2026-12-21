@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_wafv3_address_books"
-sidebar_current: "docs-alicloud-datasource-wafv3-address-books"
 description: |-
   Provides a list of Wafv3 Address Book owned by an Alibaba Cloud account.
 ---

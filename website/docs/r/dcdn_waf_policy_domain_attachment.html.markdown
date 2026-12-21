@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_waf_policy_domain_attachment"
-sidebar_current: "docs-alicloud-resource-dcdn-waf-policy-domain-attachment"
 description: |-
   Provides a Alicloud DCDN Waf Policy Domain Attachment resource.
 ---

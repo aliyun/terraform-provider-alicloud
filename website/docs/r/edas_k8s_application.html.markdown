@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_k8s_application"
-sidebar_current: "docs-alicloud-resource-edas-k8s-application"
 description: |-
   Provides an EDAS K8s cluster resource.
 ---

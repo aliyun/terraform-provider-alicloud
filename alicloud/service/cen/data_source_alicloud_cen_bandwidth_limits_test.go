@@ -156,6 +156,9 @@ var existCenBandwidthLimitsMapFunc = func(rand int) map[string]string {
 		"limits.0.status":                       "Active",
 		"limits.0.bandwidth_limit":              "15",
 		"limits.0.transit_router_attachment_id": acctest.CHECKSET,
+		"limits.0.bandwidth_package_id":         acctest.CHECKSET,
+		"limits.0.bandwidth_type":               "BandwidthPackage",
+		"limits.0.cen_id":                       acctest.CHECKSET,
 		"limits.0.geographic_span_id":           acctest.CHECKSET,
 	}
 }

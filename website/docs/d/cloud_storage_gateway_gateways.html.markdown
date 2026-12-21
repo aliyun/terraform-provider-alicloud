@@ -2,7 +2,6 @@
 subcategory: "Cloud Storage Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_storage_gateway_gateways"
-sidebar_current: "docs-alicloud-datasource-cloud-storage-gateway-gateways"
 description: |-
   Provides a list of Cloud Storage Gateway Gateways to the user.
 ---

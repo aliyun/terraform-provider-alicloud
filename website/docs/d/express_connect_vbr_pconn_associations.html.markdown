@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_express_connect_vbr_pconn_associations"
-sidebar_current: "docs-alicloud-datasource-express-connect-vbr-pconn-associations"
 description: |-
   Provides a list of Express Connect Vbr Pconn Association owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sls_etls"
-sidebar_current: "docs-alicloud-datasource-sls-etls"
 description: |-
   Provides a list of Sls Etl owned by an Alibaba Cloud account.
 ---

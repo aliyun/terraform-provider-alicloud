@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alidns_access_strategies"
-sidebar_current: "docs-alicloud-datasource-alidns-access-strategies"
 description: |-
   Provides a list of Alidns Access Strategies to the user.
 ---

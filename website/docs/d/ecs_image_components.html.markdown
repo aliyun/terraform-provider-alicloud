@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_image_components"
-sidebar_current: "docs-alicloud-datasource-ecs-image-components"
 description: |-
   Provides a list of Ecs Image Components to the user.
 ---

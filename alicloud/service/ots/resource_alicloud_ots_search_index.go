@@ -1,6 +1,7 @@
 package ots
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strings"
@@ -384,6 +385,7 @@ func ResourceOtsSearchIndex() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
+		CustomizeDiff: validateSearchIndexFieldSchemaDiff,
 
 		Schema: searchIndexResourceSchema(),
 	}
@@ -506,6 +508,59 @@ func searchIndexRawListElement(parent cty.Value, present bool, attribute string,
 		return cty.NilVal, false
 	}
 	return element, true
+}
+
+// validateSearchIndexFieldSchemaDiff rejects a top-level Nested field_schema
+// with an explicit `index = false` at plan time, so an invalid configuration
+// fails before the resource is created or replaced instead of failing after a
+// replacement already destroyed the old index. parseFieldSchema keeps the same
+// rejection for defense in depth at apply time.
+func validateSearchIndexFieldSchemaDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	rawSchemaBlock, present := searchIndexRawFirstElement(d.GetRawConfig(), "schema")
+	if !present {
+		return nil
+	}
+	if !rawSchemaBlock.Type().HasAttribute("field_schema") {
+		return nil
+	}
+	fields := rawSchemaBlock.GetAttr("field_schema")
+	if fields.IsNull() || !fields.IsKnown() || !fields.CanIterateElements() {
+		return nil
+	}
+	if !fields.IsWhollyKnown() {
+		// Unknown values may resolve into a valid configuration; the apply-time
+		// guard in parseFieldSchema still rejects a Nested `index = false`.
+		return nil
+	}
+	for _, field := range fields.AsValueSlice() {
+		if field.IsNull() || !field.IsKnown() || !field.Type().IsObjectType() || !field.Type().HasAttribute("field_type") {
+			continue
+		}
+		fieldType := field.GetAttr("field_type")
+		if fieldType.IsNull() || !fieldType.IsKnown() || fieldType.Type() != cty.String {
+			continue
+		}
+		if fieldType.AsString() != string(OtsSearchTypeNested) {
+			continue
+		}
+		if !field.Type().HasAttribute("index") {
+			continue
+		}
+		index := field.GetAttr("index")
+		if index.IsNull() || !index.IsKnown() || index.Type() != cty.Bool {
+			continue
+		}
+		if !index.True() {
+			fieldName := ""
+			if field.Type().HasAttribute("field_name") {
+				if name := field.GetAttr("field_name"); !name.IsNull() && name.IsKnown() && name.Type() == cty.String {
+					fieldName = name.AsString()
+				}
+			}
+			return fmt.Errorf("field %q of type Nested does not support disabling index", fieldName)
+		}
+	}
+	return nil
 }
 
 type searchIndexRawSubFieldSet struct {
@@ -763,7 +818,18 @@ func parseFieldSchema(fsMap map[string]interface{}, rawField cty.Value, rawField
 	if isVirtualField && !index {
 		return nil, fmt.Errorf("virtual field %q requires index = true", fieldName)
 	}
-	fieldSchema.Index = &index
+	if isNested {
+		// Nested fields are always indexed: the service answers `index = false`
+		// for a Nested field with OTSParameterInvalid, and both the request and
+		// the response omit the value, so the provider leaves Index unset.
+		if !index {
+			return nil, fmt.Errorf("field %q of type Nested does not support disabling index", fieldName)
+		}
+	} else {
+		// Non-Nested fields keep the wire shape of the released provider, which
+		// always sent the value including the implicit false.
+		fieldSchema.Index = &index
+	}
 
 	if analyzer := fsMap["analyzer"].(string); analyzer != "" {
 		if isNested {

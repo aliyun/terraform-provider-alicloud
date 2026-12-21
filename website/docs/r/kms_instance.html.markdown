@@ -248,6 +248,8 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
+  -> **NOTE:** An imported instance records no `period` in the state. The provider never submits the duration outside creation, so the default value showing up against the empty imported state is not reported as a change. The suppression applies only to an instance that already exists; it never applies while the instance is being created, which keeps the duration in the create request.
+
 * `product_version` - (Optional, Computed, String) KMS Instance commodity type. Valid values:
 
   - `3`: software key management instance. Used with `spec` values `1000`, `2000` and `4000`.
@@ -257,6 +259,8 @@ The following arguments are supported:
 * `renew_period` - (Optional, Int) The auto-renewal period, in months. Valid values: `0` to `36`.
 
   -> **NOTE:**   This parameter is required if the `RenewalStatus` parameter is set to `AutoRenewal`.
+
+  -> **NOTE:** While `renew_status` is `ManualRenewal` the backend reports the period as `0`, because a manual-renewal instance acts on no period. The provider suppresses that zero only while the configured value is still the one recorded at the last apply, so an explicit change to `renew_period` keeps showing up as a change and is pushed to the instance. The configured period also acts on the instance once `renew_status` switches to `AutoRenewal`.
 * `renew_status` - (Optional, Computed, String) The renewal status of the specified instance. Valid values:
 
   - `AutoRenewal`: The instance is automatically renewed.
@@ -277,7 +281,7 @@ The following arguments are supported:
 
   -> **NOTE:** A KMS instance is always deployed across two zones, so `zone_ids` must list both of them. Two combinations are supported, written here as the number of `vswitch_ids` to the number of `zone_ids`: `1:2` and `2:2`. With `2:2` the two lists are paired by position - the first zone hosts the first vSwitch, the second zone hosts the second vSwitch - so order them consistently. With a single vSwitch the order carries no meaning, because the API derives that vSwitch's own zone.
 
-  ~> **NOTE:** Do not declare a single zone. The API accepts it and picks the second zone itself, so the created instance spans two zones while the configuration lists one. Since `zone_ids` is `ForceNew`, every subsequent plan then proposes to destroy and recreate the instance, and each new instance is completed the same way. A difference in the number of zones is a real difference, not an ordering one, so it is not suppressed.
+  ~> **NOTE:** Do not declare a single zone. The API accepts it and picks the second zone itself, so the created instance spans two zones while the configuration lists one. A difference in the number of zones is a real difference, not an ordering one, so it is not suppressed. Starting from v2.8.0, a normal `terraform apply` records the applied configuration in the `*_last_applied` attributes: on state written by this version the backend-picked second zone is treated as a standby entry, so subsequent plans of an unchanged configuration converge to no change. On legacy state without these records, or right after `terraform import`, the first plan still proposes to destroy and recreate the instance (see the note under Attributes Reference); one real apply then records the configuration, and subsequent plans of an unchanged configuration converge.
 
   ~> **NOTE:** Since v1.290.0 `vswitch_ids` and `zone_ids` are ordered lists instead of sets. Previously the provider reordered each list independently before submitting it, which could pair a vSwitch with a zone it does not belong to. The change applies to instances created from v1.290.0 on. Existing instances are not replaced by the upgrade and keep the pairing they were created with: the API does not report the order back, so a difference in order alone never produces a diff, and reordering either list in the configuration of an existing instance has no effect. Re-pairing an existing instance means recreating it, with `terraform apply -replace`.
 
@@ -301,6 +305,11 @@ The following attributes are exported:
 * `create_time` - (String) The creation time of the resource.
 * `end_date` - (String, Available since v1.233.1) Instance expiration time.
 * `status` - (String) Instance status.
+* `renew_period_last_applied` - (Int, Available since v2.8.0) The `renew_period` of the last applied configuration. Read-only bookkeeping: while `renew_status` is `ManualRenewal` the backend reports no period, so this record is what tells the provider that a reported `0` is the backend's placeholder rather than the configured value, while an explicit change to `renew_period` stays a real change.
+* `vswitch_ids_last_applied` - (List, Available since v2.8.0) The `vswitch_ids` of the last applied configuration. Read-only bookkeeping: it lets the provider tell a configured entry that was removed from the configuration apart from the standby entries the backend appends to `vswitch_ids` and `zone_ids`, so removing a configured entry still forces a replacement instead of being silently swallowed.
+* `zone_ids_last_applied` - (List, Available since v2.8.0) The `zone_ids` of the last applied configuration. Read-only bookkeeping for `zone_ids`, same purpose as `vswitch_ids_last_applied`.
+
+  ~> **NOTE:** State written by provider versions without these attributes, or by `terraform import`, has no recorded configuration. The first Read of such a state seeds `renew_period_last_applied` from the period the order query reports and the two list attributes from the deployment the API reports, so a configuration that matches that deployment converges immediately. A configuration that differs from it keeps proposing a replacement, because the plan cannot tell backend-appended standby entries apart from entries removed from the configuration; one real apply then records the configuration, and subsequent plans of an unchanged configuration converge to no change. A replacement can always be forced explicitly with `terraform apply -replace`.
 
 ## Timeouts
 

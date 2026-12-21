@@ -9,10 +9,7 @@
 # autoRetry=true is detected on the full call expression, so a call split
 # across lines is judged by its final boolean argument.
 #
-# The check inspects only lines ADDED by the change range (matching
-# scripts/ci/test-framework-guard.sh), so untouched legacy code remains
-# editable while both new files and new methods added to existing service.go
-# files are enforced.
+# Check additions and retry decisions removed from surviving legacy loops.
 #
 # Escape hatch for mechanical moves of legacy code (requires CR review):
 # append `// retry-guard:ignore <reason>` to the offending line.
@@ -80,8 +77,8 @@ emit_violation() {
 }
 
 check_file() {
-	local file="$1"
-	local added_lines added lineno line_text code_text
+	local file="$1" old_file="$2"
+	local added lineno line_text code_text
 
 	[[ "$file" == alicloud/*.go ]] || return 0
 	[[ "$file" != *_test.go ]] || return 0
@@ -89,11 +86,31 @@ check_file() {
 	[[ "$file" != "alicloud/client/client.go" ]] || return 0
 	[[ -f "$file" ]] || return 0
 
-	added_lines="$(git diff --unified=0 "$diff_base" "$diff_head" -- "$file" |
-		awk '/^\+\+\+/ { next }
-			/^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
-			/^\+/ { printf "%d %s\n", n, substr($0, 2); n++ }')" || true
-	[[ -n "$added_lines" ]] || return 0
+	local changes_file
+	changes_file="$(mktemp)"
+	git -c core.quotePath=false diff --unified=0 "$diff_base" "$diff_head" -- "$old_file" "$file" |
+		awk -v target="b/$file" '
+			/^diff --git / { in_target = 0; n = 0; next }
+			/^--- / { next }
+			/^\+\+\+ / { in_target = (substr($0, 5) == target); n = 0; next }
+			/^@@/ && in_target {
+				match($0, /\+[0-9]+(,[0-9]+)?/)
+				split(substr($0, RSTART + 1, RLENGTH - 1), h, ",")
+				n = h[1] + 0
+				count = h[2] == "" ? 1 : h[2] + 0
+				if (!count) n++
+				anchor = n
+				next
+			}
+			/^-/ && in_target && n {
+				printf "-%d %s\n", anchor, substr($0, 2)
+				if (anchor < n + count - 1) anchor++
+			}
+			/^\+/ && in_target && n { printf "%d %s\n", n, substr($0, 2); n++ }' >"$changes_file"
+	if [[ ! -s "$changes_file" ]]; then
+		rm -f "$changes_file"
+		return 0
+	fi
 
 	while IFS= read -r added; do
 		[[ -n "$added" ]] || continue
@@ -140,7 +157,7 @@ check_file() {
 			emit_violation "$file" "$lineno" \
 				"hardcoded SDK auto-retry: RoaGetWithApiName(...) -> use RoaGetWithApiNameNoRetry(...) inside helper.RetryWithPolicy"
 		fi
-	done <<<"$added_lines"
+	done < <(grep -v '^-' "$changes_file" || true)
 
 	# R4 & R5: Context-aware diff checks for added lines in this file:
 	#   R4: Permission-denied error codes (Forbidden/AccessDenied/NoPermission/Unauthorized)
@@ -150,23 +167,24 @@ check_file() {
 	#       inside the closure, or a *WithContext transport call).
 	local py_out py_lineno py_msg
 	py_out="$(mktemp)"
-	python3 - "$file" "$added_lines" >"$py_out" <<'PY'
+	python3 - "$file" "$changes_file" >"$py_out" <<'PY'
 import re
 import sys
 
 file_path = sys.argv[1]
-added_raw = sys.argv[2]
+with open(sys.argv[2], "r", encoding="utf-8", errors="replace") as changes_fh:
+    added_raw = changes_fh.read()
 
 added_linenos = set()
+deleted = []
 for entry in added_raw.splitlines():
     if not entry.strip():
         continue
     parts = entry.split(" ", 1)
     if parts[0].isdigit():
         added_linenos.add(int(parts[0]))
-
-if not added_linenos:
-    sys.exit(0)
+    elif parts[0].startswith("-"):
+        deleted.append((-int(parts[0]), parts[1]))
 
 with open(file_path, "r", encoding="utf-8", errors="replace") as f:
     source = f.read()
@@ -623,16 +641,70 @@ for match in RPC_TRUE_CALL_RE.finditer(struct_src):
     reported_true_calls.add(start_line)
     print(f"{start_line}\t{RPC_TRUE_MESSAGES.get(name, RPC_TRUE_DEFAULT_MESSAGE)}")
 
-# --- R6: new legacy retry.Retry loops (R5.8 unified executor) ---
-LEGACY_RETRY_RE = re.compile(r"(?<![A-Za-z0-9_.])retry\.Retry(?:Context)?\s*\(")
-for lineno in sorted(added_linenos):
-    if has_ignore(lineno) or lineno < 1 or lineno > len(code_lines):
+# R1: check code only, excluding strings and comments.
+for ln in sorted(added_linenos):
+    if ln <= len(struct_lines) and not has_ignore(ln) and re.search(r"\berrs\.NoCodeRegexRetry\s*\(", struct_lines[ln - 1]):
+        print(f"{ln}\tdeprecated retry predicate: errs.NoCodeRegexRetry(...) -> use helper.RetryWithPolicy")
+
+# R6: removed lines are anchored at the first replacement or next surviving line.
+decision = re.compile(
+    r"\b(?:NeedRetry|NoCodeRegexRetry|IsExpectedErrors?|(?:Non)?RetryableError)\s*\("
+    r"|\b\w*(?:retry|retries|attempt)\w*\s*(?:\+\+|--|[-+]=|[<>]=?|[!=]=)", re.I
+)
+
+
+def strip_go_line_comments(line):
+    return re.sub(
+        r'"(?:\\.|[^"\\])*"|`[^`]*`|//.*|/\*.*?\*/',
+        lambda m: m.group(0) if m.group(0)[0] in ('"', '`') else ' ' * len(m.group(0)),
+        line,
+    ).strip()
+
+
+for m in re.finditer(r"(?<![\w.])retry\.Retry(?:Context)?\s*\(", struct_src):
+    start = offset_to_line(m.start())
+    if has_ignore(start):
         continue
-    if LEGACY_RETRY_RE.search(code_lines[lineno - 1]):
-        print(
-            f"{lineno}\tlegacy retry loop: retry.Retry(...) -> use helper.RetryWithPolicy "
-            "(helper.Retry for no-value calls) or add // retry-guard:ignore <reason> for an audited exception"
-        )
+    if start in added_linenos:
+        print(f"{start}\tlegacy retry loop: retry.Retry(...) -> use helper.RetryWithPolicy")
+        continue
+    end = find_matching(struct_src, m.end() - 1, "(", ")")
+    if end < 0:
+        continue
+    last = offset_to_line(end)
+    touched = {ln for ln in added_linenos if start < ln <= last and not has_ignore(ln)
+               and decision.search(struct_lines[ln - 1])}
+    for ln, line in deleted:
+        if not start < ln <= last or has_ignore(ln):
+            continue
+        old = re.sub(r'//.*|/\*.*?\*/|"(?:\\.|[^"\\])*"|`[^`]*`', ' ', line)
+        if decision.search(old):
+            if ln in added_linenos and strip_go_line_comments(line) == code_lines[ln - 1].strip():
+                touched.discard(ln)
+            else:
+                touched.add(ln)
+    if touched:
+        print(f"{min(touched)}\tlegacy retry decision changed: migrate to helper.RetryWithPolicy")
+
+# R7: inspect literal positions inside the full call, including nested predicates.
+for m in re.finditer(r"\bWithExtra(?:Codes|Retryable)\s*\(", struct_src):
+    end = find_matching(struct_src, m.end() - 1, "(", ")")
+    if end < 0:
+        continue
+    start = offset_to_line(m.start())
+    for ln in range(start, offset_to_line(end) + 1):
+        if (ln not in added_linenos and start not in added_linenos) or has_ignore(ln):
+            continue
+        for pos, _, lit in strings_by_line.get(ln, []):
+            if m.end() <= pos < end and lit in ("InternalError", "SocketTimeout.Exception"):
+                print(f"{ln}\tbounded retry code {lit} must not be a custom retry")
+
+# R8: assignments and keyed struct literals.
+for m in re.finditer(r"\bMaxServer5xxRetries\s*[:=]\s*\(*\s*(?:[\w.]*\bRetryUnlimited\b|-\s*\(*\s*\d)", struct_src):
+    for ln in range(offset_to_line(m.start()), offset_to_line(m.end()) + 1):
+        if ln in added_linenos and not has_ignore(ln):
+            print(f"{ln}\tMaxServer5xxRetries must be non-negative")
+            break
 PY
 	if [[ -s "$py_out" ]]; then
 		while IFS=$'\t' read -r py_lineno py_msg; do
@@ -640,13 +712,13 @@ PY
 			emit_violation "$file" "$py_lineno" "$py_msg"
 		done <"$py_out"
 	fi
-	rm -f "$py_out"
+	rm -f "$py_out" "$changes_file"
 }
 
-changed_files="$(git diff --name-only --diff-filter=MA "$diff_base" "$diff_head")"
+changed_files="$(git diff --name-status --diff-filter=MAR "$diff_base" "$diff_head")"
 if [[ -n "$changed_files" ]]; then
-	while IFS= read -r changed_file; do
-		[[ -n "$changed_file" ]] && check_file "$changed_file"
+	while IFS=$'\t' read -r status path renamed; do
+		check_file "${renamed:-$path}" "$path"
 	done <<<"$changed_files"
 fi
 

@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_honey_pot"
-sidebar_current: "docs-alicloud-resource-threat-detection-honey-pot"
 description: |-
   Provides a Alicloud Threat Detection Honey Pot resource.
 ---

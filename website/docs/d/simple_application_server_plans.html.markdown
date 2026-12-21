@@ -2,7 +2,6 @@
 subcategory: "Simple Application Server"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_simple_application_server_plans"
-sidebar_current: "docs-alicloud-datasource-simple-application-server-plans"
 description: |-
   Provides a list of Simple Application Server Plans to the user.
 ---

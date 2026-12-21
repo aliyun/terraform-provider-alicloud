@@ -884,6 +884,48 @@ response, err := helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string
 	}
 }
 
+func TestBuiltinRetryPolicyCoversMigratedCodes(t *testing.T) {
+	oldTair := `action := "CreateTairInstance"
+err = retry.Retry(timeout, func() *retry.RetryError {
+	if errs.IsExpectedErrors(err, []string{"SocketTimeout.Exception", "InternalError"}) || helper.NeedRetry(err) {
+		return retry.RetryableError(err)
+	}
+	return nil
+})`
+	newTair := `action := "CreateTairInstance"
+policy := helper.DefaultWritePolicy()
+response, err = helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string]interface{}, error) {
+	return client.RpcPost("R-kvstore", "2015-01-01", action, query, request, false)
+})`
+	oldCodes := ParseRetryErrorCodesFromContent(oldTair)
+	newCodes := ParseRetryErrorCodesFromContent(newTair)
+	mergeBuiltinRetryPolicyCodes(newCodes, newTair)
+	if IsRetryCodeBreaking(oldCodes, newCodes) {
+		t.Fatalf("DefaultWritePolicy should cover migrated SocketTimeout.Exception and InternalError")
+	}
+
+	// Explicit MaxServer5xxRetries = 0 cancels InternalError credit while preserving SocketTimeout.Exception.
+	oldKv := `action := "CreateInstance"
+if errs.IsExpectedErrors(err, []string{"CanNotAcquireLock", "SocketTimeout.Exception"}) {
+	return retry.RetryableError(err)
+}`
+	newKv := `action := "CreateInstance"
+policy := helper.DefaultWritePolicy().WithExtraCodes("CanNotAcquireLock")
+policy.MaxServer5xxRetries = 0
+response, err = helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string]interface{}, error) {
+	return client.RpcPost("R-kvstore", "2015-01-01", action, nil, request, false)
+})`
+	oldKvCodes := ParseRetryErrorCodesFromContent(oldKv)
+	newKvCodes := ParseRetryErrorCodesFromContent(newKv)
+	mergeBuiltinRetryPolicyCodes(newKvCodes, newKv)
+	if IsRetryCodeBreaking(oldKvCodes, newKvCodes) {
+		t.Fatalf("DefaultWritePolicy with MaxServer5xxRetries=0 should still cover SocketTimeout.Exception and CanNotAcquireLock")
+	}
+	if _, hasInternal := newKvCodes["CreateInstance"]["InternalError"]; hasInternal {
+		t.Fatalf("MaxServer5xxRetries=0 must not credit InternalError")
+	}
+}
+
 // frameworkEphemeralSrc is a plugin-framework ephemeral shaped like
 // alicloud/service/kms/ephemeral_plaintext.go: map[string]schema.Attribute
 // with StringAttribute/MapAttribute entries and a RequiresReplace modifier.

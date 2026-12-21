@@ -2,7 +2,6 @@
 subcategory: "OSS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oss_service"
-sidebar_current: "docs-alicloud-datasource-oss-service"
 description: |-
     Provides a datasource to open the OSS service automatically.
 ---

@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_snapshot_policy"
-sidebar_current: "docs-alicloud-resource-snapshot-policy"
 description: |-
   Provides an ECS snapshot policy resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Serverless Workflow (FnF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fnf_executions"
-sidebar_current: "docs-alicloud-datasource-fnf-executions"
 description: |-
   Provides a list of FnF Executions to the user.
 ---

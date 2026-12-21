@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_vpc_cen_tr_firewalls"
-sidebar_current: "docs-alicloud-datasource-cloud-firewall-vpc-cen-tr-firewalls"
 description: |-
   Provides a list of Cloud Firewall Vpc Cen Tr Firewall owned by an Alibaba Cloud account.
 ---

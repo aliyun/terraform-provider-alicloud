@@ -11,15 +11,22 @@ package ecs
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	credentials "github.com/aliyun/credentials-go/credentials"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -288,4 +295,236 @@ func TestUnitAliCloudECSNetworkInterfaceAttachment(t *testing.T) {
 		assert.NotNil(t, err)
 	})
 
+}
+
+const (
+	unitTestNetworkInterfaceAttachmentENI      = "eni-unit-test"
+	unitTestNetworkInterfaceAttachmentInstance = "i-unit-test"
+)
+
+type attachmentMockECSResponse struct {
+	status int
+	code   string
+}
+
+type attachmentMockECS struct {
+	mu       sync.Mutex
+	calls    map[string]int
+	failures map[string][]attachmentMockECSResponse
+	detached bool
+}
+
+func (m *attachmentMockECS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	action := r.FormValue("Action")
+	networkInterfaceID := r.FormValue("NetworkInterfaceId.1")
+	if networkInterfaceID == "" {
+		networkInterfaceID = unitTestNetworkInterfaceAttachmentENI
+	}
+
+	m.mu.Lock()
+	m.calls[action]++
+	call := m.calls[action]
+	var failure attachmentMockECSResponse
+	if queue := m.failures[action]; len(queue) >= call {
+		failure = queue[call-1]
+	}
+	if action == "DetachNetworkInterface" && failure.status == 0 {
+		m.detached = true
+	}
+	detached := m.detached
+	m.mu.Unlock()
+
+	w.Header().Set("Content-Type", "application/json")
+	if failure.status != 0 {
+		w.WriteHeader(failure.status)
+		fmt.Fprintf(w, `{"RequestId":"mockrid","Code":"%s","Message":"%s"}`, failure.code, failure.code)
+		return
+	}
+	if action == "DescribeNetworkInterfaces" {
+		status := "InUse"
+		if detached {
+			status = "Available"
+		}
+		fmt.Fprintf(w, `{"RequestId":"mockrid","NetworkInterfaceSets":{"NetworkInterfaceSet":[{"NetworkInterfaceId":"%s","InstanceId":"%s","Status":"%s","Type":"Secondary","Attachment":{"InstanceId":"%s"}}]}}`,
+			networkInterfaceID, unitTestNetworkInterfaceAttachmentInstance, status, unitTestNetworkInterfaceAttachmentInstance)
+		return
+	}
+	fmt.Fprint(w, `{"RequestId":"mockrid"}`)
+}
+
+func (m *attachmentMockECS) callCount(action string) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.calls[action]
+}
+
+func newNetworkInterfaceAttachmentRawClient(t *testing.T, server *httptest.Server) *tfclient.AliyunClient {
+	t.Helper()
+	t.Setenv("NO_PROXY", "127.0.0.1")
+	t.Setenv("no_proxy", "127.0.0.1")
+
+	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").
+		SetAccessKeyId("test-access-key-id").
+		SetAccessKeySecret("test-access-key-secret"))
+	if err != nil {
+		t.Fatalf("build credential failed: %v", err)
+	}
+	endpoints := new(sync.Map)
+	cfg := config.Config{
+		AccessKey:            "test-access-key-id",
+		SecretKey:            "test-access-key-secret",
+		Credential:           credential,
+		RegionId:             "cn-hangzhou",
+		AccountType:          "test",
+		Protocol:             "http",
+		SkipRegionValidation: true,
+		Endpoints:            endpoints,
+		SignVersion:          new(sync.Map),
+	}
+	rawClient, err := tfclient.NewClient(&cfg)
+	if err != nil {
+		t.Fatalf("build client failed: %v", err)
+	}
+	endpoints.Store("ecs", strings.TrimPrefix(server.URL, "http://"))
+	return rawClient
+}
+
+func newNetworkInterfaceAttachmentResourceData(t *testing.T, id string) *schema.ResourceData {
+	t.Helper()
+	resources := unitTestProviderResources()
+	d := schema.TestResourceDataRaw(t, resources["alicloud_ecs_network_interface_attachment"].Schema, map[string]interface{}{
+		"network_interface_id": unitTestNetworkInterfaceAttachmentENI,
+		"instance_id":          unitTestNetworkInterfaceAttachmentInstance,
+	})
+	if id == "" {
+		d.MarkNewResource()
+	} else {
+		d.SetId(id)
+	}
+	return d
+}
+
+func TestUnitAliCloudECSNetworkInterfaceAttachmentRetryPolicy(t *testing.T) {
+	resourceID := unitTestNetworkInterfaceAttachmentENI + ":" + unitTestNetworkInterfaceAttachmentInstance
+	tests := []struct {
+		name      string
+		operation string
+		action    string
+		failures  []attachmentMockECSResponse
+		wantErr   bool
+		wantCalls int
+	}{
+		{
+			name:      "create terminal InvalidEniType fails without retry",
+			operation: "create",
+			action:    "AttachNetworkInterface",
+			failures:  []attachmentMockECSResponse{{status: http.StatusForbidden, code: "InvalidOperation.InvalidEniType"}},
+			wantErr:   true,
+			wantCalls: 1,
+		},
+		{
+			name:      "delete terminal InvalidEniType fails without retry",
+			operation: "delete",
+			action:    "DetachNetworkInterface",
+			failures:  []attachmentMockECSResponse{{status: http.StatusForbidden, code: "InvalidOperation.InvalidEniType"}},
+			wantErr:   true,
+			wantCalls: 1,
+		},
+		{
+			name:      "delete terminal HasMemberEniAttached fails without retry",
+			operation: "delete",
+			action:    "DetachNetworkInterface",
+			failures:  []attachmentMockECSResponse{{status: http.StatusForbidden, code: "InvalidOperation.HasMemberEniAttached"}},
+			wantErr:   true,
+			wantCalls: 1,
+		},
+		{
+			name:      "create retries transient InvalidEniState then succeeds",
+			operation: "create",
+			action:    "AttachNetworkInterface",
+			failures:  []attachmentMockECSResponse{{status: http.StatusBadRequest, code: "InvalidOperation.InvalidEniState"}},
+			wantCalls: 2,
+		},
+		{
+			name:      "delete retries transient OperationConflict then succeeds",
+			operation: "delete",
+			action:    "DetachNetworkInterface",
+			failures:  []attachmentMockECSResponse{{status: http.StatusConflict, code: "OperationConflict"}},
+			wantCalls: 2,
+		},
+		{
+			name:      "create retries Throttling then succeeds",
+			operation: "create",
+			action:    "AttachNetworkInterface",
+			failures:  []attachmentMockECSResponse{{status: http.StatusBadRequest, code: "Throttling"}},
+			wantCalls: 2,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mock := &attachmentMockECS{calls: map[string]int{}, failures: map[string][]attachmentMockECSResponse{}}
+			if len(tt.failures) > 0 {
+				mock.failures[tt.action] = tt.failures
+			}
+			server := httptest.NewServer(mock)
+			defer server.Close()
+			rawClient := newNetworkInterfaceAttachmentRawClient(t, server)
+
+			var err error
+			if tt.operation == "create" {
+				d := newNetworkInterfaceAttachmentResourceData(t, "")
+				err = resourceAliCloudEcsNetworkInterfaceAttachmentCreate(d, rawClient)
+				if err == nil && d.Id() != resourceID {
+					t.Fatalf("resource ID = %q, want %q", d.Id(), resourceID)
+				}
+			} else {
+				d := newNetworkInterfaceAttachmentResourceData(t, resourceID)
+				err = resourceAliCloudEcsNetworkInterfaceAttachmentDelete(d, rawClient)
+			}
+
+			if tt.wantErr {
+				if err == nil {
+					t.Fatal("expected an error, got nil")
+				}
+				if !strings.Contains(err.Error(), tt.failures[0].code) {
+					t.Fatalf("error = %v, want code %q", err, tt.failures[0].code)
+				}
+			} else if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			if got := mock.callCount(tt.action); got != tt.wantCalls {
+				t.Fatalf("%s calls = %d, want %d", tt.action, got, tt.wantCalls)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudECSNetworkInterfaceAttachmentRetryableErrorCodes(t *testing.T) {
+	for _, code := range []string{"InvalidOperation.InvalidEniState", "InvalidOperation.InvalidEcsState", "OperationConflict", "ServiceUnavailable", "InternalError"} {
+		err := &tea.SDKError{Code: helper.String(code), Message: helper.String(code), StatusCode: tea.Int(http.StatusBadRequest)}
+		if !errs.IsExpectedErrors(err, errs.NetworkInterfaceInvalidOperations) {
+			t.Errorf("%s must remain retryable", code)
+		}
+	}
+	for _, code := range []string{"InvalidOperation.InvalidEniType", "InvalidOperation.HasMemberEniAttached"} {
+		err := &tea.SDKError{Code: helper.String(code), Message: helper.String(code), StatusCode: tea.Int(http.StatusForbidden)}
+		if errs.IsExpectedErrors(err, errs.NetworkInterfaceInvalidOperations) {
+			t.Errorf("%s is a terminal rejection and must not be retried", code)
+		}
+		if helper.NeedRetry(err) {
+			t.Errorf("%s must not be classified transient by NeedRetry", code)
+		}
+	}
+	for _, code := range []string{"Throttling", "Rejected.Throttling", "ServiceUnavailable"} {
+		err := &tea.SDKError{Code: helper.String(code), Message: helper.String(code), StatusCode: tea.Int(http.StatusBadRequest)}
+		if !helper.NeedRetry(err) {
+			t.Errorf("%s must remain retryable through NeedRetry", code)
+		}
+	}
 }

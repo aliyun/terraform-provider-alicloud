@@ -2,7 +2,6 @@
 subcategory: "Datahub Service (DataHub)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_datahub_service"
-sidebar_current: "docs-alicloud-datasource-datahub-service"
 description: |-
     Provides a datasource to open the DataHub service automatically.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Auto Scaling"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ess_instance_refresh"
-sidebar_current: "docs-alicloud-resource-ess-instance-refresh"
 description: |-
   Provides a ESS instance refresh resource.
 ---

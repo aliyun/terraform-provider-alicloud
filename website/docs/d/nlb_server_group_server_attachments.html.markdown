@@ -2,7 +2,6 @@
 subcategory: "Network Load Balancer (NLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nlb_server_group_server_attachments"
-sidebar_current: "docs-alicloud-datasource-nlb-server-group-server-attachments"
 description: |-
   Provides a list of Nlb Server Group Server Attachments to the user.
 ---

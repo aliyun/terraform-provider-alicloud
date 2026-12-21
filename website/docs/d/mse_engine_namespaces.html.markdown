@@ -2,7 +2,6 @@
 subcategory: "Microservice Engine (MSE)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mse_engine_namespaces"
-sidebar_current: "docs-alicloud-datasource-mse-engine-namespaces"
 description: |-
   Provides a list of Mse Engine Namespaces to the user.
 ---

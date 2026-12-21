@@ -2,7 +2,6 @@
 subcategory: "Database File System (DBFS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dbfs_auto_snap_shot_policy"
-sidebar_current: "docs-alicloud-resource-dbfs-auto-snap-shot-policy"
 description: |-
   Provides a Alicloud Dbfs Auto Snap Shot Policy resource.
 ---

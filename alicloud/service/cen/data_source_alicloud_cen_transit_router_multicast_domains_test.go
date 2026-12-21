@@ -65,6 +65,8 @@ func TestAccAlicloudCenTransitRouterMulticastDomainsDataSource(t *testing.T) {
 			"names.#":                     "1",
 			"domains.#":                   "1",
 			"domains.0.id":                acctest.CHECKSET,
+			"domains.0.cen_id":            acctest.REGEXMATCH + "^cen-",
+			"domains.0.region_id":         acctest.REGEXMATCH + "^[a-z]+(-[a-z]+)+(-[0-9]+)?$",
 			"domains.0.transit_router_id": acctest.CHECKSET,
 			"domains.0.transit_router_multicast_domain_id":          acctest.CHECKSET,
 			"domains.0.transit_router_multicast_domain_name":        acctest.CHECKSET,

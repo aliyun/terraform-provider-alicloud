@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dns_domains"
-sidebar_current: "docs-alicloud-datasource-dns-domains"
 description: |-
     Provides a list of domains available to the user.
 ---

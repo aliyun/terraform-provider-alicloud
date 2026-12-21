@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_users"
-sidebar_current: "docs-alicloud-datasource-ecd-users"
 description: |-
   Provides a list of Elastic Desktop Service (ECD) Users to the user.
 ---

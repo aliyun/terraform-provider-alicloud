@@ -31,28 +31,33 @@ variable "name" {
   default = "terraform-example"
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 data "alicloud_vpcs" "default" {
   name_regex = "^default-NODELETING$"
 }
 
 data "alicloud_vswitches" "default" {
   vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = "cn-hangzhou-i"
+  zone_id = "cn-hangzhou-j"
 }
 
-data "alicloud_security_groups" "default" {
-  vpc_id     = data.alicloud_vpcs.default.ids.0
-  name_regex = "default-NODELETING"
+resource "alicloud_security_group" "default" {
+  security_group_name = var.name
+  vpc_id              = data.alicloud_vpcs.default.ids.0
 }
 
 resource "alicloud_rds_custom" "default" {
-  zone_id              = data.alicloud_vswitches.default.zone_id
+  zone_id              = data.alicloud_vswitches.default.vswitches.0.zone_id
   instance_charge_type = "PostPaid"
   vswitch_id           = data.alicloud_vswitches.default.ids.0
   amount               = "1"
-  security_group_ids   = [data.alicloud_security_groups.default.ids.0]
+  security_group_ids   = [alicloud_security_group.default.id]
   system_disk {
-    size = "40"
+    category = "cloud_essd"
+    size     = "40"
   }
   force         = true
   instance_type = "mysql.x4.xlarge.6cm"
@@ -60,9 +65,9 @@ resource "alicloud_rds_custom" "default" {
 }
 
 resource "alicloud_rds_custom_disk" "default" {
-  zone_id       = data.alicloud_vswitches.default.zone_id
+  zone_id       = data.alicloud_vswitches.default.vswitches.0.zone_id
   size          = "40"
-  disk_category = "cloud_ssd"
+  disk_category = "cloud_essd"
   auto_pay      = true
   disk_name     = "ran_disk_attach"
 }
@@ -96,6 +101,7 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above. The value is formulated as `<disk_id>:<instance_id>`.
 * `region_id` - (String) The region ID of the resource.
 * `status` - (String) The status of the disk.
+* `zone_id` - (String, Available since v2.8.0) The zone ID of the disk.
 
 ## Timeouts
 

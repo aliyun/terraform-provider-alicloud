@@ -68,6 +68,10 @@ func resourceAliCloudEcsSecurityGroup() *schema.Resource {
 				ForceNew:     true,
 				ValidateFunc: validators.StringInSlice([]string{"normal", "enterprise"}, false),
 			},
+			"service_managed": {
+				Type:     schema.TypeBool,
+				Computed: true,
+			},
 			"tags": tags.TagsSchema(),
 			"vpc_id": {
 				Type:     schema.TypeString,
@@ -183,6 +187,9 @@ func resourceAliCloudEcsSecurityGroupRead(d *schema.ResourceData, meta interface
 	}
 	if objectRaw["VpcId"] != nil {
 		d.Set("vpc_id", objectRaw["VpcId"])
+	}
+	if objectRaw["ServiceManaged"] != nil {
+		d.Set("service_managed", objectRaw["ServiceManaged"])
 	}
 
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tag", objectRaw)

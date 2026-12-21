@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_child_instance_route_entry_to_attachment"
-sidebar_current: "docs-alicloud-resource-cen-child-instance-route-entry-to-attachment"
 description: |-
   Provides a Alicloud Cen Child Instance Route Entry To Attachment resource.
 ---

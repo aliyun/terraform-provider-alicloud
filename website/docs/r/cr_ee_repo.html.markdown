@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_ee_repo"
-sidebar_current: "docs-alicloud-resource-cr-ee-repo"
 description: |-
   Provides a Alicloud Container Registry Enterprise Edition Repository resource.
 ---

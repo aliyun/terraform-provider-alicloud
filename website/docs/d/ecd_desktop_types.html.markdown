@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_desktop_types"
-sidebar_current: "docs-alicloud-datasource-ecd-desktop-types"
 description: |-
   Provides a list of Ecd Desktop Types to the user.
 ---

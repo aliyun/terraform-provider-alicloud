@@ -2,7 +2,6 @@
 subcategory: "Brain Industrial"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_brain_industrial_pid_loops"
-sidebar_current: "docs-alicloud-datasource-brain-industrial-pid-loops"
 description: |-
   Provides a list of Brain Industrial Pid Loops to the user.
 ---

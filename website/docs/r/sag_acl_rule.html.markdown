@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sag_acl_rule"
-sidebar_current: "docs-alicloud-resource-sag-acl-rule"
 description: |-
   Provides a Sag Acl Rule resource.
 ---

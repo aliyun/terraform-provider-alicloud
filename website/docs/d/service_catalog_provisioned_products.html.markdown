@@ -2,7 +2,6 @@
 subcategory: "Service Catalog"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_service_catalog_provisioned_products"
-sidebar_current: "docs-alicloud-datasource-service-catalog-provisioned-products"
 description: |-
   Provides a list of Service Catalog Provisioned Product owned by an Alibaba Cloud account.
 ---

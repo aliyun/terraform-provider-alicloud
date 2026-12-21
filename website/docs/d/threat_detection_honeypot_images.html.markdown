@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_honeypot_images"
-sidebar_current: "docs-alicloud-datasource-threat-detection-honeypot-images"
 description: |-
   Provides a list of Threat Detection Honeypot Image owned by an Alibaba Cloud account.
 ---

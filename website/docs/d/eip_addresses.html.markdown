@@ -2,7 +2,6 @@
 subcategory: "Elastic IP Address (EIP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eip_addresses"
-sidebar_current: "docs-alicloud-datasource-eip-addresses"
 description: |-
   Provides a list of Eip Addresses to the user.
 ---

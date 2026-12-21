@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_kubernetes_permissions"
-sidebar_current: "docs-alicloud-resource-cs-kubernetes-permissions"
 description: |-
   Provides a Alicloud resource to grant RBAC permissions for ACK cluster.
 ---

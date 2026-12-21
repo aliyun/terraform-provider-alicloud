@@ -2,7 +2,6 @@
 subcategory: "ROS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ros_stack_instances"
-sidebar_current: "docs-alicloud-resource-ros-stack-instances"
 description: |-
   Provides a Resource Orchestration Service (ROS) Stack Instances resource to manage stack instances across multiple regions and accounts within a Stack Group.
 ---

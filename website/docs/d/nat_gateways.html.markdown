@@ -2,7 +2,6 @@
 subcategory: "NAT Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nat_gateways"
-sidebar_current: "docs-alicloud-datasource-nat-gateways"
 description: |-
     Provides a list of Nat Gateways owned by an Alibaba Cloud account.
 ---

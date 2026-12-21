@@ -2,7 +2,6 @@
 subcategory: "VPN Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpn_gateway_enhanced_vpn_gateways"
-sidebar_current: "docs-alicloud-datasource-vpn-gateway-enhanced-vpn-gateways"
 description: |-
   Provides a list of Vpn Gateway Enhanced Vpn Gateway owned by an Alibaba Cloud account.
 ---

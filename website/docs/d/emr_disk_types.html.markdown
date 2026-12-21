@@ -2,7 +2,6 @@
 subcategory: "E-MapReduce (EMR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_emr_disk_types"
-sidebar_current: "docs-alicloud-datasource-emr-disk-types"
 description: |-
     Provides a collection of data disk and system disk types when create emr cluster according to the specified filters.
 ---

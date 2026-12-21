@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_chart_namespaces"
-sidebar_current: "docs-alicloud-datasource-cr-chart-namespaces"
 description: |-
   Provides a list of Cr Chart Namespaces to the user.
 ---

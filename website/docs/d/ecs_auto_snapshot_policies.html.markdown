@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_auto_snapshot_policies"
-sidebar_current: "docs-alicloud-datasource-ecs-auto-snapshot-policies"
 description: |-
   Provides a list of Ecs Auto Snapshot Policies to the user.
 ---

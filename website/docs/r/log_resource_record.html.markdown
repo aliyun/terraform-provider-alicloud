@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_resource_record"
-sidebar_current: "docs-alicloud-resource-log-resource-record"
 description: |-
   Provides a Alicloud log resource record.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Network Load Balancer (NLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nlb_zones"
-sidebar_current: "docs-alicloud-datasource-nlb-zones"
 description: |-
   Provides a list of Network Load Balancer (NLB) instance available zones to the user.
 ---

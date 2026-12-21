@@ -40,6 +40,10 @@ func resourceEcsDedicatedHostCluster() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 			},
+			"resource_group_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"tags": tags.TagsSchema(),
 			"zone_id": {
 				Type:     schema.TypeString,
@@ -110,6 +114,7 @@ func resourceEcsDedicatedHostClusterRead(d *schema.ResourceData, meta interface{
 	}
 	d.Set("dedicated_host_cluster_name", object["DedicatedHostClusterName"])
 	d.Set("description", object["Description"])
+	d.Set("resource_group_id", object["ResourceGroupId"])
 	if v, ok := object["Tags"].(map[string]interface{}); ok {
 		d.Set("tags", tags.TagsToMap(v["Tag"]))
 	}

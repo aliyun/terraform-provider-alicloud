@@ -2,7 +2,6 @@
 subcategory: "Intelligent Media Management (IMM)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_imm_projects"
-sidebar_current: "docs-alicloud-datasource-imm-projects"
 description: |-
   Provides a list of Intelligent Media Management Projects to the user.
 ---

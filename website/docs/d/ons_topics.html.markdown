@@ -2,7 +2,6 @@
 subcategory: "RocketMQ (Ons)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ons_topics"
-sidebar_current: "docs-alicloud-datasource-ons-topics"
 description: |-
     Provides a list of ons topics available to the user.
 ---

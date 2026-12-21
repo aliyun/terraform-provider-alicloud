@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_instances"
-sidebar_current: "docs-alicloud-datasource-cloud-firewall-instances"
 description: |-
   Provides a list of Cloud Firewall Instances to the user.
 ---

@@ -26,6 +26,11 @@ func DataSourceRules() *schema.Resource {
 				Type:     schema.TypeInt,
 				Required: true,
 			},
+			"listener_protocol": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validation.StringInSlice([]string{"tcp", "udp", "http", "https"}, false),
+			},
 			"ids": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -87,6 +92,9 @@ func dataSourceRulesRead(d *schema.ResourceData, meta interface{}) error {
 	request.RegionId = client.RegionId
 	request.LoadBalancerId = d.Get("load_balancer_id").(string)
 	request.ListenerPort = requests.NewInteger(d.Get("frontend_port").(int))
+	if v, ok := d.GetOk("listener_protocol"); ok {
+		request.ListenerProtocol = v.(string)
+	}
 
 	idsMap := make(map[string]string)
 	if v, ok := d.GetOk("ids"); ok {

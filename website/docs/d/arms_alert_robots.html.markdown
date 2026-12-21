@@ -2,7 +2,6 @@
 subcategory: "Application Real-Time Monitoring Service (ARMS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_arms_alert_robots"
-sidebar_current: "docs-alicloud-datasource-arms-alert-robots"
 description: |-
   Provides a list of Arms Alert Robots to the user.
 ---

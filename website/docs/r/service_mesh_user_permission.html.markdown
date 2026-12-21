@@ -2,7 +2,6 @@
 subcategory: "Service Mesh"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_service_mesh_user_permission"
-sidebar_current: "docs-alicloud-resource-service-mesh-user-permission"
 description: |-
   Provides an Alicloud Service Mesh User Permission resource.
 ---

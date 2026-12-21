@@ -2,7 +2,6 @@
 subcategory: "Operation Orchestration Service (OOS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oos_templates"
-sidebar_current: "docs-alicloud-datasource-oos-templates"
 description: |-
     Provides a list of OOS Templates.
 ---

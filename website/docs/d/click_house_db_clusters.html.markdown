@@ -2,7 +2,6 @@
 subcategory: "ClickHouse"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_click_house_db_clusters"
-sidebar_current: "docs-alicloud-datasource-click-house-db-clusters"
 description: |-
   Provides a list of Click House DBCluster to the user.
 ---

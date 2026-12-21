@@ -2,7 +2,6 @@
 subcategory: "Function Compute Service (FC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_fc_alias"
-sidebar_current: "docs-alicloud-resource-fc"
 description: |-
   Provides an Alicloud Function Compute Alias resource.
 ---

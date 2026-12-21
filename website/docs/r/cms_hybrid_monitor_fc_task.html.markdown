@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_hybrid_monitor_fc_task"
-sidebar_current: "docs-alicloud-resource-cms-hybrid-monitor-fc-task"
 description: |-
   Provides a Alicloud Cloud Monitor Service Hybrid Monitor Fc Task resource.
 ---

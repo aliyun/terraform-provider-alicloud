@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_ipv6_gateway"
-sidebar_current: "docs-alicloud-resource-vpc-ipv6-gateway"
 description: |-
   Provides a Alicloud Vpc Ipv6 Gateway resource.
 ---

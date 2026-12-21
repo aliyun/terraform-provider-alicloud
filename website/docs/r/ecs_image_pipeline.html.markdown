@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_image_pipeline"
-sidebar_current: "docs-alicloud-resource-ecs-image-pipeline"
 description: |-
   Provides a Alicloud ECS Image Pipeline resource.
 ---

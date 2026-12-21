@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_ipv6_internet_bandwidths"
-sidebar_current: "docs-alicloud-datasource-vpc-ipv6-internet-bandwidths"
 description: |-
   Provides a list of Vpc Ipv6 Internet Bandwidths to the user.
 ---

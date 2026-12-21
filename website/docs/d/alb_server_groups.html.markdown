@@ -2,7 +2,6 @@
 subcategory: "Application Load Balancer (ALB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alb_server_groups"
-sidebar_current: "docs-alicloud-datasource-alb-server-groups"
 description: |-
   Provides a list of Alb Server Groups to the user.
 ---

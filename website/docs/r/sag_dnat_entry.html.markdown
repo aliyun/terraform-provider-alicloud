@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sag_dnat_entry"
-sidebar_current: "docs-alicloud-resource-sag-dnat-entry"
 description: |-
   Provides a Sag DnatEntry resource.
 ---

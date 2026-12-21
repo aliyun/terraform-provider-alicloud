@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_traffic_mirror_sessions"
-sidebar_current: "docs-alicloud-datasource-vpc-traffic-mirror-sessions"
 description: |-
   Provides a list of Vpc Traffic Mirror Sessions to the user.
 ---

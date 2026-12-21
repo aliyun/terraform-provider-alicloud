@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_snapshot_groups"
-sidebar_current: "docs-alicloud-datasource-ecs-snapshot-groups"
 description: |-
   Provides a list of Ecs Snapshot Groups to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "RabbitMQ (AMQP)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_amqp_static_accounts"
-sidebar_current: "docs-alicloud-datasource-ons-static-accounts"
 description: |-
   Provides a list of Amqp Static Account owned by an Alibaba Cloud account.
 ---

@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_waf_rule"
-sidebar_current: "docs-alicloud-resource-dcdn-waf-rule"
 description: |-
   Provides a Alicloud Dcdn Waf Rule resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "ENS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ens_key_pairs"
-sidebar_current: "docs-alicloud-datasource-ens-key-pairs"
 description: |-
   Provides a list of Ens Key Pairs to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Network Load Balancer (NLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nlb_security_policies"
-sidebar_current: "docs-alicloud-datasource-nlb-security-policies"
 description: |-
   Provides a list of Nlb Security Policies to the user.
 ---

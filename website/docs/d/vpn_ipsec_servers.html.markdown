@@ -2,7 +2,6 @@
 subcategory: "VPN Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpn_ipsec_servers"
-sidebar_current: "docs-alicloud-datasource-vpn-ipsec-servers"
 description: |-
   Provides a list of Vpn Ipsec Servers to the user.
 ---

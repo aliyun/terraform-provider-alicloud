@@ -2,7 +2,6 @@
 subcategory: "Cloudauth"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloudauth_face_configs"
-sidebar_current: "docs-alicloud-datasource-cloudauth-face-configs"
 description: |-
   Provides a list of Cloudauth Face Configs to the user.
 ---

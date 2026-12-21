@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_alarm_contacts"
-sidebar_current: "docs-alicloud-resource-cms-alarm-contacts"
 description: |-
   Provides a list of alarm contact owned by an Alibaba Cloud account.
 ---

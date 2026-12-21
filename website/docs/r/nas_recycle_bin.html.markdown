@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_recycle_bin"
-sidebar_current: "docs-alicloud-resource-nas-recycle-bin"
 description: |-
   Provides a Alicloud File Storage (NAS) Recycle Bin resource.
 ---

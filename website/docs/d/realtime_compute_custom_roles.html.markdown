@@ -2,7 +2,6 @@
 subcategory: "Realtime Compute"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_realtime_compute_custom_roles"
-sidebar_current: "docs-alicloud-datasource-realtime-compute-custom-roles"
 description: |-
   Provides a list of custom roles of a Realtime Compute namespace.
 ---

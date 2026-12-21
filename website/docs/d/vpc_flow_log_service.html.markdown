@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_flow_log_service"
-sidebar_current: "docs-alicloud-datasource-vpc-flow-log-service"
 description: |-
   Provides a datasource to open the Vpc Flow Log service automatically.
 ---

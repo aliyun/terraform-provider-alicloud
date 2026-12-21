@@ -2,7 +2,6 @@
 subcategory: "Apsara File Storage for HDFS (DFS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dfs_zones"
-sidebar_current: "docs-alicloud-datasource-dfs-zones"
 description: |-
     Provides a list of DFS Zones And Configurations to the user.
 ---

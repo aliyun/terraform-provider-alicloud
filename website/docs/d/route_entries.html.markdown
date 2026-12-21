@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_route_entries"
-sidebar_current: "docs-alicloud-datasource-route-entries"
 description: |-
     Provides a list of Route Entries owned by an Alibaba Cloud account.
 ---

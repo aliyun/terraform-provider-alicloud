@@ -2,7 +2,6 @@
 subcategory: "Security Center"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_threat_detection_honeypot_probe"
-sidebar_current: "docs-alicloud-resource-threat-detection-honeypot-probe"
 description: |-
   Provides a Alicloud Threat Detection Honeypot Probe resource.
 ---

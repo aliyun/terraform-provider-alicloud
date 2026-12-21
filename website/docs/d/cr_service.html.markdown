@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_service"
-sidebar_current: "docs-alicloud-datasource-cr-service"
 description: |-
     Provides a datasource to open the Container Registry (CR) service automatically.
 ---

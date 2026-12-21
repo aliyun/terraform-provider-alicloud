@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_sls_group"
-sidebar_current: "docs-alicloud-resource-cms-sls-group"
 description: |-
   Provides a Alicloud Cloud Monitor Service Sls Group resource.
 ---

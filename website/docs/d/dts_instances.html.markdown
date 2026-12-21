@@ -2,7 +2,6 @@
 subcategory: "Data Transmission Service (DTS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dts_instances"
-sidebar_current: "docs-alicloud-datasource-dts-instances"
 description: |-
   Provides a list of Dts Instance owned by an Alibaba Cloud account.
 ---

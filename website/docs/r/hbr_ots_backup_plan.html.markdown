@@ -2,7 +2,6 @@
 subcategory: "Hybrid Backup Recovery (HBR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_hbr_ots_backup_plan"
-sidebar_current: "docs-alicloud-resource-hbr-ots-backup-plan"
 description: |-
   Provides a Alicloud HBR Ots Backup Plan resource.
 ---

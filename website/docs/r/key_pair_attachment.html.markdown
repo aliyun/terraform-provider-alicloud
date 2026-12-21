@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_key_pair_attachment"
-sidebar_current: "docs-alicloud-resource-key-pair-attachment"
 description: |-
   Provides a Alicloud key pair attachment resource to bind key pair for several ECS instances.
 ---

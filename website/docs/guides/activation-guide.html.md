@@ -1,7 +1,6 @@
 ---
 layout: "alicloud"
 page_title: "Alibaba Cloud Service Activation Guide"
-sidebar_current: "docs-alicloud-guide-alicloud-activation-guide"
 description: |-
   Understand Alibaba Cloud service activation and enable services before running Terraform sample code.
 ---

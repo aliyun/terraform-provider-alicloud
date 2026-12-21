@@ -2,7 +2,6 @@
 subcategory: "Direct Mail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_direct_mail_receivers"
-sidebar_current: "docs-alicloud-resource-direct-mail-receivers"
 description: |-
   Provides a Alicloud Direct Mail Receivers resource.
 ---

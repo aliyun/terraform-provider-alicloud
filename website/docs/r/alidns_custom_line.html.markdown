@@ -2,7 +2,6 @@
 subcategory: "Alidns"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_alidns_custom_line"
-sidebar_current: "docs-alicloud-resource-alidns-custom-line"
 description: |-
   Provides a Alicloud Alidns Custom Line resource.
 ---

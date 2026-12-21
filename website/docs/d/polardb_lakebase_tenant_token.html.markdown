@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_lakebase_tenant_token"
-sidebar_current: "docs-alicloud-datasource-polardb-lakebase-tenant-token"
 description: |-
   Retrieves a Lakebase tenant token for a PolarFS instance.
 ---

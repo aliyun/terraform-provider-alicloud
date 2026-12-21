@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_instance"
-sidebar_current: "docs-alicloud-resource-cloud-firewall-instance"
 description: |-
   Provides an Alicloud Cloud Firewall Instance resource.
 ---

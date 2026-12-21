@@ -2,7 +2,6 @@
 subcategory: "Express Connect"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_express_connect_virtual_border_routers"
-sidebar_current: "docs-alicloud-datasource-express-connect-virtual-border-routers"
 description: |-
   Provides a list of Express Connect Virtual Border Routers to the user.
 ---

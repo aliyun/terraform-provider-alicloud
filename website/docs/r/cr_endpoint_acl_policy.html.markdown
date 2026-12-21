@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_endpoint_acl_policy"
-sidebar_current: "docs-alicloud-resource-cr-endpoint-acl-policy"
 description: |-
   Provides a Alicloud CR Endpoint Acl Policy resource.
 ---

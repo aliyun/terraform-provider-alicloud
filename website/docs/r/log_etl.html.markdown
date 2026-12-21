@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_log_etl"
-sidebar_current: "docs-alicloud-resource-log-etl"
 description: |-
   Provides a Alicloud log etl resource.
 ---

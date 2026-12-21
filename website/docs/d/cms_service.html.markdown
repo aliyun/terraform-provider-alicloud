@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_service"
-sidebar_current: "docs-alicloud-datasource-cms-service"
 description: |-
     Provides a datasource to open the CMS service automatically.
 ---

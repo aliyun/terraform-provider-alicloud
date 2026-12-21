@@ -2,7 +2,6 @@
 subcategory: "ApsaraDB for MyBase (CDDC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cddc_dedicated_host_groups"
-sidebar_current: "docs-alicloud-datasource-cddc-dedicated-host-groups"
 description: |-
   Provides a list of Cddc Dedicated Host Groups to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "E-MapReduce (EMR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_emrv2_cluster_instances"
-sidebar_current: "docs-alicloud-datasource-emr-cluster-instances"
 description: |-
   Provides a list of Emr Cluster ecs instances to the user based on EMR's new version OpenAPI.
 ---

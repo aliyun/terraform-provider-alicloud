@@ -2,7 +2,6 @@
 subcategory: "Compute Nest"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_compute_nest_service_instance"
-sidebar_current: "docs-alicloud-resource-compute-nest-service-instance"
 description: |-
   Provides a Alicloud Compute Nest Service Instance resource.
 ---

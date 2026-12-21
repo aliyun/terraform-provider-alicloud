@@ -2,7 +2,6 @@
 subcategory: "Message Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_message_service_queues"
-sidebar_current: "docs-alicloud-datasource-message-service-queues"
 description: |-
   Provides a list of Message Notification Service Queues to the user.
 ---

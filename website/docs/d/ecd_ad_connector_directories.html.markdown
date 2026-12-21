@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_ad_connector_directories"
-sidebar_current: "docs-alicloud-datasource-ecd-ad-connector-directories"
 description: |-
   Provides a list of Ecd Ad Connector Directories to the user.
 ---

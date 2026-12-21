@@ -2,7 +2,6 @@
 subcategory: "Cassandra"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cassandra_data_centers"
-sidebar_current: "docs-alicloud-datasource-cassandra-data-centers"
 description: |-
     Provides a collection of Cassandra Data Centers according to the specified filters.
 ---

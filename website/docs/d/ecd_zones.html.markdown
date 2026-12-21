@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_zones"
-sidebar_current: "docs-alicloud-datasource-ecd-zones"
 description: |-
   Provides a list of Ecd available zones to the user.
 ---

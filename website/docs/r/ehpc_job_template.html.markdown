@@ -2,7 +2,6 @@
 subcategory: "Elastic High Performance Computing (EHPC)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ehpc_job_template"
-sidebar_current: "docs-alicloud-resource-ehpc-job-template"
 description: |-
   Provides a Alicloud Ehpc Job Template resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "DCDN"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dcdn_domain_config"
-sidebar_current: "docs-alicloud-resource-dcdn-domain-config"
 description: |-
   Provides a Alicloud Dcdn domain config Resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_custom_properties"
-sidebar_current: "docs-alicloud-datasource-ecd-custom-properties"
 description: |-
   Provides a list of Ecd Custom Properties to the user.
 ---

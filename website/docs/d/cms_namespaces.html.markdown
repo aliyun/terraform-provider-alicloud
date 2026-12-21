@@ -2,7 +2,6 @@
 subcategory: "Cloud Monitor Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cms_namespaces"
-sidebar_current: "docs-alicloud-datasource-cms-namespaces"
 description: |-
   Provides a list of Cms Namespaces to the user.
 ---

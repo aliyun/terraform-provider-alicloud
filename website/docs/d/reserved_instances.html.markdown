@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_reserved_instances"
-sidebar_current: "docs-alicloud-datasource-reserved-instances"
 description: |-
   Provides a list of ECS reserved instances.
 ---

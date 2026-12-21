@@ -2,7 +2,6 @@
 subcategory: "Smart Access Gateway (SAG)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_connect_network"
-sidebar_current: "docs-alicloud-resource-cloud-connect-network"
 description: |-
   Provides a Alicloud Cloud Connect Network resource.
 ---

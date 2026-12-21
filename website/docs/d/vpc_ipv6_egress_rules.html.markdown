@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vpc_ipv6_egress_rules"
-sidebar_current: "docs-alicloud-datasource-vpc-ipv6-egress-rules"
 description: |-
   Provides a list of Vpc Ipv6 Egress Rules to the user.
 ---

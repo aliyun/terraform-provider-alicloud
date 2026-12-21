@@ -2,7 +2,6 @@
 subcategory: "Global Accelerator (GA)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ga_acl_entry_attachment"
-sidebar_current: "docs-alicloud-resource-ga-acl-entry-attachment"
 description: |-
   Provides a Alicloud Global Accelerator (GA) Acl Entry Attachment resource.
 ---

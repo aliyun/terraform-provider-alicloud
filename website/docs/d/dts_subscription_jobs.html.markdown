@@ -2,7 +2,6 @@
 subcategory: "Data Transmission Service (DTS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dts_subscription_jobs"
-sidebar_current: "docs-alicloud-datasource-dts-subscription-jobs"
 description: |-
   Provides a list of Dts Subscription Jobs to the user.
 ---

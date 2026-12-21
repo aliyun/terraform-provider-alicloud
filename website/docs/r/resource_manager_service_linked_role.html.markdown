@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_service_linked_role"
-sidebar_current: "docs-alicloud-resource-resource-manager-service-linked-role"
 description: |-
   Provides a Alicloud Resource Manager Service Linked Role.
 ---

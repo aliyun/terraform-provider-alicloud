@@ -2,7 +2,6 @@
 subcategory: "File Storage (NAS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_nas_access_rules"
-sidebar_current: "docs-alicloud-datasource-nas-access-rules"
 description: |-
   Provides a list of AccessRules owned by an Alibaba Cloud account.
 ---

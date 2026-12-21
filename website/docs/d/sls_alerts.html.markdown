@@ -2,7 +2,6 @@
 subcategory: "Log Service (SLS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_sls_alerts"
-sidebar_current: "docs-alicloud-datasource-sls-alerts"
 description: |-
   Provides a list of Sls Alert owned by an Alibaba Cloud account.
 ---

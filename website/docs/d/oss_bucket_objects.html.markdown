@@ -2,7 +2,6 @@
 subcategory: "OSS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_oss_bucket_objects"
-sidebar_current: "docs-alicloud-datasource-oss-bucket-objects"
 description: |-
     Provides a list of bucket objects to the user.
 ---

@@ -292,6 +292,7 @@ func compareBreakingChange(resourceName, oldContent, newContent string) bool {
 	// Check retry error codes changes - parse from full file content
 	oldRetryCodes := ParseRetryErrorCodesFromContent(oldContent)
 	newRetryCodes := ParseRetryErrorCodesFromContent(newContent)
+	mergeBuiltinRetryPolicyCodes(newRetryCodes, newContent)
 	retryBreaking := IsRetryCodeBreaking(oldRetryCodes, newRetryCodes)
 
 	if !schemaBreaking && !retryBreaking {
@@ -1205,6 +1206,68 @@ func collectRetryErrorCodes(retryCodesMap map[string]map[string]struct{}, apiNam
 		if len(match) > 1 {
 			errorCode := match[1]
 			retryCodesMap[apiName][errorCode] = struct{}{}
+		}
+	}
+}
+
+// mergeBuiltinRetryPolicyCodes credits built-in bounded retry error codes
+// handled directly by helper.DefaultReadPolicy()/helper.DefaultWritePolicy()
+// (SocketTimeout.Exception via transient infra budget and InternalError via
+// server 5xx budget) so migrating legacy IsExpectedErrors loops onto
+// RetryWithPolicy is not misreported as dropping those codes. Explicit zero
+// overrides on the same action scope cancel the corresponding built-in credit.
+func mergeBuiltinRetryPolicyCodes(retryCodesMap map[string]map[string]struct{}, content string) {
+	actionRegex := regexp.MustCompile(`action\s*:?=\s*"([^"]*)"`)
+	builtinPolicyRegex := regexp.MustCompile(`\bDefault(?:Read|Write)Policy\s*\(\s*\)`)
+	zero5xxRegex := regexp.MustCompile(`\bMaxServer5xxRetries\s*[:=]\s*0\b`)
+	zeroInfraRegex := regexp.MustCompile(`\bMaxTransientInfraRetries\s*[:=]\s*0\b`)
+
+	type scopeState struct {
+		hasBuiltin bool
+		zero5xx    bool
+		zeroInfra  bool
+	}
+	scopes := make(map[string]*scopeState)
+	currentAction := ""
+	for _, rawLine := range strings.Split(content, "\n") {
+		line := strings.SplitN(rawLine, "//", 2)[0]
+		if m := actionRegex.FindStringSubmatch(line); len(m) > 1 {
+			currentAction = m[1]
+		}
+		if currentAction == "" {
+			continue
+		}
+		st := scopes[currentAction]
+		if builtinPolicyRegex.MatchString(line) {
+			if st == nil {
+				st = &scopeState{}
+				scopes[currentAction] = st
+			}
+			st.hasBuiltin = true
+		}
+		if st == nil {
+			continue
+		}
+		if zero5xxRegex.MatchString(line) {
+			st.zero5xx = true
+		}
+		if zeroInfraRegex.MatchString(line) {
+			st.zeroInfra = true
+		}
+	}
+
+	for apiName, st := range scopes {
+		if !st.hasBuiltin {
+			continue
+		}
+		if _, exists := retryCodesMap[apiName]; !exists {
+			retryCodesMap[apiName] = make(map[string]struct{})
+		}
+		if !st.zeroInfra {
+			retryCodesMap[apiName]["SocketTimeout.Exception"] = struct{}{}
+		}
+		if !st.zero5xx {
+			retryCodesMap[apiName]["InternalError"] = struct{}{}
 		}
 	}
 }

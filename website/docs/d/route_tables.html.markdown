@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_route_tables"
-sidebar_current: "docs-alicloud-datasource-route-tables"
 description: |-
     Provides a list of Route Tables owned by an Alibaba Cloud account.
 ---

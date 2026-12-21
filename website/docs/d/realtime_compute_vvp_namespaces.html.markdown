@@ -2,7 +2,6 @@
 subcategory: "Realtime Compute"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_realtime_compute_vvp_namespaces"
-sidebar_current: "docs-alicloud-datasource-realtime-compute-vvp-namespaces"
 description: |-
   Provides a list of namespaces of a Realtime Compute workspace.
 ---

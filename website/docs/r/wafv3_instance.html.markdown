@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_wafv3_instance"
-sidebar_current: "docs-alicloud-resource-wafv3-instance"
 description: |-
   Provides a Alicloud Wafv3 Instance resource.
 ---

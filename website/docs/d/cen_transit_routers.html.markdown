@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_transit_routers"
-sidebar_current: "docs-alicloud-datasource-cen-transit-routers"
 description: |-
   Provides a list of CEN Transit Routers owned by an Alibaba Cloud account.
 ---

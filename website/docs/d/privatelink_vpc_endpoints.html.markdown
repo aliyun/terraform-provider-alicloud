@@ -2,7 +2,6 @@
 subcategory: "PrivateLink"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_privatelink_vpc_endpoints"
-sidebar_current: "docs-alicloud-datasource-privatelink-vpc-endpoints"
 description: |-
   Provides a list of Privatelink Vpc Endpoints to the user.
 ---

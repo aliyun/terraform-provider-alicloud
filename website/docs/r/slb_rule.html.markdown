@@ -2,7 +2,6 @@
 subcategory: "Classic Load Balancer (SLB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_slb_rule"
-sidebar_current: "docs-alicloud-resource-slb-rule"
 description: |-
   Provides a Alicloud Load Balancer Forwarding Rule Resource and add it to one Listener.
 ---
@@ -26,6 +25,8 @@ You can add forwarding rules to a listener to forward requests based on the doma
 
 -> **NOTE:** Only rule's virtual server group can be modified.
 
+-> **NOTE:** When creating multiple forwarding rules on the same listener, set a distinct `name` for each rule. The default `tf-slb-rule` can cause a rule name conflict.
+
 ## Example Usage
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
@@ -35,12 +36,19 @@ You can add forwarding rules to a listener to forward requests based on the doma
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "slb_rule_name" {
   default = "terraform-example"
 }
 
 data "alicloud_zones" "rule" {
-  available_disk_category     = "cloud_efficiency"
   available_resource_creation = "VSwitch"
 }
 
@@ -110,10 +118,11 @@ The following arguments are supported:
 * `load_balancer_id` - (Required, ForceNew, String) The Load Balancer ID which is used to launch the new forwarding rule.
 * `name` - (Optional, String) Name of the forwarding rule. Our plugin provides a default name: "tf-slb-rule".
 * `frontend_port` - (Required, Int, ForceNew) The listener frontend port which is used to launch the new forwarding rule. Valid values: `1-65535`.
+* `listener_protocol` - (Optional, ForceNew, String, Available since v2.8.0) The protocol of the listener on which the forwarding rule is created. Valid values: `http`, `https`. This argument is required when the target listener cannot be uniquely selected by `load_balancer_id` and `frontend_port`, which can happen when listeners with different protocols use the same `frontend_port`; otherwise, omitting it preserves the existing listener-selection behavior. The provider reads the protocol from the listener during refresh and import. Changing between non-empty values replaces the forwarding rule; omitting or removing the argument preserves the current listener protocol. Adding the argument to state created by an earlier provider version that did not store it adopts the configured value without replacement; the next refresh records the actual listener protocol, after which changes between non-empty values replace the rule.
 * `domain` - (Optional, ForceNew, String) Domain name of the forwarding rule. It can contain letters a-z, numbers 0-9, hyphens (-), and periods (.),. At least one of `domain` and `url` must be specified.
 and wildcard characters. The following two domain name formats are supported:
-  - Standard domain name: <www.test.com>
-  - Wildcard domain name: *.test.com. wildcard (*) must be the first character in the format of (*.)
+  - Standard domain name: `www.test.com`
+  - Wildcard domain name: `*.test.com`. wildcard (*) must be the first character in the format of (*.)
 * `url` - (Optional, ForceNew, String) Domain of the forwarding rule. It must be 2-80 characters in length. Only letters a-z, numbers 0-9, and characters '-' '/' '?' '%' '#' and '&' are allowed. URLs must be started with the character '/', but cannot be '/' alone.
 * `server_group_id` - (Required, String) ID of a virtual server group that will be forwarded.
 * `scheduler` - (Optional, String, Available since v1.51.0) Scheduling algorithm. Valid values: `wrr`, `rr` and `wlc`. Default value: `wrr`.
@@ -127,16 +136,16 @@ and wildcard characters. The following two domain name formats are supported:
 * `cookie` - (Optional, String, Available since v1.51.0) The cookie configured on the server. It is mandatory when `sticky_session` is `on` and `sticky_session_type` is `server`. Otherwise, it will be ignored. The value must be a string that follows RFC 2965, with a length from `1` to `200`. It only contains characters such as ASCII codes, English letters and digits instead of the comma, semicolon or spacing, and it cannot start with $.
 * `health_check` - (Optional, String, Available since v1.51.0) Whether to enable health check. Valid values: `on` and `off`. `TCP` and `UDP` listener's `health_check` is always `on`, so it will be ignore when launching `TCP` or `UDP` listener. Default Value: `on`.
 
-  -> **NOTE:** `health_check` is required and takes effect only when `listener_sync` is set to `off`.
+  -> **NOTE:** `health_check` is required and takes effect only when `listener_sync` is set to `off`. When `listener_sync` is `off` and `health_check` is `on`, `health_check_interval`, `health_check_timeout`, `healthy_threshold`, `unhealthy_threshold` and `health_check_connect_port` must be positive. When these settings are inherited or health checks are disabled, zero values are accepted but ignored, and may also appear in refreshed or imported state; do not write them back solely to match the state.
 * `health_check_domain` - (Optional, String, Available since v1.51.0) Domain name used for health check. When it used to launch TCP listener, `health_check_type` must be `http`. Its length is limited to 1-80 and only characters such as letters, digits, ‘-‘ and ‘.’ are allowed. When it is not set or empty, Server Load Balancer uses the private network IP address of each backend server as Domain used for health check.
 * `health_check_uri` - (Optional, String, Available since v1.51.0) URI used for health check. When it used to launch TCP listener, `health_check_type` must be `http`. Its length is limited to 1-80. It can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), ampersands (&), underscores (_), equal signs (=), and other characters that are supported by the console. We recommend that the URI start with a forward slash (/) but not be a single forward slash (/). The value is passed through as is, and a URI that does not start with a forward slash (/) can also be created. Default Value: `/`.
-* `health_check_connect_port` - (Optional, Computed, Int, Available since v1.51.0) Port used for health check. Valid values: `1-65535` and `-520`, where `-520` means the backend server port is used. `0` is not a valid value. Setting `0` fails the provider validation with an error containing `[-520]`. Default value: `None` means the backend server port is used.
+* `health_check_connect_port` - (Optional, Computed, Int, Available since v1.51.0) Port used for health check. For an active rule-level health check (`listener_sync = "off"` and `health_check = "on"`), valid values are `1-65535` and `-520`, where `-520` means the backend server port is used. Zero is accepted only when these settings are inherited or health checks are disabled, as described in the NOTE above. Default value: `None` means the backend server port is used.
 
   -> **NOTE:** This argument is also `Computed`. When `health_check` is `off`, or the rule inherits the listener settings (the default `listener_sync` is `on`), the state may read back `0`. This `0` means no dedicated health check port is set on the rule; do not write it back to the configuration.
 * `healthy_threshold` - (Optional, Int, Available since v1.51.0) The number of times that an unhealthy backend server must consecutively pass health checks before it is declared healthy. The provider accepts values from `1` to `10`. The default is `3`. For consistency with the SLB console, we recommend using values from `2` to `10` for new configurations. This setting takes effect only when `listener_sync` is `off` and `health_check` is `on`.
 * `unhealthy_threshold` - (Optional, Int, Available since v1.51.0) The number of times that a healthy backend server must consecutively fail health checks before it is declared unhealthy. The provider accepts values from `1` to `10`. The default is `3`. For consistency with the SLB console, we recommend using values from `2` to `10` for new configurations. This setting takes effect only when `listener_sync` is `off` and `health_check` is `on`.
-* `health_check_timeout` - (Optional, Int, Available since v1.51.0) Maximum timeout of each health check response. It is required when `health_check` is `on`. Valid values: `1-300` in seconds. Default value: `5`. Note: If `health_check_timeout` < `health_check_interval`, its will be replaced by `health_check_interval`.
-* `health_check_interval` - (Optional, Int, Int, Available since v1.51.0) Time interval of health checks. It is required when `health_check` is `on`. Valid values: `1-50` in seconds. Default value: `2`.
+* `health_check_timeout` - (Optional, Int, Available since v1.51.0) Maximum timeout of each health check response. For an active rule-level health check, valid values are `1-300` in seconds; zero is accepted only when these settings are inherited or health checks are disabled. Default value: `5`. Note: If `health_check_timeout` < `health_check_interval`, its will be replaced by `health_check_interval`.
+* `health_check_interval` - (Optional, Int, Available since v1.51.0) Time interval of health checks. For an active rule-level health check, valid values are `1-50` in seconds; zero is accepted only when these settings are inherited or health checks are disabled. Default value: `2`.
 * `health_check_http_code` - (Optional, String, Available since v1.51.0) Regular health check HTTP status code. Multiple codes are segmented by “,”. It is required when `health_check` is `on`. Default value: `http_2xx`. Valid values: `http_2xx`, `http_3xx`, `http_4xx` and `http_5xx`.
 * `listener_sync` - (Optional, String, Available since v1.51.0) Indicates whether a forwarding rule inherits the settings of a health check , session persistence, and scheduling algorithm from a listener. Default value: `on`. Valid values: `on` and `off`.
 * `delete_protection_validation` - (Optional, Bool, Available since v1.63.0) Checking DeleteProtection of SLB instance before deleting. If `true`, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default value: `false`.
@@ -154,6 +163,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 1 mins) Used when create the forwarding rule.
+* `read` - (Defaults to 5 mins, Available since v2.8.0) Used when reading the forwarding rule.
 * `update` - (Defaults to 1 mins) Used when update the forwarding rule.
 * `delete` - (Defaults to 1 mins) Used when delete the forwarding rule.
 
@@ -164,3 +174,5 @@ Load balancer forwarding rule can be imported using the id, e.g.
 ```shell
 $ terraform import alicloud_slb_rule.example <id>
 ```
+
+The provider recovers `listener_protocol` from the rule's listener during import. Configuring the same protocol after import produces no change. Omitting or removing the argument preserves the current listener protocol; changing between `http` and `https` replaces the forwarding rule. If the rule later needs to be replaced while listeners with different protocols use the same `frontend_port`, explicitly configure `listener_protocol` so that the replacement rule can be created on the intended listener.

@@ -2,7 +2,6 @@
 subcategory: "RocketMQ"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rocketmq_topics"
-sidebar_current: "docs-alicloud-datasource-rocketmq-topics"
 description: |-
   Provides a collection of topics of a RocketMQ 5.0 instance.
 ---

@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_instance_set"
-sidebar_current: "docs-alicloud-ecs-instance-set"
 description: |-
   Provides an ECS Instance Set resource.
 ---

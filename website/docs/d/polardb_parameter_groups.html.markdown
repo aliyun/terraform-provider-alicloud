@@ -2,7 +2,6 @@
 subcategory: "PolarDB"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_polardb_parameter_groups"
-sidebar_current: "docs-alicloud-datasource-polardb-parameter-groups"
 description: |-
   Provides a list of PolarDB Parameter Groups to the user.
 ---

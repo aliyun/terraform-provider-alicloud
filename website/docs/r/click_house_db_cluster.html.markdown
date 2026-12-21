@@ -2,7 +2,6 @@
 subcategory: "ClickHouse"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_click_house_db_cluster"
-sidebar_current: "docs-alicloud-resource-click-house-db-cluster"
 description: |-
   Provides a Alicloud Click House DBCluster resource.
 ---

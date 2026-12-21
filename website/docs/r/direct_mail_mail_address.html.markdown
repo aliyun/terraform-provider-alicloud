@@ -2,7 +2,6 @@
 subcategory: "Direct Mail"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_direct_mail_mail_address"
-sidebar_current: "docs-alicloud-resource-direct-mail-mail-address"
 description: |-
   Provides a Alicloud Direct Mail Mail Address resource.
 ---

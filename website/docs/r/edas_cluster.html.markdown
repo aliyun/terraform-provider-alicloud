@@ -2,7 +2,6 @@
 subcategory: "EDAS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_edas_cluster"
-sidebar_current: "docs-alicloud-resource-edas-cluster"
 description: |-
   Provides an EDAS cluster resource.
 ---

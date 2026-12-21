@@ -2,7 +2,6 @@
 subcategory: "Container Service for Kubernetes (ACK)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cs_kubernetes_autoscaler"
-sidebar_current: "docs-alicloud-resource-cs-kubernetes-autoscaler"
 description: |-
   Provides a Alicloud resource to manage container kubernetes cluster-autoscaler.
 ---

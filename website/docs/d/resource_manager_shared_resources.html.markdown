@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_shared_resources"
-sidebar_current: "docs-alicloud-datasource-resource-manager-shared-resources"
 description: |-
   Provides a list of Resource Manager Shared Resources to the user.
 ---

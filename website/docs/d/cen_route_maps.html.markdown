@@ -2,7 +2,6 @@
 subcategory: "Cloud Enterprise Network (CEN)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cen_route_maps"
-sidebar_current: "docs-alicloud-datasource-cen-route-maps"
 description: |-
     Provides a list of CEN(Cloud Enterprise Network) Route Maps owned by an Alibaba Cloud account.
 ---
@@ -16,11 +15,37 @@ This data source provides CEN Route Maps available to the user.
 ## Example Usage
 
 ```terraform
+variable "child_region" {
+  default = "cn-hangzhou"
+}
+
+provider "alicloud" {
+  region = var.child_region
+}
+
+resource "alicloud_cen_instance" "example" {
+  cen_instance_name = "tf_example"
+}
+
+resource "alicloud_cen_transit_router" "example" {
+  cen_id = alicloud_cen_instance.example.id
+}
+
+resource "alicloud_cen_route_map" "example" {
+  cen_id                 = alicloud_cen_instance.example.id
+  cen_region_id          = alicloud_cen_transit_router.example.region_id
+  map_result             = "Permit"
+  priority               = 3
+  transmit_direction     = "RegionIn"
+  description            = "datasource_test"
+  destination_region_ids = [var.child_region]
+}
+
 data "alicloud_cen_route_maps" "this" {
-  cen_id             = "cen-ihdlgo87ai********"
-  ids                = ["cen-ihdlgo87ai:cenrmap-bnh97kb3mn********"]
+  cen_id             = alicloud_cen_instance.example.id
+  ids                = [alicloud_cen_route_map.example.id]
   description_regex  = "datasource_test"
-  cen_region_id      = "cn-hangzhou"
+  cen_region_id      = var.child_region
   transmit_direction = "RegionIn"
   status             = "Active"
 }
@@ -68,6 +93,7 @@ The maps supports the following attributes:
 * `destination_cidr_blocks` - (List) A match statement that indicates the prefix list.
 * `destination_instance_ids` - (List) A match statement that indicates the list of IDs of the destination instances.
 * `destination_instance_ids_reverse_match` - (Bool) Indicates whether to enable the reverse match method of the DestinationInstanceIds match condition.
+* `destination_region_ids` - (List) A match statement that indicates the list of IDs of the destination regions. (Available since v2.8.0)
 * `destination_route_table_ids` - (List) A match statement that indicates the list of IDs of the destination route tables.
 * `map_result` - (String) The action that is performed to a route if the route meets all the match conditions.
 * `match_asns` - (List) A match statement that indicates the As path list.

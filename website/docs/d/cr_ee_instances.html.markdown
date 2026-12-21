@@ -2,7 +2,6 @@
 subcategory: "Container Registry (CR)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cr_ee_instances"
-sidebar_current: "docs-alicloud-datasource-cr-ee-instances"
 description: |-
   Provides a list of Container Registry Enterprise Edition instances.
 ---

@@ -1826,7 +1826,7 @@ func TestAccAliCloudECSInstanceDataDisks(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000, 9999)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	name := fmt.Sprintf("tf-testAcc%sEcsInstanceDataDisks%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceInstanceVpcConfigDependence)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, withKMSKey(resourceInstanceVpcConfigDependence))
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -1876,7 +1876,7 @@ func TestAccAliCloudECSInstanceDataDisks(t *testing.T) {
 							"name":       "${var.name}-4",
 							"size":       "20",
 							"encrypted":  "true",
-							"kms_key_id": "${alicloud_kms_key.key.id}",
+							"kms_key_id": "${local.kms_key_id}",
 						},
 						{
 							"name":        "${var.name}-5",
@@ -3148,6 +3148,23 @@ func resourceInstanceVpcSecondaryIps(name string) string {
 `, name)
 }
 
+const testAccKMSKeyConfig = `
+data "alicloud_kms_keys" "default" {
+  filters        = "[{\"Key\":\"KeyState\",\"Values\":[\"Enabled\"]},{\"Key\":\"KeySpec\",\"Values\":[\"Aliyun_AES_256\"]},{\"Key\":\"KeyUsage\",\"Values\":[\"ENCRYPT/DECRYPT\"]},{\"Key\":\"CreatorType\",\"Values\":[\"User\"]}]"
+  enable_details = false
+}
+
+locals {
+  kms_key_id = data.alicloud_kms_keys.default.ids[0]
+}
+`
+
+func withKMSKey(dependence func(string) string) func(string) string {
+	return func(name string) string {
+		return dependence(name) + testAccKMSKeyConfig
+	}
+}
+
 func resourceInstanceVpcConfigDependence(name string) string {
 	return fmt.Sprintf(`
 	data "alicloud_instance_types" "default" {
@@ -3218,22 +3235,18 @@ resource "alicloud_key_pair" "default" {
 	key_pair_name = "${var.name}"
 }
 
-resource "alicloud_kms_key" "key" {
-  description            = var.name
-  pending_window_in_days = "7"
-  key_state              = "Enabled"
-}
-
 resource "alicloud_ecs_network_interface" "primary" {
   network_interface_name = "${var.name}primary"
   vswitch_id             = alicloud_vswitch.default.id
   security_group_ids     = [alicloud_security_group.default.0.id]
+  source_dest_check      = true
 }
 
 resource "alicloud_ecs_network_interface" "secondary" {
   network_interface_name = "${var.name}secondary"
   vswitch_id             = alicloud_vswitch.default.id
   security_group_ids     = [alicloud_security_group.default.1.id]
+  source_dest_check      = true
 }
 `, name)
 }
@@ -3874,7 +3887,7 @@ func TestAccAliCloudECSInstanceSystemDisk(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000, 9999)
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	name := fmt.Sprintf("tf-testAcc%sEcsInstanceSystemDisk%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceInstanceSystemDiskDependence)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, withKMSKey(resourceInstanceSystemDiskDependence))
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -3902,7 +3915,7 @@ func TestAccAliCloudECSInstanceSystemDisk(t *testing.T) {
 					"security_enhancement_strategy": "Active",
 					"user_data":                     "I_am_user_data",
 					"system_disk_encrypted":         "true",
-					"system_disk_kms_key_id":        "${alicloud_kms_key.key.id}",
+					"system_disk_kms_key_id":        "${local.kms_key_id}",
 					"system_disk_encrypt_algorithm": "aes-256",
 					"source_dest_check":             "true",
 				}),
@@ -5666,20 +5679,15 @@ resource "alicloud_security_group" "default" {
 }
 
 func resourceInstanceKmsPasswordDependence(name, initialPassword, updatedPassword string) string {
-	return resourceInstanceCoverageDependence(name) + fmt.Sprintf(`
+	return resourceInstanceCoverageDependence(name) + testAccKMSKeyConfig + fmt.Sprintf(`
 resource "alicloud_resource_manager_resource_group" "default" {
   count               = 2
   resource_group_name = "${var.name}-${count.index}"
   display_name        = "${var.name}-${count.index}"
 }
 
-resource "alicloud_kms_key" "default" {
-  description            = var.name
-  pending_window_in_days = 7
-}
-
 resource "alicloud_kms_ciphertext" "initial" {
-  key_id    = alicloud_kms_key.default.id
+  key_id    = local.kms_key_id
   plaintext = "%s"
   encryption_context = {
     phase = "initial"
@@ -5687,7 +5695,7 @@ resource "alicloud_kms_ciphertext" "initial" {
 }
 
 resource "alicloud_kms_ciphertext" "updated" {
-  key_id    = alicloud_kms_key.default.id
+  key_id    = local.kms_key_id
   plaintext = "%s"
   encryption_context = {
     phase = "updated"
@@ -5894,12 +5902,6 @@ variable "name" {
 
 resource "alicloud_key_pair" "default" {
   	key_pair_name = var.name
-}
-
-resource "alicloud_kms_key" "key" {
-  	description            = var.name
-  	pending_window_in_days = "7"
-  	key_state              = "Enabled"
 }
 `, name)
 }

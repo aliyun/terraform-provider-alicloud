@@ -1,17 +1,28 @@
 package ram_test
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	ramsdk "github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -181,6 +192,38 @@ func TestAccAliCloudRamRole_basic5886(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"allow_console_login": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allow_console_login": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allow_console_login": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allow_console_login": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"tags": map[string]string{
 						"Created": "TF",
 						"For":     "Test",
@@ -256,6 +299,7 @@ func TestAccAliCloudRamRole_basic5886_twin(t *testing.T) {
 					"assume_role_policy_document": `{\"Statement\": [{\"Action\": [\"sts:AssumeRole\",\"sts:SetSourceIdentity\"],\"Effect\": \"Allow\",\"Principal\": {\"Service\": [\"apigateway.aliyuncs.com\",\"ecs.aliyuncs.com\"]}}],\"Version\": \"1\"}`,
 					"description":                 name,
 					"max_session_duration":        "6000",
+					"allow_console_login":         "true",
 					"tags": map[string]string{
 						"Created": "TF",
 						"For":     "Test",
@@ -268,6 +312,7 @@ func TestAccAliCloudRamRole_basic5886_twin(t *testing.T) {
 						"assume_role_policy_document": acctest.CHECKSET,
 						"description":                 name,
 						"max_session_duration":        "6000",
+						"allow_console_login":         "true",
 						"tags.%":                      "2",
 						"tags.Created":                "TF",
 						"tags.For":                    "Test",
@@ -684,4 +729,314 @@ variable "name" {
 
 
 `, name)
+}
+
+const ramRoleUnitPolicyDocument = `{"Statement":[{"Action":"sts:AssumeRole","Effect":"Allow","Principal":{"Service":["ecs.aliyuncs.com"]}}],"Version":"1"}`
+
+// TestUnitAliCloudRamRoleAllowConsoleLoginRequest verifies the presence-sensitive
+// Create/Update branches of allow_console_login against the actual RPC request form.
+func TestUnitAliCloudRamRoleAllowConsoleLoginRequest(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		allow       *bool
+		wantPresent bool
+		wantValue   string
+	}{
+		{name: "omitted argument keeps the parameter out of the create request"},
+		{name: "explicit false is sent in the create request", allow: ramRoleUnitBoolPtr(false), wantPresent: true, wantValue: "false"},
+		{name: "explicit true is sent in the create request", allow: ramRoleUnitBoolPtr(true), wantPresent: true, wantValue: "true"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			createCalls := 0
+			var createForm map[string][]string
+			allowValue := "false"
+			if tc.allow != nil && *tc.allow {
+				allowValue = "true"
+			}
+			client := ramRoleUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse RPC request: %v", err)
+					return
+				}
+				switch r.Form.Get("Action") {
+				case "CreateRole":
+					createCalls++
+					createForm = ramRoleUnitFormCopy(r.Form)
+					ramRoleUnitWriteJSON(t, w, http.StatusOK, map[string]interface{}{
+						"RequestId": "mock",
+						"Role":      ramRoleUnitRoleObject(allowValue, "unit-test"),
+					})
+				case "GetRole":
+					ramRoleUnitWriteJSON(t, w, http.StatusOK, map[string]interface{}{
+						"RequestId": "mock",
+						"Role":      ramRoleUnitRoleObject(allowValue, "unit-test"),
+					})
+				case "ListTagResources":
+					ramRoleUnitWriteJSON(t, w, http.StatusOK, map[string]interface{}{"RequestId": "mock", "TagResources": []interface{}{}})
+				default:
+					t.Errorf("unexpected RPC action: %s", r.Form.Get("Action"))
+					ramRoleUnitWriteJSON(t, w, http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedAction"})
+				}
+			})
+			r := ramRoleUnitResource(t)
+			config := ramRoleUnitConfig(tc.allow)
+			diff, err := r.Diff(context.Background(), nil, sdktf.NewResourceConfigRaw(config), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			diff.RawConfig = ramRoleUnitRawConfigValue(r, config)
+			state, diags := r.Apply(context.Background(), nil, diff, client)
+			if diags.HasError() {
+				t.Fatalf("Apply diagnostics = %v", diags)
+			}
+			if createCalls != 1 {
+				t.Fatalf("Create calls = %d, want 1", createCalls)
+			}
+			values, present := createForm["AllowConsoleLogin"]
+			if present != tc.wantPresent {
+				t.Fatalf("Create AllowConsoleLogin present = %v (%q), want %v", present, values, tc.wantPresent)
+			}
+			if tc.wantPresent && (len(values) != 1 || values[0] != tc.wantValue) {
+				t.Fatalf("Create AllowConsoleLogin = %q, want %q", values, tc.wantValue)
+			}
+			if got := state.Attributes["allow_console_login"]; got != allowValue {
+				t.Fatalf("State allow_console_login = %q, want %q", got, allowValue)
+			}
+		})
+	}
+
+	t.Run("updating another field never sends NewAllowConsoleLogin", func(t *testing.T) {
+		updateCalls := 0
+		var updateForm map[string][]string
+		description := "unit-test"
+		client := ramRoleUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if err := r.ParseForm(); err != nil {
+				t.Errorf("parse RPC request: %v", err)
+				return
+			}
+			switch r.Form.Get("Action") {
+			case "UpdateRole":
+				updateCalls++
+				updateForm = ramRoleUnitFormCopy(r.Form)
+				description = "unit-test-updated"
+				ramRoleUnitWriteJSON(t, w, http.StatusOK, map[string]interface{}{"RequestId": "mock"})
+			case "GetRole":
+				ramRoleUnitWriteJSON(t, w, http.StatusOK, map[string]interface{}{
+					"RequestId": "mock",
+					"Role":      ramRoleUnitRoleObject("false", description),
+				})
+			case "ListTagResources":
+				ramRoleUnitWriteJSON(t, w, http.StatusOK, map[string]interface{}{"RequestId": "mock", "TagResources": []interface{}{}})
+			default:
+				t.Errorf("unexpected RPC action: %s", r.Form.Get("Action"))
+				ramRoleUnitWriteJSON(t, w, http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedAction"})
+			}
+		})
+		r := ramRoleUnitResource(t)
+		oldConfig := ramRoleUnitConfig(nil)
+		oldState := ramRoleUnitState(t, r, oldConfig, "tfaccram-unit")
+		newConfig := ramRoleUnitConfig(nil)
+		newConfig["description"] = "unit-test-updated"
+		diff, err := r.Diff(context.Background(), oldState, sdktf.NewResourceConfigRaw(newConfig), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		diff.RawConfig = ramRoleUnitRawConfigValue(r, newConfig)
+		state, diags := r.Apply(context.Background(), oldState, diff, client)
+		if diags.HasError() {
+			t.Fatalf("Apply diagnostics = %v", diags)
+		}
+		if updateCalls != 1 {
+			t.Fatalf("UpdateRole calls = %d, want 1", updateCalls)
+		}
+		if values, present := updateForm["NewAllowConsoleLogin"]; present {
+			t.Fatalf("UpdateRole NewAllowConsoleLogin = %q, want the parameter omitted", values)
+		}
+		if values, present := updateForm["NewDescription"]; !present || len(values) != 1 || values[0] != "unit-test-updated" {
+			t.Fatalf("UpdateRole NewDescription = %q (present=%v), want %q", values, present, "unit-test-updated")
+		}
+		if got := state.Attributes["description"]; got != "unit-test-updated" {
+			t.Fatalf("State description = %q, want %q", got, "unit-test-updated")
+		}
+	})
+
+	t.Run("removing a configured value preserves the server value", func(t *testing.T) {
+		updateCalls := 0
+		client := ramRoleUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if err := r.ParseForm(); err != nil {
+				t.Errorf("parse RPC request: %v", err)
+				return
+			}
+			switch r.Form.Get("Action") {
+			case "UpdateRole":
+				updateCalls++
+				if values, present := r.Form["NewAllowConsoleLogin"]; present {
+					t.Errorf("UpdateRole NewAllowConsoleLogin = %q, want the parameter omitted on removal", values)
+				}
+				ramRoleUnitWriteJSON(t, w, http.StatusOK, map[string]interface{}{"RequestId": "mock"})
+			case "GetRole":
+				ramRoleUnitWriteJSON(t, w, http.StatusOK, map[string]interface{}{
+					"RequestId": "mock",
+					"Role":      ramRoleUnitRoleObject("true", "unit-test"),
+				})
+			case "ListTagResources":
+				ramRoleUnitWriteJSON(t, w, http.StatusOK, map[string]interface{}{"RequestId": "mock", "TagResources": []interface{}{}})
+			default:
+				t.Errorf("unexpected RPC action: %s", r.Form.Get("Action"))
+				ramRoleUnitWriteJSON(t, w, http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedAction"})
+			}
+		})
+		r := ramRoleUnitResource(t)
+		oldConfig := ramRoleUnitConfig(ramRoleUnitBoolPtr(true))
+		oldState := ramRoleUnitState(t, r, oldConfig, "tfaccram-unit")
+		newConfig := ramRoleUnitConfig(nil)
+		diff, err := r.Diff(context.Background(), oldState, sdktf.NewResourceConfigRaw(newConfig), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if diff == nil || diff.Empty() {
+			// Optional+Computed keeps the prior value, so removing the argument plans no change.
+			if updateCalls != 0 {
+				t.Fatalf("UpdateRole calls = %d, want 0 after removing the argument", updateCalls)
+			}
+			if got := oldState.Attributes["allow_console_login"]; got != "true" {
+				t.Fatalf("Prior state allow_console_login = %q, want the preserved server value %q", got, "true")
+			}
+			return
+		}
+		diff.RawConfig = ramRoleUnitRawConfigValue(r, newConfig)
+		state, diags := r.Apply(context.Background(), oldState, diff, client)
+		if diags.HasError() {
+			t.Fatalf("Apply diagnostics = %v", diags)
+		}
+		if updateCalls != 0 {
+			t.Fatalf("UpdateRole calls = %d, want 0 after removing the argument", updateCalls)
+		}
+		if got := state.Attributes["allow_console_login"]; got != "true" {
+			t.Fatalf("State allow_console_login = %q, want the preserved server value %q", got, "true")
+		}
+	})
+}
+
+func ramRoleUnitBoolPtr(value bool) *bool {
+	return &value
+}
+
+func ramRoleUnitConfig(allow *bool) map[string]interface{} {
+	config := map[string]interface{}{
+		"role_name":                   "tfaccram-unit",
+		"assume_role_policy_document": ramRoleUnitPolicyDocument,
+		"description":                 "unit-test",
+		"max_session_duration":        3600,
+	}
+	if allow != nil {
+		config["allow_console_login"] = *allow
+	}
+	return config
+}
+
+func ramRoleUnitResource(t *testing.T) *schema.Resource {
+	t.Helper()
+	for _, registered := range ram.ServicePackage().SDKResources {
+		if registered.TypeName == "alicloud_ram_role" {
+			return registered.Factory()
+		}
+	}
+	t.Fatal("alicloud_ram_role is not registered")
+	return nil
+}
+
+func ramRoleUnitRoleObject(allow, description string) map[string]interface{} {
+	return map[string]interface{}{
+		"RoleName":                 "tfaccram-unit",
+		"Arn":                      "acs:ram::1234567890:role/tfaccram-unit",
+		"Description":              description,
+		"MaxSessionDuration":       3600,
+		"AllowConsoleLogin":        allow == "true",
+		"AssumeRolePolicyDocument": ramRoleUnitPolicyDocument,
+		"RoleId":                   "role-unit",
+		"CreateDate":               "2026-12-05T00:00:00Z",
+	}
+}
+
+func ramRoleUnitState(t *testing.T, r *schema.Resource, config map[string]interface{}, id string) *sdktf.InstanceState {
+	t.Helper()
+	data := schema.TestResourceDataRaw(t, r.Schema, config)
+	data.SetId(id)
+	state := data.State()
+	state.RawConfig = ramRoleUnitRawConfigValue(r, config)
+	state.RawState = ramRoleUnitRawStateValue(r, config, id)
+	return state
+}
+
+func ramRoleUnitRawConfigValue(r *schema.Resource, config map[string]interface{}) cty.Value {
+	return cty.ObjectVal(ramRoleUnitValues(r, config))
+}
+
+func ramRoleUnitRawStateValue(r *schema.Resource, config map[string]interface{}, id string) cty.Value {
+	values := ramRoleUnitValues(r, config)
+	values["id"] = cty.StringVal(id)
+	return cty.ObjectVal(values)
+}
+
+func ramRoleUnitValues(r *schema.Resource, config map[string]interface{}) map[string]cty.Value {
+	implied := r.CoreConfigSchema().ImpliedType()
+	values := make(map[string]cty.Value)
+	for name, attrType := range implied.AttributeTypes() {
+		raw, ok := config[name]
+		switch {
+		case !ok:
+			values[name] = cty.NullVal(attrType)
+		case attrType.Equals(cty.String):
+			values[name] = cty.StringVal(raw.(string))
+		case attrType.Equals(cty.Bool):
+			values[name] = cty.BoolVal(raw.(bool))
+		case attrType.Equals(cty.Number):
+			values[name] = cty.NumberIntVal(int64(raw.(int)))
+		default:
+			values[name] = cty.NullVal(attrType)
+		}
+	}
+	return values
+}
+
+func ramRoleUnitClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
+	t.Helper()
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	staticCredential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("unit-test-access-key").SetAccessKeySecret("unit-test-secret-key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints := &sync.Map{}
+	endpoints.Store("ram", strings.TrimPrefix(server.URL, "http://"))
+	t.Setenv("NO_PROXY", "127.0.0.1,localhost")
+	config := &tfconfig.Config{
+		AccessKey: "unit-test-access-key", SecretKey: "unit-test-secret-key", Credential: staticCredential,
+		RegionId: "cn-hangzhou", AccountType: "ResourceOwner", Protocol: "HTTP", SkipRegionValidation: true,
+		Endpoints: endpoints, SignVersion: &sync.Map{}, ClientReadTimeout: 5000, ClientConnectTimeout: 5000,
+	}
+	aliyunClient, err := client.NewClient(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return aliyunClient
+}
+
+func ramRoleUnitWriteJSON(t *testing.T, w http.ResponseWriter, status int, response map[string]interface{}) {
+	t.Helper()
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		t.Errorf("write RPC response: %v", err)
+	}
+}
+
+func ramRoleUnitFormCopy(form url.Values) map[string][]string {
+	copied := make(map[string][]string, len(form))
+	for key, values := range form {
+		copied[key] = append([]string(nil), values...)
+	}
+	return copied
 }

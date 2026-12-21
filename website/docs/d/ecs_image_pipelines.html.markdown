@@ -2,7 +2,6 @@
 subcategory: "ECS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecs_image_pipelines"
-sidebar_current: "docs-alicloud-datasource-ecs-image-pipelines"
 description: |-
   Provides a list of Ecs Image Pipelines to the user.
 ---

@@ -2,7 +2,6 @@
 subcategory: "Resource Manager"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_resource_manager_handshakes"
-sidebar_current: "docs-alicloud-datasource-resource-manager-handshakes"
 description: |-
     Provides a list of Resource Manager Handshakes to the user.
 ---

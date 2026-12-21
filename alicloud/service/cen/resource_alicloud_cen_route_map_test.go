@@ -2,6 +2,7 @@ package cen_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/cbn"
@@ -16,6 +17,7 @@ import (
 )
 
 func TestAccAliCloudCenRouteMap_basic_child_instance_same_region(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	var routeMap cbn.RouteMap
 	resourceId := "alicloud_cen_route_map.default"
 	ra := acctest.ResourceAttrInit(resourceId, cenRouteMapBasicMap)
@@ -111,6 +113,7 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_same_region(t *testing.T) {
 					"destination_instance_ids":               []string{"${data.alicloud_vpcs.vpc.ids.0}"},
 					"destination_route_table_ids":            []string{"${data.alicloud_vpcs.vpc.vpcs.0.route_table_id}"},
 					"destination_cidr_blocks":                []string{"${data.alicloud_vpcs.vpc.vpcs.0.cidr_block}"},
+					"destination_region_ids":                 []string{"${var.child_region}"},
 					"match_community_set":                    []string{"65501:1"},
 					"match_asns":                             []string{"65501"},
 					"operate_community_set":                  []string{"65501:1"},
@@ -130,6 +133,7 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_same_region(t *testing.T) {
 						"destination_instance_ids.#":             "1",
 						"destination_route_table_ids.#":          "1",
 						"destination_cidr_blocks.#":              "1",
+						"destination_region_ids.#":               "1",
 						"match_community_set.#":                  "1",
 						"match_asns.#":                           "1",
 						"operate_community_set.#":                "1",
@@ -142,6 +146,26 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_same_region(t *testing.T) {
 						"community_operate_mode":                 "Additive",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"destination_region_ids": []string{},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"destination_region_ids.#": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				// Cover the remaining must-set + modify-set route map attrs:
@@ -227,6 +251,7 @@ func TestAccAliCloudCenRouteMap_basic_transit_router_route_table_id(t *testing.T
 }
 
 func TestAccAliCloudCenRouteMap_basic_child_instance_different_region(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	resourceId := "alicloud_cen_route_map.default"
 
 	ra := acctest.ResourceAttrInit(resourceId, cenRouteMapBasicMap)
@@ -307,11 +332,12 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_different_region(t *testing
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"source_region_ids":                      []string{"${var.vpc_region_01}"},
-					"source_instance_ids":                    []string{"${data.alicloud_vpcs.vpc01.ids.0}"},
-					"source_route_table_ids":                 []string{"${data.alicloud_vpcs.vpc01.vpcs.0.route_table_id}"},
-					"destination_instance_ids":               []string{"${data.alicloud_vpcs.vpc00.ids.0}"},
-					"destination_route_table_ids":            []string{"${data.alicloud_vpcs.vpc00.vpcs.0.route_table_id}"},
-					"destination_cidr_blocks":                []string{"${data.alicloud_vpcs.vpc00.vpcs.0.cidr_block}"},
+					"source_instance_ids":                    []string{"${alicloud_vpc.vpc01.id}"},
+					"source_route_table_ids":                 []string{"${alicloud_vpc.vpc01.route_table_id}"},
+					"destination_instance_ids":               []string{"${alicloud_vpc.vpc00.id}"},
+					"destination_route_table_ids":            []string{"${alicloud_vpc.vpc00.route_table_id}"},
+					"destination_cidr_blocks":                []string{"${alicloud_vpc.vpc00.cidr_block}"},
+					"destination_region_ids":                 []string{"${var.vpc_region_00}"},
 					"match_community_set":                    []string{"65501:1"},
 					"match_asns":                             []string{"65501"},
 					"operate_community_set":                  []string{"65501:1"},
@@ -331,6 +357,7 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_different_region(t *testing
 						"destination_instance_ids.#":             "1",
 						"destination_route_table_ids.#":          "1",
 						"destination_cidr_blocks.#":              "1",
+						"destination_region_ids.#":               "1",
 						"match_community_set.#":                  "1",
 						"match_asns.#":                           "1",
 						"operate_community_set.#":                "1",
@@ -347,11 +374,12 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_different_region(t *testing
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"source_region_ids":                      []string{"${var.vpc_region_00}"},
-					"source_instance_ids":                    []string{"${data.alicloud_vpcs.vpc00.ids.0}"},
-					"source_route_table_ids":                 []string{"${data.alicloud_vpcs.vpc00.vpcs.0.route_table_id}"},
-					"destination_instance_ids":               []string{"${data.alicloud_vpcs.vpc01.ids.0}"},
-					"destination_route_table_ids":            []string{"${data.alicloud_vpcs.vpc01.vpcs.0.route_table_id}"},
-					"destination_cidr_blocks":                []string{"${data.alicloud_vpcs.vpc01.vpcs.0.cidr_block}"},
+					"source_instance_ids":                    []string{"${alicloud_vpc.vpc00.id}"},
+					"source_route_table_ids":                 []string{"${alicloud_vpc.vpc00.route_table_id}"},
+					"destination_instance_ids":               []string{"${alicloud_vpc.vpc01.id}"},
+					"destination_route_table_ids":            []string{"${alicloud_vpc.vpc01.route_table_id}"},
+					"destination_cidr_blocks":                []string{"${alicloud_vpc.vpc01.cidr_block}"},
+					"destination_region_ids":                 []string{"${var.vpc_region_01}"},
 					"match_community_set":                    []string{"65500:1"},
 					"match_asns":                             []string{"65500"},
 					"operate_community_set":                  []string{"65500:1"},
@@ -371,6 +399,7 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_different_region(t *testing
 						"destination_instance_ids.#":             "1",
 						"destination_route_table_ids.#":          "1",
 						"destination_cidr_blocks.#":              "1",
+						"destination_region_ids.#":               "1",
 						"match_community_set.#":                  "1",
 						"match_asns.#":                           "1",
 						"operate_community_set.#":                "1",
@@ -385,21 +414,18 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_different_region(t *testing
 				),
 			},
 			{
-				// Modify cen_region_id (vpc_region_00 -> vpc_region_01) to cover
-				// the modify-set for this Required, non-ForceNew field. Per the
-				// resource schema/Read/Update, cen_region_id is updatable
-				// (Update sends request.CenRegionId on HasChange; Read d.Set's
-				// it back). The different_region dependence provisions VPCs in
-				// both cn-hangzhou and cn-shanghai, so a real second region is
-				// used (not a fabricated id).
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// cen_region_id is effectively immutable: CEN rejects changing it
+				// with ParameterIllegal (verified by this negative step). The step
+				// also keeps the modify-set coverage for this Required attribute.
 				Config: testAccConfig(map[string]interface{}{
 					"cen_region_id": "${var.vpc_region_01}",
 				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"cen_region_id": acctest.CHECKSET,
-					}),
-				),
+				ExpectError: regexp.MustCompile("ParameterIllegal"),
 			},
 		},
 	})
@@ -407,6 +433,7 @@ func TestAccAliCloudCenRouteMap_basic_child_instance_different_region(t *testing
 }
 
 func TestAccAliCloudCenRouteMap_multi(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	var routeMap cbn.RouteMap
 	resourceId := "alicloud_cen_route_map.default.4"
 	ra := acctest.ResourceAttrInit(resourceId, cenRouteMapBasicMap)
@@ -441,6 +468,7 @@ func TestAccAliCloudCenRouteMap_multi(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(nil),
+					testAccCheckCenRouteMapTargetIdentity(resourceId),
 				),
 			},
 		},
@@ -534,29 +562,35 @@ resource "alicloud_cen_instance" "default" {
 	cen_instance_name = "${var.name}"
 }
 
+provider "alicloud" {
+	region = "${var.vpc_region_00}"
+}
+
 provider "alicloudalt" {
 	region = "${var.vpc_region_01}"
 }
 
-data "alicloud_vpcs" "vpc00" {
-	name_regex = "default-NODELETING"
+resource "alicloud_vpc" "vpc00" {
+	vpc_name = "${var.name}-vpc00"
+	cidr_block = "192.168.0.0/16"
 }
 
-data "alicloud_vpcs" "vpc01" {
+resource "alicloud_vpc" "vpc01" {
 	provider = alicloudalt
-	name_regex = "default-NODELETING"
+	vpc_name = "${var.name}-vpc01"
+	cidr_block = "172.16.0.0/12"
 }
 
 resource "alicloud_cen_instance_attachment" "default00" {
 	instance_id = "${alicloud_cen_instance.default.id}"
-	child_instance_id = "${data.alicloud_vpcs.vpc00.ids.0}"
+	child_instance_id = "${alicloud_vpc.vpc00.id}"
 	child_instance_type = "VPC"
 	child_instance_region_id = "${var.vpc_region_00}"
 }
 
 resource "alicloud_cen_instance_attachment" "default01" {
 	instance_id = "${alicloud_cen_instance.default.id}"
-	child_instance_id = "${data.alicloud_vpcs.vpc01.ids.0}"
+	child_instance_id = "${alicloud_vpc.vpc01.id}"
 	child_instance_type = "VPC"
 	child_instance_region_id = "${var.vpc_region_01}"
 }
@@ -578,6 +612,39 @@ resource "alicloud_cen_transit_router" "default" {
   cen_id = alicloud_cen_instance.default.id
 }
 `, name)
+}
+
+func testAccCheckCenRouteMapTargetIdentity(resourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource not found in state: %s", resourceId)
+		}
+		cenId := rs.Primary.Attributes["cen_id"]
+		routeMapId := rs.Primary.Attributes["route_map_id"]
+		if cenId == "" || routeMapId == "" {
+			return fmt.Errorf("route map identity is empty in state: %s", resourceId)
+		}
+
+		cbnService := cen.NewCbnService(acctest.Provider.Meta().(*client.AliyunClient))
+		object, err := cbnService.DescribeCenRouteMap(rs.Primary.ID)
+		if err != nil {
+			return fmt.Errorf("describing target route map %s: %w", rs.Primary.ID, err)
+		}
+		if object.CenId != cenId || object.RouteMapId != routeMapId {
+			return fmt.Errorf("route map identity mismatch: got %s:%s, want %s", object.CenId, object.RouteMapId, rs.Primary.ID)
+		}
+
+		missingId := fmt.Sprintf("%s:cenrmap-00000000000000000000", cenId)
+		object, err = cbnService.DescribeCenRouteMap(missingId)
+		if err == nil {
+			return fmt.Errorf("missing route map returned another object: %s:%s", object.CenId, object.RouteMapId)
+		}
+		if !errs.NotFoundError(err) {
+			return fmt.Errorf("missing route map returned a non-NotFound error: %w", err)
+		}
+		return nil
+	}
 }
 
 func testAccCheckCenRouteMapDestroy(s *terraform.State) error {

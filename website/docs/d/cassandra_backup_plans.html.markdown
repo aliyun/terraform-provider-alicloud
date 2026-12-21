@@ -2,7 +2,6 @@
 subcategory: "Cassandra"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cassandra_backup_plans"
-sidebar_current: "docs-alicloud-datasource-cassandra-backup-plans"
 description: |-
   Provides a list of Cassandra Backup Plans to the user.
 ---

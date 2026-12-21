@@ -2,7 +2,6 @@
 subcategory: "VPC"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_vswitch"
-sidebar_current: "docs-alicloud-resource-vswitch"
 description: |-
   Provides a Alicloud VPC Vswitch resource.
 ---

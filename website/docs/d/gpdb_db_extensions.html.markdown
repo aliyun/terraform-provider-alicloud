@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for PostgreSQL (GPDB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_gpdb_db_extensions"
-sidebar_current: "docs-alicloud-datasource-gpdb-db-extensions"
 description: |-
   Provides a list of Gpdb Db Extension owned by an Alibaba Cloud account.
 ---

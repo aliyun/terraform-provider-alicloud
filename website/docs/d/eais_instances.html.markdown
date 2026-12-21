@@ -2,7 +2,6 @@
 subcategory: "Elastic Accelerated Computing Instances (EAIS)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_eais_instances"
-sidebar_current: "docs-alicloud-datasource-eais-instances"
 description: |-
   Provides a list of Eais Instances to the user.
 ---

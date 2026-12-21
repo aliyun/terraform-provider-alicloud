@@ -31,43 +31,73 @@ variable "name" {
   default = "tf_example"
 }
 
-data "alicloud_zones" "example" {
-  available_resource_creation = "VSwitch"
-}
-
-resource "alicloud_privatelink_vpc_endpoint_service" "example" {
-  service_description    = var.name
-  connect_bandwidth      = 103
-  auto_accept_connection = false
+data "alicloud_nlb_zones" "example" {
 }
 
 resource "alicloud_vpc" "example" {
   vpc_name   = var.name
   cidr_block = "10.0.0.0/8"
 }
+
 resource "alicloud_vswitch" "example" {
   vswitch_name = var.name
   cidr_block   = "10.1.0.0/16"
   vpc_id       = alicloud_vpc.example.id
-  zone_id      = data.alicloud_zones.example.zones.0.id
+  zone_id      = data.alicloud_nlb_zones.example.zones.0.id
 }
 
 resource "alicloud_security_group" "example" {
-  name   = var.name
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.example.id
 }
 
-resource "alicloud_slb_load_balancer" "example" {
+resource "alicloud_privatelink_vpc_endpoint_service" "example" {
+  service_description    = var.name
+  connect_bandwidth      = 3072
+  auto_accept_connection = false
+  service_resource_type  = "nlb"
+}
+
+resource "alicloud_vpc" "service" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/12"
+}
+
+resource "alicloud_vswitch" "service_a" {
+  vswitch_name = var.name
+  cidr_block   = "172.16.1.0/24"
+  vpc_id       = alicloud_vpc.service.id
+  zone_id      = data.alicloud_nlb_zones.example.zones.0.id
+}
+
+resource "alicloud_vswitch" "service_b" {
+  vswitch_name = var.name
+  cidr_block   = "172.16.2.0/24"
+  vpc_id       = alicloud_vpc.service.id
+  zone_id      = data.alicloud_nlb_zones.example.zones.1.id
+}
+
+resource "alicloud_nlb_load_balancer" "example" {
   load_balancer_name = var.name
-  vswitch_id         = alicloud_vswitch.example.id
-  load_balancer_spec = "slb.s2.small"
-  address_type       = "intranet"
+  vpc_id             = alicloud_vpc.service.id
+  address_type       = "Intranet"
+
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.service_a.id
+    zone_id    = data.alicloud_nlb_zones.example.zones.0.id
+  }
+
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.service_b.id
+    zone_id    = data.alicloud_nlb_zones.example.zones.1.id
+  }
 }
 
 resource "alicloud_privatelink_vpc_endpoint_service_resource" "example" {
   service_id    = alicloud_privatelink_vpc_endpoint_service.example.id
-  resource_id   = alicloud_slb_load_balancer.example.id
-  resource_type = "slb"
+  resource_id   = alicloud_nlb_load_balancer.example.id
+  resource_type = "nlb"
+  zone_id       = data.alicloud_nlb_zones.example.zones.0.id
 }
 
 resource "alicloud_privatelink_vpc_endpoint" "example" {
@@ -91,10 +121,15 @@ resource "alicloud_privatelink_vpc_endpoint_connection" "example" {
 
 The following arguments are supported:
 
-* `bandwidth` - (Optional, Computed, Int) The bandwidth of the endpoint connection. Valid values: `1024` to `10240`. Unit: Mbit/s.
-
-  Note: The bandwidth of an endpoint connection is in the range of 100 to 10,240 Mbit/s. The default bandwidth is 1,024 Mbit/s. When the endpoint is connected to the endpoint service, the default bandwidth is the minimum bandwidth. In this case, the connection bandwidth range is 1,024 to 10,240 Mbit/s.
+* `bandwidth` - (Optional, Computed, Int) The bandwidth of the endpoint connection. Unit: Mbit/s. Valid values vary based on the service resource type:
+  - NLB: `100` to `50000`.
+  - ALB: `100` to `25000`.
+  - CLB: `100` to `10240`; default `3072`.
+  - GWLB: `100` to `25000`.
 * `traffic_control_mode` - (Optional, Computed, String) The traffic control mode of the endpoint connection. Valid values: `Scalability` and `BandwidthLimit`. When the value is `BandwidthLimit`, the `bandwidth` parameter takes effect and specifies the bandwidth upper limit. When the value is `Scalability`, the bandwidth is auto-elastic and the `bandwidth` parameter is ignored.
+  - When the service resource is NLB, `traffic_control_mode` defaults to `Scalability`. You can set it to `BandwidthLimit` and modify `bandwidth` to provide a bandwidth limit.
+  - When the service resource is CLB, only `BandwidthLimit` is supported, which provides a default rate limit for each endpoint.
+  - When the service resource is GWLB, only `Scalability` is supported.
 * `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the DryRunOperation error code is returned.
   - **false (default)**: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.

@@ -2,7 +2,6 @@
 subcategory: "RDS"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_rds_db_proxy"
-sidebar_current: "docs-alicloud-resource-rds-db-proxy"
 description: |-
   Provides an RDS instance read write splitting connection resource.
 ---

@@ -2,7 +2,6 @@
 subcategory: "DataWorks"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_dataworks_service"
-sidebar_current: "docs-alicloud-datasource-dataworks-service"
 description: |-
   Provides a datasource to open the DataWorks service automatically.
 ---

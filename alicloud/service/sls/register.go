@@ -9,6 +9,27 @@ func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:     "Sls",
 		Category: "Log Service (SLS)",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_log_saved_search",
+				Factory:  NewLogSavedSearchResource,
+			},
+			{
+				TypeName: "alicloud_sls_ingest_processor",
+				Factory:  NewIngestProcessorResource,
+			},
+			{TypeName: "alicloud_sls_service", Factory: NewSlsServiceResource},
+			{
+				TypeName: "alicloud_sls_dashboard",
+				Factory:  NewDashboardResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_log_saved_searches",
+				Factory:  NewLogSavedSearchesDataSource,
+			},
+		},
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_log_alert",

@@ -2,7 +2,6 @@
 subcategory: "Cloud Firewall"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_cloud_firewall_instance_members"
-sidebar_current: "docs-alicloud-datasource-cloud_firewall-instance-members"
 description: |-
   Provides a list of Cloud Firewall Instance Member owned by an Alibaba Cloud account.
 ---

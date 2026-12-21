@@ -2,7 +2,6 @@
 subcategory: "Cloud DBAudit (DBAudit)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_yundun_dbaudit_instance"
-sidebar_current: "docs-alicloud-yundun_dbaudit-instance"
 description: |-
   Provides a list of cloud DBaudit(yundun_dbaudit) instances available to the user.
 ---

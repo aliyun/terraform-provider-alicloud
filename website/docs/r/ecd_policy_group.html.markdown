@@ -2,7 +2,6 @@
 subcategory: "Elastic Desktop Service (ECD)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ecd_policy_group"
-sidebar_current: "docs-alicloud-resource-ecd-policy-group"
 description: |-
   Provides a Alicloud Elastic Desktop Service (ECD) Policy Group resource.
 ---

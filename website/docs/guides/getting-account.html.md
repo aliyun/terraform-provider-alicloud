@@ -1,7 +1,6 @@
 ---
 layout: "alicloud"
 page_title: "Alibaba Cloud Account Guide"
-sidebar_current: "docs-alicloud-guide-alicloud-account-guide"
 description: |-
   Sign up Alibaba Cloud and distinguish its type.
 ---

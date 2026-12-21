@@ -2,7 +2,6 @@
 subcategory: "AnalyticDB for MySQL (ADB)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_adb_resource_groups"
-sidebar_current: "docs-alicloud-datasource-adb-resource-groups"
 description: |-
   Provides a list of Alicloud AnalyticDB for MySQL (ADB) Resource Group owned by an Alibaba Cloud account.
 ---

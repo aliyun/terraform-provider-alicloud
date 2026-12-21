@@ -55,6 +55,8 @@ The following attributes are exported:
 * `id` - The resource ID in terraform of Client Ca Certificate. It formats as `<site_id>:<client_ca_cert_id>`.
 * `client_ca_cert_id` - (String) ClientCaCertificate Id.
 * `create_time` - (String) Creation time.
+* `fingerprint_sha256` - (String, Available since v2.8.0) The SHA256 fingerprint of the client CA certificate.
+* `serial_number` - (String, Available since v2.8.0) The serial number of the client CA certificate.
 * `status` - (String) Certificate status.
 
 ## Timeouts

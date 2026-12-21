@@ -2,7 +2,6 @@
 subcategory: "RAM"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_ram_system_policys"
-sidebar_current: "docs-alicloud-datasource-ram-system-policys"
 description: |-
   Provides a list of Ram System Policy owned by an Alibaba Cloud account.
 ---

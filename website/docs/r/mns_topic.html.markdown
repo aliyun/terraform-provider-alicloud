@@ -2,7 +2,6 @@
 subcategory: "Message Service"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_mns_topic"
-sidebar_current: "docs-alicloud-resource-mns-topic"
 description: |-
   Provides a Alicloud MNS Topic resource.
 ---

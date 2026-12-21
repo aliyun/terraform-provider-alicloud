@@ -2,7 +2,6 @@
 subcategory: "API Gateway"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_api_gateway_apis"
-sidebar_current: "docs-alicloud-datasource-api-gateway-apis"
 description: |-
   Provides a list of Api Gateway APIs to the user.
 ---

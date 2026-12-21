@@ -2,7 +2,6 @@
 subcategory: "Web Application Firewall (WAF)"
 layout: "alicloud"
 page_title: "Alicloud: alicloud_waf_instance"
-sidebar_current: "docs-alicloud-resource-waf-instance"
 description: |-
   Provides a Web Application Firewall Instance resource.
 ---
