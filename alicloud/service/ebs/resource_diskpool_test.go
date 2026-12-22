@@ -1,0 +1,328 @@
+package ebs_test
+
+import (
+	"context"
+	"fmt"
+	"testing"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ebs"
+	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+)
+
+const diskPoolResourceId = "alicloud_diskpool.default"
+
+func TestAccAliCloudEbsDiskPool_basic0(t *testing.T) {
+	var diskPoolIdBeforeUpdate string
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
+		},
+		IDRefreshName:            diskPoolResourceId,
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckDiskPoolDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiskPoolBasicConfig(10240),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet(diskPoolResourceId, "id"),
+					resource.TestCheckResourceAttrSet(diskPoolResourceId, "disk_pool_id"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "zone_id", "cn-shanghai-f"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "10240"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "type", "Standard"),
+					resource.TestCheckResourceAttrSet(diskPoolResourceId, "region_id"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "status", "Running"),
+					captureDiskPoolId(&diskPoolIdBeforeUpdate),
+				),
+			},
+			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// capacity_gb is the only in-place updatable attribute.
+				Config: testAccDiskPoolBasicConfig(11264),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "11264"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "status", "Running"),
+					assertDiskPoolIdUnchanged(&diskPoolIdBeforeUpdate),
+				),
+			},
+			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// A timeouts-only change also triggers Update, but no remote
+				// change is needed, so the UpdateDiskPool call is skipped and
+				// the remote state is refreshed instead of re-requesting the
+				// current capacity (AI review 269439787).
+				Config: testAccDiskPoolBasicConfigWithTimeouts(11264),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "11264"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "status", "Running"),
+					assertDiskPoolIdUnchanged(&diskPoolIdBeforeUpdate),
+				),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudEbsDiskPool_complete(t *testing.T) {
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccebsdiskpool%d", rand)
+	var diskPoolIdBeforeReplace string
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
+		},
+		IDRefreshName:            diskPoolResourceId,
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckDiskPoolDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDiskPoolCompleteConfig(name, 10240, true, 0.2, 0.1),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet(diskPoolResourceId, "id"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "zone_id", "cn-shanghai-f"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "10240"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "type", "Standard"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "disk_pool_name", name),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "enable_auto_expand", "true"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "expand_target_threshold", "0.2"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "expand_trigger_free_threshold", "0.1"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "status", "Running"),
+					captureDiskPoolId(&diskPoolIdBeforeReplace),
+				),
+			},
+			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccDiskPoolCompleteConfig(name, 11264, true, 0.2, 0.1),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "11264"),
+					assertDiskPoolIdUnchanged(&diskPoolIdBeforeReplace),
+				),
+			},
+			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccDiskPoolsDataSourceByIdsConfig(name, 11264),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "1"),
+					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "ids.#", "1"),
+					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.id", diskPoolResourceId, "id"),
+					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.disk_pool_name", diskPoolResourceId, "disk_pool_name"),
+					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.zone_id", diskPoolResourceId, "zone_id"),
+					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.capacity_gb", diskPoolResourceId, "capacity_gb"),
+				),
+			},
+			{
+				Config: testAccDiskPoolsDataSourceByNameConfig(name, 11264),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "1"),
+					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.id", diskPoolResourceId, "id"),
+				),
+			},
+			{
+				Config: testAccDiskPoolsDataSourceByStatusConfig(name, 11264),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "1"),
+					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.id", diskPoolResourceId, "id"),
+				),
+			},
+			{
+				Config: testAccDiskPoolsDataSourceByZoneConfig(name, 11264),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "1"),
+					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.id", diskPoolResourceId, "id"),
+				),
+			},
+			{
+				// A legal filter that matches nothing must return an empty result.
+				Config: testAccDiskPoolsDataSourceNoMatchConfig(name, 11264),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "0"),
+					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "ids.#", "0"),
+				),
+			},
+			{
+				// Changing a create-only attribute forces replacement: removing
+				// an Optional+Computed attribute from the configuration plans an
+				// unknown value, which does not trigger RequiresReplace, so the
+				// replacement is exercised through a new known name instead.
+				Config: testAccDiskPoolCompleteConfig(name+"x", 11264, true, 0.2, 0.1),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "11264"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "disk_pool_name", name+"x"),
+					assertDiskPoolIdChanged(&diskPoolIdBeforeReplace),
+				),
+			},
+			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccDiskPoolBasicConfig(capacityGb int) string {
+	return fmt.Sprintf(`
+resource "alicloud_diskpool" "default" {
+  zone_id     = "cn-shanghai-f"
+  capacity_gb = %d
+  type        = "Standard"
+}
+`, capacityGb)
+}
+
+func testAccDiskPoolBasicConfigWithTimeouts(capacityGb int) string {
+	return fmt.Sprintf(`
+resource "alicloud_diskpool" "default" {
+  zone_id     = "cn-shanghai-f"
+  capacity_gb = %d
+  type        = "Standard"
+
+  timeouts {
+    update = "20m"
+  }
+}
+`, capacityGb)
+}
+
+func testAccDiskPoolCompleteConfig(name string, capacityGb int, enableAutoExpand bool, targetThreshold, freeThreshold float64) string {
+	return fmt.Sprintf(`
+resource "alicloud_diskpool" "default" {
+  zone_id                       = "cn-shanghai-f"
+  capacity_gb                   = %d
+  type                          = "Standard"
+  disk_pool_name                = "%s"
+  enable_auto_expand            = %t
+  expand_target_threshold       = %s
+  expand_trigger_free_threshold = %s
+}
+`, capacityGb, name, enableAutoExpand, formatDiskPoolFloat(targetThreshold), formatDiskPoolFloat(freeThreshold))
+}
+
+func testAccDiskPoolsDataSourceByIdsConfig(name string, capacityGb int) string {
+	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
+data "alicloud_diskpools" "default" {
+  ids = [alicloud_diskpool.default.id]
+}
+`
+}
+
+func testAccDiskPoolsDataSourceByNameConfig(name string, capacityGb int) string {
+	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
+data "alicloud_diskpools" "default" {
+  disk_pool_name = alicloud_diskpool.default.disk_pool_name
+}
+`
+}
+
+func testAccDiskPoolsDataSourceByStatusConfig(name string, capacityGb int) string {
+	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
+data "alicloud_diskpools" "default" {
+  status = alicloud_diskpool.default.status
+}
+`
+}
+
+func testAccDiskPoolsDataSourceByZoneConfig(name string, capacityGb int) string {
+	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
+data "alicloud_diskpools" "default" {
+  zone_id = alicloud_diskpool.default.zone_id
+}
+`
+}
+
+func testAccDiskPoolsDataSourceNoMatchConfig(name string, capacityGb int) string {
+	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
+data "alicloud_diskpools" "default" {
+  disk_pool_name = "tf-acc-nonexistent-diskpool"
+}
+`
+}
+
+func formatDiskPoolFloat(v float64) string {
+	return fmt.Sprintf("%g", v)
+}
+
+func captureDiskPoolId(target *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[diskPoolResourceId]
+		if !ok {
+			return fmt.Errorf("%s not found in state", diskPoolResourceId)
+		}
+		*target = rs.Primary.ID
+		return nil
+	}
+}
+
+func assertDiskPoolIdUnchanged(previous *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[diskPoolResourceId]
+		if !ok {
+			return fmt.Errorf("%s not found in state", diskPoolResourceId)
+		}
+		if *previous == "" {
+			return fmt.Errorf("previous DiskPool ID was not captured")
+		}
+		if rs.Primary.ID != *previous {
+			return fmt.Errorf("expected DiskPool ID to stay %s, got %s", *previous, rs.Primary.ID)
+		}
+		return nil
+	}
+}
+
+func assertDiskPoolIdChanged(previous *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[diskPoolResourceId]
+		if !ok {
+			return fmt.Errorf("%s not found in state", diskPoolResourceId)
+		}
+		if *previous == "" {
+			return fmt.Errorf("previous DiskPool ID was not captured")
+		}
+		if rs.Primary.ID == *previous {
+			return fmt.Errorf("expected DiskPool ID to change after replacing create-only attributes, got %s", rs.Primary.ID)
+		}
+		return nil
+	}
+}
+
+func testAccCheckDiskPoolDestroy(s *terraform.State) error {
+	client := acctest.Provider.Meta().(*client.AliyunClient)
+	for _, rs := range s.RootModule().Resources {
+		if rs.Type != "alicloud_diskpool" || rs.Primary == nil || rs.Primary.ID == "" {
+			continue
+		}
+		_, err := ebs.NewEbsService(client).DescribeDiskPool(context.Background(), rs.Primary.ID, acctest.DefaultRegionToTest)
+		if err == nil {
+			return fmt.Errorf("diskpool %s still exists", rs.Primary.ID)
+		}
+		// Only the provider's own not-found error proves the destroy: a
+		// non-resource-level HTTP 404 must fail the destroy check instead of
+		// being mistaken for a deleted DiskPool (Codex P1-1).
+		if !errs.IsProviderNotFound(err) {
+			return fmt.Errorf("describing diskpool %s failed: %s", rs.Primary.ID, err)
+		}
+	}
+	return nil
+}

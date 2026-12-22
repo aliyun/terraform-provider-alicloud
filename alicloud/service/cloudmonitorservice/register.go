@@ -26,6 +26,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_cms_cloud_resource",
 				Factory:  NewCloudResourceResource,
 			},
+			{
+				TypeName: "alicloud_cms_maintain_window",
+				Factory:  NewMaintainWindowResource,
+			},
 		},
 		SDKResources: []conns.SDKResource{
 			{

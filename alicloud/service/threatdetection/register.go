@@ -26,6 +26,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_threat_detection_playbook",
 				Factory:  NewPlaybookResource,
 			},
+			{
+				TypeName: "alicloud_threat_detection_custom_check_item",
+				Factory:  NewCustomCheckItemResource,
+			},
 		},
 		DataSources: []conns.DataSource{
 			{
@@ -43,6 +47,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_threat_detection_playbooks",
 				Factory:  NewPlaybooksDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_custom_check_items",
+				Factory:  NewCustomCheckItemsDataSource,
 			},
 		},
 		SDKResources: []conns.SDKResource{

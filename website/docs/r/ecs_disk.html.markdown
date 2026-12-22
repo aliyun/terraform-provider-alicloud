@@ -25,6 +25,10 @@ Basic Usage
 </div></div>
 
 ```terraform
+provider "alicloud" {
+  region = "cn-shanghai"
+}
+
 data "alicloud_zones" "example" {
   available_resource_creation = "VSwitch"
 }
@@ -53,6 +57,10 @@ resource "alicloud_ecs_disk" "example" {
 Regional ESSD (`cloud_regional_disk_auto`) is region-scoped. Omit `zone_id` and `performance_level` when creating it:
 
 ```terraform
+provider "alicloud" {
+  region = "cn-shanghai"
+}
+
 resource "alicloud_ecs_disk" "regional" {
   category  = "cloud_regional_disk_auto"
   size      = 20
@@ -105,9 +113,13 @@ The following arguments are supported:
 * `bursting_enabled` - (Optional, Bool, Available since v1.237.0) Specifies whether to enable the performance burst feature. Valid values: `true`, `false`.
 
   -> **NOTE:** `bursting_enabled` is only valid when `category` is `cloud_auto`; specifying it for other categories is rejected by the API. When `category` is changed to `cloud_auto` in the same apply (for example from `cloud_essd`), the provider defers the `BurstingEnabled` update until the disk category has been confirmed as `cloud_auto` by `ModifyDiskSpec` and `WaitForState`, because the API rejects `BurstingEnabled` on a non-`cloud_auto` disk.
-* `category` - (Optional, String) The category of the data disk. Default value: `cloud_efficiency`. Valid Values: `cloud`, `cloud_efficiency`, `cloud_ssd`, `cloud_essd`, `cloud_auto`, `cloud_essd_entry`, `cloud_regional_disk_auto`, `elastic_ephemeral_disk_standard`, `elastic_ephemeral_disk_premium`.
+* `category` - (Optional, String) The category of the data disk. Default value: `cloud_efficiency`. Valid Values: `cloud`, `cloud_efficiency`, `cloud_ssd`, `cloud_essd`, `cloud_auto`, `cloud_essd_entry`, `cloud_regional_disk_auto`, `elastic_ephemeral_disk_standard`, `elastic_ephemeral_disk_premium`, `cloud_agentic_disk`.
 
   -> **NOTE:** When `category` is `cloud_auto`, the `bursting_enabled` and `provisioned_iops` parameters become applicable; they are rejected by the API for other categories. **NOTE:** Category conversion (for example from `cloud_essd` to `cloud_auto`) is applied asynchronously by the API: the disk may report the transitional status `Modifying` while the conversion runs, and even after the status returns to `Available` the category may still report the previous value for some time. The provider therefore waits within a single `DescribeDisks` response until the status is `Available`/`In_use` and the category already equals the requested value before completing the update, and this wait is bounded by the `update` timeout (default 30 mins). Conversion duration depends on the disk (throughput, capacity and the previous category) and has no completion guarantee; set `timeouts.update` explicitly for large disks whose conversion may take longer.
+
+  -> **NOTE:** `cloud_agentic_disk` creates an Agentic Disk that must be in an Agentic DiskPool: set `storage_cluster_id` to the DiskPool ID and use the same zone as the DiskPool in `zone_id`. Agentic Disks support pay-as-you-go billing only (`payment_type = "PayAsYouGo"`), cannot be created with `instance_id`, and the disk capacity must not exceed the remaining capacity of the DiskPool. Agentic Disks do not support disk specification changes, converting the billing method to subscription, cloning or asynchronous replication. Changing `category` to or from `cloud_agentic_disk` forces a new disk to be created.
+
+  -> **NOTE:** When changing `category` on an existing `cloud_agentic_disk` disk, the new value must be known at plan time. If it is unknown, the provider rejects the plan without replacing the disk or calling the API. Apply the resource that produces the value first, then run plan again. For a non-Agentic disk with an unknown target category the plan is allowed; the resolved Agentic constraints are validated at apply time before the first API call, and in a replacement the old disk is destroyed before that validation runs. During disk creation, an unknown `category` is allowed and its Agentic constraints are validated after the value resolves and before any API call.
 * `delete_auto_snapshot` - (Optional, Bool) Specifies whether to delete the automatic snapshots of the disk when the disk is released. Default value: `false`.
 * `delete_with_instance` - (Optional, Computed, Bool) Specifies whether to release the disk along with its associated instance. Default value: `false`.
 * `description` - (Optional, String) The description of the disk. The description must be 2 to 256 characters in length and cannot start with http:// or https://.
@@ -135,13 +147,15 @@ The following arguments are supported:
   -> **NOTE:** `kms_key_id` is only valid when `encrypted` is `true`.
 * `multi_attach` - (Optional, ForceNew, Computed, String, Available since v1.237.0) Specifies whether to enable the multi-attach feature for the disk. Default value: `Disabled`. Valid values: `Enabled`, `Disabled`.
 
-  -> **NOTE:** Currently, `multi_attach` can only be set to `Enabled` when `category` is set to `cloud_essd`.
+  -> **NOTE:** Currently, `multi_attach` can only be set to `Enabled` when `category` is `cloud_essd` or `cloud_agentic_disk`.
 * `payment_type` - (Optional, Computed, String) The payment type of the disk. Default to `PayAsYouGo`. Valid values: `PayAsYouGo`, `Subscription`. If you want to change the disk payment type, the `instance_id` is required.
 * `performance_level` - (Optional, Computed, String) Specifies the performance level of an ESSD when you create the ESSD. Valid values:
   - `PL0`: A single ESSD delivers up to 10,000 random read/write IOPS.
   - `PL1`: A single ESSD delivers up to 50,000 random read/write IOPS.
   - `PL2`: A single ESSD delivers up to 100,000 random read/write IOPS.
   - `PL3`: A single ESSD delivers up to 1,000,000 random read/write IOPS.
+
+  -> **NOTE:** `performance_level` can be explicitly configured only when `category` is `cloud_essd`. Agentic Disk creation and replacement reject `performance_level`.
 * `provisioned_iops` - (Optional, Int, Available since v1.237.0) The provisioned read/write IOPS of the ESSD AutoPL disk. Valid values: `0` to min{50,000, 1,000 × Capacity - Baseline IOPS}.
 
   -> **NOTE:** `provisioned_iops` is only valid when `category` is `cloud_auto`.
@@ -160,9 +174,13 @@ The following arguments are supported:
     - If `performance_level` is set to `PL1`. Valid values: `20` to `65536`.
     - If `performance_level` is set to `PL2`. Valid values: `461` to `65536`.
     - If `performance_level` is set to `PL3`. Valid values: `1261` to `65536`.
+  - If `category` is set to `cloud_agentic_disk`, the capacity must not exceed the remaining capacity of the DiskPool.
 * `snapshot_id` - (Optional, ForceNew, Computed, String) The ID of the snapshot to use to create the disk.
 
   -> **NOTE:** If the size of the snapshot specified by `snapshot_id` is larger than the value of `size`, the size of the created disk is equal to the specified snapshot size. If the size of the snapshot specified by `snapshot_id` is smaller than the value of `size`, the size of the created disk is equal to the value of `size`.
+* `storage_cluster_id` - (Optional, ForceNew, String, Available since v2.8.0) The ID of the block storage cluster or Agentic DiskPool in which the disk is created. For `category = "cloud_agentic_disk"`, set it to the ID of an existing Agentic DiskPool in the same zone; Agentic DiskPools are created in the EBS console or EBS API and the feature is currently invitation-only. Changing this value forces a new disk to be created.
+
+  -> **NOTE:** `storage_cluster_id` conflicts with `storage_set_id` and `storage_set_partition_number`. An Agentic Disk (`category = "cloud_agentic_disk"`) requires `storage_cluster_id` and must be in the same zone as its DiskPool; it only supports pay-as-you-go billing and attaches to an ECS instance with `alicloud_ecs_disk_attachment` rather than `instance_id`. `storage_cluster_id` is set on refresh and import only when the DescribeDisks response contains it. Removing the argument forces a new disk, and for an Agentic Disk the plan is rejected with `storage_cluster_id is required` instead; create a storage-set disk as a separate resource instead of combining it with a disk pool.
 * `storage_set_id` - (Optional, ForceNew, String) The ID of the storage set.
 * `storage_set_partition_number` - (Optional, ForceNew, Int) The number of partitions in the storage set.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.

@@ -1,27 +1,35 @@
 package ram_test
 
 import (
+	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
 	"strconv"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ram"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAccAliCloudRamSecurityPreference_basic0(t *testing.T) {
@@ -45,23 +53,30 @@ func TestAccAliCloudRamSecurityPreference_basic0(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"enable_save_mfa_ticket":           "true",
-					"allow_user_to_change_password":    "true",
-					"allow_user_to_manage_access_keys": "true",
-					"allow_user_to_manage_mfa_devices": "true",
-					"login_session_duration":           "7",
-					"login_network_masks":              "42.120.66.0/24",
+					"enable_save_mfa_ticket":                   "true",
+					"allow_user_to_change_password":            "true",
+					"allow_user_to_manage_access_keys":         "true",
+					"allow_user_to_manage_mfa_devices":         "true",
+					"allow_user_to_manage_service_credentials": "true",
+					"login_session_duration":                   "7",
+					"login_network_masks":                      "42.120.66.0/24",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"enable_save_mfa_ticket":           "true",
-						"allow_user_to_change_password":    "true",
-						"allow_user_to_manage_access_keys": "true",
-						"allow_user_to_manage_mfa_devices": "true",
-						"login_session_duration":           "7",
-						"login_network_masks":              "42.120.66.0/24",
+						"enable_save_mfa_ticket":                   "true",
+						"allow_user_to_change_password":            "true",
+						"allow_user_to_manage_access_keys":         "true",
+						"allow_user_to_manage_mfa_devices":         "true",
+						"allow_user_to_manage_service_credentials": "true",
+						"login_session_duration":                   "7",
+						"login_network_masks":                      "42.120.66.0/24",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -111,13 +126,65 @@ func TestAccAliCloudRamSecurityPreference_basic0(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"allow_user_to_manage_service_credentials": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allow_user_to_manage_service_credentials": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allow_user_to_manage_service_credentials": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allow_user_to_manage_service_credentials": acctest.REMOVEKEY,
+					}),
+					resource.TestCheckResourceAttr(resourceId, "allow_user_to_manage_service_credentials", "false"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"allow_user_to_manage_mfa_devices": "false",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"allow_user_to_manage_mfa_devices": "false",
 					}),
+					resource.TestCheckResourceAttr(resourceId, "allow_user_to_manage_service_credentials", "false"),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allow_user_to_manage_service_credentials": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allow_user_to_manage_service_credentials": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -167,23 +234,25 @@ func TestAccAliCloudRamSecurityPreference_basic0(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"enable_save_mfa_ticket":           "true",
-					"allow_user_to_change_password":    "true",
-					"allow_user_to_manage_access_keys": "true",
-					"allow_user_to_manage_mfa_devices": "true",
-					"login_session_duration":           "7",
-					"max_idle_days_for_access_keys":    "180",
-					"max_idle_days_for_users":          "180",
+					"enable_save_mfa_ticket":                   "true",
+					"allow_user_to_change_password":            "true",
+					"allow_user_to_manage_access_keys":         "true",
+					"allow_user_to_manage_mfa_devices":         "true",
+					"allow_user_to_manage_service_credentials": "true",
+					"login_session_duration":                   "7",
+					"max_idle_days_for_access_keys":            "180",
+					"max_idle_days_for_users":                  "180",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"enable_save_mfa_ticket":           "true",
-						"allow_user_to_change_password":    "true",
-						"allow_user_to_manage_access_keys": "true",
-						"allow_user_to_manage_mfa_devices": "true",
-						"login_session_duration":           "7",
-						"max_idle_days_for_access_keys":    "180",
-						"max_idle_days_for_users":          "180",
+						"enable_save_mfa_ticket":                   "true",
+						"allow_user_to_change_password":            "true",
+						"allow_user_to_manage_access_keys":         "true",
+						"allow_user_to_manage_mfa_devices":         "true",
+						"allow_user_to_manage_service_credentials": "true",
+						"login_session_duration":                   "7",
+						"max_idle_days_for_access_keys":            "180",
+						"max_idle_days_for_users":                  "180",
 					}),
 				),
 			},
@@ -451,6 +520,287 @@ func TestUnitAlicloudRAMSecurityPreference(t *testing.T) {
 		assert.NotNil(t, err)
 	})
 
+}
+
+func ramSecurityPreferenceUnitResource(t *testing.T) *schema.Resource {
+	t.Helper()
+	r, ok := acctest.Provider.ResourcesMap["alicloud_ram_security_preference"]
+	require.True(t, ok)
+	return r
+}
+
+func ramSecurityPreferenceUnitRawConfigValue(r *schema.Resource, attrs map[string]interface{}) cty.Value {
+	schemaType := r.CoreConfigSchema().ImpliedType()
+	values := make(map[string]cty.Value, len(schemaType.AttributeTypes()))
+	for name, attrType := range schemaType.AttributeTypes() {
+		values[name] = cty.NullVal(attrType)
+	}
+	for key, value := range attrs {
+		switch typed := value.(type) {
+		case string:
+			values[key] = cty.StringVal(typed)
+		case bool:
+			values[key] = cty.BoolVal(typed)
+		case int:
+			values[key] = cty.NumberIntVal(int64(typed))
+		}
+	}
+	return cty.ObjectVal(values)
+}
+
+func newRAMSecurityPreferenceUnitClient(t *testing.T, server *httptest.Server) *tfclient.AliyunClient {
+	t.Helper()
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	t.Setenv("no_proxy", endpoint)
+	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").
+		SetAccessKeyId("test-access-key-id").
+		SetAccessKeySecret("test-access-key-secret"))
+	require.NoError(t, err)
+	endpoints := new(sync.Map)
+	client, err := tfclient.NewClient(&config.Config{
+		AccessKey:            "test-access-key-id",
+		SecretKey:            "test-access-key-secret",
+		Credential:           credential,
+		RegionId:             "cn-hangzhou",
+		AccountId:            "1234567890",
+		AccountType:          "test",
+		Protocol:             "http",
+		SkipRegionValidation: true,
+		Endpoints:            endpoints,
+		SignVersion:          new(sync.Map),
+	})
+	require.NoError(t, err)
+	endpoints.Store("ims", endpoint)
+	return client
+}
+
+func TestUnitAlicloudRAMSecurityPreferenceServiceCredentialsCreate(t *testing.T) {
+	r := ramSecurityPreferenceUnitResource(t)
+	boolPtr := func(v bool) *bool { return &v }
+	for _, tc := range []struct {
+		name          string
+		configured    *bool
+		initialRemote bool
+		wantInRequest bool
+		wantValue     bool
+	}{
+		{name: "omits_when_unset", initialRemote: true},
+		{name: "sends_explicit_false", configured: boolPtr(false), initialRemote: true, wantInRequest: true},
+		{name: "sends_explicit_true", configured: boolPtr(true), initialRemote: false, wantInRequest: true, wantValue: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			type capturedSet struct {
+				present bool
+				value   string
+			}
+			var mu sync.Mutex
+			var sets []capturedSet
+			remote := tc.initialRemote
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				if err := request.ParseForm(); err != nil {
+					t.Errorf("parse request form: %v", err)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch request.Form.Get("Action") {
+				case "SetSecurityPreference":
+					values, present := request.Form["AllowUserToManageServiceCredentials"]
+					value := ""
+					if len(values) > 0 {
+						value = values[0]
+					}
+					sets = append(sets, capturedSet{present: present, value: value})
+					if present {
+						parsed, err := strconv.ParseBool(value)
+						if err != nil {
+							t.Errorf("AllowUserToManageServiceCredentials is not boolean: %q", value)
+						} else {
+							remote = parsed
+						}
+					}
+					fmt.Fprint(w, `{}`)
+				case "GetSecurityPreference":
+					fmt.Fprintf(w, `{"SecurityPreference":{"AccessKeyPreference":{"AllowUserToManageAccessKeys":false,"AllowUserToManageServiceCredentials":%t},"LoginProfilePreference":{"AllowUserToChangePassword":false,"EnableSaveMFATicket":false,"LoginNetworkMasks":"","LoginSessionDuration":6,"EnforceMFAForLogin":false},"MFAPreference":{"AllowUserToManageMFADevices":false}}}`, remote)
+				default:
+					t.Errorf("unexpected action %q", request.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			t.Cleanup(server.Close)
+			client := newRAMSecurityPreferenceUnitClient(t, server)
+			attrs := map[string]interface{}{"login_session_duration": 6}
+			if tc.configured != nil {
+				attrs["allow_user_to_manage_service_credentials"] = *tc.configured
+			}
+			diff, err := r.Diff(context.Background(), nil, terraform.NewResourceConfigRaw(attrs), client)
+			require.NoError(t, err)
+			require.NotNil(t, diff)
+			diff.RawConfig = ramSecurityPreferenceUnitRawConfigValue(r, attrs)
+			state, diags := r.Apply(context.Background(), nil, diff, client)
+			require.False(t, diags.HasError(), "%v", diags)
+			require.NotNil(t, state)
+
+			mu.Lock()
+			captured := append([]capturedSet(nil), sets...)
+			remoteAfter := remote
+			mu.Unlock()
+			require.Len(t, captured, 1)
+			require.Equal(t, tc.wantInRequest, captured[0].present)
+			if tc.wantInRequest {
+				require.Equal(t, strconv.FormatBool(tc.wantValue), captured[0].value)
+			}
+			require.Equal(t, strconv.FormatBool(remoteAfter), state.Attributes["allow_user_to_manage_service_credentials"])
+		})
+	}
+}
+
+func TestUnitAlicloudRAMSecurityPreferenceServiceCredentialsUpdate(t *testing.T) {
+	r := ramSecurityPreferenceUnitResource(t)
+	boolPtr := func(v bool) *bool { return &v }
+	type capturedSet struct {
+		present bool
+		value   string
+	}
+	var mu sync.Mutex
+	var sets []capturedSet
+	remote := false
+	duration := 6
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if err := request.ParseForm(); err != nil {
+			t.Errorf("parse request form: %v", err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch request.Form.Get("Action") {
+		case "SetSecurityPreference":
+			values, present := request.Form["AllowUserToManageServiceCredentials"]
+			value := ""
+			if len(values) > 0 {
+				value = values[0]
+			}
+			sets = append(sets, capturedSet{present: present, value: value})
+			if present {
+				parsed, err := strconv.ParseBool(value)
+				if err != nil {
+					t.Errorf("AllowUserToManageServiceCredentials is not boolean: %q", value)
+				} else {
+					remote = parsed
+				}
+			}
+			if value := request.Form.Get("LoginSessionDuration"); value != "" {
+				parsed, err := strconv.Atoi(value)
+				if err != nil {
+					t.Errorf("LoginSessionDuration is not an integer: %q", value)
+				} else {
+					duration = parsed
+				}
+			}
+			fmt.Fprint(w, `{}`)
+		case "GetSecurityPreference":
+			fmt.Fprintf(w, `{"SecurityPreference":{"AccessKeyPreference":{"AllowUserToManageAccessKeys":false,"AllowUserToManageServiceCredentials":%t},"LoginProfilePreference":{"AllowUserToChangePassword":false,"EnableSaveMFATicket":false,"LoginNetworkMasks":"","LoginSessionDuration":%d,"EnforceMFAForLogin":false},"MFAPreference":{"AllowUserToManageMFADevices":false}}}`, remote, duration)
+		default:
+			t.Errorf("unexpected action %q", request.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	t.Cleanup(server.Close)
+	client := newRAMSecurityPreferenceUnitClient(t, server)
+
+	initial := map[string]interface{}{
+		"allow_user_to_manage_service_credentials": true,
+		"login_session_duration":                   6,
+	}
+	diff, err := r.Diff(context.Background(), nil, terraform.NewResourceConfigRaw(initial), client)
+	require.NoError(t, err)
+	require.NotNil(t, diff)
+	diff.RawConfig = ramSecurityPreferenceUnitRawConfigValue(r, initial)
+	state, diags := r.Apply(context.Background(), nil, diff, client)
+	require.False(t, diags.HasError(), "%v", diags)
+	require.NotNil(t, state)
+	mu.Lock()
+	initialSets := append([]capturedSet(nil), sets...)
+	mu.Unlock()
+	require.Len(t, initialSets, 1)
+	require.True(t, initialSets[0].present)
+	require.Equal(t, "true", initialSets[0].value)
+
+	for _, tc := range []struct {
+		name        string
+		attrs       map[string]interface{}
+		wantSet     bool
+		wantTarget  *bool
+		wantInState string
+	}{
+		{
+			name: "true_to_false_sends_false",
+			attrs: map[string]interface{}{
+				"allow_user_to_manage_service_credentials": false,
+				"login_session_duration":                   6,
+			},
+			wantSet:     true,
+			wantTarget:  boolPtr(false),
+			wantInState: "false",
+		},
+		{
+			name:        "removal_does_not_write_target",
+			attrs:       map[string]interface{}{"login_session_duration": 6},
+			wantInState: "false",
+		},
+		{
+			name:        "unrelated_update_omits_removed_target",
+			attrs:       map[string]interface{}{"login_session_duration": 7},
+			wantSet:     true,
+			wantInState: "false",
+		},
+		{
+			name: "explicit_true_after_removal",
+			attrs: map[string]interface{}{
+				"allow_user_to_manage_service_credentials": true,
+				"login_session_duration":                   7,
+			},
+			wantSet:     true,
+			wantTarget:  boolPtr(true),
+			wantInState: "true",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mu.Lock()
+			before := len(sets)
+			mu.Unlock()
+			diff, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(tc.attrs), client)
+			require.NoError(t, err)
+			if diff != nil && len(diff.Attributes) > 0 {
+				diff.RawConfig = ramSecurityPreferenceUnitRawConfigValue(r, tc.attrs)
+				state, diags = r.Apply(context.Background(), state, diff, client)
+				require.False(t, diags.HasError(), "%v", diags)
+				require.NotNil(t, state)
+			}
+
+			mu.Lock()
+			captured := append([]capturedSet(nil), sets[before:]...)
+			mu.Unlock()
+			if !tc.wantSet {
+				require.Empty(t, captured)
+			} else {
+				require.Len(t, captured, 1)
+				if tc.wantTarget == nil {
+					require.False(t, captured[0].present)
+				} else {
+					require.True(t, captured[0].present)
+					require.Equal(t, strconv.FormatBool(*tc.wantTarget), captured[0].value)
+				}
+			}
+			require.Equal(t, tc.wantInState, state.Attributes["allow_user_to_manage_service_credentials"])
+		})
+	}
+	require.Equal(t, "7", state.Attributes["login_session_duration"])
 }
 
 // Test Ram SecurityPreference. >>> Resource test cases, automatically generated.

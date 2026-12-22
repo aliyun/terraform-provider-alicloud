@@ -2,13 +2,16 @@ package ecs
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	rpcutil "github.com/alibabacloud-go/tea-rpc-utils/service"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
@@ -17,6 +20,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -29,7 +33,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 		Update: resourceAliCloudEcsLaunchTemplateUpdate,
 		Delete: resourceAliCloudEcsLaunchTemplateDelete,
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			StateContext: resourceAliCloudEcsLaunchTemplateImport,
 		},
 		Schema: map[string]*schema.Schema{
 			"auto_renew": {
@@ -192,10 +196,20 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 							Optional:     true,
 							ValidateFunc: validation.All(validators.StringLenBetween(2, 256), validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\".")),
 						},
+						"instance_type": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: validators.StringInSlice([]string{"Primary", "Secondary"}, false),
+						},
 						"name": {
 							Type:         schema.TypeString,
 							Optional:     true,
 							ValidateFunc: validation.All(validators.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), validators.StringMatch(regexp.MustCompile(`^[a-zA-Z\p{Han}][a-zA-Z\p{Han}_0-9\-\.\:]{1,127}$`), `It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).`)),
+						},
+						"network_interface_traffic_mode": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: validators.StringInSlice([]string{"Standard", "HighPerformance"}, false),
 						},
 						"primary_ip": {
 							Type:         schema.TypeString,
@@ -265,6 +279,24 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 				Optional: true,
 				Elem: &schema.Schema{
 					Type: schema.TypeString,
+				},
+			},
+			"security_options": {
+				Type:     schema.TypeList,
+				Optional: true,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"enable_secure_boot": {
+							Type:     schema.TypeBool,
+							Optional: true,
+						},
+						"trusted_system_mode": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: validators.StringInSlice([]string{"vTPM"}, false),
+						},
+					},
 				},
 			},
 			"spot_duration": {
@@ -459,6 +491,9 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 			},
 		},
 		CustomizeDiff: func(ctx context.Context, diff *schema.ResourceDiff, i interface{}) error {
+			if err := validateLaunchTemplatePrimaryNetworkInterface(diff.GetRawConfig()); err != nil {
+				return err
+			}
 			if diff.Id() == "" {
 				return nil
 			}
@@ -470,7 +505,7 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 				"key_pair_name", "launch_template_name", "name", "network_interfaces",
 				"network_type", "password_inherit", "period", "private_ip_address",
 				"ram_role_name", "resource_group_id", "security_enhancement_strategy",
-				"security_group_id", "security_group_ids", "spot_duration", "spot_price_limit",
+				"security_group_id", "security_group_ids", "security_options", "spot_duration", "spot_price_limit",
 				"spot_strategy", "system_disk", "system_disk_category", "system_disk_description",
 				"system_disk_name", "system_disk_size", "tags", "user_data", "userdata",
 				"vswitch_id", "version_description", "vpc_id", "zone_id",
@@ -482,12 +517,444 @@ func resourceAliCloudEcsLaunchTemplate() *schema.Resource {
 					break
 				}
 			}
+			// CreateLaunchTemplateVersion does not persist
+			// SecurityOptions.EnableSecureBoot, so an in-place version update while
+			// Secure Boot stays enabled would silently drop it. Replace the whole template
+			// instead; changing enable_secure_boot itself (including disabling it or
+			// removing the block) is covered by its ForceNew and must stay plannable.
+			// The guard only applies when the planned configuration keeps
+			// enable_secure_boot enabled; disabling or removing it replaces the template,
+			// so versioned arguments with unknown values remain plannable in that case.
+			// Unknown security_options values are only rejected when the plan would be
+			// an in-place version update that may enable Secure Boot; a plan already
+			// replaced by another ForceNew change is applied by CreateLaunchTemplate,
+			// which persists SecurityOptions.EnableSecureBoot.
+			oldSecurityOptions, _ := diff.GetChange("security_options")
+			oldSecureBootEnabled := launchTemplateSecureBootEnabled(oldSecurityOptions)
+			plannedSecureBootMayBeEnabled := launchTemplateSecurityOptionsMayEnableSecureBoot(diff)
+			replacesTemplate := launchTemplatePlanReplacesTemplate(diff)
+			if launchTemplateSecureBootChangeReplaces(diff) {
+				if err := diff.ForceNew("security_options.0.enable_secure_boot"); err != nil {
+					return err
+				}
+				replacesTemplate = true
+			}
+			if oldSecureBootEnabled && plannedSecureBootMayBeEnabled {
+				// Mark every known change and every replaceable non-nested unknown before
+				// validating other unknown values. With an unknown planned Secure Boot value,
+				// a known change also guarantees replacement: resolving to true preserves the
+				// old enabled value and resolving to false changes it. CreateLaunchTemplate
+				// resolves all of them safely once replacement is forced.
+				for _, key := range versionTriggers {
+					changed := diff.HasChange(key)
+					unknown := launchTemplateVersionFieldUnknown(diff, key)
+					if (!changed && !unknown) || (unknown && (!changed || launchTemplateNestedBlockKeys[key])) {
+						continue
+					}
+					if err := launchTemplateForceReplaceChanged(diff, key); err != nil {
+						return err
+					}
+					replacesTemplate = true
+				}
+			}
+			if !replacesTemplate && launchTemplateVersionFieldUnknown(diff, "security_options") && launchTemplateSecurityOptionsMayEnableSecureBoot(diff) {
+				// A planned security_options block that may enable Secure Boot cannot be
+				// applied by an in-place CreateLaunchTemplateVersion update, which does not
+				// persist SecurityOptions.EnableSecureBoot. Unknown values that cannot
+				// enable Secure Boot (for example only trusted_system_mode) stay plannable.
+				return fmt.Errorf("alicloud_ecs_launch_template: cannot plan %q because its new value is not known yet; CreateLaunchTemplateVersion does not persist SecurityOptions.EnableSecureBoot, so resolve the value first", "security_options")
+			}
+			if replacesTemplate {
+				// CreateLaunchTemplate persists SecurityOptions.EnableSecureBoot for the
+				// replacement, so versioned update guards no longer apply.
+				return nil
+			}
+			if oldSecureBootEnabled && plannedSecureBootMayBeEnabled {
+				for _, key := range versionTriggers {
+					changed := diff.HasChange(key)
+					unknown := launchTemplateVersionFieldUnknown(diff, key)
+					if !changed && !unknown {
+						continue
+					}
+					if unknown && (!changed || launchTemplateNestedBlockKeys[key]) {
+						// An unknown new value cannot be marked as requiring replacement
+						// when nothing else changed yet, and SDKv2 does not propagate a
+						// block ForceNew to same-cardinality nested fields. Reject the plan
+						// rather than let the update drop Secure Boot.
+						return fmt.Errorf("alicloud_ecs_launch_template: cannot plan %q while security_options.enable_secure_boot is true because its new value is not known yet; CreateLaunchTemplateVersion does not persist SecurityOptions.EnableSecureBoot, so resolve the value first or remove enable_secure_boot to replace the template", key)
+					}
+					if err := launchTemplateForceReplaceChanged(diff, key); err != nil {
+						return err
+					}
+				}
+			}
 			return nil
 		},
 	}
 }
 
+func launchTemplateRawAttribute(raw cty.Value, key string) (cty.Value, bool) {
+	if raw.Type() == cty.NilType || raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute(key) {
+		return cty.NilVal, false
+	}
+	return raw.GetAttr(key), true
+}
+
+func launchTemplateKnownConfigured(raw cty.Value, key string) bool {
+	value, ok := launchTemplateRawAttribute(raw, key)
+	if !ok || value.IsNull() || !value.IsKnown() {
+		return false
+	}
+	if value.Type() == cty.String {
+		return value.AsString() != ""
+	}
+	if value.CanIterateElements() {
+		return value.LengthInt() > 0
+	}
+	return true
+}
+
+// Apply Config may still contain unknown values, so validation prefers the resolved plan.
+func launchTemplateApplyRawConfig(d *schema.ResourceData) cty.Value {
+	if rawPlan := d.GetRawPlan(); !rawPlan.IsNull() {
+		return rawPlan
+	}
+	return d.GetRawConfig()
+}
+
+// Unknown Primary fields are deferred until Create/Update receives resolved values.
+func validateLaunchTemplatePrimaryNetworkInterface(rawConfig cty.Value) error {
+	networkInterfaces, ok := launchTemplateRawAttribute(rawConfig, "network_interfaces")
+	if !ok || networkInterfaces.IsNull() || !networkInterfaces.IsKnown() || !networkInterfaces.CanIterateElements() {
+		return nil
+	}
+	iterator := networkInterfaces.ElementIterator()
+	for iterator.Next() {
+		_, element := iterator.Element()
+		if element.IsNull() || !element.IsKnown() {
+			continue
+		}
+		instanceType, ok := launchTemplateRawAttribute(element, "instance_type")
+		if !ok || instanceType.IsNull() || !instanceType.IsKnown() || instanceType.AsString() != "Primary" {
+			continue
+		}
+		for _, key := range []string{"vswitch_id", "security_group_id"} {
+			value, ok := launchTemplateRawAttribute(element, key)
+			if !ok || value.IsNull() {
+				return fmt.Errorf("alicloud_ecs_launch_template: network_interfaces.0.%s must be set when network_interfaces.0.instance_type is %q", key, "Primary")
+			}
+			if !value.IsKnown() {
+				continue
+			}
+			if strings.TrimSpace(value.AsString()) == "" {
+				return fmt.Errorf("alicloud_ecs_launch_template: network_interfaces.0.%s must not be empty when network_interfaces.0.instance_type is %q", key, "Primary")
+			}
+		}
+		for _, key := range []string{"vswitch_id", "security_group_id", "security_group_ids"} {
+			if launchTemplateKnownConfigured(rawConfig, key) {
+				return fmt.Errorf("alicloud_ecs_launch_template: network_interfaces with instance_type %q conflicts with top-level %q", "Primary", key)
+			}
+		}
+		if launchTemplateKnownConfigured(element, "primary_ip") && launchTemplateKnownConfigured(rawConfig, "private_ip_address") {
+			return fmt.Errorf("alicloud_ecs_launch_template: network_interfaces.0.primary_ip conflicts with top-level %q when network_interfaces.0.instance_type is %q", "private_ip_address", "Primary")
+		}
+	}
+	return nil
+}
+
+func launchTemplateSecureBootEnabled(value interface{}) bool {
+	options, ok := value.([]interface{})
+	if !ok || len(options) == 0 {
+		return false
+	}
+	option, ok := options[0].(map[string]interface{})
+	if !ok {
+		return false
+	}
+	enabled, _ := option["enable_secure_boot"].(bool)
+	return enabled
+}
+
+// launchTemplateNestedBlockKeys lists the versioned block arguments whose
+// children are not visible to a parent-level ForceNew.
+var launchTemplateNestedBlockKeys = map[string]bool{
+	"data_disks":         true,
+	"image_options":      true,
+	"network_interfaces": true,
+	"security_options":   true,
+	"system_disk":        true,
+}
+
+// launchTemplateForceNewAttributes lists the top-level ForceNew schema
+// attributes so CustomizeDiff can tell when a plan already replaces the whole
+// template.
+var launchTemplateForceNewAttributes = []string{
+	"auto_renew",
+	"auto_renew_period",
+	"launch_template_name",
+	"name",
+	"period",
+	"period_unit",
+	"template_resource_group_id",
+}
+
+func launchTemplateSecureBootChangeReplaces(diff *schema.ResourceDiff) bool {
+	if !diff.HasChange("security_options.0.enable_secure_boot") {
+		return false
+	}
+	known, plannedEnabled := launchTemplateSecurityOptionsSecureBootPlanned(diff)
+	if !known {
+		return false
+	}
+	oldSecurityOptions, _ := diff.GetChange("security_options")
+	return launchTemplateSecureBootEnabled(oldSecurityOptions) != plannedEnabled
+}
+
+// launchTemplatePlanReplacesTemplate reports whether the plan already turns
+// into a whole-template replacement. CreateLaunchTemplate persists
+// SecurityOptions.EnableSecureBoot, so unknown security_options values are
+// safe to resolve at apply time in that case.
+func launchTemplatePlanReplacesTemplate(diff *schema.ResourceDiff) bool {
+	for _, key := range launchTemplateForceNewAttributes {
+		if diff.HasChange(key) || launchTemplateVersionFieldUnknown(diff, key) {
+			return true
+		}
+	}
+	if launchTemplateSecureBootChangeReplaces(diff) {
+		return true
+	}
+	return false
+}
+
+// launchTemplateSecurityOptionsSecureBootPlanned reports whether the planned
+// enable_secure_boot value is known, and its value when known. An absent block
+// counts as a known false value; an unknown block, element, or attribute is not
+// known.
+func launchTemplateSecurityOptionsSecureBootPlanned(diff *schema.ResourceDiff) (bool, bool) {
+	rawConfig := diff.GetRawConfig()
+	if rawConfig.IsNull() || !rawConfig.IsKnown() {
+		return false, false
+	}
+	rawType := rawConfig.Type()
+	if !rawType.IsObjectType() || !rawType.HasAttribute("security_options") {
+		return true, false
+	}
+	raw := rawConfig.GetAttr("security_options")
+	if raw.IsNull() {
+		return true, false
+	}
+	if !raw.IsKnown() || !raw.CanIterateElements() {
+		return false, false
+	}
+	it := raw.ElementIterator()
+	if !it.Next() {
+		return true, false
+	}
+	_, element := it.Element()
+	if !element.IsKnown() {
+		return false, false
+	}
+	elementType := element.Type()
+	if !elementType.IsObjectType() || !elementType.HasAttribute("enable_secure_boot") {
+		return true, false
+	}
+	secureBoot := element.GetAttr("enable_secure_boot")
+	if !secureBoot.IsKnown() {
+		return false, false
+	}
+	if secureBoot.IsNull() {
+		return true, false
+	}
+	return true, secureBoot.True()
+}
+
+// launchTemplateSecurityOptionsMayEnableSecureBoot reports whether the planned
+// security_options block may enable Secure Boot: it is not yet known, or
+// enable_secure_boot is explicitly true.
+func launchTemplateSecurityOptionsMayEnableSecureBoot(diff *schema.ResourceDiff) bool {
+	known, enabled := launchTemplateSecurityOptionsSecureBootPlanned(diff)
+	return !known || enabled
+}
+
+// launchTemplateVersionFieldUnknown reports whether the configured value of key
+// is explicitly set but still unknown at plan time. Unconfigured Optional+Computed
+// fields are null in the raw config and are not treated as unknown.
+func launchTemplateVersionFieldUnknown(diff *schema.ResourceDiff, key string) bool {
+	rawConfig := diff.GetRawConfig()
+	if rawConfig.IsNull() || !rawConfig.IsKnown() {
+		return false
+	}
+	rawType := rawConfig.Type()
+	if !rawType.IsObjectType() || !rawType.HasAttribute(key) {
+		return false
+	}
+	raw := rawConfig.GetAttr(key)
+	return !raw.IsNull() && !raw.IsWhollyKnown()
+}
+
+// launchTemplateForceReplaceChanged marks every changed attribute under key as
+// requiring replacement. SDKv2 only applies a parent list or set ForceNew to its
+// count, so nested block fields have to be flagged individually.
+func launchTemplateForceReplaceChanged(diff *schema.ResourceDiff, key string) error {
+	if launchTemplateNestedBlockKeys[key] {
+		for _, changedKey := range diff.GetChangedKeysPrefix(key) {
+			if changedKey == key || strings.HasSuffix(changedKey, ".#") {
+				continue
+			}
+			if !diff.HasChange(changedKey) {
+				continue
+			}
+			if err := diff.ForceNew(changedKey); err != nil {
+				return err
+			}
+		}
+	}
+	return diff.ForceNew(key)
+}
+
+// launchTemplateSecureBootState reports whether the configured enable_secure_boot
+// value still describes the remote template. Only the initial version created
+// by CreateLaunchTemplate persists SecureBoot; versions created by
+// CreateLaunchTemplateVersion drop it; EnableSecureBoot is not persisted in later versions.
+func launchTemplateSecureBootState(configured bool, latestVersionNumber int) bool {
+	return configured && latestVersionNumber == 1
+}
+
+// launchTemplateNetworkInterfaceState maps a described ENI onto the state
+// element. Ordinary reads keep Optional non-Computed fields only when already
+// managed; import explicitly restores their public remote values.
+func launchTemplateNetworkInterfaceState(described, prior map[string]interface{}, importing bool) map[string]interface{} {
+	state := map[string]interface{}{
+		"description":       described["Description"],
+		"name":              described["NetworkInterfaceName"],
+		"primary_ip":        described["PrimaryIpAddress"],
+		"security_group_id": described["SecurityGroupId"],
+		"vswitch_id":        described["VSwitchId"],
+		"delete_on_release": described["DeleteOnRelease"],
+	}
+	priorInstanceType, hasPriorInstanceType := prior["instance_type"].(string)
+	if importing || (hasPriorInstanceType && priorInstanceType != "") {
+		state["instance_type"] = described["InstanceType"]
+	}
+	priorTrafficMode, hasPriorTrafficMode := prior["network_interface_traffic_mode"].(string)
+	if importing || (hasPriorTrafficMode && priorTrafficMode != "") {
+		state["network_interface_traffic_mode"] = described["NetworkInterfaceTrafficMode"]
+	}
+	return state
+}
+
+// launchTemplateSecurityOptionsState builds the security_options state block
+// from the API response. When configured is nil the block is absent from state
+// and configuration, and Read must not synthesize it from the remote echo:
+// doing so would make an existing template plan a removal and create a version
+// without SecurityOptions. The returned flags select d.Set(block), clearing the
+// block, or leaving state untouched.
+func launchTemplateSecurityOptionsState(securityOptionsArg, configured map[string]interface{}, latestVersionNumber int) (map[string]interface{}, bool, bool) {
+	if configured == nil {
+		return nil, false, false
+	}
+	state := map[string]interface{}{}
+	if securityOptionsArg != nil {
+		if v, ok := securityOptionsArg["TrustedSystemMode"]; ok && v != nil && fmt.Sprint(v) != "" {
+			state["trusted_system_mode"] = v
+		}
+		if v, ok := securityOptionsArg["EnableSecureBoot"]; ok && v != nil {
+			state["enable_secure_boot"] = v
+		}
+	}
+	if _, ok := state["enable_secure_boot"]; !ok {
+		// EnableSecureBoot is write-only: DescribeLaunchTemplateVersions does not
+		// return it. Only the initial version created by CreateLaunchTemplate keeps
+		// the configured value; CreateLaunchTemplateVersion does not persist it,
+		// so any later version drops Secure Boot. Retain the configured
+		// value while the latest version is still the initial one and report false
+		// once a later version exists so the loss shows up as drift.
+		if enableSecureBoot, ok := configured["enable_secure_boot"].(bool); ok && enableSecureBoot {
+			state["enable_secure_boot"] = launchTemplateSecureBootState(enableSecureBoot, latestVersionNumber)
+		}
+	}
+	if len(state) > 0 {
+		return state, true, false
+	}
+	// The API response contained no SecurityOptions value here. Clear the state
+	// only when the configured block carried trusted_system_mode, which the API
+	// normally reports back; otherwise keep the configured block as-is.
+	if trustedSystemMode, ok := configured["trusted_system_mode"].(string); ok && trustedSystemMode != "" {
+		return nil, false, true
+	}
+	return nil, false, false
+}
+
+func logLaunchTemplateWireRequest(action string, request map[string]interface{}) {
+	if !logs.DebugOn() {
+		return
+	}
+	// FlattenParams is the same serializer used for the RPC form body. Only the
+	// non-sensitive fields required by the acceptance evidence are retained.
+	flattened, err := rpcutil.FlattenParams(request)
+	if err != nil {
+		log.Printf("[DEBUG] LaunchTemplate wire request action=%s serialization error=%v", action, err)
+		return
+	}
+	evidence := map[string]string{}
+	for _, key := range []string{
+		"NetworkInterface.1.InstanceType",
+		"NetworkInterface.1.NetworkInterfaceTrafficMode",
+		"SecurityOptions.EnableSecureBoot",
+		"SecurityOptions.TrustedSystemMode",
+	} {
+		if value, ok := flattened[key]; ok && value != nil {
+			evidence[key] = *value
+		}
+	}
+	if len(evidence) == 0 {
+		return
+	}
+	payload, err := json.Marshal(evidence)
+	if err != nil {
+		log.Printf("[DEBUG] LaunchTemplate wire request action=%s evidence error=%v", action, err)
+		return
+	}
+	log.Printf("[DEBUG] LaunchTemplate wire request action=%s fields=%s", action, payload)
+}
+
+func logLaunchTemplateDescribeResponse(object map[string]interface{}) {
+	if !logs.DebugOn() {
+		return
+	}
+	launchTemplateData, _ := object["LaunchTemplateData"].(map[string]interface{})
+	evidence := map[string]interface{}{}
+	if networkInterfaces, ok := launchTemplateData["NetworkInterfaces"].(map[string]interface{}); ok {
+		if networkInterfaceList, ok := networkInterfaces["NetworkInterface"].([]interface{}); ok && len(networkInterfaceList) > 0 {
+			if networkInterface, ok := networkInterfaceList[0].(map[string]interface{}); ok {
+				for _, key := range []string{"InstanceType", "NetworkInterfaceTrafficMode"} {
+					if value, ok := networkInterface[key]; ok && value != nil {
+						evidence["NetworkInterface.1."+key] = value
+					}
+				}
+			}
+		}
+	}
+	if securityOptions, ok := launchTemplateData["SecurityOptions"].(map[string]interface{}); ok {
+		if value, ok := securityOptions["TrustedSystemMode"]; ok && value != nil {
+			evidence["SecurityOptions.TrustedSystemMode"] = value
+		}
+	}
+	if len(evidence) == 0 {
+		return
+	}
+	payload, err := json.Marshal(evidence)
+	if err != nil {
+		log.Printf("[DEBUG] LaunchTemplate Describe response evidence error=%v", err)
+		return
+	}
+	log.Printf("[DEBUG] LaunchTemplate Describe response fields=%s", payload)
+}
+
 func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interface{}) error {
+	if err := validateLaunchTemplatePrimaryNetworkInterface(launchTemplateApplyRawConfig(d)); err != nil {
+		return err
+	}
 	client := meta.(*client.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateLaunchTemplate"
@@ -624,6 +1091,12 @@ func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interf
 			networkInterfacesMap["SecurityGroupId"] = networkInterfacesArg["security_group_id"]
 			networkInterfacesMap["VSwitchId"] = networkInterfacesArg["vswitch_id"]
 			networkInterfacesMap["DeleteOnRelease"] = networkInterfacesArg["delete_on_release"]
+			if v, ok := networkInterfacesArg["instance_type"].(string); ok && v != "" {
+				networkInterfacesMap["InstanceType"] = v
+			}
+			if v, ok := networkInterfacesArg["network_interface_traffic_mode"].(string); ok && v != "" {
+				networkInterfacesMap["NetworkInterfaceTrafficMode"] = v
+			}
 			networkInterfacesMaps = append(networkInterfacesMaps, networkInterfacesMap)
 		}
 		request["NetworkInterface"] = networkInterfacesMaps
@@ -669,6 +1142,25 @@ func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interf
 
 	if v, ok := d.GetOk("security_group_ids"); ok {
 		request["SecurityGroupIds"] = v
+	}
+
+	if v, ok := d.GetOk("security_options"); ok {
+		securityOptionsMap := make(map[string]interface{})
+		for _, securityOptions := range v.([]interface{}) {
+			securityOptionsArg, ok := securityOptions.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if enableSecureBoot, ok := securityOptionsArg["enable_secure_boot"].(bool); ok && enableSecureBoot {
+				securityOptionsMap["EnableSecureBoot"] = enableSecureBoot
+			}
+			if trustedSystemMode, ok := securityOptionsArg["trusted_system_mode"].(string); ok && trustedSystemMode != "" {
+				securityOptionsMap["TrustedSystemMode"] = trustedSystemMode
+			}
+		}
+		if len(securityOptionsMap) > 0 {
+			request["SecurityOptions"] = securityOptionsMap
+		}
 	}
 
 	if v, ok := d.GetOk("spot_duration"); ok {
@@ -810,6 +1302,7 @@ func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interf
 		return nil
 	})
 	logs.AddDebug(action, response, request)
+	logLaunchTemplateWireRequest(action, request)
 
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_ecs_launch_template", action, errs.AlibabaCloudSdkGoERROR)
@@ -820,7 +1313,18 @@ func resourceAliCloudEcsLaunchTemplateCreate(d *schema.ResourceData, meta interf
 	return resourceAliCloudEcsLaunchTemplateRead(d, meta)
 }
 
+func resourceAliCloudEcsLaunchTemplateImport(ctx context.Context, d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
+	if err := resourceAliCloudEcsLaunchTemplateReadWithImport(d, meta, true); err != nil {
+		return nil, err
+	}
+	return []*schema.ResourceData{d}, nil
+}
+
 func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interface{}) error {
+	return resourceAliCloudEcsLaunchTemplateReadWithImport(d, meta, false)
+}
+
+func resourceAliCloudEcsLaunchTemplateReadWithImport(d *schema.ResourceData, meta interface{}, importing bool) error {
 	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	object, err := ecsService.DescribeEcsLaunchTemplate(d.Id())
@@ -841,6 +1345,7 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 	if err != nil {
 		return errs.WrapError(err)
 	}
+	logLaunchTemplateDescribeResponse(describeLaunchTemplateVersionsObject)
 	d.Set("auto_release_time", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["AutoReleaseTime"])
 
 	dataDisk := make([]map[string]interface{}, 0)
@@ -890,20 +1395,22 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 	d.Set("io_optimized", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["IoOptimized"])
 	d.Set("key_pair_name", describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["KeyPairName"])
 
+	var priorNetworkInterface map[string]interface{}
+	if current, ok := d.GetOk("network_interfaces"); ok {
+		if networkInterfaceSet, ok := current.(*schema.Set); ok {
+			for _, item := range networkInterfaceSet.List() {
+				if prior, ok := item.(map[string]interface{}); ok {
+					priorNetworkInterface = prior
+					break
+				}
+			}
+		}
+	}
 	networkInterface := make([]map[string]interface{}, 0)
 	if networkInterfaceList, ok := describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})["NetworkInterfaces"].(map[string]interface{})["NetworkInterface"].([]interface{}); ok {
 		for _, v := range networkInterfaceList {
 			if m1, ok := v.(map[string]interface{}); ok {
-				temp1 := map[string]interface{}{
-					"description":       m1["Description"],
-					"name":              m1["NetworkInterfaceName"],
-					"primary_ip":        m1["PrimaryIpAddress"],
-					"security_group_id": m1["SecurityGroupId"],
-					"vswitch_id":        m1["VSwitchId"],
-					"delete_on_release": m1["DeleteOnRelease"],
-				}
-				networkInterface = append(networkInterface, temp1)
-
+				networkInterface = append(networkInterface, launchTemplateNetworkInterfaceState(m1, priorNetworkInterface, importing))
 			}
 		}
 	}
@@ -988,10 +1495,50 @@ func resourceAliCloudEcsLaunchTemplateRead(d *schema.ResourceData, meta interfac
 		d.Set("image_options", imageOptionsMaps)
 	}
 
+	launchTemplateDataMap := describeLaunchTemplateVersionsObject["LaunchTemplateData"].(map[string]interface{})
+	var configuredSecurityOptions map[string]interface{}
+	if current, ok := d.GetOk("security_options"); ok {
+		if list, ok := current.([]interface{}); ok && len(list) > 0 {
+			if item, ok := list[0].(map[string]interface{}); ok {
+				configuredSecurityOptions = item
+			}
+		}
+	}
+	if importing && configuredSecurityOptions == nil {
+		configuredSecurityOptions = map[string]interface{}{}
+	}
+	if configuredSecurityOptions != nil {
+		var securityOptionsArg map[string]interface{}
+		if securityOptionsRaw, ok := launchTemplateDataMap["SecurityOptions"]; ok && securityOptionsRaw != nil {
+			securityOptionsArg, _ = securityOptionsRaw.(map[string]interface{})
+		}
+		latestVersionNumber := 0
+		if enableSecureBoot, ok := configuredSecurityOptions["enable_secure_boot"].(bool); ok && enableSecureBoot {
+			var err error
+			latestVersionNumber, err = convert.FormatInt(object["LatestVersionNumber"])
+			if err != nil {
+				return errs.WrapError(err)
+			}
+		}
+		securityOptionsMap, hasValue, clearState := launchTemplateSecurityOptionsState(securityOptionsArg, configuredSecurityOptions, latestVersionNumber)
+		if hasValue {
+			if err := d.Set("security_options", []map[string]interface{}{securityOptionsMap}); err != nil {
+				return errs.WrapError(err)
+			}
+		} else if clearState {
+			if err := d.Set("security_options", []interface{}{}); err != nil {
+				return errs.WrapError(err)
+			}
+		}
+	}
+
 	return nil
 }
 
 func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
+	if err := validateLaunchTemplatePrimaryNetworkInterface(launchTemplateApplyRawConfig(d)); err != nil {
+		return err
+	}
 	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
 	var response map[string]interface{}
@@ -1196,6 +1743,12 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 			NetworkInterfaces[i]["SecurityGroupId"] = NetworkInterfacesMap["security_group_id"]
 			NetworkInterfaces[i]["VSwitchId"] = NetworkInterfacesMap["vswitch_id"]
 			NetworkInterfaces[i]["DeleteOnRelease"] = NetworkInterfacesMap["delete_on_release"]
+			if v, ok := NetworkInterfacesMap["instance_type"].(string); ok && v != "" {
+				NetworkInterfaces[i]["InstanceType"] = v
+			}
+			if v, ok := NetworkInterfacesMap["network_interface_traffic_mode"].(string); ok && v != "" {
+				NetworkInterfaces[i]["NetworkInterfaceTrafficMode"] = v
+			}
 		}
 		request["NetworkInterface"] = NetworkInterfaces
 
@@ -1253,6 +1806,28 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 	}
 	if v, ok := d.GetOk("security_group_ids"); ok {
 		request["SecurityGroupIds"] = v
+	}
+	if d.HasChange("security_options") {
+		update = true
+	}
+	if v, ok := d.GetOk("security_options"); ok {
+		securityOptionsMap := make(map[string]interface{})
+		for _, securityOptions := range v.([]interface{}) {
+			securityOptionsArg, ok := securityOptions.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			// CreateLaunchTemplateVersion does not persist EnableSecureBoot,
+			// so an in-place version update never carries an effective Secure Boot
+			// value. Plans that change enable_secure_boot, or update a versioned field
+			// while it is enabled, force a whole-template replacement instead.
+			if trustedSystemMode, ok := securityOptionsArg["trusted_system_mode"].(string); ok && trustedSystemMode != "" {
+				securityOptionsMap["TrustedSystemMode"] = trustedSystemMode
+			}
+		}
+		if len(securityOptionsMap) > 0 {
+			request["SecurityOptions"] = securityOptionsMap
+		}
 	}
 	if d.HasChange("spot_duration") {
 		update = true
@@ -1424,6 +1999,7 @@ func resourceAliCloudEcsLaunchTemplateUpdate(d *schema.ResourceData, meta interf
 			return nil
 		})
 		logs.AddDebug(action, response, request)
+		logLaunchTemplateWireRequest(action, request)
 
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)

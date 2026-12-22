@@ -173,9 +173,11 @@ A Serverless instance (`payment_type = "PayAsYouGo"`) supports the following bil
 
 ### Deleting `alicloud_amqp_instance` or removing it from your configuration
 
-The `alicloud_amqp_instance` resource allows you to manage  `payment_type = "PayAsYouGo"`  instance, but Terraform cannot destroy it.
-Deleting the subscription resource or removing it from your configuration will remove it from your state file and management, but will not destroy the Instance.
-You can resume managing the subscription instance via the AlibabaCloud Console.
+This resource supports destroying both post-paid and subscription instances. Post-paid instances (`payment_type = "PayAsYouGo"`, including Serverless instances) are released through the `amqp-open DeleteInstance` API, and subscription (`payment_type = "Subscription"`) instances are unsubscribed through the BSS `RefundInstance` API. Deleting the resource or removing it from your configuration removes it from your state file and releases the instance; Terraform waits until the instance no longer exists before completing.
+
+-> **NOTE:** To keep the instance managed outside of Terraform without releasing it, use `lifecycle { prevent_destroy = true }` or `terraform state rm` instead of removing the resource block; simply removing the block releases the instance.
+
+-> **NOTE:** Unsubscribing a subscription instance is subject to BSS business rules (for example, an existing refunding order blocks a new refund) and may take longer than the default `delete` timeout (5 minutes, of which 3 minutes are a fixed initial delay before polling). If the refund is slow to take effect, raise `timeouts { delete = ... }` accordingly. Destroy is idempotent: re-running destroy after the instance is already released or the refund order already exists succeeds without error.
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_amqp_instance&spm=docs.r.amqp_instance.example&intl_lang=EN_US)
 

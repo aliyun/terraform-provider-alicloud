@@ -1,17 +1,24 @@
 package slb
 
 import (
+	"context"
+	"errors"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
+
+// slbServerCertificateInUse is the error code the SLB API returns when a
+// server certificate is still referenced by one or more listeners.
+var slbServerCertificateInUse = []string{"CertificateAndPrivateKeyIsRefered"}
 
 func ResourceServerCertificate() *schema.Resource {
 	return &schema.Resource{
@@ -211,27 +218,61 @@ func resourceServerCertificateDelete(d *schema.ResourceData, meta interface{}) e
 	request := slb.CreateDeleteServerCertificateRequest()
 	request.RegionId = client.RegionId
 	request.ServerCertificateId = d.Id()
-	err := retry.Retry(3*time.Minute, func() *retry.RetryError {
-		raw, err := client.WithSlbClient(func(slbClient *slb.Client) (interface{}, error) {
-			return slbClient.DeleteServerCertificate(request)
+	// RetryWithPolicy reports only the operation deadline when the budget ends
+	// while an attempt is still in flight (the abandoned attempt's result is
+	// unknown), so the last completed attempt's error is tracked here to keep
+	// its error code and RequestId visible when that happens.
+	var lastErrMu sync.Mutex
+	var lastCallErr error
+	raw, err := helper.RetryWithPolicy(context.Background(), 3*time.Minute,
+		helper.DefaultWritePolicy().WithExtraCodes(slbServerCertificateInUse...),
+		func() (interface{}, error) {
+			resp, callErr := client.WithSlbClient(func(slbClient *slb.Client) (interface{}, error) {
+				return slbClient.DeleteServerCertificate(request)
+			})
+			lastErrMu.Lock()
+			lastCallErr = callErr
+			lastErrMu.Unlock()
+			return resp, callErr
 		})
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"CertificateAndPrivateKeyIsRefered"}) {
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-
-		}
-		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
-		return nil
-	})
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"ServerCertificateId.NotFound"}) {
 			return nil
 		}
+		// The certificate is still referenced by at least one listener, so the
+		// server refuses to delete it. Retrying alone cannot help when the
+		// listener update happens in a later apply (e.g. a ForceNew replace of
+		// the certificate): point the user at the unbind/rebind path instead of
+		// failing with the bare SDK error. The original SDK error is kept as
+		// the cause so the error code and RequestId stay visible. When the
+		// in-use retries run until the budget ends, RetryWithPolicy returns the
+		// last attempt's raw error, which is the in-use code and lands here.
+		if errs.IsExpectedErrors(err, slbServerCertificateInUse) {
+			return errs.WrapErrorf(err, "ServerCertificate %s is still bound to one or more listeners and cannot be deleted: set a different server_certificate_id on the alicloud_slb_listener resources that reference it, remove the HTTPS listeners that still use this certificate (including those created outside of Terraform), and apply again (the delete is retried). To remove it from the state only, run 'terraform state rm'.", d.Id())
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			// The retry budget ended, and the deadline itself carries no error
+			// code. A timeout is not evidence that the certificate is still
+			// referenced: only a final CertificateAndPrivateKeyIsRefered error
+			// maps to the unbind guidance, so a deadline that hit while an
+			// attempt was in flight is reported as a timeout with the last
+			// completed attempt's error kept as the cause.
+			lastErrMu.Lock()
+			cause := lastCallErr
+			lastErrMu.Unlock()
+			if errs.IsExpectedErrors(cause, slbServerCertificateInUse) {
+				return errs.WrapErrorf(cause, "ServerCertificate %s is still bound to one or more listeners and cannot be deleted: set a different server_certificate_id on the alicloud_slb_listener resources that reference it, remove the HTTPS listeners that still use this certificate (including those created outside of Terraform), and apply again (the delete is retried). To remove it from the state only, run 'terraform state rm'.", d.Id())
+			}
+			if cause != nil {
+				return errs.WrapErrorf(cause, "Timeout: deleting ServerCertificate %s did not complete within the retry budget; the last completed attempt's error is kept as the cause", d.Id())
+			}
+			return errs.WrapErrorf(err, "Timeout: deleting ServerCertificate %s did not complete within the retry budget and the last attempt was still in flight when it expired", d.Id())
+		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 	}
+
+	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 
 	return errs.WrapError(slbService.WaitForSlbServerCertificate(d.Id(), Deleted, DefaultTimeoutMedium))
 

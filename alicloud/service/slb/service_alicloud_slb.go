@@ -655,14 +655,17 @@ func (s *Service) WaitForSlbServerCertificate(id string, status Status, timeout 
 			} else {
 				return errs.WrapError(err)
 			}
-		}
-		if object.ServerCertificateId == id {
+		} else if object.ServerCertificateId == id && status != Deleted {
+			// A Deleted wait is only complete once Describe stops returning the
+			// certificate: a delete whose effect is not yet visible must keep
+			// waiting until it disappears or the budget ends, instead of being
+			// reported as done while the certificate is still there.
 			break
 		}
-
 		if time.Now().After(deadline) {
 			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.ServerCertificateId, id, errs.ProviderERROR)
 		}
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 	return nil
 }

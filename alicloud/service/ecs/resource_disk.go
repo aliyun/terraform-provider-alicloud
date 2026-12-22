@@ -1,6 +1,7 @@
 package ecs
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -14,6 +15,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -32,6 +34,7 @@ func ResourceDisk() *schema.Resource {
 			Update: schema.DefaultTimeout(30 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
+		CustomizeDiff: resourceDiskCustomizeDiff,
 		Schema: map[string]*schema.Schema{
 			"advanced_features": {
 				Type:     schema.TypeString,
@@ -44,7 +47,7 @@ func ResourceDisk() *schema.Resource {
 			"category": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validators.StringInSlice([]string{"cloud", "cloud_efficiency", "cloud_essd", "cloud_ssd", "cloud_auto", "cloud_essd_entry", "cloud_regional_disk_auto", "elastic_ephemeral_disk_standard", "elastic_ephemeral_disk_premium"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"cloud", "cloud_efficiency", "cloud_essd", "cloud_ssd", "cloud_auto", "cloud_essd_entry", "cloud_regional_disk_auto", "elastic_ephemeral_disk_standard", "elastic_ephemeral_disk_premium", "cloud_agentic_disk"}, false),
 				Default:      "cloud_efficiency",
 			},
 			"create_time": {
@@ -156,15 +159,23 @@ func ResourceDisk() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			"storage_cluster_id": {
+				Type:          schema.TypeString,
+				Optional:      true,
+				ForceNew:      true,
+				ConflictsWith: []string{"storage_set_id", "storage_set_partition_number"},
+			},
 			"storage_set_id": {
-				Type:     schema.TypeString,
-				Optional: true,
-				ForceNew: true,
+				Type:          schema.TypeString,
+				Optional:      true,
+				ForceNew:      true,
+				ConflictsWith: []string{"storage_cluster_id"},
 			},
 			"storage_set_partition_number": {
-				Type:     schema.TypeInt,
-				Optional: true,
-				ForceNew: true,
+				Type:          schema.TypeInt,
+				Optional:      true,
+				ForceNew:      true,
+				ConflictsWith: []string{"storage_cluster_id"},
 			},
 			"tags": tags.TagsSchema(),
 			"type": {
@@ -198,9 +209,240 @@ func ResourceDisk() *schema.Resource {
 	}
 }
 
-func resourceDiskCreate(d *schema.ResourceData, meta interface{}) error {
+// diskRawConfigString returns the raw configured string for name and whether the
+// argument is present in the raw configuration. An unresolved reference is
+// reported as present with known=false.
+func diskRawConfigString(raw cty.Value, name string) (value string, present bool, known bool) {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute(name) {
+		return "", false, false
+	}
+	attr := raw.GetAttr(name)
+	if attr.IsNull() {
+		return "", false, false
+	}
+	if !attr.IsKnown() {
+		return "", true, false
+	}
+	if !attr.Type().Equals(cty.String) {
+		return "", false, false
+	}
+	return attr.AsString(), true, true
+}
 
+// diskRawConfigPresence reports whether name is explicitly set in the raw
+// configuration and whether its value is known. Null and absent values are not
+// present; an unresolved reference is present with known=false. Unlike
+// diskRawConfigString it accepts any attribute type.
+func diskRawConfigPresence(raw cty.Value, name string) (present bool, known bool) {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute(name) {
+		return false, false
+	}
+	attr := raw.GetAttr(name)
+	if attr.IsNull() {
+		return false, false
+	}
+	return true, attr.IsKnown()
+}
+
+// diskResolvedString reads a resolved string attribute from ResourceData.
+func diskResolvedString(d *schema.ResourceData, key string) string {
+	if v, ok := d.Get(key).(string); ok {
+		return v
+	}
+	return ""
+}
+
+// resourceDiskCustomizeDiff enforces the cloud_agentic_disk contract at plan
+// time for known target values: an Agentic Disk must be created empty in an
+// Agentic DiskPool (storage_cluster_id), only supports pay-as-you-go billing and
+// cannot convert its category in place — changes to or from cloud_agentic_disk
+// always replace the disk. Values that are unknown at plan time are validated
+// against the resolved data at apply time (validateAgenticDiskCreate and
+// validateAgenticDiskUpdate).
+func resourceDiskCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+	category, _ := diff.Get("category").(string)
+	categoryKnown := diff.NewValueKnown("category")
+	if categoryKnown && category == "cloud_agentic_disk" {
+		if err := validateAgenticDiskPlan(diff); err != nil {
+			return err
+		}
+	}
+	// CreateDisk rejects storage_cluster_id together with instance_id
+	// (InvalidStorageClusterId.ConflictWithInstanceId). Both arguments are read
+	// from the raw configuration only: instance_id written into the state by
+	// alicloud_ecs_disk_attachment must not be mistaken for a conflict. For an
+	// existing disk with one argument still unknown at plan time the conflict is
+	// rejected early as well, because a replacement would destroy the old disk
+	// before the Create call fails.
+	raw := diff.GetRawConfig()
+	cluster, clusterPresent, clusterKnown := diskRawConfigString(raw, "storage_cluster_id")
+	instance, instancePresent, instanceKnown := diskRawConfigString(raw, "instance_id")
+	if clusterPresent && instancePresent {
+		if clusterKnown && instanceKnown {
+			if cluster != "" && instance != "" {
+				return fmt.Errorf("invalid combination of arguments: \"storage_cluster_id\" and \"instance_id\" are mutually exclusive (CreateDisk rejects them with InvalidStorageClusterId.ConflictWithInstanceId); create the disk in the disk pool first and attach it with alicloud_ecs_disk_attachment instead")
+			}
+		} else if diff.Id() != "" {
+			if (clusterKnown && cluster != "") || (instanceKnown && instance != "") || (!clusterKnown && !instanceKnown) {
+				return fmt.Errorf("invalid combination of arguments: \"storage_cluster_id\" and \"instance_id\" are mutually exclusive and at least one of them is still unknown at plan time (CreateDisk rejects them with InvalidStorageClusterId.ConflictWithInstanceId); remove one of them, or apply the resources it depends on first and plan again, before the existing disk is replaced")
+			}
+		}
+	}
+	if diff.Id() == "" {
+		return nil
+	}
+	oldRaw, newRaw := diff.GetChange("category")
+	oldCategory, _ := oldRaw.(string)
+	newCategory, _ := newRaw.(string)
+	if !diff.HasChange("category") {
+		return nil
+	}
+	if !categoryKnown {
+		if oldCategory == "cloud_agentic_disk" {
+			return fmt.Errorf("category must be known at plan time when replacing an existing %q disk: apply the resources it depends on first and then plan again; changes to or from %q require disk replacement", "cloud_agentic_disk", "cloud_agentic_disk")
+		}
+		// A non-Agentic disk with an unknown target category is allowed at plan
+		// time; the resolved value is validated at apply time.
+		return nil
+	}
+	if oldCategory == "cloud_agentic_disk" || newCategory == "cloud_agentic_disk" {
+		if err := diff.ForceNew("category"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateAgenticDiskPlan enforces the cloud_agentic_disk contract at plan time
+// when the target category is known. payment_type, instance_id, snapshot_id and
+// performance_level are Optional+Computed, so their planned values are merged
+// with prior state for existing disks; they are therefore checked through the
+// raw configuration to avoid rejecting a state value the user did not set.
+// Explicit zero values (provisioned_iops=0, bursting_enabled=false, empty
+// strings) are allowed. Unknown values are deferred to apply-time validation.
+func validateAgenticDiskPlan(diff *schema.ResourceDiff) error {
+	raw := diff.GetRawConfig()
+	// Replacing an existing disk destroys it before the new one is created, so
+	// a forbidden argument that is still unknown at plan time is rejected here
+	// instead of being deferred to apply-time validation: the old disk would
+	// already be gone when CreateDisk fails. storage_cluster_id stays exempt —
+	// it is required (not forbidden) and unknown references such as
+	// alicloud_diskpool.default.id must keep working. Arguments removed from the
+	// configuration (absent or null) keep being merged from prior state and are
+	// not rejected.
+	if diff.Id() != "" {
+		for _, field := range []string{"payment_type", "instance_id", "snapshot_id", "performance_level", "provisioned_iops", "bursting_enabled"} {
+			if present, known := diskRawConfigPresence(raw, field); present && !known {
+				return fmt.Errorf("%s is not supported when category is %q and its value is still unknown at plan time: remove the argument, or apply the resources it depends on first and plan again, before the existing disk is replaced", field, "cloud_agentic_disk")
+			}
+		}
+	}
+	if paymentType, present, known := diskRawConfigString(raw, "payment_type"); present && known && paymentType == "Subscription" {
+		return fmt.Errorf("payment_type %q is not supported when category is %q: Agentic Disks only support pay-as-you-go billing", "Subscription", "cloud_agentic_disk")
+	}
+	if instanceID, present, known := diskRawConfigString(raw, "instance_id"); present && known && instanceID != "" {
+		return fmt.Errorf("instance_id is not supported when category is %q: Agentic Disks are pay-as-you-go only and can be attached with alicloud_ecs_disk_attachment after creation", "cloud_agentic_disk")
+	}
+	if snapshotID, present, known := diskRawConfigString(raw, "snapshot_id"); present && known && snapshotID != "" {
+		return fmt.Errorf("snapshot_id is not supported when category is %q: an Agentic Disk must be created empty in an Agentic DiskPool", "cloud_agentic_disk")
+	}
+	if performanceLevel, present, known := diskRawConfigString(raw, "performance_level"); present && known && performanceLevel != "" {
+		return fmt.Errorf("performance_level is not supported when category is %q: it is only valid for cloud_essd disks", "cloud_agentic_disk")
+	}
+	if diff.NewValueKnown("storage_cluster_id") {
+		if storageClusterID, _ := diff.Get("storage_cluster_id").(string); storageClusterID == "" {
+			return fmt.Errorf("storage_cluster_id is required when category is %q: an Agentic Disk must be created in an Agentic DiskPool", "cloud_agentic_disk")
+		}
+	}
+	if diff.NewValueKnown("provisioned_iops") {
+		if v, ok := diff.Get("provisioned_iops").(int); ok && v != 0 {
+			return fmt.Errorf("provisioned_iops is not supported when category is %q: it is only valid for cloud_auto disks", "cloud_agentic_disk")
+		}
+	}
+	if diff.NewValueKnown("bursting_enabled") {
+		if v, ok := diff.Get("bursting_enabled").(bool); ok && v {
+			return fmt.Errorf("bursting_enabled is not supported when category is %q: it is only valid for cloud_auto disks", "cloud_agentic_disk")
+		}
+	}
+	return nil
+}
+
+// validateAgenticDiskCreate re-checks the resolved cloud_agentic_disk contract
+// right before CreateDisk so values that were unknown at plan time cannot reach
+// the API with an invalid combination. The SDKv2 replacement flow re-derives
+// ResourceData from the diff alone (prior state cleared), so these resolved
+// values reflect the planned target only.
+func validateAgenticDiskCreate(d *schema.ResourceData) error {
+	if diskResolvedString(d, "category") != "cloud_agentic_disk" {
+		return nil
+	}
+	if diskResolvedString(d, "storage_cluster_id") == "" {
+		return fmt.Errorf("storage_cluster_id is required when category is %q: an Agentic Disk must be created in an Agentic DiskPool", "cloud_agentic_disk")
+	}
+	if instanceID := diskResolvedString(d, "instance_id"); instanceID != "" {
+		return fmt.Errorf("instance_id is not supported when category is %q: Agentic Disks are pay-as-you-go only and can be attached with alicloud_ecs_disk_attachment after creation", "cloud_agentic_disk")
+	}
+	if paymentType := diskResolvedString(d, "payment_type"); paymentType == "Subscription" {
+		return fmt.Errorf("payment_type %q is not supported when category is %q: Agentic Disks only support pay-as-you-go billing", "Subscription", "cloud_agentic_disk")
+	}
+	if performanceLevel := diskResolvedString(d, "performance_level"); performanceLevel != "" {
+		return fmt.Errorf("performance_level is not supported when category is %q: it is only valid for cloud_essd disks", "cloud_agentic_disk")
+	}
+	if snapshotID := diskResolvedString(d, "snapshot_id"); snapshotID != "" {
+		return fmt.Errorf("snapshot_id is not supported when category is %q: an Agentic Disk must be created empty in an Agentic DiskPool", "cloud_agentic_disk")
+	}
+	if _, ok := d.GetOk("provisioned_iops"); ok {
+		return fmt.Errorf("provisioned_iops is not supported when category is %q: it is only valid for cloud_auto disks", "cloud_agentic_disk")
+	}
+	if _, ok := d.GetOk("bursting_enabled"); ok {
+		return fmt.Errorf("bursting_enabled is not supported when category is %q: it is only valid for cloud_auto disks", "cloud_agentic_disk")
+	}
+	return nil
+}
+
+// validateAgenticDiskUpdate blocks in-place updates that would send an
+// unsupported request when the current or resolved target category is
+// cloud_agentic_disk. It runs before any write RPC. instance_id, snapshot_id and
+// performance_level are not re-checked here: they either force a replacement or
+// have no in-place write path, and their resolved values merge prior state.
+func validateAgenticDiskUpdate(d *schema.ResourceData) error {
+	if d.IsNewResource() {
+		return nil
+	}
+	oldRaw, newRaw := d.GetChange("category")
+	wasAgentic := fmt.Sprint(oldRaw) == "cloud_agentic_disk"
+	isAgentic := fmt.Sprint(newRaw) == "cloud_agentic_disk"
+	if !wasAgentic && !isAgentic {
+		return nil
+	}
+	if d.HasChange("category") {
+		return fmt.Errorf("category change to or from %q must replace the disk and cannot be applied in place", "cloud_agentic_disk")
+	}
+	if paymentType := diskResolvedString(d, "payment_type"); paymentType == "Subscription" {
+		return fmt.Errorf("payment_type %q is not supported when category is %q: Agentic Disks only support pay-as-you-go billing", "Subscription", "cloud_agentic_disk")
+	}
+	if _, ok := d.GetOk("provisioned_iops"); ok {
+		return fmt.Errorf("provisioned_iops is not supported when category is %q: it is only valid for cloud_auto disks", "cloud_agentic_disk")
+	}
+	if _, ok := d.GetOk("bursting_enabled"); ok {
+		return fmt.Errorf("bursting_enabled is not supported when category is %q: it is only valid for cloud_auto disks", "cloud_agentic_disk")
+	}
+	return nil
+}
+
+func resourceDiskCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
+	if err := validateAgenticDiskCreate(d); err != nil {
+		return err
+	}
+	// CreateDisk rejects storage_cluster_id together with instance_id
+	// (InvalidStorageClusterId.ConflictWithInstanceId); fail before sending the
+	// RPC instead of relying on the API error. Agentic Disks are already covered
+	// by validateAgenticDiskCreate above; this guard mainly protects ordinary
+	// disks whose arguments were unknown at plan time.
+	if diskResolvedString(d, "storage_cluster_id") != "" && diskResolvedString(d, "instance_id") != "" {
+		return fmt.Errorf("invalid combination of arguments: \"storage_cluster_id\" and \"instance_id\" are mutually exclusive (CreateDisk rejects them with InvalidStorageClusterId.ConflictWithInstanceId); create the disk in the disk pool first and attach it with alicloud_ecs_disk_attachment instead")
+	}
 
 	action := "CreateDisk"
 	var request map[string]interface{}
@@ -259,11 +501,17 @@ func resourceDiskCreate(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOk("multi_attach"); ok {
 		request["MultiAttach"] = v
 	}
-	if v, ok := d.GetOkExists("provisioned_iops"); ok {
+	isAgenticCreate := diskResolvedString(d, "category") == "cloud_agentic_disk"
+	// Agentic Disks do not support ProvisionedIops or BurstingEnabled; skip the
+	// explicit zero/false values so they are not sent to the API.
+	if v, ok := d.GetOkExists("provisioned_iops"); ok && !isAgenticCreate {
 		request["ProvisionedIops"] = v
 	}
-	if v, ok := d.GetOkExists("bursting_enabled"); ok {
+	if v, ok := d.GetOkExists("bursting_enabled"); ok && !isAgenticCreate {
 		request["BurstingEnabled"] = v
+	}
+	if v, ok := d.GetOk("storage_cluster_id"); ok {
+		request["StorageClusterId"] = v
 	}
 	if v, ok := d.GetOk("storage_set_id"); ok {
 		request["StorageSetId"] = v
@@ -310,6 +558,23 @@ func resourceDiskCreate(d *schema.ResourceData, meta interface{}) error {
 func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	service := NewService(client)
+
+	// Capture the pre-read state before any d.Set(...) call below overwrites
+	// the Computed fields. storage_cluster_id is Optional+ForceNew and not
+	// Computed: disks managed by older providers never tracked it, so a legacy
+	// disk that happens to live in a dedicated block storage cluster (DBSC)
+	// must not pick up the server-side StorageClusterId on read — that would
+	// surface as a spurious "storage_cluster_id: "" -> dbsc-xxx forces
+	// replacement" plan right after upgrading the provider. isFreshImport
+	// detects a first Read with an otherwise empty state (terraform import),
+	// where full backfill is expected. Computed fields without a schema
+	// Default (status/create_time/region_id) are the reliable empty-state
+	// signal; category has a Default and cannot be used.
+	priorStorageClusterID := d.Get("storage_cluster_id").(string)
+	isFreshImport := !d.IsNewResource() &&
+		d.Get("status").(string) == "" &&
+		d.Get("create_time").(string) == "" &&
+		d.Get("region_id").(string) == ""
 
 	objectRaw, err := service.DescribeDisk(d.Id())
 	if err != nil {
@@ -382,6 +647,17 @@ func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
 	if objectRaw["Status"] != nil {
 		d.Set("status", objectRaw["Status"])
 	}
+	if storageClusterID, present := objectRaw["StorageClusterId"]; present && storageClusterID != nil {
+		// Backfill only when the field is already tracked in state (so drift
+		// detection and the ForceNew removal behavior keep working for users
+		// who manage it), when this is a fresh import, or when the server
+		// reports an empty value. A legacy upgraded disk whose state never
+		// managed storage_cluster_id is left untouched to avoid an unplanned
+		// ForceNew replacement.
+		if priorStorageClusterID != "" || isFreshImport || fmt.Sprint(storageClusterID) == "" {
+			d.Set("storage_cluster_id", storageClusterID)
+		}
+	}
 	if objectRaw["StorageSetId"] != nil {
 		d.Set("storage_set_id", objectRaw["StorageSetId"])
 	}
@@ -400,6 +676,9 @@ func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceDiskUpdate(d *schema.ResourceData, meta interface{}) error {
+	if err := validateAgenticDiskUpdate(d); err != nil {
+		return err
+	}
 	client := meta.(*tfclient.AliyunClient)
 	service := NewService(client)
 	var request map[string]interface{}
@@ -463,7 +742,7 @@ func resourceDiskUpdate(d *schema.ResourceData, meta interface{}) error {
 		// disk is still cloud_auto at this point when disabling the burst feature.
 		if d.HasChange("category") && d.Get("category").(string) == "cloud_auto" {
 			needBurstingPost = true
-		} else {
+		} else if d.Get("category").(string) != "cloud_agentic_disk" {
 			update = true
 			request["BurstingEnabled"] = d.Get("bursting_enabled")
 		}
@@ -577,7 +856,7 @@ func resourceDiskUpdate(d *schema.ResourceData, meta interface{}) error {
 		// set in that case. When category is unchanged or transitions to
 		// cloud_auto, the target category supports ProvisionedIops and the
 		// direct set is safe.
-		if !d.HasChange("category") || d.Get("category").(string) == "cloud_auto" {
+		if category := d.Get("category").(string); category != "cloud_agentic_disk" && (!d.HasChange("category") || category == "cloud_auto") {
 			update = true
 			request["ProvisionedIops"] = d.Get("provisioned_iops")
 		}

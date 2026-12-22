@@ -1,12 +1,14 @@
 package ecs_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -16,7 +18,9 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -1627,6 +1631,142 @@ func TestAccAliCloudECSDisk_forceDeleteAlias8025(t *testing.T) {
 	})
 }
 
+// Case cloud_agentic_disk：基于真实 alicloud_diskpool 创建、校验并导入池内 Agentic 盘。
+func TestAccAliCloudECSDisk_cloudAgenticDisk8026(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ecs_disk.default"
+	ra := resourceAttrInit(resourceId, nil)
+	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeDisk")
+	rac := resourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccecsagentic%d", rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsDiskCloudAgenticDiskDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"zone_id":            "${alicloud_diskpool.default.zone_id}",
+					"category":           "cloud_agentic_disk",
+					"size":               "20",
+					"storage_cluster_id": "${alicloud_diskpool.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"zone_id":            "cn-shanghai-f",
+						"category":           "cloud_agentic_disk",
+						"size":               "20",
+						"storage_cluster_id": CHECKSET,
+						"payment_type":       "PayAsYouGo",
+						"status":             CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "storage_cluster_id", "alicloud_diskpool.default", "id"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_features", "dry_run", "encrypt_algorithm", "force_delete", "instance_id", "type"},
+			},
+		},
+	})
+}
+
+// Case cloud_agentic_disk 计划期约束：缺少 storage_cluster_id、预付费、snapshot_id、禁配性能参数及与 storage_set_id 互斥均被拒绝。
+func TestAccAliCloudECSDisk_cloudAgenticDiskConstraints8027(t *testing.T) {
+	rand := tfacctest.RandIntRange(1, 100)
+	name := fmt.Sprintf("tf-testacc%d", rand)
+	testAccConfig := resourceTestAccConfigFunc("alicloud_ecs_disk.default", name, AliCloudEcsDiskCloudAgenticConstraintsDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"zone_id":  "${data.alicloud_zones.default.zones.0.id}",
+					"category": "cloud_agentic_disk",
+					"size":     "20",
+				}),
+				ExpectError: regexp.MustCompile(`storage_cluster_id is required`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"storage_cluster_id": "dp-example",
+					"payment_type":       "Subscription",
+				}),
+				ExpectError: regexp.MustCompile(`Agentic Disks only support pay-as-you-go billing`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":   REMOVEKEY,
+					"storage_set_id": "ss-example",
+				}),
+				ExpectError: regexp.MustCompile(`conflicts with`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"storage_set_id":   REMOVEKEY,
+					"provisioned_iops": "100",
+				}),
+				ExpectError: regexp.MustCompile(`provisioned_iops is not supported`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"provisioned_iops": REMOVEKEY,
+					"snapshot_id":      "s-example",
+				}),
+				ExpectError: regexp.MustCompile(`snapshot_id is not supported`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"snapshot_id":      REMOVEKEY,
+					"bursting_enabled": "true",
+				}),
+				ExpectError: regexp.MustCompile(`bursting_enabled is not supported`),
+			},
+		},
+	})
+}
+
+func AliCloudEcsDiskCloudAgenticDiskDependence(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+		default = "%s"
+	}
+
+	resource "alicloud_diskpool" "default" {
+		zone_id            = "cn-shanghai-f"
+		capacity_gb        = 10240
+		type               = "Standard"
+		disk_pool_name     = "${var.name}"
+		enable_auto_expand = false
+	}
+`, name)
+}
+
+func AliCloudEcsDiskCloudAgenticConstraintsDependence(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+		default = "%s"
+	}
+
+	data "alicloud_zones" "default" {
+		available_resource_creation = "VSwitch"
+		available_disk_category     = "cloud_essd"
+	}
+`, name)
+}
+
 // unitDiskResourceId is the disk the hermetic delete tests below operate on.
 const unitDiskResourceId = "d-unit-test"
 
@@ -1640,6 +1780,7 @@ type diskLifecycleRecorder struct {
 	calls     []url.Values
 	describes []map[string]interface{}
 	describeN int
+	createID  string
 	// failures scripts error responses per action: each call pops the first
 	// queued failure for that action and succeeds once the queue is empty.
 	failures map[string][]diskRPFailure
@@ -1661,6 +1802,10 @@ func (r *diskLifecycleRecorder) ServeHTTP(w http.ResponseWriter, req *http.Reque
 	r.calls = append(r.calls, req.Form)
 	callCount := len(r.calls)
 	action := req.Form.Get("Action")
+	createID := r.createID
+	if createID == "" {
+		createID = unitDiskResourceId
+	}
 	var object map[string]interface{}
 	if action == "DescribeDisks" {
 		index := r.describeN
@@ -1697,6 +1842,15 @@ func (r *diskLifecycleRecorder) ServeHTTP(w http.ResponseWriter, req *http.Reque
 			return
 		}
 		w.WriteHeader(failure.status)
+		_, _ = w.Write(payload)
+		return
+	}
+	if action == "CreateDisk" {
+		payload, err := json.Marshal(map[string]interface{}{"RequestId": "mock", "DiskId": createID})
+		if err != nil {
+			r.t.Errorf("marshal CreateDisk response: %v", err)
+			return
+		}
 		_, _ = w.Write(payload)
 		return
 	}
@@ -1805,6 +1959,958 @@ func (r *diskLifecycleRecorder) callsFor(action string) []url.Values {
 		}
 	}
 	return found
+}
+
+func diskAgenticUnitRawConfig(t *testing.T, disk *schema.Resource, values map[string]cty.Value) cty.Value {
+	t.Helper()
+	configType := disk.CoreConfigSchema().ImpliedType()
+	attributeTypes := configType.AttributeTypes()
+	raw := make(map[string]cty.Value, len(attributeTypes))
+	for name, valueType := range attributeTypes {
+		raw[name] = cty.NullVal(valueType)
+	}
+	for name, value := range values {
+		valueType, ok := attributeTypes[name]
+		if !ok {
+			t.Fatalf("raw config attribute %s is not in the disk schema", name)
+		}
+		if !value.Type().Equals(valueType) {
+			t.Fatalf("raw config attribute %s has type %s, want %s", name, value.Type().FriendlyName(), valueType.FriendlyName())
+		}
+		raw[name] = value
+	}
+	return cty.ObjectVal(raw)
+}
+
+func resolveDiskAgenticDiffAttribute(t *testing.T, diff *sdktf.InstanceDiff, name, value string) {
+	t.Helper()
+	attribute := diff.Attributes[name]
+	if attribute == nil {
+		// DiffSuppress can omit an unknown plan attribute; Apply resolution adds its concrete value.
+		attribute = &sdktf.ResourceAttrDiff{}
+		diff.Attributes[name] = attribute
+	}
+	attribute.New = value
+	attribute.NewComputed = false
+}
+
+func TestUnitEcsDiskCloudAgenticDiskRequests(t *testing.T) {
+	disk := ecs.ResourceDisk()
+
+	t.Run("create sends cloud_agentic_disk and the disk pool id", func(t *testing.T) {
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{
+			{
+				"DiskId":             unitDiskResourceId,
+				"Category":           "cloud_agentic_disk",
+				"StorageClusterId":   "dp-unit-test",
+				"ZoneId":             "cn-shanghai-c",
+				"Status":             "Available",
+				"Size":               20,
+				"DiskChargeType":     "PostPaid",
+				"DeleteWithInstance": false,
+			},
+		}}
+		client := newDiskTestClient(t, recorder)
+		d := schema.TestResourceDataRaw(t, disk.Schema, map[string]interface{}{
+			"zone_id":            "cn-shanghai-c",
+			"category":           "cloud_agentic_disk",
+			"size":               20,
+			"storage_cluster_id": "dp-unit-test",
+		})
+		d.MarkNewResource()
+		if err := disk.Create(d, client); err != nil {
+			t.Fatalf("create: %v", err)
+		}
+		createCall := recorder.singleCall(t, "CreateDisk")
+		if got := createCall.Get("DiskCategory"); got != "cloud_agentic_disk" {
+			t.Fatalf("CreateDisk DiskCategory = %q, want cloud_agentic_disk", got)
+		}
+		if got := createCall.Get("StorageClusterId"); got != "dp-unit-test" {
+			t.Fatalf("CreateDisk StorageClusterId = %q, want dp-unit-test", got)
+		}
+		if got := createCall.Get("ZoneId"); got != "cn-shanghai-c" {
+			t.Fatalf("CreateDisk ZoneId = %q, want cn-shanghai-c", got)
+		}
+		if got := d.Get("category").(string); got != "cloud_agentic_disk" {
+			t.Fatalf("state category = %q, want cloud_agentic_disk", got)
+		}
+		if got := d.Get("storage_cluster_id").(string); got != "dp-unit-test" {
+			t.Fatalf("state storage_cluster_id = %q, want dp-unit-test", got)
+		}
+		for _, action := range []string{"ModifyDiskSpec", "ModifyDiskDeployment", "ModifyDiskChargeType", "ResizeDisk"} {
+			if calls := recorder.callsFor(action); len(calls) != 0 {
+				t.Fatalf("agentic disk create must not issue %s, got %d calls", action, len(calls))
+			}
+		}
+	})
+
+	t.Run("create rejects resolved forbidden agentic arguments before any rpc", func(t *testing.T) {
+		base := map[string]interface{}{
+			"zone_id":            "cn-shanghai-c",
+			"category":           "cloud_agentic_disk",
+			"size":               20,
+			"storage_cluster_id": "dp-unit-test",
+		}
+		cases := []struct {
+			name    string
+			changes map[string]interface{}
+			wantErr string
+		}{
+			{name: "provisioned_iops", changes: map[string]interface{}{"provisioned_iops": 100}, wantErr: "provisioned_iops is not supported"},
+			{name: "bursting_enabled", changes: map[string]interface{}{"bursting_enabled": true}, wantErr: "bursting_enabled is not supported"},
+			{name: "instance_id", changes: map[string]interface{}{"instance_id": "i-unit"}, wantErr: "instance_id is not supported"},
+			{name: "snapshot_id", changes: map[string]interface{}{"snapshot_id": "s-unit"}, wantErr: "snapshot_id is not supported"},
+			{name: "subscription payment", changes: map[string]interface{}{"payment_type": "Subscription"}, wantErr: "only support pay-as-you-go billing"},
+			{name: "missing pool id", changes: map[string]interface{}{"storage_cluster_id": ""}, wantErr: "storage_cluster_id is required"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{"DiskId": unitDiskResourceId}}}
+				client := newDiskTestClient(t, recorder)
+				raw := make(map[string]interface{}, len(base)+len(tc.changes))
+				for k, v := range base {
+					raw[k] = v
+				}
+				for k, v := range tc.changes {
+					raw[k] = v
+				}
+				d := schema.TestResourceDataRaw(t, disk.Schema, raw)
+				d.MarkNewResource()
+				err := disk.Create(d, client)
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("create error = %v, want substring %q", err, tc.wantErr)
+				}
+				recorder.mu.Lock()
+				callCount := len(recorder.calls)
+				recorder.mu.Unlock()
+				if callCount != 0 {
+					t.Fatalf("expected reject before any rpc, got %d calls", callCount)
+				}
+			})
+		}
+	})
+
+	t.Run("create allows resolved explicit zero values and rejects resolved forbidden arguments", func(t *testing.T) {
+		const unknown = "74D93920-ED26-11E3-AC10-0800200C9A66"
+		cases := []struct {
+			name       string
+			field      string
+			unknownRaw cty.Value
+			resolved   cty.Value
+			diffValue  string
+			wantErr    string
+		}{
+			{name: "explicit zero provisioned_iops", field: "provisioned_iops", unknownRaw: cty.UnknownVal(cty.Number), resolved: cty.NumberIntVal(0), diffValue: "0"},
+			{name: "explicit false bursting_enabled", field: "bursting_enabled", unknownRaw: cty.UnknownVal(cty.Bool), resolved: cty.BoolVal(false), diffValue: "false"},
+			{name: "resolved performance_level", field: "performance_level", unknownRaw: cty.UnknownVal(cty.String), resolved: cty.StringVal("PL1"), diffValue: "PL1", wantErr: "performance_level is not supported"},
+			{name: "resolved instance_id", field: "instance_id", unknownRaw: cty.UnknownVal(cty.String), resolved: cty.StringVal("i-unit"), diffValue: "i-unit", wantErr: "instance_id is not supported"},
+			{name: "resolved subscription payment", field: "payment_type", unknownRaw: cty.UnknownVal(cty.String), resolved: cty.StringVal("Subscription"), diffValue: "Subscription", wantErr: "only support pay-as-you-go billing"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				config := map[string]interface{}{
+					"zone_id": "cn-shanghai-c", "category": unknown, "size": 20,
+					"storage_cluster_id": "dp-unit-test", tc.field: unknown,
+				}
+				planValues := map[string]cty.Value{
+					"zone_id": cty.StringVal("cn-shanghai-c"), "category": cty.UnknownVal(cty.String),
+					"size": cty.NumberIntVal(20), "storage_cluster_id": cty.StringVal("dp-unit-test"),
+					tc.field: tc.unknownRaw,
+				}
+				planRaw := diskAgenticUnitRawConfig(t, disk, planValues)
+				state := &sdktf.InstanceState{RawConfig: planRaw}
+				diff, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), nil)
+				if err != nil {
+					t.Fatalf("unknown plan must defer Agentic target validation: %v", err)
+				}
+				if diff == nil {
+					t.Fatal("expected a create diff")
+				}
+				resolvedValues := make(map[string]cty.Value, len(planValues))
+				for name, value := range planValues {
+					resolvedValues[name] = value
+				}
+				resolvedValues["category"] = cty.StringVal("cloud_agentic_disk")
+				resolvedValues[tc.field] = tc.resolved
+				diff.RawConfig = diskAgenticUnitRawConfig(t, disk, resolvedValues)
+				resolveDiskAgenticDiffAttribute(t, diff, "category", "cloud_agentic_disk")
+				resolveDiskAgenticDiffAttribute(t, diff, tc.field, tc.diffValue)
+
+				if tc.wantErr != "" {
+					recorder := &diskLifecycleRecorder{t: t}
+					client := newDiskTestClient(t, recorder)
+					newState, diags := disk.Apply(context.Background(), state, diff, client)
+					if !diags.HasError() || !strings.Contains(fmt.Sprintf("%v", diags), tc.wantErr) {
+						t.Fatalf("Apply diagnostics = %v, want %q", diags, tc.wantErr)
+					}
+					if newState != nil && newState.ID != "" {
+						t.Fatalf("rejected create has ID %q", newState.ID)
+					}
+					recorder.mu.Lock()
+					callCount := len(recorder.calls)
+					recorder.mu.Unlock()
+					if callCount != 0 {
+						t.Fatalf("resolved invalid create must stop before any RPC, got %d calls", callCount)
+					}
+					return
+				}
+
+				recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+					"DiskId": unitDiskResourceId, "Category": "cloud_agentic_disk", "StorageClusterId": "dp-unit-test",
+					"ZoneId": "cn-shanghai-c", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid",
+					"DeleteWithInstance": false,
+				}}}
+				client := newDiskTestClient(t, recorder)
+				newState, diags := disk.Apply(context.Background(), state, diff, client)
+				if diags.HasError() {
+					t.Fatalf("explicit zero value Apply diagnostics = %v", diags)
+				}
+				if newState == nil || newState.ID != unitDiskResourceId {
+					t.Fatalf("explicit zero value create state = %#v", newState)
+				}
+				createCall := recorder.singleCall(t, "CreateDisk")
+				if got := createCall.Get("ProvisionedIops"); got != "" {
+					t.Fatalf("CreateDisk ProvisionedIops = %q, want omitted for an Agentic Disk", got)
+				}
+				if got := createCall.Get("BurstingEnabled"); got != "" {
+					t.Fatalf("CreateDisk BurstingEnabled = %q, want omitted for an Agentic Disk", got)
+				}
+			})
+		}
+	})
+
+	t.Run("valid unknown storage cluster resolves through public diff and apply", func(t *testing.T) {
+		const unknown = "74D93920-ED26-11E3-AC10-0800200C9A66"
+		config := map[string]interface{}{
+			"zone_id": "cn-shanghai-c", "category": "cloud_agentic_disk", "size": 20,
+			"storage_cluster_id": unknown,
+		}
+		planRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"zone_id": cty.StringVal("cn-shanghai-c"), "category": cty.StringVal("cloud_agentic_disk"),
+			"size": cty.NumberIntVal(20), "storage_cluster_id": cty.UnknownVal(cty.String),
+		})
+		state := &sdktf.InstanceState{RawConfig: planRaw}
+		diff, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), nil)
+		if err != nil {
+			t.Fatalf("unknown pool plan: %v", err)
+		}
+		diff.RawConfig = diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"zone_id": cty.StringVal("cn-shanghai-c"), "category": cty.StringVal("cloud_agentic_disk"),
+			"size": cty.NumberIntVal(20), "storage_cluster_id": cty.StringVal("dp-unit-test"),
+		})
+		resolveDiskAgenticDiffAttribute(t, diff, "storage_cluster_id", "dp-unit-test")
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+			"DiskId": unitDiskResourceId, "Category": "cloud_agentic_disk", "StorageClusterId": "dp-unit-test",
+			"ZoneId": "cn-shanghai-c", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid",
+		}}}
+		client := newDiskTestClient(t, recorder)
+		newState, diags := disk.Apply(context.Background(), state, diff, client)
+		if diags.HasError() {
+			t.Fatalf("resolved legal pool Apply diagnostics = %v", diags)
+		}
+		if newState == nil || newState.ID != unitDiskResourceId {
+			t.Fatalf("resolved legal pool state = %#v", newState)
+		}
+		if got := recorder.singleCall(t, "CreateDisk").Get("StorageClusterId"); got != "dp-unit-test" {
+			t.Fatalf("CreateDisk StorageClusterId = %q", got)
+		}
+	})
+
+	t.Run("unknown category with another replacement change is allowed at plan time", func(t *testing.T) {
+		const unknown = "74D93920-ED26-11E3-AC10-0800200C9A66"
+		cases := []struct {
+			name        string
+			field       string
+			configValue interface{}
+			rawValue    cty.Value
+		}{
+			{name: "provisioned_iops", field: "provisioned_iops", configValue: 100, rawValue: cty.NumberIntVal(100)},
+			{name: "performance_level", field: "performance_level", configValue: "PL1", rawValue: cty.StringVal("PL1")},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				oldRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+					"category": cty.StringVal("cloud_essd"), "zone_id": cty.StringVal("cn-shanghai-c"), "size": cty.NumberIntVal(20),
+				})
+				state := &sdktf.InstanceState{
+					ID: "d-old-test", Attributes: map[string]string{"id": "d-old-test", "category": "cloud_essd", "zone_id": "cn-shanghai-c", "size": "20"},
+					RawConfig: oldRaw, RawState: oldRaw,
+				}
+				config := map[string]interface{}{
+					"category": unknown, "zone_id": "cn-shanghai-d", "size": 20,
+					"storage_cluster_id": "dp-unit-test", tc.field: tc.configValue,
+				}
+				state.RawConfig = diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+					"category": cty.UnknownVal(cty.String), "zone_id": cty.StringVal("cn-shanghai-d"), "size": cty.NumberIntVal(20),
+					"storage_cluster_id": cty.StringVal("dp-unit-test"), tc.field: tc.rawValue,
+				})
+				recorder := &diskLifecycleRecorder{t: t}
+				client := newDiskTestClient(t, recorder)
+				diff, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), client)
+				if err != nil {
+					t.Fatalf("non-Agentic unknown category plan must be allowed: %v", err)
+				}
+				if diff == nil || !diff.RequiresNew() {
+					t.Fatalf("expected a replacement diff driven by the other ForceNew change, got %#v", diff)
+				}
+				if state.ID != "d-old-test" {
+					t.Fatalf("old disk identity changed to %q", state.ID)
+				}
+				recorder.mu.Lock()
+				callCount := len(recorder.calls)
+				recorder.mu.Unlock()
+				if callCount != 0 {
+					t.Fatalf("Diff must not issue RPCs, got %d calls", callCount)
+				}
+			})
+		}
+	})
+
+	t.Run("old agentic unknown category resolving to the same value is rejected at plan time", func(t *testing.T) {
+		const unknown = "74D93920-ED26-11E3-AC10-0800200C9A66"
+		oldRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_agentic_disk"), "zone_id": cty.StringVal("cn-shanghai-c"),
+			"size": cty.NumberIntVal(20), "storage_cluster_id": cty.StringVal("dp-unit-test"),
+		})
+		state := &sdktf.InstanceState{
+			ID: "d-old-test",
+			Attributes: map[string]string{
+				"id": "d-old-test", "category": "cloud_agentic_disk", "zone_id": "cn-shanghai-c", "size": "20", "storage_cluster_id": "dp-unit-test",
+			},
+			RawState: oldRaw,
+		}
+		config := map[string]interface{}{
+			"category": unknown, "zone_id": "cn-shanghai-c", "size": 20,
+			"storage_cluster_id": "dp-unit-test", "provisioned_iops": 100,
+		}
+		state.RawConfig = diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.UnknownVal(cty.String), "zone_id": cty.StringVal("cn-shanghai-c"), "size": cty.NumberIntVal(20),
+			"storage_cluster_id": cty.StringVal("dp-unit-test"), "provisioned_iops": cty.NumberIntVal(100),
+		})
+		recorder := &diskLifecycleRecorder{t: t}
+		client := newDiskTestClient(t, recorder)
+		_, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), client)
+		if err == nil || !strings.Contains(err.Error(), "category must be known at plan time") {
+			t.Fatalf("Diff error = %v, want unknown category rejection", err)
+		}
+		if state.ID != "d-old-test" {
+			t.Fatalf("old disk identity changed to %q", state.ID)
+		}
+		recorder.mu.Lock()
+		callCount := len(recorder.calls)
+		recorder.mu.Unlock()
+		if callCount != 0 {
+			t.Fatalf("same-value unknown category plan must stop before any RPC, got %d calls", callCount)
+		}
+	})
+
+	t.Run("old non-agentic unknown category is allowed at plan time", func(t *testing.T) {
+		const unknown = "74D93920-ED26-11E3-AC10-0800200C9A66"
+		cases := []struct {
+			name             string
+			additionalConfig map[string]interface{}
+			additionalRaw    map[string]cty.Value
+		}{
+			{
+				name:             "resolved agentic target without another force new change",
+				additionalConfig: map[string]interface{}{"storage_cluster_id": "dp-unit-test"},
+				additionalRaw:    map[string]cty.Value{"storage_cluster_id": cty.StringVal("dp-unit-test")},
+			},
+			{
+				name:             "resolved non-agentic target",
+				additionalConfig: map[string]interface{}{"provisioned_iops": 100},
+				additionalRaw:    map[string]cty.Value{"provisioned_iops": cty.NumberIntVal(100)},
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				oldRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+					"category": cty.StringVal("cloud_essd"), "zone_id": cty.StringVal("cn-shanghai-c"), "size": cty.NumberIntVal(20),
+				})
+				state := &sdktf.InstanceState{
+					ID: "d-old-test", Attributes: map[string]string{"id": "d-old-test", "category": "cloud_essd", "zone_id": "cn-shanghai-c", "size": "20"},
+					RawState: oldRaw,
+				}
+				config := map[string]interface{}{"category": unknown, "zone_id": "cn-shanghai-c", "size": 20}
+				for name, value := range tc.additionalConfig {
+					config[name] = value
+				}
+				rawValues := map[string]cty.Value{
+					"category": cty.UnknownVal(cty.String), "zone_id": cty.StringVal("cn-shanghai-c"), "size": cty.NumberIntVal(20),
+				}
+				for name, value := range tc.additionalRaw {
+					rawValues[name] = value
+				}
+				state.RawConfig = diskAgenticUnitRawConfig(t, disk, rawValues)
+				recorder := &diskLifecycleRecorder{t: t}
+				client := newDiskTestClient(t, recorder)
+				_, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), client)
+				if err != nil {
+					t.Fatalf("non-Agentic unknown category plan must be allowed: %v", err)
+				}
+				if state.ID != "d-old-test" {
+					t.Fatalf("old disk identity changed to %q", state.ID)
+				}
+				recorder.mu.Lock()
+				callCount := len(recorder.calls)
+				recorder.mu.Unlock()
+				if callCount != 0 {
+					t.Fatalf("unknown category plan must not issue RPCs, got %d calls", callCount)
+				}
+			})
+		}
+	})
+
+	t.Run("direct apply invalid resolved agentic replacement destroys the old disk before rejecting the create", func(t *testing.T) {
+		oldRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_essd"), "zone_id": cty.StringVal("cn-shanghai-c"), "size": cty.NumberIntVal(20),
+		})
+		state := &sdktf.InstanceState{
+			ID: "d-old-test", Attributes: map[string]string{"id": "d-old-test", "category": "cloud_essd", "zone_id": "cn-shanghai-c", "size": "20"},
+			RawConfig: oldRaw, RawState: oldRaw,
+		}
+		diff := &sdktf.InstanceDiff{
+			Attributes: map[string]*sdktf.ResourceAttrDiff{
+				"category":           {Old: "cloud_essd", New: "cloud_agentic_disk", RequiresNew: true},
+				"storage_cluster_id": {Old: "", New: "dp-unit-test", RequiresNew: true},
+				"provisioned_iops":   {Old: "0", New: "100"},
+			},
+			RawConfig: diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+				"category": cty.UnknownVal(cty.String), "zone_id": cty.StringVal("cn-shanghai-c"), "size": cty.NumberIntVal(20),
+				"storage_cluster_id": cty.StringVal("dp-unit-test"), "provisioned_iops": cty.NumberIntVal(100),
+			}),
+		}
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{
+			{"DiskId": "d-old-test", "Category": "cloud_essd", "ZoneId": "cn-shanghai-c", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid"},
+		}}
+		client := newDiskTestClient(t, recorder)
+		_, diags := disk.Apply(context.Background(), state, diff, client)
+		if !diags.HasError() || !strings.Contains(fmt.Sprintf("%v", diags), "provisioned_iops is not supported") {
+			t.Fatalf("Apply diagnostics = %v, want resolved Agentic validation", diags)
+		}
+		if got := recorder.singleCall(t, "DeleteDisk").Get("DiskId"); got != "d-old-test" {
+			t.Fatalf("DeleteDisk DiskId = %q, want d-old-test", got)
+		}
+		if calls := recorder.callsFor("CreateDisk"); len(calls) != 0 {
+			t.Fatalf("invalid resolved replacement must not reach CreateDisk, got %d calls", len(calls))
+		}
+	})
+
+	t.Run("ordinary agentic destroy remains allowed", func(t *testing.T) {
+		oldRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_agentic_disk"), "zone_id": cty.StringVal("cn-shanghai-c"),
+			"size": cty.NumberIntVal(20), "storage_cluster_id": cty.StringVal("dp-unit-test"),
+			"payment_type": cty.StringVal("PayAsYouGo"),
+		})
+		state := &sdktf.InstanceState{
+			ID: "d-old-test",
+			Attributes: map[string]string{
+				"id": "d-old-test", "category": "cloud_agentic_disk", "zone_id": "cn-shanghai-c", "size": "20",
+				"storage_cluster_id": "dp-unit-test", "payment_type": "PayAsYouGo",
+			},
+			RawConfig: oldRaw, RawState: oldRaw,
+		}
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+			"DiskId": "d-old-test", "Category": "cloud_agentic_disk", "StorageClusterId": "dp-unit-test",
+			"ZoneId": "cn-shanghai-c", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid",
+		}}}
+		client := newDiskTestClient(t, recorder)
+		newState, diags := disk.Apply(context.Background(), state, &sdktf.InstanceDiff{Destroy: true, RawConfig: oldRaw}, client)
+		if diags.HasError() {
+			t.Fatalf("ordinary Agentic destroy diagnostics = %v", diags)
+		}
+		if newState != nil {
+			t.Fatalf("ordinary destroy returned state %#v", newState)
+		}
+		if got := recorder.singleCall(t, "DeleteDisk").Get("DiskId"); got != "d-old-test" {
+			t.Fatalf("DeleteDisk DiskId = %q", got)
+		}
+	})
+
+	t.Run("attached agentic ordinary force destroy reaches detach and release", func(t *testing.T) {
+		oldRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_agentic_disk"), "zone_id": cty.StringVal("cn-shanghai-c"),
+			"size": cty.NumberIntVal(20), "storage_cluster_id": cty.StringVal("dp-unit-test"),
+			"payment_type": cty.StringVal("PayAsYouGo"), "force_delete": cty.BoolVal(true), "multi_attach": cty.StringVal("Disabled"),
+		})
+		state := &sdktf.InstanceState{
+			ID: "d-old-test",
+			Attributes: map[string]string{
+				"id": "d-old-test", "category": "cloud_agentic_disk", "zone_id": "cn-shanghai-c", "size": "20",
+				"storage_cluster_id": "dp-unit-test", "payment_type": "PayAsYouGo", "force_delete": "true",
+				"multi_attach": "Disabled", "status": "In_use", "instance_id": "i-attached",
+			},
+			RawConfig: oldRaw, RawState: oldRaw,
+		}
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{
+			{"DiskId": "d-old-test", "Category": "cloud_agentic_disk", "StorageClusterId": "dp-unit-test", "ZoneId": "cn-shanghai-c", "Status": "In_use", "Size": 20, "DiskChargeType": "PostPaid", "InstanceId": "i-attached", "MultiAttach": "Disabled"},
+			{"DiskId": "d-old-test", "Category": "cloud_agentic_disk", "StorageClusterId": "dp-unit-test", "ZoneId": "cn-shanghai-c", "Status": "In_use", "Size": 20, "DiskChargeType": "PostPaid", "InstanceId": "i-attached", "MultiAttach": "Disabled"},
+			{"DiskId": "d-old-test", "Category": "cloud_agentic_disk", "StorageClusterId": "dp-unit-test", "ZoneId": "cn-shanghai-c", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid", "MultiAttach": "Disabled"},
+		}}
+		client := newDiskTestClient(t, recorder)
+		newState, diags := disk.Apply(context.Background(), state, &sdktf.InstanceDiff{Destroy: true, RawConfig: oldRaw}, client)
+		if diags.HasError() {
+			t.Fatalf("attached ordinary force destroy diagnostics = %v", diags)
+		}
+		if newState != nil {
+			t.Fatalf("ordinary force destroy returned state %#v", newState)
+		}
+		if got := recorder.mutations(); !reflect.DeepEqual(got, []string{"DetachDisk", "DeleteDisk"}) {
+			t.Fatalf("mutating calls = %v, want DetachDisk then DeleteDisk", got)
+		}
+	})
+
+	t.Run("omitted pool is rejected at plan time for an agentic replacement", func(t *testing.T) {
+		oldRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_agentic_disk"), "zone_id": cty.StringVal("cn-shanghai-c"),
+			"size": cty.NumberIntVal(20), "storage_cluster_id": cty.StringVal("dp-unit-test"),
+		})
+		state := &sdktf.InstanceState{
+			ID: "d-old-test",
+			Attributes: map[string]string{
+				"id": "d-old-test", "category": "cloud_agentic_disk", "zone_id": "cn-shanghai-c", "size": "20", "storage_cluster_id": "dp-unit-test",
+			},
+			RawConfig: oldRaw, RawState: oldRaw,
+		}
+		config := map[string]interface{}{"category": "cloud_agentic_disk", "zone_id": "cn-shanghai-d", "size": 20}
+		planRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_agentic_disk"), "zone_id": cty.StringVal("cn-shanghai-d"), "size": cty.NumberIntVal(20),
+		})
+		state.RawConfig = planRaw
+		recorder := &diskLifecycleRecorder{t: t}
+		client := newDiskTestClient(t, recorder)
+		_, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), client)
+		if err == nil || !strings.Contains(err.Error(), "storage_cluster_id is required") {
+			t.Fatalf("Diff error = %v, want omitted pool rejection", err)
+		}
+		if state.ID != "d-old-test" {
+			t.Fatalf("old disk identity changed to %q", state.ID)
+		}
+		recorder.mu.Lock()
+		callCount := len(recorder.calls)
+		recorder.mu.Unlock()
+		if callCount != 0 {
+			t.Fatalf("omitted pool replacement plan must stop before Describe/Delete/Create, got %d calls", callCount)
+		}
+	})
+
+	t.Run("non-agentic replacement drops the omitted pool through apply", func(t *testing.T) {
+		oldRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_essd_entry"), "zone_id": cty.StringVal("cn-shanghai-c"),
+			"size": cty.NumberIntVal(20), "storage_cluster_id": cty.StringVal("dp-unit-test"),
+		})
+		state := &sdktf.InstanceState{
+			ID: "d-old-test",
+			Attributes: map[string]string{
+				"id": "d-old-test", "category": "cloud_essd_entry", "zone_id": "cn-shanghai-c", "size": "20", "storage_cluster_id": "dp-unit-test",
+			},
+			RawConfig: oldRaw, RawState: oldRaw,
+		}
+		config := map[string]interface{}{"category": "cloud_essd_entry", "zone_id": "cn-shanghai-d", "size": 20}
+		planRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_essd_entry"), "zone_id": cty.StringVal("cn-shanghai-d"), "size": cty.NumberIntVal(20),
+		})
+		state.RawConfig = planRaw
+		diff, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), nil)
+		if err != nil {
+			t.Fatalf("non-Agentic omitted pool replacement diff: %v", err)
+		}
+		if diff == nil || !diff.RequiresNew() {
+			t.Fatalf("expected replacement diff, got %#v", diff)
+		}
+		cluster := diff.Attributes["storage_cluster_id"]
+		if cluster == nil || cluster.New != "" || cluster.NewComputed {
+			t.Fatalf("omitted pool must plan as an explicit empty value, got %#v", cluster)
+		}
+		diff.RawConfig = planRaw
+		recorder := &diskLifecycleRecorder{t: t, createID: "d-new-test", describes: []map[string]interface{}{
+			{"DiskId": "d-old-test", "Category": "cloud_essd_entry", "StorageClusterId": "dp-unit-test", "ZoneId": "cn-shanghai-c", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid"},
+			{"DiskId": "d-new-test", "Category": "cloud_essd_entry", "ZoneId": "cn-shanghai-d", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid", "DeleteWithInstance": false},
+		}}
+		client := newDiskTestClient(t, recorder)
+		newState, diags := disk.Apply(context.Background(), state, diff, client)
+		if diags.HasError() {
+			t.Fatalf("non-Agentic omitted pool replacement diagnostics = %v", diags)
+		}
+		if newState == nil || newState.ID != "d-new-test" {
+			t.Fatalf("replacement did not adopt the new disk identity: %#v", newState)
+		}
+		if got := recorder.singleCall(t, "DeleteDisk").Get("DiskId"); got != "d-old-test" {
+			t.Fatalf("DeleteDisk DiskId = %q", got)
+		}
+		if got := recorder.singleCall(t, "CreateDisk").Get("StorageClusterId"); got != "" {
+			t.Fatalf("CreateDisk StorageClusterId = %q, want omitted", got)
+		}
+	})
+
+	t.Run("old agentic unknown category resolving to non-agentic is rejected at plan time", func(t *testing.T) {
+		const unknown = "74D93920-ED26-11E3-AC10-0800200C9A66"
+		oldRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_agentic_disk"), "zone_id": cty.StringVal("cn-shanghai-c"),
+			"size": cty.NumberIntVal(20), "storage_cluster_id": cty.StringVal("dp-unit-test"),
+		})
+		state := &sdktf.InstanceState{
+			ID: "d-old-test",
+			Attributes: map[string]string{
+				"id": "d-old-test", "category": "cloud_agentic_disk", "zone_id": "cn-shanghai-c", "size": "20", "storage_cluster_id": "dp-unit-test",
+			},
+			RawConfig: oldRaw, RawState: oldRaw,
+		}
+		config := map[string]interface{}{
+			"category": unknown, "zone_id": "cn-shanghai-c", "size": 20, "provisioned_iops": 100,
+		}
+		state.RawConfig = diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.UnknownVal(cty.String), "zone_id": cty.StringVal("cn-shanghai-c"),
+			"size": cty.NumberIntVal(20), "provisioned_iops": cty.NumberIntVal(100),
+		})
+		recorder := &diskLifecycleRecorder{t: t}
+		client := newDiskTestClient(t, recorder)
+		_, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), client)
+		if err == nil || !strings.Contains(err.Error(), "category must be known at plan time") {
+			t.Fatalf("Diff error = %v, want unknown category rejection", err)
+		}
+		if state.ID != "d-old-test" {
+			t.Fatalf("old disk identity changed to %q", state.ID)
+		}
+		recorder.mu.Lock()
+		callCount := len(recorder.calls)
+		recorder.mu.Unlock()
+		if callCount != 0 {
+			t.Fatalf("unknown category plan must stop before any RPC, got %d calls", callCount)
+		}
+	})
+
+	t.Run("known category transitions to and from agentic replace the disk", func(t *testing.T) {
+		cases := []struct {
+			name        string
+			oldCategory string
+			newCategory string
+			oldPool     string
+			newPool     string
+			provisioned bool
+		}{
+			{name: "agentic to cloud auto", oldCategory: "cloud_agentic_disk", newCategory: "cloud_auto", oldPool: "dp-unit-test", provisioned: true},
+			{name: "cloud essd to agentic", oldCategory: "cloud_essd", newCategory: "cloud_agentic_disk", newPool: "dp-unit-test"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				oldValues := map[string]cty.Value{
+					"category": cty.StringVal(tc.oldCategory), "zone_id": cty.StringVal("cn-shanghai-c"), "size": cty.NumberIntVal(20),
+				}
+				oldAttributes := map[string]string{"id": "d-old-test", "category": tc.oldCategory, "zone_id": "cn-shanghai-c", "size": "20"}
+				oldObject := map[string]interface{}{"DiskId": "d-old-test", "Category": tc.oldCategory, "ZoneId": "cn-shanghai-c", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid"}
+				if tc.oldPool != "" {
+					oldValues["storage_cluster_id"] = cty.StringVal(tc.oldPool)
+					oldAttributes["storage_cluster_id"] = tc.oldPool
+					oldObject["StorageClusterId"] = tc.oldPool
+				}
+				oldRaw := diskAgenticUnitRawConfig(t, disk, oldValues)
+				state := &sdktf.InstanceState{ID: "d-old-test", Attributes: oldAttributes, RawConfig: oldRaw, RawState: oldRaw}
+				config := map[string]interface{}{"category": tc.newCategory, "zone_id": "cn-shanghai-c", "size": 20}
+				planValues := map[string]cty.Value{
+					"category": cty.StringVal(tc.newCategory), "zone_id": cty.StringVal("cn-shanghai-c"), "size": cty.NumberIntVal(20),
+				}
+				newObject := map[string]interface{}{"DiskId": "d-new-test", "Category": tc.newCategory, "ZoneId": "cn-shanghai-c", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid"}
+				if tc.newPool != "" {
+					config["storage_cluster_id"] = tc.newPool
+					planValues["storage_cluster_id"] = cty.StringVal(tc.newPool)
+					newObject["StorageClusterId"] = tc.newPool
+				}
+				if tc.provisioned {
+					config["provisioned_iops"] = 100
+					planValues["provisioned_iops"] = cty.NumberIntVal(100)
+					newObject["ProvisionedIops"] = 100
+				}
+				state.RawConfig = diskAgenticUnitRawConfig(t, disk, planValues)
+				diff, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), nil)
+				if err != nil {
+					t.Fatalf("known category replacement plan: %v", err)
+				}
+				if diff == nil || !diff.RequiresNew() {
+					t.Fatalf("expected replacement diff, got %#v", diff)
+				}
+				recorder := &diskLifecycleRecorder{t: t, createID: "d-new-test", describes: []map[string]interface{}{oldObject, newObject}}
+				client := newDiskTestClient(t, recorder)
+				newState, diags := disk.Apply(context.Background(), state, diff, client)
+				if diags.HasError() {
+					t.Fatalf("known category replacement diagnostics = %v", diags)
+				}
+				if newState == nil || newState.ID != "d-new-test" {
+					t.Fatalf("replacement did not adopt the new disk identity: %#v", newState)
+				}
+				if got := recorder.singleCall(t, "DeleteDisk").Get("DiskId"); got != "d-old-test" {
+					t.Fatalf("DeleteDisk DiskId = %q", got)
+				}
+				createCall := recorder.singleCall(t, "CreateDisk")
+				if got := createCall.Get("DiskCategory"); got != tc.newCategory {
+					t.Fatalf("CreateDisk DiskCategory = %q, want %q", got, tc.newCategory)
+				}
+				if tc.newPool != "" {
+					if got := createCall.Get("StorageClusterId"); got != tc.newPool {
+						t.Fatalf("CreateDisk StorageClusterId = %q, want %q", got, tc.newPool)
+					}
+				}
+				if tc.provisioned {
+					if got := createCall.Get("ProvisionedIops"); got != "100" {
+						t.Fatalf("CreateDisk ProvisionedIops = %q", got)
+					}
+				}
+				recorder.mu.Lock()
+				deleteIndex, createIndex := -1, -1
+				for i, call := range recorder.calls {
+					switch call.Get("Action") {
+					case "DeleteDisk":
+						deleteIndex = i
+					case "CreateDisk":
+						createIndex = i
+					}
+				}
+				recorder.mu.Unlock()
+				if deleteIndex < 0 || createIndex <= deleteIndex {
+					t.Fatalf("Delete/Create order = %d/%d, want Delete before Create", deleteIndex, createIndex)
+				}
+			})
+		}
+	})
+
+	t.Run("update rejects resolved forbidden agentic writes and allows explicit zero values", func(t *testing.T) {
+		cases := []struct {
+			name           string
+			stateAttrs     map[string]string
+			changes        map[string]*sdktf.ResourceAttrDiff
+			targetCategory string
+			rawValues      map[string]cty.Value
+			wantErr        string
+		}{
+			{
+				name: "payment type subscription",
+				stateAttrs: map[string]string{
+					"zone_id": "cn-shanghai-c", "size": "20", "category": "cloud_agentic_disk",
+					"storage_cluster_id": "dp-unit-test", "payment_type": "PayAsYouGo",
+				},
+				changes: map[string]*sdktf.ResourceAttrDiff{
+					"payment_type": {Old: "PayAsYouGo", New: "Subscription"},
+				},
+				rawValues: map[string]cty.Value{"payment_type": cty.StringVal("Subscription")},
+				wantErr:   "only support pay-as-you-go billing",
+			},
+			{
+				name: "provisioned iops",
+				stateAttrs: map[string]string{
+					"zone_id": "cn-shanghai-c", "size": "20", "category": "cloud_agentic_disk",
+					"storage_cluster_id": "dp-unit-test",
+				},
+				changes: map[string]*sdktf.ResourceAttrDiff{
+					"provisioned_iops": {Old: "100", New: "200"},
+				},
+				rawValues: map[string]cty.Value{"provisioned_iops": cty.NumberIntVal(200)},
+				wantErr:   "provisioned_iops is not supported",
+			},
+			{
+				name: "bursting enabled",
+				stateAttrs: map[string]string{
+					"zone_id": "cn-shanghai-c", "size": "20", "category": "cloud_agentic_disk",
+					"storage_cluster_id": "dp-unit-test",
+				},
+				changes: map[string]*sdktf.ResourceAttrDiff{
+					"bursting_enabled": {Old: "false", New: "true"},
+				},
+				rawValues: map[string]cty.Value{"bursting_enabled": cty.BoolVal(true)},
+				wantErr:   "bursting_enabled is not supported",
+			},
+			{
+				name: "explicit zero provisioned iops with real raw config",
+				stateAttrs: map[string]string{
+					"zone_id": "cn-shanghai-c", "size": "20", "category": "cloud_agentic_disk",
+					"storage_cluster_id": "dp-unit-test", "provisioned_iops": "100",
+				},
+				changes: map[string]*sdktf.ResourceAttrDiff{
+					"provisioned_iops": {Old: "100", New: "0"},
+				},
+				rawValues: map[string]cty.Value{"provisioned_iops": cty.NumberIntVal(0)},
+			},
+			{
+				name: "explicit false bursting with real raw config",
+				stateAttrs: map[string]string{
+					"zone_id": "cn-shanghai-c", "size": "20", "category": "cloud_agentic_disk",
+					"storage_cluster_id": "dp-unit-test", "bursting_enabled": "true",
+				},
+				changes: map[string]*sdktf.ResourceAttrDiff{
+					"bursting_enabled": {Old: "true", New: "false"},
+				},
+				rawValues: map[string]cty.Value{"bursting_enabled": cty.BoolVal(false)},
+			},
+			{
+				name: "category change to agentic",
+				stateAttrs: map[string]string{
+					"zone_id": "cn-shanghai-c", "size": "20", "category": "cloud_essd",
+				},
+				changes: map[string]*sdktf.ResourceAttrDiff{
+					"category": {Old: "cloud_essd", New: "cloud_agentic_disk"},
+				},
+				targetCategory: "cloud_agentic_disk",
+				wantErr:        "must replace the disk",
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				attrs := make(map[string]string, len(tc.stateAttrs))
+				for k, v := range tc.stateAttrs {
+					attrs[k] = v
+				}
+				state := &sdktf.InstanceState{ID: unitDiskResourceId, Attributes: attrs}
+				diff := &sdktf.InstanceDiff{Attributes: tc.changes}
+				targetCategory := tc.targetCategory
+				if targetCategory == "" {
+					targetCategory = "cloud_agentic_disk"
+				}
+				rawValues := map[string]cty.Value{
+					"category": cty.StringVal(targetCategory), "zone_id": cty.StringVal("cn-shanghai-c"),
+					"size": cty.NumberIntVal(20), "storage_cluster_id": cty.StringVal("dp-unit-test"),
+				}
+				for name, value := range tc.rawValues {
+					rawValues[name] = value
+				}
+				diff.RawConfig = diskAgenticUnitRawConfig(t, disk, rawValues)
+				state.RawConfig = diff.RawConfig
+				if tc.wantErr == "" {
+					// Explicit zero/false values are allowed: the update flow only
+					// re-reads the disk and must not send any write RPC.
+					recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+						"DiskId": unitDiskResourceId, "Category": "cloud_agentic_disk", "StorageClusterId": "dp-unit-test",
+						"ZoneId": "cn-shanghai-c", "Status": "Available", "Size": 20, "DiskChargeType": "PostPaid", "DeleteWithInstance": false,
+					}}}
+					client := newDiskTestClient(t, recorder)
+					newState, diags := disk.Apply(context.Background(), state, diff, client)
+					if diags.HasError() {
+						t.Fatalf("allowed explicit zero update failed: %v", diags)
+					}
+					if newState == nil || newState.ID != unitDiskResourceId {
+						t.Fatalf("allowed update lost the disk identity: %#v", newState)
+					}
+					for _, action := range []string{"ModifyDiskAttribute", "ModifyDiskSpec", "ModifyDiskChargeType", "CreateDisk", "DeleteDisk"} {
+						if calls := len(recorder.callsFor(action)); calls != 0 {
+							t.Fatalf("explicit zero %s change must not send %s, got %d calls", tc.name, action, calls)
+						}
+					}
+					return
+				}
+				recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{"DiskId": unitDiskResourceId}}}
+				client := newDiskTestClient(t, recorder)
+				newState, diags := disk.Apply(context.Background(), state, diff, client)
+				if !diags.HasError() || !strings.Contains(fmt.Sprintf("%v", diags), tc.wantErr) {
+					t.Fatalf("update diagnostics = %v, want substring %q", diags, tc.wantErr)
+				}
+				if newState == nil || newState.ID != unitDiskResourceId {
+					t.Fatalf("rejected update did not preserve the old identity: %#v", newState)
+				}
+				recorder.mu.Lock()
+				callCount := len(recorder.calls)
+				recorder.mu.Unlock()
+				if callCount != 0 {
+					t.Fatalf("expected reject before any rpc, got %d calls", callCount)
+				}
+			})
+		}
+	})
+
+	t.Run("read backfills storage_cluster_id", func(t *testing.T) {
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{
+			{
+				"DiskId":           unitDiskResourceId,
+				"Category":         "cloud_agentic_disk",
+				"StorageClusterId": "dp-unit-test",
+				"ZoneId":           "cn-shanghai-c",
+				"Status":           "Available",
+			},
+		}}
+		client := newDiskTestClient(t, recorder)
+		d := schema.TestResourceDataRaw(t, disk.Schema, map[string]interface{}{})
+		d.SetId(unitDiskResourceId)
+		if err := disk.Read(d, client); err != nil {
+			t.Fatalf("read: %v", err)
+		}
+		if got := d.Get("category").(string); got != "cloud_agentic_disk" {
+			t.Fatalf("state category = %q, want cloud_agentic_disk", got)
+		}
+		if got := d.Get("storage_cluster_id").(string); got != "dp-unit-test" {
+			t.Fatalf("state storage_cluster_id = %q, want dp-unit-test", got)
+		}
+	})
+
+	t.Run("read distinguishes missing null empty and nonempty storage cluster responses", func(t *testing.T) {
+		cases := []struct {
+			name            string
+			present         bool
+			value           interface{}
+			omitConfig      bool
+			want            string
+			wantReplacement bool
+			wantPlanErr     string
+		}{
+			{name: "missing key preserves a known pool", present: false, want: "dp-old"},
+			{name: "null preserves a known pool", present: true, value: nil, want: "dp-old"},
+			{name: "explicit empty clears a stale pool and exposes drift", present: true, value: "", want: "", wantReplacement: true},
+			{name: "nonempty value replaces stale state and exposes drift", present: true, value: "dp-new", want: "dp-new", wantReplacement: true},
+			{name: "missing key with omitted config is rejected at plan time", present: false, omitConfig: true, want: "dp-old", wantPlanErr: "storage_cluster_id is required"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				object := map[string]interface{}{
+					"DiskId": unitDiskResourceId, "Category": "cloud_agentic_disk", "ZoneId": "cn-shanghai-c",
+					"Status": "Available", "Size": 20, "DiskChargeType": "PostPaid",
+				}
+				if tc.present {
+					object["StorageClusterId"] = tc.value
+				}
+				recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{object}}
+				client := newDiskTestClient(t, recorder)
+				config := map[string]interface{}{"category": "cloud_agentic_disk", "zone_id": "cn-shanghai-c", "size": 20}
+				if !tc.omitConfig {
+					config["storage_cluster_id"] = "dp-old"
+				}
+				d := schema.TestResourceDataRaw(t, disk.Schema, config)
+				d.SetId(unitDiskResourceId)
+				if err := d.Set("storage_cluster_id", "dp-old"); err != nil {
+					t.Fatalf("seed pool state: %v", err)
+				}
+				if err := disk.Read(d, client); err != nil {
+					t.Fatalf("read: %v", err)
+				}
+				if got := d.Get("storage_cluster_id").(string); got != tc.want {
+					t.Fatalf("state storage_cluster_id = %q, want %q", got, tc.want)
+				}
+
+				rawValues := map[string]cty.Value{
+					"category": cty.StringVal("cloud_agentic_disk"), "zone_id": cty.StringVal("cn-shanghai-c"), "size": cty.NumberIntVal(20),
+				}
+				if !tc.omitConfig {
+					rawValues["storage_cluster_id"] = cty.StringVal("dp-old")
+				}
+				raw := diskAgenticUnitRawConfig(t, disk, rawValues)
+				refreshed := d.State()
+				refreshed.RawConfig = raw
+				refreshed.RawState = raw
+				next, err := disk.Diff(context.Background(), refreshed, sdktf.NewResourceConfigRaw(config), nil)
+				if tc.wantPlanErr != "" {
+					if err == nil || !strings.Contains(err.Error(), tc.wantPlanErr) {
+						t.Fatalf("post-read Diff error = %v, want substring %q", err, tc.wantPlanErr)
+					}
+					return
+				}
+				if err != nil {
+					t.Fatalf("post-read Diff: %v", err)
+				}
+				if tc.wantReplacement {
+					if next == nil || !next.RequiresNew() || next.Attributes["storage_cluster_id"] == nil || !next.Attributes["storage_cluster_id"].RequiresNew {
+						t.Fatalf("expected pool drift to force replacement, got %#v", next)
+					}
+				} else if next != nil && next.RequiresNew() {
+					t.Fatalf("missing/null response must not create replacement drift: %#v", next)
+				}
+			})
+		}
+	})
 }
 
 func TestUnitEcsDiskForceDeleteSchema(t *testing.T) {

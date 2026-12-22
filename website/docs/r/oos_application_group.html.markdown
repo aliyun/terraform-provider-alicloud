@@ -67,13 +67,13 @@ resource "alicloud_oos_application_group" "default" {
 
 The following arguments are supported:
 
-* `application_group_name` - (Required, ForceNew, String) The name of the Application group.
-* `application_name` - (Required, ForceNew, String) The name of the Application.
-* `deploy_region_id` - (Required, ForceNew, String) The region ID of the deployment.
-* `description` - (Optional, ForceNew, String) Application group description information.
-* `import_tag_key` - (Optional, ForceNew, Computed, String) The tag key must be passed in at the same time as the tag value (`import_tag_value`) or none, not just one. If both `import_tag_key` and `import_tag_value` are left empty, the default is app-{ApplicationName} (application name).
-* `import_tag_value` - (Optional, ForceNew, Computed, String) The tag value must be passed in at the same time as the tag key (`import_tag_key`) or none, not just one. If both `import_tag_key` and `import_tag_value` are left empty, the default is application group name.
-.
+* `application_group_name` - (Required, ForceNew, String) The name of the application group.
+* `application_name` - (Required, ForceNew, String) The name of the application.
+* `cms_group_id` - (Optional, ForceNew, Computed, String, Available since v2.8.0) The ID of the CloudMonitor application group. Use the `id` of an `alicloud_cms_monitor_group` resource or an existing CloudMonitor group ID. Changing this argument to a different non-empty value forces resource replacement. After a non-empty value is set, removing this argument or setting it to `""` retains the current CloudMonitor binding and does not replace the resource.
+* `deploy_region_id` - (Required, ForceNew, String) The ID of the region in which the related resources reside.
+* `description` - (Optional, ForceNew, String) The description of the application group.
+* `import_tag_key` - (Optional, ForceNew, Computed, String) The key of the tag. You must set both `import_tag_key` and `import_tag_value`, or leave both of them empty. If you do not set `import_tag_key` and `import_tag_value`, the default key is `app-{ApplicationName}`.
+* `import_tag_value` - (Optional, ForceNew, Computed, String) The value of the tag. You must set both `import_tag_key` and `import_tag_value`, or leave both of them empty. If you do not set `import_tag_key` and `import_tag_value`, the application group name is used for this parameter by default.
 
 ## Attributes Reference
 

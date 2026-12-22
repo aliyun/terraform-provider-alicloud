@@ -1,6 +1,7 @@
 package oos
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -54,6 +55,12 @@ func ResourceApplicationGroup() *schema.Resource {
 				ForceNew: true,
 				Computed: true,
 			},
+			"cms_group_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				Computed: true,
+			},
 		},
 	}
 }
@@ -81,6 +88,9 @@ func resourceAlicloudOosApplicationGroupCreate(d *schema.ResourceData, meta inte
 			return errs.WrapError(fmt.Errorf("The tag value must be passed in at the same time as the tag key (import_tag_key) or none, not just one. "))
 		}
 		request["ImportTagValue"] = v
+	}
+	if v, ok := d.GetOk("cms_group_id"); ok {
+		request["CmsGroupId"] = v
 	}
 	request["RegionId"] = client.RegionId
 	request["ClientToken"] = helper.BuildClientToken("CreateApplicationGroup")
@@ -127,6 +137,7 @@ func resourceAlicloudOosApplicationGroupRead(d *schema.ResourceData, meta interf
 	d.Set("description", object["Description"])
 	d.Set("import_tag_key", object["ImportTagKey"])
 	d.Set("import_tag_value", object["ImportTagValue"])
+	d.Set("cms_group_id", object["CmsGroupId"])
 	return nil
 }
 func resourceAlicloudOosApplicationGroupDelete(d *schema.ResourceData, meta interface{}) error {
@@ -143,23 +154,45 @@ func resourceAlicloudOosApplicationGroupDelete(d *schema.ResourceData, meta inte
 	}
 
 	request["RegionId"] = client.RegionId
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-
-		response, err = client.RpcPost("oos", "2019-06-01", action, nil, request, false)
-		if err != nil {
-
-			if helper.NeedRetry(err) {
-
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	deadline := time.Now().Add(d.Timeout(schema.TimeoutDelete))
+	opCtx, cancel := context.WithDeadline(context.Background(), deadline)
+	defer cancel()
+	response, err = helper.RetryWithPolicy(opCtx, time.Until(deadline), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		if err := opCtx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		return client.RpcPostWithContext(opCtx, "oos", "2019-06-01", action, nil, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"EntityNotExists.ApplicationGroup"}) {
+			return nil
+		}
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	stateConf := helper.BuildStateConf([]string{"Deleting"}, []string{"Deleted"}, time.Until(deadline), 0, func() (interface{}, string, error) {
+		response, err := helper.RetryWithPolicy(opCtx, time.Until(deadline), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
+			}
+			return client.RpcPostWithContext(opCtx, "oos", "2019-06-01", "GetApplicationGroup", nil, request)
+		})
+		if errs.IsExpectedErrors(err, []string{"EntityNotExists.ApplicationGroup"}) {
+			return d.Id(), "Deleted", nil
+		}
+		if err != nil {
+			return nil, "", err
+		}
+		object, ok := response["ApplicationGroup"].(map[string]interface{})
+		if !ok {
+			return nil, "", fmt.Errorf("GetApplicationGroup response missing ApplicationGroup")
+		}
+		if fmt.Sprint(object["Status"]) == "deleted" {
+			return d.Id(), "Deleted", nil
+		}
+		return object, "Deleting", nil
+	})
+	if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return nil

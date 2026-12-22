@@ -14,6 +14,8 @@ For information about Launch Template and how to use it, see [Launch Template](h
 
 -> **DEPRECATED:**  This resource  has been deprecated from version `1.120.0`. Please use new resource [alicloud_ecs_launch_template](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ecs_launch_template).
 
+-> **NOTE:** During ordinary refreshes, the `security_options` block is read back into state only when it is already present in state (for example after it was configured). Managing a template created without `security_options` does not add this block to state, so plans that do not update the template leave out-of-band `SecurityOptions` values untouched. Import restores the block and its public `trusted_system_mode` value when the remote object contains readable security options, but never restores the unreadable `enable_secure_boot` value. Creating a new version (for example by changing another versioned argument) is a full snapshot that does not carry out-of-band `SecurityOptions`, so those values are cleared by such an update. Declaring `security_options` for an imported template creates a new version, or replaces the template when `enable_secure_boot` changes.
+
 ## Example Usage
 
 ```terraform
@@ -115,7 +117,7 @@ The following arguments are supported:
   - PostPaid: Pay-As-You-Go.
 
     Default value: `PostPaid`.
-* `instance_type` - (Optional, String) Instance type. For more information, call `resource_alicloud_instances` to obtain the latest instance type list.
+* `instance_type` - (Optional, String) Instance type. For more information, refer to `data.alicloud_instance_types` to query the available instance types.
 * `auto_release_time` - (Optional, String) Instance auto release time. The time is presented using the ISO8601 standard and in UTC time. The format is YYYY-MM-DDTHH:MM:SSZ.
 * `auto_renew` - (Optional, ForceNew, Computed, Bool) Whether to enable auto-renewal for the instance.
 * `auto_renew_period` - (Optional, ForceNew, Computed, Int) The auto-renewal period of the instance.
@@ -138,6 +140,7 @@ The following arguments are supported:
 * `security_enhancement_strategy` - (Optional, String) Whether or not to activate the security enhancement feature and install network security software free of charge. Optional values: Active | Deactive. Valid values: `Active`, `Deactive`.
 * `security_group_id` - (Optional, String) The security group ID.
 * `security_group_ids` - (Optional, List) The list of security group IDs.
+* `security_options` - (Optional, List, Available since v2.8.0) The security options of the instance. See [`security_options`](#security_options) below.
 * `spot_duration` - (Optional, String) The protection period of the preemptible instance. Valid values: `0`, `1`, `2`, `3`, `4`, `5`, `6`. Default to `1`.
 * `spot_price_limit` - (Optional, Float) Sets the maximum hourly instance price. Supports up to three decimal places.
 * `spot_strategy` - (Optional, String) The spot strategy for a Pay-As-You-Go instance. This parameter is valid and required only when InstanceChargeType is set to PostPaid. Value range:
@@ -194,11 +197,24 @@ The system_disk supports the following:
 The network_interfaces supports the following:
 
 * `description` - (Optional, String) The ENI description.
+* `instance_type` - (Optional, String, Available since v2.8.0) The type of the ENI. Valid values: `Primary`, `Secondary`. If omitted, the parameter is not sent and the server default `Secondary` applies. Ordinary refreshes read this value into state only when it is already managed; import restores the public remote value. When it is `Primary`, set `security_group_id` and `vswitch_id` for the ENI and do not set top-level `security_group_id`, `security_group_ids`, or `vswitch_id`.
 * `name` - (Optional, String) ENI name.
-* `primary_ip` - (Optional, String) The primary private IP address of the ENI.
+* `network_interface_traffic_mode` - (Optional, String, Available since v2.8.0) The communication mode of the primary ENI. Valid values: `Standard`, `HighPerformance`. Applies only to the primary ENI. The provider sends this parameter only when it is configured. Ordinary refreshes read it into state only when it is already managed; import restores the public remote value, and removing it from the configuration clears it on the next update.
+* `primary_ip` - (Optional, String) The primary private IP address of the ENI. When `instance_type` is `Primary`, this value conflicts with top-level `private_ip_address`.
 * `security_group_id` - (Optional, String) The security group ID must be one in the same VPC.
 * `vswitch_id` - (Optional, String) The VSwitch ID for ENI. The instance must be in the same zone of the same VPC network as the ENI, but they may belong to different VSwitches.
 * `delete_on_release` - (Optional, Bool) Whether to release the ENI when the instance is released.
+
+---
+
+### `security_options`
+
+The security_options supports the following:
+
+* `enable_secure_boot` - (Optional, Bool, Available since v2.8.0) Specifies whether to enable UEFI Secure Boot. Valid values: `true`, `false`. Defaults to `false`. The instance type and region must support Secure Boot.
+
+  -> **NOTE:** `enable_secure_boot` is create-only: `CreateLaunchTemplate` persists `SecurityOptions.EnableSecureBoot` for the initial version, but `CreateLaunchTemplateVersion` does not persist it, and `DescribeLaunchTemplateVersions` does not return it. Changing or removing `enable_secure_boot`, or changing any versioned argument while it is `true`, forces the launch template to be replaced so Secure Boot is preserved; while `enable_secure_boot` is `false` or unset, updates create a new version in place. When a versioned argument's new value is not yet known at plan time while `enable_secure_boot` stays `true`, a whole-template replacement lets `CreateLaunchTemplate` resolve the unknown value at apply time. Replacement is selected when another changed versioned argument is already fully known, when the unknown argument is non-nested and already has a known old value, or when any other `ForceNew` change already replaces the template. If none of these conditions applies, an unknown value that starts from an empty value or belongs to a nested block is rejected at plan time, including when only a sibling inside the same nested block has a known change (a nested block with any unknown value is treated as unknown). When the planned configuration disables or removes `enable_secure_boot`, the template is replaced and versioned arguments with unknown values remain plannable. A planned `security_options` block that is not yet fully known at plan time is rejected when the plan would otherwise be an in-place version update and the planned `enable_secure_boot` is `true` or not yet known (the block or `enable_secure_boot` itself is not yet known), because an update cannot persist `SecurityOptions.EnableSecureBoot`; when `enable_secure_boot` is `false` or unset and only other values are not yet known, the plan stays in place, and when another `ForceNew` change (or enabling `enable_secure_boot` itself) already turns the plan into a whole-template replacement, unknown `security_options` values are allowed and resolved by `CreateLaunchTemplate` at apply time. When the old state has `enable_secure_boot = true`, a known change to another versioned argument also forces replacement if the planned `security_options` block or its boolean value is unknown, because resolving the unknown value to either `true` or `false` requires replacement. Because the API does not return this value, read-back cannot detect out-of-band changes to it: when a later version exists (`latest_version_number` is greater than `1`), the provider reports `false` so the loss shows up as drift. Importing a template cannot restore this value; setting `enable_secure_boot` again after import forces the launch template to be replaced.
+* `trusted_system_mode` - (Optional, String, Available since v2.8.0) The trusted system mode. Valid values: `vTPM`. Supported for the `g7`, `c7`, `r7`, `g7t`, `c7t`, and `r7t` instance families; set this parameter when creating instances of these instance families. Ordinary refreshes read it back only when `security_options` is already managed; import restores the public remote value without restoring the unreadable `enable_secure_boot` value.
 
 ---
 

@@ -354,7 +354,8 @@ func normalizeRegistration(fn *ast.FuncDecl, imports map[string]string) (map[str
 	}
 	mappings := map[string]string{}
 	var remaining []ast.Expr
-	literalName := false
+	var seenName, seenCategory bool
+	staticMetadata := true
 	for _, entry := range body.Elts {
 		field, ok := entry.(*ast.KeyValueExpr)
 		if !ok {
@@ -364,9 +365,18 @@ func normalizeRegistration(fn *ast.FuncDecl, imports map[string]string) (map[str
 		switch kind {
 		case "Resources", "SDKResources", "DataSources", "SDKDataSources", "EphemeralResources", "Actions", "ListResources":
 		default:
-			if kind == "Name" {
-				lit, ok := field.Value.(*ast.BasicLit)
-				literalName = ok && lit.Kind == token.STRING
+			// Keep all metadata in the fingerprint, even when a new package
+			// cannot be classified as static.
+			lit, ok := field.Value.(*ast.BasicLit)
+			switch {
+			case !ok || lit.Kind != token.STRING:
+				staticMetadata = false
+			case kind == "Name" && !seenName:
+				seenName = true
+			case kind == "Category" && !seenCategory:
+				seenCategory = true
+			default:
+				staticMetadata = false
 			}
 			remaining = append(remaining, entry)
 			continue
@@ -415,9 +425,11 @@ func normalizeRegistration(fn *ast.FuncDecl, imports map[string]string) (map[str
 	}
 	body.Elts = remaining
 	// A new ServicePackage has no previous fingerprint. Admit it only when the
-	// factory mappings and a literal product name account for the entire body.
+	// factory mappings, a literal product name and, when present, a single literal
+	// documentation Category account for the entire body. Category only groups
+	// documentation pages and selects no AccTest.
 	owner, ok := body.Type.(*ast.SelectorExpr)
-	static := len(mappings) > 0 && len(remaining) == 1 && literalName && ok &&
+	static := len(mappings) > 0 && staticMetadata && seenName && ok &&
 		imports[receiverName(owner.X)] == module+"alicloud/provider/conns"
 	return mappings, "", static
 }

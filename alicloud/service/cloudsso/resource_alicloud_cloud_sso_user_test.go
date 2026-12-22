@@ -3,7 +3,11 @@ package cloudsso_test
 import (
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -20,6 +24,27 @@ import (
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
+
+func serializeCloudSSOUserAccTest(t *testing.T) {
+	t.Helper()
+	// The runner shares the compiled test binary across separate case processes.
+	binary, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock, err := os.OpenFile(filepath.Join(filepath.Dir(binary), "alicloud-cloud-sso-user-acc.lock"), os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := lock.Close(); err != nil {
+			t.Errorf("close CloudSSO user ACC lock: %v", err)
+		}
+	})
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func testSweepCloudSsoDirectoryUser(region, directoryId string) error {
 	rawClient, err := sweep.SharedClientForRegion(region)
@@ -105,6 +130,7 @@ func TestAccAliCloudCloudSsoUser_basic10696(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tfacccloudsso%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudSsoUserBasicDependence10696)
+	serializeCloudSSOUserAccTest(t)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, config.CloudSsoSupportRegions)
@@ -207,6 +233,88 @@ func TestAccAliCloudCloudSsoUser_basic10696(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"generate_random_password": "true",
+				}),
+				ExpectError: regexp.MustCompile(`conflicts with`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"password":                 acctest.REMOVEKEY,
+					"generate_random_password": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"password":                 "",
+						"generate_random_password": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				ImportStateVerifyIgnore: []string{"password", "generate_random_password",
+					"require_password_reset_for_next_login"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"require_password_reset_for_next_login": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"generate_random_password":              "true",
+						"require_password_reset_for_next_login": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				ImportStateVerifyIgnore: []string{"password", "generate_random_password",
+					"require_password_reset_for_next_login"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"generate_random_password": acctest.REMOVEKEY,
+					"password":                 "Yourpassword456!",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"generate_random_password":              "false",
+						"password":                              "Yourpassword456!",
+						"require_password_reset_for_next_login": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				ImportStateVerifyIgnore: []string{"password", "generate_random_password",
+					"require_password_reset_for_next_login"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"password":                              "Yourpassword789!",
+					"require_password_reset_for_next_login": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"password":                              "Yourpassword789!",
+						"require_password_reset_for_next_login": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				ImportStateVerifyIgnore: []string{"password", "generate_random_password",
+					"require_password_reset_for_next_login"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"status": "Disabled",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -268,10 +376,24 @@ func TestAccAliCloudCloudSsoUser_basic10696(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"password"},
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				ImportStateVerifyIgnore: []string{"password", "generate_random_password",
+					"require_password_reset_for_next_login"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"require_password_reset_for_next_login": "true",
+				}),
+				ExpectError: regexp.MustCompile("requires a new `password` or `generate_random_password = true`"),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"password":                              acctest.REMOVEKEY,
+					"require_password_reset_for_next_login": acctest.REMOVEKEY,
+				}),
+				ExpectError: regexp.MustCompile("`password` cannot be removed once set"),
 			},
 		},
 	})
@@ -289,6 +411,7 @@ func TestAccAliCloudCloudSsoUser_basic10696_twin(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tfacccloudsso%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudSsoUserBasicDependence10696)
+	serializeCloudSSOUserAccTest(t)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, config.CloudSsoSupportRegions)
@@ -299,16 +422,17 @@ func TestAccAliCloudCloudSsoUser_basic10696_twin(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"directory_id":                "${local.directory_id}",
-					"user_name":                   name,
-					"description":                 name,
-					"display_name":                name,
-					"email":                       "cloud_sso_user@aliyun.com",
-					"first_name":                  name,
-					"last_name":                   name,
-					"mfa_authentication_settings": "Enabled",
-					"password":                    "Yourpassword123!",
-					"status":                      "Enabled",
+					"directory_id":                          "${local.directory_id}",
+					"user_name":                             name,
+					"description":                           name,
+					"display_name":                          name,
+					"email":                                 "cloud_sso_user@aliyun.com",
+					"first_name":                            name,
+					"last_name":                             name,
+					"mfa_authentication_settings":           "Enabled",
+					"password":                              "Yourpassword123!",
+					"require_password_reset_for_next_login": "true",
+					"status":                                "Enabled",
 					"tags": map[string]string{
 						"Created": "TF",
 						"For":     "Test",
@@ -316,19 +440,20 @@ func TestAccAliCloudCloudSsoUser_basic10696_twin(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"directory_id":                acctest.CHECKSET,
-						"user_name":                   name,
-						"description":                 name,
-						"display_name":                name,
-						"email":                       "cloud_sso_user@aliyun.com",
-						"first_name":                  name,
-						"last_name":                   name,
-						"mfa_authentication_settings": "Enabled",
-						"password":                    "Yourpassword123!",
-						"status":                      "Enabled",
-						"tags.%":                      "2",
-						"tags.Created":                "TF",
-						"tags.For":                    "Test",
+						"directory_id":                          acctest.CHECKSET,
+						"user_name":                             name,
+						"description":                           name,
+						"display_name":                          name,
+						"email":                                 "cloud_sso_user@aliyun.com",
+						"first_name":                            name,
+						"last_name":                             name,
+						"mfa_authentication_settings":           "Enabled",
+						"password":                              "Yourpassword123!",
+						"require_password_reset_for_next_login": "true",
+						"status":                                "Enabled",
+						"tags.%":                                "2",
+						"tags.Created":                          "TF",
+						"tags.For":                              "Test",
 					}),
 				),
 			},
@@ -336,7 +461,78 @@ func TestAccAliCloudCloudSsoUser_basic10696_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"password"},
+				ImportStateVerifyIgnore: []string{"password", "require_password_reset_for_next_login"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudCloudSsoUser_completeGenerateRandomPassword10696(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_cloud_sso_user.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudSsoUserMap10696)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cloudsso.NewCloudSSOServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeCloudSsoUser")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfacccloudsso%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudSsoUserBasicDependence10696)
+	serializeCloudSSOUserAccTest(t)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, config.CloudSsoSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"directory_id":                          "${local.directory_id}",
+					"user_name":                             name,
+					"generate_random_password":              "true",
+					"require_password_reset_for_next_login": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"directory_id":                          acctest.CHECKSET,
+						"user_name":                             name,
+						"generate_random_password":              "true",
+						"require_password_reset_for_next_login": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "generate_random_password", "require_password_reset_for_next_login"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudCloudSsoUser_resetPasswordValidation10696(t *testing.T) {
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfacccloudsso%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig("alicloud_cloud_sso_user.default", name, AliCloudCloudSsoUserBasicDependence10696)
+	serializeCloudSSOUserAccTest(t)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, config.CloudSsoSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"directory_id":                          "${local.directory_id}",
+					"user_name":                             name,
+					"require_password_reset_for_next_login": "true",
+				}),
+				ExpectError: regexp.MustCompile("requires a new `password` or `generate_random_password = true`"),
 			},
 		},
 	})

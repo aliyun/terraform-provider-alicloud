@@ -56,6 +56,10 @@ class ReviewTimeout(ReviewError):
     kind = 'TIMEOUT'
 
 
+class ReviewSuperseded(ReviewError):
+    kind = 'SUPERSEDED'
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise RuntimeError('Unexpected ACube redirect')
@@ -68,7 +72,11 @@ PERMANENT_REVIEW_ERRORS = frozenset({
     'crm_catalog_reuse_mismatch', 'review_repository_unsafe_path', 'review_repository_unsupported_file',
     'review_repository_entry_limit', 'review_repository_expanded_limit', 'git_output_limit',
 })
-KNOWN_REVIEW_ERRORS = PERMANENT_REVIEW_ERRORS | {
+SUPERSEDED_REVIEW_ERRORS = frozenset({
+    'mr_head_changed', 'mr_base_changed', 'mr_revision_changed',
+    'mr_not_open', 'mr_approval_changed',
+})
+KNOWN_REVIEW_ERRORS = PERMANENT_REVIEW_ERRORS | SUPERSEDED_REVIEW_ERRORS | {
     'Cannot verify changed files', 'Review backend unavailable', 'Formal review unavailable',
     'AI review unavailable', 'crm_catalog_invalid', 'crm_catalog_unavailable', 'review_release_unavailable',
     'review_reuse_source_unavailable', 'review_repository_timeout', 'review_admission_timeout',
@@ -124,7 +132,9 @@ def request(path, token, body=None, deadline=None, has_task=True):
                 return json.loads(raw)
         except urllib.error.HTTPError as exc:
             failure, status = 'ACube HTTP %s; %s' % (exc.code, hint), 'HTTP %s' % exc.code
-            detail = review_error(exc) if exc.code == 503 else None
+            detail = review_error(exc) if exc.code in (409, 503) else None
+            if exc.code == 409 and detail in SUPERSEDED_REVIEW_ERRORS:
+                raise ReviewSuperseded('ACube HTTP 409 %s; MR superseded, check latest revision' % detail) from None
             if detail:
                 status += ' ' + detail
                 last_detail = 'ACube %s; %s' % (status, hint)
@@ -311,14 +321,17 @@ def render(report, url, label, head):
               '（在 MR 评论下回复，或 Agent 实测未复现后自动驳回）。P2 不阻断。**')
     if report.get('gatePolicy') == FORMAL_INCREMENTAL:
         policy = '**通过条件：本 MR 引入、扩大、改变行为的 P0/P1 和延续的历史阻断项均已修复、驳回或忽略。存量 P0/P1 在后台实测，P2/P3 在本页展示。**'
-    failed_unstarted = report.get('status') == 'failed' and not report.get('taskId')
+    superseded = report.get('resultKind') == 'SUPERSEDED'
+    failed_unstarted = report.get('status') == 'failed' and not report.get('taskId') and not superseded
     parts = ['# ' + label, '## ' + REPLY_GUIDE, REPLY_RULES, policy,
              '- 提交：`' + head + '`',
-             '- 任务：' + text(report.get('taskId', '未创建' if (skipped or failed_unstarted) else '待创建')),
+             '- 任务：' + text(report.get('taskId', '未创建' if (skipped or failed_unstarted or superseded) else '待创建')),
              '- 状态：' + text(report.get('status', 'pending')),
              '- CI 结论：' + text(report.get('ciConclusion', report.get('conclusion', 'pending'))),
              '- 次要入口：<a href="' + html.escape(url, quote=True) + '" target="_blank" rel="noopener noreferrer">ACube 评审报告 ↗</a>']
-    if report.get('gateMessage'):
+    if superseded:
+        parts += ['## 处理指引', text('MR 已有新提交、基线已更新或状态已变更，本轮旧提交检查已过期；请查看最新提交的评审检查结果，无需排查 ACube 服务故障。')]
+    elif report.get('gateMessage'):
         parts += ['## ' + ('跳过原因' if skipped else '处理指引'), text(report['gateMessage'])]
     elif failed_unstarted:
         parts += ['## 处理指引', text('评审尚未启动，CI 未获取到 ACube 任务（未创建或回执丢失）；请查看下方错误原因并重跑本检查，仍失败请联系 ACube 维护者。')]
@@ -334,8 +347,8 @@ def render(report, url, label, head):
         if report.get(key) and not (skipped and key == 'summary'):
             parts += ['## ' + {'summary': '报告摘要', 'error': '执行错误', 'errorMessage': '执行错误'}[key], text(report[key])]
     findings = report.get('findings')
-    # A skip reviewed nothing, so it shows no finding counts that could read as a clean review.
-    if isinstance(findings, list) and not skipped:
+    # A skip or superseded run does not show finding counts or stale blocking items.
+    if isinstance(findings, list) and not skipped and not superseded:
         findings = [f for f in findings if isinstance(f, dict)]
         if report.get('gatePolicy') == FORMAL_INCREMENTAL:
             scopes = Counter(finding_scope(report, f) for f in findings)
@@ -414,20 +427,21 @@ def result_lines(report, kind, reason=None):
     """
     failed = kind not in ('PASSED', 'SKIPPED')
     findings = []
-    for index, f in blocking_findings(report):
-        mark = disposition(report, f, index)
-        if failed and mark.get('state') in DISMISSED:
-            continue
-        if kind == 'FINDINGS_BLOCKED' and finding_id(f, index) not in report['blockingFindingIds']:
-            continue
-        fields = ['id=' + token(finding_id(f, index)), 'severity=' + token(str(f.get('severity')).strip().upper()),
-                  'state=' + token(mark.get('state') or 'undecided')]
-        for key, name in (('actorType', 'actor'), ('verdict', 'verdict'), ('commentId', 'comment')):
-            if mark.get(key):
-                fields.append(name + '=' + token(mark[key]))
-        if evidence(mark):
-            fields.append('evidence=' + evidence(mark))
-        findings.append('ACUBE_FINDING ' + ' '.join(fields))
+    if kind != 'SUPERSEDED':
+        for index, f in blocking_findings(report):
+            mark = disposition(report, f, index)
+            if failed and mark.get('state') in DISMISSED:
+                continue
+            if kind == 'FINDINGS_BLOCKED' and finding_id(f, index) not in report['blockingFindingIds']:
+                continue
+            fields = ['id=' + token(finding_id(f, index)), 'severity=' + token(str(f.get('severity')).strip().upper()),
+                      'state=' + token(mark.get('state') or 'undecided')]
+            for key, name in (('actorType', 'actor'), ('verdict', 'verdict'), ('commentId', 'comment')):
+                if mark.get(key):
+                    fields.append(name + '=' + token(mark[key]))
+            if evidence(mark):
+                fields.append('evidence=' + evidence(mark))
+            findings.append('ACUBE_FINDING ' + ' '.join(fields))
     if failed and len(findings) > MAX_FAILURE_FINDINGS:
         more = len(findings) - MAX_FAILURE_FINDINGS + 1
         findings = findings[:MAX_FAILURE_FINDINGS - 1] + ['ACUBE_FINDING more=%d see=summary' % more]

@@ -1,20 +1,30 @@
 package cloudsso
 
 import (
+	"context"
+	"encoding/json"
 	"log"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"reflect"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	credentials "github.com/aliyun/credentials-go/credentials"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	sweep "github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -353,4 +363,449 @@ func TestUnitAliCloudCloudSSOUser(t *testing.T) {
 
 		}
 	})
+}
+
+const unitCloudSSOUserUnknownValue = "74D93920-ED26-11E3-AC10-0800200C9A66"
+
+func TestUnitAliCloudCloudSSOUserPlanValidation(t *testing.T) {
+	r := resourceAliCloudCloudSsoUser()
+	ctx := context.Background()
+
+	// A password that is unknown at plan time (for example from another
+	// resource) must not be treated as missing when the reset flag changes.
+	if _, err := r.Diff(ctx, nil, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"directory_id":                          "d-unit",
+		"user_name":                             "u-unit",
+		"password":                              unitCloudSSOUserUnknownValue,
+		"require_password_reset_for_next_login": "true",
+	}), nil); err != nil {
+		t.Fatalf("unknown password must defer plan-time validation: %s", err)
+	}
+
+	// The same holds for an unknown generate_random_password.
+	if _, err := r.Diff(ctx, nil, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"directory_id":                          "d-unit",
+		"user_name":                             "u-unit",
+		"generate_random_password":              unitCloudSSOUserUnknownValue,
+		"require_password_reset_for_next_login": "true",
+	}), nil); err != nil {
+		t.Fatalf("unknown generate_random_password must defer plan-time validation: %s", err)
+	}
+
+	// An unknown reset flag defers to apply-time validation instead of failing the plan.
+	if _, err := r.Diff(ctx, nil, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"directory_id":                          "d-unit",
+		"user_name":                             "u-unit",
+		"require_password_reset_for_next_login": unitCloudSSOUserUnknownValue,
+	}), nil); err != nil {
+		t.Fatalf("unknown require_password_reset_for_next_login must defer plan-time validation: %s", err)
+	}
+
+	// Known missing credentials are still rejected at plan time.
+	_, err := r.Diff(ctx, nil, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"directory_id":                          "d-unit",
+		"user_name":                             "u-unit",
+		"require_password_reset_for_next_login": "true",
+	}), nil)
+	if err == nil || !strings.Contains(err.Error(), "requires a new `password`") {
+		t.Fatalf("known missing credentials must be rejected at plan time, got %v", err)
+	}
+}
+
+func TestUnitAliCloudCloudSSOUserPasswordRemovalValidation(t *testing.T) {
+	r := resourceAliCloudCloudSsoUser()
+	ctx := context.Background()
+
+	prior := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+		"directory_id": "d-unit",
+		"user_name":    "u-unit",
+		"password":     "OldPassw0rd!",
+	})
+	prior.SetId("d-unit:u-unit")
+	state := prior.State()
+
+	// Removing password without switching to a random password is rejected at plan time.
+	_, err := r.Diff(ctx, state, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"directory_id": "d-unit",
+		"user_name":    "u-unit",
+	}), nil)
+	if err == nil || !strings.Contains(err.Error(), "`password` cannot be removed once set") {
+		t.Fatalf("removing password must be rejected at plan time, got %v", err)
+	}
+
+	// Switching to a generated password is a valid write path.
+	if _, err := r.Diff(ctx, state, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"directory_id":             "d-unit",
+		"user_name":                "u-unit",
+		"generate_random_password": "true",
+	}), nil); err != nil {
+		t.Fatalf("replacing password with generate_random_password must remain allowed: %s", err)
+	}
+
+	// Setting a new password remains allowed.
+	if _, err := r.Diff(ctx, state, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"directory_id": "d-unit",
+		"user_name":    "u-unit",
+		"password":     "NewPassw0rd!",
+	}), nil); err != nil {
+		t.Fatalf("setting a new password must remain allowed: %s", err)
+	}
+}
+
+func TestUnitAliCloudCloudSSOUserReplacementValidation(t *testing.T) {
+	r := resourceAliCloudCloudSsoUser()
+	ctx := context.Background()
+
+	prior := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+		"directory_id": "d-unit",
+		"user_name":    "u-unit",
+		"password":     "OldPassw0rd!",
+	})
+	prior.SetId("d-unit:u-unit")
+	state := prior.State()
+
+	// Changing a ForceNew field replaces the user, so omitting the old password
+	// must not trigger the in-place removal guard. The plan must still be a
+	// real replacement plan, not merely free of validation errors.
+	diff, err := r.Diff(ctx, state, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"directory_id": "d-unit",
+		"user_name":    "u-new",
+	}), nil)
+	if err != nil {
+		t.Fatalf("password removal on a replacement plan must be allowed: %s", err)
+	}
+	if diff == nil || !diff.RequiresNew() {
+		t.Fatalf("password removal with user_name change must plan a replacement, diff=%#v", diff)
+	}
+
+	// Replacing the user while keeping the same password may also change the
+	// reset flag: the new user receives the configured password on create.
+	diff, err = r.Diff(ctx, state, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"directory_id":                          "d-unit",
+		"user_name":                             "u-new",
+		"password":                              "OldPassw0rd!",
+		"require_password_reset_for_next_login": "true",
+	}), nil)
+	if err != nil {
+		t.Fatalf("reset flag change on a replacement plan must be allowed: %s", err)
+	}
+	if diff == nil || !diff.RequiresNew() {
+		t.Fatalf("reset flag change with user_name change must plan a replacement, diff=%#v", diff)
+	}
+}
+
+type cloudSSOCapturedRequest struct {
+	action string
+	form   url.Values
+}
+
+// cloudSSOUserTestClient builds an Aliyun client whose "cloudsso" endpoint
+// points at a local httptest server, so public Resource Diff/Apply exercises
+// the real RPC serialization without touching the cloud.
+func cloudSSOUserTestClient(t *testing.T, capture func(action string, form url.Values)) *tfclient.AliyunClient {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse cloudsso test request: %v", err)
+			http.Error(w, "bad form", http.StatusBadRequest)
+			return
+		}
+		action := r.Form.Get("Action")
+		capture(action, r.PostForm)
+		w.Header().Set("Content-Type", "application/json")
+		response := map[string]interface{}{"RequestId": "test-request-id"}
+		switch action {
+		case "GetUser":
+			response["User"] = map[string]interface{}{
+				"UserId":      "u-unit",
+				"UserName":    "u-unit",
+				"Status":      "Enabled",
+				"Description": "",
+				"DisplayName": "",
+				"Email":       "",
+				"FirstName":   "",
+				"LastName":    "",
+			}
+		case "GetUserMFAAuthenticationSettings":
+			response["UserMFAAuthenticationSettings"] = "Enabled"
+		case "ResetUserPassword":
+		default:
+			t.Errorf("unexpected cloudsso API action %q", action)
+		}
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			t.Errorf("encode cloudsso test response: %v", err)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints := new(sync.Map)
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	cfg := &tfconfig.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+		ClientConnectTimeout: 5000, ClientReadTimeout: 5000,
+	}
+	testClient, err := tfclient.NewClient(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints.Store("cloudsso", endpoint)
+	return testClient
+}
+
+// TestUnitAliCloudCloudSSOUserResetPasswordRequestMatrix runs the public
+// Resource Diff/Apply lifecycle against an isolated HTTP endpoint and pins the
+// ResetUserPassword Action and parameter keys/values for the password,
+// generate_random_password and require_password_reset_for_next_login matrix.
+func TestUnitAliCloudCloudSSOUserResetPasswordRequestMatrix(t *testing.T) {
+	baseState := func(extra map[string]interface{}) map[string]interface{} {
+		state := map[string]interface{}{
+			"directory_id":                "d-unit",
+			"user_name":                   "u-unit",
+			"status":                      "Enabled",
+			"mfa_authentication_settings": "Enabled",
+		}
+		for k, v := range extra {
+			state[k] = v
+		}
+		return state
+	}
+	baseConfig := func(extra map[string]interface{}) map[string]interface{} {
+		cfg := map[string]interface{}{
+			"directory_id": "d-unit",
+			"user_name":    "u-unit",
+		}
+		for k, v := range extra {
+			cfg[k] = v
+		}
+		return cfg
+	}
+
+	cases := []struct {
+		name       string
+		state      map[string]interface{}
+		config     map[string]interface{}
+		wantParams map[string]string
+		wantAbsent []string
+	}{
+		{
+			name:  "password with require true",
+			state: baseState(nil),
+			config: baseConfig(map[string]interface{}{
+				"password":                              "NewPassw0rd!",
+				"require_password_reset_for_next_login": true,
+			}),
+			wantParams: map[string]string{
+				"DirectoryId":                      "d-unit",
+				"UserId":                           "u-unit",
+				"Password":                         "NewPassw0rd!",
+				"RequirePasswordResetForNextLogin": "true",
+			},
+			wantAbsent: []string{"GenerateRandomPassword"},
+		},
+		{
+			name:  "generate random password with require true",
+			state: baseState(nil),
+			config: baseConfig(map[string]interface{}{
+				"generate_random_password":              true,
+				"require_password_reset_for_next_login": true,
+			}),
+			wantParams: map[string]string{
+				"DirectoryId":                      "d-unit",
+				"UserId":                           "u-unit",
+				"GenerateRandomPassword":           "true",
+				"RequirePasswordResetForNextLogin": "true",
+			},
+			wantAbsent: []string{"Password"},
+		},
+		{
+			name: "password-only change keeps require true",
+			state: baseState(map[string]interface{}{
+				"password":                              "OldPassw0rd!",
+				"require_password_reset_for_next_login": true,
+			}),
+			config: baseConfig(map[string]interface{}{
+				"password":                              "NewPassw0rd!",
+				"require_password_reset_for_next_login": true,
+			}),
+			wantParams: map[string]string{
+				"DirectoryId":                      "d-unit",
+				"UserId":                           "u-unit",
+				"Password":                         "NewPassw0rd!",
+				"RequirePasswordResetForNextLogin": "true",
+			},
+			wantAbsent: []string{"GenerateRandomPassword"},
+		},
+		{
+			name: "require true to false sends explicit false",
+			state: baseState(map[string]interface{}{
+				"password":                              "OldPassw0rd!",
+				"require_password_reset_for_next_login": true,
+			}),
+			config: baseConfig(map[string]interface{}{
+				"password":                              "NewPassw0rd!",
+				"require_password_reset_for_next_login": false,
+			}),
+			wantParams: map[string]string{
+				"DirectoryId":                      "d-unit",
+				"UserId":                           "u-unit",
+				"Password":                         "NewPassw0rd!",
+				"RequirePasswordResetForNextLogin": "false",
+			},
+			wantAbsent: []string{"GenerateRandomPassword"},
+		},
+		{
+			name: "generate random password require true to false sends explicit false",
+			state: baseState(map[string]interface{}{
+				"generate_random_password":              true,
+				"require_password_reset_for_next_login": true,
+			}),
+			config: baseConfig(map[string]interface{}{
+				"generate_random_password":              true,
+				"require_password_reset_for_next_login": false,
+			}),
+			wantParams: map[string]string{
+				"DirectoryId":                      "d-unit",
+				"UserId":                           "u-unit",
+				"GenerateRandomPassword":           "true",
+				"RequirePasswordResetForNextLogin": "false",
+			},
+			wantAbsent: []string{"Password"},
+		},
+		{
+			name: "password removed while generate random password is enabled",
+			state: baseState(map[string]interface{}{
+				"password": "OldPassw0rd!",
+			}),
+			config: baseConfig(map[string]interface{}{
+				"generate_random_password": true,
+			}),
+			wantParams: map[string]string{
+				"DirectoryId":            "d-unit",
+				"UserId":                 "u-unit",
+				"GenerateRandomPassword": "true",
+			},
+			wantAbsent: []string{"Password", "RequirePasswordResetForNextLogin"},
+		},
+		{
+			name: "password change with omitted reset flag",
+			state: baseState(map[string]interface{}{
+				"password": "OldPassw0rd!",
+			}),
+			config: baseConfig(map[string]interface{}{
+				"password": "NewPassw0rd!",
+			}),
+			wantParams: map[string]string{
+				"DirectoryId": "d-unit",
+				"UserId":      "u-unit",
+				"Password":    "NewPassw0rd!",
+			},
+			wantAbsent: []string{"GenerateRandomPassword", "RequirePasswordResetForNextLogin"},
+		},
+		{
+			name: "password change with explicit false reset flag",
+			state: baseState(map[string]interface{}{
+				"password":                              "OldPassw0rd!",
+				"generate_random_password":              false,
+				"require_password_reset_for_next_login": false,
+			}),
+			config: baseConfig(map[string]interface{}{
+				"password":                              "NewPassw0rd!",
+				"generate_random_password":              false,
+				"require_password_reset_for_next_login": false,
+			}),
+			wantParams: map[string]string{
+				"DirectoryId": "d-unit",
+				"UserId":      "u-unit",
+				"Password":    "NewPassw0rd!",
+			},
+			wantAbsent: []string{"GenerateRandomPassword", "RequirePasswordResetForNextLogin"},
+		},
+		{
+			name:  "generate random password with omitted reset flag",
+			state: baseState(nil),
+			config: baseConfig(map[string]interface{}{
+				"generate_random_password": true,
+			}),
+			wantParams: map[string]string{
+				"DirectoryId":            "d-unit",
+				"UserId":                 "u-unit",
+				"GenerateRandomPassword": "true",
+			},
+			wantAbsent: []string{"Password", "RequirePasswordResetForNextLogin"},
+		},
+	}
+
+	r := resourceAliCloudCloudSsoUser()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var mu sync.Mutex
+			var captured []cloudSSOCapturedRequest
+			testClient := cloudSSOUserTestClient(t, func(action string, form url.Values) {
+				mu.Lock()
+				captured = append(captured, cloudSSOCapturedRequest{action: action, form: form})
+				mu.Unlock()
+			})
+			prior := schema.TestResourceDataRaw(t, r.Schema, tc.state)
+			prior.SetId("d-unit:u-unit")
+			state := prior.State()
+			diff, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(tc.config), testClient)
+			if err != nil {
+				t.Fatalf("diff failed: %v", err)
+			}
+			if diff == nil {
+				t.Fatal("expected an in-place diff")
+			}
+			if diff.RequiresNew() {
+				t.Fatalf("expected an in-place update, got a replacement diff: %#v", diff)
+			}
+			if _, diags := r.Apply(context.Background(), state, diff, testClient); diags.HasError() {
+				t.Fatalf("apply failed: %v", diags)
+			}
+
+			mu.Lock()
+			requests := append([]cloudSSOCapturedRequest(nil), captured...)
+			mu.Unlock()
+			var resetForms []url.Values
+			for _, req := range requests {
+				switch req.action {
+				case "ResetUserPassword":
+					resetForms = append(resetForms, req.form)
+				case "GetUser", "GetUserMFAAuthenticationSettings":
+				default:
+					t.Errorf("unexpected cloudsso API action %q", req.action)
+				}
+			}
+			if len(resetForms) != 1 {
+				t.Fatalf("expected exactly one ResetUserPassword request, got %d", len(resetForms))
+			}
+			form := resetForms[0]
+			for key, want := range tc.wantParams {
+				if values, ok := form[key]; !ok || len(values) == 0 {
+					t.Errorf("ResetUserPassword missing %s, want %q", key, want)
+				} else if got := values[0]; got != want {
+					t.Errorf("ResetUserPassword %s = %q, want %q", key, got, want)
+				}
+			}
+			for _, key := range tc.wantAbsent {
+				if values, ok := form[key]; ok && len(values) > 0 {
+					t.Errorf("ResetUserPassword must not send %s, got %v", key, values)
+				}
+			}
+			for key := range form {
+				switch key {
+				case "DirectoryId", "UserId", "Password", "GenerateRandomPassword", "RequirePasswordResetForNextLogin":
+				default:
+					t.Errorf("unexpected ResetUserPassword parameter %s=%v", key, form[key])
+				}
+			}
+		})
+	}
 }
