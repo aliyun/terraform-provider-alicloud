@@ -4,17 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 )
 
 const (
-	membershipTestGroupPath = "/v1/consumer-groups/g-test"
-	membershipTestListPath  = membershipTestGroupPath + "/consumers"
-	membershipTestID        = "g-test/c-test"
+	membershipTestListPath = "/v1/consumer-groups/g-test/consumers"
+	membershipTestID       = "g-test/c-test"
 )
 
 func TestUnitAliCloudApigConsumerGroupMemberRefreshRequiresAuthoritativeAbsence(t *testing.T) {
@@ -22,29 +25,24 @@ func TestUnitAliCloudApigConsumerGroupMemberRefreshRequiresAuthoritativeAbsence(
 		name     string
 		status   int
 		body     string
-		wantID   string
 		wantDiag bool
 	}{
 		{name: "parent-not-found", status: http.StatusNotFound, body: `{"Code":"ResourceNotFound.ConsumerGroup","RequestId":"fixture-parent","data":{"consumerGroupId":"g-test"}}`},
 		{name: "observed-parent-404", status: http.StatusNotFound, body: `{"code":"NotFound.ConsumerGroupNotFound","requestId":"fixture-observed-parent","success":false}`},
-		{name: "observed-parent-404-wrong-parent", status: http.StatusNotFound, body: `{"code":"NotFound.ConsumerGroupNotFound","requestId":"fixture-observed-parent","success":false,"data":{"consumerGroupId":"g-other"}}`, wantID: membershipTestID, wantDiag: true},
-		{name: "child-not-found", status: http.StatusNotFound, body: `{"Code":"ResourceNotFound.Consumer","RequestId":"fixture-child"}`, wantID: membershipTestID, wantDiag: true},
-		{name: "unscoped-not-found", status: http.StatusNotFound, body: `{"Code":"ResourceNotFound","RequestId":"fixture-generic"}`, wantID: membershipTestID, wantDiag: true},
-		{name: "business-error-wrong-parent", status: http.StatusOK, body: `{"code":"ResourceNotFound.ConsumerGroup","data":{"consumerGroupId":"g-other"}}`, wantID: membershipTestID, wantDiag: true},
-		{name: "http-error-wrong-parent", status: http.StatusNotFound, body: `{"Code":"ResourceNotFound.ConsumerGroup","RequestId":"fixture-parent","data":{"consumerGroupId":"g-other"}}`, wantID: membershipTestID, wantDiag: true},
-		{name: "database-not-found", status: http.StatusNotFound, body: `{"Code":"DatabaseError.RecordNotFound","RequestId":"fixture-generic"}`, wantID: membershipTestID, wantDiag: true},
-		{name: "http-error-contradictory-status", status: http.StatusNotFound, body: `{"Code":"ResourceNotFound.ConsumerGroup","RequestId":"fixture-parent","Success":true,"data":{"consumerGroupId":"g-test"}}`, wantID: membershipTestID, wantDiag: true},
-		{name: "conflicting-error-codes", status: http.StatusOK, body: `{"Code":"ResourceNotFound.ConsumerGroup","code":"Forbidden.FixtureRead","data":{"consumerGroupId":"g-test"}}`, wantID: membershipTestID, wantDiag: true},
-		{name: "contradictory-status", status: http.StatusOK, body: `{"Code":"ResourceNotFound.ConsumerGroup","Success":true,"data":{"consumerGroupId":"g-test"}}`, wantID: membershipTestID, wantDiag: true},
+		{name: "observed-parent-404-wrong-parent", status: http.StatusNotFound, body: `{"code":"NotFound.ConsumerGroupNotFound","requestId":"fixture-observed-parent","success":false,"data":{"consumerGroupId":"g-other"}}`, wantDiag: true},
+		{name: "child-not-found", status: http.StatusNotFound, body: `{"Code":"ResourceNotFound.Consumer","RequestId":"fixture-child"}`, wantDiag: true},
+		{name: "unscoped-not-found", status: http.StatusNotFound, body: `{"Code":"ResourceNotFound","RequestId":"fixture-generic"}`, wantDiag: true},
+		{name: "business-error-wrong-parent", status: http.StatusOK, body: `{"code":"ResourceNotFound.ConsumerGroup","data":{"consumerGroupId":"g-other"}}`, wantDiag: true},
+		{name: "http-error-wrong-parent", status: http.StatusNotFound, body: `{"Code":"ResourceNotFound.ConsumerGroup","RequestId":"fixture-parent","data":{"consumerGroupId":"g-other"}}`, wantDiag: true},
+		{name: "database-not-found", status: http.StatusNotFound, body: `{"Code":"DatabaseError.RecordNotFound","RequestId":"fixture-generic"}`, wantDiag: true},
+		{name: "http-error-contradictory-status", status: http.StatusNotFound, body: `{"Code":"ResourceNotFound.ConsumerGroup","RequestId":"fixture-parent","Success":true,"data":{"consumerGroupId":"g-test"}}`, wantDiag: true},
+		{name: "conflicting-error-codes", status: http.StatusOK, body: `{"Code":"ResourceNotFound.ConsumerGroup","code":"Forbidden.FixtureRead","data":{"consumerGroupId":"g-test"}}`, wantDiag: true},
+		{name: "contradictory-status", status: http.StatusOK, body: `{"Code":"ResourceNotFound.ConsumerGroup","Success":true,"data":{"consumerGroupId":"g-test"}}`, wantDiag: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
-				if isTestMembershipGroupRequest(req) && test.wantID != "" {
-					writeMembershipResponse(w, map[string]interface{}{"consumerGroupId": "g-test"})
-					return
-				}
 				page, _, list := testMembershipListPagination(req)
-				if !isTestMembershipGroupRequest(req) && (!list || page != 1) {
+				if !list || page != 1 {
 					t.Errorf("wrong membership refresh request: %s %s", req.Method, req.URL.RequestURI())
 					http.Error(w, "wrong route", http.StatusBadRequest)
 					return
@@ -54,10 +52,9 @@ func TestUnitAliCloudApigConsumerGroupMemberRefreshRequiresAuthoritativeAbsence(
 				_, _ = w.Write([]byte(test.body))
 			})
 			present, err := consumerGroupMemberExists(t.Context(), client, "g-test", "c-test")
-			if present || (err != nil) != test.wantDiag || (test.wantID != "" && err == nil) {
+			if present || (err != nil) != test.wantDiag {
 				t.Fatalf("present=%t err=%v; want diagnostic=%t", present, err, test.wantDiag)
 			}
-
 		})
 	}
 }
@@ -67,11 +64,13 @@ func TestUnitAliCloudApigConsumerGroupMemberRemovalRequiresConfirmedAbsence(t *t
 		name         string
 		receipt      string
 		removed      bool
+		timedOut     bool
 		readDenied   bool
 		cancelOnRead bool
 		paginated    bool
 	}{
 		{name: "confirmed-absence", receipt: "successConsumerIds", removed: true},
+		{name: "confirmed-absence-after-408", timedOut: true, removed: true},
 		{name: "accepted-but-still-present", receipt: "successConsumerIds"},
 		{name: "skipped-but-still-present", receipt: "skippedConsumerIds"},
 		{name: "target-visible-on-second-page", receipt: "successConsumerIds", paginated: true},
@@ -88,7 +87,7 @@ func TestUnitAliCloudApigConsumerGroupMemberRemovalRequiresConfirmedAbsence(t *t
 			writes := 0
 			readAfterRemoval := map[int]bool{}
 			client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
-				if req.Method == http.MethodPost && req.URL.Path == membershipTestListPath+"/batch-remove" {
+				if req.Method == http.MethodPost && req.URL.Path == membershipTestListPath+"/batch-remove" && req.URL.RawQuery == "" {
 					var body struct {
 						ConsumerIDs []string `json:"consumerIds"`
 					}
@@ -103,11 +102,13 @@ func TestUnitAliCloudApigConsumerGroupMemberRemovalRequiresConfirmedAbsence(t *t
 						delete(members, body.ConsumerIDs[0])
 					}
 					mu.Unlock()
+					if test.timedOut {
+						w.Header().Set("Content-Type", "application/json")
+						w.WriteHeader(http.StatusRequestTimeout)
+						_, _ = w.Write([]byte(`{"code":"RequestTimeout","success":false}`))
+						return
+					}
 					writeMembershipResponse(w, map[string]interface{}{test.receipt: []string{"c-test"}})
-					return
-				}
-				if isTestMembershipGroupRequest(req) {
-					writeMembershipResponse(w, map[string]interface{}{"consumerGroupId": "g-test"})
 					return
 				}
 				page, size, list := testMembershipListPagination(req)
@@ -195,33 +196,23 @@ func TestUnitAliCloudApigConsumerGroupMemberRemovalRequiresConfirmedAbsence(t *t
 	}
 }
 
-func isTestMembershipGroupRequest(req *http.Request) bool {
-	return req.Method == http.MethodGet && req.URL.Path == membershipTestGroupPath && req.URL.RawQuery == ""
-}
-
 func testMembershipListPagination(req *http.Request) (page, size int, valid bool) {
-	if req.Method != http.MethodGet || req.URL.Path != membershipTestListPath {
+	query, err := url.ParseQuery(req.URL.RawQuery)
+	if err != nil || req.Method != http.MethodGet || req.URL.Path != membershipTestListPath ||
+		len(query) != 2 || len(query["pageNumber"]) != 1 || len(query["pageSize"]) != 1 || query.Get("pageSize") != "100" {
 		return 0, 0, false
 	}
-	page, size = 1, 10
-	for key, values := range req.URL.Query() {
-		if len(values) != 1 {
-			return 0, 0, false
-		}
-		number, err := strconv.Atoi(values[0])
-		if err != nil || number < 1 {
-			return 0, 0, false
-		}
-		switch key {
-		case "pageNumber":
-			page = number
-		case "pageSize":
-			size = number
-		default:
-			return 0, 0, false
-		}
+	page, err = strconv.Atoi(query.Get("pageNumber"))
+	return page, 100, err == nil && page > 0
+}
+
+func isTestMembershipAdd(req *http.Request) bool {
+	var body struct {
+		ConsumerIDs []string `json:"consumerIds"`
 	}
-	return page, size, true
+	return req.Method == http.MethodPost && req.URL.Path == membershipTestListPath+"/batch-add" &&
+		req.URL.RawQuery == "" && json.NewDecoder(req.Body).Decode(&body) == nil &&
+		len(body.ConsumerIDs) == 1 && body.ConsumerIDs[0] == "c-test"
 }
 
 func writeMembershipResponse(w http.ResponseWriter, data interface{}) {
@@ -256,14 +247,18 @@ func TestUnitAliCloudApigConsumerGroupMemberCreate(t *testing.T) {
 				switch req.Method {
 				case http.MethodPost:
 					writes.Add(1)
-					var body struct {
-						ConsumerIDs []string `json:"consumerIds"`
-					}
-					if req.URL.Path != membershipTestListPath+"/batch-add" || json.NewDecoder(req.Body).Decode(&body) != nil || len(body.ConsumerIDs) != 1 || body.ConsumerIDs[0] != "c-test" {
+					if !isTestMembershipAdd(req) {
 						t.Error("unexpected membership add request")
+						http.Error(w, "wrong add request", http.StatusBadRequest)
+						return
 					}
 					writeMembershipResponse(w, map[string]interface{}{tc.result: []string{"c-test"}})
 				case http.MethodGet:
+					if page, _, ok := testMembershipListPagination(req); !ok || page != 1 {
+						t.Errorf("unexpected read-back request: %s", req.URL.RequestURI())
+						http.Error(w, "wrong read request", http.StatusBadRequest)
+						return
+					}
 					items := []map[string]string{}
 					if tc.visible {
 						items = append(items, map[string]string{"consumerId": "c-test"})
@@ -278,5 +273,123 @@ func TestUnitAliCloudApigConsumerGroupMemberCreate(t *testing.T) {
 				t.Fatalf("writes=%d accepted=%v err=%v", writes.Load(), accepted, err)
 			}
 		})
+	}
+}
+
+func TestUnitAliCloudApigConsumerGroupMemberWriteErrorReadBack(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		statuses  []int
+		visible   bool
+		wantReads int32
+		wantError string
+	}{
+		{"committed-after-500", []int{500, 500}, true, 1, ""},
+		{"committed-before-denied-retry", []int{500, 403}, true, 1, ""},
+		{"committed-before-failed-receipt", []int{500, 200}, true, 1, ""},
+		{"internal-error-envelope", []int{200}, true, 1, ""},
+		{"absent-after-500", []int{500}, false, 1, "unknown"},
+		{"committed-after-408", []int{408}, true, 1, ""},
+		{"absent-after-408", []int{408}, false, 1, "unknown"},
+		{"denied", []int{403}, true, 0, "rejected"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// Exercise both the default single retry and an exhausted 5xx budget.
+			t.Setenv(helper.EnvRetryMax5xx, strconv.Itoa(len(tc.statuses)-1))
+			var writes, reads atomic.Int32
+			client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
+				if isTestMembershipAdd(req) {
+					attempt := int(writes.Add(1))
+					if attempt > len(tc.statuses) {
+						t.Error("unexpected extra membership write")
+						http.Error(w, "extra write", http.StatusBadRequest)
+						return
+					}
+					status := tc.statuses[attempt-1]
+					if status == http.StatusOK && attempt > 1 {
+						writeMembershipResponse(w, map[string]interface{}{"failedConsumerIds": []string{"c-test"}})
+						return
+					}
+					code := map[int]string{200: "InternalError", 500: "InternalError", 408: "RequestTimeout", 403: "Forbidden"}[status]
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(status)
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{"code": code, "success": false, "message": "fixture-private-marker"})
+					return
+				}
+				page, _, ok := testMembershipListPagination(req)
+				if !ok || page != 1 || int(writes.Load()) != len(tc.statuses) {
+					t.Errorf("unexpected request after %d writes: %s %s", writes.Load(), req.Method, req.URL.RequestURI())
+					http.Error(w, "wrong route", http.StatusBadRequest)
+					return
+				}
+				reads.Add(1)
+				items := []map[string]string{}
+				if tc.visible {
+					items = append(items, map[string]string{"consumerId": "c-test"})
+				}
+				writeMembershipResponse(w, map[string]interface{}{"items": items, "pageNumber": 1, "totalSize": len(items)})
+			})
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			accepted, err := changeConsumerGroupMember(ctx, client, membershipTestID, true)
+			if int(writes.Load()) != len(tc.statuses) || reads.Load() != tc.wantReads {
+				t.Errorf("writes/reads = %d/%d, want %d/%d", writes.Load(), reads.Load(), len(tc.statuses), tc.wantReads)
+			}
+			if tc.wantError == "" {
+				if !accepted || err != nil {
+					t.Fatalf("expected confirmed membership, got accepted=%t, error=%v", accepted, err)
+				}
+			} else if accepted || err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("accepted=%t, error=%v, want error containing %q", accepted, err, tc.wantError)
+			}
+			if tc.wantError == "rejected" {
+				for _, label := range []string{"`batch-add`", "`g-test/c-test`", "`Forbidden`"} {
+					if !strings.Contains(err.Error(), label) {
+						t.Errorf("missing %s in diagnostic %q", label, err)
+					}
+				}
+			}
+			if err != nil && strings.Contains(err.Error(), "fixture-private-marker") {
+				t.Fatal("membership diagnostic leaked the raw service message")
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudApigConsumerGroupMemberRetriesThrottledWriteAndRead(t *testing.T) {
+	var writes, reads atomic.Int32
+	client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
+		switch {
+		case isTestMembershipAdd(req):
+			if writes.Add(1) == 2 {
+				writeMembershipResponse(w, map[string]interface{}{"successConsumerIds": []string{"c-test"}})
+				return
+			}
+		case req.Method == http.MethodGet:
+			if page, _, ok := testMembershipListPagination(req); !ok || page != 1 || writes.Load() != 2 {
+				t.Errorf("unexpected read-back after %d writes: %s", writes.Load(), req.URL.RequestURI())
+				http.Error(w, "wrong read request", http.StatusBadRequest)
+				return
+			}
+			if reads.Add(1) == 2 {
+				writeMembershipResponse(w, map[string]interface{}{
+					"items": []map[string]string{{"consumerId": "c-test"}}, "pageNumber": 1, "totalSize": 1,
+				})
+				return
+			}
+		default:
+			t.Errorf("unexpected request: %s %s", req.Method, req.URL.RequestURI())
+			http.Error(w, "wrong route", http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte(`{"code":"Throttling","success":false}`))
+	})
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	accepted, err := changeConsumerGroupMember(ctx, client, membershipTestID, true)
+	if !accepted || err != nil || writes.Load() != 2 || reads.Load() != 2 {
+		t.Fatalf("writes=%d reads=%d accepted=%t error=%v", writes.Load(), reads.Load(), accepted, err)
 	}
 }

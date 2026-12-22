@@ -25,16 +25,20 @@ func TestAccAliCloudApigConsumerGroupMember_basic(t *testing.T) {
 	const addr = "alicloud_apig_consumer_group_member.test"
 	const group = "alicloud_apig_consumer_group.test"
 	base := fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
 resource "alicloud_apig_consumer_group" "test" {
-  name         = "%s"
+  name         = var.name
   gateway_type = "AI"
 }
 
 resource "alicloud_apig_consumer_group" "second" {
-  name         = "%s-second"
+  name         = "${var.name}-second"
   gateway_type = "AI"
 }
-`, name, name)
+`, name)
 	joined := base + fmt.Sprintf(`
 resource "alicloud_apig_consumer_group_member" "test" {
   consumer_group_id = alicloud_apig_consumer_group.test.id

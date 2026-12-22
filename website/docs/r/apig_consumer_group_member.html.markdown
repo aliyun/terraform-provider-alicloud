@@ -37,7 +37,7 @@ resource "alicloud_apig_consumer_group_member" "example" {
 
 ## Import
 
-Import using both identifiers, with the group first.
+Import an existing membership using both identifiers, with the group first. Each ID must start with a letter or digit and contain 1 to 128 letters, digits, periods, underscores or hyphens.
 
 ```shell
 $ terraform import alicloud_apig_consumer_group_member.example <consumer_group_id>/<consumer_id>
