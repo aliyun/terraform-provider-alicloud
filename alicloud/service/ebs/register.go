@@ -9,6 +9,18 @@ func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:     "ebs",
 		Category: "Elastic Block Storage (EBS)",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_diskpool",
+				Factory:  NewDiskPoolResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_diskpools",
+				Factory:  NewDiskPoolsDataSource,
+			},
+		},
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_ebs_dedicated_block_storage_cluster",

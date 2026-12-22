@@ -813,3 +813,63 @@ class AiReviewOnDemandTest(unittest.TestCase):
             self.assertIn('- 任务：' + ci.text(self.TID), md)
             self.assertNotIn('评审尚未启动', md)
 
+    def test_superseded_409_during_poll_reports_superseded_instead_of_service_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary_md = Path(tmp) / 'summary.md'
+            env = {'ACUBE_REVIEW_KIND': 'formal', 'ACUBE_MR': '32062839', 'ACUBE_HEAD': self.HEAD,
+                   'ACUBE_CI_RUN': '105056626', 'ACUBE_PROVIDER_RUN_TOKEN': 'x' * 32,
+                   'AONE_CI_SUMMARY_MD': str(summary_md)}
+            clock, opener, out = FakeClock(), MagicMock(), io.StringIO()
+            calls = {'n': 0}
+
+            def open_side_effect(req, timeout):
+                calls['n'] += 1
+                if calls['n'] == 1:
+                    return answer({'taskId': self.TID})
+                raise ci.urllib.error.HTTPError(ci.ORIGIN, 409, 'conflict', {}, answer({'detail': 'mr_head_changed'}))
+
+            opener.open.side_effect = open_side_effect
+            orig_cwd = ci.os.getcwd()
+            try:
+                ci.os.chdir(tmp)
+                with patch.dict(ci.os.environ, env), patch.object(ci.urllib.request, 'build_opener', return_value=opener), \
+                        patch.object(ci.time, 'monotonic', clock.monotonic), patch.object(ci.time, 'sleep', clock.sleep), \
+                        redirect_stdout(out), redirect_stderr(io.StringIO()):
+                    code = ci.main()
+            finally:
+                ci.os.chdir(orig_cwd)
+            lines = out.getvalue().splitlines()
+            self.assertEqual(1, code)
+            self.assertEqual(2, calls['n'], '409 fails immediately without retrying')
+            self.assertIn('kind=SUPERSEDED', lines[-1])
+            self.assertIn('mr_head_changed', lines[-1])
+            self.assertNotIn('SERVICE_ERROR', lines[-1])
+            self.assertNotIn('check_task_in_ACube', lines[-1])
+            md = summary_md.read_text(encoding='utf-8')
+            self.assertIn('本轮旧提交检查已过期', md)
+            self.assertIn('- 任务：' + ci.text(self.TID), md)
+            self.assertNotIn('评审发现', md)
+
+    def test_unknown_409_still_fails_closed_as_service_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary_md = Path(tmp) / 'summary.md'
+            env = {'ACUBE_REVIEW_KIND': 'formal', 'ACUBE_MR': '32062839', 'ACUBE_HEAD': self.HEAD,
+                   'ACUBE_CI_RUN': '105056627', 'ACUBE_PROVIDER_RUN_TOKEN': 'x' * 32,
+                   'AONE_CI_SUMMARY_MD': str(summary_md)}
+            clock, opener, out = FakeClock(), MagicMock(), io.StringIO()
+            opener.open.side_effect = lambda req, timeout: (_ for _ in ()).throw(
+                ci.urllib.error.HTTPError(ci.ORIGIN, 409, 'conflict', {}, answer({'detail': 'Invalid reuse source'})))
+            orig_cwd = ci.os.getcwd()
+            try:
+                ci.os.chdir(tmp)
+                with patch.dict(ci.os.environ, env), patch.object(ci.urllib.request, 'build_opener', return_value=opener), \
+                        patch.object(ci.time, 'monotonic', clock.monotonic), patch.object(ci.time, 'sleep', clock.sleep), \
+                        redirect_stdout(out), redirect_stderr(io.StringIO()):
+                    code = ci.main()
+            finally:
+                ci.os.chdir(orig_cwd)
+            lines = out.getvalue().splitlines()
+            self.assertEqual(1, code)
+            self.assertIn('kind=SERVICE_ERROR', lines[-1])
+            self.assertIn('review_not_started', lines[-1])
+

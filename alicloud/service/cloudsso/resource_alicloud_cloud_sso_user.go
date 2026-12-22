@@ -2,6 +2,7 @@
 package cloudsso
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -32,6 +33,17 @@ func resourceAliCloudCloudSsoUser() *schema.Resource {
 			Update: schema.DefaultTimeout(5 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
+		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
+			if d.Id() != "" && (d.HasChange("directory_id") || d.HasChange("user_name")) {
+				// A ForceNew change replaces the user, so the in-place removal and
+				// reset-flag guards below do not apply to the new resource.
+				return nil
+			}
+			if err := validatePasswordRemovalDiff(d); err != nil {
+				return err
+			}
+			return validateRequirePasswordResetDiff(d)
+		},
 		Schema: map[string]*schema.Schema{
 			"create_time": {
 				Type:     schema.TypeString,
@@ -58,6 +70,11 @@ func resourceAliCloudCloudSsoUser() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"generate_random_password": {
+				Type:          schema.TypeBool,
+				Optional:      true,
+				ConflictsWith: []string{"password"},
+			},
 			"last_name": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -71,6 +88,10 @@ func resourceAliCloudCloudSsoUser() *schema.Resource {
 				Type:      schema.TypeString,
 				Optional:  true,
 				Sensitive: true,
+			},
+			"require_password_reset_for_next_login": {
+				Type:     schema.TypeBool,
+				Optional: true,
 			},
 			"status": {
 				Type:         schema.TypeString,
@@ -92,9 +113,71 @@ func resourceAliCloudCloudSsoUser() *schema.Resource {
 	}
 }
 
+func validateRequirePasswordResetDiff(d *schema.ResourceDiff) error {
+	if !d.NewValueKnown("require_password_reset_for_next_login") {
+		return nil
+	}
+	if !d.HasChange("require_password_reset_for_next_login") {
+		return nil
+	}
+	generateKnown := d.NewValueKnown("generate_random_password")
+	if generateKnown && d.Get("generate_random_password").(bool) {
+		return nil
+	}
+	passwordKnown := d.NewValueKnown("password")
+	if passwordKnown && d.HasChange("password") && d.Get("password").(string) != "" {
+		return nil
+	}
+	if !passwordKnown || !generateKnown {
+		return nil
+	}
+	return fmt.Errorf("changing `require_password_reset_for_next_login` requires a new `password` or `generate_random_password = true`")
+}
+
+func validatePasswordRemovalDiff(d *schema.ResourceDiff) error {
+	if d.Id() == "" || !d.NewValueKnown("password") || !d.HasChange("password") {
+		return nil
+	}
+	oldValue, _ := d.GetChange("password")
+	oldPassword, _ := oldValue.(string)
+	newPassword, _ := d.Get("password").(string)
+	if oldPassword == "" || newPassword != "" {
+		return nil
+	}
+	if !d.NewValueKnown("generate_random_password") {
+		return nil
+	}
+	if d.Get("generate_random_password").(bool) {
+		return nil
+	}
+	return fmt.Errorf("`password` cannot be removed once set: the CloudSSO API cannot clear an existing password, so removing it would not change the remote password; specify a new `password` or set `generate_random_password = true`")
+}
+
+func validatePasswordResetApply(d *schema.ResourceData) error {
+	if d.HasChange("require_password_reset_for_next_login") {
+		if _, ok := d.GetOk("password"); !ok || !d.HasChange("password") {
+			if _, ok := d.GetOk("generate_random_password"); !ok {
+				return fmt.Errorf("changing `require_password_reset_for_next_login` requires a new `password` or `generate_random_password = true`")
+			}
+		}
+	}
+	if !d.IsNewResource() && d.HasChange("password") {
+		oldValue, newValue := d.GetChange("password")
+		oldPassword, _ := oldValue.(string)
+		newPassword, _ := newValue.(string)
+		if oldPassword != "" && newPassword == "" && !d.Get("generate_random_password").(bool) {
+			return fmt.Errorf("`password` cannot be removed once set: the CloudSSO API cannot clear an existing password, so removing it would not change the remote password; specify a new `password` or set `generate_random_password = true`")
+		}
+	}
+	return nil
+}
+
 func resourceAliCloudCloudSsoUserCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
+	if err := validatePasswordResetApply(d); err != nil {
+		return err
+	}
 
 	action := "CreateUser"
 	var request map[string]interface{}
@@ -198,6 +281,10 @@ func resourceAliCloudCloudSsoUserUpdate(d *schema.ResourceData, meta interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
 	update := false
+
+	if err := validatePasswordResetApply(d); err != nil {
+		return err
+	}
 	d.Partial(true)
 
 	var err error
@@ -290,9 +377,29 @@ func resourceAliCloudCloudSsoUserUpdate(d *schema.ResourceData, meta interface{}
 	request["UserId"] = parts[1]
 	request["DirectoryId"] = parts[0]
 
-	if d.HasChange("password") {
+	if v, ok := d.GetOk("password"); ok && d.HasChange("password") {
 		update = true
-		request["Password"] = d.Get("password")
+		request["Password"] = v
+	}
+	if v, ok := d.GetOk("generate_random_password"); ok && d.HasChange("generate_random_password") {
+		update = true
+		request["GenerateRandomPassword"] = v
+	}
+	if d.HasChange("require_password_reset_for_next_login") {
+		if v, ok := d.GetOk("password"); ok && d.HasChange("password") {
+			update = true
+			request["Password"] = v
+		} else if v, ok := d.GetOk("generate_random_password"); ok {
+			update = true
+			request["GenerateRandomPassword"] = v
+		}
+	}
+	if update {
+		if d.Get("require_password_reset_for_next_login").(bool) {
+			request["RequirePasswordResetForNextLogin"] = true
+		} else if d.HasChange("require_password_reset_for_next_login") {
+			request["RequirePasswordResetForNextLogin"] = false
+		}
 	}
 
 	if update {

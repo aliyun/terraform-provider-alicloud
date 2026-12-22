@@ -1654,6 +1654,39 @@ func ServicePackage() c.ServicePackage {
 	if scope := selectScope(after, fixture(t, files), []string{register}); len(scope.Blocked) == 0 {
 		t.Fatal("changing an existing product name requires review")
 	}
+	// The document gate requires every package that registers types to declare a
+	// literal Category; a new package that satisfies it is still a static
+	// registration that selects the factories' tests.
+	withCategory := strings.Replace(source, `Name: "Demo"`, `Name: "Demo", Category: "Demo Group"`, 1)
+	for _, registration := range []string{
+		withCategory,
+		strings.Replace(withCategory, `"Demo Group"`, `"Renamed Group"`, 1),
+		strings.Replace(source, `Name: "Demo"`, `Category: "Demo Group", Name: "Demo"`, 1),
+	} {
+		files[register] = registration
+		got := selectScope(before, fixture(t, files), []string{register})
+		if len(got.Blocked) != 0 || !reflect.DeepEqual(got.Packages, scope.Packages) || !reflect.DeepEqual(got.ResourceFiles, scope.ResourceFiles) {
+			t.Fatalf("new static registration with Category changed selection: %+v", got)
+		}
+	}
+	for _, tc := range []struct{ old, new, blocker string }{
+		{`Name: "Demo"`, "Name: productName()", "unsupported registration change"},
+		{"Factory: NewDemos", "Factory: selectFactory()", "unsupported registration change"},
+		{`Category: "Demo Group"`, "Category: groupName()", "unsupported registration change"},
+		{`Category: "Demo Group"`, "Category: groupName", "unsupported registration change"},
+		{`Category: "Demo Group"`, `Category: "One", Category: "Two"`, "unsupported registration change"},
+		{`Category: "Demo Group"`, `Category: groupName(), Category: "Two"`, "unsupported registration change"},
+		{`Name: "Demo"`, `Name: "Demo", Name: "Other"`, "unsupported registration change"},
+		{`Name: "Demo", `, "", "unsupported registration change"},
+		{"return c.ServicePackage", "initialize(); return c.ServicePackage", "unsupported registration change"},
+		{`Category: "Demo Group"`, `Category: "Demo Group", Priority: 1`, "unsupported registration change"},
+	} {
+		files[register] = strings.Replace(withCategory, tc.old, tc.new, 1)
+		scope := selectScope(before, fixture(t, files), []string{register})
+		if !strings.Contains(strings.Join(scope.Blocked, "\n"), tc.blocker) {
+			t.Errorf("with Category, %s: missing blocker %q: %+v", tc.new, tc.blocker, scope)
+		}
+	}
 }
 
 func TestCategoryOnlyRegistrationEditNeedsNoReview(t *testing.T) {

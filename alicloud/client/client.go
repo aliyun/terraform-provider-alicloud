@@ -3805,6 +3805,12 @@ func (client *AliyunClient) RpcGetWithContext(ctx context.Context, apiProductCod
 	return client.rpcRequestWithContext(ctx, "GET", apiProductCode, apiVersion, apiName, query, body)
 }
 
+// RpcGetWithContextUseNumber preserves JSON numbers as json.Number instead of
+// converting them to float64. Callers must handle json.Number explicitly.
+func (client *AliyunClient) RpcGetWithContextUseNumber(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	return client.rpcRequestWithContextNumber(ctx, "GET", apiProductCode, apiVersion, apiName, query, body, true, "")
+}
+
 // RpcGetNoRetry invokes an RPC API request with GET method and SDK auto-retry disabled,
 // leaving retry classification and budgeting to the caller (e.g. helper.RetryWithPolicy).
 func (client *AliyunClient) RpcGetNoRetry(apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
@@ -4181,8 +4187,9 @@ func (client *AliyunClient) RoaWithContext(ctx context.Context, method string, a
 	result, err := util.ReadAsJSON(response.Body)
 	if err != nil {
 		// A body that cannot be decoded leaves the server-side result unknown;
-		// the caller classifies the typed error accordingly.
-		return nil, &RoaResponseDecodeError{Err: err}
+		// the response status travels with the typed error so an explicit 4xx
+		// rejection is still distinguishable from an ambiguous accepted write.
+		return nil, &RoaResponseDecodeError{StatusCode: tea.IntValue(response.StatusCode), Err: err}
 	}
 	if tea.IntValue(response.StatusCode) < http.StatusOK || tea.IntValue(response.StatusCode) >= http.StatusMultipleChoices {
 		// An empty or non-object error body is legal: classify it as a plain
@@ -4337,12 +4344,23 @@ func (e *RoaRequestConfigError) Error() string {
 func (e *RoaRequestConfigError) Unwrap() error { return e.Err }
 
 // RoaResponseDecodeError marks a response that arrived but could not be decoded.
-type RoaResponseDecodeError struct{ Err error }
+// StatusCode is the HTTP status of that response when it is known.
+type RoaResponseDecodeError struct {
+	StatusCode int
+	Err        error
+}
 
 func (e *RoaResponseDecodeError) Error() string {
+	if e.StatusCode > 0 {
+		return fmt.Sprintf("ROA response decode failed (status %d): %v", e.StatusCode, e.Err)
+	}
 	return fmt.Sprintf("ROA response decode failed: %v", e.Err)
 }
 func (e *RoaResponseDecodeError) Unwrap() error { return e.Err }
+
+// HTTPStatusCode exposes the HTTP status of the undecodable response so retry
+// classification uses the status, not the response body encoding.
+func (e *RoaResponseDecodeError) HTTPStatusCode() int { return e.StatusCode }
 
 // roaFirstNonEmpty returns the first value that renders as a non-empty string.
 func roaFirstNonEmpty(values ...interface{}) string {

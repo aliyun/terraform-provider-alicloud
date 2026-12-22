@@ -286,6 +286,27 @@ func TestUnitRoaWithContextReportsDecodeFailure(t *testing.T) {
 	require.Error(t, err)
 	var sdkErr *tea.SDKError
 	require.False(t, errors.As(err, &sdkErr), "a decode failure must not look like a service rejection: %v", err)
+	var decodeErr *RoaResponseDecodeError
+	require.True(t, errors.As(err, &decodeErr), "error type = %T", err)
+	require.Equal(t, http.StatusOK, decodeErr.StatusCode)
+}
+
+// TestUnitRoaWithContextPreservesStatusOnDecodeFailure proves a non-JSON 4xx
+// rejection keeps its HTTP status on the decode error so a caller can tell an
+// explicit rejection from an ambiguous accepted write.
+func TestUnitRoaWithContextPreservesStatusOnDecodeFailure(t *testing.T) {
+	client := roaContextTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte("<html>Forbidden</html>"))
+	}), 0, 0)
+
+	_, err := client.RoaWithContext(context.Background(), "POST", "Cms", "2024-03-30", "/maintainWindows", nil, nil, map[string]interface{}{"maintainWindowName": "name"})
+	require.Error(t, err)
+	var decodeErr *RoaResponseDecodeError
+	require.True(t, errors.As(err, &decodeErr), "error type = %T", err)
+	require.Equal(t, http.StatusForbidden, decodeErr.StatusCode)
+	require.Contains(t, decodeErr.Error(), "status 403")
 }
 
 // TestUnitRoaWithContextClassifiesErrorEnvelope proves a 2xx body carrying a

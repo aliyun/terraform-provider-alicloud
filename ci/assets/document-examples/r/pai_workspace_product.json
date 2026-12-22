@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "cases": [],
+  "notApplicableReason": "This page intentionally has no runnable example: applying alicloud_pai_workspace_product places a real PAI product order that cannot be cancelled and is excluded from acceptance testing by the governance scope. The argument reference documents the supported configuration."
+}

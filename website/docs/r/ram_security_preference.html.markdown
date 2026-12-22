@@ -56,6 +56,10 @@ The following arguments are supported:
 * `allow_user_to_manage_personal_ding_talk` - (Optional, Computed, Bool, Available since v1.248.0) Whether to allow RAM users to independently manage the binding and unbinding of personal DingTalk. Value:
   - true (default): Allowed.
   - false: not allowed.
+* `allow_user_to_manage_service_credentials` - (Optional, Computed, Bool, Available since v2.8.0) Whether to allow RAM users to manage their own service credentials (API keys). Valid values:
+  - `true`: Allowed.
+  - `false`: Not allowed.
+  If omitted, the current service value is retained and read back. Removing this argument also retains the current remote value; set `true` or `false` explicitly to change it.
 * `enable_save_mfa_ticket` - (Optional, Computed, Bool) Whether to save the verification status of a RAM user after logging in using multi-factor authentication. The validity period is 7 days. Value:
   - true: Allow.
   - false (default): Not allowed.
