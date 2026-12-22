@@ -34,24 +34,35 @@ func TestAccAliCloudECSNetworkInterface_basic(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"network_interface_name": name,
-					"vswitch_id":             "${alicloud_vswitch.default.id}",
-					"security_group_ids":     []string{"${alicloud_security_group.default.0.id}"},
-					"resource_group_id":      "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
+					"vswitch_id":         "${alicloud_vswitch.default.id}",
+					"security_group_ids": []string{"${alicloud_security_group.default.0.id}"},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"network_interface_name": CHECKSET,
-						"vswitch_id":             CHECKSET,
-						"security_group_ids.#":   "1",
-						"resource_group_id":      CHECKSET,
+						"vswitch_id":           CHECKSET,
+						"security_group_ids.#": "1",
 					}),
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				Config: testAccConfig(map[string]interface{}{
+					"network_interface_name": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interface_name": name,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": name,
+					}),
+				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -60,6 +71,89 @@ func TestAccAliCloudECSNetworkInterface_basic(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"private_ip_addresses.#": "3",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"private_ip_addresses": []string{fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+1), fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+2)},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"private_ip_addresses.#": "2",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"security_group_ids": []string{"${alicloud_security_group.default.0.id}", "${alicloud_security_group.default.1.id}", "${alicloud_security_group.default.2.id}"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_group_ids.#": "3",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"private_ip_addresses":   []string{fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand), fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+1), fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+2)},
+					"network_interface_name": name + "update",
+					"description":            "Test For Terraform Update",
+					"queue_number":           "2",
+					"tags": map[string]string{
+						"Created": "TF-update",
+						"For":     "Test-update",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"private_ip_addresses.#": "3",
+						"network_interface_name": name + "update",
+						"description":            "Test For Terraform Update",
+						"queue_number":           "2",
+						"tags.%":                 "2",
+						"tags.Created":           "TF-update",
+						"tags.For":               "Test-update",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"network_interface_traffic_mode": "HighPerformance",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interface_traffic_mode": "HighPerformance",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"queue_number": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"queue_number": "1",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"queue_pair_number": "22",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"queue_pair_number": "22",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"resource_group_id": acctest.CHECKSET,
 					}),
 				),
 			},
@@ -80,50 +174,6 @@ func TestAccAliCloudECSNetworkInterface_basic(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"queue_number": "1",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"queue_number": "1",
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"description": "Test For Terraform",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"description": "Test For Terraform",
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"network_interface_name": name + "Update",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"network_interface_name": name + "Update",
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"private_ip_addresses": []string{fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+1), fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+2)},
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"private_ip_addresses.#": "2",
-					}),
-				),
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"private_ip_addresses":   []string{fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand), fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+1), fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+2)},
-					"network_interface_name": name,
-					"description":            "Test For Terraform Update",
-					"queue_number":           "2",
 					"tags": map[string]string{
 						"Created": "TF-update",
 						"For":     "Test-update",
@@ -131,25 +181,89 @@ func TestAccAliCloudECSNetworkInterface_basic(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"private_ip_addresses.#": "3",
-						"network_interface_name": name,
-						"description":            "Test For Terraform Update",
-						"queue_number":           "2",
-						"tags.%":                 "2",
-						"tags.Created":           "TF-update",
-						"tags.For":               "Test-update",
+						"tags.%":       "2",
+						"tags.Created": "TF-update",
+						"tags.For":     "Test-update",
 					}),
 				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"security_group_ids": []string{"${alicloud_security_group.default.0.id}", "${alicloud_security_group.default.1.id}", "${alicloud_security_group.default.2.id}"},
+					"tags": acctest.REMOVEKEY,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"security_group_ids.#": "3",
+						"tags.%":       "0",
+						"tags.Created": acctest.REMOVEKEY,
+						"tags.For":     acctest.REMOVEKEY,
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudECSNetworkInterface_basic_twin(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ecs_network_interface.default"
+	ra := resourceAttrInit(resourceId, AlicloudEcsNetworkInterfaceMap)
+	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeEcsNetworkInterface")
+	rac := resourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1, 255)
+	name := fmt.Sprintf("tf-testacc%secsnetworkinterface%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsNetworkInterfaceBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"network_interface_name":         name,
+					"vswitch_id":                     "${alicloud_vswitch.default.id}",
+					"resource_group_id":              "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
+					"private_ip_addresses":           []string{fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand), fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+1), fmt.Sprintf("${cidrhost(alicloud_vswitch.default.cidr_block, %d)}", rand+2)},
+					"description":                    name,
+					"network_interface_traffic_mode": "HighPerformance",
+					"queue_number":                   "1",
+					"queue_pair_number":              "22",
+					"security_group_ids":             []string{"${alicloud_security_group.default.0.id}", "${alicloud_security_group.default.1.id}", "${alicloud_security_group.default.2.id}"},
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "Test",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interface_name":         CHECKSET,
+						"vswitch_id":                     CHECKSET,
+						"resource_group_id":              CHECKSET,
+						"private_ip_addresses.#":         "3",
+						"description":                    name,
+						"network_interface_traffic_mode": "HighPerformance",
+						"queue_number":                   "1",
+						"queue_pair_number":              "22",
+						"security_group_ids.#":           "3",
+						"tags.%":                         "2",
+						"tags.Created":                   "TF",
+						"tags.For":                       "Test",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 		},
 	})
@@ -365,11 +479,6 @@ func TestAccAliCloudECSNetworkInterface_ipv4_prefix_address(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-			{
 				Config: testAccConfig(map[string]interface{}{
 					"ipv4_prefixes": []string{
 						"172.16.10.16/28",
@@ -440,11 +549,6 @@ func TestAccAliCloudECSNetworkInterface_ipv4_prefix_count(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-			{
 				Config: testAccConfig(map[string]interface{}{
 					"ipv4_prefix_count": "2",
 				}),
@@ -494,13 +598,11 @@ func TestAccAliCloudECSNetworkInterface_ipv4_prefix_count(t *testing.T) {
 }
 
 var AlicloudEcsNetworkInterfaceMap = map[string]string{
-	"mac":                    CHECKSET,
-	"network_interface_name": CHECKSET,
-	"primary_ip_address":     CHECKSET,
-	"queue_number":           CHECKSET,
-	"resource_group_id":      CHECKSET,
-	"status":                 CHECKSET,
-	"vswitch_id":             CHECKSET,
+	"mac":                CHECKSET,
+	"primary_ip_address": CHECKSET,
+	"queue_number":       CHECKSET,
+	"status":             CHECKSET,
+	"vswitch_id":         CHECKSET,
 }
 
 func TestAccAliCloudECSNetworkInterface_basic1(t *testing.T) {
@@ -1027,34 +1129,34 @@ func TestAccAliCloudECSNetworkInterface_security_groups_deprecated(t *testing.T)
 
 func AliCloudEcsNetworkInterfaceBasicDependence(name string) string {
 	return fmt.Sprintf(`
-	variable "name" {
-  		default = "%s"
-	}
+variable "name" {
+  default = "%s"
+}
 
-	data "alicloud_resource_manager_resource_groups" "default" {
-  		status = "OK"
-	}
+data "alicloud_resource_manager_resource_groups" "default" {
+  status = "OK"
+}
 
-	data "alicloud_zones" "default" {
-  		available_resource_creation = "VSwitch"
-	}
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
 
-	resource "alicloud_vpc" "default" {
-  		vpc_name   = var.name
-  		cidr_block = "172.16.0.0/16"
-	}
-	resource "alicloud_vswitch" "default" {
-  		vpc_id       = alicloud_vpc.default.id
-  		cidr_block   = "172.16.0.0/24"
-  		zone_id      = data.alicloud_zones.default.zones.0.id
-  		vswitch_name = var.name
-	}
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
+}
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_zones.default.zones.0.id
+  vswitch_name = var.name
+}
 
-	resource "alicloud_security_group" "default" {
-  		count  = 3
-  		name   = var.name
-  		vpc_id = alicloud_vpc.default.id
-	}
+resource "alicloud_security_group" "default" {
+  count  = 3
+  name   = var.name
+  vpc_id = alicloud_vpc.default.id
+}
 `, name)
 }
 
