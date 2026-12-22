@@ -15,6 +15,7 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_pvtz_zone", Factory: ResourceZone},
 			{TypeName: "alicloud_pvtz_zone_attachment", Factory: ResourceZoneAttachment},
 			{TypeName: "alicloud_pvtz_zone_record", Factory: ResourceZoneRecord},
+			{TypeName: "alicloud_pvtz_custom_line", Factory: ResourceCustomLine},
 			{TypeName: "alicloud_pvtz_user_vpc_authorization", Factory: ResourceUserVpcAuthorization},
 			{TypeName: "alicloud_pvtz_endpoint", Factory: ResourceEndpoint},
 			{TypeName: "alicloud_pvtz_rule", Factory: ResourceRule},

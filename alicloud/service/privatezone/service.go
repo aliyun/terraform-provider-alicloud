@@ -1,6 +1,7 @@
 package privatezone
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strconv"
@@ -216,6 +217,42 @@ func (s *Service) DescribeZoneRecord(id string) (object map[string]interface{}, 
 		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
 	return
+}
+
+func (s *Service) DescribeCustomLine(id string) (object map[string]interface{}, err error) {
+	var response map[string]interface{}
+	client := s.client
+	action := "DescribeCustomLines"
+	request := map[string]interface{}{
+		"PageNumber": 1,
+		"PageSize":   100,
+	}
+	for {
+		response, err = helper.RetryWithPolicy(context.Background(), 5*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("pvtz", "2018-01-01", action, nil, request, false)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		var lines []interface{}
+		switch v := response["CustomLines"].(type) {
+		case map[string]interface{}:
+			lines, _ = v["CustomLine"].([]interface{})
+		case []interface{}:
+			lines = v
+		}
+		for _, line := range lines {
+			if m, ok := line.(map[string]interface{}); ok && fmt.Sprint(m["LineId"]) == id {
+				return m, nil
+			}
+		}
+		if len(lines) < request["PageSize"].(int) {
+			break
+		}
+		request["PageNumber"] = request["PageNumber"].(int) + 1
+	}
+	return object, errs.WrapErrorf(errs.NotFoundErr("PvtzCustomLine", id), errs.NotFoundWithResponse, response)
 }
 
 func (s *Service) WaitForZone(id string, status Status, timeout int) error {
