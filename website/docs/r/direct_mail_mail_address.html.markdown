@@ -56,9 +56,12 @@ Enterprise users: Up to 10 mailing addresses can be deleted within a month.
 The following arguments are supported:
 
 * `account_name` - (Required, ForceNew, String) The sender address. The email address must be filled in the format of account@domain, and only lowercase letters or numbers can be used.
-* `password` - (Optional, Sensitive, String) Account password. The password must be length 10-20 string, contains numbers, uppercase letters, lowercase letters at the same time.
-* `reply_address` - (Optional, String) Return address.
 * `sendtype` - (Required, ForceNew, String) Account type. Valid values: `batch`, `trigger`.
+* `reply_address` - (Optional, String) Return address.
+* `config_set_id` - (Optional, String, Available since v2.8.0) The ID of the associated configuration set.
+* `password` - (Optional, Sensitive, String) Account password. The password must be length 10-20 string, contains numbers, uppercase letters, lowercase letters at the same time.
+* `password_wo` - (Optional, String, Available since v2.8.0) The write-only password. It is only sent to the server when the resource is created or the `password_wo_version` changes and is never stored in the state or plan.
+* `password_wo_version` - (Optional, Int, Available since v2.8.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes.
 
 ## Attributes Reference
 
