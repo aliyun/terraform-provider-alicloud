@@ -939,6 +939,7 @@ The following arguments are supported:
   - `cloud_essd`: ESSD.
   - `cloud_auto`: ESSD AutoPL disk.
   - `cloud_essd_entry`: ESSD Entry disk.
+  - `cloud_essd_xc0`: ESSD XC0 disk.
 * `system_disk_encrypt_algorithm` - (Optional, String) The encryption algorithm used by the system disk. Value range: aes-256. Valid values: `aes-256`.
 * `system_disk_encrypted` - (Optional, Bool) Whether to encrypt the system disk. Value range: `true`: encryption. `false`: Do not encrypt.
 * `system_disk_kms_key` - (Optional, String) The ID of the KMS key used by the system disk.
