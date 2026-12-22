@@ -44,6 +44,10 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewConsumerGroupResource,
 			},
 			{
+				TypeName: "alicloud_apig_consumer_group_member",
+				Factory:  NewConsumerGroupMemberResource,
+			},
+			{
 				TypeName: "alicloud_apig_policy_attachment",
 				Factory:  NewPolicyAttachmentResource,
 			},
