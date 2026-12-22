@@ -14,6 +14,8 @@ For information about Direct Mail Mail Address and how to use it, see [What is M
 
 -> **NOTE:** Available since v1.134.0.
 
+-> **NOTE:** The `password_wo` and `password_wo_version` arguments require Terraform v1.11.0 or later.
+
 ## Example Usage
 
 Basic Usage
@@ -59,9 +61,9 @@ The following arguments are supported:
 * `sendtype` - (Required, ForceNew, String) Account type. Valid values: `batch`, `trigger`.
 * `reply_address` - (Optional, String) Return address.
 * `config_set_id` - (Optional, String, Available since v2.8.0) The ID of the associated configuration set.
-* `password` - (Optional, Sensitive, String) Account password. The password must be length 10-20 string, contains numbers, uppercase letters, lowercase letters at the same time.
-* `password_wo` - (Optional, String, Available since v2.8.0) The write-only password. It is only sent to the server when the resource is created or the `password_wo_version` changes and is never stored in the state or plan.
-* `password_wo_version` - (Optional, Int, Available since v2.8.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes.
+* `password` - (Optional, Sensitive, String) Account password. The password must be length 10-20 string, contains numbers, uppercase letters, lowercase letters at the same time. It conflicts with `password_wo`.
+* `password_wo` - (Optional, WriteOnly, String, Available since v2.8.0) The write-only password. It is only sent to the server when the resource is created or the `password_wo_version` changes and is never stored in the state or plan. It requires Terraform v1.11.0 or later and must be used together with `password_wo_version`. It conflicts with `password`.
+* `password_wo_version` - (Optional, Int, Available since v2.8.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes. This parameter must be specified together with `password_wo`.
 
 ## Attributes Reference
 
