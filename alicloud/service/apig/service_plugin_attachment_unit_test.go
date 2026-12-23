@@ -274,6 +274,19 @@ func TestUnitAliCloudApigPluginAttachmentFindCreatedAcrossPages(t *testing.T) {
 		}
 	})
 
+	t.Run("matching row with invalid ID prevents adoption", func(t *testing.T) {
+		client, _ := newPluginAttachmentPaginationClient(t, func(request pluginAttachmentPaginationRequest) (int, string) {
+			return http.StatusOK, pluginAttachmentPaginationPage([]map[string]interface{}{
+				pluginAttachmentPaginationItem("pa-valid", "api-match"),
+				pluginAttachmentPaginationItem("pa/other", "api-match"),
+			}, 2, true, 100)
+		})
+		recovered, err := pluginAttachmentFindCreated(context.Background(), client, plan, []string{"api-match"})
+		if err != nil || recovered != "" {
+			t.Fatalf("ambiguous result returned %q, err=%v", recovered, err)
+		}
+	})
+
 	t.Run("no match after every page", func(t *testing.T) {
 		client, recorded := newPluginAttachmentPaginationClient(t, func(request pluginAttachmentPaginationRequest) (int, string) {
 			if request.pageNumber == 1 {

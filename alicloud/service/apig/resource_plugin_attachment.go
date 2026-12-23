@@ -289,6 +289,7 @@ func (r *pluginAttachmentResource) Create(ctx context.Context, req resource.Crea
 	logs.AddDebug(pluginAttachmentPath, pluginAttachmentRedactLogMap(response), pluginAttachmentRedactLogMap(body))
 
 	var id string
+	var inferred bool
 	if err != nil {
 		if !pluginAttachmentCreateOutcomeUnknown(err, createResponseLost.Load(), createPolicy) {
 			resp.Diagnostics.AddError(
@@ -321,17 +322,11 @@ func (r *pluginAttachmentResource) Create(ctx context.Context, req resource.Crea
 			)
 			return
 		}
-		resp.Diagnostics.AddWarning(
-			fmt.Sprintf("Creating %s: adopted attachment %s after an unknown create result", pluginAttachmentTypeName, recovered),
-			fmt.Sprintf("CreatePluginAttachment failed with an unknown outcome (%s), but ListPluginAttachments reports a unique attachment %s for plugin %q on gateway %q in environment %q with targets %v. The attachment was adopted into the state; run terraform refresh or apply again to reconcile any remaining difference.",
-				errs.WrapErrorf(err, errs.DefaultErrorMsg, pluginAttachmentTypeName, pluginAttachmentPath, errs.AlibabaCloudSdkGoERROR).Error(),
-				recovered, plan.PluginId.ValueString(), plan.GatewayId.ValueString(), plan.EnvironmentId.ValueString(), attachResourceIds),
-		)
-		id = recovered
+		id, inferred = recovered, true
 	} else {
 		id = pluginAttachmentIDFromObject(pluginAttachmentResponseData(response))
-		if id == "" {
-			// The write already committed remotely, so the identity must be kept
+		if !validPluginAttachmentID(id) {
+			// The write returned no usable ID, so the identity must be kept
 			// when it can be resolved: an empty id with no persisted state would
 			// leave an orphan that refresh and destroy can never reach. A unique
 			// match on the configured filters and targets recovers the id; an
@@ -354,11 +349,27 @@ func (r *pluginAttachmentResource) Create(ctx context.Context, req resource.Crea
 				)
 				return
 			}
-			id = recovered
+			id, inferred = recovered, true
 		}
 	}
 
 	object, err := pluginAttachmentWaitForAttachment(opCtx, r.Meta(), id, time.Until(deadline), plan)
+	// Only a create receipt can establish identity without a verified GET.
+	// Never persist a list candidate on a failed or incomplete read-back.
+	if inferred {
+		if err != nil || object == nil || !pluginAttachmentScopeMatches(object, plan, true) {
+			detail := fmt.Sprintf("The create result is unknown. Could not confirm candidate %q for plugin %q on gateway %q in environment %q with targets %v. Inspect ListPluginAttachments before applying again.", id, plan.PluginId.ValueString(), plan.GatewayId.ValueString(), plan.EnvironmentId.ValueString(), attachResourceIds)
+			if err != nil {
+				detail += " " + err.Error()
+			}
+			resp.Diagnostics.AddError("Unconfirmed plugin attachment", detail)
+			return
+		}
+		resp.Diagnostics.AddWarning(
+			fmt.Sprintf("Creating %s: adopted attachment %s after an unknown create result", pluginAttachmentTypeName, id),
+			"CreatePluginAttachment did not return a confirmed ID. ListPluginAttachments returned one match and GetPluginAttachment confirmed its identity and targets.",
+		)
+	}
 	if err != nil {
 		// Keep the created ID in state so the attachment stays trackable when
 		// the read-back fails or does not converge.
@@ -450,6 +461,10 @@ func (r *pluginAttachmentResource) Update(ctx context.Context, req resource.Upda
 		)
 		return
 	}
+	if !validPluginAttachmentID(id) {
+		resp.Diagnostics.AddError("Invalid plugin attachment identity", "Expected a single attachment ID.")
+		return
+	}
 	if err := pluginAttachmentValidatePlan(plan); err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s: invalid configuration", pluginAttachmentTypeName), err.Error())
 		return
@@ -535,6 +550,10 @@ func (r *pluginAttachmentResource) Delete(ctx context.Context, req resource.Dele
 	if id == "" {
 		return
 	}
+	if !validPluginAttachmentID(id) {
+		resp.Diagnostics.AddError("Invalid plugin attachment identity", "Expected a single attachment ID.")
+		return
+	}
 	operationTimeout, timeoutDiagnostics := state.Timeouts.Delete(ctx, pluginAttachmentTimeout)
 	resp.Diagnostics.Append(timeoutDiagnostics...)
 	if resp.Diagnostics.HasError() {
@@ -573,6 +592,10 @@ func (r *pluginAttachmentResource) Delete(ctx context.Context, req resource.Dele
 }
 
 func (r *pluginAttachmentResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	if !validPluginAttachmentID(req.ID) {
+		resp.Diagnostics.AddError("Invalid plugin attachment ID", "Expected a single attachment ID.")
+		return
+	}
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
@@ -634,6 +657,34 @@ func pluginAttachmentResponseData(response map[string]interface{}) map[string]in
 func pluginAttachmentIDFromObject(object map[string]interface{}) string {
 	id, _ := object["pluginAttachmentId"].(string)
 	return id
+}
+
+// A list candidate needs a complete detail response before adoption. For an
+// acknowledged write the service may omit fields, but any returned scope
+// must agree with the plan, including the type of each target.
+func pluginAttachmentScopeMatches(object map[string]interface{}, plan pluginAttachmentResourceModel, requireAll bool) bool {
+	matches := func(actual string, expected types.String) bool {
+		return actual == expected.ValueString() || (!requireAll && actual == "")
+	}
+	plugin, _ := object["pluginId"].(string)
+	env, gateway := pluginAttachmentEnvironmentInfo(object)
+	if !matches(plugin, plan.PluginId) || !matches(env, plan.EnvironmentId) || !matches(gateway, plan.GatewayId) {
+		return false
+	}
+	target, _ := object["attachResourceType"].(string)
+	infos, _ := object["resourceInfos"].([]interface{})
+	for _, raw := range infos {
+		info, _ := raw.(map[string]interface{})
+		if kind, _ := info["resourceType"].(string); kind != "" {
+			if kind != plan.AttachResourceType.ValueString() {
+				return false
+			}
+			if target == "" {
+				target = kind
+			}
+		}
+	}
+	return matches(target, plan.AttachResourceType)
 }
 
 func pluginAttachmentStateFromObject(ctx context.Context, object map[string]interface{}, prior pluginAttachmentResourceModel) pluginAttachmentResourceModel {
@@ -802,23 +853,24 @@ func pluginAttachmentFindCreated(ctx context.Context, client *tfclient.AliyunCli
 	if err != nil {
 		return "", err
 	}
-	matches := make([]string, 0, 1)
+	var candidate string
 	for _, item := range items {
-		itemIds, _, itemType := pluginAttachmentResourceInfos(item)
-		if itemType != "" && itemType != plan.AttachResourceType.ValueString() {
+		itemIds, _, _ := pluginAttachmentResourceInfos(item)
+		if !pluginAttachmentScopeMatches(item, plan, false) {
 			continue
 		}
 		if !pluginAttachmentSameIds(itemIds, attachResourceIds) {
 			continue
 		}
-		if id := pluginAttachmentIDFromObject(item); id != "" {
-			matches = append(matches, id)
+		// Never turn an ambiguous result into a unique match by dropping
+		// an otherwise matching row with a malformed or missing ID.
+		id := pluginAttachmentIDFromObject(item)
+		if candidate != "" || !validPluginAttachmentID(id) {
+			return "", nil
 		}
+		candidate = id
 	}
-	if len(matches) == 1 {
-		return matches[0], nil
-	}
-	return "", nil
+	return candidate, nil
 }
 
 // pluginAttachmentCreateResponseLost reports whether a failed
@@ -916,6 +968,7 @@ func pluginAttachmentSameIds(left, right []string) bool {
 		if !set[value] {
 			return false
 		}
+		delete(set, value)
 	}
 	return true
 }
@@ -1009,6 +1062,9 @@ func pluginAttachmentWaitForAttachment(ctx context.Context, client *tfclient.Ali
 					return map[string]interface{}{}, "pending", nil
 				}
 				return nil, "", err
+			}
+			if !pluginAttachmentScopeMatches(object, plan, false) {
+				return nil, "", fmt.Errorf("plugin attachment scope does not match the requested plugin, gateway, environment or resource type")
 			}
 			if !pluginAttachmentObjectSettled(ctx, object, plan) {
 				staleReadBack.Store(true)
