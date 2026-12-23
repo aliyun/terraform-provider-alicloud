@@ -135,6 +135,7 @@ The line supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<project_name>:<logstore_name>`.
+* `ttl` - (Int) The lifetime of index files, in days, as reported by SLS. This is not the Logstore data retention period.
 
 ## Timeouts
 

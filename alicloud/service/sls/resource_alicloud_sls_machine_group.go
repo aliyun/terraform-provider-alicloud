@@ -1,6 +1,7 @@
 package sls
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -19,12 +20,14 @@ func resourceAliCloudSlsMachineGroup() *schema.Resource {
 	return &schema.Resource{
 		Create: resourceAliCloudSlsMachineGroupCreate,
 		Read:   resourceAliCloudSlsMachineGroupRead,
+		Update: resourceAliCloudSlsMachineGroupUpdate,
 		Delete: resourceAliCloudSlsMachineGroupDelete,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
+			Update: schema.DefaultTimeout(5 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
@@ -66,7 +69,6 @@ func resourceAliCloudSlsMachineGroup() *schema.Resource {
 			"machine_list": {
 				Type:     schema.TypeSet,
 				Required: true,
-				ForceNew: true,
 				Elem:     &schema.Schema{Type: schema.TypeString},
 			},
 			"project_name": {
@@ -187,6 +189,45 @@ func resourceAliCloudSlsMachineGroupRead(d *schema.ResourceData, meta interface{
 	d.Set("group_name", parts[1])
 
 	return nil
+}
+
+func resourceAliCloudSlsMachineGroupUpdate(d *schema.ResourceData, meta interface{}) error {
+	if !d.HasChange("machine_list") {
+		return resourceAliCloudSlsMachineGroupRead(d, meta)
+	}
+
+	parts, err := helper.ParseResourceId(d.Id(), 2)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	client := meta.(*client.AliyunClient)
+	service := Service{client}
+	current, err := service.DescribeSlsMachineGroup(d.Id())
+	if err != nil {
+		return errs.WrapError(err)
+	}
+
+	body := map[string]interface{}{
+		"groupName":           parts[1],
+		"machineIdentifyType": d.Get("machine_identify_type"),
+		"machineList":         append([]interface{}{}, d.Get("machine_list").(*schema.Set).List()...),
+	}
+	for _, key := range []string{"groupType", "groupAttribute"} {
+		if value := current[key]; value != nil {
+			body[key] = value
+		}
+	}
+	hostMap := map[string]*string{"project": helper.StringPointer(parts[0])}
+	action := "/machinegroups/" + parts[1]
+	response, err := helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return client.Do("Sls", helper.RoaParam("PUT", "2020-12-30", "UpdateMachineGroup", action), nil, body, nil, hostMap, false)
+	})
+	logs.AddDebug(action, response, body)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "UpdateMachineGroup", errs.AlibabaCloudSdkGoERROR)
+	}
+
+	return resourceAliCloudSlsMachineGroupRead(d, meta)
 }
 
 func resourceAliCloudSlsMachineGroupDelete(d *schema.ResourceData, meta interface{}) error {

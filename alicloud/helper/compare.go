@@ -30,12 +30,7 @@ func CompareJsonTemplateAreEquivalent(tem1, tem2 string) (bool, error) {
 
 	canonicalJson2, _ := json.Marshal(obj2)
 
-	equal := bytes.Compare(canonicalJson1, canonicalJson2) == 0
-	if !equal {
-		log.Printf("[DEBUG] Canonical template are not equal.\nFirst: %s\nSecond: %s\n",
-			canonicalJson1, canonicalJson2)
-	}
-	return equal, nil
+	return bytes.Equal(canonicalJson1, canonicalJson2), nil
 }
 
 // CompareJsonHasSubset reports whether every key in sub exists in sup with an

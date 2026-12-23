@@ -28,17 +28,78 @@ import (
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/stretchr/testify/require"
 )
 
+func TestAccAliCloudSlsProject_governanceRedundancyZRS(t *testing.T) {
+	const resourceID = "alicloud_log_project.default"
+	name := tfacctest.RandomWithPrefix("tf-testacc-sls-governance")
+	t.Logf("SLS governance test project: %s", name)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceID, name, resourceLogProjectConfigDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"project_name":         name,
+					"description":          "Terraform SLS ZRS acceptance test",
+					"data_redundancy_type": "ZRS",
+				}),
+				Check: resource.TestCheckResourceAttr(resourceID, "data_redundancy_type", "ZRS"),
+			},
+			{ResourceName: resourceID, ImportState: true, ImportStateVerify: true},
+		},
+	})
+}
+
+func TestAccAliCloudSlsProject_governanceRecycleBin(t *testing.T) {
+	const resourceID = "alicloud_log_project.default"
+	name := tfacctest.RandomWithPrefix("tf-testacc-sls-governance")
+	t.Logf("SLS governance test project: %s", name)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceID, name, resourceLogProjectConfigDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { acctest.PreCheck(t) },
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"project_name":        name,
+					"description":         "Terraform SLS recycle bin acceptance test",
+					"recycle_bin_enabled": true,
+				}),
+				Check: resource.TestCheckResourceAttr(resourceID, "recycle_bin_enabled", "true"),
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceID, plancheck.ResourceActionUpdate)},
+				},
+				Config: testAccConfig(map[string]interface{}{
+					"recycle_bin_enabled": false,
+				}),
+				Check: resource.TestCheckResourceAttr(resourceID, "recycle_bin_enabled", "false"),
+			},
+			{ResourceName: resourceID, ImportState: true, ImportStateVerify: true},
+		},
+	})
+}
+
 func logProjectResource(t *testing.T) *schema.Resource {
 	t.Helper()
+	return slsSDKResource(t, "alicloud_log_project")
+}
+
+func slsSDKResource(t *testing.T, name string) *schema.Resource {
+	t.Helper()
 	for _, registration := range slssvc.ServicePackage().SDKResources {
-		if registration.TypeName == "alicloud_log_project" {
+		if registration.TypeName == name {
 			return registration.Factory()
 		}
 	}
-	t.Fatal("alicloud_log_project is not registered")
+	t.Fatalf("%s is not registered", name)
 	return nil
 }
 
@@ -165,12 +226,19 @@ func TestUnitAliCloudLogProjectDataRedundancyTypeCreate(t *testing.T) {
 			require.NoError(t, err)
 
 			attrs := map[string]interface{}{"project_name": "test-project"}
+			redundancy := cty.NullVal(cty.String)
 			if tc.explicit {
 				attrs["data_redundancy_type"] = tc.wantValue
+				redundancy = cty.StringVal(tc.wantValue)
 			}
-			d := schema.TestResourceDataRaw(t, r.Schema, attrs)
-			require.NoError(t, r.Create(d, client))
-			require.Equal(t, "test-project", d.Id())
+			ctx := context.Background()
+			diff, err := r.Diff(ctx, nil, sdkterraform.NewResourceConfigRaw(attrs), client)
+			require.NoError(t, err)
+			require.NotNil(t, diff)
+			diff.RawConfig = cty.ObjectVal(map[string]cty.Value{"data_redundancy_type": redundancy})
+			state, diags := r.Apply(ctx, nil, diff, client)
+			require.False(t, diags.HasError(), "%v", diags)
+			require.Equal(t, "test-project", state.ID)
 
 			mu.Lock()
 			body := createBody
@@ -182,7 +250,7 @@ func TestUnitAliCloudLogProjectDataRedundancyTypeCreate(t *testing.T) {
 			} else {
 				require.NotContains(t, body, "dataRedundancyType")
 			}
-			require.Equal(t, "ZRS", d.Get("data_redundancy_type"))
+			require.Equal(t, "ZRS", state.Attributes["data_redundancy_type"])
 		})
 	}
 }
@@ -314,6 +382,56 @@ func TestUnitAliCloudLogProjectRecycleBinEnabledCreate(t *testing.T) {
 			}
 			require.Equal(t, fmt.Sprintf("%t", remoteRecycle), state.Attributes["recycle_bin_enabled"])
 		})
+	}
+}
+
+func TestUnitAliCloudLogProjectRecycleBinRefreshPreservesState(t *testing.T) {
+	var mu sync.Mutex
+	reads := 0
+	responses := []string{`,"recycleBinEnabled":true`, ``, `,"recycleBinEnabled":null`, `,"recycleBinEnabled":false`}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch req.Method + " " + req.URL.Path {
+		case "GET /":
+			if reads >= len(responses) {
+				t.Error("unexpected Project read")
+				http.NotFound(w, req)
+				return
+			}
+			fmt.Fprintf(w, `{"projectName":"test-project"%s}`, responses[reads])
+			reads++
+		case "GET /tags":
+			fmt.Fprint(w, `{"tagResources":[]}`)
+		case "GET /policy":
+			fmt.Fprint(w, `{}`)
+		default:
+			t.Errorf("unexpected request %s %s", req.Method, req.URL.Path)
+			http.NotFound(w, req)
+		}
+	}))
+	defer server.Close()
+	client := newSLSMockClient(t, server.URL)
+	r := logProjectResource(t)
+	d := r.Data(nil)
+	d.SetId("test-project")
+	config := sdkterraform.NewResourceConfigRaw(map[string]interface{}{"project_name": d.Id(), "recycle_bin_enabled": true})
+	for _, want := range []string{"true", "true", "true", "false"} {
+		require.NoError(t, r.Read(d, client))
+		state := d.State()
+		require.Equal(t, want, state.Attributes["recycle_bin_enabled"])
+		diff, err := r.Diff(context.Background(), state, config, client)
+		require.NoError(t, err)
+		if want == "true" {
+			if diff != nil {
+				require.NotContains(t, diff.Attributes, "recycle_bin_enabled")
+			}
+		} else {
+			require.NotNil(t, diff)
+			require.Contains(t, diff.Attributes, "recycle_bin_enabled")
+		}
+		d = r.Data(state)
 	}
 }
 
@@ -557,33 +675,7 @@ func TestUnitAliCloudLogProjectPolicyLifecycle(t *testing.T) {
 			defer server.Close()
 
 			// Both SLS clients use project-prefixed hostnames. Route them to the local API.
-			t.Setenv("HTTP_PROXY", server.URL)
-			credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("test-ak").SetAccessKeySecret("test-sk"))
-			require.NoError(t, err)
-			conf := config.Config{
-				RegionId:             "cn-hangzhou",
-				AccountType:          "Domestic",
-				Credential:           credential,
-				AccessKey:            "test-ak",
-				SecretKey:            "test-sk",
-				SkipRegionValidation: true,
-				Protocol:             "http",
-				Endpoints:            new(sync.Map),
-				SignVersion:          new(sync.Map),
-			}
-			client, err := client.NewClient(&conf)
-			require.NoError(t, err)
-			proxy, err := url.Parse(server.URL)
-			require.NoError(t, err)
-			conf.Endpoints.Store("sls", "sls.invalid:"+proxy.Port())
-			_, err = client.WithLogClient(func(c *sls.Client) (interface{}, error) {
-				c.Endpoint = "http://sls.invalid"
-				transport := &http.Transport{Proxy: http.ProxyURL(proxy)}
-				t.Cleanup(transport.CloseIdleConnections)
-				c.SetHTTPClient(&http.Client{Transport: transport})
-				return nil, nil
-			})
-			require.NoError(t, err)
+			client := newSLSMockClient(t, server.URL)
 
 			ctx := context.Background()
 			d := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{"project_name": project, "policy": policy})
@@ -614,6 +706,161 @@ func TestUnitAliCloudLogProjectPolicyLifecycle(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUnitAliCloudLogProjectGovernanceFields(t *testing.T) {
+	const project = "test-project"
+	const description = "existing description"
+	r := logProjectResource(t)
+	for _, tc := range []struct {
+		name          string
+		create        bool
+		configured    cty.Value
+		createWithLRS bool
+		changeDesc    bool
+		ignoreRecycle bool
+		wantWrite     map[string]interface{}
+	}{
+		{"create_omitted", true, cty.NullVal(cty.Bool), false, false, false, map[string]interface{}{"projectName": project, "description": description}},
+		{"create_false_and_lrs", true, cty.False, true, false, false, map[string]interface{}{"projectName": project, "description": description, "recycleBinEnabled": false, "dataRedundancyType": "LRS"}},
+		{"update_false", false, cty.False, false, false, false, map[string]interface{}{"description": description, "recycleBinEnabled": false}},
+		{"update_description_only", false, cty.NullVal(cty.Bool), false, true, false, map[string]interface{}{"description": "changed"}},
+		{"update_description_without_resending_unchanged_setting", false, cty.True, false, true, false, map[string]interface{}{"description": "changed"}},
+		{"update_description_ignoring_recycle_bin", false, cty.False, false, true, true, map[string]interface{}{"description": "changed"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var mu sync.Mutex
+			var writes []map[string]interface{}
+			remoteDesc, recycle := description, true
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				w.Header().Set("Content-Type", "application/json")
+				switch req.Method + " " + req.URL.Path {
+				case "POST /", "PUT /":
+					var body map[string]interface{}
+					if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+						t.Error(err)
+						http.Error(w, "invalid JSON", http.StatusBadRequest)
+						return
+					}
+					writes = append(writes, body)
+					remoteDesc, _ = body["description"].(string)
+					if enabled, ok := body["recycleBinEnabled"].(bool); ok {
+						recycle = enabled
+					}
+					fmt.Fprint(w, `{}`)
+				case "GET /":
+					fmt.Fprintf(w, `{"projectName":%q,"description":%q,"recycleBinEnabled":%t,"dataRedundancyType":"LRS"}`, project, remoteDesc, recycle)
+				case "GET /tags":
+					fmt.Fprint(w, `{"tagResources":[]}`)
+				case "GET /policy":
+					fmt.Fprint(w, `{}`)
+				default:
+					t.Errorf("unexpected request %s %s", req.Method, req.URL.Path)
+					http.NotFound(w, req)
+				}
+			}))
+			defer server.Close()
+			client := newSLSMockClient(t, server.URL)
+			ctx := context.Background()
+			desiredDesc := description
+			if tc.changeDesc {
+				desiredDesc = "changed"
+			}
+			attrs := map[string]interface{}{"project_name": project, "description": desiredDesc}
+			redundancy := cty.NullVal(cty.String)
+			if tc.createWithLRS {
+				attrs["data_redundancy_type"] = "LRS"
+				redundancy = cty.StringVal("LRS")
+			}
+			if !tc.configured.IsNull() {
+				attrs["recycle_bin_enabled"] = tc.ignoreRecycle || tc.configured.True()
+			}
+			config := sdkterraform.NewResourceConfigRaw(attrs)
+			var state *sdkterraform.InstanceState
+			if !tc.create {
+				d := r.Data(nil)
+				d.SetId(project)
+				require.NoError(t, r.Read(d, client))
+				state = d.State()
+				require.Equal(t, "true", state.Attributes["recycle_bin_enabled"])
+			}
+			diff, err := r.Diff(ctx, state, config, client)
+			require.NoError(t, err)
+			require.NotNil(t, diff)
+			diff.RawConfig = cty.ObjectVal(map[string]cty.Value{"data_redundancy_type": redundancy, "recycle_bin_enabled": tc.configured})
+			if !tc.create {
+				require.False(t, diff.RequiresNew())
+				diff.RawState = cty.ObjectVal(map[string]cty.Value{"recycle_bin_enabled": cty.True})
+				if tc.ignoreRecycle {
+					diff.RawPlan = diff.RawState
+				}
+			}
+			result, diags := r.Apply(ctx, state, diff, client)
+			require.False(t, diags.HasError(), "%v", diags)
+			mu.Lock()
+			got := append([]map[string]interface{}(nil), writes...)
+			mu.Unlock()
+			require.Equal(t, []map[string]interface{}{tc.wantWrite}, got)
+			require.Equal(t, project, result.ID)
+			require.Equal(t, "LRS", result.Attributes["data_redundancy_type"])
+			require.Equal(t, fmt.Sprint(tc.ignoreRecycle || tc.configured.IsNull() || tc.configured.True()), result.Attributes["recycle_bin_enabled"])
+			require.Equal(t, desiredDesc, result.Attributes["description"])
+			next, err := r.Diff(ctx, result, config, client)
+			require.NoError(t, err)
+			if next != nil {
+				require.NotContains(t, next.Attributes, "data_redundancy_type")
+				require.NotContains(t, next.Attributes, "recycle_bin_enabled")
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudLogProjectRedundancyPlan(t *testing.T) {
+	r := logProjectResource(t)
+	d := r.Data(nil)
+	d.SetId("test-project")
+	require.NoError(t, d.Set("project_name", "test-project"))
+	require.NoError(t, d.Set("data_redundancy_type", "LRS"))
+	config := sdkterraform.NewResourceConfigRaw(map[string]interface{}{"project_name": "test-project", "data_redundancy_type": "ZRS"})
+	diff, err := r.Diff(context.Background(), d.State(), config, nil)
+	require.NoError(t, err)
+	require.True(t, diff.RequiresNew())
+	invalid := sdkterraform.NewResourceConfigRaw(map[string]interface{}{"project_name": "test-project", "data_redundancy_type": "invalid"})
+	require.True(t, r.Validate(invalid).HasError())
+}
+
+func newSLSMockClient(t *testing.T, endpoint string) *client.AliyunClient {
+	t.Helper()
+	t.Setenv("HTTP_PROXY", endpoint)
+	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("test-ak").SetAccessKeySecret("test-sk"))
+	require.NoError(t, err)
+	conf := config.Config{
+		RegionId:             "cn-hangzhou",
+		AccountType:          "Domestic",
+		Credential:           credential,
+		AccessKey:            "test-ak",
+		SecretKey:            "test-sk",
+		SkipRegionValidation: true,
+		Protocol:             "http",
+		Endpoints:            new(sync.Map),
+		SignVersion:          new(sync.Map),
+	}
+	client, err := client.NewClient(&conf)
+	require.NoError(t, err)
+	proxy, err := url.Parse(endpoint)
+	require.NoError(t, err)
+	conf.Endpoints.Store("sls", "sls.invalid:"+proxy.Port())
+	_, err = client.WithLogClient(func(c *sls.Client) (interface{}, error) {
+		c.Endpoint = "http://sls.invalid"
+		transport := &http.Transport{Proxy: http.ProxyURL(proxy)}
+		t.Cleanup(transport.CloseIdleConnections)
+		c.SetHTTPClient(&http.Client{Transport: transport})
+		return nil, nil
+	})
+	require.NoError(t, err)
+	return client
 }
 
 func init() {

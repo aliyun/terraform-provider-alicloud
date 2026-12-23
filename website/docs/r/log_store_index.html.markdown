@@ -122,6 +122,7 @@ The field_search-json_keys supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the log store index. It formats of `<project>:<logstore>`.
+* `ttl` - (Int) The lifetime of index files, in days, as reported by SLS. This is not the Logstore data retention period.
 
 ## Import
 

@@ -1,6 +1,9 @@
 package sls
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -674,45 +677,46 @@ func (s *Service) SlsEtlStateRefreshFunc(id string, field string, failStates []s
 
 // DescribeSlsLogtailConfig <<< Encapsulated get interface for Sls LogtailConfig.
 
-func (s *Service) DescribeSlsLogtailConfig(id string) (object map[string]interface{}, err error) {
-	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]*string
+func (s *Service) DescribeSlsLogtailConfig(id string) (map[string]interface{}, error) {
 	parts := strings.Split(id, ":")
 	if len(parts) != 2 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
+		return nil, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
 	}
 	configName := parts[1]
-	request = make(map[string]interface{})
-	query = make(map[string]*string)
-	hostMap := make(map[string]*string)
-	hostMap["project"] = helper.StringPointer(parts[0])
-
+	hostMap := map[string]*string{"project": helper.StringPointer(parts[0])}
 	action := fmt.Sprintf("/configs/%s", configName)
-
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.Do("Sls", helper.RoaParam("GET", "2020-12-30", "GetConfig", action), query, nil, nil, hostMap, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	params := helper.RoaParam("GET", "2020-12-30", "GetConfig", action)
+	params.BodyType = helper.StringPointer("byte")
+	response, err := helper.RetryWithPolicy(context.Background(), time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return s.client.Do("Sls", params, nil, nil, nil, hostMap, false)
 	})
-	logs.AddDebug(action, response, request)
+	logSLSLogtailConfigAction("GetConfig", parts[0], configName)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"ConfigNotExist"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("LogtailConfig", id), errs.NotFoundMsg, response)
+			return nil, errs.WrapErrorf(errs.NotFoundErr("LogtailConfig", id), errs.NotFoundMsg, id)
 		}
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	return response, nil
+	raw, ok := response["body"].([]byte)
+	if !ok || !json.Valid(raw) {
+		return nil, fmt.Errorf("GetConfig for %s returned an invalid JSON response", id)
+	}
+	// 在 SDK 转成 float64 之前取原始响应，保留配置中的 JSON 数字。
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var object map[string]interface{}
+	if err := decoder.Decode(&object); err != nil || object == nil {
+		return nil, fmt.Errorf("GetConfig for %s returned a non-object response", id)
+	}
+	for _, field := range []string{"inputDetail", "outputDetail"} {
+		if value := object[field]; value != nil {
+			if _, ok := value.(map[string]interface{}); !ok {
+				return nil, fmt.Errorf("GetConfig for %s returned invalid %s: expected a JSON object", id, field)
+			}
+		}
+	}
+	return object, nil
 }
 
 func (s *Service) SlsLogtailConfigStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

@@ -73,7 +73,7 @@ The following arguments are supported:
 
   - ip: The machine group uses IP addresses as identifiers.
   - userdefined: The machine group uses custom identifiers.
-* `machine_list` - (Required, ForceNew, Set) The identification information of the machine group.
+* `machine_list` - (Required, Set) The complete set of machine identifiers. Updating this set modifies the machine group in place.
   - If machineidentifiytype is configured to ip, enter the ip address of the server.
   - If machineidentifiytype is configured to userdefined, enter a custom identifier here.
 * `project_name` - (Required, ForceNew, String) The name of the project.
@@ -98,6 +98,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Machine Group.
+* `update` - (Defaults to 5 mins) Used when updating the Machine Group.
 * `delete` - (Defaults to 5 mins) Used when delete the Machine Group.
 
 ## Import

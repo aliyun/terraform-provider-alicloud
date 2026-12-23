@@ -93,6 +93,37 @@ func TestUnitCommonAddDebug(t *testing.T) {
 	}
 }
 
+func TestUnitLogsAddDebugMasksRawJSON(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var debug bytes.Buffer
+	original := log.Writer()
+	log.SetOutput(&debug)
+	t.Cleanup(func() { log.SetOutput(original) })
+
+	const raw = `[{"password":"fake-raw-password","label":"visible-label","number":9007199254740993}]`
+	detail := map[string]json.RawMessage{
+		"plugins":      json.RawMessage(raw),
+		"malformed":    json.RawMessage(`{"password":"fake-invalid-password"`),
+		"clientSecret": json.RawMessage(`"fake-sensitive-key"`),
+	}
+	check := func() {
+		t.Helper()
+		if got := debug.String(); strings.Contains(got, "fake-") || !strings.Contains(got, "visible-label") || !strings.Contains(got, "9007199254740993") || !strings.Contains(got, sensitiveValueMask) {
+			t.Fatal("debug output did not redact raw JSON while preserving safe fields")
+		}
+		debug.Reset()
+	}
+	AddDebug("raw JSON", map[string]interface{}{"details": detail}, map[string]interface{}{"details": detail})
+	check()
+	rpcRequest := &requests.RpcRequest{}
+	rpcRequest.InitWithApiInfo("sls", "2020-12-30", "UpdateConfig", "sls", "openAPI")
+	AddDebug("raw JSON typed form", detail, rpcRequest, detail)
+	check()
+	if string(detail["plugins"]) != raw {
+		t.Fatal("masking changed the original request")
+	}
+}
+
 func TestUnitLogsMaskSensitiveValue(t *testing.T) {
 	tests := []struct {
 		name  string
