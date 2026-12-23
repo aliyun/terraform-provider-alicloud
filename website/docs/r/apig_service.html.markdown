@@ -63,7 +63,6 @@ resource "alicloud_apig_gateway" "defaultFsRKYn" {
   }
   vswitch {
     vswitch_id = alicloud_vswitch.defaultvswitch.id
-    name       = alicloud_vswitch.defaultvswitch.vswitch_name
   }
   zone_config {
     select_option = "Auto"
@@ -116,6 +115,7 @@ The following arguments are supported:
   - `VIP`: a fixed-address service (set `addresses`).
   - `DNS`: a DNS domain service (set `addresses`, optionally `dns_servers`).
   - `FC3`: a Function Compute service (set `qualifier`).
+* `use_socks5_proxy` - (Optional, Computed, Bool, Available since v2.8.0) Specifies whether to access the backend service through your VPC. When set to `true`, the service accesses backend services through your VPC; when set to `false`, it uses the shared gateway egress. If omitted when the service is created, the default value depends on the service source type; if the API does not return this value, the provider records `false` and the service keeps the historical egress rule. For an existing service, omitting or removing this argument keeps the current setting; set it explicitly to `true` or `false` to change it.
 
 ---
 

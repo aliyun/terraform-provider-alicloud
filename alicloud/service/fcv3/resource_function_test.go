@@ -2,6 +2,7 @@ package fcv3_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -2394,4 +2395,161 @@ data "alicloud_security_groups" "sg1" {
   vpc_id = data.alicloud_vpcs.default.ids.1
 }
 `, name)
+}
+
+// Case TestAccFcv3Function_logConfigSLSNotReady: the log_config references a
+// project/logstore that does not exist. The create path retries the transient
+// SLS eventual-consistency error ("project|logstore '<name>' does not exist")
+// within the create timeout, then surfaces the last API error. A short create
+// timeout keeps the negative case fast and proves the retry is bounded: the
+// step must fail with the original validation message instead of looping
+// forever or succeeding.
+func TestAccAliCloudFcv3Function_logConfigSLSNotReady(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_fcv3_function.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudFc3FunctionMap6916)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeFunction")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sfc3function%d", acctest.DefaultRegionToTest, rand)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+resource "alicloud_fcv3_function" "default" {
+  function_name = "%s"
+  memory_size   = 512
+  runtime       = "python3.9"
+  handler       = "index.handler"
+  cpu           = "0.5"
+  disk_size     = 512
+  code {
+    zip_file = "UEsDBBQACAAIAAAAAAAAAAAAAAAAAAAAAAAIAAAAaW5kZXgucHmEkEFKxEAQRfd9ig9ZTCJOooIwDMwNXLqXnnQlaalUhU5lRj2KZ/FOXkESGR114bJ/P/7jV4b1xRq1hijtFpM1682cuNgPmgysbRulPT0fRxXnMtwrSPyeCdYRokSLnuMLJTTkbUqEvDMbxm1VdcRD6Tk+T1LW2ldB66knsYdA5iNX17ebm6tN2VnPhcswMPmREPuBacb+CiapLarAj9gT6/H97dVlCNScY3mtYvRkxdZlwDKDEnanPWVLdrdkeXEGlFEazVdfPVHaVeHc3N15CUwppwOJXeK7HshAB8NuOU7J6sP4SRXuH/EvbUfMiqMmDqv5M5FNSfAj/wgAAP//UEsHCPl//NYAAQAArwEAAFBLAQIUABQACAAIAAAAAAD5f/zWAAEAAK8BAAAIAAAAAAAAAAAAAAAAAAAAAABpbmRleC5weVBLBQYAAAAAAQABADYAAAA2AQAAAAA="
+  }
+  log_config {
+    project  = "%s-nonexistent"
+    logstore = "%s-nonexistent"
+  }
+  timeouts {
+    create = "1m"
+  }
+}
+`, name, name, name),
+				ExpectError: regexp.MustCompile(`(project|logstore) '[^']+' does not exist`),
+			},
+		},
+	})
+}
+
+// Case TestAccFcv3Function_logConfigSLSNotReadyUpdate: the update path drives
+// the same transient SLS eventual-consistency window as the create path.
+// Step 1 creates the function with log_config referencing an SLS
+// project/logstore created in the same apply. Step 2 switches log_config to a
+// project/logstore that does not exist, so the function update (RoaPut) is
+// answered with the 400 InvalidArgument "project|logstore '<name>' does not
+// exist" validation error. The update retries within the (shortened) update
+// timeout and then surfaces the last API error: the step must fail with the
+// original validation message instead of looping forever or succeeding,
+// which proves the retry branch wired into resourceFunctionUpdate is
+// reachable and bounded.
+func TestAccAliCloudFcv3Function_logConfigSLSNotReadyUpdate(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_fcv3_function.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudFc3FunctionMap6916)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeFunction")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sfc3function%d", acctest.DefaultRegionToTest, rand)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+resource "alicloud_log_project" "default" {
+  project_name = "%s"
+  description  = "%s"
+}
+
+resource "alicloud_log_store" "default" {
+  project_name          = alicloud_log_project.default.name
+  logstore_name         = "%s"
+  shard_count           = 3
+  auto_split            = true
+  max_split_shard_count = 60
+  append_meta           = true
+}
+
+resource "alicloud_fcv3_function" "default" {
+  function_name = "%s"
+  memory_size   = 512
+  runtime       = "python3.9"
+  handler       = "index.handler"
+  cpu           = "0.5"
+  disk_size     = 512
+  code {
+    zip_file = "UEsDBBQACAAIAAAAAAAAAAAAAAAAAAAAAAAIAAAAaW5kZXgucHmEkEFKxEAQRfd9ig9ZTCJOooIwDMwNXLqXnnQlaalUhU5lRj2KZ/FOXkESGR114bJ/P/7jV4b1xRq1hijtFpM1682cuNgPmgysbRulPT0fRxXnMtwrSPyeCdYRokSLnuMLJTTkbUqEvDMbxm1VdcRD6Tk+T1LW2ldB66knsYdA5iNX17ebm6tN2VnPhcswMPmREPuBacb+CiapLarAj9gT6/H97dVlCNScY3mtYvRkxdZlwDKDEnanPWVLdrdkeXEGlFEazVdfPVHaVeHc3N15CUwppwOJXeK7HshAB8NuOU7J6sP4SRXuH/EvbUfMiqMmDqv5M5FNSfAj/wgAAP//UEsHCPl//NYAAQAArwEAAFBLAQIUABQACAAIAAAAAAD5f/zWAAEAAK8BAAAIAAAAAAAAAAAAAAAAAAAAAABpbmRleC5weVBLBQYAAAAAAQABADYAAAA2AQAAAAA="
+  }
+  log_config {
+    project  = alicloud_log_project.default.name
+    logstore = alicloud_log_store.default.logstore_name
+  }
+  depends_on = [alicloud_log_store.default]
+}
+`, name, name, name, name),
+			},
+			{
+				Config: fmt.Sprintf(`
+resource "alicloud_log_project" "default" {
+  project_name = "%s"
+  description  = "%s"
+}
+
+resource "alicloud_log_store" "default" {
+  project_name          = alicloud_log_project.default.name
+  logstore_name         = "%s"
+  shard_count           = 3
+  auto_split            = true
+  max_split_shard_count = 60
+  append_meta           = true
+}
+
+resource "alicloud_fcv3_function" "default" {
+  function_name = "%s"
+  memory_size   = 512
+  runtime       = "python3.9"
+  handler       = "index.handler"
+  cpu           = "0.5"
+  disk_size     = 512
+  code {
+    zip_file = "UEsDBBQACAAIAAAAAAAAAAAAAAAAAAAAAAAIAAAAaW5kZXgucHmEkEFKxEAQRfd9ig9ZTCJOooIwDMwNXLqXnnQlaalUhU5lRj2KZ/FOXkESGR114bJ/P/7jV4b1xRq1hijtFpM1682cuNgPmgysbRulPT0fRxXnMtwrSPyeCdYRokSLnuMLJTTkbUqEvDMbxm1VdcRD6Tk+T1LW2ldB66knsYdA5iNX17ebm6tN2VnPhcswMPmREPuBacb+CiapLarAj9gT6/H97dVlCNScY3mtYvRkxdZlwDKDEnanPWVLdrdkeXEGlFEazVdfPVHaVeHc3N15CUwppwOJXeK7HshAB8NuOU7J6sP4SRXuH/EvbUfMiqMmDqv5M5FNSfAj/wgAAP//UEsHCPl//NYAAQAArwEAAFBLAQIUABQACAAIAAAAAAD5f/zWAAEAAK8BAAAIAAAAAAAAAAAAAAAAAAAAAABpbmRleC5weVBLBQYAAAAAAQABADYAAAA2AQAAAAA="
+  }
+  log_config {
+    project  = "%s-nonexistent"
+    logstore = "%s-nonexistent"
+  }
+  timeouts {
+    update = "1m"
+  }
+  depends_on = [alicloud_log_store.default]
+}
+`, name, name, name, name, name, name),
+				ExpectError: regexp.MustCompile(`(project|logstore) '[^']+' does not exist`),
+			},
+		},
+	})
 }

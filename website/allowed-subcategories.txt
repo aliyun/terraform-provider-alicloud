@@ -16,6 +16,7 @@ Anti-DDoS Pro (DdosBgp)
 Anti-DDoS Pro (DdosCoo)
 Anycast Elastic IP Address (Eipanycast)
 API Gateway
+App Streaming
 Application Load Balancer (ALB)
 Application Real-Time Monitoring Service (ARMS)
 Apsara Agile Live (IMP)

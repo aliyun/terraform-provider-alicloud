@@ -217,13 +217,9 @@ func (s *EbsService) DiskPoolDeleteStateRefreshFunc(ctx context.Context, id, reg
 // polling instead of completing on the pre-update Running status.
 const diskPoolUpdatePendingCapacity = "Running_CapacityPending"
 
-// DiskPoolUpdateStateRefreshFunc reports the DiskPool waiter status for the
-// Update capacity change. It is used instead of DiskPoolStateRefreshFunc so
-// the waiter does not treat the pre-update Running status as completion:
-// an asynchronous expansion that has not settled yet keeps reporting
-// diskPoolUpdatePendingCapacity, preventing the old CapacityGb from being
-// projected into state (formal review F-01).
-func (s *EbsService) DiskPoolUpdateStateRefreshFunc(ctx context.Context, id, regionId string, targetCapacityGb int64, failStates []string) retry.StateRefreshFunc {
+// DiskPoolUpdateStateRefreshFunc waits for the capacity change even when
+// the DiskPool reports Running throughout the resize.
+func (s *EbsService) DiskPoolUpdateStateRefreshFunc(ctx context.Context, id, regionId string, targetCapacityGb int64, isShrink bool, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeDiskPool(ctx, id, regionId)
 		if err != nil {
@@ -238,7 +234,7 @@ func (s *EbsService) DiskPoolUpdateStateRefreshFunc(ctx context.Context, id, reg
 				return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
 			}
 		}
-		waiterStatus, err := diskPoolUpdateWaiterStatus(object, targetCapacityGb)
+		waiterStatus, err := diskPoolUpdateWaiterStatus(object, targetCapacityGb, isShrink)
 		if err != nil {
 			return nil, "", err
 		}
@@ -246,18 +242,12 @@ func (s *EbsService) DiskPoolUpdateStateRefreshFunc(ctx context.Context, id, reg
 	}
 }
 
-// diskPoolUpdateWaiterStatus maps a GetDiskPool object to the waiter status
-// used after UpdateDiskPool: when the remote status is Running but the remote
-// CapacityGb has not reached the target, it reports
-// diskPoolUpdatePendingCapacity so the waiter keeps polling; the wait
-// converges once the remote capacity covers the target (>=) instead of
-// requiring strict equality, because automatic expansion can push the remote
-// CapacityGb past the requested target and a strict waiter would then poll
-// until the timeout (formal review F-08); a missing or null CapacityGb keeps
-// the wait pending, while a present CapacityGb that fails to parse is an
-// error instead of being treated as pending forever (QA V-05, AI review
-// 269439795); every other status is passed through unchanged.
-func diskPoolUpdateWaiterStatus(object map[string]interface{}, targetCapacityGb int64) (string, error) {
+// diskPoolUpdateWaiterStatus checks whether a Running DiskPool has converged
+// on the requested capacity. Expansion accepts capacity >= target because
+// automatic expansion can overshoot the requested size; shrink requires exact
+// equality (capacity == target) so an unexpected lower capacity never settles
+// into an inconsistent state.
+func diskPoolUpdateWaiterStatus(object map[string]interface{}, targetCapacityGb int64, isShrink bool) (string, error) {
 	status := fmt.Sprint(object["Status"])
 	if status == diskPoolStatusRunning {
 		raw, ok := object["CapacityGb"]
@@ -268,7 +258,7 @@ func diskPoolUpdateWaiterStatus(object map[string]interface{}, targetCapacityGb 
 		if err != nil {
 			return "", fmt.Errorf("$.DiskPool.CapacityGb: %s", err)
 		}
-		if capacity < targetCapacityGb {
+		if (!isShrink && capacity < targetCapacityGb) || (isShrink && capacity != targetCapacityGb) {
 			return diskPoolUpdatePendingCapacity, nil
 		}
 	}

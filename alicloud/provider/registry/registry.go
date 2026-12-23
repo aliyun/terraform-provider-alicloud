@@ -24,6 +24,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/amqpopen"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/apig"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/apigateway"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/appstreaming"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/arms"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bailian"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bastionhost"
@@ -216,6 +217,7 @@ var servicePackages = []conns.ServicePackage{
 	amqpopen.ServicePackage(),
 	apig.ServicePackage(),
 	apigateway.ServicePackage(),
+	appstreaming.ServicePackage(),
 	arms.ServicePackage(),
 	bailian.ServicePackage(),
 	bpstudio.ServicePackage(),

@@ -164,6 +164,9 @@ var productCodeToConfigEndpoints = map[string]string{
 // Key: product code, its value equals to the gateway code of the API after converting it to lowercase and using underscores
 // Value: product endpoint
 // The priority of this configuration is higher than location service, lower than user environment variable configuration
+// cloud_siem is pinned to the centralized threat analysis data management center:
+// the Location service cannot resolve the product and cloud-siem.aliyuncs.com
+// does not resolve, while cloud-siem.cn-shanghai.aliyuncs.com serves the API.
 var irregularProductEndpoint = map[string]string{
 	"tablestore": "tablestore.%s.aliyuncs.com",
 	"dlfnext":    "dlfnext.%s.aliyuncs.com",
@@ -196,6 +199,8 @@ var irregularProductEndpoint = map[string]string{
 	// VPC endpoint sandbox-vpc.<region>.aliyuncs.com is selected via the
 	// provider endpoints block or the ALIBABA_CLOUD_ENDPOINT_SANDBOX env var.
 	"sandbox": "sandbox.%s.aliyuncs.com",
+	// AppStreaming: regional public endpoint appstream-center.<region>.aliyuncs.com.
+	"appstream_center": "appstream-center.%s.aliyuncs.com",
 }
 
 // irregularProductEndpointForIntlRegion specially records those product codes that

@@ -51,6 +51,7 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_apig_plugin_attachment",
 				Factory:  NewPluginAttachmentResource,
 			},
+			{TypeName: "alicloud_apig_operation", Factory: NewOperationResource},
 		},
 		DataSources: []conns.DataSource{
 			{
@@ -65,6 +66,7 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_apig_plugin_attachments",
 				Factory:  NewPluginAttachmentsDataSource,
 			},
+			{TypeName: "alicloud_apig_operations", Factory: NewOperationsDataSource},
 		},
 	}
 }

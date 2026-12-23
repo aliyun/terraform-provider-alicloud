@@ -114,10 +114,24 @@ func (s *EssService) DescribeEssAlarm(id string) (alarm ess.Alarm, err error) {
 }
 
 func (s *EssService) DescribeEssLifecycleHook(id string) (hook ess.LifecycleHook, err error) {
+	return s.describeEssLifecycleHook(id, true)
+}
+
+// DescribeEssLifecycleHookNoRetry is DescribeEssLifecycleHook with SDK-level
+// auto retry disabled, for callers that own retries through helper.Retry.
+func (s *EssService) DescribeEssLifecycleHookNoRetry(id string) (hook ess.LifecycleHook, err error) {
+	return s.describeEssLifecycleHook(id, false)
+}
+
+func (s *EssService) describeEssLifecycleHook(id string, autoRetry bool) (hook ess.LifecycleHook, err error) {
 	request := ess.CreateDescribeLifecycleHooksRequest()
 	request.LifecycleHookId = &[]string{id}
 	request.RegionId = s.client.RegionId
-	raw, err := s.client.WithEssClient(func(essClient *ess.Client) (interface{}, error) {
+	withClient := s.client.WithEssClient
+	if !autoRetry {
+		withClient = s.client.WithEssClientNoRetry
+	}
+	raw, err := withClient(func(essClient *ess.Client) (interface{}, error) {
 		return essClient.DescribeLifecycleHooks(request)
 	})
 	if err != nil {

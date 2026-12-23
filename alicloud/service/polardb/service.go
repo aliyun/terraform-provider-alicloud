@@ -2001,23 +2001,26 @@ func (s *Service) PolarDBClusterCategoryRefreshFunc(id string, failStates []stri
 }
 
 func (s *Service) DescribePolarDBGlobalDatabaseNetwork(id string) (object map[string]interface{}, err error) {
-	var response map[string]interface{}
+	return s.DescribePolarDBGlobalDatabaseNetworkWithTimeout(context.Background(), id, 5*time.Minute)
+}
+
+func (s *Service) DescribePolarDBGlobalDatabaseNetworkWithTimeout(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	requestCtx := ctx
+	if timeout > 0 {
+		var cancel context.CancelFunc
+		requestCtx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
 	client := s.client
 	action := "DescribeGlobalDatabaseNetwork"
 	request := map[string]interface{}{
 		"GDNId": id,
 	}
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("polardb", "2017-08-01", action, nil, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	response, err := helper.RetryWithPolicy(requestCtx, timeout, helper.DefaultReadPolicy().WithExtraCodes("LockTimeout"), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(requestCtx, "polardb", "2017-08-01", action, nil, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {

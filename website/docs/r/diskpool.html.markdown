@@ -15,8 +15,12 @@ Provides an Agentic DiskPool resource. A DiskPool is an elastic block storage po
 ## Example Usage
 
 ```terraform
+provider "alicloud" {
+  region = "cn-shanghai"
+}
+
 resource "alicloud_diskpool" "default" {
-  zone_id     = "cn-hangzhou-k"
+  zone_id     = "cn-shanghai-f"
   capacity_gb = 10240
   type        = "Standard"
 }
@@ -27,7 +31,7 @@ resource "alicloud_diskpool" "default" {
 The following arguments are supported:
 
 * `zone_id` - (Required, ForceNew) The zone ID of the DiskPool. It cannot be changed after creation.
-* `capacity_gb` - (Required) The capacity of the DiskPool in GB. The capacity can only be expanded: the update API does not accept a smaller capacity, so an update with a `capacity_gb` lower than the remote capacity fails. Automatic expansion (see `enable_auto_expand`) and out-of-band changes can grow the remote capacity beyond the configured value; either raise `capacity_gb` accordingly or exclude it from updates with `lifecycle { ignore_changes = [capacity_gb] }`.
+* `capacity_gb` - (Required) The capacity of the DiskPool in GB. You can increase or decrease the capacity in place. When shrinking the pool, the new capacity must be at least the total capacity of all cloud disks in the pool and must meet the minimum capacity required by the service. If you enable `enable_auto_expand`, use `lifecycle { ignore_changes = [capacity_gb] }` to prevent Terraform from undoing automatic expansion.
 * `type` - (Required) The type of the DiskPool. Valid value: `Standard`. It cannot be changed after creation.
 * `region_id` - (Optional, ForceNew, Computed) The region ID of the DiskPool. It must match the region configured on the provider; a mismatch is rejected because the requests are signed and routed for the provider region. If not set, the region configured on the provider is used. If the provider region changes while the DiskPool is already in the state, remove the resource from the state with `terraform state rm` (or point the provider back at the DiskPool's region) before applying again.
 * `disk_pool_name` - (Optional, ForceNew, Computed) The name of the DiskPool. It is accepted only at creation; changing it replaces the DiskPool.

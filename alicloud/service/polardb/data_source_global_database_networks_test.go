@@ -10,6 +10,7 @@ import (
 )
 
 func TestAccAlicloudPolarDBGlobalDatabaseNetworkDataSource(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	rand := tfacctest.RandInt()
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudPolarDBGlobalDatabaseNetworkDataSourceName(rand, map[string]string{
@@ -76,6 +77,7 @@ func TestAccAlicloudPolarDBGlobalDatabaseNetworkDataSource(t *testing.T) {
 			"networks.0.id":                          CHECKSET,
 			"networks.0.gdn_id":                      CHECKSET,
 			"networks.0.description":                 CHECKSET,
+			"networks.0.gdn_version":                 CHECKSET,
 			"networks.0.db_type":                     CHECKSET,
 			"networks.0.db_version":                  CHECKSET,
 			"networks.0.create_time":                 CHECKSET,
@@ -128,6 +130,7 @@ func testAccCheckAlicloudPolarDBGlobalDatabaseNetworkDataSourceName(rand int, at
 	resource "alicloud_polardb_global_database_network" "default" {
 		db_cluster_id = "${alicloud_polardb_cluster.default.id}"
 		description   = var.name
+		gdn_version   = "1.0"
 	}
 	data "alicloud_polardb_global_database_networks" "default" {
 		%s

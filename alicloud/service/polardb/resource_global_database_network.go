@@ -1,15 +1,19 @@
 package polardb
 
 import (
+	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func ResourceGlobalDatabaseNetwork() *schema.Resource {
@@ -26,6 +30,24 @@ func ResourceGlobalDatabaseNetwork() *schema.Resource {
 			Update: schema.DefaultTimeout(3 * time.Minute),
 			Delete: schema.DefaultTimeout(10 * time.Minute),
 		},
+		CustomizeDiff: func(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+			if diff.Id() == "" {
+				return nil
+			}
+			previous, current := diff.GetChange("gdn_version")
+			previousValue, _ := previous.(string)
+			currentValue, _ := current.(string)
+			if previousValue == "" && !diff.GetRawConfig().IsNull() {
+				rawVersion, diagnostics := diff.GetRawConfigAt(cty.GetAttrPath("gdn_version"))
+				if diagnostics.HasError() {
+					return errs.WrapError(fmt.Errorf("error retrieving gdn_version from configuration: %s", diagnostics[0].Summary))
+				}
+				if !rawVersion.IsNull() && (!rawVersion.IsKnown() || currentValue != "") {
+					return fmt.Errorf("cannot determine the current gdn_version for existing resource %s; refresh must read Labels.GDNVersion before setting an explicit version", diff.Id())
+				}
+			}
+			return nil
+		},
 		Schema: map[string]*schema.Schema{
 			"db_cluster_id": {
 				Type:     schema.TypeString,
@@ -36,6 +58,18 @@ func ResourceGlobalDatabaseNetwork() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 				Computed: true,
+			},
+			"enable_global_domain_name": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
+			"gdn_version": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.StringIsNotEmpty,
 			},
 			"status": {
 				Type:     schema.TypeString,
@@ -57,6 +91,18 @@ func resourceGlobalDatabaseNetworkCreate(d *schema.ResourceData, meta interface{
 
 	if v, ok := d.GetOk("description"); ok {
 		request["GDNDescription"] = v
+	}
+
+	if v, ok := d.GetOk("gdn_version"); ok {
+		request["GDNVersion"] = v.(string)
+	}
+
+	enableGlobalDomainName, err := helper.GetWriteOnlyValue(d, cty.GetAttrPath("enable_global_domain_name"), cty.Bool)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if enableGlobalDomainName.IsKnown() && !enableGlobalDomainName.IsNull() {
+		request["EnableGlobalDomainName"] = enableGlobalDomainName.True()
 	}
 
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
@@ -96,10 +142,16 @@ func resourceGlobalDatabaseNetworkRead(d *schema.ResourceData, meta interface{})
 		}
 		return errs.WrapError(err)
 	}
-	dBClusterId := object["DBClusters"].([]interface{})[0].(map[string]interface{})["DBClusterId"]
-	d.Set("db_cluster_id", dBClusterId)
+	d.Set("db_cluster_id", object["DBClusterId"])
 	d.Set("description", object["GDNDescription"])
+	if labels, ok := object["Labels"].(map[string]interface{}); ok {
+		if v, ok := labels["GDNVersion"]; ok {
+			d.Set("gdn_version", fmt.Sprint(v))
+		}
+	}
 	d.Set("status", object["GDNStatus"])
+	globalDomainName, _ := object["GlobalDomainName"].(string)
+	d.Set("enable_global_domain_name", strings.TrimSpace(globalDomainName) != "")
 
 	return nil
 }
@@ -115,9 +167,14 @@ func resourceGlobalDatabaseNetworkUpdate(d *schema.ResourceData, meta interface{
 
 	if d.HasChange("description") {
 		update = true
+		if v, ok := d.GetOk("description"); ok {
+			request["GDNDescription"] = v
+		}
 	}
-	if v, ok := d.GetOk("description"); ok {
-		request["GDNDescription"] = v
+
+	if d.HasChange("enable_global_domain_name") {
+		update = true
+		request["EnableGlobalDomainName"] = d.Get("enable_global_domain_name").(bool)
 	}
 
 	if update {
