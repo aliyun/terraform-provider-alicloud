@@ -31,6 +31,7 @@ func TestUnitDiskPoolUpdateWaiterStatus(t *testing.T) {
 		name             string
 		object           map[string]interface{}
 		targetCapacityGb int64
+		isShrink         bool
 		expected         string
 		expectError      bool
 	}{
@@ -50,6 +51,36 @@ func TestUnitDiskPoolUpdateWaiterStatus(t *testing.T) {
 				"CapacityGb": 10240,
 			},
 			targetCapacityGb: 11264,
+			expected:         diskPoolUpdatePendingCapacity,
+		},
+		{
+			name: "shrink stays pending while running at the old capacity",
+			object: map[string]interface{}{
+				"Status":     "Running",
+				"CapacityGb": 11264,
+			},
+			targetCapacityGb: 10240,
+			isShrink:         true,
+			expected:         diskPoolUpdatePendingCapacity,
+		},
+		{
+			name: "shrink settles at the target capacity",
+			object: map[string]interface{}{
+				"Status":     "Running",
+				"CapacityGb": 10240,
+			},
+			targetCapacityGb: 10240,
+			isShrink:         true,
+			expected:         diskPoolStatusRunning,
+		},
+		{
+			name: "shrink stays pending below the target capacity",
+			object: map[string]interface{}{
+				"Status":     "Running",
+				"CapacityGb": 10240,
+			},
+			targetCapacityGb: 11264,
+			isShrink:         true,
 			expected:         diskPoolUpdatePendingCapacity,
 		},
 		{
@@ -135,7 +166,7 @@ func TestUnitDiskPoolUpdateWaiterStatus(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			status, err := diskPoolUpdateWaiterStatus(c.object, c.targetCapacityGb)
+			status, err := diskPoolUpdateWaiterStatus(c.object, c.targetCapacityGb, c.isShrink)
 			if c.expectError {
 				assert.Error(t, err)
 				assert.Contains(t, err.Error(), "$.DiskPool.CapacityGb")
@@ -181,7 +212,7 @@ func TestUnitDiskPoolUpdateWaiterKeepsWaitingUntilCapacitySettles(t *testing.T) 
 	defer patches.Reset()
 
 	service := &EbsService{}
-	refresh := service.DiskPoolUpdateStateRefreshFunc(context.Background(), "dp-unit-test", "cn-hangzhou", 11264, []string{diskPoolStatusDeleting})
+	refresh := service.DiskPoolUpdateStateRefreshFunc(context.Background(), "dp-unit-test", "cn-hangzhou", 11264, false, []string{diskPoolStatusDeleting})
 
 	// The first two polls describe the asynchronous window: the status is the
 	// pre-update Running but the capacity change has not settled, so the
@@ -223,7 +254,7 @@ func TestUnitDiskPoolUpdateRefreshReportsFailState(t *testing.T) {
 	defer patches.Reset()
 
 	service := &EbsService{}
-	refresh := service.DiskPoolUpdateStateRefreshFunc(context.Background(), "dp-unit-test", "cn-hangzhou", 11264, diskPoolWaiterFailStatuses())
+	refresh := service.DiskPoolUpdateStateRefreshFunc(context.Background(), "dp-unit-test", "cn-hangzhou", 11264, false, diskPoolWaiterFailStatuses())
 	_, _, err := refresh()
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), diskPoolStatusDeleting)

@@ -1,6 +1,7 @@
 package ecs
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -764,6 +765,28 @@ func (s *ServiceV2) EcsRamRoleAttachmentStateRefreshFunc(id string, field string
 // DescribeEcsElasticityAssurance <<< Encapsulated get interface for Ecs ElasticityAssurance.
 
 func (s *ServiceV2) DescribeEcsElasticityAssurance(id string) (object map[string]interface{}, err error) {
+	return s.DescribeEcsElasticityAssuranceWithContext(context.Background(), id, s.client.GetRetryTimeout(1*time.Minute))
+}
+
+// DescribeEcsElasticityAssuranceWithContext reads the assurance within a single read budget.
+func (s *ServiceV2) DescribeEcsElasticityAssuranceWithContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
+	readCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	// PackageType defaults to ElasticityAssurance on the service side, so a time-division
+	// elasticity assurance is invisible unless the type is requested explicitly.
+	for _, packageType := range []string{"", "TimeDivisionElasticityAssurance"} {
+		object, err = s.describeElasticityAssuranceByPackageType(readCtx, id, packageType)
+		if err == nil {
+			return object, nil
+		}
+		if !errs.NotFoundError(err) {
+			return object, err
+		}
+	}
+	return object, err
+}
+
+func (s *ServiceV2) describeElasticityAssuranceByPackageType(ctx context.Context, id string, packageType string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -772,20 +795,17 @@ func (s *ServiceV2) DescribeEcsElasticityAssurance(id string) (object map[string
 	query = make(map[string]interface{})
 	request["PrivatePoolOptions.Ids"] = convert.ConvertListToJsonString([]interface{}{id})
 	request["RegionId"] = client.RegionId
+	if packageType != "" {
+		request["PackageType"] = packageType
+	}
 	action := "DescribeElasticityAssurances"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	deadline, _ := ctx.Deadline()
+	response, err = helper.RetryWithPolicy(ctx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
 		}
-		return nil
+		return client.RpcPostWithContext(ctx, "Ecs", "2014-05-26", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -797,27 +817,34 @@ func (s *ServiceV2) DescribeEcsElasticityAssurance(id string) (object map[string
 		return object, errs.WrapErrorf(errs.NotFoundErr("ElasticityAssurance", id), errs.NotFoundMsg, response)
 	}
 
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ElasticityAssurance", id), errs.NotFoundMsg, response)
-	}
-
-	currentStatus := v.([]interface{})[0].(map[string]interface{})["Status"]
-	if fmt.Sprint(currentStatus) == "Released" {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ElasticityAssurance", id), errs.NotFoundMsg, response)
-	}
-
-	if allocatedResources, ok := v.([]interface{})[0].(map[string]interface{})["AllocatedResources"]; ok {
-		allocatedResourcesMap := allocatedResources.(map[string]interface{})
-		if allocatedResource, ok := allocatedResourcesMap["AllocatedResource"]; ok && len(v.([]interface{})) > 0 {
-			allocatedResourceMap := allocatedResource.([]interface{})[0].(map[string]interface{})
-			v.([]interface{})[0].(map[string]interface{})["InstanceAmount"] = allocatedResourceMap["TotalAmount"]
+	for _, item := range v.([]interface{}) {
+		assurance, ok := item.(map[string]interface{})
+		if !ok || fmt.Sprint(assurance["PrivatePoolOptionsId"]) != id {
+			continue
 		}
+		if fmt.Sprint(assurance["Status"]) == "Released" {
+			return object, errs.WrapErrorf(errs.NotFoundErr("ElasticityAssurance", id), errs.NotFoundMsg, response)
+		}
+		if allocatedResources, ok := assurance["AllocatedResources"].(map[string]interface{}); ok {
+			if allocatedResource, ok := allocatedResources["AllocatedResource"].([]interface{}); ok && len(allocatedResource) > 0 {
+				if allocatedResourceMap, ok := allocatedResource[0].(map[string]interface{}); ok {
+					assurance["InstanceAmount"] = allocatedResourceMap["TotalAmount"]
+				}
+			}
+		}
+		return assurance, nil
 	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("ElasticityAssurance", id), errs.NotFoundMsg, response)
 }
 
 func (s *ServiceV2) DescribeElasticityAssuranceDescribeElasticityAssuranceAutoRenewAttribute(id string) (object map[string]interface{}, err error) {
+	return s.DescribeElasticityAssuranceAutoRenewAttributeWithContext(context.Background(), id, s.client.GetRetryTimeout(1*time.Minute))
+}
+
+// DescribeElasticityAssuranceAutoRenewAttributeWithContext reads the auto-renew attribute within the caller's read budget.
+func (s *ServiceV2) DescribeElasticityAssuranceAutoRenewAttributeWithContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
+	readCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -828,18 +855,12 @@ func (s *ServiceV2) DescribeElasticityAssuranceDescribeElasticityAssuranceAutoRe
 	request["RegionId"] = client.RegionId
 	action := "DescribeElasticityAssuranceAutoRenewAttribute"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	deadline, _ := readCtx.Deadline()
+	response, err = helper.RetryWithPolicy(readCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if ctxErr := readCtx.Err(); ctxErr != nil {
+			return nil, ctxErr
 		}
-		return nil
+		return client.RpcPostWithContext(readCtx, "Ecs", "2014-05-26", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -862,8 +883,13 @@ func (s *ServiceV2) DescribeElasticityAssuranceDescribeElasticityAssuranceAutoRe
 }
 
 func (s *ServiceV2) EcsElasticityAssuranceStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
+	return s.EcsElasticityAssuranceStateRefreshFuncWithContext(context.Background(), id, field, failStates)
+}
+
+// EcsElasticityAssuranceStateRefreshFuncWithContext polls the assurance within the caller's remaining lifecycle budget.
+func (s *ServiceV2) EcsElasticityAssuranceStateRefreshFuncWithContext(ctx context.Context, id string, field string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeEcsElasticityAssurance(id)
+		object, err := s.DescribeEcsElasticityAssuranceWithContext(ctx, id, s.client.GetRetryTimeout(elasticityAssuranceRemainingTimeout(ctx, 1*time.Minute)))
 		if err != nil {
 			if errs.NotFoundError(err) {
 				return nil, "", nil

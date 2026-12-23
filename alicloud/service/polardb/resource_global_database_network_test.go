@@ -3,6 +3,7 @@ package polardb_test
 import (
 	"fmt"
 	"log"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 func init() {
@@ -115,6 +117,7 @@ func testSweepPolarDBGlobalDatabaseNetwork(region string) error {
 }
 
 func TestAccAliCloudPolarDBGlobalDatabaseNetwork_basic00(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
 	var v map[string]interface{}
 	resourceId := "alicloud_polardb_global_database_network.default"
 	ra := acctest.ResourceAttrInit(resourceId, ResourceGlobalDatabaseNetworkMap)
@@ -140,18 +143,14 @@ func TestAccAliCloudPolarDBGlobalDatabaseNetwork_basic00(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"db_cluster_id": CHECKSET,
+						"gdn_version":   CHECKSET,
 					}),
 				),
 			},
 			{
-				Config: testAccConfig(map[string]interface{}{
-					"description": "tf-testAcc",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"description": "tf-testAcc",
-					}),
-				),
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -172,6 +171,176 @@ func TestAccAliCloudPolarDBGlobalDatabaseNetwork_basic00(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudPolarDBGlobalDatabaseNetwork_complete(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var v map[string]interface{}
+	resourceId := "alicloud_polardb_global_database_network.default"
+	ra := acctest.ResourceAttrInit(resourceId, ResourceGlobalDatabaseNetworkMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribePolarDBGlobalDatabaseNetwork")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sPolarDBGlobalDatabaseNetwork-name%d", defaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, ResourceGlobalDatabaseNetworkBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_cluster_id":             "${alicloud_polardb_cluster.default.id}",
+					"description":               "tf-testAcc-complete",
+					"gdn_version":               "1.0",
+					"enable_global_domain_name": false,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_cluster_id":             CHECKSET,
+						"description":               "tf-testAcc-complete",
+						"gdn_version":               "1.0",
+						"enable_global_domain_name": "false",
+					}),
+					testAccCheckPolarDBGlobalDatabaseNetworkGlobalDomainName(resourceId, false),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"enable_global_domain_name": true,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_global_domain_name": "true",
+					}),
+					testAccCheckPolarDBGlobalDatabaseNetworkGlobalDomainName(resourceId, true),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"enable_global_domain_name": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_global_domain_name": "true",
+					}),
+					testAccCheckPolarDBGlobalDatabaseNetworkGlobalDomainName(resourceId, true),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"enable_global_domain_name": false,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_global_domain_name": "false",
+					}),
+					testAccCheckPolarDBGlobalDatabaseNetworkGlobalDomainName(resourceId, false),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "tf-testAcc",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": "tf-testAcc",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "update-tf-testAcc",
+					"gdn_version": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": "update-tf-testAcc",
+						"gdn_version": CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"gdn_version": "",
+				}),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile("to not be an empty string"),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"gdn_version": "1.0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"gdn_version": "1.0",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccCheckPolarDBGlobalDatabaseNetworkGlobalDomainName(resourceId string, enabled bool) resource.TestCheckFunc {
+	return func(state *terraform.State) error {
+		rs, ok := state.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		client := acctest.Provider.Meta().(*client.AliyunClient)
+		request := map[string]interface{}{"GDNId": rs.Primary.ID}
+		response, err := client.RpcPost("polardb", "2017-08-01", "DescribeGlobalDatabaseNetwork", nil, request, false)
+		logs.AddDebug("DescribeGlobalDatabaseNetwork", response, request)
+		if err != nil {
+			return err
+		}
+		domainName, _ := response["GlobalDomainName"].(string)
+		actual := strings.TrimSpace(domainName) != ""
+		if actual != enabled {
+			return fmt.Errorf("DescribeGlobalDatabaseNetwork GlobalDomainName presence=%t, want %t", actual, enabled)
+		}
+		return nil
+	}
+}
+
 var ResourceGlobalDatabaseNetworkMap = map[string]string{
 	"status": CHECKSET,
 }
@@ -181,6 +350,8 @@ func ResourceGlobalDatabaseNetworkBasicDependence(name string) string {
 variable "name" {
 	default = "%s"
 }
+
+data "alicloud_resource_manager_resource_groups" "default" {}
 
 data "alicloud_vpcs" "default" {
 	name_regex = "^default-NODELETING$"
@@ -203,8 +374,9 @@ resource "alicloud_polardb_cluster" "default" {
 	db_version    = "8.0"
 	pay_type      = "PostPaid"
 	db_node_class = "polar.mysql.x4.medium"
-	vswitch_id    = alicloud_vswitch.default.id
-	description   = "${var.name}"
+	vswitch_id        = alicloud_vswitch.default.id
+	description       = "${var.name}"
+	resource_group_id = data.alicloud_resource_manager_resource_groups.default.ids[0]
 }
 
 `, name)

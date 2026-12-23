@@ -429,10 +429,7 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 	regionId := diskPoolRegion(state.RegionId, r.Meta().RegionId)
 
-	// The capacity request is skipped when nothing changed: a timeouts-only
-	// change also triggers Update, and re-requesting the current capacity may
-	// be rejected by an expansion-only API contract, so the remote state is
-	// refreshed instead (AI review 269439787).
+	// A timeouts-only change needs a refresh but no capacity update.
 	capacityUnchanged := !plan.CapacityGb.IsUnknown() && !state.CapacityGb.IsNull() &&
 		plan.CapacityGb.ValueInt64() == state.CapacityGb.ValueInt64()
 	typeUnchanged := plan.Type.IsNull() || plan.Type.IsUnknown() ||
@@ -447,22 +444,6 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 			path.Root("type"),
 			fmt.Sprintf("Updating %s: type is create-only", diskPoolTypeName),
 			fmt.Sprintf("The UpdateDiskPool API only supports capacity changes, so the type cannot be updated in place. The configured type %q differs from the remote type %q; recreate the DiskPool with the desired type instead.", plan.Type.ValueString(), diskPoolStringValue(state.Type)),
-		)
-		return
-	}
-	if !capacityUnchanged && !plan.CapacityGb.IsUnknown() && !state.CapacityGb.IsNull() &&
-		plan.CapacityGb.ValueInt64() < state.CapacityGb.ValueInt64() {
-		// UpdateDiskPool is expansion-only: sending a smaller capacity would
-		// either be rejected or silently ignored while the update waiter waits
-		// for the capacity to reach a value it can never reach. Automatic
-		// expansion (enable_auto_expand) grows the remote capacity beyond the
-		// configured value, so the shrink is reported with the supported
-		// recovery paths instead of a doomed request (AI review 269464797).
-		persistDiskPoolUpdateFallback(ctx, resp, state)
-		resp.Diagnostics.AddAttributeError(
-			path.Root("capacity_gb"),
-			fmt.Sprintf("Updating %s: capacity can only be expanded", diskPoolTypeName),
-			fmt.Sprintf("The remote capacity is %d GB but %d GB was configured. UpdateDiskPool is expansion-only, so the capacity cannot be reduced. Raise capacity_gb to at least the remote capacity, or add `lifecycle { ignore_changes = [capacity_gb] }` when automatic expansion keeps growing the remote capacity beyond the configured value.", state.CapacityGb.ValueInt64(), plan.CapacityGb.ValueInt64()),
 		)
 		return
 	}
@@ -485,6 +466,43 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 		// waiter (AI review 269591774).
 		waitCtx, cancel := context.WithTimeout(ctx, operationTimeout)
 		defer cancel()
+
+		// Determine resize direction from live remote capacity: the
+		// post-update auto-expand guard can keep state.CapacityGb lower than
+		// the remote capacity, so raising capacity_gb above state while still
+		// below the remote capacity is actually a shrink.
+		// Fail explicitly if the pre-update read fails or returns an invalid
+		// CapacityGb. Falling back to expansion semantics could cause the
+		// provider to report success before a shrink has finished.
+		currentObject, err := NewEbsService(r.Meta()).DescribeDiskPool(waitCtx, id, regionId)
+		if err != nil {
+			persistDiskPoolUpdateFallback(ctx, resp, state)
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Updating %s: reading current DiskPool before update", diskPoolTypeName),
+				errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "GetDiskPool", errs.AlibabaCloudSdkGoERROR).Error(),
+			)
+			return
+		}
+		rawCap, ok := currentObject["CapacityGb"]
+		if !ok || rawCap == nil {
+			persistDiskPoolUpdateFallback(ctx, resp, state)
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Updating %s: reading current DiskPool capacity before update", diskPoolTypeName),
+				fmt.Sprintf("GetDiskPool response for %s is missing $.DiskPool.CapacityGb", id),
+			)
+			return
+		}
+		remoteCap, parseErr := diskPoolInt64(rawCap)
+		if parseErr != nil {
+			persistDiskPoolUpdateFallback(ctx, resp, state)
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Updating %s: parsing current DiskPool capacity before update", diskPoolTypeName),
+				fmt.Sprintf("$.DiskPool.CapacityGb: %s", parseErr),
+			)
+			return
+		}
+		isShrink := plan.CapacityGb.ValueInt64() < remoteCap
+
 		if _, err := NewEbsService(r.Meta()).UpdateDiskPool(waitCtx, request, operationTimeout); err != nil {
 			persistDiskPoolUpdateFallback(ctx, resp, state)
 			resp.Diagnostics.AddError(
@@ -496,7 +514,7 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 
 		// The wait targets Running together with the requested capacity: the
 		// pre-update status is already Running, so a waiter that only checks the
-		// status would return while an asynchronous expansion is still in flight
+		// status would return while an asynchronous resize is still in flight
 		// and project the old capacity into state. Running stays out of the
 		// Pending list so the wait keeps polling only through the
 		// diskPoolUpdatePendingCapacity sentinel instead of relying on the SDK
@@ -504,7 +522,7 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 		// F-01, AI review 269464800). The fail states cover both delete
 		// outcomes, like the create waiter (AI review 269591771).
 		stateConf := helper.BuildStateConf([]string{diskPoolUpdatePendingCapacity, diskPoolStatusCreating}, []string{diskPoolStatusRunning}, operationTimeout, 10*time.Second,
-			NewEbsService(r.Meta()).DiskPoolUpdateStateRefreshFunc(waitCtx, id, regionId, plan.CapacityGb.ValueInt64(), diskPoolWaiterFailStatuses()))
+			NewEbsService(r.Meta()).DiskPoolUpdateStateRefreshFunc(waitCtx, id, regionId, plan.CapacityGb.ValueInt64(), isShrink, diskPoolWaiterFailStatuses()))
 		if _, err := stateConf.WaitForStateContext(waitCtx); err != nil {
 			persistDiskPoolUpdateFallback(ctx, resp, state)
 			resp.Diagnostics.AddError(
@@ -533,21 +551,14 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 		)
 		return
 	}
-	// capacity_gb is a Required argument the user configured, but the final
-	// read reflects the remote actual value: automatic expansion
-	// (enable_auto_expand) can push the remote capacity beyond the requested
-	// target, and writing the larger value back would disagree with the plan
-	// and fail the apply with "Provider produced inconsistent result after
-	// apply". When the remote capacity exceeds the configured capacity, the
-	// planned value is kept in state and a warning explains the drift, so the
-	// next plan only shows the shrink guard instead of a spurious diff the
-	// expansion-only API cannot apply (Codex P1-2).
+	// Automatic expansion can push capacity past the target. Keep the planned
+	// value for this required argument so Terraform accepts the apply result.
 	if !model.CapacityGb.IsNull() && !model.CapacityGb.IsUnknown() &&
 		!plan.CapacityGb.IsNull() && !plan.CapacityGb.IsUnknown() &&
 		model.CapacityGb.ValueInt64() > plan.CapacityGb.ValueInt64() {
 		resp.Diagnostics.AddWarning(
 			fmt.Sprintf("Updating %s: remote capacity exceeds the configured capacity_gb", diskPoolTypeName),
-			fmt.Sprintf("The remote DiskPool capacity is %d GB while %d GB is configured. The configured value is kept in the state; automatic expansion (enable_auto_expand) may grow the remote capacity beyond capacity_gb. Reduce the drift with `lifecycle { ignore_changes = [capacity_gb] }`, or raise capacity_gb to match, when the configured value must follow the remote one.", model.CapacityGb.ValueInt64(), plan.CapacityGb.ValueInt64()),
+			fmt.Sprintf("The remote DiskPool capacity is %d GB. The provider kept the configured value of %d GB in state. To avoid shrinking the pool on the next apply, raise capacity_gb to match the remote capacity or use `lifecycle { ignore_changes = [capacity_gb] }` when enable_auto_expand is enabled.", model.CapacityGb.ValueInt64(), plan.CapacityGb.ValueInt64()),
 		)
 		model.CapacityGb = plan.CapacityGb
 	}

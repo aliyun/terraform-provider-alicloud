@@ -117,6 +117,17 @@ func dataSourceAlicloudCenTransitRouterRouteTableAssociationsRead(d *schema.Reso
 		}
 	}
 	status, statusOk := d.GetOk("status")
+	// The Status query parameter only accepts the API-valid values. The legacy
+	// values Creating and Deleting are kept as client-side filters for backward
+	// compatibility and never match an association.
+	serverSideStatus := false
+	if statusOk {
+		switch status.(string) {
+		case "Active", "Associating", "Dissociating":
+			request["Status"] = status
+			serverSideStatus = true
+		}
+	}
 	var response map[string]interface{}
 	var err error
 	for {
@@ -148,7 +159,7 @@ func dataSourceAlicloudCenTransitRouterRouteTableAssociationsRead(d *schema.Reso
 					continue
 				}
 			}
-			if statusOk && status.(string) != "" && status.(string) != item["Status"].(string) {
+			if statusOk && !serverSideStatus && status.(string) != "" && status.(string) != fmt.Sprint(item["Status"]) {
 				continue
 			}
 			objects = append(objects, item)

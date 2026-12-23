@@ -14,6 +14,10 @@ For information about ESA Origin Protection and how to use it, see [What is Orig
 
 -> **NOTE:** Available since v1.256.0.
 
+-> **NOTE:** `auto_confirm_ip_list` and `origin_converge` cannot both be set to `on`. The Provider rejects this combination with a `FunctionArgConflict.OriginProtection` diagnostic during planning when both values are known, and again before Create or Update requests when final values are available.
+
+-> **NOTE:** After an ambiguous Create failure, the Provider reads the remote protection before retrying and adopts the SiteId when it observes `on`. An already dispatched Create request and any ambiguous outcome are reconciled for up to 30 seconds beyond the create deadline. If a delayed response or recovery read confirms the protection within that window, the Provider uses the remaining settlement budget to finish the configured trailing Update and Read before returning; it never starts another Create. The API does not provide an operation token, so if another actor concurrently changes the Site to `on` during this window, that change is indistinguishable from the Provider's own request and the SiteId is also adopted. Manage each Site with only one Terraform configuration, or use `terraform import` to take ownership explicitly.
+
 ## Example Usage
 
 Basic Usage
@@ -29,21 +33,29 @@ variable "name" {
   default = "tf-example"
 }
 
-data "alicloud_esa_sites" "default" {
-  plan_subscribe_type = "enterpriseplan"
+resource "alicloud_esa_rate_plan_instance" "example" {
+  type         = "NS"
+  auto_renew   = false
+  period       = 1
+  payment_type = "Subscription"
+  coverage     = "overseas"
+  plan_name    = "basic"
+  auto_pay     = true
 }
 
 resource "alicloud_esa_site" "default" {
-  site_name   = "chenxin0116.site"
-  instance_id = data.alicloud_esa_sites.default.sites.0.instance_id
-  coverage    = "overseas"
-  access_type = "NS"
+  site_name    = "tf-example-${alicloud_esa_rate_plan_instance.example.id}.com"
+  instance_id  = alicloud_esa_rate_plan_instance.example.id
+  coverage     = "overseas"
+  access_type  = "NS"
+  flatten_mode = "flatten_at_root"
 }
 
 
 resource "alicloud_esa_origin_protection" "default" {
-  origin_converge = "on"
-  site_id         = alicloud_esa_site.default.id
+  origin_converge      = "off"
+  auto_confirm_ip_list = "on"
+  site_id              = alicloud_esa_site.default.id
 }
 ```
 
@@ -53,11 +65,19 @@ resource "alicloud_esa_origin_protection" "default" {
 
 The following arguments are supported:
 
-* `origin_converge` - (Optional, String) The IP convergence status.
+* `auto_confirm_ip_list` - (Optional, Computed, String, Available since v2.8.0) Specifies whether to automatically enable the latest origin IP list. Defaults to `off`. Valid values:
 
-  - on
-  - off
-* `site_id` - (Required, ForceNew, String) Site Id
+  - `on`
+  - `off`
+
+  If you remove this attribute from the configuration, the last value returned by the API is retained.
+* `origin_converge` - (Optional, Computed, String) The IP convergence status. Valid values:
+
+  - `on`
+  - `off`
+
+  If you remove this attribute from the configuration, the last value returned by the API is retained.
+* `site_id` - (Required, ForceNew, String) Site Id. Must be a positive integer (`>= 1`).
 
 ## Attributes Reference
 

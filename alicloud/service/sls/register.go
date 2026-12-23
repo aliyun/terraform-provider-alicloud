@@ -18,6 +18,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_sls_ingest_processor",
 				Factory:  NewIngestProcessorResource,
 			},
+			{
+				TypeName: "alicloud_sls_store_view",
+				Factory:  NewStoreViewResource,
+			},
 			{TypeName: "alicloud_sls_service", Factory: NewSlsServiceResource},
 			{
 				TypeName: "alicloud_sls_dashboard",

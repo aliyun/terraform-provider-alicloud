@@ -39,7 +39,7 @@ func (r *knowledgeBaseUnitRecorder) count(action string) int {
 func knowledgeBaseUnitClient(t *testing.T, handler func(action string, form url.Values) (int, map[string]interface{}, bool)) (*tfclient.AliyunClient, *knowledgeBaseUnitRecorder) {
 	t.Helper()
 	recorder := &knowledgeBaseUnitRecorder{}
-	client := polarDBClusterLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	client := polarDBLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
 			t.Errorf("parsing request form: %s", err)
 			return

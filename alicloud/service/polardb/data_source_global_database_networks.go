@@ -1,6 +1,7 @@
 package polardb
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -9,7 +10,6 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -17,6 +17,9 @@ import (
 func DataSourceGlobalDatabaseNetworks() *schema.Resource {
 	return &schema.Resource{
 		Read: dataSourceGlobalDatabaseNetworksRead,
+		Timeouts: &schema.ResourceTimeout{
+			Read: schema.DefaultTimeout(5 * time.Minute),
+		},
 		Schema: map[string]*schema.Schema{
 			"ids": {
 				Type:     schema.TypeList,
@@ -71,6 +74,10 @@ func DataSourceGlobalDatabaseNetworks() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"gdn_version": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"db_type": {
 							Type:     schema.TypeString,
 							Computed: true,
@@ -116,6 +123,9 @@ func DataSourceGlobalDatabaseNetworks() *schema.Resource {
 
 func dataSourceGlobalDatabaseNetworksRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	readCtx, cancelRead := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutRead))
+	defer cancelRead()
+	readDeadline, _ := readCtx.Deadline()
 
 	action := "DescribeGlobalDatabaseNetworks"
 	request := make(map[string]interface{})
@@ -144,17 +154,14 @@ func dataSourceGlobalDatabaseNetworksRead(d *schema.ResourceData, meta interface
 	var response map[string]interface{}
 	var err error
 	for {
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-			response, err = client.RpcPost("polardb", "2017-08-01", action, nil, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		if err := readCtx.Err(); err != nil {
+			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_polardb_global_database_networks", action, errs.AlibabaCloudSdkGoERROR)
+		}
+		response, err = helper.RetryWithPolicy(readCtx, client.GetRetryTimeout(time.Until(readDeadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			if err := readCtx.Err(); err != nil {
+				return nil, err
 			}
-			return nil
+			return client.RpcPostWithContext(readCtx, "polardb", "2017-08-01", action, nil, request)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
@@ -182,13 +189,62 @@ func dataSourceGlobalDatabaseNetworksRead(d *schema.ResourceData, meta interface
 		}
 		request["PageNumber"] = request["PageNumber"].(int) + 1
 	}
-	ids := make([]string, 0)
-	s := make([]map[string]interface{}, 0)
+	polarDBService := Service{client}
+	s, err := readGlobalDatabaseNetworkDetails(readCtx, &polarDBService, objects, time.Until(readDeadline))
+	if err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(s))
+	for _, object := range s {
+		ids = append(ids, fmt.Sprint(object["id"]))
+	}
+
+	d.SetId(helper.DataResourceIdHash(ids))
+	if err := d.Set("ids", ids); err != nil {
+		return errs.WrapError(err)
+	}
+
+	if err := d.Set("networks", s); err != nil {
+		return errs.WrapError(err)
+	}
+	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
+		if err := helper.WriteToFile(output.(string), s); err != nil {
+			return errs.WrapError(err)
+		}
+	}
+
+	return nil
+}
+
+func readGlobalDatabaseNetworkDetails(ctx context.Context, polarDBService *Service, objects []map[string]interface{}, timeout time.Duration) ([]map[string]interface{}, error) {
+	readDeadline := time.Now().Add(timeout)
+	readCtx, cancelRead := context.WithDeadline(ctx, readDeadline)
+	defer cancelRead()
+	s := make([]map[string]interface{}, 0, len(objects))
 	for _, object := range objects {
+		gdnId := fmt.Sprint(object["GDNId"])
+		remaining := time.Until(readDeadline)
+		if remaining <= 0 {
+			return nil, fmt.Errorf("reading PolarDB global database network details exceeded the shared timeout: %w", context.DeadlineExceeded)
+		}
+		detail, err := polarDBService.DescribePolarDBGlobalDatabaseNetworkWithTimeout(readCtx, gdnId, remaining)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				continue
+			}
+			return nil, fmt.Errorf("reading PolarDB global database network %s detail: %w", gdnId, err)
+		}
+		gdnVersion := ""
+		if labels, ok := detail["Labels"].(map[string]interface{}); ok {
+			if v, ok := labels["GDNVersion"]; ok {
+				gdnVersion = fmt.Sprint(v)
+			}
+		}
 		mapping := map[string]interface{}{
-			"id":          fmt.Sprint(object["GDNId"]),
-			"gdn_id":      fmt.Sprint(object["GDNId"]),
+			"id":          gdnId,
+			"gdn_id":      gdnId,
 			"description": object["GDNDescription"],
+			"gdn_version": gdnVersion,
 			"db_type":     object["DBType"],
 			"db_version":  object["DBVersion"],
 			"create_time": object["CreateTime"],
@@ -206,21 +262,7 @@ func dataSourceGlobalDatabaseNetworksRead(d *schema.ResourceData, meta interface
 			}
 			mapping["db_clusters"] = dbClustersMaps
 		}
-		ids = append(ids, fmt.Sprint(mapping["id"]))
 		s = append(s, mapping)
 	}
-
-	d.SetId(helper.DataResourceIdHash(ids))
-	if err := d.Set("ids", ids); err != nil {
-		return errs.WrapError(err)
-	}
-
-	if err := d.Set("networks", s); err != nil {
-		return errs.WrapError(err)
-	}
-	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {
-		helper.WriteToFile(output.(string), s)
-	}
-
-	return nil
+	return s, nil
 }

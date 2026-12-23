@@ -61,13 +61,27 @@ func TestAccAliCloudEbsDiskPool_basic0(t *testing.T) {
 				ImportStateVerify: true,
 			},
 			{
+				// Shrink the same pool back to its original capacity.
+				Config: testAccDiskPoolBasicConfig(10240),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "10240"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "status", "Running"),
+					assertDiskPoolIdUnchanged(&diskPoolIdBeforeUpdate),
+				),
+			},
+			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				// A timeouts-only change also triggers Update, but no remote
 				// change is needed, so the UpdateDiskPool call is skipped and
 				// the remote state is refreshed instead of re-requesting the
 				// current capacity (AI review 269439787).
-				Config: testAccDiskPoolBasicConfigWithTimeouts(11264),
+				Config: testAccDiskPoolBasicConfigWithTimeouts(10240),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "11264"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "10240"),
 					resource.TestCheckResourceAttr(diskPoolResourceId, "status", "Running"),
 					assertDiskPoolIdUnchanged(&diskPoolIdBeforeUpdate),
 				),

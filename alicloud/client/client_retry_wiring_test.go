@@ -13,6 +13,7 @@ import (
 	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
 	roa "github.com/alibabacloud-go/tea-roa/client"
 	rpc "github.com/alibabacloud-go/tea-rpc/client"
+	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -197,4 +198,68 @@ func TestUnitNoRetryClientMethodsDoNotRetry5xxAtSDKLayer(t *testing.T) {
 			assert.Equal(t, int32(1), hits.Load(), "SDK layer must not retry when autoRetry is disabled")
 		})
 	}
+}
+
+func newTestEssClient(t *testing.T, serverURL string) *AliyunClient {
+	t.Helper()
+	for _, name := range []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"} {
+		t.Setenv(name, "")
+	}
+
+	cred, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").
+		SetAccessKeyId("access-key").
+		SetAccessKeySecret("secret-key"))
+	require.NoError(t, err)
+
+	endpoint := strings.TrimPrefix(serverURL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	var endpoints sync.Map
+	endpoints.Store("ess", endpoint)
+
+	return &AliyunClient{
+		config: &config.Config{
+			RegionId:             "cn-hangzhou",
+			Protocol:             "http",
+			Credential:           cred,
+			ClientReadTimeout:    2000,
+			ClientConnectTimeout: 2000,
+			Endpoints:            &endpoints,
+			SignVersion:          &sync.Map{},
+		},
+	}
+}
+
+func TestUnitWithEssClientNoRetryDisablesSDKAutoRetry(t *testing.T) {
+	t.Setenv(helper.EnvRetryMax5xx, "")
+	var hits atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(`{"Code":"InternalError","Message":"internal failure","RequestId":"req-ess"}`))
+	}))
+	defer server.Close()
+
+	client := newTestEssClient(t, server.URL)
+	newRequest := func() *ess.ModifyLifecycleHookRequest {
+		request := ess.CreateModifyLifecycleHookRequest()
+		request.RegionId = "cn-hangzhou"
+		request.LifecycleHookId = "ash-unit-test"
+		request.LifecycleHookStatus = "InActive"
+		return request
+	}
+
+	_, err := client.WithEssClientNoRetry(func(essClient *ess.Client) (interface{}, error) {
+		return essClient.ModifyLifecycleHook(newRequest())
+	})
+	require.Error(t, err)
+	assert.Equal(t, int32(1), hits.Load(), "WithEssClientNoRetry must not retry 5xx at the SDK layer")
+
+	hits.Store(0)
+	_, err = client.WithEssClient(func(essClient *ess.Client) (interface{}, error) {
+		return essClient.ModifyLifecycleHook(newRequest())
+	})
+	require.Error(t, err)
+	assert.Equal(t, int32(1+config.DefaultClientRetryCountSmall), hits.Load(), "WithEssClient must keep the SDK auto retry behavior")
 }

@@ -1,6 +1,7 @@
 package client
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -19,6 +20,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ram"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
+	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/aliyun-tablestore-go-sdk/tablestore"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
@@ -119,6 +121,233 @@ func NewTestClient(t *testing.T) *AliyunClient {
 		t.Fatalf("initial client failed: %v", err)
 	}
 	return client
+}
+
+type concurrentCredential struct {
+	active atomic.Int32
+	max    atomic.Int32
+}
+
+func (c *concurrentCredential) trackCall() {
+	current := c.active.Add(1)
+	for {
+		max := c.max.Load()
+		if current <= max || c.max.CompareAndSwap(max, current) {
+			break
+		}
+	}
+	time.Sleep(time.Millisecond)
+	c.active.Add(-1)
+}
+
+func (c *concurrentCredential) GetAccessKeyId() (*string, error) {
+	c.trackCall()
+	return tea.String("unit-test-access-key"), nil
+}
+
+func (c *concurrentCredential) GetAccessKeySecret() (*string, error) {
+	c.trackCall()
+	return tea.String("unit-test-secret-key"), nil
+}
+
+func (c *concurrentCredential) GetSecurityToken() (*string, error) {
+	c.trackCall()
+	return tea.String(""), nil
+}
+
+func (c *concurrentCredential) GetBearerToken() *string {
+	c.trackCall()
+	return tea.String("")
+}
+
+func (c *concurrentCredential) GetType() *string {
+	c.trackCall()
+	return tea.String("access_key")
+}
+
+func (c *concurrentCredential) GetCredential() (*credentials.CredentialModel, error) {
+	c.trackCall()
+	return &credentials.CredentialModel{
+		AccessKeyId:     tea.String("unit-test-access-key"),
+		AccessKeySecret: tea.String("unit-test-secret-key"),
+		SecurityToken:   tea.String(""),
+		Type:            tea.String("access_key"),
+	}, nil
+}
+
+func TestUnitCommonCredentialAccessIsSynchronized(t *testing.T) {
+	credential := &concurrentCredential{}
+	client, err := NewClient(&config.Config{
+		SkipRegionValidation: true,
+		RegionId:             "cn-hangzhou",
+		AccountType:          "Normal",
+		AccessKey:            "unit-test-access-key",
+		SecretKey:            "unit-test-secret-key",
+		Credential:           credential,
+		Endpoints:            new(sync.Map),
+		SignVersion:          new(sync.Map),
+	})
+	if err != nil {
+		t.Fatalf("building client: %v", err)
+	}
+	if _, err := client.config.Credential.GetCredential(); err != nil {
+		t.Fatalf("reading credential directly: %v", err)
+	}
+
+	var wg sync.WaitGroup
+	for i := 0; i < 16; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			for j := 0; j < 4; j++ {
+				switch i % 7 {
+				case 0:
+					if client.config.NeedRefreshCredential() {
+						t.Error("static access_key credential unexpectedly requires refresh")
+					}
+				case 1:
+					if _, _, _, err := client.config.GetRefreshCredentialWithError(); err != nil {
+						t.Errorf("refreshing credential: %v", err)
+					}
+				case 2:
+					if _, err := client.config.Credential.GetCredential(); err != nil {
+						t.Errorf("reading credential directly: %v", err)
+					}
+				case 3:
+					if client.config.AuthCredential(true) == nil {
+						t.Error("building auth credential returned nil")
+					}
+				case 4:
+					model, err := client.config.Credential.GetCredential()
+					if err != nil {
+						t.Errorf("reading credential model: %v", err)
+					} else if model == nil {
+						t.Error("reading credential model returned nil")
+					} else {
+						if model.AccessKeyId == nil || *model.AccessKeyId != "unit-test-access-key" {
+							t.Errorf("unexpected access key ID: %v", model.AccessKeyId)
+						}
+						if model.AccessKeySecret == nil || *model.AccessKeySecret != "unit-test-secret-key" {
+							t.Errorf("unexpected access key secret: %v", model.AccessKeySecret)
+						}
+						if model.SecurityToken == nil || *model.SecurityToken != "" {
+							t.Errorf("unexpected security token: %v", model.SecurityToken)
+						}
+					}
+				case 5:
+					if model, err := client.config.CredentialWithFallback(); err != nil || model == nil {
+						t.Errorf("reading credential with fallback: model=%v err=%v", model, err)
+					}
+				case 6:
+					_ = client.config.Credential.GetBearerToken()
+					_ = client.config.Credential.GetType()
+				}
+			}
+		}(i)
+	}
+	wg.Wait()
+	if got := credential.max.Load(); got != 1 {
+		t.Fatalf("maximum concurrent GetCredential calls = %d, want 1", got)
+	}
+}
+
+func TestUnitCommonLogClientGlobalMutexWaitHonorsContext(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		useTimeout bool
+		wantErr    error
+	}{
+		{name: "cancel", wantErr: context.Canceled},
+		{name: "deadline", useTimeout: true, wantErr: context.DeadlineExceeded},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			if tc.useTimeout {
+				ctx, cancel = context.WithTimeout(context.Background(), time.Second)
+			}
+			defer cancel()
+
+			client := &AliyunClient{
+				logconn: &sls.Client{},
+				config: &config.Config{
+					Credential: &concurrentCredential{},
+				},
+			}
+			client.logClientSemOnce.Do(func() { client.logClientSem = make(chan struct{}, 1) })
+			var callbackCalls atomic.Int32
+			callback := func(*sls.Client) (interface{}, error) {
+				callbackCalls.Add(1)
+				return nil, nil
+			}
+
+			goSdkMutex.Lock()
+			locked := true
+			defer func() {
+				if locked {
+					goSdkMutex.Unlock()
+				}
+			}()
+
+			result := make(chan error, 1)
+			go func() {
+				_, err := client.WithLogClientContext(ctx, callback)
+				result <- err
+			}()
+
+			waitDeadline := time.Now().Add(5 * time.Second)
+			for len(client.logClientSem) != 1 && time.Now().Before(waitDeadline) {
+				time.Sleep(time.Millisecond)
+			}
+			if len(client.logClientSem) != 1 {
+				t.Fatal("SLS client call did not acquire its semaphore while the global mutex was held")
+			}
+			if tc.useTimeout {
+				select {
+				case <-ctx.Done():
+				case <-time.After(5 * time.Second):
+					t.Fatal("SLS client context did not reach its deadline")
+				}
+			} else {
+				cancel()
+			}
+
+			select {
+			case err := <-result:
+				if err != tc.wantErr {
+					t.Fatalf("SLS client error = %v, want %v", err, tc.wantErr)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("SLS client remained blocked on the global mutex after context completion")
+			}
+			if got := callbackCalls.Load(); got != 0 {
+				t.Fatalf("SLS callbacks after context completion = %d, want 0", got)
+			}
+			if got := len(client.logClientSem); got != 0 {
+				t.Fatalf("SLS client semaphore count after context completion = %d, want 0", got)
+			}
+
+			goSdkMutex.Unlock()
+			locked = false
+			go func() {
+				_, err := client.WithLogClientContext(context.Background(), callback)
+				result <- err
+			}()
+			select {
+			case err := <-result:
+				if err != nil {
+					t.Fatalf("using SLS client after releasing the global mutex failed: %v", err)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("SLS client could not proceed after the global mutex was released")
+			}
+			if got := callbackCalls.Load(); got != 1 {
+				t.Fatalf("SLS callbacks after releasing the global mutex = %d, want 1", got)
+			}
+			if got := len(client.logClientSem); got != 0 {
+				t.Fatalf("SLS client semaphore count after successful reuse = %d, want 0", got)
+			}
+		})
+	}
 }
 
 func TestGetTableStoreConfigProxy(t *testing.T) {

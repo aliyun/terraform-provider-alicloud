@@ -6,13 +6,13 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea/tea"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -83,7 +83,7 @@ func TestUnitDiskPoolRefreshFuncsReportGeneric404AsError(t *testing.T) {
 	refreshers := map[string]retry.StateRefreshFunc{
 		"DiskPoolStateRefreshFunc":       service.DiskPoolStateRefreshFunc(ctx, "dp-unit-test", "cn-hangzhou", diskPoolWaiterFailStatuses()),
 		"DiskPoolDeleteStateRefreshFunc": service.DiskPoolDeleteStateRefreshFunc(ctx, "dp-unit-test", "cn-hangzhou"),
-		"DiskPoolUpdateStateRefreshFunc": service.DiskPoolUpdateStateRefreshFunc(ctx, "dp-unit-test", "cn-hangzhou", 11264, diskPoolWaiterFailStatuses()),
+		"DiskPoolUpdateStateRefreshFunc": service.DiskPoolUpdateStateRefreshFunc(ctx, "dp-unit-test", "cn-hangzhou", 11264, false, diskPoolWaiterFailStatuses()),
 	}
 	for name, refresh := range refreshers {
 		object, status, err := refresh()
@@ -113,7 +113,7 @@ func TestUnitDiskPoolRefreshFuncsTreatProviderNotFoundAsAbsence(t *testing.T) {
 	assert.Nil(t, object)
 	assert.Empty(t, status)
 
-	object, status, err = service.DiskPoolUpdateStateRefreshFunc(ctx, "dp-unit-test", "cn-hangzhou", 11264, diskPoolWaiterFailStatuses())()
+	object, status, err = service.DiskPoolUpdateStateRefreshFunc(ctx, "dp-unit-test", "cn-hangzhou", 11264, false, diskPoolWaiterFailStatuses())()
 	assert.NoError(t, err)
 	assert.Nil(t, object)
 	assert.Empty(t, status)
@@ -290,17 +290,20 @@ func TestUnitDiskPoolReadRemovesStateOnProviderNotFound(t *testing.T) {
 // explaining the drift — instead of failing the apply with "Provider produced
 // inconsistent result after apply". Both the capacity-update path and the
 // timeouts-only path (no UpdateDiskPool call) are driven, plus the equal case
-// where the remote value is written without a warning.
+// where the remote value is written without a warning. During a shrink the
+// waiter must first get past a stale read of the larger capacity.
 func TestUnitDiskPoolUpdateKeepsPlannedCapacityWhenRemoteExceeds(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range []struct {
-		name            string
-		stateCapacityGb int64
-		planCapacityGb  int64
-		timeoutsOnly    bool
-		finalCapacityGb int64
-		wantUpdateCalls int
-		wantWarning     bool
+		name               string
+		stateCapacityGb    int64
+		remoteBeforeUpdate int64
+		planCapacityGb     int64
+		timeoutsOnly       bool
+		staleFirstPoll     bool
+		finalCapacityGb    int64
+		wantUpdateCalls    int
+		wantWarning        bool
 	}{
 		{
 			name:            "auto-expansion pushed the remote capacity past the requested target",
@@ -317,6 +320,25 @@ func TestUnitDiskPoolUpdateKeepsPlannedCapacityWhenRemoteExceeds(t *testing.T) {
 			finalCapacityGb: 11264,
 			wantUpdateCalls: 1,
 			wantWarning:     false,
+		},
+		{
+			name:            "shrink waits for the old capacity to drop to the target",
+			stateCapacityGb: 11264,
+			planCapacityGb:  10240,
+			staleFirstPoll:  true,
+			finalCapacityGb: 10240,
+			wantUpdateCalls: 1,
+			wantWarning:     false,
+		},
+		{
+			name:               "raising plan above stale state but below auto-expanded remote capacity waits as a shrink",
+			stateCapacityGb:    10240,
+			remoteBeforeUpdate: 20480,
+			planCapacityGb:     15360,
+			staleFirstPoll:     true,
+			finalCapacityGb:    15360,
+			wantUpdateCalls:    1,
+			wantWarning:        false,
 		},
 		{
 			name:            "a timeouts-only update reads a remote capacity grown past the configured value",
@@ -343,12 +365,18 @@ func TestUnitDiskPoolUpdateKeepsPlannedCapacityWhenRemoteExceeds(t *testing.T) {
 
 			var actions []string
 			var updateBodies []map[string]interface{}
-			finalObject := func() map[string]interface{} {
+			preUpdateCapacity := tc.remoteBeforeUpdate
+			if preUpdateCapacity == 0 {
+				preUpdateCapacity = tc.stateCapacityGb
+			}
+			updated := false
+			stale := tc.staleFirstPoll
+			diskPoolResponse := func(capacityGb int64) map[string]interface{} {
 				return map[string]interface{}{"DiskPool": map[string]interface{}{
 					"DiskPoolId": "dp-unit-test",
 					"RegionId":   "cn-hangzhou",
 					"ZoneId":     "cn-hangzhou-f",
-					"CapacityGb": tc.finalCapacityGb,
+					"CapacityGb": capacityGb,
 					"Type":       "Standard",
 					"Status":     diskPoolStatusRunning,
 				}}
@@ -358,28 +386,25 @@ func TestUnitDiskPoolUpdateKeepsPlannedCapacityWhenRemoteExceeds(t *testing.T) {
 					actions = append(actions, apiName)
 					switch apiName {
 					case "UpdateDiskPool":
+						updated = true
 						updateBodies = append(updateBodies, body)
 						return map[string]interface{}{"DiskPoolId": "dp-unit-test"}, nil
 					case "GetDiskPool":
-						return finalObject(), nil
+						if !updated {
+							if tc.timeoutsOnly {
+								return diskPoolResponse(tc.finalCapacityGb), nil
+							}
+							return diskPoolResponse(preUpdateCapacity), nil
+						}
+						if stale {
+							stale = false
+							return diskPoolResponse(preUpdateCapacity), nil
+						}
+						return diskPoolResponse(tc.finalCapacityGb), nil
 					default:
 						return nil, fmt.Errorf("unexpected action %q", apiName)
 					}
 				})
-			// The resource's waiter polls with a 10-second delay; the test
-			// needs it fast.
-			waiterPatches := gomonkey.ApplyFunc(helper.BuildStateConf,
-				func(pending, target []string, timeout, delay time.Duration, f retry.StateRefreshFunc) *retry.StateChangeConf {
-					return &retry.StateChangeConf{
-						Pending:    pending,
-						Target:     target,
-						Refresh:    f,
-						Timeout:    2 * time.Second,
-						Delay:      0,
-						MinTimeout: 10 * time.Millisecond,
-					}
-				})
-			defer waiterPatches.Reset()
 			defer patches.Reset()
 
 			req := fwresource.UpdateRequest{
@@ -388,20 +413,25 @@ func TestUnitDiskPoolUpdateKeepsPlannedCapacityWhenRemoteExceeds(t *testing.T) {
 			}
 			resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
 
-			r.Update(ctx, req, resp)
+			// Exercise the real waiter without sleeping through its polling delays.
+			synctest.Test(t, func(t *testing.T) {
+				r.Update(ctx, req, resp)
+			})
 
 			assert.False(t, resp.Diagnostics.HasError(), "the update must succeed: %s", diskPoolUnitTestDiagnosticsText(resp.Diagnostics))
 			if tc.wantWarning {
 				assert.Contains(t, diskPoolUnitTestDiagnosticsText(resp.Diagnostics), "exceeds the configured capacity_gb")
 			} else {
-				assert.NotContains(t, diskPoolUnitTestDiagnosticsText(resp.Diagnostics), "exceeds the configured capacity_gb",
-					"an equal remote capacity must not warn: %s", diskPoolUnitTestDiagnosticsText(resp.Diagnostics))
+				assert.Empty(t, resp.Diagnostics, "an equal remote capacity must not warn")
+			}
+			if tc.staleFirstPoll {
+				// Pre-update direction read, UpdateDiskPool, stale poll, settled poll, final read.
+				assert.Equal(t, []string{"GetDiskPool", "UpdateDiskPool", "GetDiskPool", "GetDiskPool", "GetDiskPool"}, actions)
 			}
 
 			// The UpdateDiskPool request fires only for a real capacity
 			// change and carries the planned capacity.
-			assert.Equal(t, tc.wantUpdateCalls, len(updateBodies))
-			if tc.wantUpdateCalls > 0 {
+			if assert.Len(t, updateBodies, tc.wantUpdateCalls) && tc.wantUpdateCalls > 0 {
 				assert.Equal(t, tc.planCapacityGb, updateBodies[0]["CapacityGb"])
 				assert.Equal(t, "capacity", updateBodies[0]["ModifyType"])
 			}
@@ -415,6 +445,72 @@ func TestUnitDiskPoolUpdateKeepsPlannedCapacityWhenRemoteExceeds(t *testing.T) {
 			}
 			assert.Equal(t, tc.planCapacityGb, model.CapacityGb.ValueInt64())
 			assert.Equal(t, "dp-unit-test", model.Id.ValueString())
+		})
+	}
+}
+
+// TestUnitDiskPoolUpdateFailsWhenPreUpdateDescribeFails checks that when
+// the pre-update DescribeDiskPool read fails or omits CapacityGb,
+// Update must return an error and keep prior state instead of silently falling
+// back to expansion semantics and converging on a stale larger capacity.
+func TestUnitDiskPoolUpdateFailsWhenPreUpdateDescribeFails(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name         string
+		describeResp map[string]interface{}
+		describeErr  error
+		wantErrText  string
+	}{
+		{
+			name:        "pre-update DescribeDiskPool returns an error",
+			describeErr: diskPoolUnitTestGeneric404(),
+			wantErrText: "reading current DiskPool before update",
+		},
+		{
+			name: "pre-update DescribeDiskPool omits CapacityGb",
+			describeResp: map[string]interface{}{
+				"DiskPoolId": "dp-unit-test",
+				"Status":     diskPoolStatusRunning,
+			},
+			wantErrText: "missing $.DiskPool.CapacityGb",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := diskPoolUnitTestResource(t, ctx)
+			resourceSchema, objType := diskPoolUnitTestSchema(t, ctx, r)
+
+			stateValue := diskPoolUnitTestModelValue(t, objType, 10240, nil)
+			planValue := diskPoolUnitTestModelValue(t, objType, 15360, nil)
+
+			updateCalled := false
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&EbsService{}), "DescribeDiskPool",
+				func(_ *EbsService, _ context.Context, id, regionId string) (map[string]interface{}, error) {
+					return tc.describeResp, tc.describeErr
+				})
+			defer patches.Reset()
+			patches.ApplyMethod(reflect.TypeOf(&EbsService{}), "UpdateDiskPool",
+				func(_ *EbsService, _ context.Context, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+					updateCalled = true
+					return map[string]interface{}{"DiskPoolId": "dp-unit-test"}, nil
+				})
+
+			req := fwresource.UpdateRequest{
+				Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+				State: tfsdk.State{Schema: resourceSchema, Raw: stateValue},
+			}
+			resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+			r.Update(ctx, req, resp)
+
+			assert.True(t, resp.Diagnostics.HasError())
+			assert.Contains(t, diskPoolUnitTestDiagnosticsText(resp.Diagnostics), tc.wantErrText)
+			assert.False(t, updateCalled, "UpdateDiskPool must not be called when resize direction cannot be determined")
+
+			var model diskPoolResourceModel
+			if diags := resp.State.Get(ctx, &model); diags.HasError() {
+				t.Fatalf("reading the state after failed update: %v", diags)
+			}
+			assert.Equal(t, int64(10240), model.CapacityGb.ValueInt64())
 		})
 	}
 }

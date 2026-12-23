@@ -555,6 +555,125 @@ func TestAccAliCloudVpcTrafficMirrorFilter_basic3160(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudVpcTrafficMirrorFilter_ruleOrder(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc_traffic_mirror_filter.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudVpcTrafficMirrorFilterMap3160)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeVpcTrafficMirrorFilter")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%svpctrafficmirrorfilter%d", defaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudVpcTrafficMirrorFilterBasicDependence3160)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			testAccPreCheck(t)
+		},
+		ProviderFactories: testAccProviderFactory,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ingress_rules": []map[string]interface{}{
+						{
+							"action":                 "accept",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.1.0.0/16",
+							"destination_cidr_block": "10.3.0.0/16",
+							"priority":               "1",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.2.0.0/16",
+							"destination_cidr_block": "10.3.0.0/16",
+							"priority":               "2",
+						},
+					},
+					"egress_rules": []map[string]interface{}{
+						{
+							"action":                 "accept",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.1.0.0/16",
+							"destination_cidr_block": "10.3.0.0/16",
+							"priority":               "1",
+						},
+						{
+							"action":                 "drop",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.2.0.0/16",
+							"destination_cidr_block": "10.3.0.0/16",
+							"priority":               "2",
+						},
+					},
+				}),
+				Check: testAccCheck(map[string]string{
+					"ingress_rules.#": "2",
+					"egress_rules.#":  "2",
+				}),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ingress_rules": []map[string]interface{}{
+						{
+							"action":                 "drop",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.2.0.0/16",
+							"destination_cidr_block": "10.3.0.0/16",
+							"priority":               "2",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.1.0.0/16",
+							"destination_cidr_block": "10.3.0.0/16",
+							"priority":               "1",
+						},
+					},
+				}),
+				Check: testAccCheck(map[string]string{
+					"ingress_rules.#": "2",
+					"egress_rules.#":  "2",
+				}),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"egress_rules": []map[string]interface{}{
+						{
+							"action":                 "drop",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.2.0.0/16",
+							"destination_cidr_block": "10.3.0.0/16",
+							"priority":               "2",
+						},
+						{
+							"action":                 "accept",
+							"protocol":               "ALL",
+							"ip_version":             "IPv4",
+							"source_cidr_block":      "10.1.0.0/16",
+							"destination_cidr_block": "10.3.0.0/16",
+							"priority":               "1",
+						},
+					},
+				}),
+				Check: testAccCheck(map[string]string{
+					"ingress_rules.#": "2",
+					"egress_rules.#":  "2",
+				}),
+			},
+		},
+	})
+}
+
 func TestAccAliCloudVpcTrafficMirrorFilter_basic3166(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_vpc_traffic_mirror_filter.default"

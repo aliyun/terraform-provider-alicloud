@@ -21,21 +21,31 @@ variable "name" {
   default = "terraform-example"
 }
 
-data "alicloud_zones" "default" {
+data "alicloud_cen_transit_router_available_resources" "default" {
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+locals {
+  master_zone = data.alicloud_cen_transit_router_available_resources.default.resources[0].master_zones[0]
+  slave_zone  = data.alicloud_cen_transit_router_available_resources.default.resources[0].slave_zones[1]
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.ids.0
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "192.168.0.0/16"
 }
 
-data "alicloud_vswitches" "default_master" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.ids.1
+resource "alicloud_vswitch" "default_master" {
+  vswitch_name = var.name
+  cidr_block   = "192.168.1.0/24"
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = local.master_zone
+}
+
+resource "alicloud_vswitch" "default" {
+  vswitch_name = var.name
+  cidr_block   = "192.168.2.0/24"
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = local.slave_zone
 }
 
 resource "alicloud_cen_instance" "default" {
@@ -49,17 +59,17 @@ resource "alicloud_cen_transit_router" "default" {
 
 resource "alicloud_cen_transit_router_vpc_attachment" "default" {
   cen_id                                = alicloud_cen_instance.default.id
-  vpc_id                                = data.alicloud_vpcs.default.ids.0
+  vpc_id                                = alicloud_vpc.default.id
   transit_router_id                     = alicloud_cen_transit_router.default.transit_router_id
   transit_router_attachment_name        = var.name
   transit_router_attachment_description = var.name
   zone_mappings {
-    vswitch_id = data.alicloud_vswitches.default_master.vswitches.0.id
-    zone_id    = data.alicloud_vswitches.default_master.vswitches.0.zone_id
+    vswitch_id = alicloud_vswitch.default_master.id
+    zone_id    = local.master_zone
   }
   zone_mappings {
-    vswitch_id = data.alicloud_vswitches.default.vswitches.0.id
-    zone_id    = data.alicloud_vswitches.default.vswitches.0.zone_id
+    vswitch_id = alicloud_vswitch.default.id
+    zone_id    = local.slave_zone
   }
 }
 
@@ -84,6 +94,7 @@ The following arguments are supported:
 * `transit_router_id` - (Optional, String) The ID of the transit router.
 * `transit_router_attachment_id` - (Optional, String, Available since v1.224.0) The ID of the Transit Router VPC Attachment.
 * `status` - (Optional, String) The status of the Transit Router VPC Attachment. Valid Values: `Attached`, `Attaching`, `Detaching`.
+* `order_type` - (Optional, String, Available since v2.7.0) The entity that pays the fees of the network instance. Valid values: `PayByCenOwner`, `PayByResourceOwner`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -106,6 +117,7 @@ The attachments supports the following attributes:
 * `transit_router_id` - (String, Available since v1.224.0) The ID of the transit router.
 * `resource_type` - (String) The resource type of the Transit Router VPC Attachment.
 * `payment_type` - (String) The payment type of the resource.
+* `order_type` - (String, Available since v2.7.0) The entity that pays the fees of the network instance. Valid values: `PayByCenOwner`, `PayByResourceOwner`.
 * `vpc_owner_id` - (String) The Owner ID of the VPC.
 * `auto_publish_route_enabled` - (Bool, Available since v1.224.0) Whether the transit router is automatically published to the VPC instance.
 * `options` - (Available since v1.279.0) A collection of feature attributes.

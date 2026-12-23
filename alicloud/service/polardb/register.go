@@ -11,6 +11,10 @@ func ServicePackage() conns.ServicePackage {
 		Category: "PolarDB",
 		Resources: []conns.Resource{
 			{
+				TypeName: "alicloud_polardb_cross_cloud",
+				Factory:  NewCrossCloudResource,
+			},
+			{
 				TypeName: "alicloud_polardb_search",
 				Factory:  NewSearchResource,
 			},
@@ -24,6 +28,18 @@ func ServicePackage() conns.ServicePackage {
 			},
 		},
 		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_polardb_cross_cloud_levels",
+				Factory:  NewCrossCloudLevelsDataSource,
+			},
+			{
+				TypeName: "alicloud_polardb_cross_cloud_regions",
+				Factory:  NewCrossCloudRegionsDataSource,
+			},
+			{
+				TypeName: "alicloud_polardb_cross_cloud_region_mappings",
+				Factory:  NewCrossCloudRegionMappingsDataSource,
+			},
 			{
 				TypeName: "alicloud_polardb_search",
 				Factory:  NewSearchDataSource,

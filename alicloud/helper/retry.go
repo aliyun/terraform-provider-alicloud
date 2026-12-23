@@ -28,6 +28,13 @@ import (
 // Alibaba Cloud APIs.
 const ServiceUnavailable = "ServiceUnavailable"
 
+// contractTransientServerCodes lists product-prefixed error codes whose
+// contract declares the failure transient, so they are treated as server 5xx
+// in every response shape (including a 2xx response-body code).
+var contractTransientServerCodes = map[string]bool{
+	"APIG.ErrorCode.InternalError": true,
+}
+
 // RetryUnlimited marks a RetryPolicy error class budget as unbounded by attempt
 // count (still bounded by the operation timeout and context cancellation).
 const RetryUnlimited = -1
@@ -315,7 +322,7 @@ func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 		return RetryClassTransientInfra
 	}
 
-	if code == "InternalError" || messageStatusCode >= 500 && messageStatusCode <= 599 {
+	if code == "InternalError" || contractTransientServerCodes[code] || messageStatusCode >= 500 && messageStatusCode <= 599 {
 		return RetryClassServer5xx
 	}
 

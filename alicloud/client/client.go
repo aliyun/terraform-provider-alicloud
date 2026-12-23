@@ -119,6 +119,7 @@ type AliyunClient struct {
 	accountId                    string
 	ecsconn                      *ecs.Client
 	essconn                      *ess.Client
+	essconnNoRetry               *ess.Client
 	vpcconn                      *vpc.Client
 	slbconn                      *slb.Client
 	alikafkaconn                 *alikafka.Client
@@ -136,6 +137,8 @@ type AliyunClient struct {
 	otsconn                      *ots.Client
 	cmsconn                      *cms.Client
 	logconn                      *sls.Client
+	logClientSemOnce             sync.Once
+	logClientSem                 chan struct{}
 	fcHTTP                       *resty.Client
 	fcconn                       *fc.Client
 	cenconn                      *cbn.Client
@@ -204,6 +207,7 @@ func NewClientWithValidRegionsContext(ctx context.Context, c *config.Config, val
 	if err != nil {
 		return nil, err
 	}
+	c.SynchronizeCredential()
 	client := &AliyunClient{
 		config:                       c,
 		teaSdkConfig:                 teaSdkConfig,
@@ -241,7 +245,37 @@ func NewClientWithValidRegionsContext(ctx context.Context, c *config.Config, val
 
 const businessInfoKey = "Terraform"
 
-var goSdkMutex = sync.RWMutex{} // The Go SDK is not thread-safe
+type contextAwareMutex struct {
+	token chan struct{}
+}
+
+func newContextAwareMutex() *contextAwareMutex {
+	m := &contextAwareMutex{token: make(chan struct{}, 1)}
+	m.token <- struct{}{}
+	return m
+}
+
+func (m *contextAwareMutex) Lock() {
+	<-m.token
+}
+
+func (m *contextAwareMutex) Unlock() {
+	m.token <- struct{}{}
+}
+
+func (m *contextAwareMutex) LockContext(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	select {
+	case <-m.token:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+var goSdkMutex = newContextAwareMutex() // The Go SDK is not thread-safe
 var loadSdkfromRemoteMutex = sync.Mutex{}
 var loadSdkEndpointMutex = sync.Mutex{}
 
@@ -510,8 +544,23 @@ func (client *AliyunClient) WithVpcClient(do func(*vpc.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithEssClient(do func(*ess.Client) (interface{}, error)) (interface{}, error) {
-	if client.essconn != nil && !client.config.NeedRefreshCredential() {
-		return do(client.essconn)
+	return client.withEssClient(true, do)
+}
+
+// WithEssClientNoRetry is WithEssClient with SDK-level auto retry disabled, so
+// callers that own retries through helper.Retry/RetryWithPolicy keep a single
+// retry layer. Other ESS callers keep the provider SDK auto retry behavior.
+func (client *AliyunClient) WithEssClientNoRetry(do func(*ess.Client) (interface{}, error)) (interface{}, error) {
+	return client.withEssClient(false, do)
+}
+
+func (client *AliyunClient) withEssClient(autoRetry bool, do func(*ess.Client) (interface{}, error)) (interface{}, error) {
+	if autoRetry {
+		if client.essconn != nil && !client.config.NeedRefreshCredential() {
+			return do(client.essconn)
+		}
+	} else if client.essconnNoRetry != nil && !client.config.NeedRefreshCredential() {
+		return do(client.essconnNoRetry)
 	}
 	product := "ess"
 	endpoint, err := client.loadApiEndpoint(product)
@@ -521,7 +570,11 @@ func (client *AliyunClient) WithEssClient(do func(*ess.Client) (interface{}, err
 	if endpoint != "" {
 		_ = endpoints.AddEndpointMapping(client.config.RegionId, product, endpoint)
 	}
-	essconn, err := ess.NewClientWithOptions(client.config.RegionId, client.getSdkConfig(), client.config.AuthCredential(true))
+	sdkConfig := client.getSdkConfig()
+	if !autoRetry {
+		sdkConfig = sdkConfig.WithAutoRetry(false)
+	}
+	essconn, err := ess.NewClientWithOptions(client.config.RegionId, sdkConfig, client.config.AuthCredential(true))
 	if err != nil {
 		return nil, fmt.Errorf("unable to initialize the ESS client: %#v", err)
 	}
@@ -546,8 +599,12 @@ func (client *AliyunClient) WithEssClient(do func(*ess.Client) (interface{}, err
 	essconn.SetConnectTimeout(time.Duration(client.config.ClientConnectTimeout) * time.Millisecond)
 	essconn.SourceIp = client.config.SourceIp
 	essconn.SecureTransport = client.config.SecureTransport
-	client.essconn = essconn
-	return do(client.essconn)
+	if autoRetry {
+		client.essconn = essconn
+	} else {
+		client.essconnNoRetry = essconn
+	}
+	return do(essconn)
 }
 
 func (client *AliyunClient) WithOssClient(do func(*oss.Client) (interface{}, error)) (interface{}, error) {
@@ -1184,57 +1241,139 @@ func (client *AliyunClient) WithLogPopClient(do func(*slsPop.Client) (interface{
 }
 
 func (client *AliyunClient) WithLogClient(do func(*sls.Client) (interface{}, error)) (interface{}, error) {
-	goSdkMutex.Lock()
-	defer goSdkMutex.Unlock()
+	return client.WithLogClientContext(context.Background(), do)
+}
 
-	if client.logconn != nil && !client.config.NeedRefreshCredential() {
-		return do(client.logconn)
+type logClientCredentialResult struct {
+	needRefresh   bool
+	accessKey     string
+	secretKey     string
+	securityToken string
+	err           error
+}
+
+func (client *AliyunClient) acquireLogClient(ctx context.Context) error {
+	client.logClientSemOnce.Do(func() { client.logClientSem = make(chan struct{}, 1) })
+	select {
+	case client.logClientSem <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
 	}
-	product := "sls"
-	endpoint, err := client.loadApiEndpoint(product)
-	if err != nil {
+}
+
+func (client *AliyunClient) releaseLogClient() {
+	<-client.logClientSem
+}
+
+func (client *AliyunClient) logClientCredentialAsync(current *sls.Client) (<-chan logClientCredentialResult, <-chan struct{}) {
+	results := make(chan logClientCredentialResult, 1)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		result := logClientCredentialResult{needRefresh: current == nil}
+		if current != nil {
+			result.needRefresh = client.config.NeedRefreshCredential()
+		}
+		if result.needRefresh {
+			result.accessKey, result.secretKey, result.securityToken, result.err = client.config.GetRefreshCredentialWithError()
+		}
+		results <- result
+	}()
+	return results, done
+}
+
+func (client *AliyunClient) WithLogClientContext(ctx context.Context, do func(*sls.Client) (interface{}, error)) (interface{}, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if err := client.acquireLogClient(ctx); err != nil {
+		return nil, err
+	}
+	releaseOnReturn := true
+	defer func() {
+		if releaseOnReturn {
+			client.releaseLogClient()
+		}
+	}()
+
+	if err := goSdkMutex.LockContext(ctx); err != nil {
+		return nil, err
+	}
+	current := client.logconn
+	goSdkMutex.Unlock()
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
+	credentialResults, credentialDone := client.logClientCredentialAsync(current)
+	var credentialResult logClientCredentialResult
+	select {
+	case credentialResult = <-credentialResults:
+	case <-ctx.Done():
+		releaseOnReturn = false
+		go func() {
+			<-credentialDone
+			client.releaseLogClient()
+		}()
+		return nil, ctx.Err()
+	}
+	if credentialResult.err != nil {
+		return nil, credentialResult.err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if !credentialResult.needRefresh {
+		if err := goSdkMutex.LockContext(ctx); err != nil {
+			return nil, err
+		}
+		defer goSdkMutex.Unlock()
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return do(current)
+	}
+
+	endpoint, err := client.loadApiEndpointWithContext(ctx, "sls")
+	if err != nil {
+		return nil, err
+	}
 	if !strings.HasPrefix(endpoint, "http") {
 		endpoint = fmt.Sprintf("https://%s", strings.TrimPrefix(endpoint, "://"))
 	}
-	// Keep the resolved endpoint in the log: a SLS project lives in one region,
-	// and a request sent to another region answers 404 ProjectNotExist with no
-	// endpoint in the response body, so without this line the failing region is
-	// not observable.
 	log.Printf("[DEBUG] SLS client endpoint: %s, provider region: %s", endpoint, client.config.RegionId)
-	accessKey, secretKey, securityToken, err := client.config.GetRefreshCredentialWithError()
-	if err != nil {
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	client.logconn = &sls.Client{
-		AccessKeyID:     accessKey,
-		AccessKeySecret: secretKey,
+	newLogClient := &sls.Client{
+		AccessKeyID:     credentialResult.accessKey,
+		AccessKeySecret: credentialResult.secretKey,
 		Endpoint:        endpoint,
-		SecurityToken:   securityToken,
+		SecurityToken:   credentialResult.securityToken,
 		UserAgent:       client.getUserAgent(),
 	}
-	// SLS v4 signing puts the region string into the credential scope, and
-	// that string must match the SLS service region corresponding to the
-	// endpoint — not the provider's configured RegionId, which is the
-	// account-level region and can differ (an acdr-ut endpoint such as
-	// cn-hangzhou-acdr-ut-3.log.aliyuncs.com maps to credential-scope region
-	// "cn-hangzhou-acdr-ut-3", while the provider is configured with
-	// "cn-hangzhou"). This mirrors both the SDK's own setSignV4IfInAcdr and
-	// the SDK-v2 path's gateway-sls GetRegion, which both derive the region
-	// from the endpoint. Parsing a non-standard endpoint may fail; when it
-	// does we leave Region empty and let the SDK's v4 signer return its
-	// explicit "sign version v4 require a valid region" error rather than
-	// emitting an invalid signature.
+	// The v4 credential scope follows the service endpoint, which can differ
+	// from the account-level provider region on non-standard SLS endpoints.
 	if client.useV4ForProduct("sls") {
-		client.logconn.Region = client.config.RegionId
+		newLogClient.Region = client.config.RegionId
 	} else if region, err := slsutil.ParseRegion(endpoint); err == nil {
-		client.logconn.Region = region
+		newLogClient.Region = region
 	}
-	applyLogClientSignVersion(client.logconn, client.config.SignVersion, "sls")
+	applyLogClientSignVersion(newLogClient, client.config.SignVersion, "sls")
 
-	return do(client.logconn)
+	if err := goSdkMutex.LockContext(ctx); err != nil {
+		return nil, err
+	}
+	defer goSdkMutex.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	client.logconn = newLogClient
+	return do(newLogClient)
 }
 
 func (client *AliyunClient) WithDrdsClient(do func(*drds.Client) (interface{}, error)) (interface{}, error) {

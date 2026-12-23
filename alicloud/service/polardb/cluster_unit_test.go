@@ -472,34 +472,6 @@ func TestUnitPolarDBClusterTDEEncryptNewTablesRequest(t *testing.T) {
 	}
 }
 
-// polarDBClusterLocalClient points the polardb endpoint of a test client at a local
-// server so update-path unit tests can assert on the requests that were sent.
-func polarDBClusterLocalClient(t *testing.T, handler http.Handler) *client.AliyunClient {
-	t.Helper()
-	server := httptest.NewServer(handler)
-	t.Cleanup(server.Close)
-
-	credential, err := credentials.NewCredential(new(credentials.Config).
-		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
-	if err != nil {
-		t.Fatalf("build dummy credential: %s", err)
-	}
-	endpoints := new(sync.Map)
-	endpoint := strings.TrimPrefix(server.URL, "http://")
-	t.Setenv("NO_PROXY", endpoint)
-	config := &config.Config{
-		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
-		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
-		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
-	}
-	client, err := client.NewClient(config)
-	if err != nil {
-		t.Fatalf("build client: %s", err)
-	}
-	endpoints.Store("polardb", endpoint)
-	return client
-}
-
 // polarDBClusterDeletionLockHTTPClient returns a client whose polardb endpoint is a
 // local server. The server answers the live cluster attribute precheck, the deletion
 // lock request when expected, and rejects ModifyDBClusterArch so the update returns
@@ -507,7 +479,7 @@ func polarDBClusterLocalClient(t *testing.T, handler http.Handler) *client.Aliyu
 // that were sent.
 func polarDBClusterDeletionLockHTTPClient(t *testing.T, deletionLockExpected bool, capture func(action string, form url.Values)) *client.AliyunClient {
 	t.Helper()
-	return polarDBClusterLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return polarDBLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
 			t.Errorf("parse request form: %s", err)
 		}
@@ -538,7 +510,7 @@ func polarDBClusterDeletionLockHTTPClient(t *testing.T, deletionLockExpected boo
 // in-place switch is attempted anyway.
 func polarDBClusterHotStandbyPrecheckHTTPClient(t *testing.T, attributeBody string, capture func(action string, form url.Values)) *client.AliyunClient {
 	t.Helper()
-	return polarDBClusterLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return polarDBLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
 			t.Errorf("parse request form: %s", err)
 		}
@@ -834,7 +806,7 @@ func TestUnitPolarDBClusterHotStandbyClusterUpdateGuard(t *testing.T) {
 // were sent.
 func polarDBClusterStandbyAzHTTPClient(t *testing.T, capture func(action string, form url.Values)) *client.AliyunClient {
 	t.Helper()
-	return polarDBClusterLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return polarDBLocalClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
 			t.Errorf("parse request form: %s", err)
 		}

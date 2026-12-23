@@ -624,6 +624,18 @@ func TestUnitRetryWriteAttempts(t *testing.T) {
 	}
 }
 
+func TestUnitRetryContractTransientServerCodes(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	transient := &tea.SDKError{StatusCode: tea.Int(200), Code: tea.String("APIG.ErrorCode.InternalError")}
+	if got := ClassifyRetryError(transient, nil); got != RetryClassServer5xx {
+		t.Fatalf("ClassifyRetryError(APIG.ErrorCode.InternalError status 200) = %v, want %v", got, RetryClassServer5xx)
+	}
+	unrelated := &tea.SDKError{StatusCode: tea.Int(200), Code: tea.String("Other.InternalError")}
+	if got := ClassifyRetryError(unrelated, nil); got != RetryClassNonRetryable {
+		t.Fatalf("ClassifyRetryError(Other.InternalError status 200) = %v, want %v", got, RetryClassNonRetryable)
+	}
+}
+
 func fastPolicy(p RetryPolicy) RetryPolicy {
 	p.InitialBackoff = time.Millisecond
 	p.BackoffStep = time.Millisecond

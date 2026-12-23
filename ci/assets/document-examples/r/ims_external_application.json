@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "aafa679cd652c2fbf931b3406a809cd2f4902d800c5959d0eb5a52cba6618e33",
+      "documentationOnly": "The example installs an external application that must already exist and be owned by another Alibaba Cloud account. This resource and the IMS list APIs cannot create or discover an uninstalled external application (ListApplications only returns applications owned by the current account, ListExternalApplications only returns existing installations, and an account cannot install an application it owns), so no single-account lifecycle can satisfy the example. The lifecycle is covered by TestAccAliCloudImsExternalApplication and TestAccAliCloudImsExternalApplication_complete with a dedicated fixture application."
+    }
+  ]
+}

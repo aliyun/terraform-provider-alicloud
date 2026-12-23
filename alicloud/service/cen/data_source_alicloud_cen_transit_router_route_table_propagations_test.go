@@ -40,16 +40,38 @@ func TestAccAliCloudCenTransitRouterRouteTablePropagationsDataSource_basic0(t *t
 		}),
 	}
 
-	allConf := acctest.DataSourceTestAccConfig{
+	resourceIdConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAliCloudCenTransitRouterRouteTablePropagationsDataSourceName(rand, map[string]string{
-			"ids":                          `["${alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id}"]`,
-			"transit_router_attachment_id": `"${alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id}"`,
-			"status":                       `"Active"`,
+			"transit_router_attachment_resource_id": `"${alicloud_cen_transit_router_vbr_attachment.default.vbr_id}"`,
 		}),
 		FakeConfig: testAccCheckAliCloudCenTransitRouterRouteTablePropagationsDataSourceName(rand, map[string]string{
-			"ids":                          `["${alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id}_fake"]`,
-			"transit_router_attachment_id": `"${alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id}_fake"`,
-			"status":                       `"Enabling"`,
+			"transit_router_attachment_resource_id": `"${alicloud_cen_transit_router_vbr_attachment.default.vbr_id}_fake"`,
+		}),
+	}
+
+	resourceTypeConf := acctest.DataSourceTestAccConfig{
+		ExistConfig: testAccCheckAliCloudCenTransitRouterRouteTablePropagationsDataSourceName(rand, map[string]string{
+			"transit_router_attachment_resource_type": `"VBR"`,
+		}),
+		FakeConfig: testAccCheckAliCloudCenTransitRouterRouteTablePropagationsDataSourceName(rand, map[string]string{
+			"transit_router_attachment_resource_type": `"VPC"`,
+		}),
+	}
+
+	allConf := acctest.DataSourceTestAccConfig{
+		ExistConfig: testAccCheckAliCloudCenTransitRouterRouteTablePropagationsDataSourceName(rand, map[string]string{
+			"ids":                                     `["${alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id}"]`,
+			"transit_router_attachment_id":            `"${alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id}"`,
+			"transit_router_attachment_resource_id":   `"${alicloud_cen_transit_router_vbr_attachment.default.vbr_id}"`,
+			"transit_router_attachment_resource_type": `"VBR"`,
+			"status": `"Active"`,
+		}),
+		FakeConfig: testAccCheckAliCloudCenTransitRouterRouteTablePropagationsDataSourceName(rand, map[string]string{
+			"ids":                                     `["${alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id}_fake"]`,
+			"transit_router_attachment_id":            `"${alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id}_fake"`,
+			"transit_router_attachment_resource_id":   `"${alicloud_cen_transit_router_vbr_attachment.default.vbr_id}_fake"`,
+			"transit_router_attachment_resource_type": `"VPC"`,
+			"status": `"Enabling"`,
 		}),
 	}
 
@@ -83,7 +105,7 @@ func TestAccAliCloudCenTransitRouterRouteTablePropagationsDataSource_basic0(t *t
 		acctest.PreCheckWithRegions(t, true, config.CenSupportRegions)
 	}
 
-	aliCloudCenTransitRouterRouteTablePropagationsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, transitRouterAttachmentIdConf, statusConf, allConf)
+	aliCloudCenTransitRouterRouteTablePropagationsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, transitRouterAttachmentIdConf, statusConf, resourceIdConf, resourceTypeConf, allConf)
 }
 
 func testAccCheckAliCloudCenTransitRouterRouteTablePropagationsDataSourceName(rand int, attrMap map[string]string) string {

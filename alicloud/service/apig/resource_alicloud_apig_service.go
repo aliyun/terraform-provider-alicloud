@@ -13,6 +13,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -216,6 +217,11 @@ func ResourceService() *schema.Resource {
 				Type:     schema.TypeInt,
 				Computed: true,
 			},
+			"use_socks5_proxy": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
 		},
 	}
 }
@@ -256,6 +262,9 @@ func resourceServiceCreate(d *schema.ResourceData, meta interface{}) error {
 	}
 	if v, ok := d.GetOk("service_name"); ok {
 		serviceConfigsDataList["name"] = v
+	}
+	if useSocks5Proxy, configured := apigServiceUseSocks5ProxyRawConfig(d.GetRawConfig()); configured {
+		serviceConfigsDataList["useSocks5Proxy"] = useSocks5Proxy
 	}
 
 	serviceConfigsMap := make([]interface{}, 0)
@@ -324,6 +333,11 @@ func resourceServiceRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("source_type", objectRaw["sourceType"])
 	d.Set("update_timestamp", objectRaw["updateTimestamp"])
 	d.Set("protocol", objectRaw["protocol"])
+	if v, ok := objectRaw["useSocks5Proxy"]; ok && v != nil {
+		d.Set("use_socks5_proxy", v)
+	} else {
+		d.Set("use_socks5_proxy", false)
+	}
 
 	addressesRaw := make([]interface{}, 0)
 	if objectRaw["addresses"] != nil {
@@ -532,6 +546,14 @@ func resourceServiceUpdate(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOk("healthy_panic_threshold"); ok || d.HasChange("healthy_panic_threshold") {
 		request["healthyPanicThreshold"] = v
 	}
+	if !d.IsNewResource() && d.HasChange("use_socks5_proxy") {
+		update = true
+	}
+	if !d.IsNewResource() {
+		if useSocks5Proxy, configured := apigServiceUseSocks5ProxyRawConfig(d.GetRawConfig()); configured {
+			request["useSocks5Proxy"] = useSocks5Proxy
+		}
+	}
 	body = request
 	if update {
 		wait := helper.IncrementalWait(5*time.Second, 5*time.Second)
@@ -593,6 +615,17 @@ func resourceServiceUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	return resourceServiceRead(d, meta)
+}
+
+func apigServiceUseSocks5ProxyRawConfig(raw cty.Value) (bool, bool) {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute("use_socks5_proxy") {
+		return false, false
+	}
+	v := raw.GetAttr("use_socks5_proxy")
+	if v.IsNull() || !v.IsKnown() {
+		return false, false
+	}
+	return v.True(), true
 }
 
 func resourceServiceDelete(d *schema.ResourceData, meta interface{}) error {

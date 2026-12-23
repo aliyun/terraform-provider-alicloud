@@ -25,11 +25,33 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 data "alicloud_polardb_node_classes" "default" {
   db_type    = "MySQL"
   db_version = "8.0"
   category   = "Normal"
   pay_type   = "PostPaid"
+}
+
+locals {
+  gdn_node_class = "polar.mysql.x4.medium"
+  gdn_node_class_zones = [
+    for class in data.alicloud_polardb_node_classes.default.classes : class.zone_id if contains(
+      flatten([
+        for engine in class.supported_engines : [
+          for node in engine.available_resources : node.db_node_class
+        ]
+      ]),
+      local.gdn_node_class
+    )
+  ]
 }
 
 resource "alicloud_vpc" "default" {
@@ -40,22 +62,24 @@ resource "alicloud_vpc" "default" {
 resource "alicloud_vswitch" "default" {
   vpc_id       = alicloud_vpc.default.id
   cidr_block   = "172.16.0.0/24"
-  zone_id      = data.alicloud_polardb_node_classes.default.classes[0].zone_id
+  zone_id      = local.gdn_node_class_zones[0]
   vswitch_name = "terraform-example"
 }
 
 resource "alicloud_polardb_cluster" "default" {
   db_type       = "MySQL"
   db_version    = "8.0"
-  db_node_class = data.alicloud_polardb_node_classes.default.classes.0.supported_engines.0.available_resources.0.db_node_class
+  db_node_class = local.gdn_node_class
   pay_type      = "PostPaid"
   vswitch_id    = alicloud_vswitch.default.id
   description   = "terraform-example"
 }
 
 resource "alicloud_polardb_global_database_network" "default" {
-  db_cluster_id = alicloud_polardb_cluster.default.id
-  description   = "terraform-example"
+  db_cluster_id             = alicloud_polardb_cluster.default.id
+  description               = "terraform-example"
+  gdn_version               = "1.0"
+  enable_global_domain_name = true
 }
 ```
 
@@ -67,6 +91,8 @@ The following arguments are supported:
 
 * `db_cluster_id` - (Required, ForceNew, String) The ID of the primary cluster.
 * `description` - (Optional, Computed, String) The description of the Global Database Network.
+* `enable_global_domain_name` - (Optional, Computed, Bool, Available since v2.8.0) Specifies whether to create a global domain name. The effective setting is read from the presence of `GlobalDomainName`, so import and refresh recover the current setting. When omitted, the current setting is preserved.
+* `gdn_version` - (Optional, Computed, ForceNew, String, Available since v2.8.0) The version of the Global Database Network. The value must not be empty. When omitted, the service uses `1.0`. Changing this value replaces the resource. If an imported resource's response omits `Labels.GDNVersion`, leave this argument unset until the version can be read; Terraform rejects setting an explicit version while the current version is unknown instead of replacing the resource.
 
 ## Attributes Reference
 
