@@ -81,6 +81,7 @@ The following arguments are supported:
 * `primary_ip_address` - (Optional, ForceNew, Computed, String) The primary private IP address of the ENI. The specified IP address must be available within the CIDR block of the VSwitch. If this parameter is not specified, an available IP address is assigned from the VSwitch CIDR block at random. This parameter conflicts with `private_ip`.
 * `private_ip_addresses` - (Optional, Computed, Set) Specifies secondary private IP address N of the ENI. This IP address must be an available IP address within the CIDR block of the VSwitch to which the ENI belongs. This parameter conflicts with `private_ips`, `secondary_private_ip_address_count`, `private_ips_count`, `ipv4_prefixes`, `ipv4_prefix_count`.
 * `queue_number` - (Optional, Computed, Int) The queue number of the ENI.
+* `queue_pair_number` - (Optional, Computed, Int, Available since v2.9.0) The number of queues for the RDMA ENI.
 * `resource_group_id` - (Optional, ForceNew, String) The resource group id.
 * `secondary_private_ip_address_count` - (Optional, Computed, Int) The number of private IP addresses that can be automatically created by ECS. This parameter conflicts with `private_ips_count`, `private_ip_addresses`, `private_ips`, `ipv4_prefixes`, `ipv4_prefix_count`.
 * `security_group_ids` - (Optional, Computed, Set) The ID of security group N. The security groups and the ENI must belong to the same VPC. The valid values of N are based on the maximum number of security groups to which an ENI can be added. This parameter conflicts with `security_groups`.

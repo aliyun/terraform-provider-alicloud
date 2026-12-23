@@ -12,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	tftags "github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -87,7 +88,17 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				Deprecated:    "Field 'private_ips' has been deprecated from provider version 1.123.1. New field 'private_ip_addresses' instead",
 				ConflictsWith: []string{"private_ip_addresses", "secondary_private_ip_address_count", "private_ips_count", "ipv4_prefixes", "ipv4_prefix_count"},
 			},
+			"network_interface_traffic_mode": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
 			"queue_number": {
+				Type:     schema.TypeInt,
+				Optional: true,
+				Computed: true,
+			},
+			"queue_pair_number": {
 				Type:     schema.TypeInt,
 				Optional: true,
 				Computed: true,
@@ -173,12 +184,6 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				ForceNew: true,
 				Computed: true,
 			},
-			"network_interface_traffic_mode": {
-				Type:     schema.TypeString,
-				Optional: true,
-				ForceNew: true,
-				Computed: true,
-			},
 			"source_dest_check": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -221,8 +226,20 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 		request["PrivateIpAddress"] = v.(*schema.Set).List()
 	}
 
-	if v, ok := d.GetOk("queue_number"); ok {
-		request["QueueNumber"] = v
+	if v, ok := d.GetOk("network_interface_traffic_mode"); ok {
+		request["NetworkInterfaceTrafficConfig.NetworkInterfaceTrafficMode"] = v
+	}
+
+	if v, err := helper.GetWriteOnlyValue(d, cty.GetAttrPath("queue_number"), cty.Number); err != nil {
+		return err
+	} else if !v.IsNull() && v.IsKnown() {
+		request["NetworkInterfaceTrafficConfig.QueueNumber"] = v.AsBigFloat()
+	}
+
+	if v, err := helper.GetWriteOnlyValue(d, cty.GetAttrPath("queue_pair_number"), cty.Number); err != nil {
+		return err
+	} else if !v.IsNull() && v.IsKnown() {
+		request["NetworkInterfaceTrafficConfig.QueuePairNumber"] = v.AsBigFloat()
 	}
 
 	request["RegionId"] = client.RegionId
@@ -267,10 +284,6 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 
 	if v, ok := d.GetOk("instance_type"); ok {
 		request["InstanceType"] = v
-	}
-
-	if v, ok := d.GetOk("network_interface_traffic_mode"); ok {
-		request["NetworkInterfaceTrafficMode"] = v
 	}
 
 	if v, ok := d.GetOkExists("source_dest_check"); ok {
@@ -350,11 +363,20 @@ func resourceAliCloudEcsNetworkInterfaceRead(d *schema.ResourceData, meta interf
 	}
 	d.Set("ipv4_prefixes", ipv4PrefixSetList)
 	d.Set("ipv4_prefix_count", len(ipv4PrefixSetList))
+
 	queue_numberVal, err := convert.FormatInt(object["QueueNumber"])
 	if err != nil {
 		return err
 	}
 	d.Set("queue_number", queue_numberVal)
+
+	queuePairNumber, err := convert.FormatInt(object["QueuePairNumber"])
+	if err != nil {
+		return err
+	}
+
+	d.Set("queue_pair_number", queuePairNumber)
+
 	d.Set("resource_group_id", object["ResourceGroupId"])
 	d.Set("security_group_ids", object["SecurityGroupIds"].(map[string]interface{})["SecurityGroupId"])
 	d.Set("security_groups", object["SecurityGroupIds"].(map[string]interface{})["SecurityGroupId"])
@@ -406,10 +428,35 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 		update = true
 		request["NetworkInterfaceName"] = d.Get("name")
 	}
+
+	if d.HasChange("network_interface_traffic_mode") {
+		update = true
+
+		if v, ok := d.GetOk("network_interface_traffic_mode"); ok {
+			request["NetworkInterfaceTrafficConfig.NetworkInterfaceTrafficMode"] = v
+		}
+	}
+
 	if d.HasChange("queue_number") {
 		update = true
-		request["QueueNumber"] = d.Get("queue_number")
+
+		if v, err := helper.GetWriteOnlyValue(d, cty.GetAttrPath("queue_number"), cty.Number); err != nil {
+			return err
+		} else if !v.IsNull() && v.IsKnown() {
+			request["NetworkInterfaceTrafficConfig.QueueNumber"] = v.AsBigFloat()
+		}
 	}
+
+	if d.HasChange("queue_pair_number") {
+		update = true
+
+		if v, err := helper.GetWriteOnlyValue(d, cty.GetAttrPath("queue_pair_number"), cty.Number); err != nil {
+			return err
+		} else if !v.IsNull() && v.IsKnown() {
+			request["NetworkInterfaceTrafficConfig.QueuePairNumber"] = v.AsBigFloat()
+		}
+	}
+
 	if d.HasChange("security_group_ids") {
 		update = true
 		request["SecurityGroupId"] = d.Get("security_group_ids").(*schema.Set).List()
