@@ -13,7 +13,7 @@ FEATURES:
 - **New Resource:** `alicloud_cms_cloud_resource`
 - **New Resource:** `alicloud_cms_entity_store`
 - **New Resource:** `alicloud_cms_maintain_window`
-- **New Resource:** `alicloud_diskpool`
+- **New Resource:** `alicloud_ebs_disk_pool`
 - **New Resource:** `alicloud_ecs_diagnostic_report`
 - **New Resource:** `alicloud_ga_resource_attachment`
 - **New Resource:** `alicloud_ims_external_application`
@@ -40,7 +40,7 @@ FEATURES:
 - **New Data Source:** `alicloud_apig_plugin_attachments`
 - **New Data Source:** `alicloud_app_streaming_apps`
 - **New Data Source:** `alicloud_cms_alert_metric_groups`
-- **New Data Source:** `alicloud_diskpools`
+- **New Data Source:** `alicloud_ebs_disk_pools`
 - **New Data Source:** `alicloud_log_saved_searches`
 - **New Data Source:** `alicloud_max_compute_job`
 - **New Data Source:** `alicloud_polardb_cross_cloud_levels`

@@ -24,7 +24,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-const diskPoolTypeName = "alicloud_diskpool"
+const diskPoolTypeName = "alicloud_ebs_disk_pool"
 
 var (
 	_ resource.Resource                = &diskPoolResource{}

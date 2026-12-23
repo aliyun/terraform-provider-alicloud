@@ -563,6 +563,32 @@ def validate_case(case):
     validate_configuration(case['mainTf'], snapshot=True)
 
 
+def renamed_example_page(doc, prior, full_docs, changed, base, head, read):
+    """Match only a type rename. The new page still goes through the full planner."""
+    if not prior or doc in full_docs:
+        return None
+    root, filename = doc.rsplit('/', 1)
+    old = 'alicloud_' + filename.removesuffix('.html.markdown')
+    kind = 'resource' if root.endswith('/r') else 'data'
+    # Require an actual declaration rather than a mention in prose or a comment.
+    if not any(name == kind and labels[:1] == [old]
+               for block in extract(doc, prior)
+               for name, labels, _ in hcl_entries(hcl_tokens(block['content']))[1]):
+        return None
+
+    matches = []
+    for target in full_docs & changed:
+        directory, filename = target.rsplit('/', 1)
+        if directory != root or read(base, target) is not None:
+            continue
+        if any(read(ref, manifest_path(target)) is not None for ref in (base, head)):
+            continue
+        new = 'alicloud_' + filename.removesuffix('.html.markdown')
+        if re.sub(r'\b' + re.escape(old) + r'\b', new, prior) == read(head, target):
+            matches.append(target)
+    return matches[0] if len(matches) == 1 else None
+
+
 def plan(base, head, full_docs, git, read):
     changed = set(git('diff', '--no-renames', '--name-only', base, head).splitlines())
     docs = set(full_docs) | {file for file in changed if file.startswith(DOC_ROOTS) and file.endswith('.html.markdown')}
@@ -606,6 +632,11 @@ def plan(base, head, full_docs, git, read):
             implicit = read(head, manifest) is None and read(base, manifest) is None
             current_text, prior_text = read(head, doc), read(base, doc)
             if current_text is None:
+                target = implicit and renamed_example_page(doc, prior_text, full_docs, changed, base, head, read)
+                if target:
+                    result['proseReview'].append(dict(document=doc, status='NOT_VERIFIED',
+                        reason='Type renamed. Review wording and migration to ' + target))
+                    continue
                 raise ValueError('Removed document requires explicit scope review: ' + doc)
             if doc in full_docs or prior_text is not None and current_text != prior_text:
                 result['proseReview'].append(dict(document=doc, status='NOT_VERIFIED',

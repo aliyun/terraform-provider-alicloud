@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	diskPoolsDataSourceTypeName = "alicloud_diskpools"
+	diskPoolsDataSourceTypeName = "alicloud_ebs_disk_pools"
 	diskPoolsDataSourceAction   = "ListDiskPools"
 	// diskPoolsMaxPages bounds the PageNumber loop. Reaching the cap means the
 	// endpoint ignored PageNumber; returning the accumulated rows would silently
@@ -129,7 +129,7 @@ func (d *diskPoolsDataSource) Schema(ctx context.Context, req datasource.SchemaR
 			"pools": schema.ListAttribute{
 				Computed:    true,
 				ElementType: diskPoolItemObjectType,
-				Description: "A list of DiskPools that match the configured filters. The attributes match the `alicloud_diskpool` resource.",
+				Description: "A list of DiskPools that match the configured filters. The attributes match the `alicloud_ebs_disk_pool` resource.",
 			},
 		},
 	}

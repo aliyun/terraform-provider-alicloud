@@ -327,7 +327,7 @@ func validateAgenticDiskPlan(diff *schema.ResourceDiff) error {
 	// instead of being deferred to apply-time validation: the old disk would
 	// already be gone when CreateDisk fails. storage_cluster_id stays exempt —
 	// it is required (not forbidden) and unknown references such as
-	// alicloud_diskpool.default.id must keep working. Arguments removed from the
+	// alicloud_ebs_disk_pool.default.id must keep working. Arguments removed from the
 	// configuration (absent or null) keep being merged from prior state and are
 	// not rejected.
 	if diff.Id() != "" {

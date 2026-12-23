@@ -3,6 +3,7 @@ package ebs_test
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -15,7 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-const diskPoolResourceId = "alicloud_diskpool.default"
+const diskPoolResourceId = "alicloud_ebs_disk_pool.default"
 
 func TestAccAliCloudEbsDiskPool_basic0(t *testing.T) {
 	var diskPoolIdBeforeUpdate string
@@ -138,41 +139,35 @@ func TestAccAliCloudEbsDiskPool_complete(t *testing.T) {
 			{
 				Config: testAccDiskPoolsDataSourceByIdsConfig(name, 11264),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "1"),
-					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "ids.#", "1"),
-					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.id", diskPoolResourceId, "id"),
-					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.disk_pool_name", diskPoolResourceId, "disk_pool_name"),
-					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.zone_id", diskPoolResourceId, "zone_id"),
-					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.capacity_gb", diskPoolResourceId, "capacity_gb"),
+					resource.TestCheckResourceAttr("data.alicloud_ebs_disk_pools.default", "pools.#", "1"),
+					resource.TestCheckResourceAttr("data.alicloud_ebs_disk_pools.default", "ids.#", "1"),
+					resource.TestCheckResourceAttrPair("data.alicloud_ebs_disk_pools.default", "pools.0.id", diskPoolResourceId, "id"),
+					resource.TestCheckResourceAttrPair("data.alicloud_ebs_disk_pools.default", "pools.0.disk_pool_name", diskPoolResourceId, "disk_pool_name"),
+					resource.TestCheckResourceAttrPair("data.alicloud_ebs_disk_pools.default", "pools.0.zone_id", diskPoolResourceId, "zone_id"),
+					resource.TestCheckResourceAttrPair("data.alicloud_ebs_disk_pools.default", "pools.0.capacity_gb", diskPoolResourceId, "capacity_gb"),
 				),
 			},
 			{
 				Config: testAccDiskPoolsDataSourceByNameConfig(name, 11264),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "1"),
-					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.id", diskPoolResourceId, "id"),
+					resource.TestCheckResourceAttr("data.alicloud_ebs_disk_pools.default", "pools.#", "1"),
+					resource.TestCheckResourceAttrPair("data.alicloud_ebs_disk_pools.default", "pools.0.id", diskPoolResourceId, "id"),
 				),
 			},
 			{
 				Config: testAccDiskPoolsDataSourceByStatusConfig(name, 11264),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "1"),
-					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.id", diskPoolResourceId, "id"),
-				),
+				Check:  checkDiskPoolFilter("status"),
 			},
 			{
 				Config: testAccDiskPoolsDataSourceByZoneConfig(name, 11264),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "1"),
-					resource.TestCheckResourceAttrPair("data.alicloud_diskpools.default", "pools.0.id", diskPoolResourceId, "id"),
-				),
+				Check:  checkDiskPoolFilter("zone_id"),
 			},
 			{
 				// A legal filter that matches nothing must return an empty result.
 				Config: testAccDiskPoolsDataSourceNoMatchConfig(name, 11264),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "pools.#", "0"),
-					resource.TestCheckResourceAttr("data.alicloud_diskpools.default", "ids.#", "0"),
+					resource.TestCheckResourceAttr("data.alicloud_ebs_disk_pools.default", "pools.#", "0"),
+					resource.TestCheckResourceAttr("data.alicloud_ebs_disk_pools.default", "ids.#", "0"),
 				),
 			},
 			{
@@ -198,7 +193,7 @@ func TestAccAliCloudEbsDiskPool_complete(t *testing.T) {
 
 func testAccDiskPoolBasicConfig(capacityGb int) string {
 	return fmt.Sprintf(`
-resource "alicloud_diskpool" "default" {
+resource "alicloud_ebs_disk_pool" "default" {
   zone_id     = "cn-shanghai-f"
   capacity_gb = %d
   type        = "Standard"
@@ -208,7 +203,7 @@ resource "alicloud_diskpool" "default" {
 
 func testAccDiskPoolBasicConfigWithTimeouts(capacityGb int) string {
 	return fmt.Sprintf(`
-resource "alicloud_diskpool" "default" {
+resource "alicloud_ebs_disk_pool" "default" {
   zone_id     = "cn-shanghai-f"
   capacity_gb = %d
   type        = "Standard"
@@ -222,7 +217,7 @@ resource "alicloud_diskpool" "default" {
 
 func testAccDiskPoolCompleteConfig(name string, capacityGb int, enableAutoExpand bool, targetThreshold, freeThreshold float64) string {
 	return fmt.Sprintf(`
-resource "alicloud_diskpool" "default" {
+resource "alicloud_ebs_disk_pool" "default" {
   zone_id                       = "cn-shanghai-f"
   capacity_gb                   = %d
   type                          = "Standard"
@@ -236,39 +231,71 @@ resource "alicloud_diskpool" "default" {
 
 func testAccDiskPoolsDataSourceByIdsConfig(name string, capacityGb int) string {
 	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
-data "alicloud_diskpools" "default" {
-  ids = [alicloud_diskpool.default.id]
+data "alicloud_ebs_disk_pools" "default" {
+  ids = [alicloud_ebs_disk_pool.default.id]
 }
 `
 }
 
 func testAccDiskPoolsDataSourceByNameConfig(name string, capacityGb int) string {
 	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
-data "alicloud_diskpools" "default" {
-  disk_pool_name = alicloud_diskpool.default.disk_pool_name
+data "alicloud_ebs_disk_pools" "default" {
+  disk_pool_name = alicloud_ebs_disk_pool.default.disk_pool_name
 }
 `
 }
 
+// Status and zone are shared by other pools in the test account. Verify the
+// entire result and the presence of this pool without relying on list order.
+func checkDiskPoolFilter(field string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		resources := s.RootModule().Resources
+		pool, data := resources[diskPoolResourceId], resources[diskPoolsDataSourceId]
+		if pool == nil || pool.Primary == nil || data == nil || data.Primary == nil {
+			return fmt.Errorf("missing disk pool or data source state")
+		}
+		want := pool.Primary.Attributes[field]
+		attrs := data.Primary.Attributes
+		count, err := strconv.Atoi(attrs["pools.#"])
+		if err != nil || count < 1 || want == "" || pool.Primary.ID == "" {
+			return fmt.Errorf("invalid disk pool result for %s=%q: pools.#=%q, id=%q", field, want, attrs["pools.#"], pool.Primary.ID)
+		}
+		found := false
+		for i := 0; i < count; i++ {
+			prefix := fmt.Sprintf("pools.%d.", i)
+			if got := attrs[prefix+field]; got != want {
+				return fmt.Errorf("%s%s = %q, expected %q", prefix, field, got, want)
+			}
+			if attrs[prefix+"id"] == pool.Primary.ID {
+				found = true
+			}
+		}
+		if !found {
+			return fmt.Errorf("disk pool %s missing from %s=%q results", pool.Primary.ID, field, want)
+		}
+		return nil
+	}
+}
+
 func testAccDiskPoolsDataSourceByStatusConfig(name string, capacityGb int) string {
 	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
-data "alicloud_diskpools" "default" {
-  status = alicloud_diskpool.default.status
+data "alicloud_ebs_disk_pools" "default" {
+  status = alicloud_ebs_disk_pool.default.status
 }
 `
 }
 
 func testAccDiskPoolsDataSourceByZoneConfig(name string, capacityGb int) string {
 	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
-data "alicloud_diskpools" "default" {
-  zone_id = alicloud_diskpool.default.zone_id
+data "alicloud_ebs_disk_pools" "default" {
+  zone_id = alicloud_ebs_disk_pool.default.zone_id
 }
 `
 }
 
 func testAccDiskPoolsDataSourceNoMatchConfig(name string, capacityGb int) string {
 	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
-data "alicloud_diskpools" "default" {
+data "alicloud_ebs_disk_pools" "default" {
   disk_pool_name = "tf-acc-nonexistent-diskpool"
 }
 `
@@ -324,7 +351,7 @@ func assertDiskPoolIdChanged(previous *string) resource.TestCheckFunc {
 func testAccCheckDiskPoolDestroy(s *terraform.State) error {
 	client := acctest.Provider.Meta().(*client.AliyunClient)
 	for _, rs := range s.RootModule().Resources {
-		if rs.Type != "alicloud_diskpool" || rs.Primary == nil || rs.Primary.ID == "" {
+		if rs.Type != "alicloud_ebs_disk_pool" || rs.Primary == nil || rs.Primary.ID == "" {
 			continue
 		}
 		_, err := ebs.NewEbsService(client).DescribeDiskPool(context.Background(), rs.Primary.ID, acctest.DefaultRegionToTest)

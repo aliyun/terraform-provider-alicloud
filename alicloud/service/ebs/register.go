@@ -11,13 +11,13 @@ func ServicePackage() conns.ServicePackage {
 		Category: "Elastic Block Storage (EBS)",
 		Resources: []conns.Resource{
 			{
-				TypeName: "alicloud_diskpool",
+				TypeName: "alicloud_ebs_disk_pool",
 				Factory:  NewDiskPoolResource,
 			},
 		},
 		DataSources: []conns.DataSource{
 			{
-				TypeName: "alicloud_diskpools",
+				TypeName: "alicloud_ebs_disk_pools",
 				Factory:  NewDiskPoolsDataSource,
 			},
 		},
