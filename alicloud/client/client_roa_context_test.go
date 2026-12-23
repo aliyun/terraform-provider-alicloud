@@ -535,3 +535,18 @@ func TestUnitRoaWithContextRejectsScalarErrorBody(t *testing.T) {
 	require.True(t, errors.As(err, &sdkErr), "a scalar error body must be a plain rejection: %v", err)
 	require.Equal(t, http.StatusInternalServerError, tea.IntValue(sdkErr.StatusCode))
 }
+
+func TestUnitRoaWithContextLowerCaseServiceError(t *testing.T) {
+	client := roaContextTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"code":"NotFound.Subscription","message":"missing subscription","requestId":"req-lower"}`))
+	}), 0, 0)
+	_, err := client.RoaWithContext(context.Background(), "GET", "Cms", "2024-03-30", "/subscriptions/test", nil, nil, nil)
+	var sdkErr *tea.SDKError
+	require.ErrorAs(t, err, &sdkErr)
+	require.Equal(t, http.StatusNotFound, tea.IntValue(sdkErr.StatusCode))
+	require.Equal(t, "NotFound.Subscription", tea.StringValue(sdkErr.Code))
+	require.Contains(t, tea.StringValue(sdkErr.Message), "missing subscription")
+	require.Contains(t, tea.StringValue(sdkErr.Message), "req-lower")
+}

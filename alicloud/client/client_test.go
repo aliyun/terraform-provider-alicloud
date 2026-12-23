@@ -1030,3 +1030,23 @@ func TestUnitTeaRoaProxyRouting(t *testing.T) {
 		})
 	}
 }
+
+func TestUnitRoaFirstNonEmpty(t *testing.T) {
+	for _, tc := range []struct {
+		name              string
+		primary, fallback interface{}
+		want              string
+	}{
+		{"missing primary", nil, "fallback", "fallback"},
+		{"empty primary", "", "fallback", "fallback"},
+		{"prefer primary", "primary", "fallback", "primary"},
+		{"numeric primary", 0, "fallback", "0"},
+		{"both missing", nil, nil, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := roaFirstNonEmpty(tc.primary, tc.fallback); got != tc.want {
+				t.Errorf("roaFirstNonEmpty() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

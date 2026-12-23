@@ -4501,9 +4501,12 @@ func (e *RoaResponseDecodeError) Unwrap() error { return e.Err }
 // classification uses the status, not the response body encoding.
 func (e *RoaResponseDecodeError) HTTPStatusCode() int { return e.StatusCode }
 
-// roaFirstNonEmpty returns the first value that renders as a non-empty string.
+// roaFirstNonEmpty returns the first non-nil value that renders as a non-empty string.
 func roaFirstNonEmpty(values ...interface{}) string {
 	for _, value := range values {
+		if value == nil {
+			continue
+		}
 		if rendered := tea.ToString(value); rendered != "" {
 			return rendered
 		}
