@@ -13,6 +13,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -216,6 +217,11 @@ func ResourceService() *schema.Resource {
 				Type:     schema.TypeInt,
 				Computed: true,
 			},
+			"use_socks5_proxy": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
 		},
 	}
 }
@@ -256,6 +262,9 @@ func resourceServiceCreate(d *schema.ResourceData, meta interface{}) error {
 	}
 	if v, ok := d.GetOk("service_name"); ok {
 		serviceConfigsDataList["name"] = v
+	}
+	if v, ok := apigServiceUseSocks5ProxyConfigured(d.GetRawConfig(), d.Get("use_socks5_proxy").(bool)); ok {
+		serviceConfigsDataList["useSocks5Proxy"] = v
 	}
 
 	serviceConfigsMap := make([]interface{}, 0)
@@ -324,6 +333,9 @@ func resourceServiceRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("source_type", objectRaw["sourceType"])
 	d.Set("update_timestamp", objectRaw["updateTimestamp"])
 	d.Set("protocol", objectRaw["protocol"])
+	if v, ok := objectRaw["useSocks5Proxy"]; ok && v != nil {
+		d.Set("use_socks5_proxy", v)
+	}
 
 	addressesRaw := make([]interface{}, 0)
 	if objectRaw["addresses"] != nil {
@@ -532,6 +544,14 @@ func resourceServiceUpdate(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOk("healthy_panic_threshold"); ok || d.HasChange("healthy_panic_threshold") {
 		request["healthyPanicThreshold"] = v
 	}
+	if !d.IsNewResource() {
+		if d.HasChange("use_socks5_proxy") {
+			update = true
+		}
+		if v, ok := apigServiceUseSocks5ProxyConfigured(d.GetRawConfig(), d.Get("use_socks5_proxy").(bool)); ok {
+			request["useSocks5Proxy"] = v
+		}
+	}
 	body = request
 	if update {
 		wait := helper.IncrementalWait(5*time.Second, 5*time.Second)
@@ -628,4 +648,23 @@ func resourceServiceDelete(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	return nil
+}
+
+// apigServiceUseSocks5ProxyConfigured reports whether `use_socks5_proxy` is
+// explicitly set in the raw configuration and, if so, returns the planned
+// `applied` value (from `d.Get("use_socks5_proxy").(bool)`). Deciding on the
+// raw configuration distinguishes an omitted attribute from an explicit
+// `false`, while sending `applied` preserves `lifecycle.ignore_changes` and
+// omitting it lets CreateService apply the server-side default and
+// UpdateService preserve the existing setting on legacy services whose
+// GetService response omits `useSocks5Proxy`.
+func apigServiceUseSocks5ProxyConfigured(raw cty.Value, applied bool) (bool, bool) {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute("use_socks5_proxy") {
+		return false, false
+	}
+	v := raw.GetAttr("use_socks5_proxy")
+	if v.IsNull() || !v.IsKnown() {
+		return false, false
+	}
+	return applied, true
 }

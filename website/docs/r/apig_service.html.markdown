@@ -116,6 +116,7 @@ The following arguments are supported:
   - `VIP`: a fixed-address service (set `addresses`).
   - `DNS`: a DNS domain service (set `addresses`, optionally `dns_servers`).
   - `FC3`: a Function Compute service (set `qualifier`).
+* `use_socks5_proxy` - (Optional, Computed, Bool, Available since v2.7.0) Whether to access the backend service through the VPC. When omitted on creation, the default depends on the service type (for example, `false` for fixed-address `VIP` services on multi-tenant Serverless gateways). When omitted on update, the existing setting is preserved.
 
 ---
 
