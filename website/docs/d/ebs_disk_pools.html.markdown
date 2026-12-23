@@ -1,12 +1,12 @@
 ---
 subcategory: "Elastic Block Storage (EBS)"
 layout: "alicloud"
-page_title: "Alicloud: alicloud_diskpools"
+page_title: "Alicloud: alicloud_ebs_disk_pools"
 description: |-
   Provides a list of Alicloud Elastic Block Storage(EBS) DiskPools to the user.
 ---
 
-# alicloud_diskpools
+# alicloud_ebs_disk_pools
 
 This data source provides the Agentic DiskPools of the current Alibaba Cloud user.
 
@@ -15,12 +15,12 @@ This data source provides the Agentic DiskPools of the current Alibaba Cloud use
 ## Example Usage
 
 ```terraform
-data "alicloud_diskpools" "default" {
+data "alicloud_ebs_disk_pools" "default" {
   zone_id = "cn-hangzhou-k"
 }
 
 output "disk_pool_ids" {
-  value = data.alicloud_diskpools.default.ids
+  value = data.alicloud_ebs_disk_pools.default.ids
 }
 ```
 

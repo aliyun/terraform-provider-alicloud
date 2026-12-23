@@ -1631,7 +1631,7 @@ func TestAccAliCloudECSDisk_forceDeleteAlias8025(t *testing.T) {
 	})
 }
 
-// Case cloud_agentic_disk：基于真实 alicloud_diskpool 创建、校验并导入池内 Agentic 盘。
+// Case cloud_agentic_disk：基于真实 alicloud_ebs_disk_pool 创建、校验并导入池内 Agentic 盘。
 func TestAccAliCloudECSDisk_cloudAgenticDisk8026(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ecs_disk.default"
@@ -1653,10 +1653,10 @@ func TestAccAliCloudECSDisk_cloudAgenticDisk8026(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"zone_id":            "${alicloud_diskpool.default.zone_id}",
+					"zone_id":            "${alicloud_ebs_disk_pool.default.zone_id}",
 					"category":           "cloud_agentic_disk",
 					"size":               "20",
-					"storage_cluster_id": "${alicloud_diskpool.default.id}",
+					"storage_cluster_id": "${alicloud_ebs_disk_pool.default.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -1667,7 +1667,7 @@ func TestAccAliCloudECSDisk_cloudAgenticDisk8026(t *testing.T) {
 						"payment_type":       "PayAsYouGo",
 						"status":             CHECKSET,
 					}),
-					resource.TestCheckResourceAttrPair(resourceId, "storage_cluster_id", "alicloud_diskpool.default", "id"),
+					resource.TestCheckResourceAttrPair(resourceId, "storage_cluster_id", "alicloud_ebs_disk_pool.default", "id"),
 				),
 			},
 			{
@@ -1744,7 +1744,7 @@ func AliCloudEcsDiskCloudAgenticDiskDependence(name string) string {
 		default = "%s"
 	}
 
-	resource "alicloud_diskpool" "default" {
+	resource "alicloud_ebs_disk_pool" "default" {
 		zone_id            = "cn-shanghai-f"
 		capacity_gb        = 10240
 		type               = "Standard"

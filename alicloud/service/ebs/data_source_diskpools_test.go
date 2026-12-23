@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-const diskPoolsDataSourceId = "data.alicloud_diskpools.default"
+const diskPoolsDataSourceId = "data.alicloud_ebs_disk_pools.default"
 
 func TestAccAliCloudEbsDiskPoolsDataSource(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)

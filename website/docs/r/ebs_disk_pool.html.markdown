@@ -1,12 +1,12 @@
 ---
 subcategory: "Elastic Block Storage (EBS)"
 layout: "alicloud"
-page_title: "Alicloud: alicloud_diskpool"
+page_title: "Alicloud: alicloud_ebs_disk_pool"
 description: |-
   Provides an Alicloud Elastic Block Storage(EBS) DiskPool resource.
 ---
 
-# alicloud_diskpool
+# alicloud_ebs_disk_pool
 
 Provides an Agentic DiskPool resource. A DiskPool is an elastic block storage pool designed for AI Agent workloads.
 
@@ -19,7 +19,7 @@ provider "alicloud" {
   region = "cn-shanghai"
 }
 
-resource "alicloud_diskpool" "default" {
+resource "alicloud_ebs_disk_pool" "default" {
   zone_id     = "cn-shanghai-f"
   capacity_gb = 10240
   type        = "Standard"
@@ -60,5 +60,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 DiskPool can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_diskpool.example <id>
+$ terraform import alicloud_ebs_disk_pool.example <id>
 ```

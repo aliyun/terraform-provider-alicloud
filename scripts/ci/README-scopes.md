@@ -250,6 +250,11 @@ Unchanged HCL under a prose-only edit does not run again; the report explicitly
 keeps wording assertions NOT_VERIFIED for independent QA. Test-only changes
 continue to select ACC without selecting documentation lifecycles.
 
+A deleted page requires review unless a single newly added page of the same
+kind is in the affected implementation scope and differs only by the declared
+Terraform type name. Neither page may have a scenario manifest. All examples
+on the new page still run and both paths remain visible for wording review.
+
 A self-contained HCL fence is one runnable scene and uses the standard
 lifecycle, import and cleanup checks. A standalone identity `import` fence is
 validated as documentation-only and does not create a cloud task. When identity

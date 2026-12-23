@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// White-box tests for the Update waiter of alicloud_diskpool (formal review
+// White-box tests for the Update waiter of alicloud_ebs_disk_pool (formal review
 // F-01). The public ACC file can only observe real service responses, so it
 // cannot construct the asynchronous window where UpdateDiskPool has been
 // accepted, the status is still the pre-update Running and the remote
