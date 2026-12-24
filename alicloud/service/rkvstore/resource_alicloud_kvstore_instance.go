@@ -811,10 +811,13 @@ func ResourceAliCloudKvstoreInstanceRead(d *schema.ResourceData, meta interface{
 		}
 	}
 
-	gotConfigs := make(map[string]interface{})
-	if v, ok := d.GetOk("config"); ok && v != nil {
-		gotConfigs = v.(map[string]interface{})
-	}
+	// OpenAPI returns every instance config, not only the ones the user configured. Filter on the
+	// keys the user actually configured (from the raw configuration) rather than on the previous
+	// state: config is Optional+Computed, so d.Get would also return keys that were only read back
+	// from the API, and filtering on state freezes the subset seen at the first read, which makes a
+	// parameter dropped once reappear as a perpetual in-place diff. When config is not managed in
+	// the configuration the full template is kept, so an import read and later refreshes agree.
+	configuredConfigKeys := configuredConfigKeysFromRawConfig(d)
 	if object["Config"] != "" {
 		configMap := make(map[string]string)
 		config, err := convert.ConvertJsonStringToMap(fmt.Sprint(object["Config"]))
@@ -822,10 +825,10 @@ func ResourceAliCloudKvstoreInstanceRead(d *schema.ResourceData, meta interface{
 			return errs.WrapError(err)
 		}
 		for k, v := range config {
-			// There is an openapi bug that it will return all of configs even through the config does not specified by user.
-			// This workaround is not prefect when user set the configs
-			if _, ok := gotConfigs[k]; !ok && len(gotConfigs) > 0 {
-				continue
+			if len(configuredConfigKeys) > 0 {
+				if _, ok := configuredConfigKeys[k]; !ok {
+					continue
+				}
 			}
 			configMap[k] = fmt.Sprint(v)
 		}
