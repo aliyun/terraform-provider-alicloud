@@ -1,21 +1,879 @@
 package sls_test
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	clientconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	slssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
+	"github.com/hashicorp/go-cty/cty"
+	ctyjson "github.com/hashicorp/go-cty/cty/json"
+	"github.com/hashicorp/go-cty/cty/msgpack"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/stretchr/testify/require"
 )
+
+func TestUnitAliCloudLogStoreRequests(t *testing.T) {
+	r := slsSDKResource(t, "alicloud_log_store")
+	for _, tc := range []struct {
+		name          string
+		value         cty.Value
+		resourceGroup string
+	}{
+		{name: "omitted", value: cty.NullVal(cty.Bool)},
+		{name: "false", value: cty.False},
+		{name: "true_with_resource_group", value: cty.True, resourceGroup: "rg-test"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var mu sync.Mutex
+			var creates, updates []map[string]interface{}
+			ttl := 30
+			enabled := false
+			var resourceGroup string
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				w.Header().Set("Content-Type", "application/json")
+				switch req.Method + " " + req.URL.Path {
+				case "POST /logstores":
+					var body map[string]interface{}
+					if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+						t.Error(err)
+						http.Error(w, "invalid JSON", http.StatusBadRequest)
+						return
+					}
+					creates = append(creates, body)
+					enabled, _ = body["enableModify"].(bool)
+					resourceGroup, _ = body["resourceGroupId"].(string)
+					fmt.Fprint(w, `{}`)
+				case "PUT /logstores/test-store":
+					var body map[string]interface{}
+					if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+						t.Error(err)
+						http.Error(w, "invalid JSON", http.StatusBadRequest)
+						return
+					}
+					if body["logstoreName"] != "test-store" {
+						t.Errorf("UpdateLogStore body has incorrect logstoreName: %v", body["logstoreName"])
+						http.Error(w, "incorrect logstoreName", http.StatusBadRequest)
+						return
+					}
+					updates = append(updates, body)
+					ttl = int(body["ttl"].(float64))
+					fmt.Fprint(w, `{}`)
+				case "GET /logstores/test-store":
+					fmt.Fprintf(w, `{"logstoreName":"test-store","ttl":%d,"shardCount":1,"enableModify":%t,"resourceGroupId":%q}`, ttl, enabled, resourceGroup)
+				case "GET /logstores/test-store/meteringmode":
+					fmt.Fprint(w, `{"meteringMode":"ChargeByFunction"}`)
+				case "GET /logstores/test-store/shards":
+					fmt.Fprint(w, `[]`)
+				default:
+					t.Errorf("unexpected request %s %s", req.Method, req.URL.Path)
+					http.NotFound(w, req)
+				}
+			}))
+			defer server.Close()
+			client := newSLSMockClient(t, server.URL)
+			attrs := map[string]interface{}{"project_name": "test-project", "logstore_name": "test-store", "shard_count": 1, "retention_period": 30}
+			if !tc.value.IsNull() {
+				attrs["enable_modify"] = tc.value.True()
+			}
+			if tc.resourceGroup != "" {
+				attrs["resource_group_id"] = tc.resourceGroup
+			}
+			ctx := context.Background()
+			config := sdkterraform.NewResourceConfigRaw(attrs)
+			diff, err := r.Diff(ctx, nil, config, client)
+			require.NoError(t, err)
+			require.NotNil(t, diff)
+			diff.RawConfig = cty.ObjectVal(map[string]cty.Value{"enable_modify": tc.value})
+			state, diags := r.Apply(ctx, nil, diff, client)
+			require.False(t, diags.HasError(), "%v", diags)
+			require.Equal(t, "test-project:test-store", state.ID)
+			require.Equal(t, fmt.Sprint(!tc.value.IsNull() && tc.value.True()), state.Attributes["enable_modify"])
+			refreshed, diags := r.RefreshWithoutUpgrade(ctx, state, client)
+			require.False(t, diags.HasError(), "%v", diags)
+			require.Equal(t, state.ID, refreshed.ID)
+			require.Equal(t, tc.resourceGroup, refreshed.Attributes["resource_group_id"])
+
+			attrs["retention_period"] = 31
+			diff, err = r.Diff(ctx, refreshed, sdkterraform.NewResourceConfigRaw(attrs), client)
+			require.NoError(t, err)
+			require.NotNil(t, diff)
+			require.False(t, diff.RequiresNew())
+			updated, diags := r.Apply(ctx, refreshed, diff, client)
+			require.False(t, diags.HasError(), "%v", diags)
+			require.Equal(t, state.ID, updated.ID)
+			require.Equal(t, "31", updated.Attributes["retention_period"])
+
+			mu.Lock()
+			defer mu.Unlock()
+			require.Len(t, creates, 1)
+			require.Len(t, updates, 1)
+			require.NotContains(t, updates[0], "resourceGroupId")
+			require.NotContains(t, updates[0], "enableModify")
+			if tc.resourceGroup == "" {
+				require.NotContains(t, creates[0], "resourceGroupId")
+			} else {
+				require.Equal(t, tc.resourceGroup, creates[0]["resourceGroupId"])
+			}
+			if tc.value.IsNull() {
+				require.NotContains(t, creates[0], "enableModify")
+			} else {
+				require.Equal(t, tc.value.True(), creates[0]["enableModify"])
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudLogStoreProcessorDetach(t *testing.T) {
+	r := slsSDKResource(t, "alicloud_log_store")
+	var mu sync.Mutex
+	processor := "externally-attached"
+	var detachCount int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch req.Method + " " + req.URL.Path {
+		case "POST /logstores":
+			fmt.Fprint(w, `{}`)
+		case "POST /logstores/test-store/processor":
+			var body map[string]interface{}
+			if err := json.NewDecoder(req.Body).Decode(&body); err != nil || body["processorName"] != "" {
+				t.Errorf("expected an explicit empty processorName, got %v, error %v", body, err)
+				http.Error(w, "invalid detach request", http.StatusBadRequest)
+				return
+			}
+			processor = ""
+			detachCount++
+			fmt.Fprint(w, `{}`)
+		case "GET /logstores/test-store":
+			fmt.Fprintf(w, `{"logstoreName":"test-store","ttl":30,"shardCount":2,"processorId":%q}`, processor)
+		case "GET /logstores/test-store/meteringmode":
+			fmt.Fprint(w, `{"meteringMode":"ChargeByFunction"}`)
+		case "GET /logstores/test-store/shards":
+			fmt.Fprint(w, `[]`)
+		default:
+			t.Errorf("unexpected request %s %s", req.Method, req.URL.Path)
+			http.NotFound(w, req)
+		}
+	}))
+	defer server.Close()
+	client := newSLSMockClient(t, server.URL)
+	attrs := map[string]interface{}{"project_name": "test-project", "logstore_name": "test-store", "retention_period": 30}
+	ctx := context.Background()
+	diff, err := r.Diff(ctx, nil, sdkterraform.NewResourceConfigRaw(attrs), client)
+	require.NoError(t, err)
+	state, diags := r.Apply(ctx, nil, diff, client)
+	require.False(t, diags.HasError(), "%v", diags)
+	attrs["ingest_processor"] = []interface{}{map[string]interface{}{"processor_id": ""}}
+	diff, err = r.Diff(ctx, state, sdkterraform.NewResourceConfigRaw(attrs), client)
+	require.NoError(t, err)
+	require.NotNil(t, diff)
+	require.False(t, diff.RequiresNew())
+	processorBlock := cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{"processor_id": cty.StringVal("")})})
+	diff.RawConfig = cty.ObjectVal(map[string]cty.Value{"ingest_processor": processorBlock})
+	diff.RawPlan = diff.RawConfig
+	diff.RawState = cty.ObjectVal(map[string]cty.Value{"ingest_processor": cty.ListValEmpty(processorBlock.Type().ElementType())})
+	updated, diags := r.Apply(ctx, state, diff, client)
+	require.False(t, diags.HasError(), "%v", diags)
+	require.Equal(t, state.ID, updated.ID)
+	mu.Lock()
+	defer mu.Unlock()
+	require.Equal(t, 1, detachCount)
+	require.Empty(t, processor)
+}
+
+func TestUnitSLSShardingPolicyFailsReplacementPlan(t *testing.T) {
+	for _, tc := range []struct{ resource, name, ttl string }{
+		{"alicloud_log_store", "logstore_name", "retention_period"},
+		{"alicloud_sls_metric_store", "metric_store_name", "ttl"},
+	} {
+		t.Run(tc.resource, func(t *testing.T) {
+			r := slsSDKResource(t, tc.resource)
+			state := r.Data(nil)
+			state.SetId("test-project:old-store")
+			initial := map[string]interface{}{
+				"project_name": "test-project",
+				tc.name:        "old-store",
+				"shard_count":  8,
+			}
+			for key, value := range initial {
+				require.NoError(t, state.Set(key, value))
+			}
+			policy := map[string]interface{}{"enabled": true, "shard_group_keys": []interface{}{"tenant"}, "shard_hash_keys": []interface{}{"host"}, "max_hash_count": 2, "shard_group_count": 2}
+			attrs := map[string]interface{}{"project_name": "test-project", tc.name: "new-store", tc.ttl: 30, "shard_count": 8, "sharding_policy": []interface{}{policy}}
+			diff, err := r.Diff(context.Background(), state.State(), sdkterraform.NewResourceConfigRaw(attrs), nil)
+			require.NoError(t, err)
+			require.True(t, diff.RequiresNew())
+			policy["shard_group_count"] = 3
+			_, err = r.Diff(context.Background(), state.State(), sdkterraform.NewResourceConfigRaw(attrs), nil)
+			require.ErrorContains(t, err, "positive power of two")
+			policy["shard_group_count"] = 8
+			_, err = r.Diff(context.Background(), state.State(), sdkterraform.NewResourceConfigRaw(attrs), nil)
+			require.ErrorContains(t, err, "must be less than shard_count")
+		})
+	}
+}
+
+func TestUnitAliCloudLogStoreHeadersPlanLifecycle(t *testing.T) {
+	const name = "alicloud_log_store"
+	r := slsSDKResource(t, name)
+	ctx := context.Background()
+	var mu sync.Mutex
+	headers := []string{"X-Original"}
+	processor := "attached-processor"
+	ttl := 30
+	resourceGroupJSON := `,"resourceGroupId":"rg-test"`
+	var headerWrites, processorWrites, headerReads int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch req.Method + " " + req.URL.Path {
+		case "GET /logstores/test-store":
+			fmt.Fprintf(w, `{"logstoreName":"test-store","ttl":%d,"appendMeta":true,"shardCount":2,"processorId":%q%s}`, ttl, processor, resourceGroupJSON)
+		case "PUT /logstores/test-store":
+			var body struct {
+				TTL int `json:"ttl"`
+			}
+			if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			ttl = body.TTL
+			fmt.Fprint(w, `{}`)
+		case "GET /logstores/test-store/meteringmode":
+			fmt.Fprint(w, `{"meteringMode":"ChargeByFunction"}`)
+		case "GET /logstores/test-store/shards":
+			fmt.Fprint(w, `[]`)
+		case "GET /logstores/test-store/config":
+			headerReads++
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"clientIpHeaders": headers})
+		case "PUT /logstores/test-store/config":
+			var body struct {
+				Headers []string `json:"clientIpHeaders"`
+			}
+			if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			if body.Headers == nil {
+				t.Error("expected an array, not null or an omitted clientIpHeaders")
+			}
+			headers = body.Headers
+			headerWrites++
+			fmt.Fprint(w, `{}`)
+		case "POST /logstores/test-store/processor":
+			processorWrites++
+			processor = ""
+			fmt.Fprint(w, `{}`)
+		default:
+			t.Errorf("unexpected request %s %s", req.Method, req.URL.Path)
+			http.NotFound(w, req)
+		}
+	}))
+	defer server.Close()
+	client := newSLSMockClient(t, server.URL)
+	provider := &schema.Provider{ResourcesMap: map[string]*schema.Resource{name: r}}
+	provider.SetMeta(client)
+	protocol := schema.NewGRPCProviderServer(provider)
+	typ := r.CoreConfigSchema().ImpliedType()
+	pack := func(v cty.Value) *tfprotov5.DynamicValue {
+		data, err := msgpack.Marshal(v, typ)
+		require.NoError(t, err)
+		return &tfprotov5.DynamicValue{MsgPack: data}
+	}
+	unpack := func(v *tfprotov5.DynamicValue) cty.Value {
+		result, err := msgpack.Unmarshal(v.MsgPack, typ)
+		require.NoError(t, err)
+		return result
+	}
+	checkDiags := func(ds []*tfprotov5.Diagnostic) {
+		for _, d := range ds {
+			require.NotEqual(t, tfprotov5.DiagnosticSeverityError, d.Severity, "%s: %s", d.Summary, d.Detail)
+		}
+	}
+	imported, err := protocol.ImportResourceState(ctx, &tfprotov5.ImportResourceStateRequest{TypeName: name, ID: "test-project:test-store"})
+	require.NoError(t, err)
+	checkDiags(imported.Diagnostics)
+	require.Len(t, imported.ImportedResources, 1)
+	refresh := func(state *tfprotov5.DynamicValue) *tfprotov5.DynamicValue {
+		resp, err := protocol.ReadResource(ctx, &tfprotov5.ReadResourceRequest{TypeName: name, CurrentState: state})
+		require.NoError(t, err)
+		checkDiags(resp.Diagnostics)
+		return resp.NewState
+	}
+	state := refresh(imported.ImportedResources[0].State)
+	base, err := ctyjson.Unmarshal([]byte(`{"project_name":"test-project","logstore_name":"test-store","append_meta":true,"shard_count":2,"retention_period":30}`), typ)
+	require.NoError(t, err)
+	plan := func(config, proposed cty.Value) *tfprotov5.PlanResourceChangeResponse {
+		resp, err := protocol.PlanResourceChange(ctx, &tfprotov5.PlanResourceChangeRequest{TypeName: name, Config: pack(config), ProposedNewState: pack(proposed), PriorState: state})
+		require.NoError(t, err)
+		checkDiags(resp.Diagnostics)
+		require.Empty(t, resp.RequiresReplace)
+		return resp
+	}
+	apply := func(config cty.Value, p *tfprotov5.PlanResourceChangeResponse) {
+		resp, err := protocol.ApplyResourceChange(ctx, &tfprotov5.ApplyResourceChangeRequest{TypeName: name, Config: pack(config), PlannedState: p.PlannedState, PriorState: state, PlannedPrivate: p.PlannedPrivate})
+		require.NoError(t, err)
+		checkDiags(resp.Diagnostics)
+		state = refresh(resp.NewState)
+	}
+	proposed := func(config cty.Value, override map[string]cty.Value) cty.Value {
+		values := unpack(state).AsValueMap()
+		for _, key := range []string{"retention_period", "client_ip_headers", "ingest_processor"} {
+			values[key] = config.GetAttr(key)
+		}
+		for key, value := range override {
+			values[key] = value
+		}
+		return cty.ObjectVal(values)
+	}
+	t.Run("resource_group_read_and_plan", func(t *testing.T) {
+		setResponse := func(value string) {
+			mu.Lock()
+			defer mu.Unlock()
+			resourceGroupJSON = value
+		}
+		defer setResponse(`,"resourceGroupId":"rg-test"`)
+		attrs := base.AsValueMap()
+		attrs["resource_group_id"] = cty.StringVal("rg-test")
+		config := cty.ObjectVal(attrs)
+		require.Equal(t, "rg-test", unpack(state).GetAttr("resource_group_id").AsString())
+		for _, tc := range []struct{ name, field string }{
+			{"omitted", ""},
+			{"null", `,"resourceGroupId":null`},
+			{"empty", `,"resourceGroupId":""`},
+			{"actual_change", `,"resourceGroupId":"rg-other"`},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				setResponse(tc.field)
+				refreshed := refresh(state)
+				prior := unpack(refreshed)
+				values := prior.AsValueMap()
+				values["resource_group_id"] = config.GetAttr("resource_group_id")
+				resp, err := protocol.PlanResourceChange(ctx, &tfprotov5.PlanResourceChangeRequest{
+					TypeName: name, Config: pack(config), PriorState: refreshed, ProposedNewState: pack(cty.ObjectVal(values)),
+				})
+				require.NoError(t, err)
+				checkDiags(resp.Diagnostics)
+				if tc.name == "actual_change" {
+					require.Equal(t, "rg-other", prior.GetAttr("resource_group_id").AsString())
+					require.Contains(t, resp.RequiresReplace, tftypes.NewAttributePath().WithAttributeName("resource_group_id"))
+					return
+				}
+				require.Empty(t, resp.RequiresReplace, "a missing resource group ID must not force replacement")
+				require.Equal(t, "rg-test", prior.GetAttr("resource_group_id").AsString())
+			})
+		}
+	})
+	configWith := func(list cty.Value, ttl int64, processorID *string) cty.Value {
+		attrs := base.AsValueMap()
+		attrs["client_ip_headers"] = list
+		attrs["retention_period"] = cty.NumberIntVal(ttl)
+		if processorID != nil {
+			attrs["ingest_processor"] = cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{"processor_id": cty.StringVal(*processorID)})})
+		}
+		return cty.ObjectVal(attrs)
+	}
+	empty := cty.ListValEmpty(cty.String)
+	null := cty.NullVal(empty.Type())
+	config := configWith(empty, 30, nil)
+	p := plan(config, proposed(config, nil))
+	require.False(t, unpack(state).RawEquals(unpack(p.PlannedState)), "explicit [] after import must plan a change")
+	apply(config, p)
+	mu.Lock()
+	require.Empty(t, headers)
+	require.Equal(t, 1, headerWrites)
+	mu.Unlock()
+	require.True(t, unpack(state).RawEquals(unpack(plan(config, proposed(config, nil)).PlannedState)), "explicit [] must converge")
+
+	attached := processor
+	config = configWith(cty.ListVal([]cty.Value{cty.StringVal("X-Managed")}), 30, &attached)
+	apply(config, plan(config, proposed(config, nil)))
+	ignored := ""
+	config = configWith(cty.ListVal([]cty.Value{cty.StringVal("X-Ignored")}), 31, &ignored)
+	prior := unpack(state)
+	kept := map[string]cty.Value{"client_ip_headers": prior.GetAttr("client_ip_headers"), "ingest_processor": prior.GetAttr("ingest_processor")}
+	apply(config, plan(config, proposed(config, kept)))
+	mu.Lock()
+	require.Equal(t, 31, ttl)
+	require.Equal(t, []string{"X-Managed"}, headers)
+	require.Equal(t, attached, processor)
+	require.Equal(t, 2, headerWrites)
+	require.Zero(t, processorWrites)
+	mu.Unlock()
+
+	config = configWith(null, 31, nil)
+	apply(config, plan(config, proposed(config, nil)))
+	require.True(t, unpack(state).RawEquals(unpack(plan(config, proposed(config, nil)).PlannedState)), "removed headers config must converge")
+	mu.Lock()
+	reads := headerReads
+	mu.Unlock()
+	state = refresh(state)
+	mu.Lock()
+	require.Equal(t, 2, headerWrites)
+	require.Equal(t, reads, headerReads, "refresh after removal must not resume management")
+	require.Equal(t, []string{"X-Managed"}, headers)
+	mu.Unlock()
+
+	config = configWith(null, 31, &ignored)
+	apply(config, plan(config, proposed(config, nil)))
+	mu.Lock()
+	defer mu.Unlock()
+	require.Equal(t, 1, processorWrites, "explicit empty ID must detach even after stop managing")
+	require.Empty(t, processor)
+	require.Equal(t, 2, headerWrites)
+}
+
+func logStoreGovernanceProjectConfig(name, description string) string {
+	return fmt.Sprintf(`
+resource "alicloud_log_project" "default" {
+  project_name        = %q
+  description         = %q
+  recycle_bin_enabled = false
+}
+`, name, description)
+}
+
+func TestAccAliCloudLogStore_enableModify(t *testing.T) {
+	const resourceID = "alicloud_log_store.default"
+	name := tfacctest.RandomWithPrefix("tf-testacc-sls-governance")
+	t.Logf("SLS governance test project: %s", name)
+	config := acctest.ResourceTestAccConfig(resourceID, name, func(name string) string {
+		return logStoreGovernanceProjectConfig(name, "terraform test for log entry modification support")
+	})
+	ra := acctest.ResourceAttrInit(resourceID, map[string]string{})
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceID, new(map[string]interface{}), func() interface{} {
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeSlsLogStore")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []clientconfig.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: config(map[string]interface{}{
+					"project_name":      "${alicloud_log_project.default.project_name}",
+					"logstore_name":     name,
+					"retention_period":  30,
+					"shard_count":       1,
+					"enable_modify":     true,
+					"resource_group_id": "${alicloud_log_project.default.resource_group_id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceID, "enable_modify", "true"),
+					resource.TestCheckResourceAttrSet(resourceID, "resource_group_id"),
+					resource.TestCheckResourceAttrPair(resourceID, "resource_group_id", "alicloud_log_project.default", "resource_group_id"),
+				),
+			},
+			{
+				ResourceName:      resourceID,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+const (
+	processorAccStore  = "processor-test"
+	processorAccFirst  = "ingest-processor-tf-first"
+	processorAccSecond = "ingest-processor-tf-second"
+)
+
+func storeProcessorAccConfig(t *testing.T, resourceID, collection, readAction string) (acctest.ResourceTestAccConfigFunc, string, resource.TestCheckFunc, func(string) resource.TestCheckFunc, resource.TestCheckFunc) {
+	t.Helper()
+	project := tfacctest.RandomWithPrefix("tf-testacc-sls-governance")
+	t.Logf("SLS governance test project: %s", project)
+	base := logStoreGovernanceProjectConfig(project, "Terraform SLS ingest processor acceptance test")
+	config := acctest.ResourceTestAccConfig(resourceID, project, func(string) string { return base })
+	call := func(method, action, path string, body map[string]interface{}) (map[string]interface{}, error) {
+		client := acctest.Provider.Meta().(*client.AliyunClient)
+		host := map[string]*string{"project": helper.StringPointer(project)}
+		response, err := client.Do("Sls", helper.RoaParam(method, "2020-12-30", action, path), nil, body, nil, host, false)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", action, err)
+		}
+		return response, nil
+	}
+	create := func(state *terraform.State) error {
+		entry := state.RootModule().Resources["alicloud_log_project.default"]
+		if entry == nil || entry.Primary == nil || entry.Primary.ID != project {
+			return fmt.Errorf("unexpected Project identity in Terraform state")
+		}
+		for _, id := range []string{processorAccFirst, processorAccSecond} {
+			body := map[string]interface{}{"displayName": id, "configuration": map[string]interface{}{"spl": "* | project content", "parseFail": "keep"}}
+			if _, err := call("PUT", "PutIngestProcessor", "/ingestprocessors/"+id, body); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	check := func(expected string) resource.TestCheckFunc {
+		return func(state *terraform.State) error {
+			entry := state.RootModule().Resources[resourceID]
+			if entry == nil || entry.Primary == nil || entry.Primary.ID != project+":"+processorAccStore {
+				return fmt.Errorf("unexpected store identity in Terraform state")
+			}
+			response, err := call("GET", readAction, "/"+collection+"/"+processorAccStore, nil)
+			if err != nil {
+				return err
+			}
+			got := response["processorId"]
+			if got != expected && !(got == nil && expected == "") {
+				return fmt.Errorf("%s returned processorId %v, expected %q", readAction, got, expected)
+			}
+			return nil
+		}
+	}
+	remove := func(_ *terraform.State) error {
+		for _, id := range []string{processorAccFirst, processorAccSecond} {
+			if _, err := call("DELETE", "DeleteIngestProcessor", "/ingestprocessors/"+id, nil); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return config, base, create, check, remove
+}
+
+func TestAccAliCloudLogStore_ingestProcessor(t *testing.T) {
+	const resourceID = "alicloud_log_store.default"
+	config, base, create, check, remove := storeProcessorAccConfig(t, resourceID, "logstores", "GetLogStore")
+	update := storeShardingPolicyAccUpdate(resourceID)
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { storeShardingPolicyAccPreCheck(t) },
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: base, Check: create},
+			{
+				Config: config(map[string]interface{}{
+					"project_name":     "${alicloud_log_project.default.project_name}",
+					"logstore_name":    processorAccStore,
+					"retention_period": 30,
+					"ingest_processor": []map[string]interface{}{
+						{
+							"processor_id": processorAccFirst,
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "ingest_processor.0.processor_id", processorAccFirst), check(processorAccFirst)),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"retention_period": 31,
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "retention_period", "31"), check(processorAccFirst)),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"ingest_processor": []map[string]interface{}{
+						{
+							"processor_id": processorAccSecond,
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "ingest_processor.0.processor_id", processorAccSecond), check(processorAccSecond)),
+			},
+			{
+				Config: config(map[string]interface{}{
+					"ingest_processor": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "ingest_processor.#", "0"), check(processorAccSecond)),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"ingest_processor": []map[string]interface{}{
+						{
+							"processor_id": "",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "ingest_processor.#", "1"), check(""), remove),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudLogStore_shardingPolicy(t *testing.T) {
+	resourceID := "alicloud_log_store.default"
+	name := tfacctest.RandomWithPrefix("tf-testacc-sls-governance")
+	t.Logf("SLS governance test project: %s", name)
+	config := acctest.ResourceTestAccConfig(resourceID, name, func(name string) string {
+		return logStoreGovernanceProjectConfig(name, "Terraform SLS sharding policy acceptance test")
+	})
+	checkCloud := checkStoreShardingPolicyEnabled(resourceID, name, "GetLogStore", "/logstores/")
+	update := storeShardingPolicyAccUpdate(resourceID)
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { storeShardingPolicyAccPreCheck(t) },
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config(map[string]interface{}{
+					"project_name":     "${alicloud_log_project.default.project_name}",
+					"logstore_name":    shardingPolicyAccStoreName,
+					"retention_period": 30,
+					"shard_count":      8,
+					"sharding_policy": []map[string]interface{}{
+						{
+							"enabled":           true,
+							"shard_group_keys":  []string{"tenant", "zone"},
+							"shard_group_count": 2,
+							"shard_hash_keys":   []string{"instance", "host"},
+							"max_hash_count":    1,
+						},
+					},
+				}),
+				Check: checkStoreShardingPolicy(resourceID, "tenant", "zone", "2", []string{"instance", "host"}, "1"),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"retention_period": 31,
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "retention_period", "31"), checkStoreShardingPolicy(resourceID, "tenant", "zone", "2", []string{"instance", "host"}, "1")),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"sharding_policy": []map[string]interface{}{
+						{
+							"enabled":           true,
+							"shard_group_keys":  []string{"zone", "tenant"},
+							"shard_group_count": 2,
+							"shard_hash_keys":   []string{"instance", "host"},
+							"max_hash_count":    1,
+						},
+					},
+				}),
+				Check: checkStoreShardingPolicy(resourceID, "zone", "tenant", "2", []string{"instance", "host"}, "1"),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"sharding_policy": []map[string]interface{}{
+						{
+							"enabled":           true,
+							"shard_group_keys":  []string{"zone", "tenant"},
+							"shard_group_count": 2,
+							"shard_hash_keys":   []string{"host", "instance"},
+							"max_hash_count":    1,
+						},
+					},
+				}),
+				Check: checkStoreShardingPolicy(resourceID, "zone", "tenant", "2", []string{"host", "instance"}, "1"),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"sharding_policy": []map[string]interface{}{
+						{
+							"enabled":           true,
+							"shard_group_keys":  []string{"zone", "tenant"},
+							"shard_group_count": 4,
+							"shard_hash_keys":   []string{"series"},
+							"max_hash_count":    2,
+						},
+					},
+				}),
+				Check: checkStoreShardingPolicy(resourceID, "zone", "tenant", "4", []string{"series"}, "2"),
+			},
+			{
+				Config: config(map[string]interface{}{
+					"sharding_policy": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "sharding_policy.#", "0"), checkCloud(true)),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"sharding_policy": []map[string]interface{}{
+						{
+							"enabled": false,
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "sharding_policy.0.enabled", "false"), checkCloud(false)),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudLogStore_multimodal(t *testing.T) {
+	const resourceID = "alicloud_log_store.default"
+	const store = "multimodal-config"
+	project := tfacctest.RandomWithPrefix("tf-testacc-sls-governance")
+	t.Logf("SLS governance test project: %s", project)
+	config := acctest.ResourceTestAccConfig(resourceID, project, func(name string) string {
+		return logStoreGovernanceProjectConfig(name, "Terraform SLS multimodal configuration acceptance test")
+	})
+	update := storeShardingPolicyAccUpdate(resourceID)
+	checkCloud := func(expected string) resource.TestCheckFunc {
+		return func(state *terraform.State) error {
+			entry := state.RootModule().Resources[resourceID]
+			if entry == nil || entry.Primary == nil || entry.Primary.ID != project+":"+store {
+				return fmt.Errorf("unexpected Logstore identity in Terraform state")
+			}
+			client := acctest.Provider.Meta().(*client.AliyunClient)
+			host := map[string]*string{"project": helper.StringPointer(project)}
+			path := "/logstores/" + store + "/multimodalconfiguration"
+			params := helper.RoaParam("GET", "2020-12-30", "GetLogStoreMultimodalConfiguration", path)
+			got, err := client.Do("Sls", params, nil, nil, nil, host, false)
+			if err != nil {
+				return err
+			}
+			if got["status"] != expected || got["anonymousWrite"] != "Disabled" {
+				return fmt.Errorf("GetLogStoreMultimodalConfiguration returned status=%v and anonymousWrite=%v, want %s and Disabled", got["status"], got["anonymousWrite"], expected)
+			}
+			return nil
+		}
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { storeShardingPolicyAccPreCheck(t) },
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config(map[string]interface{}{
+					"project_name":      "${alicloud_log_project.default.project_name}",
+					"logstore_name":     store,
+					"retention_period":  30,
+					"multimodal_status": "Enabled",
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "multimodal_status", "Enabled"), checkCloud("Enabled")),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"retention_period": 31,
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "retention_period", "31"), checkCloud("Enabled")),
+			},
+			{
+				Config: config(map[string]interface{}{
+					"multimodal_status": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(checkCloud("Enabled"), func(state *terraform.State) error {
+					if status := state.RootModule().Resources[resourceID].Primary.Attributes["multimodal_status"]; status != "" {
+						return fmt.Errorf("multimodal_status is still managed with value %q", status)
+					}
+					return nil
+				}),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"multimodal_status": "Disabled",
+				}),
+				Check: resource.ComposeTestCheckFunc(resource.TestCheckResourceAttr(resourceID, "multimodal_status", "Disabled"), checkCloud("Disabled")),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudLogStore_clientIPHeaders(t *testing.T) {
+	resourceID := "alicloud_log_store.default"
+	name := tfacctest.RandomWithPrefix("tf-testacc-sls-governance")
+	t.Logf("SLS governance test project: %s", name)
+	config := acctest.ResourceTestAccConfig(resourceID, name, func(name string) string {
+		return logStoreGovernanceProjectConfig(name, "Terraform SLS client IP header acceptance test")
+	})
+	update := resource.ConfigPlanChecks{
+		PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceID, plancheck.ResourceActionUpdate)},
+	}
+	readCloudHeaders := func(expected ...string) resource.TestCheckFunc {
+		return func(state *terraform.State) error {
+			entry := state.RootModule().Resources[resourceID]
+			if entry == nil || entry.Primary == nil || entry.Primary.ID != name+":header-config" {
+				return fmt.Errorf("unexpected Logstore identity in Terraform state")
+			}
+			client := acctest.Provider.Meta().(*client.AliyunClient)
+			host := map[string]*string{"project": helper.StringPointer(name)}
+			params := helper.RoaParam("GET", "2020-12-30", "GetLogStoreConfig", "/logstores/header-config/config")
+			response, err := client.Do("Sls", params, nil, nil, nil, host, false)
+			if err != nil {
+				return err
+			}
+			got, _ := response["clientIpHeaders"].([]interface{})
+			if len(got) != len(expected) {
+				return fmt.Errorf("GetLogStoreConfig returned %v, expected %v", got, expected)
+			}
+			for i, header := range got {
+				if header != expected[i] {
+					return fmt.Errorf("GetLogStoreConfig returned %v, expected %v", got, expected)
+				}
+			}
+			return nil
+		}
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []clientconfig.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config(map[string]interface{}{
+					"project_name":      "${alicloud_log_project.default.project_name}",
+					"logstore_name":     "header-config",
+					"append_meta":       true,
+					"client_ip_headers": []string{"X-Forwarded-For", "X-Real-IP"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceID, "client_ip_headers.0", "X-Forwarded-For"),
+					readCloudHeaders("x-forwarded-for", "x-real-ip"),
+				),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"client_ip_headers": []string{"X-Real-IP", "X-Forwarded-For"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceID, "client_ip_headers.0", "X-Real-IP"),
+					resource.TestCheckResourceAttr(resourceID, "client_ip_headers.1", "X-Forwarded-For"),
+					readCloudHeaders("x-real-ip", "x-forwarded-for"),
+				),
+			},
+			{
+				ConfigPlanChecks: update,
+				Config: config(map[string]interface{}{
+					"client_ip_headers": []string{},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceID, "client_ip_headers.#", "0"),
+					readCloudHeaders(),
+				),
+			},
+		},
+	})
+}
 
 func TestAccAliCloudLogStore_basic(t *testing.T) {
 	var v *sls.LogStore
@@ -179,7 +1037,7 @@ func TestAccAliCloudLogStore_mode(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, config.SlsTestRegions)
+			acctest.PreCheckWithRegions(t, true, clientconfig.SlsTestRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -240,7 +1098,7 @@ func TestAccAliCloudLogStore_lite(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, config.SlsTestRegions)
+			acctest.PreCheckWithRegions(t, true, clientconfig.SlsTestRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
@@ -1346,7 +2204,7 @@ func TestAccAliCloudSlsLogStore_basic5614_old(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, config.SLSLiteSupportRegions)
+			acctest.PreCheckWithRegions(t, true, clientconfig.SLSLiteSupportRegions)
 		},
 		ProviderFactories: providerFactories,
 		CheckDestroy:      testAccCheckSLSLogStoreDestroyWithProviders(&providers),
@@ -1777,7 +2635,7 @@ func TestAccAliCloudSlsLogStore_basic5614_old_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, config.SLSLiteSupportRegions)
+			acctest.PreCheckWithRegions(t, true, clientconfig.SLSLiteSupportRegions)
 		},
 		ProviderFactories: providerFactories,
 		CheckDestroy:      testAccCheckSLSLogStoreDestroyWithProviders(&providers),

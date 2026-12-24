@@ -96,10 +96,10 @@ resource "alicloud_sls_logtail_config" "default" {
 The following arguments are supported:
 
 * `create_time` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The creation time of the resource
-* `input_detail` - (Optional, ForceNew, String) The detailed configuration entered by logtail.
+* `input_detail` - (Optional, Computed, String) The Logtail input configuration as a JSON object. To change the input configuration in place, supply the complete desired object. Omit this argument to leave the existing input configuration unchanged.
 * `input_type` - (Optional, ForceNew, String) Method of log entry. Valid values: `plugin`, `file`.
 * `last_modify_time` - (Optional, ForceNew, Computed, Int) Last modification time, unix timestamp
-* `log_sample` - (Optional, ForceNew, String) Sample log
+* `log_sample` - (Optional, String) Sample log. Can be updated in place.
 * `logtail_config_name` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The name of the resource
 * `output_detail` - (Optional, ForceNew, List, Available since v1.255.0) Detailed configuration of logtail output See [`output_detail`](#output_detail) below.
 * `output_type` - (Optional, ForceNew, String) Log output mode. You can only upload data to log service.
@@ -126,6 +126,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Logtail Config.
+* `update` - (Defaults to 5 mins) Used when updating the Logtail Config.
 * `delete` - (Defaults to 5 mins) Used when delete the Logtail Config.
 
 ## Import

@@ -54,6 +54,10 @@ func resourceAlicloudLogStoreIndex() *schema.Resource {
 				Type:     schema.TypeInt,
 				Optional: true,
 			},
+			"ttl": {
+				Type:     schema.TypeInt,
+				Computed: true,
+			},
 
 			// lintignore: S018
 			"full_text": {
@@ -257,6 +261,13 @@ func resourceAlicloudLogStoreIndexRead(d *schema.ResourceData, meta interface{})
 	d.Set("log_reduce_black_list", index.LogReduceBlackListDict)
 	d.Set("log_reduce_white_list", index.LogReduceWhiteListDict)
 	d.Set("max_text_len", int(index.MaxTextLen))
+	var ttl interface{}
+	if index.Ttl != 0 {
+		ttl = int(index.Ttl)
+	}
+	if err := d.Set("ttl", ttl); err != nil {
+		return errs.WrapError(err)
+	}
 	if line := index.Line; line != nil {
 		mapping := map[string]interface{}{
 			"case_sensitive":  line.CaseSensitive,

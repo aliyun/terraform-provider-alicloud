@@ -14,6 +14,8 @@ For information about SLS MetricStore and how to use it, see [MetricStore](https
 
 -> **NOTE:** Available since v1.291.0.
 
+-> **NOTE:** MetricStore uses pay-by-feature billing. [Pay-by-ingested-data billing](https://www.alibabacloud.com/help/en/sls/billing-per-amount-of-data-written) is not supported.
+
 ## Example Usage
 
 Basic Usage
@@ -70,6 +72,8 @@ The following arguments are supported:
 * `hot_ttl` - (Optional, Computed, Int) The data retention period in the hot storage tier, in days. Minimum value is `7`. Set to `-1` to retain data in the hot storage tier for the entire TTL.
 * `infrequent_access_ttl` - (Optional, Int) The data retention period in the Infrequent Access (IA) storage tier, in days. It must be greater than `60`, and `hot_ttl + infrequent_access_ttl` must not be greater than `ttl`.
 * `mode` - (Optional, ForceNew, Computed, String) The type of the MetricStore. Valid values: `standard`. Default value: `standard`.
+* `ingest_processor` - (Optional) Associates an existing write processor in the same Project. See [`ingest_processor`](#ingest_processor) below.
+* `sharding_policy` - (Optional) Hash routing policy for writes. See [`sharding_policy`](#sharding_policy) below. Omit or remove the block to leave the existing policy unmanaged, including on import. To turn off an existing policy, set `enabled = false` in the block. Managing the policy requires `log:GetMetricStore` in addition to the existing create and update permissions.
 * `encrypt_conf` - (Optional, Computed) The encryption configuration. See [`encrypt_conf`](#encrypt_conf) below.
 
 ---
@@ -91,6 +95,30 @@ The encrypt_conf-user_cmk_info supports the following:
 * `cmk_key_id` - (Optional, ForceNew, Computed, String) The ID of the CMK (Customer Master Key).
 * `arn` - (Optional, Computed, String) The ARN of the RAM role that is authorized to use the CMK.
 * `region_id` - (Optional, ForceNew, Computed, String) The region ID of the CMK.
+
+### `ingest_processor`
+
+* `processor_id` - (Required, String) The short name of a write processor in the same project, not its Terraform resource ID (`<project_name>:<processor_name>`). Set it to `""` to detach the processor without replacing the MetricStore. Omit or remove the entire block to leave the association unmanaged, including on import.
+
+If your Provider version includes `alicloud_sls_ingest_processor`, reference its `processor_name` to use a processor managed by Terraform:
+
+```hcl
+ingest_processor {
+  processor_id = alicloud_sls_ingest_processor.example.processor_name
+}
+```
+
+Terraform uses `log:UpdateMetricStoreProcessor` to set the association after creating the MetricStore or when it changes, and `log:GetMetricStore` to read it. A processor can transform or drop incoming data; review its configuration before attaching it.
+
+### `sharding_policy`
+
+* `enabled` - (Required, Bool) Whether to enable hash routing. When `false`, omit the remaining fields.
+* `shard_group_keys` - (Optional, List) Ordered field names for first-level hashing. Required when enabled.
+* `shard_group_count` - (Optional, Int) Number of groups. Required when enabled. Must be a power of two and less than the number of shards.
+* `shard_hash_keys` - (Optional, List) Ordered field names for second-level hashing. Required when enabled.
+* `max_hash_count` - (Optional, Int) Number of hash attempts: `1`, `2`, or `4`. Required when enabled.
+
+The two key lists are case-sensitive and must not contain duplicate entries within a list. Shard hash ranges must be uniform before enabling the policy. Review the impact on write throughput before making changes.
 
 ## Attributes Reference
 

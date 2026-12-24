@@ -8,6 +8,7 @@
 package logs
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -95,6 +96,29 @@ func isSensitiveKey(key string) bool {
 // JSON document with sensitive keys are re-marshaled with those keys masked.
 func maskSensitiveValue(v interface{}) interface{} {
 	switch t := v.(type) {
+	case json.RawMessage:
+		if t == nil {
+			return nil
+		}
+		if !json.Valid(t) {
+			return sensitiveValueMask
+		}
+		decoder := json.NewDecoder(bytes.NewReader(t))
+		decoder.UseNumber()
+		var parsed interface{}
+		if err := decoder.Decode(&parsed); err != nil {
+			return sensitiveValueMask
+		}
+		return maskSensitiveValue(parsed)
+	case map[string]json.RawMessage:
+		if t == nil {
+			return nil
+		}
+		entries := make(map[string]interface{}, len(t))
+		for k, val := range t {
+			entries[k] = val
+		}
+		return maskSensitiveValue(entries)
 	case map[string]interface{}:
 		masked := make(map[string]interface{}, len(t))
 		for k, val := range t {
@@ -163,6 +187,9 @@ func maskSensitiveStructuredValue(v interface{}, depth int) interface{} {
 	}
 	if depth > maskMaxStructuredDepth {
 		return sensitiveValueMask
+	}
+	if raw, ok := v.(json.RawMessage); ok {
+		return maskSensitiveValue(raw)
 	}
 	rv := reflect.ValueOf(v)
 	switch rv.Kind() {

@@ -2,6 +2,8 @@ package sls_test
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	sls "github.com/aliyun/aliyun-log-go-sdk"
@@ -10,7 +12,140 @@ import (
 	slssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/sls"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/stretchr/testify/require"
 )
+
+func TestUnitAliCloudIndexTTLRead(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch req.Method + " " + req.URL.Path {
+		case "GET /logstores/with-ttl/index":
+			fmt.Fprint(w, `{"line":{"token":[","]},"ttl":30}`)
+		case "GET /logstores/without-ttl/index":
+			fmt.Fprint(w, `{"line":{"token":[","]}}`)
+		default:
+			t.Errorf("unexpected request %s %s", req.Method, req.URL.Path)
+			http.NotFound(w, req)
+		}
+	}))
+	defer server.Close()
+	client := newSLSMockClient(t, server.URL)
+	for _, name := range []string{"alicloud_sls_index", "alicloud_log_store_index"} {
+		t.Run(name, func(t *testing.T) {
+			r := slsSDKResource(t, name)
+			ttl := r.Schema["ttl"]
+			require.NotNil(t, ttl)
+			require.True(t, ttl.Computed)
+			require.False(t, ttl.Optional || ttl.Required)
+			d := r.Data(nil)
+			d.SetId("test-project:with-ttl")
+			require.NoError(t, r.Read(d, client))
+			require.Equal(t, "test-project:with-ttl", d.Id())
+			require.Equal(t, "30", d.State().Attributes["ttl"])
+			d = r.Data(d.State())
+			d.SetId("test-project:without-ttl")
+			require.NoError(t, r.Read(d, client))
+			require.Equal(t, "test-project:without-ttl", d.Id())
+			require.Zero(t, d.Get("ttl"))
+		})
+	}
+}
+
+func TestAccAliCloudSlsProject_indexGovernance(t *testing.T) {
+	const modernIndex = "alicloud_sls_index.governance"
+	const legacyIndex = "alicloud_log_store_index.governance"
+	name := tfacctest.RandomWithPrefix("tf-testacc-sls-governance")
+	t.Logf("SLS governance test project: %s", name)
+	indexConfig := fmt.Sprintf(`
+resource "alicloud_log_project" "governance" {
+  project_name = %q
+  description  = "Terraform SLS Index TTL acceptance test"
+}
+`, name) + `
+resource "alicloud_log_store" "modern" {
+  project          = alicloud_log_project.governance.project_name
+  name             = "modern"
+  retention_period = 30
+  shard_count      = 1
+}
+
+resource "alicloud_log_store" "legacy" {
+  project          = alicloud_log_project.governance.project_name
+  name             = "legacy"
+  retention_period = 30
+  shard_count      = 1
+}
+
+resource "alicloud_sls_index" "governance" {
+  project_name  = alicloud_log_project.governance.project_name
+  logstore_name = alicloud_log_store.modern.name
+  line {
+    chn            = false
+    case_sensitive = false
+    token          = [","]
+  }
+}
+
+resource "alicloud_log_store_index" "governance" {
+  project  = alicloud_log_project.governance.project_name
+  logstore = alicloud_log_store.legacy.name
+  full_text {
+    case_sensitive  = false
+    include_chinese = false
+    token           = ","
+  }
+}
+`
+	checkTTL := func(state *terraform.State) error {
+		resources := state.RootModule().Resources
+		for _, address := range []string{modernIndex, legacyIndex} {
+			if resources[address] == nil || resources[address].Primary == nil {
+				return fmt.Errorf("%s is missing from state", address)
+			}
+		}
+		service := slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+		modern := resources[modernIndex].Primary
+		legacy := resources[legacyIndex].Primary
+		response, err := service.DescribeSlsIndex(modern.ID)
+		if err != nil {
+			return err
+		}
+		sdkIndex, err := service.DescribeLogStoreIndex(legacy.ID)
+		if err != nil {
+			return err
+		}
+		for _, check := range []struct {
+			name, actual string
+			apiValue     interface{}
+		}{
+			{modernIndex, modern.Attributes["ttl"], response["ttl"]},
+			{legacyIndex, legacy.Attributes["ttl"], sdkIndex.Ttl},
+		} {
+			expected := fmt.Sprint(check.apiValue)
+			if check.apiValue == nil || expected == "0" {
+				t.Logf("%s: API did not provide a nonzero TTL", check.name)
+				if check.actual == "" || check.actual == "0" {
+					continue
+				}
+			} else if check.actual == expected {
+				t.Logf("%s: TTL read back as %s days", check.name, expected)
+				continue
+			}
+			return fmt.Errorf("%s: terraform TTL %q does not match API TTL %s", check.name, check.actual, expected)
+		}
+		return nil
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { acctest.PreCheck(t) },
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: indexConfig, Check: checkTTL},
+			{ResourceName: modernIndex, ImportState: true, ImportStateVerify: true},
+			{ResourceName: legacyIndex, ImportState: true, ImportStateVerify: true},
+		},
+	})
+}
 
 func TestAccAliCloudLogStoreIndex_basic(t *testing.T) {
 	var v *sls.Index
