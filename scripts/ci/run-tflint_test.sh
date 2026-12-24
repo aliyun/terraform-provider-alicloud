@@ -333,7 +333,7 @@ main() {
 	[[ -x "$runner" ]] || die "missing executable runner: $runner"
 
 	local temp_dir
-	temp_dir="$(mktemp -d)"
+	temp_dir="$(cd "$(mktemp -d)" && pwd -P)"
 	TEST_TEMP_DIR="$temp_dir"
 	trap 'rm -rf "$TEST_TEMP_DIR"' EXIT
 
@@ -342,7 +342,7 @@ main() {
 	MOCK_TOOLCHAIN_FILE="$temp_dir/tfproviderlint.toolchain"
 	MOCK_PROVIDERLINT_ARGS_FILE="$temp_dir/providerlint.args"
 	MOCK_PROVIDERLINT_TOOLCHAIN_FILE="$temp_dir/providerlint.toolchain"
-	REAL_GO="$(command -v go)"
+	REAL_GO="$(command -v go || true)"
 	mkdir -p "$MOCK_BIN"
 	# The mock script must expand these variables when it runs, not while this
 	# test creates it.
@@ -361,6 +361,10 @@ main() {
 		'  printf "%s\n" "#!/usr/bin/env bash" '\''printf "%s\\n" "$*" >"$MOCK_PROVIDERLINT_ARGS_FILE"'\'' '\''printf "%s\\n" "${GOTOOLCHAIN:-}" >"$MOCK_PROVIDERLINT_TOOLCHAIN_FILE"'\'' '\''printf "%s\\n" "${MOCK_PROVIDERLINT_OUTPUT:-}"'\'' '\''exit "${MOCK_PROVIDERLINT_EXIT:-0}"'\'' >"$5"' \
 		'  chmod +x "$5"' \
 		'  exit 0' \
+		'fi' \
+		'if [[ -z "${REAL_GO:-}" ]]; then' \
+		'  echo "mock go: unexpected invocation without go in PATH: $*" >&2' \
+		'  exit 1' \
 		'fi' \
 		'exec "$REAL_GO" "$@"' \
 		>"$MOCK_BIN/go"
