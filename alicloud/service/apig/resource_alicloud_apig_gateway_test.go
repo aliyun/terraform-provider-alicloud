@@ -714,12 +714,12 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 					if err != nil {
 						t.Fatalf("marshal cleared gateway feature value: %s", err)
 					}
-					if err := apigService.UpdateApigGatewayFeature(gatewayId, "log-request-response", string(clearedValue)); err != nil {
+					if err := apigService.UpdateApigGatewayFeature(gatewayId, "log-config", string(clearedValue)); err != nil {
 						t.Fatalf("clear gateway feature outside Terraform: %s", err)
 					}
 					deadline := time.Now().Add(3 * time.Minute)
 					for {
-						feature, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-request-response")
+						feature, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-config")
 						if err != nil {
 							t.Fatalf("read gateway feature after the out-of-band clear: %s", err)
 						}
@@ -838,7 +838,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 					}),
 					func(_ *terraform.State) error {
 						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
+						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-config")
 						if err != nil {
 							return err
 						}
@@ -891,7 +891,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 				PreConfig: func() {
 					client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 					apigService := apig.NewService(client)
-					feature, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-request-response")
+					feature, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-config")
 					if err != nil {
 						t.Fatalf("read gateway feature before setting unmanaged key: %s", err)
 					}
@@ -903,12 +903,12 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 					if err != nil {
 						t.Fatalf("marshal gateway feature with unmanaged key: %s", err)
 					}
-					if err := apigService.UpdateApigGatewayFeature(gatewayId, "log-request-response", string(value)); err != nil {
+					if err := apigService.UpdateApigGatewayFeature(gatewayId, "log-config", string(value)); err != nil {
 						t.Fatalf("set unmanaged gateway feature key: %s", err)
 					}
 					deadline := time.Now().Add(3 * time.Minute)
 					for {
-						current, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-request-response")
+						current, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-config")
 						if err != nil {
 							t.Fatalf("read unmanaged gateway feature key: %s", err)
 						}
@@ -943,7 +943,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 					}),
 					func(_ *terraform.State) error {
 						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
+						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-config")
 						if err != nil {
 							return err
 						}
@@ -989,7 +989,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 					}),
 					func(_ *terraform.State) error {
 						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
+						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-config")
 						if err != nil {
 							return err
 						}
@@ -1032,7 +1032,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 					}),
 					func(_ *terraform.State) error {
 						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
+						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-config")
 						if err != nil {
 							return err
 						}
@@ -1068,7 +1068,7 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 					}),
 					func(_ *terraform.State) error {
 						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
+						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-config")
 						if err != nil {
 							return err
 						}
@@ -1130,7 +1130,7 @@ resource "alicloud_log_project" "second" {
 
 const unitApigGatewayId = "gw-unit-test"
 
-const unitApigGatewayLogFeature = "log-request-response"
+const unitApigGatewayLogFeature = "log-config"
 
 const unitApigGatewayBody = `{"code":"Ok","message":"success","data":{"gatewayId":"` + unitApigGatewayId + `","name":"unit-gateway","status":"Running"}}`
 
@@ -1344,6 +1344,20 @@ func TestUnitApigGatewayReadKeepsConfiguredLogConfig(t *testing.T) {
 	}
 	if got := d.Get("log_config.0.sls.0.project_name").(string); got != "" {
 		t.Fatalf("log_config.0.sls.0.project_name = %q, want empty", got)
+	}
+}
+
+// Access log delivery lives on the "log-config" feature. A value on "log-request-response"
+// (request/response body capture) must never be read back as log_config.
+func TestUnitApigGatewayReadIgnoresRequestResponseFeature(t *testing.T) {
+	body := `{"code":"Ok","data":{"items":[{"definition":{"name":"log-request-response"},"value":"{\"enable\":true,\"projectName\":\"wrong-project\"}"},{"definition":{"name":"log-config"},"value":"{\"enable\":false}"}]}}`
+	client := newUnitApigGatewayClient(t, body)
+	d := newUnitApigGatewayState(t, map[string]string{})
+	if err := resourceGatewayReadForUnitTest(d, client); err != nil {
+		t.Fatalf("resourceGatewayRead() error = %s", err)
+	}
+	if got := d.Get("log_config.#").(int); got != 0 {
+		t.Fatalf("log_config.# = %d, want 0 (log-request-response must not populate log_config)", got)
 	}
 }
 
@@ -1598,63 +1612,88 @@ func TestUnitApigGatewayUpdateFeatureRequest(t *testing.T) {
 		configured       bool
 		enable           bool
 		projectName      string
-		omitUnmanaged    bool
+		initialFeature   map[string]interface{}
 		responseAfterPut string
 		wantErr          bool
+		wantPuts         []string
 	}{
 		{
-			name:         "never configured makes no feature write",
-			noPriorBlock: true,
+			name:           "never configured makes no feature write",
+			noPriorBlock:   true,
+			initialFeature: map[string]interface{}{"enable": true, "projectName": "old-project"},
 		},
 		{
-			name:       "removed block disables and clears",
-			configured: false,
+			name:           "removed block disables delivery",
+			configured:     false,
+			initialFeature: map[string]interface{}{"enable": true, "projectName": "old-project", "useDefaultProject": true},
+			wantPuts:       []string{`{"enable":false}`},
 		},
 		{
-			name:          "explicit empty preserves absent unmanaged keys",
-			configured:    true,
-			enable:        false,
-			projectName:   "",
-			omitUnmanaged: true,
+			name:           "first bind on a disabled gateway sends enable and project",
+			configured:     true,
+			enable:         true,
+			projectName:    "new-project",
+			initialFeature: map[string]interface{}{"enable": false},
+			wantPuts:       []string{`{"enable":true,"projectName":"new-project"}`},
 		},
 		{
-			name:        "nonempty project is serialized",
-			configured:  true,
-			enable:      true,
-			projectName: "new-project",
+			name:           "same project already bound needs no rebind",
+			configured:     true,
+			enable:         true,
+			projectName:    "new-project",
+			initialFeature: map[string]interface{}{"enable": true, "projectName": "new-project", "useDefaultProject": false},
+			wantPuts:       []string{`{"enable":true,"projectName":"new-project"}`},
 		},
 		{
-			name:        "disabled retains selected project",
-			configured:  true,
-			enable:      false,
-			projectName: "second-project",
+			name:           "changing project on an enabled gateway disables first then rebinds",
+			configured:     true,
+			enable:         true,
+			projectName:    "new-project",
+			initialFeature: map[string]interface{}{"enable": true, "projectName": "old-project", "useDefaultProject": true},
+			wantPuts:       []string{`{"enable":false}`, `{"enable":true,"projectName":"new-project"}`},
+		},
+		{
+			name:           "gateway still delivering to default project rebinds even for the same project name",
+			configured:     true,
+			enable:         true,
+			projectName:    "new-project",
+			initialFeature: map[string]interface{}{"enable": true, "projectName": "new-project", "useDefaultProject": true},
+			wantPuts:       []string{`{"enable":false}`, `{"enable":true,"projectName":"new-project"}`},
+		},
+		{
+			name:           "disabled block without project disables once",
+			configured:     true,
+			enable:         false,
+			projectName:    "",
+			initialFeature: map[string]interface{}{"enable": true, "projectName": "old-project", "useDefaultProject": false},
+			wantPuts:       []string{`{"enable":false}`},
+		},
+		{
+			name:           "disabled block retains selected project",
+			configured:     true,
+			enable:         false,
+			projectName:    "second-project",
+			initialFeature: map[string]interface{}{"enable": true, "projectName": "old-project", "useDefaultProject": false},
+			wantPuts:       []string{`{"enable":false,"projectName":"second-project"}`},
 		},
 		{
 			name:             "wrong typed response does not converge",
 			configured:       true,
 			enable:           false,
 			projectName:      "",
+			initialFeature:   map[string]interface{}{"enable": true, "projectName": "old-project"},
 			responseAfterPut: `{"gatewayId":"gw-unit-test","enable":"false","projectName":7}`,
 			wantErr:          true,
+			wantPuts:         []string{`{"enable":false}`},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			initialFeature := map[string]interface{}{
-				"gatewayId":       unitApigGatewayId,
-				"enable":          true,
-				"projectName":     "old-project",
-				"unmanagedNumber": json.Number("9007199254740993"),
-			}
-			if !tc.omitUnmanaged {
-				initialFeature["nginxCompatible"] = true
-			}
-			initialValue, err := json.Marshal(initialFeature)
+			featurePath := "/v1/gateways/" + unitApigGatewayId + "/gateway-features/" + unitApigGatewayLogFeature
+			currentValue, err := json.Marshal(tc.initialFeature)
 			if err != nil {
 				t.Fatalf("marshal initial feature: %s", err)
 			}
-			putValue := ""
-			putCount := 0
-			featurePath := "/v1/gateways/" + unitApigGatewayId + "/gateway-features/" + unitApigGatewayLogFeature
+			var puts []string
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				switch {
@@ -1668,11 +1707,8 @@ func TestUnitApigGatewayUpdateFeatureRequest(t *testing.T) {
 						})
 						return
 					}
-					value := string(initialValue)
-					if putCount > 0 {
-						value = putValue
-					}
-					if tc.responseAfterPut != "" {
+					value := string(currentValue)
+					if tc.responseAfterPut != "" && len(puts) > 0 {
 						value = tc.responseAfterPut
 					}
 					_ = json.NewEncoder(w).Encode(map[string]interface{}{
@@ -1694,8 +1730,8 @@ func TestUnitApigGatewayUpdateFeatureRequest(t *testing.T) {
 						http.Error(w, err.Error(), http.StatusBadRequest)
 						return
 					}
-					putValue = body.Value
-					putCount++
+					puts = append(puts, body.Value)
+					currentValue = []byte(body.Value)
 					_ = json.NewEncoder(w).Encode(map[string]interface{}{"code": "Ok", "message": "success"})
 				default:
 					w.WriteHeader(http.StatusNotFound)
@@ -1735,48 +1771,21 @@ func TestUnitApigGatewayUpdateFeatureRequest(t *testing.T) {
 				if !diagnostics.HasError() {
 					t.Fatalf("Resource.Apply() error = nil, want wrong-type convergence error")
 				}
-				if putCount != 1 {
-					t.Fatalf("feature PUT count = %d, want 1", putCount)
+			} else {
+				if diagnostics.HasError() {
+					t.Fatalf("Resource.Apply() diagnostics = %v", diagnostics)
 				}
-				return
-			}
-			if diagnostics.HasError() {
-				t.Fatalf("Resource.Apply() diagnostics = %v", diagnostics)
-			}
-			if nextState == nil {
-				t.Fatalf("Resource.Apply() state = nil")
-			}
-			if tc.noPriorBlock {
-				if putCount != 0 {
-					t.Fatalf("feature PUT count = %d, want 0 for an unchanged absent block", putCount)
+				if nextState == nil {
+					t.Fatalf("Resource.Apply() state = nil")
 				}
-				return
 			}
-			if putCount != 1 {
-				t.Fatalf("feature PUT count = %d, want 1", putCount)
+			if len(puts) != len(tc.wantPuts) {
+				t.Fatalf("feature PUT bodies = %#v, want %#v", puts, tc.wantPuts)
 			}
-
-			var captured map[string]interface{}
-			decoder := json.NewDecoder(strings.NewReader(putValue))
-			decoder.UseNumber()
-			if err := decoder.Decode(&captured); err != nil {
-				t.Fatalf("decode captured feature value: %s", err)
-			}
-			if got := captured["enable"]; got != tc.enable {
-				t.Fatalf("captured enable = %v, want %t", got, tc.enable)
-			}
-			if got := captured["projectName"]; got != tc.projectName {
-				t.Fatalf("captured projectName = %v, want %q", got, tc.projectName)
-			}
-			if got := captured["unmanagedNumber"]; got != json.Number("9007199254740993") {
-				t.Fatalf("captured unmanagedNumber = %v (%T), want exact literal", got, got)
-			}
-			if tc.omitUnmanaged {
-				if _, ok := captured["nginxCompatible"]; ok {
-					t.Fatalf("captured nginxCompatible was invented: %v", captured["nginxCompatible"])
+			for i, want := range tc.wantPuts {
+				if puts[i] != want {
+					t.Fatalf("feature PUT[%d] = %s, want %s", i, puts[i], want)
 				}
-			} else if got := captured["nginxCompatible"]; got != true {
-				t.Fatalf("captured nginxCompatible = %v, want preserved true", got)
 			}
 		})
 	}
