@@ -5,11 +5,14 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/doc"
 	"go/parser"
 	"go/token"
 	"io/ioutil"
+	"maps"
 	"os"
 	"os/exec"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -234,58 +237,44 @@ func checkSingleResource(fullName string) bool {
 // legacy path. An empty legacyStem means the kind has no flat-layout history
 // (ephemerals, actions and list resources were born in the split layout).
 func checkBreakingChange(filePath, fullTypeName, legacyStem, oldRevision, newRevision string) bool {
-	// Get file content from git for both versions
-	oldContent, err := getFileContentFromGit(filePath, oldRevision)
-	if err != nil {
-		// Check if this is a new file (doesn't exist in old revision)
-		if isFileNew(filePath, oldRevision) {
-			// A split-layout migration leaves the old content at the
-			// flat-layout path; compare against that before treating the
-			// entity as new.
-			if fullTypeName != "" && legacyStem != "" {
-				legacyPath := "alicloud/" + legacyStem + fullTypeName + ".go"
-				if !isFileNew(legacyPath, oldRevision) {
-					legacyContent, lerr := getFileContentFromGit(legacyPath, oldRevision)
-					if lerr != nil {
-						log.Warningf("Cannot get old version of %s: %v", legacyPath, lerr)
-						return false
-					}
-					newContent, nerr := getFileContentFromGit(filePath, newRevision)
-					if nerr != nil {
-						log.Warningf("Cannot get new version of %s: %v", filePath, nerr)
-						return false
-					}
-					return compareBreakingChange(fullTypeName, legacyContent, newContent)
-				}
-			}
-			log.Infof("This is a new file, checking for new entity requirements...")
-			// For new entities, we need to check if any fields are required
-			newContent, err := getFileContentFromGit(filePath, newRevision)
-			if err != nil {
-				log.Warningf("Cannot get new version of %s: %v", filePath, err)
-				return false
-			}
-			return checkNewEntityRequiredFields(newContent)
-		}
-		log.Warningf("Cannot get old version of %s: %v", filePath, err)
-		return false
-	}
 	newContent, err := getFileContentFromGit(filePath, newRevision)
 	if err != nil {
 		log.Warningf("Cannot get new version of %s: %v", filePath, err)
 		return false
 	}
+	newResolver := gitPackageResolver(filePath, newRevision)
 
-	return compareBreakingChange(fullTypeName, oldContent, newContent)
+	oldPath := filePath
+	oldContent, err := getFileContentFromGit(oldPath, oldRevision)
+	if err != nil && isFileNew(oldPath, oldRevision) {
+		legacyPath := "alicloud/" + legacyStem + fullTypeName + ".go"
+		if fullTypeName == "" || legacyStem == "" || isFileNew(legacyPath, oldRevision) {
+			log.Infof("This is a new file, checking for new entity requirements...")
+			return checkNewEntityRequiredFields(newContent, newResolver)
+		}
+		// A migrated resource's old helpers also live in the flat layout.
+		oldPath = legacyPath
+		oldContent, err = getFileContentFromGit(oldPath, oldRevision)
+	}
+	if err != nil {
+		log.Warningf("Cannot get old version of %s: %v", oldPath, err)
+		return false
+	}
+
+	return compareBreakingChangeWithResolvers(fullTypeName, oldContent, newContent, gitPackageResolver(oldPath, oldRevision), newResolver)
 }
 
 // compareBreakingChange compares two resource file versions for schema and
 // retry-code breaking changes.
 func compareBreakingChange(resourceName, oldContent, newContent string) bool {
+	return compareBreakingChangeWithResolvers(resourceName, oldContent, newContent, nil, nil)
+}
+
+func compareBreakingChangeWithResolvers(resourceName, oldContent, newContent string, oldResolver, newResolver sdkPackageResolver) bool {
 	// Parse schemas using AST; the SDKv2 and framework shapes are disjoint,
 	// so parsing both covers migrated files on either side of the split.
-	oldAttrs := parseSchemas(oldContent)
-	newAttrs := parseSchemas(newContent)
+	oldAttrs := parseSchemasWithResolver(oldContent, oldResolver)
+	newAttrs := parseSchemasWithResolver(newContent, newResolver)
 	ctx := analyzeForceNewContext(resourceName, oldContent)
 	schemaBreaking := isBreakingChangeWithContext(oldAttrs, newAttrs, ctx)
 
@@ -523,12 +512,16 @@ func analyzeForceNewContext(resourceName, oldContent string) *forceNewCheckConte
 }
 
 func isSDKResourceLit(compLit *ast.CompositeLit) bool {
-	sel, ok := compLit.Type.(*ast.SelectorExpr)
+	return isSDKType(compLit.Type, "Resource")
+}
+
+func isSDKType(expr ast.Expr, name string) bool {
+	sel, ok := expr.(*ast.SelectorExpr)
 	if !ok {
 		return false
 	}
 	ident, ok := sel.X.(*ast.Ident)
-	return ok && ident.Name == "schema" && sel.Sel.Name == "Resource"
+	return ok && ident.Name == "schema" && sel.Sel.Name == name
 }
 
 func hasManagedResourceHooks(compLit *ast.CompositeLit) bool {
@@ -824,6 +817,27 @@ func IsBreakingChange(oldAttrs, newAttrs map[string]map[string]interface{}) (res
 	return isBreakingChangeWithContext(oldAttrs, newAttrs, nil)
 }
 
+// Existing configurations can omit a newly added optional block entirely.
+// Framework blocks have a type but no Optional flag. An unresolved SDK helper
+// has neither, so its children still require review.
+func newRequiredFieldAllowed(fieldName string, oldAttrs, newAttrs map[string]map[string]interface{}) (string, bool) {
+	parts := strings.Split(fieldName, ".")
+	for i := 1; i < len(parts); i++ {
+		ancestor := strings.Join(parts[:i], ".")
+		if _, existed := oldAttrs[ancestor]; existed {
+			continue
+		}
+		ancestorAttr, existsNow := newAttrs[ancestor]
+		if !existsNow || isBoolTrue(ancestorAttr["Required"]) {
+			continue
+		}
+		if isBoolTrue(ancestorAttr["Optional"]) || (ancestorAttr["Type"] != nil && !isBoolTrue(ancestorAttr["Computed"])) {
+			return fmt.Sprintf("under newly added optional ancestor %q", ancestor), true
+		}
+	}
+	return "", false
+}
+
 func isBreakingChangeWithContext(oldAttrs, newAttrs map[string]map[string]interface{}, ctx *forceNewCheckContext) (res bool) {
 	// First check for removed attributes
 	for filedName, oldAttr := range oldAttrs {
@@ -908,17 +922,17 @@ func isBreakingChangeWithContext(oldAttrs, newAttrs map[string]map[string]interf
 		}
 	}
 
-	// Check for newly added required attributes (Breaking Change)
+	// Check for newly added required attributes.
 	for fieldName, newAttr := range newAttrs {
-		_, existedBefore := oldAttrs[fieldName]
-		if !existedBefore {
-			// This is a new field
-			newRequired, hasRequired := newAttr["Required"]
-			if hasRequired && newRequired.(bool) {
-				res = true
-				log.Errorf("[Breaking Change]: New required attribute '%v' should not been added! New fields must be Optional.", fieldName)
-			}
+		if _, existedBefore := oldAttrs[fieldName]; existedBefore || !isBoolTrue(newAttr["Required"]) {
+			continue
 		}
+		if reason, ok := newRequiredFieldAllowed(fieldName, oldAttrs, newAttrs); ok {
+			log.Infof("[Info]: New required attribute '%v' is allowed (%s)", fieldName, reason)
+			continue
+		}
+		res = true
+		log.Errorf("[Breaking Change]: New required attribute '%v' should not been added! New fields must be Optional.", fieldName)
 	}
 
 	return
@@ -934,6 +948,49 @@ func getFileContentFromGit(filePath, revision string) (string, error) {
 	return string(output), nil
 }
 
+// sdkPackageResolver returns previously unseen sibling sources matching ident.
+type sdkPackageResolver func(ident string) []string
+
+var sdkIdentPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// Search only when a schema references an unknown name. The flat alicloud
+// package has thousands of files and CI may have a blobless checkout.
+func gitPackageResolver(filePath, revision string) sdkPackageResolver {
+	dir := path.Dir(filePath)
+	loadedFiles := map[string]bool{filePath: true}
+	searched := map[string]bool{}
+	return func(ident string) []string {
+		if searched[ident] || !sdkIdentPattern.MatchString(ident) {
+			return nil
+		}
+		searched[ident] = true
+		out, err := exec.Command("git", "grep", "-l", "-w", "-e", ident, revision, "--",
+			fmt.Sprintf(":(glob)%s/*.go", dir),
+			fmt.Sprintf(":!(glob)%s/*_test.go", dir)).Output()
+		if err != nil {
+			if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 1 {
+				log.Warningf("Cannot search for %s in %s:%s: %v", ident, revision, dir, err)
+			}
+			return nil
+		}
+		var sources []string
+		for _, line := range strings.Split(string(out), "\n") {
+			rev, siblingPath, ok := strings.Cut(strings.TrimSpace(line), ":")
+			if !ok || rev != revision || loadedFiles[siblingPath] || strings.HasSuffix(siblingPath, "_test.go") {
+				continue
+			}
+			loadedFiles[siblingPath] = true
+			source, err := getFileContentFromGit(siblingPath, revision)
+			if err != nil {
+				log.Warningf("Cannot read %s:%s: %v", revision, siblingPath, err)
+				continue
+			}
+			sources = append(sources, source)
+		}
+		return sources
+	}
+}
+
 // isFileNew checks if a file is new (doesn't exist in the specified revision)
 func isFileNew(filePath, revision string) bool {
 	cmd := exec.Command("git", "cat-file", "-e", fmt.Sprintf("%s:%s", revision, filePath))
@@ -944,8 +1001,8 @@ func isFileNew(filePath, revision string) bool {
 // checkNewEntityRequiredFields checks if a new resource, data source,
 // ephemeral or action has required fields
 // For new entities, having required fields is acceptable, we just log them
-func checkNewEntityRequiredFields(content string) bool {
-	attrs := parseSchemas(content)
+func checkNewEntityRequiredFields(content string, resolver sdkPackageResolver) bool {
+	attrs := parseSchemasWithResolver(content, resolver)
 	hasRequiredFields := false
 
 	for fieldName, attr := range attrs {
@@ -964,91 +1021,289 @@ func checkNewEntityRequiredFields(content string) bool {
 
 // ParseSchemaFromAST uses Go AST to parse schema definition from source code
 func ParseSchemaFromAST(source string) map[string]map[string]interface{} {
-	attributeMap := make(map[string]map[string]interface{})
+	return parseSDKSchemaWithResolver(source, nil)
+}
 
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "", source, 0)
-	if err != nil {
-		log.Warningf("Failed to parse file: %v", err)
-		return attributeMap
+const maxSDKSchemaDepth = 8
+
+type sdkSchemaExtractor struct {
+	attrs    map[string]map[string]interface{}
+	funcs    map[string]*ast.FuncDecl
+	decls    map[string]ast.Expr
+	resolver sdkPackageResolver
+}
+
+func parseSDKSchemaWithResolver(source string, resolver sdkPackageResolver) map[string]map[string]interface{} {
+	e := &sdkSchemaExtractor{
+		attrs:    make(map[string]map[string]interface{}),
+		funcs:    make(map[string]*ast.FuncDecl),
+		decls:    make(map[string]ast.Expr),
+		resolver: resolver,
 	}
+	mainFile := e.indexSource(source)
+	if mainFile != nil {
+		for _, root := range sdkSchemaRoots(mainFile) {
+			e.extractSchemaMapExpr(root.expr, "", root.locals, 0)
+		}
+	}
+	return e.attrs
+}
 
+func isSDKSchemaPointer(expr ast.Expr) bool {
+	star, ok := expr.(*ast.StarExpr)
+	return ok && isSDKType(star.X, "Schema")
+}
+
+func isSchemaMap(lit *ast.CompositeLit) bool {
+	m, ok := lit.Type.(*ast.MapType)
+	return ok && isSDKSchemaPointer(m.Value)
+}
+
+type sdkSchemaRoot struct {
+	expr   ast.Expr
+	locals map[string]ast.Expr
+}
+
+// Only the main file supplies roots. Prefer registered resources and data
+// sources, then hookless resources, then standalone maps used by fixtures.
+func sdkSchemaRoots(file *ast.File) []sdkSchemaRoot {
+	var hooked, resources, standalone []sdkSchemaRoot
 	ast.PreorderStack(file, nil, func(n ast.Node, stack []ast.Node) bool {
-		if compLit, ok := n.(*ast.CompositeLit); ok && isSchemaMap(compLit) {
-			extractSchemaFields(compLit, schemaPathPrefix(stack), attributeMap)
+		lit, ok := n.(*ast.CompositeLit)
+		if !ok {
+			return true
+		}
+		resource := isSDKResourceLit(lit)
+		root := sdkSchemaRoot{expr: lit}
+		hasHooks := false
+		if resource {
+			root.expr, _ = findCompositeField(lit, "Schema")
+			_, read := findCompositeField(lit, "Read", "ReadContext", "ReadWithoutTimeout")
+			hasHooks = read || hasManagedResourceHooks(lit)
+		} else if !isSchemaMap(lit) {
+			return true
+		}
+		if !hasHooks && len(hooked) > 0 {
+			return true
+		}
+		for _, parent := range stack {
+			switch p := parent.(type) {
+			case *ast.CompositeLit:
+				if !hasHooks && (isSchemaMap(p) || (resource && isSDKType(p.Type, "Schema"))) {
+					return true
+				}
+			case *ast.FuncDecl:
+				if !hasHooks && returnsSDKSchema(p.Type) {
+					return true
+				}
+			case *ast.FuncLit:
+				if !hasHooks && returnsSDKSchema(p.Type) {
+					return true
+				}
+			case *ast.BlockStmt:
+				root.locals = withLocalDecls(p, root.locals)
+			}
+		}
+		switch {
+		case hasHooks:
+			hooked = append(hooked, root)
+		case resource:
+			resources = append(resources, root)
+		default:
+			standalone = append(standalone, root)
 		}
 		return true
 	})
-
-	return attributeMap
+	if len(hooked) > 0 {
+		return hooked
+	}
+	if len(resources) > 0 {
+		return resources
+	}
+	return standalone
 }
 
-// isSchemaMap checks if a composite literal is a schema.Schema map
-func isSchemaMap(compLit *ast.CompositeLit) bool {
-	if mapType, ok := compLit.Type.(*ast.MapType); ok {
-		if starExpr, ok := mapType.Value.(*ast.StarExpr); ok {
-			if selExpr, ok := starExpr.X.(*ast.SelectorExpr); ok {
-				if ident, ok := selExpr.X.(*ast.Ident); ok {
-					return ident.Name == "schema" && selExpr.Sel.Name == "Schema"
-				}
+func returnsSDKSchema(fn *ast.FuncType) bool {
+	return fn.Results != nil && len(fn.Results.List) == 1 && isSDKSchemaPointer(fn.Results.List[0].Type)
+}
+
+func (e *sdkSchemaExtractor) known(name string) bool {
+	_, declared := e.decls[name]
+	return declared || e.funcs[name] != nil
+}
+
+// Index declarations without letting sibling files replace earlier bindings.
+func (e *sdkSchemaExtractor) indexSource(source string) *ast.File {
+	file, err := parser.ParseFile(token.NewFileSet(), "", source, parser.SkipObjectResolution)
+	if err != nil {
+		log.Warningf("Failed to parse file: %v", err)
+		return nil
+	}
+	values := make(map[string]ast.Expr)
+	for _, decl := range file.Decls {
+		switch d := decl.(type) {
+		case *ast.FuncDecl:
+			if d.Recv == nil && !e.known(d.Name.Name) {
+				e.funcs[d.Name.Name] = d
 			}
+		case *ast.GenDecl:
+			addSDKValues(d, values)
 		}
 	}
-	return false
-}
-
-// schemaPathPrefix uses enclosing schema entries to distinguish fields with the same name.
-func schemaPathPrefix(stack []ast.Node) string {
-	var prefix string
-	for i := 1; i < len(stack); i++ {
-		field, ok := stack[i].(*ast.KeyValueExpr)
-		if !ok {
-			continue
-		}
-		container, ok := stack[i-1].(*ast.CompositeLit)
-		if !ok || !isSchemaMap(container) {
-			continue
-		}
-		if key, ok := field.Key.(*ast.BasicLit); ok {
-			if name := strings.Trim(key.Value, `"`); name != "" {
-				prefix += name + "."
-			}
+	for name, value := range values {
+		if !e.known(name) {
+			e.decls[name] = value
 		}
 	}
-	return prefix
+	return file
 }
 
-// extractSchemaFields extracts field information from schema map
-func extractSchemaFields(compLit *ast.CompositeLit, prefix string, attributeMap map[string]map[string]interface{}) {
-	for _, elt := range compLit.Elts {
-		if kv, ok := elt.(*ast.KeyValueExpr); ok {
-			// Get field name
-			var fieldName string
-			if basicLit, ok := kv.Key.(*ast.BasicLit); ok {
-				fieldName = strings.Trim(basicLit.Value, `"`)
+func addSDKValues(decl *ast.GenDecl, dst map[string]ast.Expr) {
+	if decl.Tok != token.VAR && decl.Tok != token.CONST {
+		return
+	}
+	for _, spec := range decl.Specs {
+		v := spec.(*ast.ValueSpec)
+		for i, name := range v.Names {
+			var value ast.Expr
+			if len(v.Values) == len(v.Names) {
+				value = v.Values[i]
 			}
+			dst[name.Name] = value
+		}
+	}
+}
 
-			if fieldName == "" {
+func withLocalDecls(body *ast.BlockStmt, parent map[string]ast.Expr) map[string]ast.Expr {
+	locals := make(map[string]ast.Expr)
+	maps.Copy(locals, parent)
+	for _, stmt := range body.List {
+		switch s := stmt.(type) {
+		case *ast.DeclStmt:
+			if decl, ok := s.Decl.(*ast.GenDecl); ok {
+				addSDKValues(decl, locals)
+			}
+		case *ast.AssignStmt:
+			if (s.Tok != token.DEFINE && s.Tok != token.ASSIGN) || len(s.Lhs) != len(s.Rhs) {
 				continue
 			}
-
-			// Extract field properties
-			fieldProps := make(map[string]interface{})
-			fieldProps["Name"] = fieldName
-
-			// Parse field definition (should be another composite literal)
-			if fieldComp, ok := kv.Value.(*ast.CompositeLit); ok {
-				extractFieldProperties(fieldComp, fieldProps)
-			} else if unary, ok := kv.Value.(*ast.UnaryExpr); ok {
-				// Handle &schema.Schema{...}
-				if fieldComp, ok := unary.X.(*ast.CompositeLit); ok {
-					extractFieldProperties(fieldComp, fieldProps)
+			for i, lhs := range s.Lhs {
+				if id, ok := lhs.(*ast.Ident); ok {
+					locals[id.Name] = s.Rhs[i]
 				}
 			}
-
-			attributeMap[prefix+fieldName] = fieldProps
 		}
 	}
+	return locals
+}
+
+// A local closure captures its enclosing declarations. Package declarations
+// must be evaluated independently of the caller's locals.
+func (e *sdkSchemaExtractor) resolveSchemaIdent(name string, locals map[string]ast.Expr) (ast.Expr, map[string]ast.Expr) {
+	if value, ok := locals[name]; ok {
+		return value, locals
+	}
+	// Looking up built-ins such as make or nil would match most of the package.
+	if !e.known(name) && e.resolver != nil && !doc.IsPredeclared(name) {
+		for _, source := range e.resolver(name) {
+			e.indexSource(source)
+		}
+	}
+	if fn := e.funcs[name]; fn != nil {
+		return &ast.FuncLit{Type: fn.Type, Body: fn.Body}, nil
+	}
+	return e.decls[name], nil
+}
+
+// Maps, fields and Elem resources all follow the same references. Bound both
+// helper recursion and nested blocks, and visit only the callee's own returns.
+func (e *sdkSchemaExtractor) walkSchemaExpr(expr ast.Expr, locals map[string]ast.Expr, depth int, visit func(*ast.CompositeLit, map[string]ast.Expr, int)) {
+	if depth > maxSDKSchemaDepth {
+		return
+	}
+	switch node := ast.Unparen(expr).(type) {
+	case *ast.CompositeLit:
+		visit(node, locals, depth)
+	case *ast.UnaryExpr:
+		if node.Op == token.AND {
+			e.walkSchemaExpr(node.X, locals, depth, visit)
+		}
+	case *ast.Ident:
+		value, scope := e.resolveSchemaIdent(node.Name, locals)
+		e.walkSchemaExpr(value, scope, depth+1, visit)
+	case *ast.CallExpr:
+		id, ok := ast.Unparen(node.Fun).(*ast.Ident)
+		if !ok {
+			return
+		}
+		value, scope := e.resolveSchemaIdent(id.Name, locals)
+		fn, ok := ast.Unparen(value).(*ast.FuncLit)
+		if !ok || fn.Body == nil {
+			return
+		}
+		scope = withLocalDecls(fn.Body, scope)
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			switch stmt := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.ReturnStmt:
+				if len(stmt.Results) == 1 {
+					e.walkSchemaExpr(stmt.Results[0], scope, depth+1, visit)
+				}
+				return false
+			}
+			return true
+		})
+	}
+}
+
+func (e *sdkSchemaExtractor) extractSchemaMapExpr(expr ast.Expr, prefix string, locals map[string]ast.Expr, depth int) {
+	e.walkSchemaExpr(expr, locals, depth, func(lit *ast.CompositeLit, locals map[string]ast.Expr, depth int) {
+		if !isSchemaMap(lit) {
+			return
+		}
+		for _, elt := range lit.Elts {
+			kv, ok := elt.(*ast.KeyValueExpr)
+			if !ok {
+				continue
+			}
+			key, ok := kv.Key.(*ast.BasicLit)
+			if !ok || key.Kind != token.STRING {
+				continue
+			}
+			name, err := strconv.Unquote(key.Value)
+			if err != nil || name == "" {
+				continue
+			}
+			props := map[string]interface{}{"Name": name}
+			e.attrs[prefix+name] = props
+			e.extractFieldExpr(kv.Value, prefix+name, props, locals, depth)
+		}
+	})
+}
+
+func (e *sdkSchemaExtractor) extractFieldExpr(expr ast.Expr, fieldPath string, props map[string]interface{}, locals map[string]ast.Expr, depth int) {
+	e.walkSchemaExpr(expr, locals, depth, func(lit *ast.CompositeLit, locals map[string]ast.Expr, depth int) {
+		// The type is implicit for inline map entries such as "enabled": {...}.
+		if lit.Type != nil && !isSDKType(lit.Type, "Schema") {
+			return
+		}
+		extractFieldProperties(lit, props)
+		if elem, ok := findCompositeField(lit, "Elem"); ok {
+			e.extractElemExpr(elem, fieldPath+".", locals, depth+1)
+		}
+	})
+}
+
+func (e *sdkSchemaExtractor) extractElemExpr(expr ast.Expr, prefix string, locals map[string]ast.Expr, depth int) {
+	e.walkSchemaExpr(expr, locals, depth, func(lit *ast.CompositeLit, locals map[string]ast.Expr, depth int) {
+		if !isSDKResourceLit(lit) {
+			return
+		}
+		if fields, ok := findCompositeField(lit, "Schema"); ok {
+			e.extractSchemaMapExpr(fields, prefix, locals, depth)
+		}
+	})
 }
 
 // extractFieldProperties extracts Type, Optional, Required, ForceNew etc from field definition
@@ -1087,7 +1342,11 @@ func extractFieldProperties(compLit *ast.CompositeLit, props map[string]interfac
 // parsers' output covers every registered entity kind and compares a
 // migrated file cleanly against its pre-split flat-layout content.
 func parseSchemas(source string) map[string]map[string]interface{} {
-	attributeMap := ParseSchemaFromAST(source)
+	return parseSchemasWithResolver(source, nil)
+}
+
+func parseSchemasWithResolver(source string, resolver sdkPackageResolver) map[string]map[string]interface{} {
+	attributeMap := parseSDKSchemaWithResolver(source, resolver)
 	for name, props := range ParseFrameworkSchemaFromAST(source) {
 		attributeMap[name] = props
 	}
