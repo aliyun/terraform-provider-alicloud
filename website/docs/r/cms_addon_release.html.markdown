@@ -160,6 +160,7 @@ The following attributes are exported:
 
 * `id` - The resource ID in terraform of Addon Release. It formats as `<integration_policy_id>:<addon_release_name>`.
 * `create_time` - (String) The time when the add-on was accessed.
+* `conditions` - (List) The installation conditions of the add-on release. Each element contains `type`, `status`, and `message`. The `Installed` condition reports whether the add-on installation succeeded; when `status` is `False`, `message` carries the failure reason including the RequestID.
 * `region_id` - (String) The ID of the region.
 
 ## Timeouts

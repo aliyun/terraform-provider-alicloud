@@ -64,6 +64,26 @@ func resourceAliCloudCmsAddonRelease() *schema.Resource {
 					return equal
 				},
 			},
+			"conditions": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"status": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"message": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+					},
+				},
+			},
 			"create_time": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -333,6 +353,20 @@ func resourceAliCloudCmsAddonReleaseCreate(d *schema.ResourceData, meta interfac
 	releasereleaseNameVar, _ := jsonpath.Get("$.release.releaseName", response)
 	d.SetId(fmt.Sprintf("%v:%v", releaseenvironmentIdVar, releasereleaseNameVar))
 
+	cmsServiceV2 := CmsServiceV2{client}
+	stateConf := &retry.StateChangeConf{
+		Pending:      []string{""},
+		Target:       []string{"True"},
+		Refresh:      cmsServiceV2.CmsAddonReleaseInstallStateRefreshFunc(d.Id()),
+		Timeout:      d.Timeout(schema.TimeoutCreate),
+		Delay:        5 * time.Second,
+		PollInterval: 5 * time.Second,
+		MinTimeout:   3 * time.Second,
+	}
+	if _, err := stateConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+
 	return resourceAliCloudCmsAddonReleaseRead(d, meta)
 }
 
@@ -360,6 +394,7 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 	d.Set("workspace", objectRaw["workspace"])
 	d.Set("addon_release_name", objectRaw["releaseName"])
 	d.Set("integration_policy_id", objectRaw["policyId"])
+	d.Set("conditions", flattenCmsAddonReleaseConditions(objectRaw["conditions"]))
 
 	if entityRulesObj, ok := objectRaw["entityRules"]; ok {
 		if entityRulesObjMap, ok := entityRulesObj.(map[string]interface{}); ok {
@@ -603,9 +638,45 @@ func resourceAliCloudCmsAddonReleaseUpdate(d *schema.ResourceData, meta interfac
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
+
+		cmsServiceV2 := CmsServiceV2{client}
+		stateConf := &retry.StateChangeConf{
+			Pending:      []string{""},
+			Target:       []string{"True"},
+			Refresh:      cmsServiceV2.CmsAddonReleaseInstallStateRefreshFunc(d.Id()),
+			Timeout:      d.Timeout(schema.TimeoutUpdate),
+			Delay:        5 * time.Second,
+			PollInterval: 5 * time.Second,
+			MinTimeout:   3 * time.Second,
+		}
+		if _, err := stateConf.WaitForState(); err != nil {
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		}
 	}
 
 	return resourceAliCloudCmsAddonReleaseRead(d, meta)
+}
+
+func flattenCmsAddonReleaseConditions(raw interface{}) []map[string]interface{} {
+	result := make([]map[string]interface{}, 0)
+	conditions, ok := raw.([]interface{})
+	if !ok {
+		return result
+	}
+	for _, item := range conditions {
+		condition, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		entry := map[string]interface{}{}
+		for _, key := range []string{"type", "status", "message"} {
+			if value, ok := condition[key]; ok && value != nil {
+				entry[key] = fmt.Sprint(value)
+			}
+		}
+		result = append(result, entry)
+	}
+	return result
 }
 
 func resourceAliCloudCmsAddonReleaseDelete(d *schema.ResourceData, meta interface{}) error {
