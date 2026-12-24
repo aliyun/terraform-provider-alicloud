@@ -36,6 +36,15 @@ func ResourceZoneRecord() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"line": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Default:  "default",
+				// Records that were created before this argument existed have no line in state.
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					return d.Id() != "" && old == "" && new == "default"
+				},
+			},
 			"priority": {
 				Type:         schema.TypeInt,
 				Optional:     true,
@@ -109,6 +118,10 @@ func resourceZoneRecordCreate(d *schema.ResourceData, meta interface{}) error {
 		request["Lang"] = v
 	}
 
+	if v, ok := d.GetOk("line"); ok && v.(string) != "default" {
+		request["Line"] = v
+	}
+
 	if v, ok := d.GetOk("priority"); ok {
 		request["Priority"] = v
 	}
@@ -179,6 +192,11 @@ func resourceZoneRecordRead(d *schema.ResourceData, meta interface{}) error {
 		return err
 	}
 	d.Set("priority", priorityVal)
+	line := fmt.Sprint(object["Line"])
+	if object["Line"] == nil || line == "" {
+		line = "default"
+	}
+	d.Set("line", line)
 	d.Set("remark", object["Remark"])
 	d.Set("rr", object["Rr"])
 	d.Set("resource_record", object["Rr"])
@@ -295,6 +313,15 @@ func resourceZoneRecordUpdate(d *schema.ResourceData, meta interface{}) error {
 		update = true
 	}
 	updateZoneRecordReq["Value"] = d.Get("value")
+	// The API documents "default" as the value when Line is missing, so always send the current line.
+	if !d.IsNewResource() && d.HasChange("line") {
+		update = true
+	}
+	line := "default"
+	if v, ok := d.GetOk("line"); ok {
+		line = v.(string)
+	}
+	updateZoneRecordReq["Line"] = line
 	if !d.IsNewResource() && d.HasChange("priority") {
 		update = true
 		updateZoneRecordReq["Priority"] = d.Get("priority")

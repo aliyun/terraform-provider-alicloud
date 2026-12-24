@@ -70,6 +70,7 @@ The following arguments are supported:
 
 * `zone_id` - (Required, ForceNew, String) The name of the Private Zone Record.
 * `lang` - (Optional, String, Available since v1.109.0) User language.
+* `line` - (Optional, String, Available since v2.8.0) The resolution line of the Private Zone Record, which decides for which client source addresses the record answers. Valid values: `default`, the code of an Alibaba Cloud line, or the line code of a custom line created with `alicloud_pvtz_custom_line`. Default to `default`. Records with the same `rr`, `type` and `value` can exist on different lines. Lines other than `default` need a zone with `dns_group` set to `FAST_ZONE`.
 * `resource_record` - (Optional, Deprecated since v1.109.0, String) The resource record of the Private Zone Record. This parameter conflicts with `rr`.
 * `rr` - (Optional, Computed, String) The rr of the Private Zone Record. This parameter conflicts with `resource_record`.
 * `type` - (Required, String) The type of the Private Zone Record. Valid values: `A`, `AAAA`, `CNAME`, `MX`, `PTR`, `SRV`, `TXT`.
