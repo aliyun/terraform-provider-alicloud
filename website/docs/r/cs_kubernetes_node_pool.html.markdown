@@ -345,6 +345,48 @@ resource "alicloud_cs_kubernetes_node_pool" "customized_kubelet" {
 }
 ```
 
+## Create a node pool with node components
+
+```terraform
+data "alicloud_instance_types" "cloud_essd" {
+  availability_zone    = data.alicloud_zones.default.zones.0.id
+  kubernetes_node_role = "Worker"
+  system_disk_category = "cloud_essd"
+  instance_type_family = "ecs.c7"
+  sorted_by            = "Price"
+}
+
+# Query components available for a node pool before creation.
+data "alicloud_cs_kubernetes_node_pool_components" "available" {
+  cluster_id     = alicloud_cs_managed_kubernetes.default.id
+  nodepool_type  = "ess"
+  instance_types = [data.alicloud_instance_types.cloud_essd.instance_types.0.id]
+  image_type     = "AliyunLinux4ContainerOptimized"
+}
+
+resource "alicloud_cs_kubernetes_node_pool" "with_node_components" {
+  node_pool_name       = "with_node_components"
+  cluster_id           = alicloud_cs_managed_kubernetes.default.id
+  vswitch_ids          = [alicloud_vswitch.default.id]
+  instance_types       = [data.alicloud_instance_types.cloud_essd.instance_types.0.id]
+  system_disk_category = "cloud_essd"
+  system_disk_size     = 40
+  image_type           = "AliyunLinux4ContainerOptimized"
+  desired_size         = 1
+
+  node_components {
+    name    = data.alicloud_cs_kubernetes_node_pool_components.available.components[0].name
+    version = data.alicloud_cs_kubernetes_node_pool_components.available.components[0].version
+
+    config {
+      custom_config = jsonencode({
+        cacheSizeGB = 16
+      })
+    }
+  }
+}
+```
+
 NodePool with resource_pool_options (private pool):
 
 Create Target mode private pools with `alicloud_ecs_capacity_reservation` and `alicloud_ecs_elasticity_assurance`, then reference them in the node pool via `resource_pool_options`. To use a private pool, the node pool must specify `instance_types` that include the private pool's instance type, and its vSwitch must be in the same zone as the private pool.
@@ -880,6 +922,9 @@ The following arguments are supported:
 * `login_as_non_root` - (Optional, ForceNew, Bool) Whether the ECS instance is logged on as a ecs-user user. Valid value: `true` and `false`.
 * `management` - (Optional, Computed, Set) Managed node pool configuration. See [`management`](#management) below.
 * `multi_az_policy` - (Optional, Computed, String) The scaling policy for ECS instances in a multi-zone scaling group. Valid value: `PRIORITY`, `COST_OPTIMIZED` and `BALANCE`. `PRIORITY`: scales the capacity according to the virtual switches you define (VSwitchIds.N). When an ECS instance cannot be created in the zone where the higher-priority vSwitch is located, the next-priority vSwitch is automatically used to create an ECS instance. `COST_OPTIMIZED`: try to create by vCPU unit price from low to high. When the scaling configuration is configured with multiple instances of preemptible billing, preemptible instances are created first. You can continue to use the `CompensateWithOnDemand` parameter to specify whether to automatically try to create a preemptible instance by paying for it. It takes effect only when the scaling configuration has multi-instance specifications or preemptible instances. `BALANCE`: distributes ECS instances evenly among the multi-zone specified by the scaling group. If the zones become unbalanced due to insufficient inventory, you can use the API [RebalanceInstances](~~ 71516 ~~) to balance resources. Valid values: `PRIORITY`, `COST_OPTIMIZED`, `BALANCE`.
+* `node_components` - (Optional, List, Available since v2.8.0) Node components to install in the node pool. See [`node_components`](#node_components) below.
+
+  -> **NOTE:** Node component operations apply to all nodes in the node pool. Adding, updating, or removing a component calls the corresponding node component API. Configuring `config` for the `kubelet` or `containerd` component conflicts with `kubelet_configuration` or `containerd_config`, respectively.
 * `node_name_mode` - (Optional, ForceNew, Computed, String) Each node name consists of a prefix, its private network IP, and a suffix, separated by commas. The input format is `customized,,ip,`.
   - The prefix and suffix can be composed of one or more parts separated by '.', each part can use lowercase letters, numbers and '-', and the beginning and end of the node name must be lowercase letters and numbers.
   - The node IP address is the complete private IP address of the node.
@@ -1234,6 +1279,22 @@ The management-auto_vul_fix_policy supports the following:
 
 * `restart_node` - (Optional, Computed, Bool) Specifies whether to automatically restart nodes after patching CVE vulnerabilities. Valid values: `true`, `false`.
 * `vul_level` - (Optional, Computed, String) The severity levels of vulnerabilities that is allowed to automatically patch. Multiple severity levels are separated by commas (,).
+
+---
+
+### `node_components`
+
+The node_components supports the following:
+
+* `name` - (Required) The name of the node component. Names must be unique within `node_components`.
+* `version` - (Required) The version of the node component.
+* `config` - (Optional, List, MaxItems: 1) Custom configuration for the node component. See [`config`](#node_components-config) below.
+
+### `node_components-config`
+
+The config supports the following:
+
+* `custom_config` - (Optional) A custom configuration JSON object encoded as a string, for example `jsonencode({ maxPods = 100 })`. Equivalent JSON with different whitespace or key order does not produce a diff. Removing the `config` block or setting `custom_config` to `"{}"` clears the custom configuration on update; when only `version` changes and the configuration is unchanged, the existing configuration is preserved.
 
 ---
 

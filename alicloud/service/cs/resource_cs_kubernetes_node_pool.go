@@ -43,6 +43,7 @@ func ResourceAckNodepool() *schema.Resource {
 		},
 		ValidateRawResourceConfigFuncs: []schema.ValidateRawResourceConfigFunc{
 			validateNodePoolAutoRepairPolicyConflict(),
+			validateNodePoolNodeComponentsConfig(),
 		},
 		Schema: map[string]*schema.Schema{
 			"auto_mode": {
@@ -673,6 +674,7 @@ func ResourceAckNodepool() *schema.Resource {
 				Computed:     true,
 				ValidateFunc: validators.StringInSlice([]string{"PRIORITY", "COST_OPTIMIZED", "BALANCE"}, false),
 			},
+			"node_components": nodePoolComponentsSchema(),
 			"node_name_mode": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -1929,6 +1931,16 @@ func resourceAckNodepoolCreate(d *schema.ResourceData, meta interface{}) error {
 		request["auto_mode"] = auto_mode
 	}
 
+	if v, ok := d.GetOk("node_components"); ok {
+		components, err := expandNodePoolComponents(v)
+		if err != nil {
+			return err
+		}
+		if len(components) > 0 {
+			request["node_components"] = components
+		}
+	}
+
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -2336,6 +2348,17 @@ func resourceAckNodepoolRead(d *schema.ResourceData, meta interface{}) error {
 	if err := d.Set("containerd_config", containerdConfigMaps); err != nil {
 		return err
 	}
+	managedComponents, err := parseNodePoolComponents(d.Get("node_components"))
+	if err != nil {
+		return err
+	}
+	nodeComponentsMaps, err := flattenNodePoolComponents(objectRaw["node_components"], managedComponents)
+	if err != nil {
+		return err
+	}
+	if err := d.Set("node_components", nodeComponentsMaps); err != nil {
+		return err
+	}
 	labelsRaw, _ := jsonpath.Get("$.kubernetes_config.labels", objectRaw)
 	labelsMaps := make([]map[string]interface{}, 0)
 	if labelsRaw != nil {
@@ -2592,6 +2615,7 @@ func autoRepairPolicyUpdatePayload(d *schema.ResourceData) map[string]interface{
 
 func resourceAckNodepoolUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	componentDeadline := time.Now().Add(d.Timeout(schema.TimeoutUpdate))
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var header map[string]*string
@@ -3286,13 +3310,10 @@ func resourceAckNodepoolUpdate(d *schema.ResourceData, meta interface{}) error {
 			if err = removeNodePoolNodes(d, meta, parts, nil, nil); err != nil {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "RemoveNodePoolNodes", errs.AlibabaCloudSdkGoERROR)
 			}
-			// The removal of a node is logically independent.
-			// The removal of a node should not involve parameter changes.
-			d.Partial(false)
-			return resourceAckNodepoolRead(d, meta)
+		} else {
+			update = true
+			request["count"] = int64(newValue) - int64(oldValue)
 		}
-		update = true
-		request["count"] = int64(newValue) - int64(oldValue)
 	}
 	body = request
 	if update {
@@ -3674,7 +3695,23 @@ func resourceAckNodepoolUpdate(d *schema.ResourceData, meta interface{}) error {
 			}
 		}
 	}
+	hasComponentTarget := false
+	var componentTarget interface{}
+	if d.HasChange("node_components") {
+		oldRaw, newRaw := d.GetChange("node_components")
+		operator := &ackNodePoolComponentOperator{client: client}
+		if err = reconcileNodePoolComponents(d, operator, oldRaw, newRaw, componentDeadline); err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "ReconcileNodePoolComponents", errs.AlibabaCloudSdkGoERROR)
+		}
+		componentTarget = newRaw
+		hasComponentTarget = true
+	}
 	d.Partial(false)
+	if hasComponentTarget {
+		if err := d.Set("node_components", componentTarget); err != nil {
+			return errs.WrapError(err)
+		}
+	}
 	return resourceAckNodepoolRead(d, meta)
 }
 
