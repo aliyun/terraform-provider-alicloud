@@ -163,6 +163,8 @@ The log_config-sls supports the following:
 * `enable` - (Optional, Computed, Bool) Whether to enable Simple Log Service for the gateway. If omitted, the current setting on the gateway is preserved instead of being planned back to `false`.
 * `project_name` - (Optional, String, Available since v2.5.0) The name of an existing SLS project. It takes effect together with `enable`: when `enable` is `true`, the gateway writes its logs to this project. When `enable` is `false`, the project name is kept in the gateway configuration but logging stays disabled. If omitted, the SLS project currently configured on the gateway is preserved instead of being planned back to empty. Changing or explicitly removing this value updates the log configuration of the gateway in place.
 
+  -> **NOTE:** This block manages the gateway feature `log-config`, which controls access log delivery and the destination project (the gateway creates the logstore `apig-access-log` in that project once access logging is enabled). The gateway feature `log-request-response`, which controls request/response body capture, is not managed by this resource.
+
 ---
 
 ### `network_access_config`
