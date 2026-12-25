@@ -39,11 +39,11 @@ check "contact_group_listed" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional) A regex string to filter results by contact group name.
-* `ids` - (Optional) A list of contact group IDs used to filter the results. When set, the returned list is the intersection of the configured IDs and the other filters, so an explicitly empty list yields no groups.
-* `name` - (Optional) The name of the contact group.
-* `workspace` - (Optional) The name of the CMS workspace.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by contact group name.
+* `ids` - (Optional, List of String) A list of contact group IDs used to filter the results. When set, the returned list is the intersection of the configured IDs and the other filters, so an explicitly empty list yields no groups.
+* `name` - (Optional, String) The name of the contact group.
+* `workspace` - (Optional, String) The name of the CMS workspace.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -51,7 +51,7 @@ The following attributes are exported in addition to the arguments above:
 
 * `ids` - A list of contact group IDs.
 * `groups` - A list of CMS 2.0 contact groups. Each element contains the following attributes:
-  * `contact_group_id` - The ID of the contact group.
-  * `name` - The name of the contact group.
-  * `contacts` - The IDs of the contacts that belong to the contact group.
-  * `workspace` - The name of the CMS workspace the contact group belongs to.
+  - `contact_group_id` - The ID of the contact group.
+  - `name` - The name of the contact group.
+  - `contacts` - The IDs of the contacts that belong to the contact group.
+  - `workspace` - The name of the CMS workspace the contact group belongs to.

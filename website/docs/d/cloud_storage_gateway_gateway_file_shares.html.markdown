@@ -57,21 +57,21 @@ The following attributes are exported in addition to the arguments listed above:
 
 The shares supports the following attributes:
 
-* `access_based_enumeration` - (Bool) The set up gateway file share Server Message Block (SMB) protocol, whether to enable Windows ABE, the prime minister, need windowsAcl parameter is set to true in the entry into force of. Default value: `false`.
+* `access_based_enumeration` - (Bool) The set up gateway file share Server Message Block (SMB) protocol, whether to enable Windows ABE, the prime minister, need windowsAcl parameter is set to true in the entry into force of. Defaults to `false`.
 
   -> **NOTE:** Gateway version >= 1.0.45 above support.
 * `address` - (String) Share the private IP address of the RDS instance.
-* `backend_limit` - (Int) The set up gateway file share Max upload speed. Unit: `MB/s`, `0` means unlimited. Value range: `0` ~ `1280`. Default value: `0`.
+* `backend_limit` - (Int) The set up gateway file share Max upload speed. Unit: `MB/s`, `0` means unlimited. Defaults to `0`. Value range: `0` ~ `1280`.
 
   -> **NOTE:** at the same time if you have to limit the maximum write speed, maximum upload speed is no less than the maximum write speed.
-* `browsable` - (Bool) The set up gateway file share Server Message Block (SMB) protocol whether browsable (that is, in the network neighborhood of whether you can find). The parameters in the NFS protocol not valid under. Default value: `true`.
+* `browsable` - (Bool) The set up gateway file share Server Message Block (SMB) protocol whether browsable (that is, in the network neighborhood of whether you can find). The parameters in the NFS protocol not valid under. Defaults to `true`.
 * `bucket_infos` - (String) Multi-Bucket information.
 * `buckets_stub` - (Bool) Whether there are multiple buckets.
 * `cache_mode` - (String) The cache mode of the gateway file share. Value range: Cache: cached mode. Sync: replication mode are available.
 * `client_side_cmk` - (String) File share is enabled to client-side encryption, the encryption by the use of the KMS key.
 
   -> **NOTE:** note: This KMS key must be the gateway and is in the same Region.
-* `client_side_encryption` - (Bool) Whether to enabled to client-side encryption of the gateway file share. Default value: `false`.
+* `client_side_encryption` - (Bool) Whether to enabled to client-side encryption of the gateway file share. Defaults to `false`.
 
   -> **NOTE:** need to contact us open whitelist before you can the settings, and only supports enhanced more than online gateway, at the same time, server-side encryption and to client-side encryption can not simultaneously configuration.
 * `direct_io` - (Bool) Whether directio (direct I/O data transfer) is enabled for file share. Default: `false`.
@@ -82,28 +82,28 @@ The shares supports the following attributes:
   -> **NOTE:** only in copy mode and enable download file data can be set. only when the shared opens the reverse synchronization or acceded to by the speed synchronization Group when, this parameter will not take effect. Gateway version >= 1.3.0 above support.
 * `enabled` - (Bool) Shared whether the changes take effect.
 * `express_sync_id` - (String) Speed synchronization group ID.
-* `fast_reclaim` - (Bool) The set up gateway file share whether to enable Upload optimization, which is suitable for data pure backup migration scenarios. Default value: `false`.
+* `fast_reclaim` - (Bool) The set up gateway file share whether to enable Upload optimization, which is suitable for data pure backup migration scenarios. Defaults to `false`.
 
   -> **NOTE:** Gateway version >= 1.0.39 above support.
-* `fe_limit` - (Int) The set up gateway file share and the maximum write speed. Unit: `MB/s`, `0` means unlimited. Value range: `0` ~ `1280`. Default value: `0`.
+* `fe_limit` - (Int) The set up gateway file share and the maximum write speed. Unit: `MB/s`, `0` means unlimited. Defaults to `0`. Value range: `0` ~ `1280`.
 * `file_num_limit` - (String) Supported by the file system file number.
 * `fs_size_limit` - (String) File system capacity. Unit: `B`.
 * `gateway_file_share_name` - (String) The name of the file share. Length from `1` to `255` characters can contain lowercase letters, digits, (.), (_) Or (-), at the same time, must start with a lowercase letter.
 * `gateway_id` - (String) The ID of the gateway.
 * `id` - (String) The ID of the Gateway File Share.
-* `ignore_delete` - (Bool) Whether to ignore deleted of the gateway file share. After the opening of the Gateway side delete file or delete cloud (OSS) corresponding to the file. Default value: `false`.
+* `ignore_delete` - (Bool) Whether to ignore deleted of the gateway file share. After the opening of the Gateway side delete file or delete cloud (OSS) corresponding to the file. Defaults to `false`.
 
   -> **NOTE:** Gateway version >= 1.0.40 above support.
-* `in_place` - (Bool) Whether debris optimization of the gateway file share. Default value: `false`.
+* `in_place` - (Bool) Whether debris optimization of the gateway file share. Defaults to `false`.
 * `in_rate` - (String) Cache growth. Unit: `B/s`.
 * `index_id` - (String) The ID of the file share.
-* `kms_rotate_period` - (Int) File share is enabled to client-side encryption, key rotation period of time. Seconds. 0 represents no rotation. Rotation of the value range: `3600` ~ `86400`. Default value: `0`.
-* `lag_period` - (String) The synchronization delay, I.e. gateway local cache sync to Alibaba Cloud Object Storage Service (oss) of the delay time. Unit: `Seconds`. Value range: `5` ~ `120`. Default value: `5`.
+* `kms_rotate_period` - (Int) File share is enabled to client-side encryption, key rotation period of time. Seconds. 0 represents no rotation. Rotation of the value range: `3600` ~ `86400`. Defaults to `0`.
+* `lag_period` - (String) The synchronization delay, I.e. gateway local cache sync to Alibaba Cloud Object Storage Service (oss) of the delay time. Unit: `Seconds`. Defaults to `5`. Value range: `5` ~ `120`.
 
   -> **NOTE:** Gateway version >= 1.0.40 above support.
 * `local_path` - (String) The cache disk inside the device name.
 * `mns_health` - (String) The messages from the queue health types. Valid values: `TopicAndQueueFailure`: A Message Queuing message theme can be accessed during the black hole period. `TopicFailure`: a message theme can be accessed during the black hole period. `MNSFullSyncInit`: full synchronization wait. `MNSFullSyncing`: full synchronization in progress. `QueueFailure`: a message queue can be accessed during the black hole period. `MNSNotEnabled`: Top speed synchronization is not enabled. `MNSHealthy`: sync fine.
-* `nfs_v4_optimization` - (Bool) The set up gateway file share NFS protocol, whether to enable NFS v4 optimization improve Mount Upload efficiency. Default value: `false`.
+* `nfs_v4_optimization` - (Bool) The set up gateway file share NFS protocol, whether to enable NFS v4 optimization improve Mount Upload efficiency. Defaults to `false`.
 
   -> **NOTE:** turns on after I will not support NFS v3 mount the filesystem on a. Gateway version >= 1.2.0 above support.
 * `obsolete_buckets` - (String) Multi-Bucket, removing the Bucket.
@@ -122,8 +122,8 @@ The shares supports the following attributes:
   -> **NOTE:** in copy mode + reverse synchronization is enabled Download file data, value range: `3600` ~ `36000`.
 * `protocol` - (String) Share types. Valid values: `SMB`, `NFS`.
 * `remaining_meta_space` - (String) You can use the metadata space. Unit: `B`.
-* `remote_sync` - (Bool) Whether to enable reverse synchronization of the gateway file share. Default value: `false`.
-* `remote_sync_download` - (Bool) Copy mode, whether to download the file data. Default value: `false`.
+* `remote_sync` - (Bool) Whether to enable reverse synchronization of the gateway file share. Defaults to `false`.
+* `remote_sync_download` - (Bool) Copy mode, whether to download the file data. Defaults to `false`.
 
   -> **NOTE:** only when the shared opens the reverse synchronization or acceded to by the speed synchronization group, this parameter will not take effect.
 * `ro_client_list` - (String) The read-only client list. When Protocol NFS is returned when the status is.
@@ -133,7 +133,7 @@ The shares supports the following attributes:
 * `server_side_cmk` - (String) File share is enabled server-side encryption, encryption used by the KMS key.
 * `server_side_encryption` - (Bool) If the OSS Bucket side encryption.
 * `size` - (String) The caching capacity. Unit: `B`.
-* `squash` - (String) The set up gateway file share NFS protocol user mapping. Valid values: `none`, `root_squash`, `all_squash`, `all_anonymous`. Default value: `none`.
+* `squash` - (String) The set up gateway file share NFS protocol user mapping. Defaults to `none`. Valid values: `none`, `root_squash`, `all_squash`, `all_anonymous`.
 * `state` - (String) File synchronization types. Valid values: `clean`, `dirty`. `clean`: synchronization is complete. `dirty`: synchronization has not been completed.
 * `support_archive` - (Bool) Whether to support the archive transparent read.
 * `sync_progress` - (Int) Full synchronization progress. When the share has been added for a synchronization group, the return parameters are valid, that shared full synchronization progress (0~100). `-2`: indicates that share the Gateway version does not support this feature. `-1`: the share does not occur full synchronization.
@@ -143,7 +143,7 @@ The shares supports the following attributes:
 
   -> **NOTE:** Gateway version >= 1.3.0 above support.
 * `used` - (String) Used cache. Unit: `B`.
-* `windows_acl` - (Bool) The set up gateway file share Server Message Block (SMB) protocol, whether to enable by Windows access list (requires AD domain) the permissions control. Default value: `false`.
+* `windows_acl` - (Bool) The set up gateway file share Server Message Block (SMB) protocol, whether to enable by Windows access list (requires AD domain) the permissions control. Defaults to `false`.
 
   -> **NOTE:** Gateway version >= 1.0.45 above support.
 * `bypass_cache_read` - (Bool) Direct reading OSS of the gateway file share.

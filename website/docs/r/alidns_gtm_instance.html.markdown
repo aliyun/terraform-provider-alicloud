@@ -62,7 +62,7 @@ resource "alicloud_alidns_gtm_instance" "default" {
 
 The following arguments are supported:
 
-* `alert_config` - (Optional) The alert notification methods. See [`alert_config`](#alert_config) below for details.
+* `alert_config` - (Optional, List) The alert notification methods. See [`alert_config`](#alert_config) below for details.
 * `alert_group` - (Optional, Set) The alert group.
 * `force_update` - (Optional, Bool) The force update.
 * `cname_type` - (Optional, Computed, String) The access type of the CNAME domain name. Valid value: `PUBLIC`. Valid values: `PUBLIC`.

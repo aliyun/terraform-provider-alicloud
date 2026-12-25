@@ -62,13 +62,13 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `default_oss_bucket` - (Optional, String, Available since v1.235.0) Whether to use the default OSS Bucket. Value:
+* `default_oss_bucket` - (Optional, String, Available since v1.235.0) Whether to use the default OSS Bucket. Valid values:
   - `true`: Use the default OSS Bucket.
   - `false`: Use a custom OSS Bucket.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `image_scanner` - (Optional, String, Available since v1.235.0) The security scan engine used by the Enterprise Edition of Container Image Service. Value:
+* `image_scanner` - (Optional, String, Available since v1.235.0) The security scan engine used by the Enterprise Edition of Container Image Service. Valid values:
   - `ACR`: Uses the Trivy scan engine provided by default.
   - `SAS`: uses the enhanced cloud security scan engine.
   - `DISABLE`: Disables the image security scan engine.

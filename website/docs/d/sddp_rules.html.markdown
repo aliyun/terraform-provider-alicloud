@@ -38,8 +38,8 @@ output "sddp_rule_id" {
 The following arguments are supported:
 
 * `category` - (Optional, Int) Sensitive Data Identification Rules for the Type of. Valid values:
-  * `0`: Keyword.
-  * `2`: Regular expression.
+  - `0`: Keyword.
+  - `2`: Regular expression.
 * `content_category` - (Optional, String) The content category. Supported values:
   - `1`: SQL injection exploitation attempt.
   - `2`: SQL injection bypass attempt.
@@ -47,28 +47,28 @@ The following arguments are supported:
   - `4`: Buffer overflow.
   - `5`: Error-based SQL injection.
 * `custom_type` - (Optional, Int)  Sensitive Data Identification Rules of Type. Valid values:
-  * `0`: the Built-in.
-  * `1`: The User-Defined.
+  - `0`: the Built-in.
+  - `1`: The User-Defined.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List)  A list of Rule IDs.
 * `name` - (Optional, String) The name of rule.
 * `name_regex` - (Optional, String) A regex string to filter results by Rule name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `product_id` - (Optional, String) Product ID. Valid values:
-  * `1`:MaxCompute.
-  * `2`:OSS.
-  * `5`:RDS.
+  - `1`:MaxCompute.
+  - `2`:OSS.
+  - `5`:RDS.
 * `risk_level_id` - (Optional, String) Sensitive Data Identification Rules of Risk Level ID. Valid values:
-  * `2`:S1, Weak Risk Level.
-  * `3`:S2, Medium Risk Level.
-  * `4`:S3 High Risk Level.
-  * `5`:S4, the Highest Risk Level.
+  - `2`:S1, Weak Risk Level.
+  - `3`:S2, Medium Risk Level.
+  - `4`:S3 High Risk Level.
+  - `5`:S4, the Highest Risk Level.
 * `rule_type` - (Optional, Int) The rule type. Valid values: `1`, `2`, `3`.
 * `status` - (Optional, String) Sensitive Data Identification Rules Detection State of. Valid values: `0`, `1`.
 * `warn_level` - (Optional, Int) The Level of Risk. Valid values:
-  * `1`: Weak warn Level.
-  * `2`: Medium Risk Level.
-  * `3`: High Risk Level.
+  - `1`: Weak warn Level.
+  - `2`: Medium Risk Level.
+  - `3`: High Risk Level.
 
 ## Attributes Reference
 

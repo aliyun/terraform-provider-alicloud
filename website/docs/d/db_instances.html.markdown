@@ -92,19 +92,19 @@ The instances supports the following attributes:
 * `ssl_expire_time` - (String, Available in 1.124.1+) The time when the server certificate expires. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
 * `require_update` - (String, Available in 1.124.1+) Indicates whether the server certificate needs to be updated.
   - Valid values for ApsaraDB RDS for MySQL and ApsaraDB RDS for SQL Server:
-    - No
-    - Yes
+    * No
+    * Yes
   - Valid values for ApsaraDB RDS for PostgreSQL:
-    - 0: no
-    - 1: yes
+    * `0`: no
+    * `1`: yes
 * `acl` - (String, Available in 1.124.1+) The method that is used to verify the identities of clients. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. Valid values:
   - cert
   - perfer
   - verify-ca
   - verify-full (supported only when the instance runs PostgreSQL 12 or later)
 * `ca_type` - (String, Available in 1.124.1+) The type of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. Valid values:
-  - aliyun: a cloud certificate
-  - custom: a custom certificate
+  - `aliyun`: a cloud certificate
+  - `custom`: a custom certificate
 * `client_ca_cert` - (String, Available in 1.124.1+) The public key of the CA that issues client certificates. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs.
 * `client_cert_revocation_list` - (String, Available in 1.124.1+) The certificate revocation list (CRL) that contains revoked client certificates. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs.
 * `client_ca_cert_expire_time` - (String, Available in 1.124.1+) The content of the server certificate. This parameter is supported only when the instance runs PostgreSQL with cloud disks. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC. This parameter is not supported now.
@@ -122,8 +122,8 @@ The instances supports the following attributes:
 * `require_update_reason` - (String, Available in 1.124.1+) The reason why the server certificate needs to be updated. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs.
 * `ssl_create_time` - (String, Available in 1.124.1+) The time when the server certificate was created. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. In addition, this parameter is valid only when the CAType parameter is set to aliyun.
 * `ssl_enabled` - (String, Available in 1.124.1+) Indicates whether SSL encryption is enabled. Valid values:
-  - on: enabled
-  - off: disabled
+  - `on`: enabled
+  - `off`: disabled
 * `server_ca_url` - (String, Available in 1.124.1+) The URL of the CA that issues the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs.
 * `server_cert` - (String, Available in 1.124.1+) The content of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs.
 * `server_key` - (String, Available in 1.124.1+) The private key of the server certificate. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs.
@@ -140,8 +140,8 @@ The instances supports the following attributes:
 * `origin` - (String, Available in 1.124.3+) The source of the encryption key.
 * `parameters` - (Available in 1.135.0+) Parameter list.
 * `deletion_protection` - (Bool, Available in 1.167.0+) Indicates whether the release protection feature is enabled for the instance. Valid values:
-  * **true**: The release protection feature is enabled.
-  * **false**: The release protection feature is disabled.
+  - `true`: The release protection feature is enabled.
+  - `false`: The release protection feature is disabled.
 * `ha_mode` - (String, Available since v1.209.1) The high availability mode of the instance.
 * `sync_mode` - (String, Available since v1.209.1) The data replication mode of the instance.
 * `host_instance_infos` - (Available since v1.209.1) An array that consists of the information of the primary and secondary instances.

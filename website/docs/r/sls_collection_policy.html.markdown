@@ -137,7 +137,7 @@ resource "alicloud_sls_collection_policy" "default" {
 The following arguments are supported:
 
 * `centralize_config` - (Optional, Computed, Set) Centralized forwarding configuration. See [`centralize_config`](#centralize_config) below.
-* `centralize_enabled` - (Optional, Computed, Bool) Specifies whether to enable centralized forwarding. Default value: `false`.
+* `centralize_enabled` - (Optional, Computed, Bool) Specifies whether to enable centralized forwarding. Defaults to `false`.
 * `data_code` - (Required, ForceNew, String) Log type code.
 * `data_config` - (Optional, ForceNew, Computed, Set) This parameter can be configured only when the log type is a global log type—for example, when productCode is sls. It indicates that global logs will be collected to the specified region upon initial configuration. See [`data_config`](#data_config) below.
 * `enabled` - (Required, Bool) Whether enabled.

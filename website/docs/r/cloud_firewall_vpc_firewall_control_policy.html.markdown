@@ -16,7 +16,7 @@ For information about Cloud Firewall Vpc Firewall Control Policy and how to use 
 
 -> **NOTE:** Available since v1.194.0.
 
-~> **NOTE:** Since v1.276.0. Set `new_order = -1` or omit the argument to let the Cloud Backend manage policy ordering automatically. You can also use `alicloud_cloud_firewall_vpc_firewall_control_policy_order` to manage the policy ordering.<br>
+-> **NOTE:** Since v1.276.0. Set `new_order = -1` or omit the argument to let the Cloud Backend manage policy ordering automatically. You can also use `alicloud_cloud_firewall_vpc_firewall_control_policy_order` to manage the policy ordering.<br>
   If you want manged the policy order in parallel **do not** set the `new_order`, instead use `alicloud_cloud_firewall_vpc_firewall_control_policy_order` manage the policy order.
 
 ## Example Usage
@@ -104,7 +104,7 @@ The following arguments are supported:
   - `false`: does not enable access control policies.
 * `member_uid` - (Optional, ForceNew, Computed, String) The UID of the member account of the current Alibaba cloud account.
 * `domain_resolve_type` - (Optional, Computed, String, Available since v1.267.0) The domain name resolution method for the access control policy. Valid values: `FQDN`, `DNS`, `FQDN_AND_DNS`.
-* `repeat_type` - (Optional, Computed, String, Available since v1.267.0) The recurrence type for the policy validity period. Default value: `Permanent`. Valid values: `Permanent`, `None`, `Daily`, `Weekly`, `Monthly`.
+* `repeat_type` - (Optional, Computed, String, Available since v1.267.0) The recurrence type for the policy validity period. Defaults to `Permanent`. Valid values: `Permanent`, `None`, `Daily`, `Weekly`, `Monthly`.
 * `repeat_days` - (Optional, List, Available since v1.267.0) The days of the week or month on which the policy is recurrently active. Valid values:
   - If `repeat_type` is set to `Weekly`. Valid values: `0` to `6`.
   - If `repeat_type` is set to `Monthly`. Valid values: `1` to `31`.

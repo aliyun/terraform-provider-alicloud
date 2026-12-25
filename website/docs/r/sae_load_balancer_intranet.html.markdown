@@ -108,7 +108,7 @@ The following arguments are supported:
 
 * `app_id` - (Required, String) The target application ID that needs to be bound to the SLB.
 * `intranet_slb_id` - (Optional, String) The intranet SLB ID.
-* `intranet` - (Required) The bound private network SLB. See [`intranet`](#intranet) below.
+* `intranet` - (Required, List) The bound private network SLB. See [`intranet`](#intranet) below.
 
 ---
 

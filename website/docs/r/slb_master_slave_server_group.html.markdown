@@ -160,7 +160,7 @@ The following arguments are supported:
 
 * `load_balancer_id` - (Required, ForceNew, String) The Load Balancer ID which is used to launch a new master slave server group.
 * `name` - (Required, ForceNew, String) Name of the master slave server group.
-* `servers` - (Optional, ForceNew) A list of backend servers (ECS instances, ENIs or ECI container groups) to be added. Only two servers can be supported in one resource. See [`servers`](#servers) below.
+* `servers` - (Optional, ForceNew, List) A list of backend servers (ECS instances, ENIs or ECI container groups) to be added. Only two servers can be supported in one resource. See [`servers`](#servers) below.
 
   -> **NOTE:** The parameter is immutable after resource creation. Changing any value in `servers`, including `description`, forces the master slave server group to be replaced (destroyed and recreated).
 * `delete_protection_validation` - (Optional, Bool, Available in 1.63.0+) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default to `false`.

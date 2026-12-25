@@ -55,7 +55,7 @@ output "alicloud_threat_detection_attack_path_whitelist_example_id" {
 
 The following arguments are supported:
 
-* `lang` - (Optional, String) The language of the request and response. Valid values: `zh` (Chinese, default), `en` (English).
+* `lang` - (Optional, String) The language of the request and response. Defaults to `zh`. Valid values: `zh` (Chinese), `en` (English).
 * `path_name_desc` - (Optional, String) The description of the path name. You can call [ListAvailableAttackPath](https://next.api.alibabacloud.com/document/Sas/2018-12-03/ListAvailableAttackPath) to query the path name descriptions.
 * `path_type` - (Optional, String) The path type of the whitelist. You can call [ListAvailableAttackPath](https://next.api.alibabacloud.com/document/Sas/2018-12-03/ListAvailableAttackPath) to query the available path types.
 * `whitelist_name` - (Optional, String) The name of the whitelist.

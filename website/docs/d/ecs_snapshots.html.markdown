@@ -112,7 +112,7 @@ output "ecs_snapshots_id_0" {
 
 The following arguments are supported:
 
-* `category` - (Optional, String) The category of the snapshot. Valid Values: `flash` and `standard`.
+* `category` - (Optional, String) The category of the snapshot. Valid values: `flash` and `standard`.
 * `dry_run` - (Optional, Bool) Specifies whether to check the validity of the request without actually making the request.
 * `encrypted` - (Optional, Bool) Specifies whether the snapshot is encrypted.
 * `ids` - (Optional, Computed, List)  A list of Snapshot IDs.
@@ -122,11 +122,11 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, String) The resource group id.
 * `snapshot_link_id` - (Optional, String) The snapshot link id.
 * `snapshot_name` - (Optional, String) The name of the snapshot.
-* `snapshot_type` - (Optional, String) The type of the snapshot. Valid Values: `auto`, `user` and `all`. Default to: `all`.
-* `type` - (Optional, String) The type of the snapshot. Valid Values: `auto`, `user` and `all`. Default to: `all`.
-* `source_disk_type` - (Optional, String) The type of the disk for which the snapshot was created. Valid Values: `System`, `Data`.
-* `status` - (Optional, String) The status of the snapshot. Valid Values: `accomplished`, `failed`, `progressing` and `all`.
-* `usage` - (Optional, String) A resource type that has a reference relationship. Valid Values: `image`, `disk`, `image_disk` and `none`.
+* `snapshot_type` - (Optional, String) The type of the snapshot. Valid values: `auto`, `user` and `all`. Default to: `all`.
+* `type` - (Optional, String) The type of the snapshot. Valid values: `auto`, `user` and `all`. Default to: `all`.
+* `source_disk_type` - (Optional, String) The type of the disk for which the snapshot was created. Valid values: `System`, `Data`.
+* `status` - (Optional, String) The status of the snapshot. Valid values: `accomplished`, `failed`, `progressing` and `all`.
+* `usage` - (Optional, String) A resource type that has a reference relationship. Valid values: `image`, `disk`, `image_disk` and `none`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the snapshot.
 
 ## Attributes Reference

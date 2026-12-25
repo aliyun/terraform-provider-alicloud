@@ -92,10 +92,10 @@ The following arguments are supported:
 * `dispatch_rule_name` - (Required, String) The name of the dispatch policy.
 * `dispatch_type` - (Optional, String) The alert handling method. Valid values: `CREATE_ALERT`, `DISCARD_ALERT`. DISCARD_ALERT: discards the alert event and generates no alert.
 * `is_recover` - (Optional, Bool) Specifies whether to send the restored alert. Valid values: `true`: sends the alert. false: does not send the alert.
-* `group_rules` - (Required) Sets the event group. See [`group_rules`](#group_rules) below. It will be ignored  when `dispatch_type = "DISCARD_ALERT"`.
-* `label_match_expression_grid` - (Required) Sets the dispatch rule. See [`label_match_expression_grid`](#label_match_expression_grid) below.
-* `notify_rules` - (Required) Sets the notification rule. See [`notify_rules`](#notify_rules) below. It will be ignored  when `dispatch_type = "DISCARD_ALERT"`.
-* `notify_template` - (Optional, Available since v1.238.0) Sets the notification template. See [`notify_template`](#notify_template) below.
+* `group_rules` - (Required, List) Sets the event group. See [`group_rules`](#group_rules) below. It will be ignored  when `dispatch_type = "DISCARD_ALERT"`.
+* `label_match_expression_grid` - (Required, List) Sets the dispatch rule. See [`label_match_expression_grid`](#label_match_expression_grid) below.
+* `notify_rules` - (Required, List) Sets the notification rule. See [`notify_rules`](#notify_rules) below. It will be ignored  when `dispatch_type = "DISCARD_ALERT"`.
+* `notify_template` - (Optional, List, Available since v1.238.0) Sets the notification template. See [`notify_template`](#notify_template) below.
 
 ---
 
@@ -115,7 +115,7 @@ The group_rules supports the following:
 
 The label_match_expression_grid supports the following:
 
-* `label_match_expression_groups` - (Required) Sets the dispatch rule. See [`label_match_expression_groups`](#label_match_expression_grid-label_match_expression_groups) below.
+* `label_match_expression_groups` - (Required, List) Sets the dispatch rule. See [`label_match_expression_groups`](#label_match_expression_grid-label_match_expression_groups) below.
 
 ---
 
@@ -123,7 +123,7 @@ The label_match_expression_grid supports the following:
 
 The label_match_expression_groups supports the following:
 
-* `label_match_expressions` - (Required) Sets the dispatch rule. See [`label_match_expressions`](#label_match_expression_grid-label_match_expression_groups-label_match_expressions) below.
+* `label_match_expressions` - (Required, List) Sets the dispatch rule. See [`label_match_expressions`](#label_match_expression_grid-label_match_expression_groups-label_match_expressions) below.
 
 ---
 
@@ -132,19 +132,19 @@ The label_match_expression_groups supports the following:
 The label_match_expressions supports the following:
 
 * `key` - (Required, String) The key of the tag of the dispatch rule. Valid values:
-  * _aliyun_arms_userid: user ID
-  * _aliyun_arms_involvedObject_kind: type of the associated object
-  * _aliyun_arms_involvedObject_id: ID of the associated object
-  * _aliyun_arms_involvedObject_name: name of the associated object
-  * _aliyun_arms_alert_name: alert name
-  * _aliyun_arms_alert_rule_id: alert rule ID
-  * _aliyun_arms_alert_type: alert type
-  * _aliyun_arms_alert_level: alert severity
+  - `_aliyun_arms_userid`: user ID
+  - `_aliyun_arms_involvedObject_kind`: type of the associated object
+  - `_aliyun_arms_involvedObject_id`: ID of the associated object
+  - `_aliyun_arms_involvedObject_name`: name of the associated object
+  - `_aliyun_arms_alert_name`: alert name
+  - `_aliyun_arms_alert_rule_id`: alert rule ID
+  - `_aliyun_arms_alert_type`: alert type
+  - `_aliyun_arms_alert_level`: alert severity
 
 * `value` - (Required, String) The value of the tag.
 * `operator` - (Required, String) The operator used in the dispatch rule. Valid values:
-  * eq: equals to.
-  * re: matches a regular expression.
+  - `eq`: equals to.
+  - `re`: matches a regular expression.
 
 ---
 
@@ -152,7 +152,7 @@ The label_match_expressions supports the following:
 
 The notify_rules supports the following:
 
-* `notify_objects` - (Required) Sets the notification object. See [`notify_objects`](#notify_rules-notify_objects) below.
+* `notify_objects` - (Required, List) Sets the notification object. See [`notify_objects`](#notify_rules-notify_objects) below.
 * `notify_channels` - (Required, List<String>, List) The notification method. Valid values: `dingTalk`, `sms`, `webhook`, `email`, and `wechat`.
 * `notify_start_time` - (Required, String, Available since v1.237.0) Start time of notification.
 * `notify_end_time` - (Required, String, Available since v1.237.0) End time of notification.

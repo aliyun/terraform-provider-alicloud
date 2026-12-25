@@ -66,7 +66,7 @@ The following arguments are supported:
 * `cidr_block` - (Required, ForceNew, String) Workspace Corresponds to the Security Office Network of IPv4 Segment.
 * `desktop_access_type` - (Optional, Computed, String) The method that you use to connect to cloud desktops.
 
-  -> **NOTE:** The VPC connection method is provided by Alibaba Cloud PrivateLink. You are not charged for PrivateLink. When you set this parameter to VPC or Any, PrivateLink is automatically activated. Default value: `INTERNET`. Valid values:
+  -> **NOTE:** The VPC connection method is provided by Alibaba Cloud PrivateLink. You are not charged for PrivateLink. When you set this parameter to VPC or Any, PrivateLink is automatically activated. Defaults to `INTERNET`. Valid values:
 
   - `INTERNET`: connects clients to cloud desktops only over the Internet.
   - `VPC`: connects clients to cloud desktops only over a VPC.
@@ -75,7 +75,7 @@ The following arguments are supported:
 * `domain_name` - (Required, String) The domain name of the enterprise AD system. You can register each domain name only once.
 * `domain_password` - (Optional, Sensitive, String) The password of the domain administrator. The password can be up to 64 characters in length.
 * `domain_user_name` - (Optional, String) The username of the domain administrator. The username can be up to 64 characters in length.
-* `enable_admin_access` - (Optional, ForceNew, Computed, Bool) Specifies whether to grant the permissions of the local administrator to the desktop users. Default value: `true`.
+* `enable_admin_access` - (Optional, ForceNew, Computed, Bool) Specifies whether to grant the permissions of the local administrator to the desktop users. Defaults to `true`.
 * `enable_internet_access` - (Optional, ForceNew, Computed, Bool) Specifies whether to enable Internet access.
 * `mfa_enabled` - (Optional, Bool) Specifies whether to enable multi-factor authentication (MFA).
 * `protocol_type` - (Optional, String) The protocol type. Valid values: `ASP`, `HDX`.

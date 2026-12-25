@@ -54,9 +54,9 @@ The following arguments are supported:
 * `delete_with_instance` - (Optional, Bool) Indicates whether the disk is released together with the instance.
 * `disk_name` - (Optional, String) The disk name.
 * `disk_type` - (Optional, String) The disk type. Valid values: `system`, `data`, `all`.
-* `dry_run` - (Optional, Bool) Specifies whether to check the validity of the request without actually making the request.request Default value: `false`. Valid values:
-  * `true`: The validity of the request is checked but the request is not made. Check items include the required parameters, request format, service limits, and available ECS resources. If the check fails, the corresponding error message is returned. If the check succeeds, the DryRunOperation error code is returned.
-  * `false`: The validity of the request is checked. If the check succeeds, a 2xx HTTP status code is returned and the request is made.
+* `dry_run` - (Optional, Bool) Specifies whether to check the validity of the request without actually making the request. Defaults to `false`. Valid values:
+  - `true`: The validity of the request is checked but the request is not made. Check items include the required parameters, request format, service limits, and available ECS resources. If the check fails, the corresponding error message is returned. If the check succeeds, the DryRunOperation error code is returned.
+  - `false`: The validity of the request is checked. If the check succeeds, a 2xx HTTP status code is returned and the request is made.
 * `enable_auto_snapshot` - (Optional, Bool) Indicates whether the automatic snapshot is deleted when the disk is released.
 * `enable_automated_snapshot_policy` - (Optional, Bool) Whether the cloud disk has an automatic snapshot policy
 * `enable_shared` - (Optional, Bool) Whether it is shared block storage.
@@ -66,14 +66,14 @@ The following arguments are supported:
 * `kms_key_id` - (Optional, String) The kms key id.
 * `name_regex` - (Optional, String) A regex string to filter results by Disk name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `payment_type` - (Optional, String) Payment method for disk. Valid Values: `PayAsYouGo`, `Subscription`.
+* `payment_type` - (Optional, String) Payment method for disk. Valid values: `PayAsYouGo`, `Subscription`.
 * `portable` - (Optional, Bool) Whether the cloud disk or local disk supports uninstallation.
 * `resource_group_id` - (Optional, String) The Id of resource group which the disk belongs.
 * `snapshot_id` - (Optional, String) The source snapshot id.
-* `status` - (Optional, String) The status of disk. Valid Values: `Attaching`, `Available`, `Creating`, `Detaching`, `In_use`, `Migrating`, `ReIniting`, `Transferring`.
+* `status` - (Optional, String) The status of disk. Valid values: `Attaching`, `Available`, `Creating`, `Detaching`, `In_use`, `Migrating`, `ReIniting`, `Transferring`.
 * `type` - (Optional, ForceNew, Deprecated since v1.122.0, String) Field `type` has been deprecated from provider version 1.122.0. New field `disk_type` instead. Valid values: `system`, `data`, `all`.
 * `tags` - (Optional, Map) A map of tags assigned to the disks.
-* `operation_locks` - (Optional) The reasons why the disk was locked. See [`operation_locks`](#operation_locks) below for details.
+* `operation_locks` - (Optional, List) The reasons why the disk was locked. See [`operation_locks`](#operation_locks) below for details.
 
 ---
 

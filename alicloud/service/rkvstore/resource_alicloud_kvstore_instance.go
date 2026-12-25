@@ -209,6 +209,11 @@ func ResourceAliCloudKvstoreInstance() *schema.Resource {
 					return !d.IsNewResource()
 				},
 			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'PrePaid' instance. When set to true, the instance is converted to 'PostPaid' before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a PrePaid instance.",
+			},
 			"global_instance_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -2261,7 +2266,12 @@ func ResourceAliCloudKvstoreInstanceDelete(d *schema.ResourceData, meta interfac
 	}
 
 	if fmt.Sprint(instance["ChargeType"]) == string(PrePaid) {
-		return errs.WrapError(errs.Error("'PrePaid' instance cannot be destroyed: please convert it to 'PostPaid' (set payment_type = \"PostPaid\" and re-apply) or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		if !d.Get("force_delete").(bool) {
+			return errs.WrapError(errs.Error("'PrePaid' instance cannot be destroyed: please convert it to 'PostPaid' (set payment_type = \"PostPaid\" and re-apply), set 'force_delete' to true to convert it to 'PostPaid' before deletion, or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		}
+		if err := transformKvstoreInstanceChargeTypeForDelete(d, meta); err != nil {
+			return errs.WrapError(err)
+		}
 	}
 
 	var response map[string]interface{}
@@ -2294,6 +2304,46 @@ func ResourceAliCloudKvstoreInstanceDelete(d *schema.ResourceData, meta interfac
 	}
 
 	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 60*time.Second, r_kvstoreService.KvstoreInstanceStateRefreshFunc(d.Id(), []string{}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+
+	return nil
+}
+
+// transformKvstoreInstanceChargeTypeForDelete converts a PrePaid kvstore instance to PostPaid before force deletion.
+// It mirrors the TransformInstanceChargeType orchestration used by Update, but forces ChargeType to PostPaid
+// so the subsequent DeleteInstance can proceed. The remaining subscription period is settled by the cloud.
+func transformKvstoreInstanceChargeTypeForDelete(d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*tfclient.AliyunClient)
+	r_kvstoreService := R_kvstoreService{client}
+	action := "TransformInstanceChargeType"
+	request := map[string]interface{}{
+		"InstanceId": d.Id(),
+		"RegionId":   client.RegionId,
+		"ChargeType": string(PostPaid),
+		"AutoPay":    true,
+	}
+	_, err := helper.RetryWithPolicy(context.Background(), client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		response, err := client.RpcPost("R-kvstore", "2015-01-01", action, nil, request, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		return response, nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	// Wait for the instance to return to Normal after the transform.
+	instanceStatusConf := helper.BuildStateConf([]string{}, []string{"Normal"}, d.Timeout(schema.TimeoutDelete), 10*time.Second, r_kvstoreService.KvstoreInstanceAttributeRefreshFunc(d.Id(), "InstanceStatus"))
+	if _, err := instanceStatusConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+
+	// Verify ChargeType has converged to PostPaid before deletion.
+	stateConf := helper.BuildStateConf([]string{}, []string{string(PostPaid)}, d.Timeout(schema.TimeoutDelete), 10*time.Second, r_kvstoreService.KvstoreInstanceAttributeRefreshFunc(d.Id(), "ChargeType"))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}

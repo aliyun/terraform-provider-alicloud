@@ -88,20 +88,20 @@ The following arguments are supported:
 
 * `backend_server_port` - (Optional, ForceNew, Int) The port used by the backend server of the load balancer instance. Valid values: `1` to `65535`.
 * `description` - (Optional, String) The description of the listener. The description must be `1` to `80` characters in length and cannot start with `http://` or `https://`.
-* `eip_transmit` - (Optional, String) Whether to enable EIP transparent transmission. Valid values:
+* `eip_transmit` - (Optional, String) Whether to enable EIP transparent transmission. Defaults to `off`. Valid values:
   - `on`: enabled.
-  - `off` (default): disabled.
-* `established_timeout` - (Optional, Int) The timeout period of the connection. Unit: seconds. Valid values: `10` to `900`. Default value: `900`.
+  - `off`: disabled.
+* `established_timeout` - (Optional, Int) The timeout period of the connection. Unit: seconds. Defaults to `900`. Valid values: `10` to `900`.
 * `health_check_connect_port` - (Optional, Int) The port used for health checks. Valid values: `1` to `65535`. If this parameter is not set, the backend server port (`backend_server_port`) is used.
-* `health_check_connect_timeout` - (Optional, Int) The amount of time to wait for a response from the health check. If the backend server does not respond within the specified time, the health check fails. Unit: seconds. Valid values: `1` to `300`. Default value: `5`. If the value of `health_check_connect_timeout` is smaller than the value of `health_check_interval`, `health_check_connect_timeout` is invalid and the timeout period is the value of `health_check_interval`.
+* `health_check_connect_timeout` - (Optional, Int) The amount of time to wait for a response from the health check. If the backend server does not respond within the specified time, the health check fails. Unit: seconds. Defaults to `5`. Valid values: `1` to `300`. If the value of `health_check_connect_timeout` is smaller than the value of `health_check_interval`, `health_check_connect_timeout` is invalid and the timeout period is the value of `health_check_interval`.
 * `health_check_exp` - (Optional, String) The expected response string for the UDP listener health check. It can contain only letters and digits. Maximum length: 64 characters.
-* `health_check_interval` - (Optional, Int) The interval between two consecutive health checks. Unit: seconds. Valid values: `1` to `50`. Default value: `2`.
+* `health_check_interval` - (Optional, Int) The interval between two consecutive health checks. Unit: seconds. Defaults to `2`. Valid values: `1` to `50`.
 * `health_check_req` - (Optional, String) The request string for the UDP listener health check. It can contain only letters and digits. Maximum length: 64 characters.
-* `healthy_threshold` - (Optional, Int) The number of consecutive successful health checks that must occur before a backend server is declared healthy (from `fail` to `success`). Valid values: `2` to `10`. Default value: `3`.
+* `healthy_threshold` - (Optional, Int) The number of consecutive successful health checks that must occur before a backend server is declared healthy (from `fail` to `success`). Defaults to `3`. Valid values: `2` to `10`.
 * `listener_port` - (Required, ForceNew, Int) The frontend port used by the load balancer instance. Valid values: `1` to `65535`. Ports `250`, `4789`, and `4790` are reserved and cannot be used.
 * `load_balancer_id` - (Required, ForceNew, String) The ID of the load balancer instance.
-* `scheduler` - (Optional, String) The scheduling algorithm. Valid values:
-  - `wrr` (default): Backend servers with higher weights receive more requests.
+* `scheduler` - (Optional, String) The scheduling algorithm. Defaults to `wrr`. Valid values:
+  - `wrr`: Backend servers with higher weights receive more requests.
   - `wlc`: Requests are distributed based on the weights and the actual load (number of connections) of each backend server.
   - `rr`: Requests are distributed to backend servers in sequence.
   - `sch`: Consistent hashing based on source IP addresses. Requests from the same source IP address are distributed to the same backend server.
@@ -114,7 +114,7 @@ The following arguments are supported:
   - `Starting`: The listener is starting.
   - `Configuring`: The listener is being configured.
   - `Stopping`: The listener is being stopped.
-* `unhealthy_threshold` - (Optional, Int) The number of consecutive failed health checks that must occur before a backend server is declared unhealthy (from `success` to `fail`). Valid values: `2` to `10`. Default value: `3`.
+* `unhealthy_threshold` - (Optional, Int) The number of consecutive failed health checks that must occur before a backend server is declared unhealthy (from `success` to `fail`). Defaults to `3`. Valid values: `2` to `10`.
 
 ## Attributes Reference
 

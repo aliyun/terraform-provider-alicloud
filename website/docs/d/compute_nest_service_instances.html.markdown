@@ -40,8 +40,8 @@ The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Service Instance IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Service Instance name.
-* `status` - (Optional, String) The status of the Service Instance. Valid Values: `Created`, `Deploying`, `DeployedFailed`, `Deployed`, `Upgrading`, `Deleting`, `Deleted`, `DeletedFailed`.
-* `filter` - (Optional) The conditions that are used to filter. See [`filter`](#filter) below.
+* `status` - (Optional, String) The status of the Service Instance. Valid values: `Created`, `Deploying`, `DeployedFailed`, `Deployed`, `Upgrading`, `Deleting`, `Deleted`, `DeletedFailed`.
+* `filter` - (Optional, List) The conditions that are used to filter. See [`filter`](#filter) below.
 * `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
@@ -51,7 +51,7 @@ The following arguments are supported:
 
 The filter supports the following:
 
-* `name` - (Optional, String) The name of the filter. Valid Values: `Name`, `ServiceInstanceName`, `ServiceInstanceId`, `ServiceId`, `Version`, `Status`, `DeployType`, `ServiceType`, `OperationStartTimeBefore`, `OperationStartTimeAfter`, `OperationEndTimeBefore`, `OperationEndTimeAfter`, `OperatedServiceInstanceId`, `OperationServiceInstanceId`, `EnableInstanceOps`.
+* `name` - (Optional, String) The name of the filter. Valid values: `Name`, `ServiceInstanceName`, `ServiceInstanceId`, `ServiceId`, `Version`, `Status`, `DeployType`, `ServiceType`, `OperationStartTimeBefore`, `OperationStartTimeAfter`, `OperationEndTimeBefore`, `OperationEndTimeAfter`, `OperatedServiceInstanceId`, `OperationServiceInstanceId`, `EnableInstanceOps`.
 * `value` - (Optional, List) Set of values that are accepted for the given field.
 
 ## Attributes Reference

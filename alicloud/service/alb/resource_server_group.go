@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -18,6 +19,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
+
+// AddServersToServerGroup and RemoveServersFromServerGroup accept at most
+// 200 servers per call, so larger changes must be split into batches.
+const albServerGroupServersAPIMaxItems = 200
+
+// UpdateServerGroupServersAttribute accepts at most 40 servers per call
+// ("单次调用最多支持传入40个服务器" in the API contract) even though the
+// published schema maxItems is 200; larger attribute updates are split into
+// batches of this size.
+const albServerGroupServersAttributeUpdateMaxItems = 40
 
 func ResourceServerGroup() *schema.Resource {
 	return &schema.Resource{
@@ -531,6 +542,16 @@ func resourceServerGroupCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceServerGroupRead(d *schema.ResourceData, meta interface{}) error {
+	return resourceServerGroupReadEx(d, meta, nil)
+}
+
+// resourceServerGroupReadEx additionally reports, via serversReadErr, the
+// error when ListServerGroupServers fails with a not-found error that the
+// read semantics swallow into an empty servers list. ListServerGroupServers
+// returns not-found for the server group entity itself (an empty server list
+// is a successful response), so callers that persist the refreshed state must
+// not treat the swallowed read as "no servers".
+func resourceServerGroupReadEx(d *schema.ResourceData, meta interface{}, serversReadErr *error) error {
 	client := meta.(*client.AliyunClient)
 	albServiceV2 := AlbServiceV2{client}
 
@@ -653,8 +674,15 @@ func resourceServerGroupRead(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	objectRaw, err = albServiceV2.DescribeServerGroupListServerGroupServers(d.Id())
-	if err != nil && !errs.NotFoundError(err) {
-		return errs.WrapError(err)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			log.Printf("[DEBUG] Resource alicloud_alb_server_group ListServerGroupServers Failed!!! %s", err)
+			if serversReadErr != nil {
+				*serversReadErr = err
+			}
+		} else {
+			return errs.WrapError(err)
+		}
 	}
 
 	serversRaw, _ := jsonpath.Get("$.Servers", objectRaw)
@@ -685,6 +713,281 @@ func resourceServerGroupRead(d *schema.ResourceData, meta interface{}) error {
 		return err
 	}
 
+	return nil
+}
+
+// serverBatchCancelGrace bounds how long a batch request already on the wire
+// may outlive the batch retry deadline so its outcome can be adopted, and how
+// long the state wait may continue after such a late success.
+const serverBatchCancelGrace = 30 * time.Second
+
+// serverBatchAttemptTracker carries a batch request context that outlives the
+// batch retry deadline by serverBatchCancelGrace and records the latest
+// attempt so an in-flight request can be joined when the retry budget expires.
+type serverBatchAttemptTracker struct {
+	ctx    context.Context
+	cancel context.CancelFunc
+	mu     sync.Mutex
+	last   *serverBatchAttempt
+}
+
+type serverBatchAttempt struct {
+	done chan struct{}
+	resp map[string]interface{}
+	err  error
+}
+
+func newServerBatchAttemptTracker(deadline time.Time) *serverBatchAttemptTracker {
+	ctx, cancel := context.WithDeadline(context.Background(), deadline.Add(serverBatchCancelGrace))
+	return &serverBatchAttemptTracker{ctx: ctx, cancel: cancel}
+}
+
+func (t *serverBatchAttemptTracker) close() {
+	t.cancel()
+}
+
+func (t *serverBatchAttemptTracker) RpcPost(conn *client.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
+	attempt := &serverBatchAttempt{done: make(chan struct{})}
+	t.mu.Lock()
+	t.last = attempt
+	t.mu.Unlock()
+	resp, err := conn.RpcPostWithContext(t.ctx, "Alb", "2020-06-16", action, nil, request)
+	t.mu.Lock()
+	attempt.resp = resp
+	attempt.err = err
+	t.mu.Unlock()
+	close(attempt.done)
+	return resp, err
+}
+
+// join adopts an attempt that was still in flight when the batch retry budget
+// expired, within serverBatchCancelGrace. A success the service returned is
+// adopted as the batch outcome instead of being reported as a false failure;
+// when the grace ends the request context is cancelled so the call cannot keep
+// running unobserved.
+func (t *serverBatchAttemptTracker) join(deadline time.Time, response map[string]interface{}) (map[string]interface{}, bool) {
+	t.mu.Lock()
+	attempt := t.last
+	t.mu.Unlock()
+	if attempt == nil {
+		return response, false
+	}
+	graceRemaining := time.Until(deadline.Add(serverBatchCancelGrace))
+	if graceRemaining <= 0 {
+		return response, false
+	}
+	select {
+	case <-attempt.done:
+		t.mu.Lock()
+		resp, err := attempt.resp, attempt.err
+		t.mu.Unlock()
+		if err == nil {
+			return resp, true
+		}
+	case <-time.After(graceRemaining):
+	}
+	return response, false
+}
+
+// refreshServerGroupOnBatchError re-reads the server group before a
+// server-batching error is returned, so batches that already succeeded or
+// completed during the grace never leave the persisted state behind the
+// remote. The read's values are only kept when the read succeeded and saw the
+// resource; a not-found read restores the original ID instead of removing a
+// resource that may still exist. When the servers list itself could not be
+// read (a not-found error the read semantics swallow into an empty list) the
+// refresh is not persisted either: partial mode stays on, so the failed read
+// is not degraded to a persisted servers=[] that would re-add every server on
+// the next apply. Best effort: a read failure never masks the batch error.
+func refreshServerGroupOnBatchError(d *schema.ResourceData, meta interface{}, batchErr error) error {
+	originalID := d.Id()
+	var serversReadErr error
+	if err := resourceServerGroupReadEx(d, meta, &serversReadErr); err != nil {
+		log.Printf("[DEBUG] Resource alicloud_alb_server_group refresh after server batch error failed: %s", err)
+		if d.Id() == "" {
+			d.SetId(originalID)
+		}
+		return batchErr
+	}
+	if d.Id() == "" {
+		d.SetId(originalID)
+		return batchErr
+	}
+	if serversReadErr != nil {
+		log.Printf("[DEBUG] Resource alicloud_alb_server_group refresh after server batch error kept the pre-update state: %s", serversReadErr)
+		return batchErr
+	}
+	// Partial(true) makes State() read the pre-update state and discard the
+	// values set by the refresh; leave partial mode so the refreshed remote
+	// view is persisted with the batch error.
+	d.Partial(false)
+	return batchErr
+}
+
+// serverGroupServerIdentityKey identifies a servers entry within a server
+// group. UpdateServerGroupServersAttribute can change only the weight and
+// description of a backend server in place, so every other field of the entry
+// forms its identity; a pair of old and new entries with the same identity is
+// an attribute update rather than a replacement.
+func serverGroupServerIdentityKey(entry map[string]interface{}) string {
+	return fmt.Sprintf("%v|%v|%v|%v|%v",
+		entry["server_id"], entry["server_type"], entry["server_ip"],
+		entry["port"], entry["remote_ip_enabled"])
+}
+
+// serverGroupServerDescription reads the description of a servers entry.
+func serverGroupServerDescription(entry map[string]interface{}) string {
+	if description, ok := entry["description"].(string); ok {
+		return description
+	}
+	return ""
+}
+
+// splitServerGroupServersChange splits a servers change into removals,
+// additions and in-place attribute updates. An identity that appears exactly
+// once on both sides of the change marks an entry whose weight or description
+// changed: it is updated in place instead of being removed from the server
+// group and re-added, which would detach the backend from load balancing for
+// the duration of the remove/add round trip. An entry whose description is
+// cleared cannot be updated in place, because the attribute update keeps an
+// omitted Description and rejects an empty one; it stays on the remove/add
+// paths, where re-adding without a Description clears it. Duplicated
+// identities on either side cannot be paired unambiguously and also stay on
+// the remove/add paths.
+func splitServerGroupServersChange(oldEntrySet, newEntrySet *schema.Set) (removed, added *schema.Set, updated []map[string]interface{}) {
+	removed, added = oldEntrySet.Difference(newEntrySet), newEntrySet.Difference(oldEntrySet)
+	updated = make([]map[string]interface{}, 0)
+	if removed.Len() == 0 || added.Len() == 0 {
+		return
+	}
+
+	// newByIdentity indexes the added entries by identity; a nil value marks a
+	// duplicated identity that stays on the add path.
+	newByIdentity := make(map[string]interface{})
+	for _, item := range added.List() {
+		key := serverGroupServerIdentityKey(item.(map[string]interface{}))
+		if _, dup := newByIdentity[key]; dup {
+			newByIdentity[key] = nil
+			continue
+		}
+		newByIdentity[key] = item
+	}
+	oldCountByIdentity := make(map[string]int)
+	for _, item := range removed.List() {
+		oldCountByIdentity[serverGroupServerIdentityKey(item.(map[string]interface{}))]++
+	}
+
+	updatedKeys := make(map[string]bool)
+	keptRemoved := make([]interface{}, 0, removed.Len())
+	for _, item := range removed.List() {
+		oldEntry := item.(map[string]interface{})
+		key := serverGroupServerIdentityKey(oldEntry)
+		// UpdateServerGroupServersAttribute cannot clear a description, so a
+		// description that changed from non-empty to empty is not pairable
+		// and stays on the remove/add paths.
+		newItem, pairable := newByIdentity[key]
+		pairable = pairable && newItem != nil && oldCountByIdentity[key] == 1 &&
+			(serverGroupServerDescription(newItem.(map[string]interface{})) != "" || serverGroupServerDescription(oldEntry) == "")
+		if pairable {
+			updated = append(updated, newItem.(map[string]interface{}))
+			updatedKeys[key] = true
+			continue
+		}
+		keptRemoved = append(keptRemoved, item)
+	}
+	keptAdded := make([]interface{}, 0, added.Len())
+	for _, item := range added.List() {
+		if updatedKeys[serverGroupServerIdentityKey(item.(map[string]interface{}))] {
+			continue
+		}
+		keptAdded = append(keptAdded, item)
+	}
+	removed = schema.NewSet(removed.F, keptRemoved)
+	added = schema.NewSet(added.F, keptAdded)
+	return
+}
+
+// applyServerGroupServerBatches applies a servers change through the given
+// action in batches of at most batchSize entries; Add/Remove callers pass
+// albServerGroupServersAPIMaxItems while attribute updates pass
+// albServerGroupServersAttributeUpdateMaxItems, matching the per-action API
+// limits. The retry policy is built by each caller rather than here because
+// the breaking-change compatibility checker attributes retry error codes to
+// the closest preceding action literal in this file; constructing the policy
+// inside each stage keeps those codes attributed to the
+// Remove/Add/UpdateServerGroupServersAttribute calls. All
+// batches of the stage share the deadline passed by the caller so a large
+// change stays bounded; each batch retries and waits for the Available state
+// within the remaining budget only. The batch requests carry opCtx, so the
+// deadline cancels a request still in flight instead of leaving it running
+// unobserved, and a request still on the wire when the budget expires is
+// joined within serverBatchCancelGrace. A failure is returned only after
+// refreshServerGroupOnBatchError persisted the remote state.
+func applyServerGroupServerBatches(d *schema.ResourceData, meta interface{}, opCtx context.Context, deadline time.Time, action string, retryPolicy helper.RetryPolicy, batchSize int, serversMapsArray []interface{}) error {
+	client := meta.(*client.AliyunClient)
+	for start := 0; start < len(serversMapsArray); start += batchSize {
+		end := start + batchSize
+		if end > len(serversMapsArray) {
+			end = len(serversMapsArray)
+		}
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return refreshServerGroupOnBatchError(d, meta, fmt.Errorf("update timeout exceeded while processing server batches for %s", d.Id()))
+		}
+		request := make(map[string]interface{})
+		request["ServerGroupId"] = d.Id()
+		request["ClientToken"] = helper.BuildClientToken(action)
+		request["Servers"] = serversMapsArray[start:end]
+
+		if ctxErr := opCtx.Err(); ctxErr != nil {
+			return refreshServerGroupOnBatchError(d, meta, errs.WrapErrorf(ctxErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
+		}
+		tracker := newServerBatchAttemptTracker(deadline)
+		// Each batch carries its own ClientToken, so retries within a batch are
+		// idempotent and the caller-built retry policy applies. A request still
+		// in flight when the budget expires is joined within
+		// serverBatchCancelGrace.
+		response, err := helper.RetryWithPolicy(opCtx, remaining, retryPolicy, func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
+			}
+			return tracker.RpcPost(client, action, request)
+		})
+		lateSuccess := false
+		if err != nil {
+			response, lateSuccess = tracker.join(deadline, response)
+			if lateSuccess {
+				err = nil
+			}
+		}
+		tracker.close()
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return refreshServerGroupOnBatchError(d, meta, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
+		}
+		waitDeadline := deadline
+		if lateSuccess {
+			waitDeadline = deadline.Add(serverBatchCancelGrace)
+		}
+		waitRemaining := time.Until(waitDeadline)
+		if waitRemaining <= 0 {
+			return refreshServerGroupOnBatchError(d, meta, fmt.Errorf("update timeout exceeded while waiting for server group %s to become available", d.Id()))
+		}
+		waitCtx := opCtx
+		var cancelWait context.CancelFunc
+		if lateSuccess {
+			waitCtx, cancelWait = context.WithDeadline(context.Background(), waitDeadline)
+		}
+		albServiceV2 := AlbServiceV2{client}
+		stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, waitRemaining, 5*time.Second, albServiceV2.AlbServerGroupStateRefreshFunc(d.Id(), "ServerGroupStatus", []string{}))
+		_, waitErr := stateConf.WaitForStateContext(waitCtx)
+		if cancelWait != nil {
+			cancelWait()
+		}
+		if waitErr != nil {
+			return refreshServerGroupOnBatchError(d, meta, errs.WrapErrorf(waitErr, errs.IdMsg, d.Id()))
+		}
+	}
 	return nil
 }
 
@@ -953,16 +1256,16 @@ func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 		oldEntry, newEntry := d.GetChange("servers")
 		oldEntrySet := oldEntry.(*schema.Set)
 		newEntrySet := newEntry.(*schema.Set)
-		removed := oldEntrySet.Difference(newEntrySet)
-		added := newEntrySet.Difference(oldEntrySet)
+		removed, added, updated := splitServerGroupServersChange(oldEntrySet, newEntrySet)
+
+		// Each server stage runs within its own full update timeout, so time
+		// spent on earlier stages or attribute updates cannot cut the budget
+		// of later ones. Within a stage the batches share that timeout, so a
+		// large change stays bounded by the configured update timeout instead
+		// of running batch-count times over it.
 
 		if removed.Len() > 0 {
 			action := "RemoveServersFromServerGroup"
-			request = make(map[string]interface{})
-			query = make(map[string]interface{})
-			request["ServerGroupId"] = d.Id()
-
-			request["ClientToken"] = helper.BuildClientToken(action)
 			localData := removed.List()
 			serversMapsArray := make([]interface{}, 0)
 			for _, dataLoop := range localData {
@@ -976,39 +1279,22 @@ func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 				dataLoopMap["ServerType"] = dataLoopTmp["server_type"]
 				serversMapsArray = append(serversMapsArray, dataLoopMap)
 			}
-			request["Servers"] = serversMapsArray
 
-			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				response, err = client.RpcPost("Alb", "2020-06-16", action, query, request, true)
-				if err != nil {
-					if errs.IsExpectedErrors(err, []string{"SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup"}) || helper.NeedRetry(err) {
-						wait()
-						return retry.RetryableError(err)
-					}
-					return retry.NonRetryableError(err)
-				}
-				return nil
-			})
-			logs.AddDebug(action, response, request)
-			if err != nil {
-				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			stageCtx, cancelStage := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+			stageDeadline, _ := stageCtx.Deadline()
+			// The ALB busy/status-conflict codes stay textually inside this
+			// stage, after the action literal above, so the compatibility
+			// checker attributes them to RemoveServersFromServerGroup.
+			stagePolicy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup", "ResourceInConfiguring", "ResourceInConfiguring.BackendServer")
+			stageErr := applyServerGroupServerBatches(d, meta, stageCtx, stageDeadline, action, stagePolicy, albServerGroupServersAPIMaxItems, serversMapsArray)
+			cancelStage()
+			if stageErr != nil {
+				return stageErr
 			}
-			albServiceV2 := AlbServiceV2{client}
-			stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, albServiceV2.AlbServerGroupStateRefreshFunc(d.Id(), "ServerGroupStatus", []string{}))
-			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
-			}
-
 		}
 
 		if added.Len() > 0 {
 			action := "AddServersToServerGroup"
-			request = make(map[string]interface{})
-			query = make(map[string]interface{})
-			request["ServerGroupId"] = d.Id()
-
-			request["ClientToken"] = helper.BuildClientToken(action)
 			localData := added.List()
 			serversMapsArray := make([]interface{}, 0)
 			for _, dataLoop := range localData {
@@ -1033,30 +1319,61 @@ func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 
 				serversMapsArray = append(serversMapsArray, dataLoopMap)
 			}
-			request["Servers"] = serversMapsArray
 
-			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				response, err = client.RpcPost("Alb", "2020-06-16", action, query, request, true)
-				if err != nil {
-					if errs.IsExpectedErrors(err, []string{"SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup"}) || helper.NeedRetry(err) {
-						wait()
-						return retry.RetryableError(err)
+			stageCtx, cancelStage := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+			stageDeadline, _ := stageCtx.Deadline()
+			// The ALB busy/status-conflict codes stay textually inside this
+			// stage, after the action literal above, so the compatibility
+			// checker attributes them to AddServersToServerGroup.
+			stagePolicy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup", "ResourceInConfiguring", "ResourceInConfiguring.BackendServer")
+			stageErr := applyServerGroupServerBatches(d, meta, stageCtx, stageDeadline, action, stagePolicy, albServerGroupServersAPIMaxItems, serversMapsArray)
+			cancelStage()
+			if stageErr != nil {
+				return stageErr
+			}
+		}
+
+		if len(updated) > 0 {
+			// The entries in updated changed only their weight or description,
+			// so they are updated in place instead of being removed from the
+			// server group and re-added; identity arguments cannot change in
+			// place and stay on the remove/add paths.
+			action := "UpdateServerGroupServersAttribute"
+			serversMapsArray := make([]interface{}, 0)
+			for _, dataLoop := range updated {
+				dataLoopMap := make(map[string]interface{})
+				dataLoopMap["ServerId"] = dataLoop["server_id"]
+				dataLoopMap["ServerType"] = dataLoop["server_type"]
+
+				if fmt.Sprint(dataLoopMap["ServerType"]) != "Fc" {
+					if dataLoop["port"].(int) > 0 {
+						dataLoopMap["Port"] = dataLoop["port"]
 					}
-					return retry.NonRetryableError(err)
+
+					dataLoopMap["Weight"] = dataLoop["weight"]
+					dataLoopMap["ServerIp"] = dataLoop["server_ip"]
 				}
-				return nil
-			})
-			logs.AddDebug(action, response, request)
-			if err != nil {
-				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
-			}
-			albServiceV2 := AlbServiceV2{client}
-			stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, albServiceV2.AlbServerGroupStateRefreshFunc(d.Id(), "ServerGroupStatus", []string{}))
-			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+
+				if dataLoop["description"] != "" {
+					dataLoopMap["Description"] = dataLoop["description"]
+				}
+
+				serversMapsArray = append(serversMapsArray, dataLoopMap)
 			}
 
+			stageCtx, cancelStage := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+			stageDeadline, _ := stageCtx.Deadline()
+			// The ALB busy/status-conflict codes stay textually inside this
+			// stage, after the action literal above, so the compatibility
+			// checker attributes them to UpdateServerGroupServersAttribute.
+			stagePolicy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup", "ResourceInConfiguring", "ResourceInConfiguring.BackendServer")
+			// UpdateServerGroupServersAttribute accepts only 40 servers per
+			// call, so the attribute-update stage batches at the lower limit.
+			stageErr := applyServerGroupServerBatches(d, meta, stageCtx, stageDeadline, action, stagePolicy, albServerGroupServersAttributeUpdateMaxItems, serversMapsArray)
+			cancelStage()
+			if stageErr != nil {
+				return stageErr
+			}
 		}
 
 	}

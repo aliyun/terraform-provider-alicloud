@@ -73,7 +73,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Service Mesh IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Service Mesh name.
 * `status` - (Optional, String) The status of the Service Mesh. Valid values: `running`, `initial`.
-* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

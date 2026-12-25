@@ -183,7 +183,7 @@ The following arguments are supported:
   - true
   - false
 
-  Default value: `false`.
+  Defaults to `false`.
 * `update_columns` - (Optional, List) Update Field
 * `write_mode` - (Optional, String) The write mode.
 

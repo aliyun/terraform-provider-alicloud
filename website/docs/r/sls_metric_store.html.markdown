@@ -66,15 +66,15 @@ The following arguments are supported:
 * `metric_store_name` - (Required, ForceNew, String) The name of the MetricStore.
 * `ttl` - (Required, Int) The data retention period in days. Minimum value is 1.
 * `shard_count` - (Required, ForceNew, Int) The number of shards for the MetricStore.
-* `auto_split` - (Optional, Bool) Specifies whether to automatically split shards. Default value: `true`.
-* `max_split_shard_count` - (Optional, Int) The maximum number of shards to split when auto-split is enabled. Valid values: `0` to `256`. Default value: `64`.
-* `append_meta` - (Optional, Bool) Specifies whether to record the IP address of the requester. Default value: `false`.
+* `auto_split` - (Optional, Bool) Specifies whether to automatically split shards. Defaults to `true`.
+* `max_split_shard_count` - (Optional, Int) The maximum number of shards to split when auto-split is enabled. Defaults to `64`. Valid values: `0` to `256`.
+* `append_meta` - (Optional, Bool) Specifies whether to record the IP address of the requester. Defaults to `false`.
 * `hot_ttl` - (Optional, Computed, Int) The data retention period in the hot storage tier, in days. Minimum value is `7`. Set to `-1` to retain data in the hot storage tier for the entire TTL.
 * `infrequent_access_ttl` - (Optional, Int) The data retention period in the Infrequent Access (IA) storage tier, in days. It must be greater than `60`, and `hot_ttl + infrequent_access_ttl` must not be greater than `ttl`.
-* `mode` - (Optional, ForceNew, Computed, String) The type of the MetricStore. Valid values: `standard`. Default value: `standard`.
+* `mode` - (Optional, ForceNew, Computed, String) The type of the MetricStore. Defaults to `standard`. Valid values: `standard`.
 * `ingest_processor` - (Optional) Associates an existing write processor in the same Project. See [`ingest_processor`](#ingest_processor) below.
 * `sharding_policy` - (Optional) Hash routing policy for writes. See [`sharding_policy`](#sharding_policy) below. Omit or remove the block to leave the existing policy unmanaged, including on import. To turn off an existing policy, set `enabled = false` in the block. Managing the policy requires `log:GetMetricStore` in addition to the existing create and update permissions.
-* `encrypt_conf` - (Optional, Computed) The encryption configuration. See [`encrypt_conf`](#encrypt_conf) below.
+* `encrypt_conf` - (Optional, Computed, List) The encryption configuration. See [`encrypt_conf`](#encrypt_conf) below.
 
 ---
 
@@ -84,7 +84,7 @@ The `encrypt_conf` block supports:
 
 * `enable` - (Required, Bool) Specifies whether to enable encryption.
 * `encrypt_type` - (Optional, ForceNew, String) The encryption algorithm. Valid values: `default`.
-* `user_cmk_info` - (Optional, ForceNew) The BYOK (Bring Your Own Key) configuration. See [`user_cmk_info`](#encrypt_conf-user_cmk_info) below.
+* `user_cmk_info` - (Optional, ForceNew, List) The BYOK (Bring Your Own Key) configuration. See [`user_cmk_info`](#encrypt_conf-user_cmk_info) below.
 
 ---
 

@@ -61,7 +61,7 @@ The following arguments are supported:
 * `domain_name` - (Required, ForceNew, String) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
 * `env` - (Optional, String, Available since v1.236.0, Deprecated since v2.8.0) Whether to issue a certificate in grayscale. The `Env` parameter was removed from the CDN OpenAPI definition on 2025-06-24 and is accepted without validation by the API; the attribute is retained for backward compatibility. See [SetCdnDomainSSLCertificate](https://www.alibabacloud.com/help/en/cdn/developer-reference/api-cdn-2018-05-10-setcdomainsslcertificate).
 * `resource_group_id` - (Optional, Computed, String, Available since v1.67.0) The ID of the resource group.
-* `scope` - (Optional, Computed, String) Scope of the accelerated domain. Valid values are `domestic`, `overseas`, `global`. Default value is `domestic`. This parameter's setting is valid Only for the international users and domestic L3 and above users. Value:
+* `scope` - (Optional, Computed, String) Scope of the accelerated domain. Valid values are `domestic`, `overseas`, `global`. Default value is `domestic`. This parameter's setting is valid Only for the international users and domestic L3 and above users.
   - `domestic`: Mainland China only.
   - `overseas`: Global (excluding Mainland China).
   - `global`: global.
@@ -72,7 +72,7 @@ The following arguments are supported:
 * `status` - (Optional, Computed, String) The status of the resource, valid values: `online`, `offline`.
 * `tags` - (Optional, Map, Available since v1.55.2) The tag of the resource
 * `verify_domain_owner` - (Optional, Bool) Whether to verify ownership of the root domain before creating the accelerated domain. Default value is `false`. Set it to `true` when the root domain has not been verified in CDN yet, otherwise creation fails with `DomainNotRegistration`. The verification record must be prepared before apply; see the NOTE below.
-* `verify_type` - (Optional, String) The method used to verify ownership of the root domain, used only when `verify_domain_owner` is `true`. Valid values are `dnsCheck` (default) and `fileCheck`. Setting `verify_type` without setting `verify_domain_owner` is rejected at plan time.
+* `verify_type` - (Optional, String) The method used to verify ownership of the root domain, used only when `verify_domain_owner` is `true`. Defaults to `dnsCheck`. Valid values: `dnsCheck` and `fileCheck`. Setting `verify_type` without setting `verify_domain_owner` is rejected at plan time.
 
   -> **NOTE:** Before applying with `verify_domain_owner = true`, the verification content must be configured at the root domain, otherwise creation keeps retrying until the create timeout and then fails with an error naming the root domain:
   - For `dnsCheck`, add a TXT record at the root domain (`RootDomain`): the record host is the `verifyKey` returned by [DescribeDomainVerifyData](https://www.alibabacloud.com/help/en/cdn/developer-reference/api-cdn-2018-05-10-describedomainverifydata) (or shown on the console domain-verification page, e.g. `verification`) and the record value is the `verifyCode` (e.g. `verify_xxx`).
@@ -102,16 +102,16 @@ The certificate_config supports the following:
 * `cert_id` - (Optional, Computed, String, Available since v1.206.0) The ID of the certificate. It takes effect only when CertType = cas.
 * `cert_name` - (Optional, Computed, String) Certificate name, only flyer names are supported.
 * `cert_region` - (Optional, Computed, String, Available since v1.206.0) The certificate region, which takes effect only when CertType = cas, supports cn-hangzhou (domestic) and ap-southeast-1 (International), and is cn-hangzhou by default.
-* `cert_type` - (Optional, Computed, String) Certificate type. Value:
-  - **upload**: upload certificate.
-  - **cas**: Cloud Shield certificate.
-  - **free**: free certificate.
+* `cert_type` - (Optional, Computed, String) Certificate type. Valid values:
+  - `upload`: upload certificate.
+  - `cas`: Cloud Shield certificate.
+  - `free`: free certificate.
   > If the certificate type is **cas**, **PrivateKey** does not need to pass parameters.
 * `private_key` - (Optional, Sensitive, String) The content of the private key. If the certificate is not enabled, you do not need to enter the content of the private key. To configure the certificate, enter the content of the private key.
 * `server_certificate` - (Optional, Computed, Sensitive, String) The content of the security certificate. If the certificate is not enabled, you do not need to enter the content of the security certificate. Please enter the content of the certificate to configure the certificate.
-* `server_certificate_status` - (Optional, String) Whether the HTTPS certificate is enabled. Value:
-  - **on**(default): enabled.
-  - **off** : not enabled.
+* `server_certificate_status` - (Optional, String) Whether the HTTPS certificate is enabled. Defaults to `on`. Valid values:
+  - `on`: enabled.
+  - `off` : not enabled.
 
 ---
 

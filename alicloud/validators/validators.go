@@ -655,3 +655,32 @@ func UpperLowerCaseDiffSuppressFunc(k, old, new string, d *schema.ResourceData) 
 	}
 	return false
 }
+
+// IPv6CidrDiffSuppressFunc suppresses the diff between equivalent IPv6 CIDR
+// blocks written in different notations, for example a fully expanded address
+// and the compressed form returned by the API. IPv4 CIDRs keep the default
+// diff behavior.
+func IPv6CidrDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
+	if old == new {
+		return true
+	}
+
+	oldIp, oldNetwork, err := net.ParseCIDR(old)
+	if err != nil {
+		return false
+	}
+	newIp, newNetwork, err := net.ParseCIDR(new)
+	if err != nil {
+		return false
+	}
+
+	// Only IPv6 CIDRs are compared by their normalized network address and
+	// prefix length; IPv4 keeps the original diff semantics.
+	if oldIp.To4() != nil || newIp.To4() != nil {
+		return false
+	}
+
+	oldOnes, oldBits := oldNetwork.Mask.Size()
+	newOnes, newBits := newNetwork.Mask.Size()
+	return oldBits == newBits && oldOnes == newOnes && oldNetwork.IP.Equal(newNetwork.IP)
+}

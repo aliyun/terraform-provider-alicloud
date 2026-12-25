@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "8e3556aee3000e74ff1ecf4eba1d28415d1d1e2ebf56cd414bd68e37dc167fe0",
+      "documentationOnly": "The example needs a bastion host instance, which carries a paid license. The DocsExampleTest HCL task is assigned a CI account with no pre-existing bastion host instance, and buying one there is refused by BssOpenApi CreateInstance with InvalidParameter 订单必选项未选择 (request 01A2A6F9-C477-54AD-965B-E99071FF5337), so the scene cannot execute in CI; the lifecycle and import of alicloud_bastionhost_policy are covered by TestAccAliCloudBastionhostPolicy_basic and TestAccAliCloudBastionhostPolicy_complete on an account whose instance is reused."
+    }
+  ]
+}

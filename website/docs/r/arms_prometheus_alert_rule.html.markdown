@@ -56,18 +56,19 @@ resource "alicloud_arms_prometheus_alert_rule" "example" {
 
 The following arguments are supported:
 
-* `annotations` - (Optional) The annotations of the alert rule. See [`annotations`](#annotations) below.
+* `annotations` - (Optional, List) The annotations of the alert rule. See [`annotations`](#annotations) below.
 * `cluster_id` - (Required, ForceNew, String) The ID of the cluster.
 * `dispatch_rule_id` - (Optional, String) The ID of the notification policy. This parameter is required when the `notify_type` parameter is set to `DISPATCH_RULE`.
 * `duration` - (Required, ForceNew, String) The duration of the alert.
 * `expression` - (Required, ForceNew, String) The alert rule expression that follows the PromQL syntax.
-* `labels` - (Optional) The labels of the resource. See [`labels`](#labels) below.
+* `labels` - (Optional, List) The labels of the resource. See [`labels`](#labels) below.
 * `message` - (Required, ForceNew, String) The message of the alert notification.
 * `notify_type` - (Optional, Computed, String) The method of sending the alert notification. Valid values: `ALERT_MANAGER`, `DISPATCH_RULE`.
 * `prometheus_alert_rule_name` - (Required, ForceNew, String) The name of the resource.
 * `type` - (Optional, ForceNew, Computed, String) The type of the alert rule. Supported values:
   - `99`: Custom alert.
   - `101`: Prometheus alert.
+
 ---
 
 ### `labels`

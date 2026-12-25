@@ -82,13 +82,13 @@ must contain only alphanumeric characters or hyphens, such as "-","/",".","_", a
 Terraform will autogenerate a name beginning with `tf-lb`.
 * `name` - (Optional, Deprecated from v1.123.1, String) Field `name` has been deprecated from provider version 1.123.1 New field `load_balancer_name` instead.
 * `address_type` - (Optional, ForceNew, Computed, String, Available since v1.55.3) The network type of the SLB instance. Valid values: `internet`, `intranet`. If load balancer launched in VPC, this value must be "intranet".
-  - internet: After an Internet SLB instance is created, the system allocates a public IP address so that the instance can forward requests from the Internet.
-  - intranet: After an intranet SLB instance is created, the system allocates an intranet IP address so that the instance can only forward intranet requests.
+  - `internet`: After an Internet SLB instance is created, the system allocates a public IP address so that the instance can forward requests from the Internet.
+  - `intranet`: After an intranet SLB instance is created, the system allocates an intranet IP address so that the instance can only forward intranet requests.
 * `internet_charge_type` - (Optional, String) Valid
   values are `PayByBandwidth`, `PayByTraffic`. This value only takes effect on public SLB instances whose `address_type` is `internet`; if this value is `PayByBandwidth`, the `address_type` must be `internet`. The deprecated argument `internet` has been removed, use `address_type` to specify a public or intranet SLB instance instead. Default is `PayByTraffic`. If load balancer launched in VPC, this value must be `PayByTraffic`.
   Before version 1.10.1, the valid values are "paybybandwidth" and "paybytraffic".
 * `bandwidth` - (Optional, Int) Valid
-  value is between 1 and 5120, If argument `internet_charge_type` is `PayByTraffic`, then this value will be ignored. Default Value: `1`.
+  value is between 1 and 5120, If argument `internet_charge_type` is `PayByTraffic`, then this value will be ignored. Defaults to `1`.
 * `vswitch_id` - (Optional, ForceNew, String) The vSwitch ID to launch in. If `address_type` is internet, it will be ignore.
 * `vpc_id` - (Computed, String, Optional, ForceNew, Available since v2.4.0) The ID of the VPC to which the SLB instance belongs. If specified, it must be the VPC that `vswitch_id` belongs to. If not specified, Terraform uses the VPC of `vswitch_id` for a VPC SLB instance. This value is read back from the API and is empty for classic network instances.
 * `specification` - (Optional, Deprecated from v1.123.1, String) The specification of the Server Load Balancer instance. If it is left empty, the instance is a Shared-Performance instance. Valid values: `slb.s1.small`, `slb.s2.medium`, `slb.s2.small`, `slb.s3.large`, `slb.s3.medium`, `slb.s3.small`, `slb.lcu.elastic`.
@@ -96,7 +96,7 @@ Terraform will autogenerate a name beginning with `tf-lb`.
  "slb.s3.small", "slb.s3.medium" and "slb.s3.large". This parameter conflicts with `load_balancer_spec`.
 
   -> **NOTE:** `slb.s4.large` is not a valid value in the SLB API contract and is not available in any region. In addition, pay-by-specification CLB instances have been unavailable for purchase since June 1, 2025; use `slb.lcu.elastic` with `instance_charge_type = "PayByCLCU"` instead.
-* `tags` - (Optional, Computed, Map) A mapping of tags to assign to the resource. The `tags` can have a maximum of 10 tag for every load balancer instance.
+* `tags` - (Optional, Computed, Map) A mapping of tags to assign to the resource. The `tags` can have a maximum of 20 tags for every load balancer instance.
 * `instance_charge_type` - (Optional, Computed, String, Available since v1.34.0) The billing method of the load balancer. Valid values: `PayBySpec`, `PayByCLCU`. This parameter takes effect only when the value of `payment_type` is `PayAsYouGo` (pay-as-you-go). `PayBySpec` instances have been discontinued for purchase (since 2026-01-01 in the China site and since 2025-06-01 on international sites). Only `PayByCLCU` is available on international sites. For more information, see [the end-of-sale announcement for pay-by-specification CLB instances](https://help.aliyun.com/document_detail/2872003.html).
 * `period` - (Optional, Int, Available since v1.34.0) The duration that you will buy the resource, in month. It is valid when `payment_type` is `Subscription`. Default to `1`. Valid values: `1-9`, `12`, `24`, `36`.
 
@@ -111,8 +111,9 @@ Terraform will autogenerate a name beginning with `tf-lb`.
 
   -> **NOTE:** `slb.s4.large` is not a valid value in the SLB API contract and is not available in any region. In addition, pay-by-specification CLB instances have been unavailable for purchase since June 1, 2025; use `slb.lcu.elastic` with `instance_charge_type = "PayByCLCU"` instead.
 * `modification_protection_reason` - (Optional, String) The reason of modification protection. It's effective when `modification_protection_status` is `ConsoleProtection`.
-* `modification_protection_status` - (Optional, Computed, String) The status of modification protection. Valid values: `ConsoleProtection` and `NonProtection`. Default value: `NonProtection`.
+* `modification_protection_status` - (Optional, Computed, String) The status of modification protection. Defaults to `NonProtection`. Valid values: `ConsoleProtection` and `NonProtection`.
 * `payment_type` - (Optional, Computed, String) The billing method of the load balancer. Valid values are `PayAsYouGo` and `Subscription`. Default to `PayAsYouGo`.
+* `force_delete` - (Optional, Bool, Available since v2.8.0) Used to forcibly delete a `Subscription` instance. When set to `true`, the instance is converted to `PayAsYouGo` before deletion, which settles the remaining subscription period. Defaults to `false`.
 * `status` - (Optional, Computed, String) The status of slb load balancer. Valid values: `active`, `inactive`, and `locked`. The system default value is `active`.
 
   -> **NOTE:** A "Shared-Performance" instance can be changed to "Performance-guaranteed", but the change is irreversible.

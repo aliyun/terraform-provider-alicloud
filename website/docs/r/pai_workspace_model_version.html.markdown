@@ -100,9 +100,9 @@ resource "alicloud_pai_workspace_model_version" "default" {
 The following arguments are supported:
 
 * `approval_status` - (Optional, Computed, String) The approval status. Valid values:
-  - Pending: To be determined.
-  - Approved: Allow to go online.
-  - Rejected: Online is not allowed.
+  - `Pending`: To be determined.
+  - `Approved`: Allow to go online.
+  - `Rejected`: Online is not allowed.
 * `distillation_spec` - (Optional, Computed, String, Available since v2.6.0) The distillation configuration, in JSON object format. If omitted, the value returned by the service is used.
 * `extra_info` - (Optional, Map) Other information.
 * `format_type` - (Optional, ForceNew, String) The format of the model. Valid values:
@@ -131,9 +131,9 @@ The following arguments are supported:
 * `options` - (Optional, String) The extended field, as a free-form JSON object string without fixed keys defined by the API, for example `{"test":"options"}`. The value is passed through to the API, and the `options` attribute is populated from the API response.
 * `source_id` - (Optional, String) The source ID.
 * `source_type` - (Optional, Computed, String) The type of the model source. Valid values:
-  - Custom: Custom.
-  - PAIFlow:PAI workflow.
-  - TrainingService:PAI training service.
+  - `Custom`: Custom.
+  - `PAIFlow`: PAI workflow.
+  - `TrainingService`: PAI training service.
 * `training_spec` - (Optional, Map) The training configurations. Used for fine-tuning and incremental training.
 * `uri` - (Required, ForceNew, String) The URI of the model version.
 * `version_description` - (Optional, String) The version descriptions.

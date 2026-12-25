@@ -54,7 +54,7 @@ The following arguments are supported:
   - Valid values when `InstanceChargeType` is set to `PostPaid` and `InternetChargeType` is set to `PayByTraffic`: `1` to `200`.****
   - Valid values when `InstanceChargeType` is set to `PrePaid`: `1` to `1000`.****
 
-  Default value: `5`. Unit: Mbit/s.
+  Defaults to `5`. Unit: Mbit/s.
 
 * `eip_mask` - (Required, String, Available since v1.207.0) The subnet mask of the contiguous EIP group. Valid values:
   - `28`: applies for 16 contiguous EIPs in each call.
@@ -65,12 +65,12 @@ The following arguments are supported:
 
   -> **NOTE:**   Some IP address are reserved for specific purposes. Therefore, the actual number of the contiguous EIPs may be one, three, or four less than the expected number.
 
-* `internet_charge_type` - (Optional, String, Available since v1.207.0) The metering method of the contiguous EIP group. Valid values:
-  - `PayByBandwidth` (default)
+* `internet_charge_type` - (Optional, String, Available since v1.207.0) The metering method of the contiguous EIP group. Defaults to `PayByBandwidth`. Valid values:
+  - `PayByBandwidth`
   - `PayByTraffic`
 
-* `isp` - (Optional, String, Available since v1.207.0) The line type. Valid values:
-  - `BGP` (default): BGP (Multi-ISP) line The BGP (Multi-ISP) line is supported in all regions.
+* `isp` - (Optional, String, Available since v1.207.0) The line type. Defaults to `BGP`. Valid values:
+  - `BGP`: BGP (Multi-ISP) line The BGP (Multi-ISP) line is supported in all regions.
   - `BGP_PRO`: BGP (Multi-ISP) Pro line BGP (Multi-ISP) Pro line is supported only in the China (Hong Kong), Singapore, Japan (Tokyo), Malaysia (Kuala Lumpur), Philippines (Manila), Indonesia (Jakarta), and Thailand (Bangkok) regions.
 
   For more information about the BGP (Multi-ISP) line and BGP (Multi-ISP) Pro line, see [EIP line types](https://www.alibabacloud.com/help/en/doc-detail/32321.html).

@@ -67,7 +67,7 @@ The following arguments are supported:
 
 The options supports the following:
 
-* `igmpv2_support` - (Optional, Computed, String) Whether to enable IGMP function for multicast domain. Default value: `disable`. Valid values: `enable`, `disable`.
+* `igmpv2_support` - (Optional, Computed, String) Whether to enable IGMP function for multicast domain. Defaults to `disable`. Valid values: `enable`, `disable`.
 
 ## Attributes Reference
 

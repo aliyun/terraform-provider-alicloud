@@ -43,7 +43,7 @@ The following arguments are supported:
 * `zone_id` - (Optional, ForceNew, String, Available since v1.290.0) The zone ID of the PolarDB gateway. If not specified, it is inferred from the zone of the specified `vswitch_id`.
 * `db_cluster_class` - (Optional, Computed, ForceNew, String, Available since v1.290.0) The specifications of the PolarDB gateway. If not specified, the value returned by the gateway attribute API is used, so omitting it does not force replacement.
 * `pay_type` - (Required, ForceNew, String, Available since v1.290.0) The billing method. Valid values: `Postpaid`, `Prepaid`.
-* `auto_renew` - (Optional, ForceNew, Bool, Available since v1.290.0) Whether to enable automatic renewal for a subscription gateway. Default value: `false`.
+* `auto_renew` - (Optional, ForceNew, Bool, Available since v1.290.0) Whether to enable automatic renewal for a subscription gateway. Defaults to `false`.
 * `period` - (Optional, ForceNew, String, Available since v1.290.0) The unit of the subscription duration. Valid values: `Month`, `Year`. This argument is required when `pay_type` is `Prepaid`.
 * `used_time` - (Optional, ForceNew, Int, Available since v1.290.0) The subscription duration. Valid values are `1` to `9` when `period` is `Month`, and `1` to `3` when `period` is `Year`. This argument is required when `pay_type` is `Prepaid`.
 * `vpc_id` - (Required, ForceNew, String, Available since v1.290.0) The ID of the VPC.

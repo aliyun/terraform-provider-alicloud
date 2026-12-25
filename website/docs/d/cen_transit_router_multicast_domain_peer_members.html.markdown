@@ -35,8 +35,8 @@ The following arguments are supported:
 * `peer_transit_router_multicast_domains` - (Optional, List) The IDs of the inter-region multicast domains.
 * `resource_id` - (Optional, String) The ID of the resource associated with the multicast resource.
 * `resource_type` - (Optional, String) The type of the multicast resource. Valid values:
-  * VPC: queries multicast resources by VPC.
-  * TR: queries multicast resources that are also deployed in a different region.
+  - `VPC`: queries multicast resources by VPC.
+  - `TR`: queries multicast resources that are also deployed in a different region.
 * `transit_router_attachment_id` - (Optional, String) The ID of the network instance connection.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

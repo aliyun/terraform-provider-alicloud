@@ -26,6 +26,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_polardb_network_channel",
 				Factory:  NewNetworkChannelResource,
 			},
+			{
+				TypeName: "alicloud_polardb_license_order",
+				Factory:  NewLicenseOrderResource,
+			},
 		},
 		DataSources: []conns.DataSource{
 			{
@@ -47,6 +51,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_polardb_knowledge_bases",
 				Factory:  NewKnowledgeBasesDataSource,
+			},
+			{
+				TypeName: "alicloud_polardb_license_orders",
+				Factory:  NewLicenseOrdersDataSource,
 			},
 		},
 		SDKDataSources: []conns.SDKDataSource{

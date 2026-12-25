@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "list-by-object-path",
+      "blocks": [1],
+      "originalSha256": "93806065943b6c8f552835d39824ef8c9d716ef89aa4167c801639fe109ff794",
+      "documentationOnly": "Submits a preload task for the example.com documentation domain before listing it; no test account owns the domain, so the task APIs answer InvalidDomain.NotFound and no listable task is created."
+    }
+  ]
+}

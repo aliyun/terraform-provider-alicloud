@@ -62,11 +62,11 @@ resource "alicloud_waf_protection_module" "default" {
 The following arguments are supported:
 
 * `defense_type` - (Required, ForceNew, String) The Protection Module. Valid values: `ac_cc`, `antifraud`, `dld`, `normalized`, `waf`.
-  * `waf`: RegEx Protection Engine.
-  * `dld`: Big Data Deep Learning Engine.
-  * `ac_cc`: HTTP Flood Protection.
-  * `antifraud`: Data Risk Control.
-  * `normalized`: Positive Security Model.
+  - `waf`: RegEx Protection Engine.
+  - `dld`: Big Data Deep Learning Engine.
+  - `ac_cc`: HTTP Flood Protection.
+  - `antifraud`: Data Risk Control.
+  - `normalized`: Positive Security Model.
 * `domain` - (Required, ForceNew, String) The domain name that is added to WAF.
 * `instance_id` - (Required, ForceNew, String) The ID of the WAF instance.
 * `mode` - (Required, Int) The protection mode of the specified protection module. Supported values:
@@ -78,8 +78,8 @@ The following arguments are supported:
 
   -> **NOTE:** The value of the `mode` parameter varies based on the value of the `defense_type` parameter.
 * `status` - (Optional, Int) The status of the resource. Valid values: `0`, `1`.
-  * `0`: disables the protection module.
-  * `1`: enables the protection module.
+  - `0`: disables the protection module.
+  - `1`: enables the protection module.
 
 ## Attributes Reference
 

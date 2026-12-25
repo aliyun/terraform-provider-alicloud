@@ -103,7 +103,7 @@ The following arguments are supported:
 * `endpoint_group_id` - (Required, ForceNew, String) The ID of the endpoint group in which to create endpoints.
 * `endpoint` - (Required, ForceNew, String) The ID of the endpoint (vSwitch).
 * `type` - (Required, ForceNew, String) The backend service type of the endpoint. Valid values: `PrivateSubNet`.
-* `traffic_to_endpoint_policy` - (Optional, Computed, String) The access policy of traffic to the endpoint. Default value: `DenyAll`. Valid values:
+* `traffic_to_endpoint_policy` - (Optional, Computed, String) The access policy of traffic to the endpoint. Defaults to `DenyAll`. Valid values:
   - `DenyAll`: denies all traffic to the endpoint.
   - `AllowAll`: allows all traffic to the endpoint.
   - `AllowCustom`: allows traffic only to specified destinations in the endpoint.

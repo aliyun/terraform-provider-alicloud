@@ -105,7 +105,7 @@ The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Route IDs. The value is formulated as `<http_api_id>:<route_id>`.
 * `name_regex` - (Optional, String) A regex string to filter results by Route name.
-* `environment_info` - (Optional) The environment information of the route. See [`environment_info`](#environment_info) below.
+* `environment_info` - (Optional, List) The environment information of the route. See [`environment_info`](#environment_info) below.
 * `http_api_id` - (Required, String) The ID of the HTTP API to which the route belongs.
 * `route_name` - (Optional, String) The name of the route.
 * `status` - (Optional, String) The deployment status of the route. Supported values:
@@ -129,8 +129,8 @@ The environment_info supports the following:
 * `environment_id` - (Optional, String) The environment ID.
 * `alias` - (Computed, String) The alias of the environment name.
 * `name` - (Computed, String) The environment name.
-* `gateway_info` - (Computed) The gateway instance information corresponding to the environment. See [`gateway_info`](#environment_info-gateway_info) below.
-* `sub_domains` - (Computed) The default second-level domain names of the environment. See [`sub_domains`](#environment_info-sub_domains) below.
+* `gateway_info` - (Computed, List) The gateway instance information corresponding to the environment. See [`gateway_info`](#environment_info-gateway_info) below.
+* `sub_domains` - (Computed, List) The default second-level domain names of the environment. See [`sub_domains`](#environment_info-sub_domains) below.
 
 ---
 

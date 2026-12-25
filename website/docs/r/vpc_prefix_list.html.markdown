@@ -14,7 +14,7 @@ For information about Vpc Prefix List and how to use it, see [What is Prefix Lis
 
 -> **NOTE:** Available since v1.182.0.
 
-~> NOTE: The `entrys` field of this resource cannot be used together with `alicloud_vpc_prefix_list_entry` resources on the same prefix list. This resource reconciles `entrys` as a full set: its read records every cloud entry of the list, so even without `entrys` in the configuration its plans will propose removing entries added by `alicloud_vpc_prefix_list_entry` or out-of-band, and applying them will remove those entries. When the entries of this prefix list are managed by `alicloud_vpc_prefix_list_entry` resources in other modules or states, declare `lifecycle { ignore_changes = [entrys] }` on this resource.
+-> **NOTE:** The `entrys` field of this resource cannot be used together with `alicloud_vpc_prefix_list_entry` resources on the same prefix list. This resource reconciles `entrys` as a full set: its read records every cloud entry of the list, so even without `entrys` in the configuration its plans will propose removing entries added by `alicloud_vpc_prefix_list_entry` or out-of-band, and applying them will remove those entries. When the entries of this prefix list are managed by `alicloud_vpc_prefix_list_entry` resources in other modules or states, declare `lifecycle { ignore_changes = [entrys] }` on this resource.
 
 ## Example Usage
 
@@ -61,10 +61,10 @@ resource "alicloud_vpc_prefix_list" "default" {
 
 The following arguments are supported:
 
-* `entrys` - (Optional) The CIDR address block list of the prefix list. See [`entrys`](#entrys) below.
-* `ip_version` - (Optional, ForceNew, Computed, String) The IP version of the prefix list. Value:-**IPV4**:IPv4 version.-**IPV6**:IPv6 version. Valid values: `IPV4`, `IPV6`.
+* `entrys` - (Optional, List) The CIDR address block list of the prefix list. See [`entrys`](#entrys) below.
+* `ip_version` - (Optional, ForceNew, Computed, String) The IP version of the prefix list. Valid values: `IPV4` (IPv4 version), `IPV6` (IPv6 version).
 * `max_entries` - (Optional, Computed, Int) The maximum number of entries for CIDR address blocks in the prefix list.
-* `prefix_list_description` - (Optional, String) The description of the prefix list.It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https://`.
+* `prefix_list_description` - (Optional, String) The description of the prefix list. It must be `1` to `256` characters in length and cannot start with `http://` or `https://`. Enter a description that contains spaces if needed.
 * `prefix_list_name` - (Optional, String) The name of the prefix list. The name must be 2 to 128 characters in length, and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
 * `resource_group_id` - (Optional, Computed, String, Available since v1.205.0) The ID of the resource group to which the PrefixList belongs.
 * `tags` - (Optional, Map, Available since v1.205.0) The tags of PrefixList.

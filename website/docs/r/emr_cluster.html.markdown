@@ -548,30 +548,30 @@ The following arguments are supported:
 * `name` - (Required, String) The name of emr cluster. The name length must be less than 64. Supported characters: chinese character, english character, number, "-", "_".
 * `emr_ver` - (Required, ForceNew, String) EMR Version, e.g. EMR-3.22.0. You can find the all valid EMR Version in emr web console.
 * `cluster_type` - (Required, ForceNew, String) EMR Cluster Type, e.g. HADOOP, KAFKA, DRUID, GATEWAY etc. You can find all valid EMR cluster type in emr web console. Supported `GATEWAY` available in 1.61.0+. Valid values: `HADOOP`, `KAFKA`, `DRUID`, `GATEWAY`, `FLINK`, `DATA_SCIENCE`, `PRESTO`, `SECURITY_CENTER`, `DSW`, `SHUFFLE_SERVICE`, `DATABRICKS_DATAINSIGHT`, `EMR_STUDIO`, `KUDU`, `ZOOKEEPER`.
-* `charge_type` - (Optional, ForceNew, String) Charge Type for this cluster. Supported value: PostPaid or PrePaid. Default value: `PostPaid`. Valid values: `PrePaid`, `PostPaid`.
+* `charge_type` - (Optional, ForceNew, String) Charge Type for this cluster. Defaults to `PostPaid`. Supported value: PostPaid or PrePaid. Valid values: `PrePaid`, `PostPaid`.
 * `zone_id` - (Required, ForceNew, String) Zone ID, e.g. cn-huhehaote-a
 * `security_group_id` - (Optional, ForceNew, String) Security Group ID for Cluster, you can also specify this key for each host group.
 * `vswitch_id` - (Optional, ForceNew, String) Global vswitch id, you can also specify it in host group.
 * `option_software_list` - (Optional, ForceNew, List) Optional software list.
-* `high_availability_enable` - (Optional, ForceNew, Bool) High Available for HDFS and YARN. If this is set true, MASTER group must have two nodes. Default Value: `false`.
+* `high_availability_enable` - (Optional, ForceNew, Bool) High Available for HDFS and YARN. If this is set true, MASTER group must have two nodes. Defaults to `false`.
 * `use_local_metadb` - (Optional, ForceNew, Bool) Use local metadb. Default is false.
 * `ssh_enable` - (Optional, ForceNew, Bool) If this is set true, we can ssh into cluster. Default value is false.
 * `master_pwd` - (Optional, ForceNew, String) Master ssh password.
 * `eas_enable` - (Optional, ForceNew, Bool) High security cluster (true) or not. Default value is false.
 * `user_defined_emr_ecs_role` - (Optional, ForceNew, String) Alicloud EMR uses roles to perform actions on your behalf when provisioning cluster resources, running applications, dynamically scaling resources. EMR uses the following roles when interacting with other Alicloud services. Default value is AliyunEmrEcsDefaultRole.
 * `key_pair_name` - (Optional, ForceNew, String) Ssh key pair.
-* `deposit_type` - (Optional, ForceNew, String) Cluster deposit type. Default Value: `HALF_MANAGED`. Valid values: `FULLY_MANAGED`, `HALF_MANAGED`.
+* `deposit_type` - (Optional, ForceNew, String) Cluster deposit type. Defaults to `HALF_MANAGED`. Valid values: `FULLY_MANAGED`, `HALF_MANAGED`.
 * `related_cluster_id` - (Optional, ForceNew, String) This specify the related cluster id, if this cluster is a Gateway.
-* `host_group` - (Optional) Groups of Host, You can specify MASTER as a group, CORE as a group (just like the above example). See [`host_group`](#host_group) below.
+* `host_group` - (Optional, List) Groups of Host, You can specify MASTER as a group, CORE as a group (just like the above example). See [`host_group`](#host_group) below.
 * `tags` - (Optional, Computed, Map, Available since v1.67.0) A mapping of tags to assign to the resource.
-* `period` - (Optional, Int, Available since v1.101.0) If charge type is PrePaid, this should be specified, unit is month. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36. Default Value: `1`.
+* `period` - (Optional, Int, Available since v1.101.0) If charge type is PrePaid, this should be specified, unit is month. Defaults to `1`. Valid values: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `12`, `24`, `36`.
 * `is_open_public_ip` - (Optional, ForceNew, Bool) Whether the MASTER node has a public IP address enabled. Default value is false.
-* `bootstrap_action` - (Optional) Boot action parameters. See [`bootstrap_action`](#bootstrap_action) below.
+* `bootstrap_action` - (Optional, List) Boot action parameters. See [`bootstrap_action`](#bootstrap_action) below.
 * `resource_group_id` - (Optional, String, Available since v1.182.0) The Id of resource group which the emr-cluster belongs.
 * `meta_store_type` - (Optional, ForceNew, Computed, String, Available since v1.182.0) The type of emr-cluster service component metadata storage. ’dlf’ or ’local’ or ’`user_rds`’ . Valid values: `local`, `user_rds`, `dlf`.
-* `meta_store_conf` - (Optional, Available since v1.182.0) The configuration of emr-cluster service component metadata storage. If meta store type is ’`user_rds`’, this should be specified. See [`meta_store_conf`](#meta_store_conf) below.
-* `configs` - (Optional, Available since v1.182.0) The custom configurations of emr-cluster service. See [`configs`](#configs) below.
-* `modify_cluster_service_config` - (Optional, Available since v1.182.0) The configurations of emr-cluster service modification after cluster created. See [`modify_cluster_service_config`](#modify_cluster_service_config) below.
+* `meta_store_conf` - (Optional, List, Available since v1.182.0) The configuration of emr-cluster service component metadata storage. If meta store type is ’`user_rds`’, this should be specified. See [`meta_store_conf`](#meta_store_conf) below.
+* `configs` - (Optional, List, Available since v1.182.0) The custom configurations of emr-cluster service. See [`configs`](#configs) below.
+* `modify_cluster_service_config` - (Optional, List, Available since v1.182.0) The configurations of emr-cluster service modification after cluster created. See [`modify_cluster_service_config`](#modify_cluster_service_config) below.
 
 ---
 
@@ -590,10 +590,10 @@ The host_group mapping supports the following:
 * `disk_count` - (Optional, String) Data disk count.
 * `sys_disk_type` - (Optional, String) System disk type. Supported value: cloud,`cloud_efficiency`,`cloud_ssd`,`cloud_essd`. Valid values: `cloud`, `cloud_efficiency`, `cloud_ssd`, `cloud_essd`.
 * `sys_disk_capacity` - (Optional, String) System disk capacity.
-* `auto_renew` - (Optional, Bool) Auto renew for prepaid, ’true’ or ‘false’ . Default value: `false`.
+* `auto_renew` - (Optional, Bool) Auto renew for prepaid, ’true’ or ‘false’ . Defaults to `false`.
 * `gpu_driver` - (Optional, String) GPU driver.
 * `instance_list` - (Optional, String) Instance list for cluster scale down. This value follows the json format, e.g. ["`instance_id1`","`instance_id2`"]. escape character for " is \".
-* `enable_graceful_decommission` - (Optional, Computed, Bool, Available since v1.168.0) Enable hadoop cluster of task node graceful decommission, ’true’ or ‘false’ . Default value: `false`.
+* `enable_graceful_decommission` - (Optional, Computed, Bool, Available since v1.168.0) Enable hadoop cluster of task node graceful decommission, ’true’ or ‘false’ . Defaults to `false`.
 * `decommission_timeout` - (Optional, Computed, Int, Available since v1.168.0) Graceful decommission timeout, unit: seconds.
 
 ---
@@ -606,8 +606,8 @@ The bootstrap_action mapping supports the following:
 * `path` - (Optional, String, Available since v1.71.2) bootstrap action path, e.g. "oss://bucket/path".
 * `arg` - (Optional, String, Available since v1.71.2) bootstrap action args, e.g. "--a=b".
 * `execution_target` - (Optional, String, Available since v1.173.0) bootstrap action execution target, you can specify the host group name, e.g. "`core_group`". If this is not specified, the bootstrap action execution target is whole cluster.
-* `execution_moment` - (Optional, String, Available since v1.173.0) bootstrap action execution moment, ’BEFORE_INSTALL’ or ‘AFTER_STARTED’ . Default value: `BEFORE_INSTALL`. Valid values: `BEFORE_INSTALL`, `AFTER_STARTED`.
-* `execution_fail_strategy` - (Optional, String, Available since v1.173.0) bootstrap action execution fail strategy, ’FAILED_BLOCKED’ or ‘FAILED_CONTINUE’ . Default value: `FAILED_BLOCKED` Valid values: `FAILED_BLOCKED`, `FAILED_CONTINUE`.
+* `execution_moment` - (Optional, String, Available since v1.173.0) bootstrap action execution moment, ’BEFORE_INSTALL’ or ‘AFTER_STARTED’ . Defaults to `BEFORE_INSTALL`. Valid values: `BEFORE_INSTALL`, `AFTER_STARTED`.
+* `execution_fail_strategy` - (Optional, String, Available since v1.173.0) bootstrap action execution fail strategy, ’FAILED_BLOCKED’ or ‘FAILED_CONTINUE’ . Defaults to `FAILED_BLOCKED`. Valid values: `FAILED_BLOCKED`, `FAILED_CONTINUE`.
 
 ---
 
@@ -653,7 +653,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 * `create` - (Defaults to 20 mins) Used when creating the cluster (until it reaches the initial `IDLE` status).
 * `delete` - (Defaults to 10 mins) Used when terminating the instance.
 
-## Attribute Reference
+## Attributes Reference
 
 The following attributes are exported:
 

@@ -246,9 +246,14 @@ The documentation job follows the workflow's
 [document example contract](https://code.alibaba-inc.com/terraflow/terraform-agent-workflow/blob/f614b8b7cfd0892dfb4c26325bb65347f1019a8e/skills/invoke-terraform-acc-test-remote/references/document-examples.md).
 Direct documentation changes select changed scenes, assertions and declared
 inputs. Implementation/service impact selects all scenes of the affected type.
-Unchanged HCL under a prose-only edit does not run again; the report explicitly
-keeps wording assertions NOT_VERIFIED for independent QA. Test-only changes
-continue to select ACC without selecting documentation lifecycles.
+
+For MR and master push runs, `CheckScope` in `ci/templates/provider-integration.yaml`
+uses the pinned checker to compare the HCL blocks and linked Terraform sources
+of edited Markdown pages. If those inputs are unchanged and no other example
+trigger applies, it skips `DocsExampleTest` without starting a remote test. The log
+marks wording as `NOT_VERIFIED` for independent QA. New, removed, renamed or
+unparseable pages still select the job. Provider Docs Checks run independently.
+Test-only changes continue to select ACC without selecting documentation lifecycles.
 
 A deleted page requires review unless a single newly added page of the same
 kind is in the affected implementation scope and differs only by the declared

@@ -35,6 +35,7 @@ resource "alicloud_brain_industrial_pid_loop" "example" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `pid_loop_configuration` - (Required, String) The configuration of the PID loop, in JSON format. The object contains the following keys:
   - `baseParam` - (Object) The basic controller parameters. The object includes fields such as `op`, `pv`, `sp`, `sampleTime`, `openLoopTime`, `suitCtrlTime`, `forwardController`, `integral`, `splitRangeControl`, `kp`, `kd`, `ti`, `td`, `opParam`, `pvRange` and `spOperate`.
   - `identParam` - (Object) The model identification parameters, including `delay` and `modelType`.

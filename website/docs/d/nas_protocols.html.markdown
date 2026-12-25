@@ -30,7 +30,7 @@ output "nas_protocols_protocol" {
 
 The following arguments are supported:
 
-* `type` - (Required, String) The file system type. Valid Values: `Performance` and `Capacity`.
+* `type` - (Required, String) The file system type. Valid values: `Performance` and `Capacity`.
 * `zone_id` - (Optional, String) String to filter results by zone id.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

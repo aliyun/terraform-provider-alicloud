@@ -157,10 +157,10 @@ The backend_node_groups supports the following:
   - ramEnhanced
   - networkEnhanced
 * `storage_performance_level` - (Optional, ForceNew, String) Performance levels of cloud disks include the following values:
-  - pl0: Maximum random read/write IOPS per disk is 10,000.
-  - pl1: Maximum random read/write IOPS per disk is 50,000.
-  - pl2: Maximum random read/write IOPS per disk is 100,000.
-  - pl3: Maximum random read/write IOPS per disk is 1,000,000.
+  - `pl0`: Maximum random read/write IOPS per disk is 10,000.
+  - `pl1`: Maximum random read/write IOPS per disk is 50,000.
+  - `pl2`: Maximum random read/write IOPS per disk is 100,000.
+  - `pl3`: Maximum random read/write IOPS per disk is 1,000,000.
 * `storage_size` - (Optional, ForceNew, Int) Storage size, measured in GiB.
 * `zone_id` - (Optional, ForceNew, String) Zone ID.
 
@@ -178,10 +178,10 @@ The frontend_node_groups supports the following:
   - standard
   - ramEnhanced
 * `storage_performance_level` - (Optional, ForceNew, String) Performance levels of cloud disks include the following values:
-  - pl0: Maximum random read/write IOPS per disk is 10,000.
-  - pl1: Maximum random read/write IOPS per disk is 50,000.
-  - pl2: Maximum random read/write IOPS per disk is 100,000.
-  - pl3: Maximum random read/write IOPS per disk is 1,000,000.
+  - `pl0`: Maximum random read/write IOPS per disk is 10,000.
+  - `pl1`: Maximum random read/write IOPS per disk is 50,000.
+  - `pl2`: Maximum random read/write IOPS per disk is 100,000.
+  - `pl3`: Maximum random read/write IOPS per disk is 1,000,000.
 * `storage_size` - (Optional, ForceNew, Int) Storage size, measured in GiB.
 * `zone_id` - (Optional, ForceNew, String) Zone ID.
 
@@ -198,10 +198,10 @@ The observer_node_groups supports the following:
 * `spec_type` - (Optional, ForceNew, String) Compute group specification types include the following:
   - standard
 * `storage_performance_level` - (Optional, ForceNew, String) Performance levels of cloud disks include the following values:
-  - pl0: Maximum random read/write IOPS per disk is 10,000.
-  - pl1: Maximum random read/write IOPS per disk is 50,000.
-  - pl2: Maximum random read/write IOPS per disk is 100,000.
-  - pl3: Maximum random read/write IOPS per disk is 1,000,000.
+  - `pl0`: Maximum random read/write IOPS per disk is 10,000.
+  - `pl1`: Maximum random read/write IOPS per disk is 50,000.
+  - `pl2`: Maximum random read/write IOPS per disk is 100,000.
+  - `pl3`: Maximum random read/write IOPS per disk is 1,000,000.
 * `storage_size` - (Optional, ForceNew, Int) Storage size, measured in GiB.
 * `zone_id` - (Optional, ForceNew, String) Zone ID.
 

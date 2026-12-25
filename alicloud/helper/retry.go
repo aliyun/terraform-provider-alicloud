@@ -420,6 +420,39 @@ func NeedRetry(err error) bool {
 	return false
 }
 
+// MessageClassServer5xx reports whether err is a structured API error whose
+// Message carries the product-style "code: 5xx" prefix — the error class the
+// legacy NeedRetry loops kept retrying for the caller's whole budget. A write
+// migrating a legacy auto-retry loop onto RetryWithPolicy can OR it into
+// ExtraRetryable to preserve that behaviour: the class then falls under the
+// unlimited custom budget instead of the bounded MaxServer5xxRetries budget
+// that structured 5xx codes (a 5xx Code or HTTP status) get, and the SDK-level
+// auto-retry stays off.
+func MessageClassServer5xx(err error) bool {
+	if err == nil {
+		return false
+	}
+	err = unwrapComplexError(err)
+
+	codeRegex := regexp.MustCompile("^code: 5[\\d]{2}")
+	msg := ""
+	switch e := err.(type) {
+	case *tea.SDKError:
+		msg = tea.StringValue(e.Message)
+	case *errors.ServerError:
+		msg = e.Message()
+	case *common.Error:
+		msg = e.Message
+	}
+	if msg == "" {
+		return false
+	}
+	if strings.Contains(msg, "code: 500, 您已开通过") {
+		return false
+	}
+	return codeRegex.MatchString(msg)
+}
+
 var incrementalWaitJitter = rand.Float64
 
 // incrementalBackoff returns the jittered wait before the (retryCount+1)-th retry.

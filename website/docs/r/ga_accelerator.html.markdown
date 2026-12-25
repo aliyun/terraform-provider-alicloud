@@ -45,31 +45,31 @@ The following arguments are supported:
   - `5`: Medium 1.
   - `8`: Medium 2.
   - `10`: Medium 3.
-* `bandwidth_billing_type` - (Optional, ForceNew, Computed, String, Available since v1.205.0) The bandwidth billing method. Default value: `BandwidthPackage`. Valid values:
+* `bandwidth_billing_type` - (Optional, ForceNew, Computed, String, Available since v1.205.0) The bandwidth billing method. Defaults to `BandwidthPackage`. Valid values:
   - `BandwidthPackage`: billed based on bandwidth plans.
   - `CDT`: billed based on data transfer.
 * `bandwidth` - (Optional, Computed, Int, Available since v1.294.0) The bandwidth of the GA instance. Unit: Mbps. Valid values: `200` to `5000`.
 
   -> **NOTE:** This parameter is required only when `access_mode` in `ip_set_config` is set to `Anycast`.
-* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.208.1) The payment type. Default value: `Subscription`. Valid values: `PayAsYouGo`, `Subscription`.
-* `cross_border_status` - (Optional, Bool, Available since v1.208.1) Indicates whether cross-border acceleration is enabled. Default value: `false`. Valid values:
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.208.1) The payment type. Defaults to `Subscription`. Valid values: `PayAsYouGo`, `Subscription`.
+* `cross_border_status` - (Optional, Bool, Available since v1.208.1) Indicates whether cross-border acceleration is enabled. Defaults to `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
 
   -> **NOTE:** `cross_border_status` is valid only when `bandwidth_billing_type` is set to `CDT`.
-* `cross_border_mode` - (Optional, Computed, String, Available since v1.208.1) The type of cross-border acceleration. Default value: `bgpPro`. Valid values: `bgpPro`, `private`.
+* `cross_border_mode` - (Optional, Computed, String, Available since v1.208.1) The type of cross-border acceleration. Defaults to `bgpPro`. Valid values: `bgpPro`, `private`.
 
   -> **NOTE:** `cross_border_mode` is valid only when `cross_border_status` is set to `true`.
 * `duration` - (Optional, Int) The subscription duration.
-  * If the `pricing_cycle` parameter is set to `Month`, the valid values for the `duration` parameter are 1 to 9.
-  * If the `pricing_cycle` parameter is set to `Year`, the valid values for the `duration` parameter are 1 to 3.
-* `pricing_cycle`- (Optional, String, Available since v1.150.0) The billing cycle of the GA instance. Default value: `Month`. Valid values:
+  - If the `pricing_cycle` parameter is set to `Month`, the valid values for the `duration` parameter are 1 to 9.
+  - If the `pricing_cycle` parameter is set to `Year`, the valid values for the `duration` parameter are 1 to 3.
+* `pricing_cycle`- (Optional, String, Available since v1.150.0) The billing cycle of the GA instance. Defaults to `Month`. Valid values:
   - `Month`: billed on a monthly basis.
   - `Year`: billed on an annual basis.
-* `auto_use_coupon` - (Optional, Bool) Use coupons to pay bills automatically. Default value: `false`. Valid values:
+* `auto_use_coupon` - (Optional, Bool) Use coupons to pay bills automatically. Defaults to `false`. Valid values:
   - `true`: Use.
   - `false`: Not used.
-* `renewal_status` - (Optional, Computed, String, Available since v1.146.0) Whether to renew an accelerator automatically or not. Default value: `Normal`. Valid values:
+* `renewal_status` - (Optional, Computed, String, Available since v1.146.0) Whether to renew an accelerator automatically or not. Defaults to `Normal`. Valid values:
   - `AutoRenewal`: Enable auto renewal.
   - `Normal`: Disable auto renewal.
   - `NotRenewal`: No renewal any longer. After you specify this value, Alibaba Cloud stop sending notification of instance expiry, and only gives a brief reminder on the third day before the instance expiry.
@@ -82,7 +82,7 @@ The following arguments are supported:
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
 * `accelerator_name` - (Optional, String) The Name of the GA instance.
 * `description` - (Optional, String) Descriptive information of the global acceleration instance.
-* `ip_set_config` - (Optional, ForceNew, Computed, Available since v1.294.0) The configurations of the acceleration area. See [`ip_set_config`](#ip_set_config) below.
+* `ip_set_config` - (Optional, ForceNew, Computed, List, Available since v1.294.0) The configurations of the acceleration area. See [`ip_set_config`](#ip_set_config) below.
 * `tags` - (Optional, Map, Available since v1.207.1) A mapping of tags to assign to the resource.
 
 ---

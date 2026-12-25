@@ -86,7 +86,7 @@ The following arguments are supported:
 * `sls_region` - (Required, String) The ID of the region where the Log Service project is deployed. For more information, see [Regions that support real-time log delivery](https://www.alibabacloud.com/help/en/doc-detail/144883.html).
 * `status` - (Optional, Computed, String) Resource attribute fields that represent the status of the resource.
 
-  Value:
+  Valid values:
   - offline
   - online
 

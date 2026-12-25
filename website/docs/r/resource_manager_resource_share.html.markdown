@@ -42,9 +42,9 @@ resource "alicloud_resource_manager_resource_share" "example" {
 
 The following arguments are supported:
 
-* `allow_external_targets` - (Optional, Bool, Available since v1.261.0) Whether to allow sharing to accounts outside the resource directory. Value:
-  - false (default): Only sharing within the resource directory is allowed.
-  - true: Allow sharing to any account.
+* `allow_external_targets` - (Optional, Bool, Available since v1.261.0) Whether to allow sharing to accounts outside the resource directory. Defaults to `false`. Valid values:
+  - `false`: Only sharing within the resource directory is allowed.
+  - `true`: Allow sharing to any account.
 * `permission_names` - (Optional, List, Available since v1.261.0) Share permission name. When it is empty, the system automatically binds the default permissions associated with the resource type. For more information, see [Permission Library](https://www.alibabacloud.com/help/en/resource-management/resource-sharing/user-guide/permissions-for-resource-sharing).
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.

@@ -68,7 +68,7 @@ The following arguments are supported:
 * `group_name` - (Optional, String) The name of the user group.
 * `role_name` - (Optional, String) The name of the RAM role.
 * `tags` - (Optional, ForceNew, Map, Available since v1.262.1) A mapping of tags to assign to the resource.
-* `enable_details` -(Optional, Bool, Available since v1.114.0) Whether to query the detailed list of resource attributes. Default value: `true`.
+* `enable_details` -(Optional, Bool, Available since v1.114.0) Whether to query the detailed list of resource attributes. Defaults to `true`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

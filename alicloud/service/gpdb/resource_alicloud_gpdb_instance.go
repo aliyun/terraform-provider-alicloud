@@ -141,6 +141,11 @@ func ResourceInstance() *schema.Resource {
 				Computed:     true,
 				ValidateFunc: validators.StringInSlice([]string{"PayAsYouGo", "Subscription"}, false),
 			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'Subscription' instance. When set to true, the instance is converted to 'PayAsYouGo' before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a Subscription instance.",
+			},
 			"period": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -1849,34 +1854,128 @@ func gpdbDbInstancePauseOrResume(client *tfclient.AliyunClient, gpdbService *Ser
 
 func resourceDbInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
+	ctx := context.Background()
 	action := "DeleteDBInstance"
-	var response map[string]interface{}
-	var err error
 	request := map[string]interface{}{
 		"DBInstanceId": d.Id(),
 	}
 	if v, ok := d.GetOk("payment_type"); ok && v.(string) == "Subscription" {
-		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply) or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		if !d.Get("force_delete").(bool) {
+			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply), set 'force_delete' to true to convert it to 'PayAsYouGo' before deletion, or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		}
+		// Conversion, confirmation, and deletion share a single delete budget; the regular PayAsYouGo path keeps its original timeout semantics.
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, d.Timeout(schema.TimeoutDelete))
+		defer cancel()
+		err := transformGpdbInstancePayTypeForDelete(ctx, d, meta)
+		if err != nil {
+			if errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+				// A NotFound error from the conversion API does not prove that the instance itself is gone.
+				gpdbService := NewService(client)
+				confirmation := helper.BuildStateConf(nil, []string{"exists"}, d.Timeout(schema.TimeoutDelete), 0, func() (interface{}, string, error) {
+					if ctx.Err() != nil {
+						return nil, "", ctx.Err()
+					}
+					object, describeErr := gpdbService.DescribeDbInstance(d.Id())
+					return object, "exists", describeErr
+				})
+				_, describeErr := confirmation.WaitForStateContext(ctx)
+				if errs.NotFoundError(describeErr) {
+					return nil
+				}
+			}
+			if ctx.Err() != nil {
+				return errs.WrapErrorf(err, "failed to convert the 'Subscription' instance to 'PayAsYouGo' within the delete budget (%v); the instance may have been converted, please run 'terraform destroy' again", ctx.Err())
+			}
+			return errs.WrapError(err)
+		}
 	}
 	request["ClientToken"] = helper.BuildClientToken("DeleteDBInstance")
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
-		response, err = client.RpcPost("gpdb", "2016-05-03", action, nil, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
 		}
-		return nil
+		response, err := client.RpcPost("gpdb", "2016-05-03", action, nil, request, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		return response, nil
 	})
-	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound", "OperationDenied.DBInstancePayType"}) {
 			return nil
 		}
+		if ctx.Err() != nil {
+			return errs.WrapErrorf(err, "failed to delete the instance within the delete budget after converting it to 'PayAsYouGo' (%v); please run 'terraform destroy' again", ctx.Err())
+		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return nil
+}
+
+// transformGpdbInstancePayTypeForDelete converts a 'Subscription' instance to
+// 'PayAsYouGo' so that the subsequent DeleteDBInstance can actually release it.
+func transformGpdbInstancePayTypeForDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*tfclient.AliyunClient)
+	gpdbService := NewService(client)
+	action := "ModifyDBInstancePayType"
+	// The ModifyDBInstancePayType API only requires Period and UsedTime when
+	// converting an instance to the prepaid billing method; they must not be
+	// sent when converting back to PayAsYouGo.
+	request := map[string]interface{}{
+		"RegionId":     client.RegionId,
+		"DBInstanceId": d.Id(),
+		"PayType":      convertDbInstancePaymentTypeRequest("PayAsYouGo"),
+	}
+	policy := helper.DefaultWritePolicy().WithExtraCodes("OperationDenied.OrderProcessing")
+	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), policy, func() (map[string]interface{}, error) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		response, err := client.RpcPost("gpdb", "2016-05-03", action, nil, request, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		return response, nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutDelete), 30*time.Second, func() (interface{}, string, error) {
+		if ctx.Err() != nil {
+			return nil, "", ctx.Err()
+		}
+		object, err := gpdbService.DescribeDbInstance(d.Id())
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		return object, fmt.Sprint(object["DBInstanceStatus"]), nil
+	})
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	// The billing method conversion is order-driven: DescribeDBInstanceAttribute may keep
+	// reporting the previous PayType until the conversion order takes effect, so also wait
+	// until the new value is actually applied before deleting the instance.
+	paymentTypeStateConf := helper.BuildStateConf([]string{}, []string{"Postpaid"}, d.Timeout(schema.TimeoutDelete), 30*time.Second, func() (interface{}, string, error) {
+		if ctx.Err() != nil {
+			return nil, "", ctx.Err()
+		}
+		object, err := gpdbService.DescribeDbInstance(d.Id())
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		status := fmt.Sprint(object["DBInstanceStatus"])
+		payType := fmt.Sprint(object["PayType"])
+		if status == "Running" && payType == "Postpaid" {
+			return object, "Postpaid", nil
+		}
+		return object, fmt.Sprintf("%s/%s", status, payType), nil
+	})
+	if _, err := paymentTypeStateConf.WaitForStateContext(ctx); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
 }

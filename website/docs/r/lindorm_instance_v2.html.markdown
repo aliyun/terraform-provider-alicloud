@@ -97,9 +97,9 @@ The following arguments are supported:
 
 Enumeration value:
 
-- **1.0**: Single Zone
-- **2.0**: Multi-AZ Basic Edition
-- **3.0**: Multi-AZ High Availability Edition
+* `1.0`: Single Zone
+* `2.0`: Multi-AZ Basic Edition
+* `3.0`: Multi-AZ High Availability Edition
 
 -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
@@ -129,9 +129,9 @@ The default value is false
 
 Enumeration value:
 
-- `StandardStorage`: Standard cloud storage
-- **Performance storage**: Performance-based cloud storage
-- **Capacity Storage**: Capacity-based cloud storage
+* `StandardStorage`: Standard cloud storage
+* `Performance storage`: Performance-based cloud storage
+* `Capacity Storage`: Capacity-based cloud storage
 
 * `deletion_protection` - (Optional, Computed, String) Whether to enable deletion protection
 * `duration` - (Optional, Int, Available since v1.262.0) The specified duration when the resource is purchased. Only the subscription instances are valid.
@@ -144,8 +144,8 @@ Enumeration value:
 
 Enumeration value:
 
-- `PREPAY`: Prepaid mode
-- `POSTPAY`: Postpay mode
+* `PREPAY`: Prepaid mode
+* `POSTPAY`: Postpay mode
 
 * `pricing_cycle` - (Optional, String, Available since v1.262.0) Purchase duration unit. Supported values:
   - `Month`: Month.
@@ -171,17 +171,17 @@ The engine_list supports the following:
 
 Enumeration value:
 
-- `TABLE`: Wide table engine
-- `TSDB`: Time series Engine
-- `LSEARCH`: Search engine
-- `LTS`: LTS engine
-- `LVECTOR`: Vector engine
-- `LCOLUMN`: Column-store engine
-- `LAI`: AI engine
-- `FILE`: The underlying file engine
-- `LMESSAGE`: Message engine
-- `LROW`: Wide table Engine 3.0
-- `LSTREAM`: Stream engine
+* `TABLE`: Wide table engine
+* `TSDB`: Time series Engine
+* `LSEARCH`: Search engine
+* `LTS`: LTS engine
+* `LVECTOR`: Vector engine
+* `LCOLUMN`: Column-store engine
+* `LAI`: AI engine
+* `FILE`: The underlying file engine
+* `LMESSAGE`: Message engine
+* `LROW`: Wide table Engine 3.0
+* `LSTREAM`: Stream engine
 
 * `node_group` - (Optional, Set) Node Group List See [`node_group`](#engine_list-node_group) below.
 
@@ -196,40 +196,40 @@ The engine_list-node_group supports the following:
 * `node_disk_type` - (Optional, String) Node Disk Type
 * `node_spec` - (Required, String) Node Specifications
   - Valid values when selecting cloud storage:
-  - **lindorm.c.2xlarge**, 8 cores 16GB
-  - **lindorm.g.2xlarge**, 8 cores 32GB
-  - **lindorm.c.4xlarge**, 16 cores 32GB
-  - **lindorm.g.4xlarge**, 16 cores 64GB
-  - **lindorm.c.8xlarge**, 32 core 64GB
-  - **lindorm.g.8xlarge**, 32 core 128GB
-  - **lindorm.g.8xlarge**, 8 cores 64GB
-  - **lindorm.r.4xlarge**, 16 cores 128GB
-  - **lindorm.r.8xlarge**, 32 cores 256GB
+  - `lindorm.c.2xlarge`, 8 cores 16GB
+  - `lindorm.g.2xlarge`, 8 cores 32GB
+  - `lindorm.c.4xlarge`, 16 cores 32GB
+  - `lindorm.g.4xlarge`, 16 cores 64GB
+  - `lindorm.c.8xlarge`, 32 core 64GB
+  - `lindorm.g.8xlarge`, 32 core 128GB
+  - `lindorm.g.8xlarge`, 8 cores 64GB
+  - `lindorm.r.4xlarge`, 16 cores 128GB
+  - `lindorm.r.8xlarge`, 32 cores 256GB
   - Valid values when local disk storage is selected:
-  - **lindorm.d2s.5XLarge**, 20 core 88GB(D2S)
-  - **lindorm.d2s.10XLarge**, 40 core 176GB(D2S)
-  - **lindorm.d2c.6XLarge**, 24 core 88GB(D2C)
-  - **lindorm.d2c.12XLarge**, 48 cores 176GB(D2C)
-  - **lindorm.d2C.24XLarge**, 96 core 352GB(D2C)
-  - **lindorm.d1.2xlarge**, 8 cores 32GB(D1NE)
-  - **lindorm.d1.4xlarge**, 16 cores 64GB(D1NE)
-  - **lindorm.d1.6xlarge**, 24 cores 96GB(D1NE)
-  - **lindorm.sd3c.3XLarge**, 14 cores 56GB(D3C PRO)
-  - **lindorm.sd3c.7XLarge**, 28 core 112GB(D3C PRO)
-  - **lindorm.sd3c.14XLarge**, 56 core 224GB(D3C PRO)
-  - **lindorm.d3s.2XLarge**, 8 core 32GB(D3S)
-  - **lindorm.d3s.4XLarge**, 16 cores 64GB(D3S)
-  - **lindorm.d3s.8XLarge**, 32 core 128GB(D3S)
-  - **lindorm.d3s.12XLarge**, 48 cores 192GB(D3S)
-  - **lindorm.d3s.16XLarge**, 64 cores 256GB(D3S)
-  - **lindorm.i4.xlarge**, 4 core 32GB(I4)
-  - **lindorm.i4.2xlarge**, 8 core 64GB(I4)
-  - **lindorm.i4.4xlarge**, 16 cores 128GB(I4)
-  - **lindorm.i4.8xlarge**, 32 cores 256GB(I4)
-  - **lindorm.i2.xlarge**, 4 core 32GB(I2)
-  - **lindorm.i2.2xlarge**, 8 core 64GB(I2)
-  - **lindorm.i2.4xlarge**, 16 cores 128GB(I2)
-  - **lindorm.i2.8xlarge**, 32 cores 256GB(I2)
+  - `lindorm.d2s.5XLarge`, 20 core 88GB(D2S)
+  - `lindorm.d2s.10XLarge`, 40 core 176GB(D2S)
+  - `lindorm.d2c.6XLarge`, 24 core 88GB(D2C)
+  - `lindorm.d2c.12XLarge`, 48 cores 176GB(D2C)
+  - `lindorm.d2C.24XLarge`, 96 core 352GB(D2C)
+  - `lindorm.d1.2xlarge`, 8 cores 32GB(D1NE)
+  - `lindorm.d1.4xlarge`, 16 cores 64GB(D1NE)
+  - `lindorm.d1.6xlarge`, 24 cores 96GB(D1NE)
+  - `lindorm.sd3c.3XLarge`, 14 cores 56GB(D3C PRO)
+  - `lindorm.sd3c.7XLarge`, 28 core 112GB(D3C PRO)
+  - `lindorm.sd3c.14XLarge`, 56 core 224GB(D3C PRO)
+  - `lindorm.d3s.2XLarge`, 8 core 32GB(D3S)
+  - `lindorm.d3s.4XLarge`, 16 cores 64GB(D3S)
+  - `lindorm.d3s.8XLarge`, 32 core 128GB(D3S)
+  - `lindorm.d3s.12XLarge`, 48 cores 192GB(D3S)
+  - `lindorm.d3s.16XLarge`, 64 cores 256GB(D3S)
+  - `lindorm.i4.xlarge`, 4 core 32GB(I4)
+  - `lindorm.i4.2xlarge`, 8 core 64GB(I4)
+  - `lindorm.i4.4xlarge`, 16 cores 128GB(I4)
+  - `lindorm.i4.8xlarge`, 32 cores 256GB(I4)
+  - `lindorm.i2.xlarge`, 4 core 32GB(I2)
+  - `lindorm.i2.2xlarge`, 8 core 64GB(I2)
+  - `lindorm.i2.4xlarge`, 16 cores 128GB(I2)
+  - `lindorm.i2.8xlarge`, 32 cores 256GB(I2)
 
 * `resource_group_name` - (Required, String) Resource group name
 

@@ -83,23 +83,23 @@ The following arguments are supported:
 * `launch_template_id` - (Required, ForceNew, String) The ID of the instance launch template associated with the auto provisioning group.
 * `total_target_capacity` - (Required, String) The total target capacity of the auto provisioning group. The target capacity consists of the following three parts:PayAsYouGoTargetCapacity,SpotTargetCapacity and the supplemental capacity besides PayAsYouGoTargetCapacity and SpotTargetCapacity.
 * `auto_provisioning_group_name` - (Optional, Computed, String) The name of the auto provisioning group to be created. It must be 2 to 128 characters in length. It must start with a letter but cannot start with http:// or https://. It can contain letters, digits, colons (:), underscores (_), and hyphens (-)
-* `auto_provisioning_group_type` - (Optional, ForceNew, String) The type of the auto provisioning group. Valid values:`request` and `maintain`,Default value: `maintain`.
-* `spot_allocation_strategy` - (Optional, ForceNew, String) The scale-out policy for preemptible instances. Valid values:`lowest-price` and `diversified`,Default value: `lowest-price`.
+* `auto_provisioning_group_type` - (Optional, ForceNew, String) The type of the auto provisioning group. Defaults to `maintain`. Valid values:`request` and `maintain`.
+* `spot_allocation_strategy` - (Optional, ForceNew, String) The scale-out policy for preemptible instances. Defaults to `lowest-price`. Valid values:`lowest-price` and `diversified`.
 * `spot_target_capacity` - (Optional, String) The target capacity of preemptible instances in the auto provisioning group.
-* `spot_instance_interruption_behavior` - (Optional, ForceNew, String) The default behavior after preemptible instances are shut down. Valid values: `stop` and `terminate`,Default value: `stop`.
+* `spot_instance_interruption_behavior` - (Optional, ForceNew, String) The default behavior after preemptible instances are shut down. Defaults to `stop`. Valid values: `stop` and `terminate`.
 * `spot_instance_pools_to_use_count` - (Optional, ForceNew, Computed, Int) This parameter takes effect when the `SpotAllocationStrategy` parameter is set to `lowest-price`. The auto provisioning group selects instance types of the lowest cost to create instances.
-* `pay_as_you_go_allocation_strategy` - (Optional, ForceNew, String) The scale-out policy for pay-as-you-go instances. Valid values: `lowest-price` and `prioritized`,Default value: `lowest-price`.
+* `pay_as_you_go_allocation_strategy` - (Optional, ForceNew, String) The scale-out policy for pay-as-you-go instances. Defaults to `lowest-price`. Valid values: `lowest-price` and `prioritized`.
 * `pay_as_you_go_target_capacity` - (Optional, String) The target capacity of pay-as-you-go instances in the auto provisioning group.
-* `default_target_capacity_type` - (Optional, String) The type of supplemental instances. When the total value of `PayAsYouGoTargetCapacity` and `SpotTargetCapacity` is smaller than the value of TotalTargetCapacity, the auto provisioning group will create instances of the specified type to meet the capacity requirements. Valid values:`PayAsYouGo`: Pay-as-you-go instances; `Spot`: Preemptible instances, Default value: `Spot`.
+* `default_target_capacity_type` - (Optional, String) The type of supplemental instances. When the total value of `PayAsYouGoTargetCapacity` and `SpotTargetCapacity` is smaller than the value of TotalTargetCapacity, the auto provisioning group will create instances of the specified type to meet the capacity requirements. Defaults to `Spot`. Valid values:`PayAsYouGo`: Pay-as-you-go instances; `Spot`: Preemptible instances.
 * `launch_template_version` - (Optional, ForceNew, Computed, String) The version of the instance launch template associated with the auto provisioning group.
-* `excess_capacity_termination_policy` - (Optional, String) The shutdown policy for excess preemptible instances followed when the capacity of the auto provisioning group exceeds the target capacity. Valid values: `no-termination` and `termination`,Default value: `no-termination`.
-* `terminate_instances_with_expiration` - (Optional, Bool) The shutdown policy for preemptible instances when the auto provisioning group expires. Valid values: `false` and `true`, default value: `false`.
-* `terminate_instances` - (Optional, ForceNew, Bool) Specifies whether to release instances of the auto provisioning group. Valid values:`false` and `true`, default value: `false`.
+* `excess_capacity_termination_policy` - (Optional, String) The shutdown policy for excess preemptible instances followed when the capacity of the auto provisioning group exceeds the target capacity. Defaults to `no-termination`. Valid values: `no-termination` and `termination`.
+* `terminate_instances_with_expiration` - (Optional, Bool) The shutdown policy for preemptible instances when the auto provisioning group expires. Defaults to `false`. Valid values: `false` and `true`.
+* `terminate_instances` - (Optional, ForceNew, Bool) Specifies whether to release instances of the auto provisioning group. Defaults to `false`. Valid values:`false` and `true`.
 * `description` - (Optional, ForceNew, String) The description of the auto provisioning group.
 * `max_spot_price` - (Optional, Computed, Float) The global maximum price for preemptible instances in the auto provisioning group. If both the `MaxSpotPrice` and `LaunchTemplateConfig.N.MaxPrice` parameters are specified, the maximum price is the lower value of the two.
 * `valid_from` - (Optional, ForceNew, Computed, String) The time when the auto provisioning group is started. The period of time between this point in time and the point in time specified by the `valid_until` parameter is the effective time period of the auto provisioning group.By default, an auto provisioning group is immediately started after creation.
 * `valid_until` - (Optional, ForceNew, Computed, String) The time when the auto provisioning group expires. The period of time between this point in time and the point in time specified by the `valid_from` parameter is the effective time period of the auto provisioning group.By default, an auto provisioning group never expires.
-* `launch_template_config` - (Required, ForceNew) DataDisk mappings to attach to ecs instance. See [`launch_template_config`](#launch_template_config) below for details.
+* `launch_template_config` - (Required, ForceNew, List) DataDisk mappings to attach to ecs instance. See [`launch_template_config`](#launch_template_config) below for details.
 
 ---
 

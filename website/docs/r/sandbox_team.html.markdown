@@ -48,10 +48,10 @@ resource "alicloud_sandbox_team" "default" {
 
 The following arguments are supported:
 
-* `team_name` - (Required) The name of the team.
-* `plan` - (Required) The plan (tier) of the team. Valid values: `eco`, `std`, `pro`, `ent`.
-* `description` - (Optional) The description of the team.
-* `resource_group_id` - (Optional, ForceNew, Computed) The ID of the resource group to which the team belongs. When omitted at creation, the team falls back to the account default resource group. Changing this value forces the team to be destroyed and recreated; this provider does not support updating the resource group of an existing team.
+* `team_name` - (Required, String) The name of the team.
+* `plan` - (Required, String) The plan (tier) of the team. Valid values: `eco`, `std`, `pro`, `ent`.
+* `description` - (Optional, String) The description of the team.
+* `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group to which the team belongs. When omitted at creation, the team falls back to the account default resource group. Changing this value forces the team to be destroyed and recreated; this provider does not support updating the resource group of an existing team.
 
 ## Attributes Reference
 

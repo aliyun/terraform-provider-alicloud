@@ -76,7 +76,7 @@ The following arguments are supported:
   - `enat.s2.small`: NAT s2.small specification.
   - `enat.s2.medium`: NAT s2.medium specification.
 
-  Default value: `enat.default`.
+  Defaults to `enat.default`.
 * `nat_name` - (Optional, String) The name of the NAT gateway. The length is 1 to 128 characters, but it cannot start with `http://` or `https`.
 * `network_id` - (Required, ForceNew, String) The network ID.
 * `vswitch_id` - (Required, ForceNew, String) The vSwitch ID.

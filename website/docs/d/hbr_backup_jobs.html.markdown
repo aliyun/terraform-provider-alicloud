@@ -79,7 +79,7 @@ The following arguments are supported:
 * `sort_direction` - (Optional, String) The sort direction, sort results by ascending or descending order based on the value jobs id. Valid values: `ASCEND`, `DESCEND`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
-* `filter` - (Optional) More complex filters can be expressed using one or more `filter` sub-blocks, which take the following arguments. See [`filter`](#filter) below.
+* `filter` - (Optional, List) More complex filters can be expressed using one or more `filter` sub-blocks, which take the following arguments. See [`filter`](#filter) below.
 
 ---
 

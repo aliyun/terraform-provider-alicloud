@@ -73,16 +73,16 @@ resource "alicloud_ddoscoo_domain_resource" "default" {
 The following arguments are supported:
 
 * `ai_mode` - (Optional, Computed, String, Available since v1.270.0) the mode of the Intelligent Protection policy. Valid values: `watch`, `defense`.
-  - watch: the Warning mode
-  - defense: the Defense mode
+  - `watch`: the Warning mode
+  - `defense`: the Defense mode
 * `ai_template` - (Optional, Computed, String, Available since v1.270.0) the level of the Intelligent Protection policy. Valid values: `level30`, `level60`, `level90`.
-  - level30: the Low level
-  - level60: the Normal level
-  - level90: the Strict level
+  - `level30`: the Low level
+  - `level60`: the Normal level
+  - `level90`: the Strict level
 * `black_list` - (Optional, Set, Available since v1.270.0) ip blacklist
 * `bw_list_enable` - (Optional, Computed, Int, Available since v1.270.0) The status of the blacklist and whitelist feature. Valid values:
-  - 0: Disabled
-  - 1: Enabled
+  - `0`: Disabled
+  - `1`: Enabled
 * `cc_global_switch` - (Optional, Computed, String, Available since v1.270.0) CC safety protection switch. Valid values: `close`, `open`.
 * `cert` - (Optional, Sensitive, String, Available since v1.231.0) The private key of the certificate that you want to associate. This parameter must be used together with the CertName and Cert parameters.
 
@@ -101,9 +101,9 @@ The following arguments are supported:
 * `custom_headers` - (Optional, Computed, String, Available since v1.261.0) The key-value pair of the custom header. The key specifies the header name, and the value specifies the header value. You can specify up to five key-value pairs. The key-value pairs can be up to 200 characters in length.
   Take note of the following items:
   - Do not use the following default HTTP headers:
-  - X-Forwarded-ClientSrcPort: This header is used to obtain the source ports of clients that access Anti-DDoS Proxy (a Layer 7 proxy).
-  - X-Forwarded-ProxyPort: This header is used to obtain the ports of listeners that access Anti-DDoS Proxy (a Layer 7 proxy).
-  - X-Forwarded-For: This header is used to obtain the IP addresses of clients that access Anti-DDoS Proxy (a Layer 7 proxy).
+  - `X-Forwarded-ClientSrcPort`: This header is used to obtain the source ports of clients that access Anti-DDoS Proxy (a Layer 7 proxy).
+  - `X-Forwarded-ProxyPort`: This header is used to obtain the ports of listeners that access Anti-DDoS Proxy (a Layer 7 proxy).
+  - `X-Forwarded-For`: This header is used to obtain the IP addresses of clients that access Anti-DDoS Proxy (a Layer 7 proxy).
   - Do not use standard HTTP headers or specific widely used custom HTTP headers. The standard HTTP headers include Host, User-Agent, Connection, and Upgrade, and the widely used custom HTTP headers include X-Real-IP, X-True-IP, X-Client-IP, Web-Server-Type, WL-Proxy-Client-IP, eEagleEye-RpcID, EagleEye-TraceID, X-Forwarded-Cluster, and X-Forwarded-Proto. If the preceding headers are used, the original content of the headers is overwritten.
 * `domain` - (Required, ForceNew, String) The domain name for which you want to configure the Static Page Caching policy.
 

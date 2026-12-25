@@ -86,8 +86,8 @@ The following arguments are supported:
   - `PostPaid`: Pay-as-you-go.
   - `PrePaid`: Subscription.
 * `gpu_acceleration` - (Optional, Bool) Whether to enable GPU acceleration. The default value is false.
-  - true: On.
-  - false: closed.
+  - `true`: On.
+  - `false`: closed.
 * `image_id` - (Required, ForceNew, String) The image ID.
 * `instance_group_name` - (Optional, String) The instance group name
 

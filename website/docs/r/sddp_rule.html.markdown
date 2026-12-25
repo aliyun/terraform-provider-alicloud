@@ -101,7 +101,7 @@ The following arguments are supported:
 * `description` - (Optional, ForceNew, String) The description of the rule.
 
   -> **NOTE:** From version 1.222.0, `description` cannot be modified.
-* `lang` - (Optional, String) The language of the content within the request and response. Default value: `zh`. Valid values:
+* `lang` - (Optional, String) The language of the content within the request and response. Defaults to `zh`. Valid values:
   - `zh`: Chinese.
   - `en`: English.
 

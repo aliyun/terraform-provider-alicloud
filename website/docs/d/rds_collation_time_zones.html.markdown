@@ -31,7 +31,7 @@ output "first_rds_collation_time_zones" {
 The following arguments are supported:
 
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform apply`).
-* `collation_time_zones` - (Optional) An array that consists of the character set collations and time zones. See [`collation_time_zones`](#collation_time_zones) below.
+* `collation_time_zones` - (Optional, List) An array that consists of the character set collations and time zones. See [`collation_time_zones`](#collation_time_zones) below.
 
 ---
 

@@ -6,7 +6,7 @@ description: |-
   Provides a list of cloud DBaudit(yundun_dbaudit) instances available to the user.
 ---
 
-# alicloud\_yundun_dbaudit_instance
+# alicloud_yundun_dbaudit_instance
 
 This data source provides a list of cloud DBAudit instances in an Alibaba Cloud account according to the specified filters.
 
@@ -44,6 +44,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `descriptions` - (List) A list of instance descriptions.
 * `instances` - A list of apis.
 

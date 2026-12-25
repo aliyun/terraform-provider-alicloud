@@ -50,8 +50,8 @@ list "alicloud_cs_kubernetes_addon" "installed_with_resource_data" {
 
 This list resource supports the following arguments:
 
-* `cluster_id` - (Required) The ID of the ACK cluster.
-* `name_regex` - (Optional) A regex string to filter installed addons by name.
+* `cluster_id` - (Required, String) The ID of the ACK cluster.
+* `name_regex` - (Optional, String) A regex string to filter installed addons by name.
 
 Each result carries the identity attributes `cluster_id` and `name`.
 

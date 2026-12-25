@@ -95,9 +95,9 @@ The following arguments are supported:
   - `tcp`: forwards TCP packets.
   - `udp`: forwards UDP packets.
   - `any`: forwards packets of all protocols. If `IpProtocol` is set to `Any`, both `ExternalPort` and `InternalPort` must also be set to `Any` to implement DNAT IP mapping.
-* `port_break` - (Optional, Bool) Specifies whether to enable port break. Valid values:
+* `port_break` - (Optional, Bool) Specifies whether to enable port break. Defaults to `false`. Valid values:
   - `true`: Enables port break.
-  - `false` (default): Disables port break.
+  - `false`: Disables port break.
 
   -> **NOTE:**  If a DNAT entry and an SNAT entry share the same public IP address and you need to configure a port number greater than 1024, you must set `port_break` to `true`. `port_break` is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
 * `name` - (Optional, Deprecated since v1.119.1, String) Field `name` has been deprecated from provider version 1.119.1. New field `forward_entry_name` instead.

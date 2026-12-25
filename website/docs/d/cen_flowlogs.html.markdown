@@ -80,8 +80,8 @@ The following arguments are supported:
 * `flow_log_version` - (Optional, String) Flowlog Version.
 * `interval` - (Optional, Int) The duration of the capture window for the flow log to capture traffic. Unit: seconds. Valid values: `60` or `600`. The default value is `600`.
 * `log_store_name` - (Optional, String) The LogStore that stores the flowlog.
-* `page_number` - (Optional) Current page number.
-* `page_size` - (Optional) Number of records per page.
+* `page_number` - (Optional, Int) Current page number.
+* `page_size` - (Optional, Int) Number of records per page.
 * `project_name` - (Optional, String) The Project that stores the flowlog.
 * `region_id` - (Optional, String) Region id
 * `status` - (Optional, String) The status of the flow log. Valid values: `Active` (started) and `InActive` (not started).

@@ -147,7 +147,7 @@ resource "alicloud_fc_function_async_invoke_config" "default" {
 
 * `service_name` - (Required, ForceNew, String) Name of the Function Compute Function, omitting any version or alias qualifier.
 * `function_name` - (Required, ForceNew, String) Name of the Function Compute Function.
-* `destination_config` - (Optional) Configuration block with destination configuration. See [`destination_config`](#destination_config) below.
+* `destination_config` - (Optional, List) Configuration block with destination configuration. See [`destination_config`](#destination_config) below.
 * `maximum_event_age_in_seconds` - (Optional, Int) Maximum age of a request that Function Compute sends to a function for processing in seconds. Valid values between 1 and 2592000 (between 60 and 21600 before v1.167.0).
 * `maximum_retry_attempts` - (Optional, Int) Maximum number of times to retry when the function returns an error. Valid values between 0 and 8 (between 0 and 2 before v1.167.0). Defaults to `2`.
 * `stateful_invocation` - (Optional, Bool) Function Compute async job configuration(also known as Task Mode). valid values true or false, default `false`
@@ -161,8 +161,8 @@ resource "alicloud_fc_function_async_invoke_config" "default" {
 
 The following arguments are optional:
 
-* `on_failure` - (Optional) Configuration block with destination configuration for failed asynchronous invocations. See [`on_failure`](#destination_config-on_failure) below.
-* `on_success` - (Optional) Configuration block with destination configuration for successful asynchronous invocations. See [`on_success`](#destination_config-on_success) below.
+* `on_failure` - (Optional, List) Configuration block with destination configuration for failed asynchronous invocations. See [`on_failure`](#destination_config-on_failure) below.
+* `on_success` - (Optional, List) Configuration block with destination configuration for successful asynchronous invocations. See [`on_success`](#destination_config-on_success) below.
 
 ---
 

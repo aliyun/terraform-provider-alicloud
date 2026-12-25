@@ -73,7 +73,7 @@ resource "alicloud_vpc_flow_log" "example" {
 
 The following arguments are supported:
 
-* `aggregation_interval` - (Optional, Computed, String, Available since v1.205.0) The sampling interval of the flow log. Unit: seconds. Valid values: `1`, `5`, and `10` (default).
+* `aggregation_interval` - (Optional, Computed, String, Available since v1.205.0) The sampling interval of the flow log. Unit: seconds. Defaults to `10`. Valid values: `1`, `5`, and `10`.
 * `description` - (Optional, String) The Description of the VPC Flow Log.
 * `flow_log_name` - (Optional, String) The Name of the VPC Flow Log.
 * `ip_version` - (Optional, Computed, String, Available since v1.243.0) The IP address type of the collected traffic.
@@ -87,13 +87,13 @@ The following arguments are supported:
   - `VPC`: All ENIs in the VPC.
 * `status` - (Optional, Computed, String) The status of the VPC Flow Log. Valid values: `Active` and `Inactive`.
 * `tags` - (Optional, Map, Available since v1.205.0) The tag of the current instance resource.
-* `traffic_path` - (Optional, ForceNew, Computed, List, Available since v1.205.0) The collected flow path. Value:
-  - *all**: indicates full acquisition.
-  - *internetGateway**: indicates public network traffic collection.
+* `traffic_path` - (Optional, ForceNew, Computed, List, Available since v1.205.0) The collected flow path. Valid values:
+  - `all`: indicates full acquisition.
+  - `internetGateway`: indicates public network traffic collection.
 * `traffic_type` - (Required, ForceNew, String) The type of traffic collected. Valid values: `All`, `Allow`, `Drop`.
-  - *All**: All traffic.
-  - *Allow**: Access control allowedtraffic.
-  - *Drop**: Access control denied traffic.
+  - `All`: All traffic.
+  - `Allow`: Access control allowedtraffic.
+  - `Drop`: Access control denied traffic.
 
 ## Attributes Reference
 

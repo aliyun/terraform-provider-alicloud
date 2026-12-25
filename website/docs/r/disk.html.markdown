@@ -14,6 +14,8 @@ Provides a ECS disk resource.
 
 -> **NOTE:** One of `size` or `snapshot_id` is required when specifying an ECS disk. If all of them be specified, `size` must more than the size of snapshot which `snapshot_id` represents. Currently, `alicloud_disk` doesn't resize disk.
 
+-> **NOTE:** Using `storage_cluster_id` requires the `ecs:ModifyDiskDeployment` permission in the RAM policy.
+
 ## Example Usage
 
 ```terraform
@@ -75,18 +77,18 @@ The following arguments are supported:
 * `bursting_enabled` - (Optional, Bool, Available since v1.237.0) Specifies whether to enable the performance burst feature. Valid values: `true`, `false`.
 
   -> **NOTE:** `bursting_enabled` is only valid when `category` is `cloud_auto`; specifying it for other categories is rejected by the API. When `category` is changed to `cloud_auto` in the same apply (for example from `cloud_essd`), the provider defers the `BurstingEnabled` update until the disk category has been confirmed as `cloud_auto` by `ModifyDiskSpec` and `WaitForState`, because the API rejects `BurstingEnabled` on a non-`cloud_auto` disk.
-* `category` - (Optional, String) The category of the data disk. Default value: `cloud_efficiency`. Valid Values: `cloud`, `cloud_efficiency`, `cloud_ssd`, `cloud_essd`, `cloud_auto`, `cloud_essd_entry`, `cloud_regional_disk_auto`, `elastic_ephemeral_disk_standard`, `elastic_ephemeral_disk_premium`, `cloud_agentic_disk`.
+* `category` - (Optional, String) The category of the data disk. Defaults to `cloud_efficiency`. Valid values: `cloud`, `cloud_efficiency`, `cloud_ssd`, `cloud_essd`, `cloud_auto`, `cloud_essd_entry`, `cloud_regional_disk_auto`, `elastic_ephemeral_disk_standard`, `elastic_ephemeral_disk_premium`, `cloud_agentic_disk`.
 
   -> **NOTE:** When `category` is `cloud_auto`, the `bursting_enabled` and `provisioned_iops` parameters become applicable; they are rejected by the API for other categories. **NOTE:** Category conversion (for example from `cloud_essd` to `cloud_auto`) is applied asynchronously by the API: the disk may report the transitional status `Modifying` while the conversion runs, and even after the status returns to `Available` the category may still report the previous value for some time. The provider therefore waits within a single `DescribeDisks` response until the status is `Available`/`In_use` and the category already equals the requested value before completing the update, and this wait is bounded by the `update` timeout (default 30 mins). Conversion duration depends on the disk (throughput, capacity and the previous category) and has no completion guarantee; set `timeouts.update` explicitly for large disks whose conversion may take longer.
 
   -> **NOTE:** `cloud_agentic_disk` creates an Agentic Disk that must be in an Agentic DiskPool: set `storage_cluster_id` to the DiskPool ID and use the same zone as the DiskPool in `zone_id`. Agentic Disks support pay-as-you-go billing only (`payment_type = "PayAsYouGo"`), cannot be created with `instance_id`, and the disk capacity must not exceed the remaining capacity of the DiskPool. Agentic Disks do not support disk specification changes, converting the billing method to subscription, cloning or asynchronous replication. Changing `category` to or from `cloud_agentic_disk` forces a new disk to be created.
 
   -> **NOTE:** When changing `category` on an existing `cloud_agentic_disk` disk, the new value must be known at plan time. If it is unknown, the provider rejects the plan without replacing the disk or calling the API. Apply the resource that produces the value first, then run plan again. For a non-Agentic disk with an unknown target category the plan is allowed; the resolved Agentic constraints are validated at apply time before the first API call, and in a replacement the old disk is destroyed before that validation runs. During disk creation, an unknown `category` is allowed and its Agentic constraints are validated after the value resolves and before any API call.
-* `delete_auto_snapshot` - (Optional, Bool) Specifies whether to delete the automatic snapshots of the disk when the disk is released. Default value: `false`.
-* `delete_with_instance` - (Optional, Computed, Bool) Specifies whether to release the disk along with its associated instance. Default value: `false`.
+* `delete_auto_snapshot` - (Optional, Bool) Specifies whether to delete the automatic snapshots of the disk when the disk is released. Defaults to `false`.
+* `delete_with_instance` - (Optional, Computed, Bool) Specifies whether to release the disk along with its associated instance. Defaults to `false`.
 * `description` - (Optional, String) The description of the disk. The description must be 2 to 256 characters in length and cannot start with http:// or https://.
 * `disk_name` - (Optional, Computed, String) The name of the data disk. The name must be 2 to 128 characters in length and can contain letters, digits, colons (:), underscores (_), periods (.), and hyphens (-). The name must start with a letter.
-* `dry_run` - (Optional, Bool) Specifies whether to check the validity of the request without actually making the request.request Default value: `false`. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to check the validity of the request without actually making the request. Defaults to `false`. Valid values:
   - `true`: The validity of the request is checked, but the request is not made. Check items include the required parameters, request format, service limits, and available ECS resources. If the check fails, the corresponding error message is returned. If the check succeeds, the DryRunOperation error code is returned.
   - `false`: The validity of the request is checked. If the check succeeds, a 2xx HTTP status code is returned and the request is made.
 * `enable_auto_snapshot` - (Deprecated, Optional, Bool) Specifies whether the automatic snapshot policy feature is enabled for the cloud disk. Valid values: `true` and `false`. The default value is empty, which indicates that the current value is not changed.
@@ -95,19 +97,19 @@ The following arguments are supported:
 * `encrypt_algorithm` - (Optional, String) The encryption algorithm used to encrypt the disk.
 
   -> **NOTE:** `encrypt_algorithm` is only valid when `encrypted` is `true`.
-* `encrypted` - (Optional, ForceNew, Computed, Bool) Specifies whether to encrypt the disk. Default value: `false`. Valid values:
+* `encrypted` - (Optional, ForceNew, Computed, Bool) Specifies whether to encrypt the disk. Defaults to `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
 * `force_delete` - (Optional, Bool, Available since v2.1.1) Specifies whether to release the disk during destroy even when the default behavior cannot release it, for example a `payment_type = "Subscription"` disk. Defaults to `false`. When set to `true`, the provider converts the disk to `PayAsYouGo` (`ModifyDiskChargeType`), detaches it with `DeleteWithInstance=false`, waits until the disk is `Available` and then releases it (`DeleteDisk`).
 
   -> **NOTE:** `force_delete` deletes the disk and all data on it, and the release cannot be undone. It takes priority over the legacy behavior that only removes a PrePaid disk with `delete_with_instance = true` from the state. `force_delete` does not support multi-attach disks (`multi_attach = "Enabled"`); the destroy fails with an actionable error and the disk is kept. The billing method conversion requires the disk to be attached to a Subscription instance and is limited to one successful call per disk every five minutes.
 * `instance_id` - (Optional, Computed, String) The ID of the instance to which the created subscription disk is automatically attached.
-  * After you specify the instance ID, the specified `resource_group_id`, `tags`, and `kms_key_id` parameters are ignored.
-  * For `cloud_regional_disk_auto`, `zone_id` is not required. For other disk categories, specify exactly one of `zone_id` or `instance_id`.
+  - After you specify the instance ID, the specified `resource_group_id`, `tags`, and `kms_key_id` parameters are ignored.
+  - For `cloud_regional_disk_auto`, `zone_id` is not required. For other disk categories, specify exactly one of `zone_id` or `instance_id`.
 * `kms_key_id` - (Optional, ForceNew, Computed, String) The ID of the Key Management Service (KMS) key that is used for the disk.
 
   -> **NOTE:** `kms_key_id` is only valid when `encrypted` is `true`.
-* `multi_attach` - (Optional, ForceNew, Computed, String, Available since v1.237.0) Specifies whether to enable the multi-attach feature for the disk. Default value: `Disabled`. Valid values: `Enabled`, `Disabled`.
+* `multi_attach` - (Optional, ForceNew, Computed, String, Available since v1.237.0) Specifies whether to enable the multi-attach feature for the disk. Defaults to `Disabled`. Valid values: `Enabled`, `Disabled`.
 
   -> **NOTE:** Currently, `multi_attach` can only be set to `Enabled` when `category` is `cloud_essd` or `cloud_agentic_disk`.
 * `payment_type` - (Optional, Computed, String) The payment type of the disk. Default to `PayAsYouGo`. Valid values: `PayAsYouGo`, `Subscription`. If you want to change the disk payment type, the `instance_id` is required.
@@ -132,21 +134,23 @@ The following arguments are supported:
   - If `category` is set to `elastic_ephemeral_disk_standard`. Valid values: `64` to `8192`.
   - If `category` is set to `elastic_ephemeral_disk_premium`. Valid values: `64` to `8192`.
   - If `category` is set to `cloud_essd`, the valid values are related to `performance_level`. Valid values:
-    - If `performance_level` is set to `PL0`. Valid values: `1` to `65536`.
-    - If `performance_level` is set to `PL1`. Valid values: `20` to `65536`.
-    - If `performance_level` is set to `PL2`. Valid values: `461` to `65536`.
-    - If `performance_level` is set to `PL3`. Valid values: `1261` to `65536`.
+    * If `performance_level` is set to `PL0`. Valid values: `1` to `65536`.
+    * If `performance_level` is set to `PL1`. Valid values: `20` to `65536`.
+    * If `performance_level` is set to `PL2`. Valid values: `461` to `65536`.
+    * If `performance_level` is set to `PL3`. Valid values: `1261` to `65536`.
   - If `category` is set to `cloud_agentic_disk`, the capacity must not exceed the remaining capacity of the DiskPool.
 * `snapshot_id` - (Optional, ForceNew, Computed, String) The ID of the snapshot to use to create the disk.
 
   -> **NOTE:** If the size of the snapshot specified by `snapshot_id` is larger than the value of `size`, the size of the created disk is equal to the specified snapshot size. If the size of the snapshot specified by `snapshot_id` is smaller than the value of `size`, the size of the created disk is equal to the value of `size`.
-* `storage_cluster_id` - (Optional, ForceNew, String, Available since v2.8.0) The ID of the block storage cluster or Agentic DiskPool in which the disk is created. For `category = "cloud_agentic_disk"`, set it to the ID of an existing Agentic DiskPool in the same zone; Agentic DiskPools are created in the EBS console or EBS API and the feature is currently invitation-only. Changing this value forces a new disk to be created.
+* `storage_cluster_id` - (Optional, Computed, String, Available since v2.8.0) The ID of the block storage cluster or Agentic DiskPool in which the disk is created. For `category = "cloud_agentic_disk"`, set it to the ID of an existing Agentic DiskPool in the same zone; Agentic DiskPools are created in the EBS console or EBS API and the feature is currently invitation-only. For other disk categories, set it to a dedicated block storage cluster ID to create the disk in that cluster; changing an explicit value migrates the disk in place between the public cloud block storage cluster and a dedicated block storage cluster, or between dedicated block storage clusters. Because the argument is Computed, omitting it keeps the current placement; set it to `""` to migrate an ordinary disk back to the public cloud block storage cluster.
 
-  -> **NOTE:** `storage_cluster_id` conflicts with `storage_set_id` and `storage_set_partition_number`. An Agentic Disk (`category = "cloud_agentic_disk"`) requires `storage_cluster_id` and must be in the same zone as its DiskPool; it only supports pay-as-you-go billing and attaches to an ECS instance with `alicloud_ecs_disk_attachment` rather than `instance_id`. `storage_cluster_id` is set on refresh and import only when the DescribeDisks response contains it. Removing the argument forces a new disk, and for an Agentic Disk the plan is rejected with `storage_cluster_id is required` instead; create a storage-set disk as a separate resource instead of combining it with a disk pool.
+  -> **NOTE:** `storage_cluster_id` conflicts with `storage_set_id` and `storage_set_partition_number`. An Agentic Disk (`category = "cloud_agentic_disk"`) requires `storage_cluster_id` and must be in the same zone as its DiskPool; it only supports pay-as-you-go billing and attaches to an ECS instance with `alicloud_ecs_disk_attachment` rather than `instance_id`. Changing `storage_cluster_id` on an Agentic Disk forces a new disk, and removing the argument or setting it to `""` is rejected with `storage_cluster_id is required`; create a storage-set disk as a separate resource instead of combining it with a disk pool.
+
+  -> **NOTE:** For ordinary disks, only pay-as-you-go disks can be migrated; convert a subscription disk first. An attached disk can be migrated while its instance is `Running` or `Stopped`. The disk and the target cluster must be in the same zone, and the disk category and performance level must be supported by the target cluster (dedicated block storage clusters accept `cloud_essd` with a supported `performance_level`; the provider default `cloud_efficiency` is not accepted). If the target cluster does not support the disk's current category or performance level, adjust them in a separate apply; combining a category/performance change with the migration may be rejected by the service. The migration is asynchronous and may take several minutes for large disks; configure `timeouts.update` when a larger budget is required. `storage_cluster_id` is read back on import and refresh; an explicit empty response clears a stale value.
 * `storage_set_id` - (Optional, ForceNew, String) The ID of the storage set.
 * `storage_set_partition_number` - (Optional, ForceNew, Int) The number of partitions in the storage set.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
-* `type` - (Optional, String, Available since v1.122.0) The type to expand cloud disks. Valid Values: `online`, `offline`. Default to `offline`.
+* `type` - (Optional, String, Available since v1.122.0) The type to expand cloud disks. Valid values: `online`, `offline`. Default to `offline`.
   - `offline`: After you resize a disk offline, you must restart the instance by using the console or by calling the RebootInstance operation for the resizing operation to take effect. For more information, see Restart the instance and RebootInstance.
   - `online`: After you resize a disk online, the resizing operation takes effect immediately and you do not need to restart the instance. You can resize ultra disks, standard SSDs, and ESSDs online.
 * `zone_id` - (Optional, ForceNew, Computed, String) ID of the free zone to which the disk belongs. For `cloud_regional_disk_auto`, `zone_id` is not required. For other disk categories, specify exactly one of `zone_id` or `instance_id`.

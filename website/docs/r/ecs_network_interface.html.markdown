@@ -96,9 +96,9 @@ The following arguments are supported:
 
   -> **NOTE:** You cannot specify both the `ipv4_prefixes` and `ipv4_prefix_count` parameters.
 * `ipv4_prefixes` - (Optional, Computed, Set, Available since v1.213.0) A list of IPv4 prefixes to be assigned to the ENI. Support up to 10. This parameter conflicts with `ipv4_prefix_count`, `private_ip_addresses`, `secondary_private_ip_address_count`, `private_ip_addresses`, `private_ips_count`.
-* `instance_type` - (Optional, ForceNew, Computed, String, Available since v1.223.0) The type of the ENI. Default value: `Secondary`. Valid values: `Secondary`, `Trunk`.
-* `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String, Available since v1.223.0) The communication mode of the ENI. Default value: `Standard`. Valid values: `Standard`, `HighPerformance`.
-* `source_dest_check` - (Optional, Bool, Available since v1.252.0) Indicates whether the source and destination IP address check feature is enabled. To improve network security, enable this feature. Default value: `false`. Valid values: `true`, `false`.
+* `instance_type` - (Optional, ForceNew, Computed, String, Available since v1.223.0) The type of the ENI. Defaults to `Secondary`. Valid values: `Secondary`, `Trunk`.
+* `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String, Available since v1.223.0) The communication mode of the ENI. Defaults to `Standard`. Valid values: `Standard`, `HighPerformance`.
+* `source_dest_check` - (Optional, Bool, Available since v1.252.0) Indicates whether the source and destination IP address check feature is enabled. To improve network security, enable this feature. Defaults to `false`. Valid values: `true`, `false`.
 * `delete_on_release` - (Optional, Computed, Bool) Specifies whether to release the ENI when the associated instance is released. Valid values: `true`, `false`.
 * `name` - (Optional, Deprecated since v1.123.1, String) Field `name` has been deprecated from provider version 1.123.1. New field `network_interface_name` instead
 * `private_ip` - (Optional, ForceNew, Deprecated since v1.123.1, String) Field `private_ip` has been deprecated from provider version 1.123.1. New field `primary_ip_address` instead. This parameter conflicts with `primary_ip_address`.

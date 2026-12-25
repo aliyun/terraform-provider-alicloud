@@ -63,8 +63,8 @@ resource "alicloud_pai_workspace_dataset" "default" {
 
 The following arguments are supported:
 
-* `accessibility` - (Optional, Computed, String) Workspace visibility. The following values are supported:
-  - `PRIVATE` (default): indicates that the workspace is visible to itself and the administrator.
+* `accessibility` - (Optional, Computed, String) Workspace visibility. Defaults to `PRIVATE`. The following values are supported:
+  - `PRIVATE`: indicates that the workspace is visible to itself and the administrator.
   - `PUBLIC`: The workspace is visible to all users.
 * `data_source_type` - (Required, ForceNew, String) The data source type. The following values are supported:
   - `OSS`: Alibaba Cloud Object Storage (OSS).

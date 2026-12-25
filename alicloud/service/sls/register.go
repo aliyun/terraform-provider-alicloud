@@ -23,6 +23,7 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewStoreViewResource,
 			},
 			{TypeName: "alicloud_sls_service", Factory: NewSlsServiceResource},
+			{TypeName: "alicloud_sls_consumer_group", Factory: NewConsumerGroupResource},
 			{
 				TypeName: "alicloud_sls_dashboard",
 				Factory:  NewDashboardResource,

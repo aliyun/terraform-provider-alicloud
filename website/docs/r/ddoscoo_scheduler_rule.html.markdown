@@ -63,7 +63,7 @@ The following arguments are supported:
     `2`: tiered protection.
     `3`: globalization acceleration.
     `6`: Cloud product interaction.
-* `rules` - (Required) The information about the scheduling rules. See [`rules`](#rules) below.
+* `rules` - (Required, List) The information about the scheduling rules. See [`rules`](#rules) below.
 
 ---
 

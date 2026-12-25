@@ -96,13 +96,13 @@ The `extend_info` argument takes a JSON-encoded string. The supported keys depen
 
 Keys for `http` / `https`:
 
-| Key              | Description                                                                                                                                                                                                                            |
-|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `host`           | The value of the `Host` header carried in the HTTP(S) request. When omitted, the primary domain of the target is used. Set this when the target site requires a specific Host header.                                                  |
-| `path`           | The URL path to probe. Defaults to `/`.                                                                                                                                                                                                |
-| `code`           | HTTP response-code threshold used to classify the service as abnormal. Valid values: `400` (Bad Request — use when the probe URL includes parameters and you want to detect invalid-request responses), `500` (Server Error, default). |
-| `sni`            | Whether to enable Server Name Indication during the TLS handshake (HTTPS only). Valid values: `true`, `false`.                                                                                                                         |
-| `followRedirect` | Whether to follow HTTP 3XX redirects (`301`, `302`, `303`, `307`, `308`). Valid values: `true`, `false`.                                                                                                                               |
+| Key                | Description                                                                                                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `host`             | The value of the `Host` header carried in the HTTP(S) request. When omitted, the primary domain of the target is used. Set this when the target site requires a specific Host header.                                                            |
+| `path`             | The URL path to probe. Defaults to `/`.                                                                                                                                                                                                          |
+| `code`             | HTTP response-code threshold used to classify the service as abnormal. Defaults to `500`. Valid values: `400` (Bad Request — use when the probe URL includes parameters and you want to detect invalid-request responses), `500` (Server Error). |
+| `sni`              | Whether to enable Server Name Indication during the TLS handshake (HTTPS only). Valid values: `true`, `false`.                                                                                                                                   |
+| `followRedirect`   | Whether to follow HTTP 3XX redirects (`301`, `302`, `303`, `307`, `308`). Valid values: `true`, `false`.                                                                                                                                         |
 
 Keys for `ping`:
 

@@ -140,7 +140,7 @@ resource "alicloud_nlb_load_balancer" "nlb" {
 
 The following arguments are supported:
 
-* `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Default value: `Ipv4`. Valid values:
+* `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Defaults to `Ipv4`. Valid values:
 
   - `Ipv4`: IPv4.
   - `DualStack`: dual stack.
@@ -156,19 +156,19 @@ The following arguments are supported:
 * `bandwidth_package_id` - (Optional, ForceNew, Computed, String) The ID of the EIP bandwidth plan that is associated with the Internet-facing NLB instance.
 * `cps` - (Optional, Int, Available since v1.245.0) The speed limit of new connections per second processed by NLB instances in each VIP. Value range: `0` to `1000000`.
 
-  - *0** means no speed limit.
+  - `0` means no speed limit.
 * `cross_zone_enabled` - (Optional, Computed, Bool) Specifies whether to enable cross-zone load balancing for the NLB instance. Valid values:
 
   - `true`
   - `false`
-* `deletion_protection_config` - (Optional, Computed, List) Specifies whether to enable deletion protection. Default value: `false`. See [`deletion_protection_config`](#deletion_protection_config) below.
+* `deletion_protection_config` - (Optional, Computed, List) Specifies whether to enable deletion protection. Defaults to `false`. See [`deletion_protection_config`](#deletion_protection_config) below.
 * `ipv6_address_type` - (Optional, Computed, String) The type of IPv6 address used by the NLB instance. Valid values:
   - `Internet`: a public IP address. The domain name of the NLB instance is resolved to the public IP address. Therefore, the NLB instance can be accessed over the Internet.
   - `Intranet`: a private IP address. The domain name of the NLB instance is resolved to the private IP address. Therefore, the NLB instance can be accessed over the VPC where the NLB instance is deployed.
 * `load_balancer_name` - (Optional, String) The name of the NLB instance.
 The value must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The value must start with a letter.
 * `load_balancer_type` - (Optional, ForceNew, Computed, String) The type of the Server Load Balancer (SLB) instance. Valid values: `Network`, `Gateway`, `Inner`.
-* `modification_protection_config` - (Optional, Computed, List) Specifies whether to enable the configuration read-only mode. Default value: `NonProtection`. See [`modification_protection_config`](#modification_protection_config) below.
+* `modification_protection_config` - (Optional, Computed, List) Specifies whether to enable the configuration read-only mode. Defaults to `NonProtection`. See [`modification_protection_config`](#modification_protection_config) below.
 * `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The payment type of the resource. Valid values: `Subscription`, `PayAsYouGo`.
 * `resource_group_id` - (Optional, Computed, String) The ID of the new resource group.
 You can log on to the [Resource Management console](https://resourcemanager.console.aliyun.com/resource-groups) to view resource group IDs.
@@ -176,11 +176,11 @@ You can log on to the [Resource Management console](https://resourcemanager.cons
 * `tags` - (Optional, Map) List of labels.
 * `vpc_id` - (Required, ForceNew, String) The ID of the VPC where the NLB instance is deployed.
 * `zone_mappings` - (Required, Set) Available Area Configuration List. You must add at least two zones. You can add a maximum of 10 zones. See [`zone_mappings`](#zone_mappings) below.
-* `deletion_protection_enabled` - (Optional, Computed, Bool, Available since v1.206.0) Specifies whether to enable deletion protection. Default value: `false`. Valid values:
+* `deletion_protection_enabled` - (Optional, Computed, Bool, Available since v1.206.0) Specifies whether to enable deletion protection. Defaults to `false`. Valid values:
   - `true`: Enable deletion protection.
   - `false`: Disable deletion protection. You cannot set the `deletion_protection_reason`. If the `deletion_protection_reason` is set, the value is cleared.
 * `deletion_protection_reason` - (Optional, Computed, String, Available since v1.206.0) The reason why the deletion protection feature is enabled or disabled. The `deletion_protection_reason` takes effect only when `deletion_protection_enabled` is set to `true`.
-* `modification_protection_status` - (Optional, Computed, String, Available since v1.206.0) Specifies whether to enable the configuration read-only mode. Default value: `NonProtection`. Valid values:
+* `modification_protection_status` - (Optional, Computed, String, Available since v1.206.0) Specifies whether to enable the configuration read-only mode. Defaults to `NonProtection`. Valid values:
   - `NonProtection`: Does not enable the configuration read-only mode. You cannot set the `modification_protection_reason`. If the `modification_protection_reason` is set, the value is cleared.
   - `ConsoleProtection`: Enables the configuration read-only mode. You can set the `modification_protection_reason`.
 * `modification_protection_reason` - (Optional, Computed, String, Available since v1.206.0) The reason why the configuration read-only mode is enabled. The `modification_protection_reason` takes effect only when `modification_protection_status` is set to `ConsoleProtection`.
@@ -191,9 +191,9 @@ You can log on to the [Resource Management console](https://resourcemanager.cons
 
 The deletion_protection_config supports the following:
 
-* `enabled` - (Optional, Computed, Bool) Specifies whether to enable deletion protection. Valid values:
+* `enabled` - (Optional, Computed, Bool) Specifies whether to enable deletion protection. Defaults to `false`. Valid values:
   - `true`: yes
-  - `false` (default): no
+  - `false`: no
 * `reason` - (Optional, Computed, String) The reason why deletion protection is enabled. The reason must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The reason must start with a letter.
 
   -> **NOTE:**  This parameter takes effect only when `DeletionProtectionEnabled` is set to `true`.
@@ -235,10 +235,10 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
 * `create_time` - (String) Resource creation time, using Greenwich Mean Time, formatted as `yyyy-MM-ddTHH:mm:ssZ`.
-* `deletion_protection_config` - Specifies whether to enable deletion protection. Default value: `false`.
+* `deletion_protection_config` - Specifies whether to enable deletion protection. Defaults to `false`.
 * `dns_name` - (String) The domain name of the NLB instance.
 * `load_balancer_business_status` - (String) The business status of the NLB instance.
-* `modification_protection_config` - Specifies whether to enable the configuration read-only mode. Default value: `NonProtection`.
+* `modification_protection_config` - Specifies whether to enable the configuration read-only mode. Defaults to `NonProtection`.
 * `region_id` - (String) The ID of the region where the NLB instance is deployed.
 * `status` - (String) The status of the NLB instance.
 * `zone_mappings` - Available Area Configuration List. You must add at least two zones. You can add a maximum of 10 zones.

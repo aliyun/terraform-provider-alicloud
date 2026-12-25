@@ -58,7 +58,7 @@ resource "alicloud_cms_monitor_group_instances" "example" {
 The following arguments are supported:
 
 * `group_id` - (Required, ForceNew, String) The id of Cms Group.
-* `instances` - (Required) Instance information added to the Cms Group. See [`instances`](#instances) below.
+* `instances` - (Required, List) Instance information added to the Cms Group. See [`instances`](#instances) below.
 
 ---
 

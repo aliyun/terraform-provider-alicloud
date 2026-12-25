@@ -11,6 +11,7 @@ description: |-
 Provides a Nas Smb Acl resource.
 
 Alibaba Cloud SMB protocol file storage service supports user authentication based on AD domain system and permission access control at the file system level. Connecting and accessing the SMB file system as a domain user can implement the requirements for access control at the file and directory level in the SMB protocol file system. The current Alibaba Cloud SMB protocol file storage service does not support multi-user file and directory-level permission access control, and only provides file system-level authentication and access based on the whitelist mechanism that supports cloud accounts and source IP permission groups control.
+
 -> **NOTE:** Available since v1.186.0.
 
 ## Example Usage
@@ -55,13 +56,13 @@ The following arguments are supported:
 * `keytab_md5` - (Required, String) The string that is generated after the system encodes the keytab file by using MD5.
 * `enable_anonymous_access` - (Optional, Bool) Specifies whether to allow anonymous access. Valid values:
   - `true`: The file system allows anonymous access.
-  - `false`: The file system denies anonymous access. Default value: `false`.
+  - `false`: The file system denies anonymous access. Defaults to `false`.
 * `encrypt_data` - (Optional, Bool) Specifies whether to enable encryption in transit. Valid values:
   - `true`: Enables encryption in transit.
-  - `false`: Disables encryption in transit. Default value: `false`.
+  - `false`: Disables encryption in transit. Defaults to `false`.
 * `reject_unencrypted_access` - (Optional, Bool) Specifies whether to deny access from non-encrypted clients. Valid values:
   - `true`: The file system denies access from non-encrypted clients.
-  - `false`: The file system allows access from non-encrypted clients. Default value: `false`.
+  - `false`: The file system allows access from non-encrypted clients. Defaults to `false`.
 * `super_admin_sid` - (Optional, String) The ID of a super admin. The ID must meet the following requirements:
   - The ID starts with `S` and does not contain letters except `S`.
   - The ID contains at least three hyphens (`-`) as delimiters.

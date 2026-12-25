@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "basic",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "87bcf598382ac5ec67a719d30f27b2b8da41c4eb4ee4e2e4e8998733e176a772",
+      "documentationOnly": "The example needs a bastion host instance, which carries a paid license. The DocsExampleTest HCL task is assigned a CI account with no pre-existing bastion host instance, and buying one there is refused by BssOpenApi CreateInstance with InvalidParameter 订单必选项未选择 (request 01A2A6F9-C477-54AD-965B-E99071FF5337), so the scene cannot execute in CI; the data source read, its filters and the underlying alicloud_bastionhost_policy lifecycle are covered by TestAccAliCloudBastionhostPoliciesDataSource and TestAccAliCloudBastionhostPolicy_basic on an account whose instance is reused."
+    },
+    {
+      "id": "nameRegex",
+      "blocks": [
+        1,
+        2
+      ],
+      "originalSha256": "406b529b390bd9b2043444318f181de283ae1da0e2671b3c9cfb78c99bba0fc7",
+      "documentationOnly": "The example needs a bastion host instance, which carries a paid license. The DocsExampleTest HCL task is assigned a CI account with no pre-existing bastion host instance, and buying one there is refused by BssOpenApi CreateInstance with InvalidParameter 订单必选项未选择 (request 01A2A6F9-C477-54AD-965B-E99071FF5337), so the scene cannot execute in CI; the name_regex filter is covered by the TestAccAliCloudBastionhostPoliciesDataSource nameRegex and allFilters steps, whose instance is reused."
+    }
+  ]
+}

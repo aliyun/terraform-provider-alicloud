@@ -9,6 +9,7 @@ description: |-
 # alicloud_vpc_public_ip_address_pool_cidr_block
 
 Provides a VPC Public Ip Address Pool Cidr Block resource.
+
 -> **NOTE:** Only users who have the required permissions can use the IP address pool feature of Elastic IP Address (EIP). To apply for the required permissions, [submit a ticket](https://smartservice.console.aliyun.com/service/create-ticket).
 
 For information about VPC Public Ip Address Pool Cidr Block and how to use it, see [What is Public Ip Address Pool Cidr Block](https://www.alibabacloud.com/help/en/virtual-private-cloud/latest/429100).

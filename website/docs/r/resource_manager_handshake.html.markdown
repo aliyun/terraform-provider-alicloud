@@ -46,8 +46,8 @@ The description can be up to 1,024 characters in length.
 * `target_entity` - (Required, ForceNew, String) The ID or logon email address of the account that you want to invite.
 * `target_type` - (Required, ForceNew, String) The type of the invited account. Valid values:
 
-  - Account: indicates the ID of the account.
-  - Email: indicates the logon email address of the account.
+  - `Account`: indicates the ID of the account.
+  - `Email`: indicates the logon email address of the account.
 
 ## Attributes Reference
 

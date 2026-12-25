@@ -33,6 +33,7 @@ func ServicePackage() conns.ServicePackage {
 			// policy for new types). It lives alongside the SDKv2 resources in the same
 			// ServicePackage; fwadapt.WrapResource adapts it into the provider.
 			{TypeName: "alicloud_pvtz_inbound_endpoint", Factory: NewInboundEndpointResource},
+			{TypeName: "alicloud_pvtz_custom_line", Factory: NewCustomLineResource},
 		},
 	}
 }

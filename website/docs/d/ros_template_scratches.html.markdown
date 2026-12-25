@@ -47,8 +47,8 @@ The following arguments are supported:
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List)  A list of Template Scratch IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The status of the resource. Valid Values: `GENERATE_IN_PROGRESS`, `GENERATE_COMPLETE` and `GENERATE_FAILED`.
-* `template_scratch_type` - (Optional, String) The type of the template scratch. Valid Values: `ResourceImport`, `ArchitectureReplication`.
+* `status` - (Optional, String) The status of the resource. Valid values: `GENERATE_IN_PROGRESS`, `GENERATE_COMPLETE` and `GENERATE_FAILED`.
+* `template_scratch_type` - (Optional, String) The type of the template scratch. Valid values: `ResourceImport`, `ArchitectureReplication`.
 
 ## Attributes Reference
 

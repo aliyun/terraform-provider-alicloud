@@ -81,31 +81,25 @@ The following arguments are supported:
 
 Limitations:
 
-- Length is 2~128 English or Chinese characters.
-- It must start with an uppercase or lowercase letter or Chinese, and cannot start with `http://` and `https://`.
-- Can contain numbers, colons (:), underscores (_), or dashes (-).
+* Length is 2~128 English or Chinese characters.
+* It must start with an uppercase or lowercase letter or Chinese, and cannot start with `http://` and `https://`.
+* Can contain numbers, colons (:), underscores (_), or dashes (-).
 
-* `dry_run` - (Optional, Bool) Whether to PreCheck the creation request.
+* `dry_run` - (Optional, Bool) Whether to PreCheck the creation request. The pre-check operation helps you check the validity of parameters and dependency conditions, and does not actually create an instance, nor does it incur costs. Defaults to `false`. Valid values:
+  - `true`: The check request is sent and the protocol service is not created. The check items include whether the required parameters, request format, and business restriction dependency conditions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the 200 HttpCode is returned, but the ProtocolServiceId is empty.
+  - `false`: Send a normal request and directly create an instance after passing the check.
 
-The pre-check operation helps you check the validity of parameters and dependency conditions, and does not actually create an instance, nor does it incur costs.
-
-Value:
-
-- true: The check request is sent and the protocol service is not created. The check items include whether the required parameters, request format, and business restriction dependency conditions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the 200 HttpCode is returned, but the ProtocolServiceId is empty.
-- false (default): Send a normal request and directly create an instance after passing the check.
-
--> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
+  -> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
 
 * `file_system_id` - (Required, ForceNew, String) The ID of the file system.
 * `protocol_spec` - (Required, ForceNew, String) The specification of the protocol machine cluster. Valid values: `General`, `CL1`, `CL2`.
   - Value range: General、CL1、CL2
-  - Default value: `General`
 * `protocol_throughput` - (Optional, ForceNew, Computed, Int) The throughput of the protocol service. Unit: MB/s.
 * `protocol_type` - (Required, ForceNew, String) The protocol type supported by the protocol service. Valid values: `NFS`.
 
 Value range:
 
-- NFS: Protocol Service supports NFS protocol access.
+* NFS: Protocol Service supports NFS protocol access.
 
 * `vswitch_id` - (Optional, ForceNew, String) The VSwitchId of the protocol service.
 * `vpc_id` - (Optional, ForceNew, String) The VpcId of the protocol service, which must be consistent with the VPC of the file system.

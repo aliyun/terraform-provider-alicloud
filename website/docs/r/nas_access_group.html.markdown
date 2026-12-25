@@ -49,12 +49,9 @@ The following arguments are supported:
 * `access_group_name` - (Optional, ForceNew, Computed, String) The name of the permission group. Exactly one of `access_group_name`, `name` must be specified.
 * `access_group_type` - (Optional, ForceNew, Computed, String) Permission group types, including Vpc. Exactly one of `access_group_type`, `type` must be specified.
 * `description` - (Optional, String) Permission group description information.
-* `file_system_type` - (Optional, ForceNew, String) File system type. Default Value: `standard`. Valid values: `standard`, `extreme`.
-
-Value:
-
-- standard (default): Universal NAS
-- extreme: extreme NAS
+* `file_system_type` - (Optional, ForceNew, String) File system type. Defaults to `standard`. Valid values:
+  - `standard`: Universal NAS
+  - `extreme`: extreme NAS
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 

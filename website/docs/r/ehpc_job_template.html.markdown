@@ -41,18 +41,18 @@ The following arguments are supported:
 * `array_request` - (Optional, String) Queue Jobs, Is of the Form: 1-10:2.
 * `clock_time` - (Optional, String) Job Maximum Run Time.
 * `command_line` - (Required, String) Job Commands.
-* `gpu` - (Optional, Int) A Single Compute Node Using the GPU Number.Possible Values: 1~20000.
+* `gpu` - (Optional, Int) A Single Compute Node Using the GPU Number. Valid values: `1~20000`.
 * `job_template_name` - (Required, String) A Job Template Name.
 * `mem` - (Optional, String) A Single Compute Node Maximum Memory.
-* `node` - (Optional, Int) Submit a Task Is Required for Computing the Number of Data Nodes to Be. Possible Values: 1~5000 .
+* `node` - (Optional, Int) Submit a Task Is Required for Computing the Number of Data Nodes to Be. Valid values: `1~5000`.
 * `package_path` - (Optional, String) Job Commands the Directory.
-* `priority` - (Optional, Int) The job priority. Valid values: `0` to `9`. A larger value indicates a higher priority. Default value: `0`.
+* `priority` - (Optional, Int) The job priority. Defaults to `0`. Valid values: `0` to `9`. A larger value indicates a higher priority.
 * `queue` - (Optional, String) The Job Queue.
 * `re_runable` - (Optional, Computed, Bool) If the Job Is Support for the Re-Run.
 * `runas_user` - (Optional, String) The name of the user who performed the job.
 * `stderr_redirect_path` - (Optional, String) Error Output Path.
 * `stdout_redirect_path` - (Optional, String) Standard Output Path and.
-* `task` - (Optional, Int) A Single Compute Node Required Number of Tasks. Possible Values: 1~20000 .
+* `task` - (Optional, Int) A Single Compute Node Required Number of Tasks. Valid values: `1~20000`.
 * `thread` - (Optional, Int) A Single Task and the Number of Required Threads.
 * `variables` - (Optional, String) The environment variables of the job, in JSON array format. The variables can be accessed in the job execution file. Each element is an object with the keys `Name` and `Value`. For example, `[{"Name":"ENV_NAME","Value":"ENV_VALUE"}]`.
 

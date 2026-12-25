@@ -68,8 +68,8 @@ resource "alicloud_mongodb_serverless_instance" "example" {
 The following arguments are supported:
 
 * `account_password` - (Required, Sensitive, String) The password of the database logon account.
-  * The password length is `8` to `32` bits.
-  * The password consists of at least any three of uppercase letters, lowercase letters, numbers, and special characters. The special character is `!#$%^&*()_+-=`. The MongoDB Serverless instance provides a default database login account. This account cannot be modified. You can only set or modify the password for this account.
+  - The password length is `8` to `32` bits.
+  - The password consists of at least any three of uppercase letters, lowercase letters, numbers, and special characters. The special character is `!#$%^&*()_+-=`. The MongoDB Serverless instance provides a default database login account. This account cannot be modified. You can only set or modify the password for this account.
 * `auto_renew` - (Optional, Bool) Set whether the instance is automatically renewed.
 * `capacity_unit` - (Required, Int) The I/O throughput consumed by the instance. Valid values: `100` to `8000`.
 * `db_instance_description` - (Optional, String) The db instance description.
@@ -83,7 +83,7 @@ The following arguments are supported:
 * `period` - (Optional, Int) The purchase duration of the instance, in months. Valid values: `1` to `9`, `12`, `24`, `36`, `60`.
 * `period_price_type` - (Optional, String) The period price type. Valid values: `Day`, `Month`.
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group.
-* `security_ip_groups` - (Optional) An array that consists of the information of IP whitelists. See [`security_ip_groups`](#security_ip_groups) below.
+* `security_ip_groups` - (Optional, List) An array that consists of the information of IP whitelists. See [`security_ip_groups`](#security_ip_groups) below.
 * `storage_engine` - (Optional, Computed, String) The storage engine used by the instance. Valid values: `WiredTiger`.
 * `vswitch_id` - (Required, ForceNew, String) The of the vswitch.
 * `zone_id` - (Required, ForceNew, String) The ID of the zone. Use this parameter to specify the zone created by the instance.

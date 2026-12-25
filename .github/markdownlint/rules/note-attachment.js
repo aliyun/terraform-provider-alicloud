@@ -42,8 +42,11 @@ module.exports = {
     const listRe = /^(\s*)(?:[*+] |\d+\. |- )/;
     const fenceRe = /^\s{0,3}(```+|~~~+)/;
     const headingRe = /^#{1,6} /;
-    // House attribute bullet: `* \`attr_name\` - ...`
-    const attrBulletRe = /^\s*[*+] `[^`]+`/;
+    // House attribute bullet: `<marker> \`attr_name\` - ...`, with `*`,
+    // `-`, or `+` depending on the list nesting level. Requires the trailing
+    // dash so a value bullet like `- \`3.0\`: ...` at the same indentation is
+    // never mistaken for an attribute.
+    const attrBulletRe = /^\s*[*+-] `[^`]+`\s*-/;
     const indentOf = (line) => line.match(/^ */)[0].length;
     const isBlank = (line) => line.trim() === "";
 

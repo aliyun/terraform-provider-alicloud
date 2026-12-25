@@ -65,11 +65,11 @@ The alicloud_adb_cluster resource allows you to manage your adb cluster, but Ter
 
 The following arguments are supported:
 
-* `auto_renew_period` - (Optional, Computed, Int) Auto-renewal period of an cluster, in the unit of the month. It is valid when `payment_type` is `Subscription`. Valid values: `1`, `2`, `3`, `6`, `12`, `24`, `36`. Default Value: `1`.
+* `auto_renew_period` - (Optional, Computed, Int) Auto-renewal period of an cluster, in the unit of the month. It is valid when `payment_type` is `Subscription`. Defaults to `1`. Valid values: `1`, `2`, `3`, `6`, `12`, `24`, `36`.
 * `compute_resource` - (Optional, String) The specifications of computing resources in elastic mode. The increase of resources can speed up queries. AnalyticDB for MySQL automatically scales computing resources. For more information, see [ComputeResource](https://www.alibabacloud.com/help/en/analyticdb-for-mysql/developer-reference/api-adb-2019-03-15-describecomputeresource)
 * `db_cluster_category` - (Required, String) The db cluster category. Valid values: `Basic`, `Cluster`, `MixedStorage`.
 * `db_cluster_class` - (Deprecated since v1.121.2, String) It duplicates with attribute `db_node_class` and is deprecated from 1.121.2.
-* `db_cluster_version` - (Optional, ForceNew, String) The db cluster version. Valid values: `3.0`. Default Value: `3.0`.
+* `db_cluster_version` - (Optional, ForceNew, String) The db cluster version. Defaults to `3.0`. Valid values: `3.0`.
 * `db_node_class` - (Optional, Computed, String) The db node class. For more information, see [DBClusterClass](https://help.aliyun.com/document_detail/190519.html)
 * `db_node_count` - (Optional, Computed, Int) The db node count.
 * `db_node_storage` - (Optional, Computed, Int) The db node storage.
@@ -79,7 +79,7 @@ The following arguments are supported:
 * `mode` - (Required, String) The mode of the cluster. Valid values: `reserver`, `flexible`.
 * `modify_type` - (Optional, String) The modify type.
 * `pay_type` - (Deprecated since v1.166.0, String) Field `pay_type` has been deprecated. New field `payment_type` instead. Valid values: `PostPaid`, `PrePaid`. This parameter conflicts with `payment_type`.
-* `payment_type` - (Optional, Computed, String) The payment type of the resource. Valid values: `PayAsYouGo` and `Subscription`. Default Value: `PayAsYouGo`. This parameter conflicts with `pay_type`.
+* `payment_type` - (Optional, Computed, String) The payment type of the resource. Defaults to `PayAsYouGo`. Valid values: `PayAsYouGo` and `Subscription`. This parameter conflicts with `pay_type`.
 
   -> **NOTE:** The `payment_type` supports updating from v1.166.0+.
 * `period` - (Optional, Int) The duration that you will buy DB cluster (in month). It is valid when `payment_type` is `Subscription`. Valid values: `1~9`, 12, 24, 36.
@@ -91,17 +91,17 @@ The following arguments are supported:
 * `vswitch_id` - (Optional, ForceNew, String) The vswitch id.
 * `zone_id` - (Optional, ForceNew, Computed, String) The zone ID of the resource.
 * `vpc_id` - (Optional, ForceNew, Computed, String, Available since v1.178.0) The vpc ID of the resource.
-* `elastic_io_resource_size` - (Optional, Computed, String, Available since v1.207.0) The specifications of a single elastic resource node. Default Value: `8Core64GB`. Valid values:
+* `elastic_io_resource_size` - (Optional, Computed, String, Available since v1.207.0) The specifications of a single elastic resource node. Defaults to `8Core64GB`. Valid values:
   - `8Core64GB`: If you set `elastic_io_resource_size` to `8Core64GB`, the specifications of an EIU are 24 cores and 192 GB memory.
   - `12Core96GB`: If you set `elastic_io_resource_size` to `12Core96GB`, the specifications of an EIU are 36 cores and 288 GB memory.
   - `16Core128GB`: (Available since v1.237.0)If you set `elastic_io_resource_size` to `16Core128GB`, the specifications of an EIU are 48 cores and 384 GB memory.
-* `disk_performance_level` - (Optional, Computed, String, Available since v1.207.0) The ESSD performance level. Default Value: `PL1`. Valid values: `PL1`, `PL2`, `PL3`.
-* `disk_encryption` - (Optional, ForceNew, Bool, Available since v1.219.0) Specifies whether to enable disk encryption. Default Value: `false`. Valid values: `true`, `false`.
+* `disk_performance_level` - (Optional, Computed, String, Available since v1.207.0) The ESSD performance level. Defaults to `PL1`. Valid values: `PL1`, `PL2`, `PL3`.
+* `disk_encryption` - (Optional, ForceNew, Bool, Available since v1.219.0) Specifies whether to enable disk encryption. Defaults to `false`. Valid values: `true`, `false`.
 * `kms_id` - (Optional, ForceNew, String, Available since v1.219.0) The Key Management Service (KMS) ID that is used for disk encryption. `kms_id` is valid only when `disk_encryption` is set to `true`.
-* `enable_ssl` - (Optional, Bool, Available since v1.230.0) Specifies whether to enable SSL encryption. Default Value: `false`. Valid values: `true`, `false`.
+* `enable_ssl` - (Optional, Bool, Available since v1.230.0) Specifies whether to enable SSL encryption. Defaults to `false`. Valid values: `true`, `false`.
 * `kernel_version` - (Optional, Computed, String, Available since v1.240.0) The minor version to which you want to update.
-* `switch_mode` - (Optional, Int, Available since v1.240.0) The time when to perform the update. Valid values:
-  - `0` (default): immediately performs the update.
+* `switch_mode` - (Optional, Int, Available since v1.240.0) The time when to perform the update. Defaults to `0`. Valid values:
+  - `0`: immediately performs the update.
   - `1`: performs the update during the maintenance window.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.

@@ -35,8 +35,8 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List) A list of Storage Bundle IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Storage Bundle name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `page_number` - (Optional) Page number.
-* `page_size` - (Optional) Page size. Default to `50`.
+* `page_number` - (Optional, Int) Page number.
+* `page_size` - (Optional, Int) Page size. Default to `50`.
 
 ## Attributes Reference
 

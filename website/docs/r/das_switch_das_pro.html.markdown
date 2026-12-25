@@ -71,7 +71,7 @@ resource "alicloud_das_switch_das_pro" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) The ID of the database instance.
-* `sql_retention` - (Optional, ForceNew, Computed, Int) The storage duration of SQL Explorer data. Valid values: `30`, `180`, `365`, `1095`, `1825`. Unit: days. Default value: `30`.
+* `sql_retention` - (Optional, ForceNew, Computed, Int) The storage duration of SQL Explorer data. Defaults to `30`. Valid values: `30`, `180`, `365`, `1095`, `1825`. Unit: days.
 * `user_id` - (Optional, ForceNew, Computed, String) The ID of the Alibaba Cloud account that is used to create the database instance.
 
 ## Attributes Reference

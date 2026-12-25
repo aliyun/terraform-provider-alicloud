@@ -58,8 +58,8 @@ The following attributes are exported:
 * `create_time` - (String) The authorization time of the security access agent permission.
 * `instance_id` - (String) The ID of the instance.
 * `origin_info` - (String) The source information of the security access agent permission is enabled, and the return value is as follows:
-  * **Owner Authorization**: The UID of the owner in parentheses.
-  * **Work Order Authorization**: The ticket number in parentheses is the number of the user to apply for permission.
+  - `Owner Authorization`: The UID of the owner in parentheses.
+  - `Work Order Authorization`: The ticket number in parentheses is the number of the user to apply for permission.
 * `proxy_access_id` - (Optional, String) Security Protection authorization ID. After the target user is authorized by the security protection agent, the system automatically generates a security protection authorization ID, which is globally unique.
 * `user_name` - (String) User nickname.
 * `user_uid` - (String) User UID.

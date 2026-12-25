@@ -1,6 +1,7 @@
 package adb
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strconv"
@@ -57,6 +58,11 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ValidateFunc: validators.StringInSlice([]string{"PayAsYouGo", "Subscription"}, false),
+			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'Subscription' instance. When set to true, the instance is converted to 'PayAsYouGo' before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a Subscription instance.",
 			},
 			"secondary_vswitch_id": {
 				Type:     schema.TypeString,
@@ -677,15 +683,41 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 }
 
 func ResourceAdbDbClusterLakeVersionDelete(d *schema.ResourceData, meta interface{}) error {
-
+	ctx := context.Background()
 	if v, ok := d.GetOk("payment_type"); ok && fmt.Sprint(v) == "Subscription" {
-		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply) or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		if !d.Get("force_delete").(bool) {
+			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply), set 'force_delete' to true to convert it to 'PayAsYouGo' before deletion, or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		}
+		// Conversion, confirmation, and deletion share a single delete budget; the regular PayAsYouGo path keeps its original timeout semantics.
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, d.Timeout(schema.TimeoutDelete))
+		defer cancel()
+		err := transformAdbDbClusterLakeVersionPayTypeForDelete(ctx, d, meta)
+		if err != nil {
+			if errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"InvalidDBCluster.NotFound", "InvalidDBClusterId.NotFound"}) {
+				// A NotFound error from the conversion API does not prove that the cluster itself is gone.
+				adbService := AdbService{meta.(*client.AliyunClient)}
+				confirmation := helper.BuildStateConf(nil, []string{"exists"}, d.Timeout(schema.TimeoutDelete), 0, func() (interface{}, string, error) {
+					if ctx.Err() != nil {
+						return nil, "", ctx.Err()
+					}
+					object, describeErr := adbService.DescribeAdbDbClusterLakeVersion(d.Id())
+					return object, "exists", describeErr
+				})
+				_, describeErr := confirmation.WaitForStateContext(ctx)
+				if errs.NotFoundError(describeErr) {
+					return nil
+				}
+			}
+			if ctx.Err() != nil {
+				return errs.WrapErrorf(err, "failed to convert the 'Subscription' cluster to 'PayAsYouGo' within the delete budget (%v); the cluster may have been converted, please run 'terraform destroy' again", ctx.Err())
+			}
+			return errs.WrapError(err)
+		}
 	}
 
 	client := meta.(*client.AliyunClient)
 	action := "DeleteDBCluster"
-	var response map[string]interface{}
-	var err error
 	request := map[string]interface{}{
 		"DBClusterId": d.Id(),
 		"RegionId":    client.RegionId,
@@ -693,23 +725,35 @@ func ResourceAdbDbClusterLakeVersionDelete(d *schema.ResourceData, meta interfac
 
 	runtime := util.RuntimeOptions{}
 	runtime.SetAutoretry(true)
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
-		response, err = client.RpcPost("adb", "2021-12-01", action, nil, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), helper.DefaultWritePolicy().WithExtraCodes("ACS.Cluster.InvalidState"), func() (map[string]interface{}, error) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
 		}
-		return nil
+		response, err := client.RpcPost("adb", "2021-12-01", action, nil, request, false)
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return nil, err
+		}
+		return response, nil
 	})
-	logs.AddDebug(action, response, request)
 
 	adbService := AdbService{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, adbService.AdbDbClusterLakeVersionStateRefreshFunc(d, []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	if _, prepaid := ctx.Deadline(); prepaid {
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"InvalidDBCluster.NotFound"}) || errs.NotFoundError(err) {
+				return nil
+			}
+			if ctx.Err() != nil {
+				return errs.WrapErrorf(err, "failed to delete the cluster within the delete budget after converting it to 'PayAsYouGo' (%v); please run 'terraform destroy' again", ctx.Err())
+			}
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		// Only the force-delete path uses the remaining delete budget, avoiding the legacy five-minute initial delay exhausting the default budget.
+		stateConf.Timeout = d.Timeout(schema.TimeoutDelete)
+		stateConf.Delay = 5 * time.Second
+	}
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
@@ -719,7 +763,60 @@ func ResourceAdbDbClusterLakeVersionDelete(d *schema.ResourceData, meta interfac
 		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
+	return nil
+}
 
+// transformAdbDbClusterLakeVersionPayTypeForDelete converts a 'Subscription' cluster
+// to 'PayAsYouGo' so that the subsequent DeleteDBCluster can actually release it.
+func transformAdbDbClusterLakeVersionPayTypeForDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*client.AliyunClient)
+	adbService := AdbService{client}
+	action := "ModifyDBClusterPayType"
+	// UsedTime and Period are only required when converting to the prepaid billing
+	// method; they must not be sent when converting back to PayAsYouGo.
+	request := map[string]interface{}{
+		"RegionId":    client.RegionId,
+		"DbClusterId": d.Id(),
+		"PayType":     convertAdbDbClusterLakeVersionPaymentTypeRequest("PayAsYouGo"),
+	}
+	policy := helper.DefaultWritePolicy().WithExtraCodes("OperationDenied.DBClusterStatus")
+	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), policy, func() (map[string]interface{}, error) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		response, err := client.RpcPost("adb", "2019-03-15", action, nil, request, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		return response, nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	refreshForDelete := func(field string) retry.StateRefreshFunc {
+		return func() (interface{}, string, error) {
+			if ctx.Err() != nil {
+				return nil, "", ctx.Err()
+			}
+			object, err := adbService.DescribeAdbDbClusterLakeVersion(d.Id())
+			if err != nil {
+				return nil, "", errs.WrapError(err)
+			}
+			return object, fmt.Sprint(object[field]), nil
+		}
+	}
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutDelete), 5*time.Second, refreshForDelete("DBClusterStatus"))
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	// The billing method conversion is order-driven: the Describe API may keep reporting
+	// the previous PayType until the conversion order takes effect, so wait until it
+	// actually flips to Postpaid before deleting the cluster.
+	payTypeConf := helper.BuildStateConf([]string{}, []string{"Postpaid"}, d.Timeout(schema.TimeoutDelete), 30*time.Second, refreshForDelete("PayType"))
+	if _, err := payTypeConf.WaitForStateContext(ctx); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
 	return nil
 }
 

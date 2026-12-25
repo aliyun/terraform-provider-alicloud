@@ -13,7 +13,7 @@ You can see the detail product introduction in the [CreateDBInstance](https://ww
 
 -> **NOTE:** Available since v1.47.0.
 
--> **NOTE:** Destroying a `Subscription` instance fails with an error since v1.295.0. To destroy it, convert the instance to `PayAsYouGo` by setting `payment_type = "PayAsYouGo"` and re-applying, or unsubscribe it in the Alibaba Cloud console. To remove the instance from the state only, run `terraform state rm`.
+-> **NOTE:** Destroying a `Subscription` instance fails with an error since v1.295.0. To destroy it, convert the instance to `PayAsYouGo` by setting `payment_type = "PayAsYouGo"` and re-applying, set `force_delete = true` to convert it automatically before deletion (available since v2.8.0), or unsubscribe it in the Alibaba Cloud console. To remove the instance from the state only, run `terraform state rm`.
 
 ## Example Usage
 
@@ -119,6 +119,7 @@ The following arguments are supported:
 * `payment_type` - (Optional, Computed, String) The billing method of the instance. Valid values: `Subscription`, `PayAsYouGo`.
 
   -> **NOTE:** From provider version 1.287.0, `payment_type` can be modified in both directions between `Subscription` and `PayAsYouGo`. When modifying the billing method of an instance to `Subscription`, `period` and `used_time` are required; when modifying the billing method of an instance to `PayAsYouGo`, `period` and `used_time` are not required. See [ModifyDBInstancePayType](https://www.alibabacloud.com/help/en/analyticdb-for-postgresql/latest/api-gpdb-2016-05-03-modifydbinstancepaytype).
+* `force_delete` - (Optional, Bool, Available since v2.8.0) Used to forcibly delete a `Subscription` instance. When set to `true`, the instance is converted to `PayAsYouGo` before deletion, which settles the remaining subscription period. Defaults to `false`.
 * `period` - (Optional, String) The duration that you will buy the resource, in month. required when `payment_type` is `Subscription`, including when `payment_type` is modified to `Subscription`. Valid values: `Year`, `Month`.
 * `resource_group_id` - (Optional, Computed, String) The ID of the enterprise resource group to which the instance belongs.
 * `master_cu` - (Optional, Computed, Int, Available since v1.213.0) The amount of coordinator node resources. Valid values: `2`, `4`, `8`, `16`, `32`.
@@ -148,7 +149,7 @@ The following arguments are supported:
 
   -> **NOTE:** If `encryption_type` is set to `CloudDisk`, you must specify an encryption key that resides in the same region as the cloud disk that is specified by EncryptionType. Otherwise, leave this parameter empty.
 
-* `vector_configuration_status` - (Optional, Computed, String, Available since v1.207.2) Specifies whether to enable vector engine optimization. Default value: `disabled`. Valid values: `enabled` and `disabled`.
+* `vector_configuration_status` - (Optional, Computed, String, Available since v1.207.2) Specifies whether to enable vector engine optimization. Defaults to `disabled`. Valid values: `enabled` and `disabled`.
 * `maintain_start_time` - (Optional, Computed, String) The start time of the maintenance window for the instance. in the format of HH:mmZ (UTC time), for example 02:00Z.
 * `maintain_end_time` - (Optional, Computed, String) The end time of the maintenance window for the instance. in the format of HH:mmZ (UTC time), for example 03:00Z. start time should be later than end time.
 * `resource_management_mode` - (Optional, Computed, String, Available since v1.225.0) Resource management mode. Valid values: `resourceGroup`, `resourceQueue`.
@@ -161,8 +162,8 @@ The following arguments are supported:
 * `cache_storage_size` - (Optional, Computed, Int, Available since v1.287.0) The cache storage size, in GB. Valid values: `800` to `102400`.
 
   -> **NOTE:** `cache_storage_size` is valid only when `db_instance_mode` is set to `ServerlessPro`. The value can be modified in place for `ServerlessPro` instances.
-* `prod_type` - (Optional, ForceNew, Computed, String, Available since v1.233.1) The type of the product. Default value: `standard`. Valid values: `standard`, `cost-effective`.
-* `data_share_status` - (Optional, Computed, String, Available since v1.233.1) Specifies whether to enable or disable data sharing. Default value: `closed`. Valid values:
+* `prod_type` - (Optional, ForceNew, Computed, String, Available since v1.233.1) The type of the product. Defaults to `standard`. Valid values: `standard`, `cost-effective`.
+* `data_share_status` - (Optional, Computed, String, Available since v1.233.1) Specifies whether to enable or disable data sharing. Defaults to `closed`. Valid values:
   - `opened`: Enables data sharing.
   - `closed`: Disables data sharing.
 

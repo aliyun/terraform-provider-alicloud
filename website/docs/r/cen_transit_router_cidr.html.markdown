@@ -55,9 +55,9 @@ The following arguments are supported:
 * `cidr` - (Required, String) The new CIDR block of the transit router.
 * `description` - (Optional, String) The new description of the transit router CIDR block.
 The description must be 1 to 256 characters in length, and cannot start with http:// or https://. You can also leave this parameter empty.
-* `publish_cidr_route` - (Optional, Computed, Bool) Specifies whether to allow the system to automatically add a route that points to the CIDR block to the route table of the transit router.
+* `publish_cidr_route` - (Optional, Computed, Bool) Specifies whether to allow the system to automatically add a route that points to the CIDR block to the route table of the transit router. Defaults to `true`.
 
-  - `true` (default)
+  - `true`
 
     If you set the value to true, after you create a VPN attachment on a private VPN gateway and enable route learning for the VPN attachment, the system automatically adds the following route to the route table of the transit router that is in route learning relationship with the VPN attachment:
 

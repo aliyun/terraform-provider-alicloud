@@ -35,8 +35,8 @@ The following arguments are supported:
 * `data_backup_id` - (Optional, String) The first ID of the resource
 * `data_type` - (Optional, String) The backup type. Value Description:-**DATA**: Full backup.-**RESTOREPOI**: Recoverable point.
 * `end_time` - (Optional, String) The query end time, which must be greater than the query start time. Format: yyyy-MM-ddTHH:mmZ(UTC time).
-* `page_number` - (Optional) Current page number.
-* `page_size` - (Optional) Number of records per page.
+* `page_number` - (Optional, Int) Current page number.
+* `page_size` - (Optional, Int) Number of records per page.
 * `start_time` - (Optional, String) The query start time. Format: yyyy-MM-ddTHH:mmZ(UTC time).
 * `status` - (Optional, String) Backup set status. Value Description:-Success: The backup has been completed.-Failed: Backup Failed.If not, return all.
 * `ids` - (Optional, Computed, List) A list of Databackup IDs.

@@ -50,7 +50,7 @@ resource "alicloud_route_table" "default" {
 
 The following arguments are supported:
 
-* `associate_type` - (Optional, ForceNew, Computed, String) The type of cloud resource that is bound to the routing table. Value:
+* `associate_type` - (Optional, ForceNew, Computed, String) The type of cloud resource that is bound to the routing table. Valid values:
   - `VSwitch`: switch.
   - `Gateway`:IPv4 Gateway.
 * `description` - (Optional, String) Description of the routing table.

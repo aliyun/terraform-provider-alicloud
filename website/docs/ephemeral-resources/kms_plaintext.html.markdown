@@ -84,9 +84,9 @@ resource "alicloud_rds_account" "example" {
 
 The following arguments are supported:
 
-* `ciphertext_blob` - (Required) The ciphertext to decrypt, produced by the KMS `Encrypt`,
+* `ciphertext_blob` - (Required, String) The ciphertext to decrypt, produced by the KMS `Encrypt`,
   `GenerateDataKey`, or `GenerateDataKeyWithoutPlaintext` API.
-* `encryption_context` - (Optional) The key/value pairs that were supplied as the encryption context
+* `encryption_context` - (Optional, Map of String) The key/value pairs that were supplied as the encryption context
   when the ciphertext was produced. If the ciphertext was encrypted with an encryption context,
   decryption requires the exact same context.
 

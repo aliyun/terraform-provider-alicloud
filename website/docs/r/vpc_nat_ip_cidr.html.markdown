@@ -66,9 +66,9 @@ resource "alicloud_vpc_nat_ip_cidr" "default" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional, Bool) Specifies whether to only precheck this request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to only precheck this request. Defaults to `false`. Valid values:
   - `true`: Sends a dry-run request without creating the NAT IP CIDR block. The system checks whether required parameters are specified, whether the request format is valid, and whether the request complies with service limits. If the check fails, an error is returned. If the check passes, the error code `DryRunOperation` is returned.
-  - `false` (default): Sends a normal request. If the check passes, an HTTP 2xx status code is returned and the operation is performed.* `nat_gateway_id` - (Required, ForceNew) The ID of the Virtual Private Cloud (VPC) NAT gateway where you want to create the NAT CIDR block.
+  - `false`: Sends a normal request. If the check passes, an HTTP 2xx status code is returned and the operation is performed.* `nat_gateway_id` - (Required, ForceNew) The ID of the Virtual Private Cloud (VPC) NAT gateway where you want to create the NAT CIDR block.
 
   -> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
 

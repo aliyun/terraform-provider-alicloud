@@ -101,7 +101,7 @@ The following arguments are supported:
 * `csv_config_header` - (Optional, Bool) Indicates whether to write the field name to the CSV file, the default value is `false`.
 * `csv_config_linefeed` - (Optional, String) The line feed character in csv `content_type`. The provider sends an empty string when this argument is omitted, and the server treats the empty string as a valid value instead of applying the `\n` default. Set `csv_config_linefeed = "\n"` explicitly if a newline is required.
 * `csv_config_escape` - (Optional, String) The escape character in csv `content_type`, used to escape the `csv_config_quote` character when it occurs inside a quoted field. This argument exists only in the old OSS export interface. The new interface used by `alicloud_sls_oss_export_sink` has no escape field in the csv contentDetail, where `quote` is used to specify the custom escape character.
-* `config_columns` - (Optional) Configure columns when `content_type` is `parquet` or `orc`. See [`config_columns`](#config_columns) below.
+* `config_columns` - (Optional, List) Configure columns when `content_type` is `parquet` or `orc`. See [`config_columns`](#config_columns) below.
 
 ---
 

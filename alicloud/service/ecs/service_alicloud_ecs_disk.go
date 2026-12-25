@@ -154,7 +154,9 @@ func (s *Service) DiskStateRefreshFunc(id string, field string, failStates []str
 		object, err := s.DescribeDisk(id)
 		if err != nil {
 			if errs.NotFoundError(err) {
-				return object, "", nil
+				// A typed-nil map is not a nil interface, so StateChangeConf would
+				// never count NotFoundChecks and would poll until the timeout.
+				return nil, "", nil
 			}
 			return nil, "", errs.WrapError(err)
 		}

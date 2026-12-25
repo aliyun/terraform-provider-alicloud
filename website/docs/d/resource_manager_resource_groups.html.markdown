@@ -35,7 +35,7 @@ The following arguments are supported:
 * `status` - (Optional, String) The status of the resource group. Valid values: `Creating`, `Deleted`, `Deleting`, `OK` and `PendingDelete`.
 
   -> **NOTE:** From version 1.114.0, `status` can be set to `Deleting`.
-* `enable_details` - (Optional, Bool, Available since v1.114.0) Set it to true can output more details. Default value: `false`.
+* `enable_details` - (Optional, Bool, Available since v1.114.0) Set it to true can output more details. Defaults to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

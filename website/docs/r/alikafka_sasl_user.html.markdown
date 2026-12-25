@@ -92,7 +92,7 @@ The following arguments are supported:
 
   -> **NOTE:**   This parameter is available only for serverless ApsaraMQ for Kafka instances.
 * `username` - (Required, ForceNew, String) The name of the SASL user. The length should between `1` to `64` characters. The characters can only contain `a`-`z`, `A`-`Z`, `0`-`9`, `_` and `-`.
-* `type` - (Optional, ForceNew, Computed, String, Available since v1.159.0) The authentication mechanism. Default value: `plain`. Valid values:
+* `type` - (Optional, ForceNew, Computed, String, Available since v1.159.0) The authentication mechanism. Defaults to `plain`. Valid values:
   - `plain`: A simple user name and password verification mechanism. Kafka optimizes the PLAIN mechanism and supports the dynamic addition of SASL users without restarting the instance.
   - `scram`: A user name and password verification mechanism with higher security than PLAIN. Message Queue for Kafka uses SCRAM-SHA-256.
   - `LDAP`: This user type is displayed only for Confluent instances.

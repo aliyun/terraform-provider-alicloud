@@ -9,6 +9,12 @@ func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:     "eflo",
 		Category: "Eflo",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_eflo_vcc_grant_rule",
+				Factory:  NewVccGrantRuleResource,
+			},
+		},
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_eflo_cluster",
@@ -65,6 +71,12 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_eflo_vsc",
 				Factory:  ResourceVsc,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_eflo_er_route_entries",
+				Factory:  NewErRouteEntriesDataSource,
 			},
 		},
 		SDKDataSources: []conns.SDKDataSource{

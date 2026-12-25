@@ -61,7 +61,7 @@ The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) The ID of the Container Registry Enterprise Edition instance.
 * `name` - (Required, ForceNew, String) The name of the Container Registry Enterprise Edition Name. It must be `2` to `120` characters in length, and can contain lowercase letters, digits, underscores (_), hyphens (-), and periods (.). It cannot start or end with a delimiter.
-* `auto_create` - (Optional, Bool) Specifies whether to automatically create an image repository in the namespace. Default value: `false`. Valid values: `true`, `false`.
+* `auto_create` - (Optional, Bool) Specifies whether to automatically create an image repository in the namespace. Defaults to `false`. Valid values: `true`, `false`.
 * `default_visibility` - (Optional, Computed, String) The default type of the repository that is automatically created. Valid values:
   - `PUBLIC`: A public repository.
   - `PRIVATE`: A private repository.

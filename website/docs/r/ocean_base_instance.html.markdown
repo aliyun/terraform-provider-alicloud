@@ -64,9 +64,9 @@ The following arguments are supported:
 
 * `auto_renew` - (Optional, Bool) Whether to automatically renew.
 
-  It takes effect when the parameter ChargeType is PrePaid. Value range:
-  - true: automatic renewal.
-  - false (default): no automatic renewal.
+  It takes effect when the parameter ChargeType is PrePaid. Defaults to `false`. Value range:
+  - `true`: automatic renewal.
+  - `false`: no automatic renewal.
 * `auto_renew_period` - (Optional, Int) The duration of each auto-renewal. When the value of the AutoRenew parameter is True, this parameter is required.
   - PeriodUnit is Week, AutoRenewPeriod is {"1", "2", "3"}.
   - PeriodUnit is Month, AutoRenewPeriod is {"1", "2", "3", "6", "12"}.
@@ -81,42 +81,42 @@ The following arguments are supported:
 * `disk_size` - (Required, Int) The size of the storage space, in GB.
 
   The limits of storage space vary according to the cluster specifications, as follows:
-  - 8C32GB:100GB ~ 10000GB
-  - 14C70GB:200GB ~ 10000GB
-  - 30C180GB:400GB ~ 10000GB
-  - 62C400G:800GB ~ 10000GB.
+  - `8C32GB`: 100GB ~ 10000GB
+  - `14C70GB`: 200GB ~ 10000GB
+  - `30C180GB`: 400GB ~ 10000GB
+  - `62C400G`: 800GB ~ 10000GB.
 
   The default value of each package is its minimum value.
 * `disk_type` - (Optional, ForceNew, Computed, String) The storage type of the cluster. Effective only in the standard cluster version (cloud disk). Valid values: `cloud_essd_pl1`, `cloud_essd_pl0`.
 
   Two types are currently supported:
-  - cloud_essd_pl1: cloud disk ESSD pl1.
-  - cloud_essd_pl0: cloud disk ESSD pl0. The default value is cloud_essd_pl1.
+  - `cloud_essd_pl1`: cloud disk ESSD pl1.
+  - `cloud_essd_pl0`: cloud disk ESSD pl0. The default value is cloud_essd_pl1.
 * `instance_class` - (Required, String) Cluster specification information. Note Please enter the shape as xCxxG, not xCxxGB
 
   The x86 cluster architecture currently supports the following packages:
-  - 4C16G:4 core 16GB
-  - 8C32G:8 core 32GB
-  - 14C70G:14 core 70GB
-  - 24C120G:24 core 120GB
-  - 30C180G:30 core 180GB
-  - 62C400G:62 core 400GB
-  - 104C600G:104 core 600GB
-  - 16C70G:16 core 70GB
-  - 32C160G:32 core 160GB
-  - 64C380G:64 core 380GB
-  - 20C32G:20 core 32GB
-  - 40C64G:40 core 64GB
-  - 16C32G:16 core 32GB
-  - 32C70G:32 core 70GB
-  - 64C180G:64 core 180GB
-  - 32C180G:32 core 180GB
-  - 64C400G:64 core 400GB,
+  - `4C16G`: 4 core 16GB
+  - `8C32G`: 8 core 32GB
+  - `14C70G`: 14 core 70GB
+  - `24C120G`: 24 core 120GB
+  - `30C180G`: 30 core 180GB
+  - `62C400G`: 62 core 400GB
+  - `104C600G`: 104 core 600GB
+  - `16C70G`: 16 core 70GB
+  - `32C160G`: 32 core 160GB
+  - `64C380G`: 64 core 380GB
+  - `20C32G`: 20 core 32GB
+  - `40C64G`: 40 core 64GB
+  - `16C32G`: 16 core 32GB
+  - `32C70G`: 32 core 70GB
+  - `64C180G`: 64 core 180GB
+  - `32C180G`: 32 core 180GB
+  - `64C400G`: 64 core 400GB,
 
   The cluster architecture of arm currently supports the following packages:
-  - 8C32G:8 core 32GB
-  - 16C70G:16 core 70GB
-  - 32C180G:32 core 180GB
+  - `8C32G`: 8 core 32GB
+  - `16C70G`: 16 core 70GB
+  - `32C180G`: 32 core 180GB
 * `instance_name` - (Optional, Computed, String) OceanBase cluster name.
 
   The length is 1 to 20 English or Chinese characters.
@@ -124,23 +124,23 @@ The following arguments are supported:
   If this parameter is not specified, the default value is the InstanceId of the cluster.
 * `node_num` - (Optional, Computed, String) The number of nodes in the cluster. If the deployment mode is n-n-n, the number of nodes is n * 3
 * `ob_version` - (Optional, ForceNew, Computed, String) The OceanBase Server version number.
-* `payment_type` - (Required, ForceNew, String) The payment method of the instance. Value range:
+* `payment_type` - (Required, ForceNew, String) The payment method of the instance. Defaults to `PayAsYouGo`. Value range:
   - `Subscription`: Package year and month. When you select this type of payment method, you must make sure that your account supports balance payment or credit payment. Otherwise, an InvalidPayMethod error message will be returned.
-  - `PayAsYouGo` (default): Pay-as-you-go (default hourly billing).
+  - `PayAsYouGo`: Pay-as-you-go (default hourly billing).
 * `period` - (Optional, Int) The duration of the resource purchase. The unit is specified by the PeriodUnit. The parameter InstanceChargeType takes effect only when the value is PrePaid and is required. Once the DedicatedHostId is specified, the value cannot exceed the subscription duration of the dedicated host. When PeriodUnit = Week, Period values: {"1", "2", "3", "4"}. When PeriodUnit = Month, Period values: {"1", "2", "3", "4", "5", "6", "7", "8", "9", "12", "24", "36", "48", "60"}.
 * `period_unit` - (Optional, String) The duration of the purchase of resources.
 
   Package year and Month value range: Month.
 
-  Default value: `Month` of the package, which is billed by volume. The default period is Hour. Valid values: `Month`, `Hour`.
+  Defaults to `Month` of the package, which is billed by volume. The default period is Hour. Valid values: `Month`, `Hour`.
 * `primary_instance` - (Optional, ForceNew, String, Available since v1.230.0) The ID of the primary instance.
 * `primary_region` - (Optional, ForceNew, String, Available since v1.230.0) The primary instance Region.
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the enterprise resource group to which the instance resides.
 * `series` - (Required, ForceNew, String) The series of the OceanBase cluster instances. Valid values: `normal`, `normal_ssd`, `history`, `normal_kv`, `normal_hg`.
 * `zones` - (Required, ForceNew, Set) Information about the zone where the cluster is deployed.
 * `upgrade_spec_native` - (Optional, Bool, Available since v1.230.0) Valid values:
-  - false: migration and configuration change.
-  - true: in-situ matching
+  - `false`: migration and configuration change.
+  - `true`: in-situ matching
 
 ## Attributes Reference
 

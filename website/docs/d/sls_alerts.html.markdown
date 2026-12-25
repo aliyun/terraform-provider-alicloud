@@ -193,18 +193,18 @@ The alerts supports the following attributes:
 The configuration supports the following attributes:
 
 * `annotations` - Label.
-* `auto_annotation` - (Bool) Whether to turn on automatic labeling.true (default): The automatic annotation function is enabled, and the system automatically adds information such `as__county__to` the alarm. For more information, see Automatic Labeling.false: Turn off the automatic annotation function.
+* `auto_annotation` - (Bool) Whether to turn on automatic labeling. Defaults to `true`. Valid values: `true`: The automatic annotation function is enabled, and the system automatically adds information such `as__county__to` the alarm. For more information, see Automatic Labeling. `false`: Turn off the automatic annotation function.
 * `condition_configuration` - Alarm trigger condition.
 * `dashboard` - (String) The instrument cluster associated with the alarm. It is recommended to set to internal-alert-analysis.
 * `group_configuration` - Group evaluation configuration.
 * `join_configurations` - Set operation configuration.
 * `labels` - Label.
 * `mute_until` - (Int) Second-level timestamp representing the temporary shutdown deadline.
-* `no_data_fire` - (Bool) Whether no data triggers an alarm.true: If the number of times the query and analysis results (if there are multiple results, the result after the collection operation) is no data exceeds the continuous trigger threshold, an alarm is generated.false (default): Turn off the no data alarm function.
+* `no_data_fire` - (Bool) Whether no data triggers an alarm. Defaults to `false`. Valid values: `true`: If the number of times the query and analysis results (if there are multiple results, the result after the collection operation) is no data exceeds the continuous trigger threshold, an alarm is generated. `false`: Turn off the no data alarm function.
 * `no_data_severity` - (Int) Alarm severity when no data triggers an alarm.
 * `policy_configuration` - Alert policy configuration.
 * `query_list` - Query the statistical list.
-* `send_resolved` - (Bool) Whether to send a recovery notification.true: A recovery alarm is triggered when the alarm is restored.false (default): Turn off the alarm recovery notification function.
+* `send_resolved` - (Bool) Whether to send a recovery notification. Defaults to `false`. Valid values: `true`: A recovery alarm is triggered when the alarm is restored. `false`: Turn off the alarm recovery notification function.
 * `severity_configurations` - Trigger condition, set at least one trigger condition.
 * `sink_alerthub` - Configuration of Alerts Sent to Alerthub.
 * `sink_cms` - Configure alerts sent to CloudMonitor.

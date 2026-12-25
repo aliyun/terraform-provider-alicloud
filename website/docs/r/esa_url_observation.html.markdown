@@ -55,7 +55,7 @@ resource "alicloud_esa_url_observation" "default" {
 
 The following arguments are supported:
 
-* `sdk_type` - (Required, String) SDK integration mode. Value:
+* `sdk_type` - (Required, String) SDK integration mode. Valid values:
   - `automatic`: automatic integration.
   - `manual`: manual integration.
 * `site_id` - (Required, ForceNew, String) The site ID.

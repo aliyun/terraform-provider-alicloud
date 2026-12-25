@@ -124,22 +124,22 @@ The following arguments are supported:
 * `desired_configuration_image_id` - (Optional, ForceNew, String) The ID of the image file. This is the image resource used for automatic instance creation.
 * `desired_configuration_launch_template_id` - (Optional, ForceNew, String) The ID of the launch template. The scaling group uses this template to obtain launch configuration information.
 * `desired_configuration_launch_template_version` - (Optional, ForceNew, String) The version of the launch template.
-* `desired_configuration_launch_template_overrides` - (Optional, ForceNew) The instance type information in the launch template overrides. See [`desired_configuration_launch_template_overrides`](#desired_configuration_launch_template_overrides) below for details.
-* `desired_configuration_containers` - (Optional, ForceNew) The list of containers in the instance. See [`desired_configuration_containers`](#desired_configuration_containers) below for details.
+* `desired_configuration_launch_template_overrides` - (Optional, ForceNew, List) The instance type information in the launch template overrides. See [`desired_configuration_launch_template_overrides`](#desired_configuration_launch_template_overrides) below for details.
+* `desired_configuration_containers` - (Optional, ForceNew, List) The list of containers in the instance. See [`desired_configuration_containers`](#desired_configuration_containers) below for details.
 * `skip_matching` - (Optional, ForceNew, Computed, Bool) Indicates whether to skip instances that match the desired configuration.
 * `status` - (Optional, Computed, String) The current status of the instance refresh task. Possible values:
-  - Pending: The instance refresh task is created and waiting to be scheduled.
-  - InProgress: The instance refresh task is in progress.
-  - Paused: The instance refresh task is paused.
-  - CheckpointPause: The task is paused because it has reached a checkpoint (Checkpoint.Percentage).
-  - Failed: The instance refresh task failed.
-  - Successful: The instance refresh task was successful.
-  - Cancelling: The instance refresh task is being canceled.
-  - RollbackInProgress: The instance refresh task is being rolled back.
-  - RollbackSuccessful: The instance refresh task was rolled back successfully. Set RollbackSuccessful to rollback the instance refresh task.
-  - RollbackFailed: The rollback of the instance refresh task failed.
-  - Cancelled:  The instance refresh task is canceled. Set Cancelled to cancel the instance refresh task.
-* `checkpoints` - (Optional, ForceNew) The checkpoints for the refresh task. The task automatically pauses for the duration specified by CheckpointPauseTime when the percentage of new instances reaches a specified value. See [`checkpoints`](#checkpoints) below for details.
+  - `Pending`: The instance refresh task is created and waiting to be scheduled.
+  - `InProgress`: The instance refresh task is in progress.
+  - `Paused`: The instance refresh task is paused.
+  - `CheckpointPause`: The task is paused because it has reached a checkpoint (Checkpoint.Percentage).
+  - `Failed`: The instance refresh task failed.
+  - `Successful`: The instance refresh task was successful.
+  - `Cancelling`: The instance refresh task is being canceled.
+  - `RollbackInProgress`: The instance refresh task is being rolled back.
+  - `RollbackSuccessful`: The instance refresh task was rolled back successfully. Set RollbackSuccessful to rollback the instance refresh task.
+  - `RollbackFailed`: The rollback of the instance refresh task failed.
+  - `Cancelled`:  The instance refresh task is canceled. Set Cancelled to cancel the instance refresh task.
+* `checkpoints` - (Optional, ForceNew, List) The checkpoints for the refresh task. The task automatically pauses for the duration specified by CheckpointPauseTime when the percentage of new instances reaches a specified value. See [`checkpoints`](#checkpoints) below for details.
 * `checkpoint_pause_time` - (Optional, ForceNew, Computed, Int) The duration of the pause when the task reaches a checkpoint. Unit: minutes.
 
 ---
@@ -160,7 +160,7 @@ The desired_configuration_containers supports the following:
 * `image` - (Optional, ForceNew, String) The container image.
 * `commands` - (Optional, ForceNew, List) The container startup command.
 * `args` - (Optional, ForceNew, List) The arguments for the container startup command.
-* `environment_vars` - (Optional, ForceNew) Information about the environment variables. See [`environment_vars`](#desired_configuration_containers-environment_vars) below for details.
+* `environment_vars` - (Optional, ForceNew, List) Information about the environment variables. See [`environment_vars`](#desired_configuration_containers-environment_vars) below for details.
 
 ---
 

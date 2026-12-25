@@ -48,7 +48,7 @@ resource "alicloud_cddc_dedicated_host_group" "default" {
 The following arguments are supported:
 
 * `allocation_policy` - (Optional, Computed, String) AThe policy that is used to allocate resources in the dedicated cluster. Valid values:`Evenly`,`Intensively`
-* `cpu_allocation_ratio` - (Optional, Computed, Int) The CPU overcommitment ratio of the dedicated cluster.Valid values: `100` to `300`. Default value: `200`.
+* `cpu_allocation_ratio` - (Optional, Computed, Int) The CPU overcommitment ratio of the dedicated cluster. Defaults to `200`. Valid values: `100` to `300`.
 * `dedicated_host_group_desc` - (Optional, String) The name of the dedicated cluster. The name must be 1 to 64 characters in length and can contain letters, digits, underscores (_), and hyphens (-). It must start with a letter.
 * `disk_allocation_ratio` - (Optional, Computed, Int) The Disk Allocation Ratio of the Dedicated Host Group.
 

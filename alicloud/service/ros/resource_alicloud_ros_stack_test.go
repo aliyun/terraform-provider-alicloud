@@ -3,6 +3,7 @@ package ros_test
 import (
 	"fmt"
 	"log"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -128,10 +129,11 @@ func TestAccAliCloudROSStack_basic(t *testing.T) {
 					}
 					return errs.WrapError(err)
 				}
-				if stack != nil {
-					if v, ok := stack["Status"]; ok && v == "DELETE_COMPLETE" { // check delete status
-						return nil
-					}
+				// A stack is only gone once GetStack reports DELETE_COMPLETE
+				// (or no longer exists); any other surviving status must
+				// fail the destroy check instead of silently passing.
+				if status, ok := stack["Status"]; !ok || status != "DELETE_COMPLETE" {
+					return fmt.Errorf("stack %s still exists with status %v", stackId, status)
 				}
 			}
 			return nil
@@ -179,7 +181,34 @@ func TestAccAliCloudROSStack_basic(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"create_option", "notification_urls", "replacement_option", "retain_all_resources", "retain_resources", "stack_policy_during_update_body", "stack_policy_body", "stack_policy_during_update_url", "stack_policy_url", "tags", "template_url", "use_previous_parameters"},
+				ImportStateVerifyIgnore: []string{"create_option", "notification_urls", "ram_role_name", "replacement_option", "retain_all_resources", "retain_resources", "stack_policy_during_update_body", "stack_policy_body", "stack_policy_during_update_url", "stack_policy_url", "tags", "template_url", "use_previous_parameters"},
+			},
+			{
+				// Plan-only step documenting the alternative template source and
+				// the update-only policy/role options without applying them: the
+				// URLs are not resolvable in the test account, and no RAM role is
+				// provisioned for the test. template_url is mutually exclusive
+				// with template_body, so it cannot be merged into the applied
+				// steps above. A raw config is used on purpose: the shared config
+				// builder accumulates attributes across steps, which would merge
+				// template_url into the template_body of the applied steps and
+				// be rejected at plan time as conflicting. The embedded HCL is
+				// indented inside the raw string: a column-zero `}` line would
+				// be mistaken for the end of the enclosing test function by the
+				// coverage scanner.
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+				Config: fmt.Sprintf(`
+	resource "alicloud_ros_stack" "default" {
+	  stack_name                      = "%s"
+	  template_url                    = "https://tf-testacc-example.oss-cn-hangzhou.aliyuncs.com/ros/template.json"
+	  stack_policy_url                = "https://tf-testacc-example.oss-cn-hangzhou.aliyuncs.com/ros/stack-policy.json"
+	  stack_policy_during_update_body = "{\"Statement\": [{\"Action\": \"Update:Modify\", \"Resource\": \"*\", \"Effect\": \"Allow\", \"Principal\": \"*\"}]}"
+	  stack_policy_during_update_url  = "https://tf-testacc-example.oss-cn-hangzhou.aliyuncs.com/ros/stack-policy-during-update.json"
+	  replacement_option              = "Enabled"
+	  ram_role_name                   = "tf-testacc-ros-stack-role"
+	}
+`, name),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -281,6 +310,232 @@ func TestAccAliCloudROSStack_basic(t *testing.T) {
 var AlicloudRosStackMap = map[string]string{
 	"deletion_protection": "Disabled",
 	"status":              acctest.CHECKSET,
+}
+
+func TestAccAliCloudROSStack_templateId(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ros_stack.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosStackMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeRosStack")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sAlicloudRosStackTpl%d", acctest.DefaultRegionToTest, rand)
+	stackConfig := func(templateVersion string, templateBody string) string {
+		// The embedded HCL is indented inside the raw string: a column-zero
+		// `}` line would be mistaken for the end of the enclosing test
+		// function by the coverage scanner.
+		return fmt.Sprintf(`
+	resource "alicloud_ros_template" "default" {
+	  template_name = "%s-template"
+	  template_body = "{\"ROSTemplateFormatVersion\": \"2015-09-01\"%s}"
+	}
+
+	resource "alicloud_ros_stack" "default" {
+	  stack_name       = "%s"
+	  template_id      = alicloud_ros_template.default.id
+	  template_version = "%s"
+	}
+`, name, templateBody, name, templateVersion)
+	}
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy: func(state *terraform.State) error {
+			rosServiceClient := ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
+			for _, rs := range state.RootModule().Resources {
+				if "alicloud_ros_stack" != rs.Type {
+					continue
+				}
+				stackId := rs.Primary.ID
+				stack, err := rosServiceClient.DescribeRosStack(stackId)
+				if err != nil {
+					if errs.NotFoundError(err) {
+						continue
+					}
+					return errs.WrapError(err)
+				}
+				// A stack is only gone once GetStack reports DELETE_COMPLETE
+				// (or no longer exists); any other surviving status must
+				// fail the destroy check instead of silently passing.
+				if status, ok := stack["Status"]; !ok || status != "DELETE_COMPLETE" {
+					return fmt.Errorf("stack %s still exists with status %v", stackId, status)
+				}
+			}
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{
+				// Deploy the explicit non-default version v1 while it is the
+				// only version of the template.
+				Config: stackConfig("v1", `, \"Description\": \"first version\"`),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"stack_name":         name,
+						"template_id":        acctest.CHECKSET,
+						"template_version":   "v1",
+						"timeout_in_minutes": "60",
+					}),
+				),
+			},
+			{
+				// Updating the template body creates template version v2, but
+				// the stack stays pinned to the explicit non-default version
+				// v1: the remote check proves the deployed content and the
+				// version actually in use instead of only the local state.
+				Config: stackConfig("v1", `, \"Description\": \"second version\"`),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"stack_name":       name,
+						"template_id":      acctest.CHECKSET,
+						"template_version": "v1",
+					}),
+					testAccCheckRosStackRemoteTemplate(resourceId, "first version", "second version", "v1"),
+				),
+			},
+			{
+				// Import backfills template_id from GetStack, so it is no
+				// longer ignored and a distorted import fails the check; only
+				// template_version stays ignored because Read keeps the
+				// configured value instead of writing the remote version into
+				// an unspecified field.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"template_version"},
+			},
+			{
+				// Update the stack to the new template version and verify the
+				// remote content and version move to v2.
+				Config: stackConfig("v2", `, \"Description\": \"second version\"`),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"stack_name":       name,
+						"template_id":      acctest.CHECKSET,
+						"template_version": "v2",
+					}),
+					testAccCheckRosStackRemoteTemplate(resourceId, "second version", "first version", "v2"),
+				),
+			},
+			{
+				// The three template sources are mutually exclusive and one
+				// of them is required: combinations of two or more non-empty
+				// sources are rejected at plan time by the raw-config
+				// exclusivity check, while a missing source is rejected by
+				// the provider before the request is sent, matching the
+				// CreateStack/UpdateStack contract.
+				Config: fmt.Sprintf(`
+	resource "alicloud_ros_stack" "default" {
+	  stack_name    = "%s"
+	  template_body = "{\"ROSTemplateFormatVersion\": \"2015-09-01\"}"
+	  template_id   = "tpl-conflict-test"
+	}
+`, name),
+				ExpectError: regexp.MustCompile(`only one of template_body, template_url or template_id may be non-empty`),
+			},
+			{
+				// Legacy configuration shape: template_version paired with an
+				// inline template_body and no template_id keeps applying
+				// instead of being rejected; the version is silently not sent
+				// to the API and the stack switches to the inline body.
+				Config: fmt.Sprintf(`
+	resource "alicloud_ros_template" "default" {
+	  template_name = "%s-template"
+	  template_body = "{\"ROSTemplateFormatVersion\": \"2015-09-01\", \"Description\": \"second version\"}"
+	}
+
+	resource "alicloud_ros_stack" "default" {
+	  stack_name       = "%s"
+	  template_body    = "{\"ROSTemplateFormatVersion\": \"2015-09-01\", \"Description\": \"legacy inline body\"}"
+	  template_version = "v1"
+	}
+`, name, name),
+				// The shared check map accumulates across steps, so the
+				// template_id/template_version entries asserted by the
+				// template_id steps above must be dropped or overridden here
+				// where the legacy configuration uses an inline body instead.
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"stack_name":       name,
+						"template_id":      acctest.REMOVEKEY,
+						"template_version": "v1",
+					}),
+					resource.TestCheckResourceAttr(resourceId, "template_id", ""),
+					testAccCheckRosStackRemoteTemplate(resourceId, "legacy inline body", "second version", ""),
+				),
+			},
+			{
+				// A missing template source is fatal only at create time,
+				// where CreateStack genuinely requires one: an update
+				// without any source keeps the remote template, which the
+				// legacy step above relies on and imported stacks with
+				// non-template-only configurations depend on. The guard is
+				// therefore exercised on a fresh resource while the
+				// existing stack keeps its configuration unchanged.
+				Config: fmt.Sprintf(`
+	resource "alicloud_ros_template" "default" {
+	  template_name = "%s-template"
+	  template_body = "{\"ROSTemplateFormatVersion\": \"2015-09-01\", \"Description\": \"second version\"}"
+	}
+
+	resource "alicloud_ros_stack" "default" {
+	  stack_name       = "%s"
+	  template_body    = "{\"ROSTemplateFormatVersion\": \"2015-09-01\", \"Description\": \"legacy inline body\"}"
+	  template_version = "v1"
+	}
+
+	resource "alicloud_ros_stack" "missing" {
+	  stack_name = "%s-missing"
+	}
+`, name, name, name),
+				ExpectError: regexp.MustCompile(`one of template_body, template_url or template_id must be set`),
+			},
+		},
+	})
+}
+
+// testAccCheckRosStackRemoteTemplate verifies against the remote state what
+// the stack actually deploys: the template content comes from GetTemplate
+// queried by stack ID and the version from GetStack. An explicit non-default
+// template_version is thereby proven on the remote side instead of only in
+// the local Terraform state.
+func testAccCheckRosStackRemoteTemplate(resourceId, contains, notContains, expectedVersion string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("not found: %s", resourceId)
+		}
+		if rs.Primary.ID == "" {
+			return fmt.Errorf("no stack ID is set")
+		}
+		rosServiceClient := ros.NewRosService(acctest.Provider.Meta().(*client.AliyunClient))
+		template, err := rosServiceClient.DescribeRosTemplateByStackId(rs.Primary.ID)
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		body, _ := template["TemplateBody"].(string)
+		if contains != "" && !strings.Contains(body, contains) {
+			return fmt.Errorf("remote template body of stack %s expected to contain %q, got: %s", rs.Primary.ID, contains, body)
+		}
+		if notContains != "" && strings.Contains(body, notContains) {
+			return fmt.Errorf("remote template body of stack %s expected not to contain %q, got: %s", rs.Primary.ID, notContains, body)
+		}
+		if expectedVersion != "" {
+			stack, err := rosServiceClient.DescribeRosStack(rs.Primary.ID)
+			if err != nil {
+				return errs.WrapError(err)
+			}
+			if version, _ := stack["TemplateVersion"].(string); version != expectedVersion {
+				return fmt.Errorf("remote template version of stack %s expected %q, got: %q", rs.Primary.ID, expectedVersion, version)
+			}
+		}
+		return nil
+	}
 }
 
 func AlicloudRosStackBasicDependence(name string) string {

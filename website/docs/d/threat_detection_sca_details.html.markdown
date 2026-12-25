@@ -33,11 +33,11 @@ The following arguments are supported:
 * `search_info` - (Optional, String) The content of the search condition. It must be configured together with `search_item`.
 * `search_item_sub` - (Optional, String) The type of the sub-condition. Valid values: `port`, `pid`, `version` and `user`. It must be configured together with `search_info_sub`.
 * `search_info_sub` - (Optional, String) The content of the sub-condition. It must be configured together with `search_item_sub`.
-* `biz` - (Optional, String) The type of asset fingerprint that you want to query. Default value: `sca`. Valid values:
+* `biz` - (Optional, String) The type of asset fingerprint that you want to query. Defaults to `sca`. Valid values:
   - `sca`: middleware.
   - `sca_database`: database.
   - `sca_web`: web service.
-* `lang` - (Optional, String) The language of the content within the request and response. Default value: `zh`. Valid values:
+* `lang` - (Optional, String) The language of the content within the request and response. Defaults to `zh`. Valid values:
   - `zh`: Chinese.
   - `en`: English.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

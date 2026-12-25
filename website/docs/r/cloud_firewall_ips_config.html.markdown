@@ -57,28 +57,30 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_ips_config`. Terrafor
 ## Argument Reference
 
 The following arguments are supported:
-* `basic_rules` - (Optional, Int) Basic rule switch. Valid values:
+
+* `basic_rules` - (Optional, Int) Basic rule switch. Defaults to `0`. Valid values:
   - `1`: Open.
-  - `0`: Closed (Default).
-* `cti_rules` - (Optional, Int) Threat intelligence. Valid values:
+  - `0`: Closed.
+* `cti_rules` - (Optional, Int) Threat intelligence. Defaults to `0`. Valid values:
   - `1`: Open.
-  - `0`: Closed (Default).
+  - `0`: Closed.
 * `lang` - (Optional, String) Language
 * `max_sdl` - (Optional, Int) Sensitive data detection Daily detection traffic limit. Defaults to `0`.
-* `patch_rules` - (Optional, Int) Virtual patch switch. Valid values:
+* `patch_rules` - (Optional, Int) Virtual patch switch. Defaults to `0`. Valid values:
   - `1`: Open.
-  - `0`: Closed (Default).
+  - `0`: Closed.
 * `rule_class` - (Optional, Int) The IPS rule group. Supported values:
   - `1`: Loose rule group.
   - `2`: Medium rule group.
   - `3`: Strict rule group.
-* `run_mode` - (Optional, Int) The IPS defense mode. Supported values:
+* `run_mode` - (Optional, Int) The IPS defense mode. Defaults to `0`. Supported values:
   - `1`: Intercept mode.
-  - `0`: Observation mode (default).
+  - `0`: Observation mode.
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above. The value is formulated as `<Alibaba Cloud Account ID>`.
 
 ## Timeouts

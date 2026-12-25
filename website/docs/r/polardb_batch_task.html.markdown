@@ -48,7 +48,7 @@ The following arguments are supported:
 
 * `task_type` - (Required, ForceNew, String) The type of the batch task. Valid values: `polarclaw_install_skills`, `polarclaw_uninstall_skills`.
 * `instance_ids` - (Required, ForceNew, List) A list of PolarDB application IDs to which the task will be applied.
-* `task_params` - (Required, ForceNew) The parameters for the task. See [`task_params`](#task_params) below.
+* `task_params` - (Required, ForceNew, List) The parameters for the task. See [`task_params`](#task_params) below.
 * `task_name` - (Optional, ForceNew, String) The name of the batch task.
 * `region_id` - (Optional, ForceNew, String) The region ID where the PolarDB applications are located. If not specified, the provider's region is used.
 

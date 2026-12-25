@@ -41,7 +41,7 @@ resource "alicloud_threat_detection_honeypot_node" "default" {
 
 The following arguments are supported:
 
-* `allow_honeypot_access_internet` - (Optional, ForceNew, Bool) Whether to allow honeypot access to the external network. Value:-**true**: Allow-**false**: Disabled
+* `allow_honeypot_access_internet` - (Optional, ForceNew, Bool) Whether to allow honeypot access to the external network. Valid values: `true`: Allow, `false`: Disabled.
 * `available_probe_num` - (Required, Int) Number of probes available.
 * `node_name` - (Required, String) Management node name.
 * `security_group_probe_ip_list` - (Optional, List) Release the collection of network segments.

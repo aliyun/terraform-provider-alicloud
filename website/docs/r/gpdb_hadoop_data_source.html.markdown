@@ -229,17 +229,17 @@ The following arguments are supported:
 * `data_source_name` - (Optional, ForceNew, String) Data Source Name
 * `data_source_type` - (Optional, String) The type of the data source. Valid values:
 
-  * mysql
+  - mysql
   - postgresql
 
-  * hdfs
+  - hdfs
   - hive
 * `emr_instance_id` - (Optional, String) The ID of the Emr instance.
 * `hadoop_core_conf` - (Optional, String) The string that specifies the content of the Hadoop core-site.xml file.
 
 * `hadoop_create_type` - (Optional, String) The type of the external service. Valid values:
-  - emr: E-MapReduce (EMR) Hadoop cluster.
-  - selfCreate: self-managed Hadoop cluster.
+  - `emr`: E-MapReduce (EMR) Hadoop cluster.
+  - `selfCreate`: self-managed Hadoop cluster.
 
 * `hadoop_hosts_address` - (Optional, String) The IP address and hostname of the Hadoop cluster (data source) in the /etc/hosts file.
 

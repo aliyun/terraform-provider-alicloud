@@ -83,7 +83,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, ForceNew, String) The ID of the resource group.
 * `retention_days` - (Optional, ForceNew, Int) The retention days of the image cache. Once the image cache expires, it will be cleared. By default, the image cache never expires. Note: The image cache that fails to be created is retained for only one day.
 * `zone_id` - (Optional, ForceNew, String) The zone id to cache image.
-* `image_registry_credential` - (Optional, ForceNew) The Image Registry parameters about the image to be cached. See [`image_registry_credential`](#image_registry_credential) below.
+* `image_registry_credential` - (Optional, ForceNew, List) The Image Registry parameters about the image to be cached. See [`image_registry_credential`](#image_registry_credential) below.
 
 ---
 

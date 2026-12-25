@@ -96,7 +96,7 @@ The following arguments are supported:
 * `zone_id` - (Optional, Computed, ForceNew, String) The zone ID of the application.
 * `vswitch_id` - (Optional, Computed, ForceNew, String) The ID of the VSwitch.
 * `vpc_id` - (Optional, Computed, ForceNew, String) The ID of the VPC.
-* `components` - (Optional, ForceNew, Type: list) The components of the application. See [`components`](#components) below.
+* `components` - (Optional, ForceNew, List) The components of the application. See [`components`](#components) below.
 * `pay_type` - (Optional, ForceNew, String) The billing method. Valid values are `PrePaid`, `PostPaid`. Default to `PostPaid`.
 * `auto_renew` - (Optional, ForceNew, Bool) Whether to enable auto-renewal. Valid values are `true`, `false`.
 * `period` - (Optional, ForceNew, Int) The subscription duration in months. It is valid when `pay_type` is `PrePaid`. Valid values: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `12`, `24`, `36`.
@@ -110,12 +110,12 @@ The following arguments are supported:
 * `model_api` - (Optional, ForceNew, String) The API endpoint for the model.
 * `model_name` - (Optional, ForceNew, String) The name of the model.
 * `upgrade_version` - (Optional, Computed, Bool) Whether to upgrade the version. Valid values are `true`, `false`.
-* `parameters` - (Optional, Computed, Type: list) The parameters of the application. See [`parameters`](#parameters) below.
+* `parameters` - (Optional, Computed, List) The parameters of the application. See [`parameters`](#parameters) below.
 * `component_id` - (Optional, String) The ID of the component.
 * `security_ip_list` - (Optional, Type: list, List) The list of IP addresses allowed to access the application.
 * `security_ip_array_name` - (Optional, String) The name of the IP whitelist group.
-* `modify_mode` - (Optional, String) The method for modifying the IP whitelist. Supported values:
-  - `Cover`: Overwrites the original IP whitelist (default).
+* `modify_mode` - (Optional, String) The method for modifying the IP whitelist. Defaults to `Cover`. Supported values:
+  - `Cover`: Overwrites the original IP whitelist.
   - `Append`: Appends IP addresses.
   - `Delete`: Deletes IP addresses.
 

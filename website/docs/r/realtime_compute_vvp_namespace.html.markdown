@@ -122,6 +122,7 @@ resource "alicloud_realtime_compute_vvp_instance" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `instance_id` - (Required, ForceNew, String) The ID of the Realtime Compute instance that owns the namespace. Leading or trailing whitespace is rejected and is not silently trimmed.
 * `namespace` - (Required, ForceNew, String) The name of the namespace. It must start with a lowercase letter, contain only lowercase letters, digits and hyphens, and cannot end with a hyphen. The name must be unique within the workspace and cannot be changed after creation; changing it forces replacement. Leading or trailing whitespace is rejected and is not silently trimmed. A workspace gets its default namespace automatically, named `<workspace_name>-default` (or `<workspace_name>-default-ha` when the workspace is multi-availability-zone).
 * `ha` - (Optional, ForceNew, Computed, Bool) Whether the namespace is highly available. It can only be set when the namespace is created, and changing a configured value forces a new namespace; removing the argument keeps the value already in state. When it is omitted, the service decides, and a namespace created on a single-availability-zone workspace reports `false`. An HA namespace also needs HA capacity on the parent workspace: a workspace without it refuses the create with `903100`.
@@ -133,12 +134,14 @@ The following arguments are supported:
 ### `resource_spec`
 
 When configuring `resource_spec`, provide both of the following fields:
+
 * `cpu` - (Optional, Computed, Int) The number of CPU cores. It must be at least 1, because a namespace requires at least 1 CU.
 * `memory_gb` - (Optional, Computed, Int) The memory size in GB. It must be exactly 4 times `cpu`: the product rejects any other ratio, so the provider rejects it at plan time.
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - (String) The ID of the resource supplied above. The value is formulated as `<instance_id>:<namespace>`.
 * `gmt_create` - (Computed, Int) The creation time reported by the service, as a Unix epoch timestamp in milliseconds.
 * `gmt_modified` - (Computed, Int) The last modification time reported by the service, as a Unix epoch timestamp in milliseconds.
@@ -153,6 +156,7 @@ The following attributes are exported:
 ### `guaranteed_resource_spec`
 
 The `guaranteed_resource_spec` element supports the following:
+
 * `cpu` - (Computed, Int) The number of CPU cores.
 * `memory_gb` - (Computed, Int) The memory size in GB.
 
@@ -161,6 +165,7 @@ The `guaranteed_resource_spec` element supports the following:
 ### `elastic_resource_spec`
 
 The `elastic_resource_spec` element supports the following:
+
 * `cpu` - (Computed, Int) The number of CPU cores.
 * `memory_gb` - (Computed, Int) The memory size in GB.
 
@@ -169,6 +174,7 @@ The `elastic_resource_spec` element supports the following:
 ### `resource_used`
 
 The `resource_used` element supports the following:
+
 * `cpu` - (Computed, Float) The used CPU cores.
 * `cu` - (Computed, Float) The used compute units.
 * `memory_gb` - (Computed, Float) The used memory size in GB.
@@ -176,6 +182,7 @@ The `resource_used` element supports the following:
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions. Values use the Go duration syntax, for example `10m` or `1h`; an operation that is not set uses the default shown below:
+
 * `create` - (String, Defaults to `5 mins`) Used when create the Vvp Namespace.
 * `delete` - (String, Defaults to `5 mins`) Used when delete the Vvp Namespace.
 * `update` - (String, Defaults to `5 mins`) Used when update the Vvp Namespace.

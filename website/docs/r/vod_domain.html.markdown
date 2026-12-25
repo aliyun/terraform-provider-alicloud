@@ -56,11 +56,11 @@ resource "alicloud_vod_domain" "default" {
 The following arguments are supported:
 
 * `domain_name` - (Required, ForceNew, String) The domain name for CDN that you want to add to ApsaraVideo VOD. Wildcard domain names are supported. Start the domain name with a period (.). Example: `.example.com.`.
-* `scope` - (Optional, ForceNew, String) This parameter is applicable to users of level 3 or higher in mainland China and users outside mainland China. Default value: `domestic`. Valid values:
+* `scope` - (Optional, ForceNew, String) This parameter is applicable to users of level 3 or higher in mainland China and users outside mainland China. Defaults to `domestic`. Valid values:
   - `domestic`: mainland China.
   - `overseas`: outside mainland China.
   - `global`: regions in and outside mainland China.
-* `ssl_protocol` - (Optional, Computed, String, Available since v2.2.0) Specifies whether to enable the HTTPS certificate. Default value: `off`. Valid values:
+* `ssl_protocol` - (Optional, Computed, String, Available since v2.2.0) Specifies whether to enable the HTTPS certificate. Defaults to `off`. Valid values:
   - `on`: Enabled.
   - `off`: Disabled.
 * `cert_id` - (Optional, Computed, String, Available since v2.2.0) The ID of the certificate.
@@ -86,12 +86,12 @@ The following arguments are supported:
 The sources supports the following:
 
 * `source_type` - (Required, String) The origin server type. Valid values:
-  * `ipaddr` - a server that you can access by using an IP address.
-  * `domain` - a server that you can access by using a domain name.
-  * `oss` - an Object Storage Service (OSS) bucket.
+  - `ipaddr` - a server that you can access by using an IP address.
+  - `domain` - a server that you can access by using a domain name.
+  - `oss` - an Object Storage Service (OSS) bucket.
 * `source_content` - (Required, String) The address of the origin server. You can specify an IP address or a domain name.
 * `source_port` - (Required, String) The port number. You can specify port 443 or 80. If you specify port 443, Alibaba Cloud CDN communicates with the origin server over HTTPS. You can also customize a port.
-* `source_priority` - (Optional, Computed, String) The priority of the origin server if multiple origin servers are specified. Valid values: `20`, `30`. Default value: `20`. A value of 20 indicates that the origin server is the primary origin server. A value of 30 indicates that the origin server is a secondary origin server.
+* `source_priority` - (Optional, Computed, String) The priority of the origin server if multiple origin servers are specified. Defaults to `20`. Valid values: `20`, `30`. A value of 20 indicates that the origin server is the primary origin server. A value of 30 indicates that the origin server is a secondary origin server.
 
 ## Attributes Reference
 

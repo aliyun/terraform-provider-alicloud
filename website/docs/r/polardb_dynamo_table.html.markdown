@@ -115,15 +115,15 @@ The following arguments are supported:
 * `account_auth` - (Optional, Computed, Sensitive, String) The authentication password for PolarDB DynamoDB. Usually references the `dynamodb_auth_password` attribute of an `alicloud_polardb_account` with `account_type = "DynamoDB"`. If not set, it is resolved from the cluster's DynamoDB-type account automatically.
 * `db_cluster_id` - (Required, ForceNew, String) The ID of the PolarDB cluster where DynamoDB is enabled.
 * `table_name` - (Required, ForceNew, String) The name of the DynamoDB-compatible table.
-* `attribute` - (Optional, Computed) List of attribute definitions for the table key schema and indexes. See [`attribute`](#attribute) below.
+* `attribute` - (Optional, Computed, List) List of attribute definitions for the table key schema and indexes. See [`attribute`](#attribute) below.
 * `hash_key` - (Optional, ForceNew, Computed, String) The attribute name used as the partition key (hash key) of the table.
 * `range_key` - (Optional, ForceNew, Computed, String) The attribute name used as the sort key (range key) of the table.
 * `billing_mode` - (Optional, String) The billing mode of the table. Valid values: `PROVISIONED`, `PAY_PER_REQUEST`. Default to `PROVISIONED`.
 * `read_capacity` - (Optional, Computed, Int) The number of read capacity units. Required when `billing_mode` is `PROVISIONED`.
 * `write_capacity` - (Optional, Computed, Int) The number of write capacity units. Required when `billing_mode` is `PROVISIONED`.
-* `global_secondary_index` - (Optional, Computed) Describe a GSI for the table. See [`global_secondary_index`](#global_secondary_index) below. Changing the key schema or projection of an existing index recreates that index.
-* `local_secondary_index` - (Optional, ForceNew) Describe an LSI on the table. See [`local_secondary_index`](#local_secondary_index) below.
-* `ttl` - (Optional, Computed) Configuration block for TTL. See [`ttl`](#ttl) below.
+* `global_secondary_index` - (Optional, Computed, List) Describe a GSI for the table. See [`global_secondary_index`](#global_secondary_index) below. Changing the key schema or projection of an existing index recreates that index.
+* `local_secondary_index` - (Optional, ForceNew, List) Describe an LSI on the table. See [`local_secondary_index`](#local_secondary_index) below.
+* `ttl` - (Optional, Computed, List) Configuration block for TTL. See [`ttl`](#ttl) below.
 
 ---
 

@@ -81,8 +81,8 @@ The following arguments are supported:
 
 * `category` - (Required, ForceNew, String) The Category of DBCluster. Valid values: `Basic`,`HighAvailability`.
 * `db_cluster_class` - (Required, String) The DBCluster class. According to the category, `db_cluster_class` has two value ranges:
-  * Under the condition that the category is the `Basic`, Valid values: `LS20`, `LS40`, `LS80`,`S8`, `S16`, `S32`, `S64`,`S80`, `S104`.
-  * Under the condition that the category is the `HighAvailability`, Valid values: `LC20`, `LC40`, `LC80`,`C8`, `C16`, `C32`, `C64`, `C80`, `C104`.
+  - Under the condition that the category is the `Basic`, Valid values: `LS20`, `LS40`, `LS80`,`S8`, `S16`, `S32`, `S64`,`S80`, `S104`.
+  - Under the condition that the category is the `HighAvailability`, Valid values: `LC20`, `LC40`, `LC80`,`C8`, `C16`, `C32`, `C64`, `C80`, `C104`.
 * `db_cluster_network_type` - (Required, ForceNew, String) The DBCluster network type. Valid values: `vpc`.
 * `db_cluster_version` - (Required, ForceNew, String) The DBCluster version. Valid values: `19.15.2.2`, `20.3.10.75`, `20.8.7.15`, `21.8.10.19`, `22.8.5.29`, `23.8`, `25.3`, `26.3`.
 
@@ -100,10 +100,10 @@ The following arguments are supported:
 * `db_cluster_description` - (Optional, Computed, String) The DBCluster description.
 * `status` - (Optional, Computed, String) The status of the resource. Valid values: `Running`,`Creating`,`Deleting`,`Restarting`,`Preparing`.
 * `maintain_time` - (Optional, Computed, String) The maintenance window of DBCluster. Valid format: `hh:mmZ-hh:mm Z`.
-* `db_cluster_access_white_list` - (Optional, Available since v1.145.0) The db cluster access white list. See [`db_cluster_access_white_list`](#db_cluster_access_white_list) below.
+* `db_cluster_access_white_list` - (Optional, List, Available since v1.145.0) The db cluster access white list. See [`db_cluster_access_white_list`](#db_cluster_access_white_list) below.
 * `vpc_id` - (Optional, ForceNew, Computed, String, Available since v1.185.0) The id of the VPC.
 * `zone_id` - (Optional, ForceNew, Computed, String, Available since v1.185.0) The zone ID of the instance.
-* `multi_zone_vswitch_list` - (Optional, ForceNew, Available since v1.228.0) The zone IDs and
+* `multi_zone_vswitch_list` - (Optional, ForceNew, List, Available since v1.228.0) The zone IDs and
 corresponding vswitch IDs and zone IDs of multi-zone setup. if set, a multi-zone DBCluster will be created. Currently only support 2 available zones, primary zone not included. See [`multi_zone_vswitch_list`](#multi_zone_vswitch_list) below.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.245.0) The ID of the resource group.
 * `allocate_public_connection` - (Optional, Bool, Available since v1.245.0) Whether to enable public connection. Value options: `true`, `false`.

@@ -50,6 +50,8 @@ func TestUnhighlightedValues(t *testing.T) {
 		// A timeout declaration shares the word but declares a duration.
 		{"timeout clause", "* `create` - (Defaults to 5 mins) Used when creating.", 0},
 		{"timeout clause hours", "* `delete` - (Defaults to 3 hours) Used when deleting.", 0},
+		{"timeout clause with availability note", "* `read` - (Defaults to 5 mins, Available since v2.8.0) Used when reading.", 0},
+		{"timeout clause shorthand", "* `create` - (Defaults to 5m.) Used when creating.", 0},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

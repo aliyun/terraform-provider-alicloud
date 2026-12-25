@@ -60,6 +60,7 @@ data "alicloud_realtime_compute_custom_roles" "managed" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `workspace` - (Required, String) The ID of the Realtime Compute workspace that owns the namespace, sent as the `workspace` request header. For a workspace created by `alicloud_realtime_compute_vvp_instance`, use its `resource_id` attribute, not its `id`. Leading or trailing whitespace is rejected and is not silently trimmed.
 * `namespace` - (Required, String) The name of the project namespace whose custom roles are listed.
 * `name_regex` - (Optional, String) A regex string to filter results by role name. The filter is applied on the provider side because the API accepts no filter parameters. An invalid regular expression fails at plan time.
@@ -67,6 +68,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `id` - (String) The ID of the data source, derived from `workspace`, `namespace` and the filters so that it stays stable across refreshes.
 * `names` - (List) A list of role names that match the configured filters.
 * `roles` - (List) A list of custom roles that match the configured filters. See [`roles`](#roles) below.
@@ -76,6 +78,7 @@ The following attributes are exported in addition to the arguments listed above:
 ### `roles`
 
 The `roles` element supports the following:
+
 * `role_id` - (String) The ID of the custom role.
 * `role_name` - (String) The name of the custom role.
 * `pre_defined` - (Bool) Whether the role is predefined by Realtime Compute.

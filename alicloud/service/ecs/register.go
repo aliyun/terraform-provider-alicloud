@@ -14,6 +14,7 @@ func ServicePackage() conns.ServicePackage {
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_ecs_diagnostic_report", Factory: NewDiagnosticReportResource},
 			{TypeName: "alicloud_ecs_plan_maintenance_window", Factory: NewPlanMaintenanceWindowResource},
+			{TypeName: "alicloud_ecs_service_settings", Factory: NewServiceSettingsResource},
 			{TypeName: "alicloud_ecs_snapshot_lock", Factory: NewSnapshotLockResource},
 		},
 		SDKResources: []conns.SDKResource{

@@ -74,7 +74,7 @@ The following arguments are supported:
   - `CNAME`: domain name.
 * `schedule_zone_mode` - (Required, ForceNew, String) Access domain name assignment mode:
   - `custom`: Custom access domain name. You define the host record and associate it with a primary or subdomain under the same account as the GTM instance to generate the access domain name.
-  - sys_assign: System-assigned access domain name. This mode is no longer supported. Do not select it.
+  - `sys_assign`: System-assigned access domain name. This mode is no longer supported. Do not select it.
 * `schedule_zone_name` - (Optional, String) Zone name, which is the parent zone of the GTM access domain name. It is typically a hosted domain under the same account as the GTM instance in the Alibaba Cloud DNS console, and can be either a primary domain or a subdomain.
 * `sequence_lb_strategy_mode` - (Optional, String) When the load balancing policy between address pools is set to sequential mode, the service restoration mode for preceding resources after an anomaly is resolved is as follows:
   - `preemptive`: Preemptive mode. When a preceding resource recovers, the address pool with the smaller sequence number is prioritized.

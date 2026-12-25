@@ -116,7 +116,7 @@ The following arguments are supported:
   - `NAMESPACE`: Generates or verifies a digital signature.
 
   -> **NOTE:** From version 1.240.0, `sync_scope` can be set.
-* `sync_trigger` - (Optional, ForceNew, Computed, String, Available since v1.240.0) The policy configured to trigger the synchronization rule. Default value: `PASSIVE`. Valid values:
+* `sync_trigger` - (Optional, ForceNew, Computed, String, Available since v1.240.0) The policy configured to trigger the synchronization rule. Defaults to `PASSIVE`. Valid values:
   - `INITIATIVE`: Manually triggers the synchronization rule.
   - `PASSIVE`: Automatically triggers the synchronization rule.
 * `tag_filter` - (Required, ForceNew, String) The regular expression used to filter image tags.

@@ -98,7 +98,7 @@ The following arguments are supported:
 
 * `access_group` - (Required, String) The name of the permission group.
 * `access_point_name` - (Optional, String) The name of the access point.
-* `enabled_ram` - (Optional, Bool) Specifies whether to enable the RAM policy. Default value: `false`. Valid values:
+* `enabled_ram` - (Optional, Bool) Specifies whether to enable the RAM policy. Defaults to `false`. Valid values:
   - `true`: The RAM policy is enabled.
   - `false`: The RAM policy is disabled.
 * `file_system_id` - (Required, ForceNew, String) The ID of the file system.

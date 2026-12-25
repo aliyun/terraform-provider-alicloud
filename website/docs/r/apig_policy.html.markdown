@@ -108,21 +108,21 @@ resource "alicloud_apig_policy_attachment" "default" {
 The following arguments are supported:
 
 * `attach_resource_ids` - (Optional, ForceNew, List) The Mount point id list. Required only in the create-and-attach mode, where the policy is created and attached in one step; omit it to create a standalone policy whose mounts are managed by [`alicloud_apig_policy_attachment`](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy-attachment). Must be set together with `attach_resource_type`. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
-* `attach_resource_type` - (Optional, ForceNew) Policies support mount point types. Required only in the create-and-attach mode and must be set together with `attach_resource_ids`. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
-  - HttpApi:HttpApi.
-  - Operation: the Operation of the HttpApi.
-  - GatewayRoute: Gateway route.
-  - GatewayService: Gateway service.
-  - GatewayServicePort: The Gateway service port.
-  - Domain: The Gateway Domain name.
-  - Gateway: Gateway.
+* `attach_resource_type` - (Optional, ForceNew, String) Policies support mount point types. Required only in the create-and-attach mode and must be set together with `attach_resource_ids`. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
+  - `HttpApi`: HttpApi.
+  - `Operation`: the Operation of the HttpApi.
+  - `GatewayRoute`: Gateway route.
+  - `GatewayService`: Gateway service.
+  - `GatewayServicePort`: The Gateway service port.
+  - `Domain`: The Gateway Domain name.
+  - `Gateway`: Gateway.
 
   These are the values documented for the create-and-attach API family (`CreateAndAttachPolicy`). Mounting through [alicloud_apig_policy_attachment](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy-attachment) uses the `CreatePolicyAttachment` API instead, whose value set differs: it accepts `Route`, `Service`, `ServicePort` and `LLMApi` and does not accept `GatewayServicePort`.
-* `environment_id` - (Optional, ForceNew) Environment id. Only used when the policy is created and attached in one step, i.e. when `attach_resource_type` and `attach_resource_ids` are set; it is not sent to the API for a standalone policy. The ForceNew applies regardless: changing the value in the create-and-attach mode, or adding it to a standalone policy together with the attach fields, triggers a replacement of the policy — so omit it for standalone policies instead of relying on it being ignored.
-* `gateway_id` - (Optional, ForceNew) Gateway id. Only used when the policy is created and attached in one step, i.e. when `attach_resource_type` and `attach_resource_ids` are set; it is not sent to the API for a standalone policy. The ForceNew applies regardless: changing the value in the create-and-attach mode, or adding it to a standalone policy together with the attach fields, triggers a replacement of the policy — so omit it for standalone policies instead of relying on it being ignored.
-* `policy_class_name` - (Required, ForceNew) policy class name
-* `policy_config` - (Required) Policy Configuration. The value is a JSON object whose fields depend on `policy_class_name`. For `RateLimit` it holds `unit` (for example `Second` or `Minute`), `limit` (the maximum number of requests allowed per unit, as an integer) and `responseStatusCode` (the status code returned after the limit is exceeded, for example `429`), for example `{"unit":"Second","limit":100,"responseStatusCode":429}`. For `ServiceTls` it holds `mode` (for example `SIMPLE`), `sni` (the Server Name Indication to match) and `enable` (whether the rule takes effect), for example `{"mode":"SIMPLE","sni":"aaaa","enable":true}`.
-* `policy_name` - (Optional) Policy Name. Required when `attach_resource_type` and `attach_resource_ids` are omitted (standalone mode): the CreatePolicy and UpdatePolicy APIs always carry the name, so a standalone policy must keep one on every write and removing it is rejected at plan time. Optional in the create-and-attach mode.
+* `environment_id` - (Optional, ForceNew, String) Environment id. Only used when the policy is created and attached in one step, i.e. when `attach_resource_type` and `attach_resource_ids` are set; it is not sent to the API for a standalone policy. The ForceNew applies regardless: changing the value in the create-and-attach mode, or adding it to a standalone policy together with the attach fields, triggers a replacement of the policy — so omit it for standalone policies instead of relying on it being ignored.
+* `gateway_id` - (Optional, ForceNew, String) Gateway id. Only used when the policy is created and attached in one step, i.e. when `attach_resource_type` and `attach_resource_ids` are set; it is not sent to the API for a standalone policy. The ForceNew applies regardless: changing the value in the create-and-attach mode, or adding it to a standalone policy together with the attach fields, triggers a replacement of the policy — so omit it for standalone policies instead of relying on it being ignored.
+* `policy_class_name` - (Required, ForceNew, String) policy class name
+* `policy_config` - (Required, String) Policy Configuration. The value is a JSON object whose fields depend on `policy_class_name`. For `RateLimit` it holds `unit` (for example `Second` or `Minute`), `limit` (the maximum number of requests allowed per unit, as an integer) and `responseStatusCode` (the status code returned after the limit is exceeded, for example `429`), for example `{"unit":"Second","limit":100,"responseStatusCode":429}`. For `ServiceTls` it holds `mode` (for example `SIMPLE`), `sni` (the Server Name Indication to match) and `enable` (whether the rule takes effect), for example `{"mode":"SIMPLE","sni":"aaaa","enable":true}`.
+* `policy_name` - (Optional, String) Policy Name. Required when `attach_resource_type` and `attach_resource_ids` are omitted (standalone mode): the CreatePolicy and UpdatePolicy APIs always carry the name, so a standalone policy must keep one on every write and removing it is rejected at plan time. Optional in the create-and-attach mode.
 
 ## Attributes Reference
 

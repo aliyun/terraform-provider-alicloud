@@ -128,6 +128,7 @@ output "cen_transit_router_vpn_attachment_id_0" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `cen_id` - (Optional, String) The ID of the Cloud Enterprise Network (CEN) instance.
 * `status` - (Optional, String) The Status of Transit Router Vpn Attachment. Valid values: `Attached`, `Attaching`, `Detaching`.
 * `tags` - (Optional, ForceNew, Map, Available since v1.245.0) The tag of the resource.

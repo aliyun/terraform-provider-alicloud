@@ -123,7 +123,7 @@ The following arguments are supported:
 * `deploy` - (Optional, Bool) The deploy. Valid values: `true`, `false`.
 * `edas_container_version` - (Optional, String) The operating environment used by the Pandora application.
 * `enable_ahas` - (Optional, Computed, String) The enable ahas. Valid values: `true`, `false`.
-* `enable_grey_tag_route` - (Optional, Computed, Bool) The enable grey tag route. Default value: `false`. Valid values:
+* `enable_grey_tag_route` - (Optional, Computed, Bool) The enable grey tag route. Defaults to `false`. Valid values:
   - `true`: The canary release rule is enabled.
   - `false`: The canary release rule is disabled.
 
@@ -133,8 +133,8 @@ The following arguments are supported:
 
   -> **NOTE:** When `min_ready_instances` and `min_ready_instance_ratio` are passed at the same time, and the value of `min_ready_instance_ratio` is not -1, the `min_ready_instance_ratio` parameter shall prevail. Assuming that `min_ready_instances` is 5 and `min_ready_instance_ratio` is 50, 50 is used to calculate the minimum number of surviving instances.The value description is as follows:
 
-  * `-1`: Initialization value, indicating that percentages are not used.
-  * `0~100`: The unit is percentage, rounded up. For example, if it is set to 50%, if there are currently 5 instances, the minimum number of surviving instances is 3.
+  - `-1`: Initialization value, indicating that percentages are not used.
+  - `0~100`: The unit is percentage, rounded up. For example, if it is set to 50%, if there are currently 5 instances, the minimum number of surviving instances is 3.
 * `oss_ak_id` - (Optional, Sensitive, String) OSS AccessKey ID.
 * `oss_ak_secret` - (Optional, Sensitive, String) OSS  AccessKey Secret.
 * `php_arms_config_location` - (Optional, Computed, String) The PHP application monitors the mount path, and you need to ensure that the PHP server will load the configuration file of this path. You don't need to pay attention to the configuration content, SAE will automatically render the correct configuration file.
@@ -142,18 +142,18 @@ The following arguments are supported:
 * `php_config_location` - (Optional, String) PHP application startup configuration mount path, you need to ensure that the PHP server will start using this configuration file.
 * `security_group_id` - (Optional, Computed, String) Security group ID.
 * `termination_grace_period_seconds` - (Optional, Computed, Int) Graceful offline timeout, the default is 30, the unit is seconds. The value range is 1~60. Valid values: `1`, `60`.
-* `timezone` - (Optional, Computed, String) Time zone. Default value: `Asia/Shanghai`.
+* `timezone` - (Optional, Computed, String) Time zone. Defaults to `Asia/Shanghai`.
 * `war_start_options` - (Optional, String) WAR package launch application option. Application default startup command: java $JAVA_OPTS $CATALINA_OPTS [-Options] org.apache.catalina.startup.Bootstrap "$@" start.
 * `acr_instance_id` - (Optional, String, Available since v1.189.0) The ID of the ACR EE instance. Only necessary if the `image_url` is pointing to an ACR EE instance.
 * `acr_assume_role_arn` - (Optional, Computed, String, Available since v1.189.0) The ARN of the RAM role required when pulling images across accounts. Only necessary if the `image_url` is pointing to an ACR EE instance.
 * `micro_registration` - (Optional, Computed, String, Available since v1.198.0) Select the Nacos registry. Valid values: `0`, `1`, `2`.
 * `envs` - (Optional, Computed, String) Container environment variable parameters. For example, `[{"name":"envtmp","value":"0"}]`. See [`envs`](#envs) below.
 * `sls_configs` - (Optional, String) Configuration for log collection to SLS. Valid parameter descriptions are as follows:
-  * `projectName`: Configures the project name on SLS.
-  * `logDir`: Path to the logs.
-  * `logType`: Type of logs. stdout indicates container standard output logs, and only one can be set; if not set, it means collecting file logs.
-  * `logstoreName`: Configures the log store name on SLS.
-  * `logtailName`: Configures the log tail name on SLS; if not specified, it means creating a new log tail.
+  - `projectName`: Configures the project name on SLS.
+  - `logDir`: Path to the logs.
+  - `logType`: Type of logs. stdout indicates container standard output logs, and only one can be set; if not set, it means collecting file logs.
+  - `logstoreName`: Configures the log store name on SLS.
+  - `logtailName`: Configures the log tail name on SLS; if not specified, it means creating a new log tail.
 
   If you no longer need to use the SLS collection feature, you should set the value of this field to an empty string. There are two examples:
   - Using SAE automatically created SLS resources: [{"logDir":"","logType":"stdout"},{"logDir":"/tmp/a.log"}].

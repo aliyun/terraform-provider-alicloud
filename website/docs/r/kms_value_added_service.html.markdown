@@ -63,9 +63,9 @@ The following arguments are supported:
   -> **NOTE:**  When setting `RenewalStatus` to `AutoRenewal`, it must be set.
 * `renew_status` - (Optional, String) The renewal status of the specified instance. Valid values:
 
-  - AutoRenewal: The instance is automatically renewed.
-  - ManualRenewal: The instance is manually renewed.
-  - NotRenewal: The instance is not renewed.
+  - `AutoRenewal`: The instance is automatically renewed.
+  - `ManualRenewal`: The instance is manually renewed.
+  - `NotRenewal`: The instance is not renewed.
 * `value_added_service` - (Optional, String) The value added service type. Valid values:
   - `2`: Default key rotation.
 

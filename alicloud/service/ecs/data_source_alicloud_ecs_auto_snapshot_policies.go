@@ -3,6 +3,7 @@ package ecs
 import (
 	"fmt"
 	"regexp"
+	"sort"
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
@@ -80,6 +81,10 @@ func dataSourceEcsAutoSnapshotPolicies() *schema.Resource {
 						},
 						"enable_cross_region_copy": {
 							Type:     schema.TypeBool,
+							Computed: true,
+						},
+						"name": {
+							Type:     schema.TypeString,
 							Computed: true,
 						},
 						"record_total": {
@@ -265,6 +270,7 @@ func dataSourceEcsAutoSnapshotPoliciesRead(d *schema.ResourceData, meta interfac
 			"id":                              fmt.Sprint(object["AutoSnapshotPolicyId"]),
 			"auto_snapshot_policy_id":         fmt.Sprint(object["AutoSnapshotPolicyId"]),
 			"auto_snapshot_policy_name":       object["AutoSnapshotPolicyName"],
+			"name":                            object["AutoSnapshotPolicyName"],
 			"association_type":                object["AssociationType"],
 			"copied_snapshots_retention_days": copied_snapshots_retention_daysVal,
 			"create_time":                     object["CreationTime"],
@@ -303,11 +309,25 @@ func dataSourceEcsAutoSnapshotPoliciesRead(d *schema.ResourceData, meta interfac
 				targetTagsMaps = append(targetTagsMaps, targetTagsMap)
 			}
 		}
+		sort.SliceStable(targetTagsMaps, func(i, j int) bool {
+			iKey := fmt.Sprint(targetTagsMaps[i]["tag_key"])
+			jKey := fmt.Sprint(targetTagsMaps[j]["tag_key"])
+			if iKey != jKey {
+				return iKey < jKey
+			}
+			return fmt.Sprint(targetTagsMaps[i]["tag_value"]) < fmt.Sprint(targetTagsMaps[j]["tag_value"])
+		})
 		mapping["target_tags"] = targetTagsMaps
 
 		ids = append(ids, fmt.Sprint(object["AutoSnapshotPolicyId"]))
 		names = append(names, object["AutoSnapshotPolicyName"])
 		s = append(s, mapping)
+	}
+
+	// record_total is the number of policies returned by this query after the
+	// client-side ids/name_regex/status filters.
+	for _, policy := range s {
+		policy["record_total"] = len(s)
 	}
 
 	d.SetId(helper.DataResourceIdHash(ids))

@@ -58,7 +58,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Repository name.
 * `instance_id` - (Required, String) The ID of the Container Registry instance.
 * `namespace` - (Optional, String) The name of the namespace to which the Repository belongs.
-* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

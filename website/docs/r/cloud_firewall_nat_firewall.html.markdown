@@ -104,17 +104,17 @@ resource "alicloud_cloud_firewall_nat_firewall" "default" {
 
 The following arguments are supported:
 
-* `firewall_switch` - (Optional, String) Safety protection switch. Value:-**open**: open-**close**: close.
+* `firewall_switch` - (Optional, String) Safety protection switch. Valid values: `open`: open, `close`: close.
 * `lang` - (Optional, String) Lang.
 * `nat_gateway_id` - (Required, ForceNew, String) NAT gateway ID.
-* `nat_route_entry_list` - (Required, ForceNew) The list of routes to be switched by the NAT gateway. See [`nat_route_entry_list`](#nat_route_entry_list) below.
+* `nat_route_entry_list` - (Required, ForceNew, List) The list of routes to be switched by the NAT gateway. See [`nat_route_entry_list`](#nat_route_entry_list) below.
 * `proxy_name` - (Required, ForceNew, String) NAT firewall name.
 * `region_no` - (Required, ForceNew, String) Region.
 * `status` - (Optional, Computed, String) The status of the resource. Valid values: `normal`, `opening`, `closed`, `open`, `close`, `configuring`, `closing`.
 * `strict_mode` - (Optional, ForceNew, Int) Whether strict mode is enabled 1-Enable strict mode 0-Disable strict mode.
 * `vswitch_id` - (Optional, String) The switch ID. Required for switch manual mode.
 * `vpc_id` - (Required, ForceNew, String) The ID of the VPC instance.
-* `vswitch_auto` - (Optional, String) Whether to use switch automatic mode. Value: **true**: Use automatic mode: **false**: Use manual mode.
+* `vswitch_auto` - (Optional, String) Whether to use switch automatic mode. Valid values: `true`: Use automatic mode, `false`: Use manual mode.
 * `vswitch_cidr` - (Optional, String) The network segment of the virtual switch. Required for Switch automatic mode.
 
 ---
@@ -125,7 +125,7 @@ The nat_route_entry_list supports the following:
 
 * `destination_cidr` - (Required, ForceNew, String) The destination network segment of the default route.
 * `nexthop_id` - (Required, ForceNew, String) The next hop address of the original NAT gateway.
-* `nexthop_type` - (Required, ForceNew, String) The network type of the next hop. Value: NatGateway : NAT Gateway.
+* `nexthop_type` - (Required, ForceNew, String) The network type of the next hop. Valid values: `NatGateway`: NAT Gateway.
 * `route_table_id` - (Required, ForceNew, String) The route table where the default route of the NAT gateway is located.
 
 ## Attributes Reference

@@ -130,7 +130,7 @@ The following arguments are supported:
 * `database_password` - (Required, Sensitive, String) Database access password.
 * `sell_trust` - (Required, Bool, Available since v1.273.0) Whether to enable the security hosting feature for the database instance. Possible values: `true`, `false`.
 
-  ~> **NOTE:** The `database_user` will be encrypted if `sell_trust` set to `false`.
+  -> **NOTE:** The `database_user` will be encrypted if `sell_trust` set to `false`.
 
 * `instance_alias` - (Optional, Computed, Deprecated since v1.100.0, String) It has been deprecated from provider version 1.100.0 and `instance_name` instead. This parameter conflicts with `instance_name`.
 * `instance_name` - (Optional, Computed, String, Available since v1.100.0) Instance name, to help users quickly distinguish positioning.

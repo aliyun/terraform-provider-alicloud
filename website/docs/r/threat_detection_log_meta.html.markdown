@@ -52,7 +52,7 @@ Terraform cannot destroy resource `alicloud_threat_detection_log_meta`. Terrafor
 
 The following arguments are supported:
 
-* `log_meta_name` - (Required, ForceNew, String) The name of the exclusive Logstore where logs are stored. Value:
+* `log_meta_name` - (Required, ForceNew, String) The name of the exclusive Logstore where logs are stored. Valid values:
   - `aegis-log-client`: client event log
   - `aegis-log-crack`: Brute Force log
   - `aegis-log-dns-query`:DNS request log

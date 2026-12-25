@@ -73,10 +73,10 @@ resource "alicloud_rds_account" "example" {
 
 The following arguments are supported:
 
-* `secret_parameter_name` - (Required) The name of the secret parameter. The name can contain
+* `secret_parameter_name` - (Required, String) The name of the secret parameter. The name can contain
   letters, digits, hyphens (-) and underscores (_), must be 1 to 180 characters in length, and
   cannot start with `ALIYUN`, `ACS`, `ALIBABA`, `ALICLOUD`, or `OOS`.
-* `parameter_version` - (Optional) The version of the parameter value to retrieve. Every update of
+* `parameter_version` - (Optional, Int) The version of the parameter value to retrieve. Every update of
   the parameter value creates a new version. If not specified, the latest version is returned. The
   version actually retrieved is reported back in this attribute.
 

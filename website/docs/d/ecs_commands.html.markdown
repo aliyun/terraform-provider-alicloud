@@ -38,7 +38,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Command name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `command_provider` - (Optional, String) Public order provider.
-* `type` - (Optional, String) The command type. Valid Values: `RunBatScript`, `RunPowerShellScript` and `RunShellScript`.
+* `type` - (Optional, String) The command type. Valid values: `RunBatScript`, `RunPowerShellScript` and `RunShellScript`.
 
 ## Attributes Reference
 

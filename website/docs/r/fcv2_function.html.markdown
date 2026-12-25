@@ -314,13 +314,13 @@ resource "alicloud_fcv2_function" "default" {
 The following arguments are supported:
 
 * `ca_port` - (Optional, Computed, Int) The listening port of the HTTP Server when the Custom Runtime or Custom Container is running.
-* `code` - (Optional) Function Code ZIP package. code and customContainerConfig choose one. See [`code`](#code) below.
+* `code` - (Optional, List) Function Code ZIP package. code and customContainerConfig choose one. See [`code`](#code) below.
 * `code_checksum` - (Optional, Computed, String) crc64 of function code.
 * `cpu` - (Optional, Float) The CPU specification of the function. The unit is vCPU, which is a multiple of the 0.05 vCPU.
-* `custom_container_config` - (Optional) Custom-container runtime related function configuration. See [`custom_container_config`](#custom_container_config) below.
-* `custom_dns` - (Optional) Function custom DNS configuration. See [`custom_dns`](#custom_dns) below.
-* `custom_health_check_config` - (Optional) Custom runtime/container Custom health check configuration. See [`custom_health_check_config`](#custom_health_check_config) below.
-* `custom_runtime_config` - (Optional) Detailed configuration of Custom Runtime function. See [`custom_runtime_config`](#custom_runtime_config) below.
+* `custom_container_config` - (Optional, List) Custom-container runtime related function configuration. See [`custom_container_config`](#custom_container_config) below.
+* `custom_dns` - (Optional, List) Function custom DNS configuration. See [`custom_dns`](#custom_dns) below.
+* `custom_health_check_config` - (Optional, List) Custom runtime/container Custom health check configuration. See [`custom_health_check_config`](#custom_health_check_config) below.
+* `custom_runtime_config` - (Optional, List) Detailed configuration of Custom Runtime function. See [`custom_runtime_config`](#custom_runtime_config) below.
 * `description` - (Optional, String) description of function.
 * `disk_size` - (Optional, Int) The disk specification of the function. The unit is MB. The optional value is 512 MB or 10240MB.
 * `environment_variables` - (Optional, Map) The environment variable set for the function can get the value of the environment variable in the function. For more information, see [Environment Variables](~~ 69777 ~~).
@@ -330,13 +330,13 @@ The following arguments are supported:
 * `initialization_timeout` - (Optional, Computed, Int) max running time of initializer.
 * `initializer` - (Optional, String) initializer entry point of function.
 * `instance_concurrency` - (Optional, Computed, Int) The maximum concurrency allowed for a single function instance.
-* `instance_lifecycle_config` - (Optional) Instance lifecycle configuration. See [`instance_lifecycle_config`](#instance_lifecycle_config) below.
+* `instance_lifecycle_config` - (Optional, List) Instance lifecycle configuration. See [`instance_lifecycle_config`](#instance_lifecycle_config) below.
 * `instance_type` - (Optional, Computed, String) The instance type of the function. Valid values:
-  - **e1**: Elastic instance.
-  - **c1**: performance instance.
-  - **fc.gpu.tesla.1**: the T4 card type of the Tesla series of GPU instances.
-  - **fc.gpu.ampere.1**: The Ampere series A10 card type of the GPU instance.
-  - **g1**: Same as **fc.gpu.tesla.1**.
+  - `e1`: Elastic instance.
+  - `c1`: performance instance.
+  - `fc.gpu.tesla.1`: the T4 card type of the Tesla series of GPU instances.
+  - `fc.gpu.ampere.1`: The Ampere series A10 card type of the GPU instance.
+  - `g1`: Same as `fc.gpu.tesla.1`.
 * `layers` - (Optional, List) List of layers.
 
   -> **NOTE:**  Multiple layers will be merged in the order of array subscripts from large to small, and the contents of layers with small subscripts will overwrite the files with the same name of layers with large subscripts.
@@ -373,7 +373,7 @@ The custom_container_config supports the following:
 
 The custom_dns supports the following:
 
-* `dns_options` - (Optional) DNS resolver configuration parameter list. See [`dns_options`](#custom_dns-dns_options) below.
+* `dns_options` - (Optional, List) DNS resolver configuration parameter list. See [`dns_options`](#custom_dns-dns_options) below.
 * `name_servers` - (Optional, List) List of IP addresses of DNS servers.
 * `searches` - (Optional, List) List of DNS search domains.
 
@@ -414,8 +414,8 @@ The custom_runtime_config supports the following:
 
 The instance_lifecycle_config supports the following:
 
-* `pre_freeze` - (Optional) PreFreeze function configuration. See [`pre_freeze`](#instance_lifecycle_config-pre_freeze) below.
-* `pre_stop` - (Optional) PreStop function configuration. See [`pre_stop`](#instance_lifecycle_config-pre_stop) below.
+* `pre_freeze` - (Optional, List) PreFreeze function configuration. See [`pre_freeze`](#instance_lifecycle_config-pre_freeze) below.
+* `pre_stop` - (Optional, List) PreStop function configuration. See [`pre_stop`](#instance_lifecycle_config-pre_stop) below.
 
 ---
 

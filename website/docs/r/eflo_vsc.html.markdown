@@ -52,7 +52,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `tags` - (Optional, Map) The tag of the resource.
 * `vsc_name` - (Optional, ForceNew, String) The name of the Vsc.
-* `vsc_type` - (Optional, ForceNew, Computed, String) The type of the Vsc. Default value: `primary`. Valid values: `primary`.
+* `vsc_type` - (Optional, ForceNew, Computed, String) The type of the Vsc. Defaults to `primary`. Valid values: `primary`.
 
 ## Attributes Reference
 

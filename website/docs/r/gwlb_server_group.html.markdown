@@ -124,30 +124,30 @@ resource "alicloud_gwlb_server_group" "default" {
 The following arguments are supported:
 
 * `connection_drain_config` - (Optional, Computed, List) Connected graceful interrupt configuration. See [`connection_drain_config`](#connection_drain_config) below.
-* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Defaults to `false`. Valid values:
 
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error code is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
-  - `false` (default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
+  - `false`: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
 * `health_check_config` - (Optional, Computed, List) Health check configurations. See [`health_check_config`](#health_check_config) below.
-* `protocol` - (Optional, ForceNew, Computed, String) The backend protocol. Valid values:
+* `protocol` - (Optional, ForceNew, Computed, String) The backend protocol. Defaults to `GENEVE`. Valid values:
 
-  - `GENEVE`(default)
+  - `GENEVE`
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
-* `scheduler` - (Optional, Computed, String) The scheduling algorithm. Valid values:
+* `scheduler` - (Optional, Computed, String) The scheduling algorithm. Defaults to `5TCH`. Valid values:
 
-  - `5TCH` (default): specifies consistent hashing that is based on the following factors: source IP address, destination IP address, source port, protocol, and destination port. Requests that contain the same information based on the preceding factors are forwarded to the same backend server.
+  - `5TCH`: specifies consistent hashing that is based on the following factors: source IP address, destination IP address, source port, protocol, and destination port. Requests that contain the same information based on the preceding factors are forwarded to the same backend server.
   - `3TCH`: specifies consistent hashing that is based on the following factors: source IP address, destination IP address, and protocol. Requests that contain the same information based on the preceding factors are forwarded to the same backend server.
   - `2TCH`: specifies consistent hashing that is based on the following factors: source IP address and destination IP address. Requests that contain the same information based on the preceding factors are forwarded to the same backend server.
 * `server_group_name` - (Optional, String) The server group name.
 
   The name must be 2 to 128 characters in length, and can contain digits, periods (.), underscores (\_), and hyphens (-). It must start with a letter.
-* `server_group_type` - (Optional, ForceNew, Computed, String) The type of server group. Valid values:
+* `server_group_type` - (Optional, ForceNew, Computed, String) The type of server group. Defaults to `Instance`. Valid values:
 
-  - `Instance` (default): allows you to specify servers of the `Ecs`, `Eni`, or `Eci` type.
+  - `Instance`: allows you to specify servers of the `Ecs`, `Eni`, or `Eci` type.
   - `Ip`: allows you to add servers of by specifying IP addresses.
-* `server_failover_mode` - (Optional, Computed, String) The failover policy for existing connections when a backend server becomes unhealthy. Valid values:
+* `server_failover_mode` - (Optional, Computed, String) The failover policy for existing connections when a backend server becomes unhealthy. Defaults to `NoRebalance`. Valid values:
 
-  - `NoRebalance` (default): existing connections on the unhealthy backend server are not redistributed to other healthy backend servers.
+  - `NoRebalance`: existing connections on the unhealthy backend server are not redistributed to other healthy backend servers.
   - `Rebalance`: existing connections on the unhealthy backend server are redistributed to other healthy backend servers.
 * `servers` - (Optional, Set) The backend servers that you want to remove. See [`servers`](#servers) below.
 
@@ -177,7 +177,7 @@ The connection_drain_config supports the following:
 
   Valid values: `1` to `3600`.
 
-  Default value: `300`.
+  Defaults to `300`.
 
 ---
 
@@ -189,25 +189,25 @@ The health_check_config supports the following:
 
   Valid values: `1` to `65535`.
 
-  Default value: `80`.
+  Defaults to `80`.
 * `health_check_connect_timeout` - (Optional, Computed, Int, Available since v1.236.0) The maximum timeout period of a health check response.
 
   Unit: seconds
 
   Valid values: `1` to `300`.
 
-  Default value: `5`.
-* `health_check_domain` - (Optional, Computed, String, Available since v1.236.0) The domain name that you want to use for health checks. Valid values:
+  Defaults to `5`.
+* `health_check_domain` - (Optional, Computed, String, Available since v1.236.0) The domain name that you want to use for health checks. Defaults to `$SERVER_IP`. Valid values:
 
-  - **$SERVER_IP** (default): the private IP address of a backend server.
+  - `$SERVER_IP`: the private IP address of a backend server.
 
   - `domain`: a domain name. The domain name must be 1 to 80 characters in length, and can contain letters, digits, hyphens (-), and periods (.).
 
   -> **NOTE:**  This parameter takes effect only if you set `health_check_protocol` to `HTTP`.
 
-* `health_check_enabled` - (Optional, Computed, Bool, Available since v1.236.0) Specifies whether to enable the health check feature. Valid values:
+* `health_check_enabled` - (Optional, Computed, Bool, Available since v1.236.0) Specifies whether to enable the health check feature. Defaults to `true`. Valid values:
 
-  - `true` (default)
+  - `true`
   - `false`
 * `health_check_http_code` - (Optional, Set, Available since v1.236.0) The HTTP status codes that the system returns for health checks.
 * `health_check_interval` - (Optional, Computed, Int, Available since v1.236.0) The interval at which health checks are performed.
@@ -216,7 +216,7 @@ The health_check_config supports the following:
 
   Valid values: `1` to `50`.
 
-  Default value: `10`.
+  Defaults to `10`.
 * `health_check_path` - (Optional, Computed, String, Available since v1.236.0) The URL that is used for health checks.
 
   The URL must be 1 to 80 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URL can also contain the following extended characters: `_ ; ~ ! ( ) * [ ] @ $ ^ : ' , + =`.
@@ -233,12 +233,12 @@ The health_check_config supports the following:
 
   Valid values: `2` to `10`.
 
-  Default value: `2`.
+  Defaults to `2`.
 * `unhealthy_threshold` - (Optional, Computed, Int, Available since v1.236.0) The number of times that a healthy backend server must consecutively fail health checks before it is declared unhealthy. In this case, the health status changes from `success` to `fail`.
 
   Valid values: `2` to `10`.
 
-  Default value: `2`.
+  Defaults to `2`.
 
 ---
 

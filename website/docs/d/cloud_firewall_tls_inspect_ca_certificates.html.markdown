@@ -41,8 +41,8 @@ output "alicloud_cloud_firewall_tls_inspect_ca_certificate_example_id" {
 The following arguments are supported:
 
 * `ca_cert_id` - (Optional, String) CA certificate ID
-* `page_number` - (Optional) Current page number.
-* `page_size` - (Optional) Number of records per page.
+* `page_number` - (Optional, Int) Current page number.
+* `page_size` - (Optional, Int) Number of records per page.
 * `ids` - (Optional, Computed, List) A list of Tls Inspect Ca Certificate IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

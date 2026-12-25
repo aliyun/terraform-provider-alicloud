@@ -66,7 +66,7 @@ resource "alicloud_cms_sls_group" "default" {
 
 The following arguments are supported:
 
-* `sls_group_config` - (Required) The Config of the Sls Group. You can specify up to 25 Config. See [`sls_group_config`](#sls_group_config) below.
+* `sls_group_config` - (Required, List) The Config of the Sls Group. You can specify up to 25 Config. See [`sls_group_config`](#sls_group_config) below.
 * `sls_group_description` - (Optional, String) The Description of the Sls Group.
 * `sls_group_name` - (Required, ForceNew, String) The name of the resource. The name must be `2` to `32` characters in length, and can contain letters, digits and underscores (_). It must start with a letter.
 

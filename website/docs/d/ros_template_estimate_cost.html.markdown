@@ -97,7 +97,7 @@ The following arguments are supported:
 * `template_scratch_region_id` - (Optional, String) The region of the template scratch. This parameter takes effect only when `template_scratch_id` is specified.
 * `stack_id` - (Optional, String) The ID of the stack for the reconfiguration inquiry. When specified, the inquiry estimates the price of reconfiguring this stack towards the specified template; a template is still required. If this parameter is not specified, the inquiry estimates the cost of a new resource stack.
 * `client_token` - (Optional, String) The idempotency token that is used to guarantee the idempotency of the inquiry request.
-* `parameters` - (Optional) The parameters of the template, up to 200 entries. See [`parameters`](#parameters) below.
+* `parameters` - (Optional, List) The parameters of the template, up to 200 entries. See [`parameters`](#parameters) below.
 * `output_file` - (Optional, String) The local path where the inquiry result is saved in JSON format.
 
 ### `parameters`

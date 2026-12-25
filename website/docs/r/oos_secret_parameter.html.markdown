@@ -54,10 +54,10 @@ resource "alicloud_oos_secret_parameter" "example" {
 The following arguments are supported:
 
 * `constraints` - (Optional, ForceNew, String) The constraints of the encryption parameter. By default, this parameter is null. Valid values:
-  * `AllowedValues`: The value that is allowed for the encryption parameter. It must be an array string.
-  * `AllowedPattern`: The pattern that is allowed for the encryption parameter. It must be a regular expression.
-  * `MinLength`: The minimum length of the encryption parameter.
-  * `MaxLength`: The maximum length of the encryption parameter.
+  - `AllowedValues`: The value that is allowed for the encryption parameter. It must be an array string.
+  - `AllowedPattern`: The pattern that is allowed for the encryption parameter. It must be a regular expression.
+  - `MinLength`: The minimum length of the encryption parameter.
+  - `MaxLength`: The maximum length of the encryption parameter.
 * `description` - (Optional, String) The description of the encryption parameter. The description must be `1` to `200` characters in length.
 * `key_id` - (Optional, ForceNew, String) The Customer Master Key (CMK) of Key Management Service (KMS) that is used to encrypt the parameter.
 * `resource_group_id` - (Optional, Computed, String) The ID of the Resource Group.

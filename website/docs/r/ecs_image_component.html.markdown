@@ -54,7 +54,7 @@ The following arguments are supported:
   - Build
   - Test
 
-  Default value: `Build`.
+  Defaults to `Build`.
 
   -> **NOTE:**  Build components can only be used in build templates and test components can only be used in test templates.
 
@@ -74,7 +74,7 @@ The following arguments are supported:
   - Linux
   - Windows
 
-  Default value: `Linux`.
+  Defaults to `Linux`.
 * `tags` - (Optional, Map) List of label key-value pairs.
 
 ## Attributes Reference

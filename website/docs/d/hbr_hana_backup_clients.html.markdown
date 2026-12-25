@@ -35,7 +35,7 @@ The following arguments are supported:
 * `vault_id` - (Required, String) The ID of the backup vault.
 * `client_id` - (Optional, String) The ID of the backup client.
 * `cluster_id` - (Optional, String) The ID of the SAP HANA instance.
-* `status` - (Optional, String) The status of the Hana Backup Client. Valid Values: `REGISTERED`, `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `UPGRADING`, `UPGRADE_FAILED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `STOPPED`, `UNKNOWN`.
+* `status` - (Optional, String) The status of the Hana Backup Client. Valid values: `REGISTERED`, `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `UPGRADING`, `UPGRADE_FAILED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `STOPPED`, `UNKNOWN`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -87,25 +87,25 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `auto_pay` - (Optional, Bool, Available since v1.160.0) Whether to pay automatically. Default value: `true`. Valid values:
+* `auto_pay` - (Optional, Bool, Available since v1.160.0) Whether to pay automatically. Defaults to `true`. Valid values:
   - `false`: If automatic payment is not enabled, you need to go to the order center to complete the payment after the order is generated.
   - `true`: Enable automatic payment, automatic payment order.
-* `auto_propagate` - (Optional, Bool) Whether to automatically propagate the BGP route to the VPC. Value:  true: Propagate automatically.  false: does not propagate automatically.
+* `auto_propagate` - (Optional, Bool) Whether to automatically propagate the BGP route to the VPC. Valid values: `true`: Propagate automatically. `false`: does not propagate automatically.
 * `bandwidth` - (Required, ForceNew, Int) The Bandwidth specification of the VPN gateway. Unit: Mbps.  If you want to create a public VPN gateway, the value is 5, 10, 20, 50, 100, 200, 500, or 1000. If you want to create a private VPN gateway, the value is 200 or 1000.
 * `description` - (Optional, String) The description of the VPN gateway.
 * `disaster_recovery_vswitch_id` - (Optional, Computed, String) The ID of the backup VSwitch to which the VPN gateway is attached.
-* `network_type` - (Optional, ForceNew, Computed, String) The network type of the VPN gateway. Value:  public (default): public VPN gateway. private: private network VPN gateway. Valid values: `public`, `private`.
-* `payment_type` - (Optional, ForceNew, Computed, String) Type of payment. Value: Subscription: prepaid PayAsYouGo: Post-paid. Valid values: `Subscription`, `PayAsYouGo`, `PostPaid`, `PrePaid`. This parameter conflicts with `instance_charge_type`.
+* `network_type` - (Optional, ForceNew, Computed, String) The network type of the VPN gateway. Defaults to `public`. Valid values: `public` (public VPN gateway), `private` (private network VPN gateway).
+* `payment_type` - (Optional, ForceNew, Computed, String) Type of payment. Valid values: `Subscription` (prepaid), `PayAsYouGo` (post-paid), `PostPaid`, `PrePaid`. This parameter conflicts with `instance_charge_type`.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `ssl_connections` - (Optional, ForceNew, Computed, Int) Maximum number of clients.
 * `tags` - (Optional, Map) The Tag of.
 * `vswitch_id` - (Optional, ForceNew, Computed, String) The ID of the VSwitch to which the VPN gateway is attached.
 * `vpc_id` - (Required, ForceNew, String) The ID of the VPC to which the VPN gateway belongs.
 * `vpn_gateway_name` - (Optional, Computed, String) The name of the VPN gateway.
-* `vpn_type` - (Optional, ForceNew, Computed, String) The VPN gateway type. Value:  Normal (default): Normal type. NationalStandard: National Secret type. Valid values: `Normal`, `NationalStandard`.
+* `vpn_type` - (Optional, ForceNew, Computed, String) The VPN gateway type. Defaults to `Normal`. Valid values: `Normal` (Normal type), `NationalStandard` (National Secret type).
 * `period` - (Optional, Int) The filed is only required while the InstanceChargeType is PrePaid. Valid values: `1-9`, `12`, `24`, `36`. Default to `1`.
-* `enable_ipsec` - (Optional, Bool) Enable or Disable IPSec VPN. At least one type of VPN should be enabled. Default Value: `true`.
-* `enable_ssl` - (Optional, Bool) Enable or Disable SSL VPN.  At least one type of VPN should be enabled. Default Value: `false`.
+* `enable_ipsec` - (Optional, Bool) Enable or Disable IPSec VPN. At least one type of VPN should be enabled. Defaults to `true`.
+* `enable_ssl` - (Optional, Bool) Enable or Disable SSL VPN.  At least one type of VPN should be enabled. Defaults to `false`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 

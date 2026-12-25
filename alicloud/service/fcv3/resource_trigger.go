@@ -2,8 +2,10 @@
 package fcv3
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
+	"reflect"
 	"strings"
 	"time"
 
@@ -87,12 +89,9 @@ func ResourceTrigger() *schema.Resource {
 				Computed: true,
 			},
 			"trigger_config": {
-				Type:     schema.TypeString,
-				Optional: true,
-				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					equal, _ := helper.CompareJsonTemplateAreEquivalent(old, new)
-					return equal
-				},
+				Type:             schema.TypeString,
+				Optional:         true,
+				DiffSuppressFunc: triggerConfigDiffSuppressFunc,
 			},
 			"trigger_id": {
 				Type:     schema.TypeString,
@@ -113,9 +112,91 @@ func ResourceTrigger() *schema.Resource {
 	}
 }
 
+// triggerConfigDiffSuppressFunc suppresses the diff only when state and configuration carry the
+// same JSON document, ignoring key order and formatting. Read keeps the declared document in state
+// while the service merely enriches triggerConfig with its own default keys, so a reordered or
+// reformatted declaration stays a no-op while adding, changing or removing a declared key still
+// produces an in-place update. Removing the whole argument keeps the current configuration.
+func triggerConfigDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
+	if new == "" {
+		return true
+	}
+	equal, err := helper.CompareJsonTemplateAreEquivalent(old, new)
+	if err != nil {
+		return old == new
+	}
+	return equal
+}
+
+// triggerConfigStateValue returns the value Read keeps in state for trigger_config. The declared
+// document is kept when the service reports every declared key with the same value, i.e. it only
+// added keys of its own; otherwise the service value is kept so drift on declared keys stays
+// visible. Import and refresh of an imported resource have no declared document and keep the
+// service value.
+func triggerConfigStateValue(configured, reported string) string {
+	if configured == "" {
+		return reported
+	}
+	configuredObject, err := decodeTriggerConfig(configured)
+	if err != nil {
+		return reported
+	}
+	reportedObject, err := decodeTriggerConfig(reported)
+	if err != nil {
+		return reported
+	}
+	if !triggerConfigContains(reportedObject, configuredObject) {
+		return reported
+	}
+	return configured
+}
+
+func decodeTriggerConfig(document string) (map[string]interface{}, error) {
+	object := make(map[string]interface{})
+	if err := json.Unmarshal([]byte(document), &object); err != nil {
+		return nil, err
+	}
+	return object, nil
+}
+
+// triggerConfigContains reports whether every key declared in sub is reported by sup with the same
+// value. Nested objects are compared recursively so that the service adding keys inside a declared
+// object is not reported as a change; arrays keep their length and are compared element by element
+// so that added or removed members still produce a diff.
+func triggerConfigContains(sup, sub interface{}) bool {
+	switch subValue := sub.(type) {
+	case map[string]interface{}:
+		supValue, ok := sup.(map[string]interface{})
+		if !ok {
+			return false
+		}
+		for key, value := range subValue {
+			supItem, ok := supValue[key]
+			if !ok || !triggerConfigContains(supItem, value) {
+				return false
+			}
+		}
+		return true
+	case []interface{}:
+		supValue, ok := sup.([]interface{})
+		if !ok || len(supValue) != len(subValue) {
+			return false
+		}
+		for i := range subValue {
+			if !triggerConfigContains(supValue[i], subValue[i]) {
+				return false
+			}
+		}
+		return true
+	default:
+		return reflect.DeepEqual(sup, sub)
+	}
+}
+
 func resourceTriggerCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
+	deadline := time.Now().Add(d.Timeout(schema.TimeoutCreate))
 
 	functionName := d.Get("function_name")
 	action := fmt.Sprintf("/2023-03-30/functions/%s/triggers", functionName)
@@ -163,9 +244,23 @@ func resourceTriggerCreate(d *schema.ResourceData, meta interface{}) error {
 	d.SetId(fmt.Sprintf("%v:%v", functionName, response["triggerName"]))
 
 	service := NewService(client)
-	stateConf := helper.BuildStateConf([]string{}, []string{"#CHECKSET"}, d.Timeout(schema.TimeoutCreate), 1, service.TriggerStateRefreshFunc(d.Id(), "#triggerId", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	if waitTimeout := triggerRemainingTimeout(deadline); waitTimeout <= 0 {
+		log.Printf("[WARN] alicloud_fcv3_trigger %s skipping trigger readback waits: operation budget exhausted after create", d.Id())
+	} else {
+		stateConf := helper.BuildStateConf([]string{}, []string{"#CHECKSET"}, waitTimeout, 1, service.TriggerStateRefreshFunc(d.Id(), "#triggerId", []string{}))
+		if _, err := stateConf.WaitForState(); err != nil {
+			// The write already succeeded and the id is set; a readback wait failure must not fail the create callback and leave the resource tainted.
+			log.Printf("[WARN] alicloud_fcv3_trigger %s trigger readback wait did not reach #CHECKSET: %v", d.Id(), err)
+		}
+	}
+
+	if desired, ok := triggerConfigTriggerEnable(d.Get("trigger_config").(string)); ok {
+		if waitTimeout := triggerRemainingTimeout(deadline); waitTimeout <= 0 {
+			log.Printf("[WARN] alicloud_fcv3_trigger %s skipping triggerEnable convergence wait: operation budget exhausted after create", d.Id())
+		} else if err := waitTriggerEnableConverged(d.Id(), desired, waitTimeout, service.DescribeTrigger); err != nil {
+			// The write already succeeded and the id is set; a readback wait failure must not fail the create callback and leave the resource tainted.
+			log.Printf("[WARN] alicloud_fcv3_trigger %s triggerEnable did not converge to %t: %v", d.Id(), desired, err)
+		}
 	}
 
 	return resourceTriggerRead(d, meta)
@@ -193,7 +288,12 @@ func resourceTriggerRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("source_arn", objectRaw["sourceArn"])
 	d.Set("status", objectRaw["status"])
 	d.Set("target_arn", objectRaw["targetArn"])
-	d.Set("trigger_config", objectRaw["triggerConfig"])
+	if reportedTriggerConfig, ok := objectRaw["triggerConfig"].(string); ok {
+		configuredTriggerConfig, _ := d.Get("trigger_config").(string)
+		d.Set("trigger_config", triggerConfigStateValue(configuredTriggerConfig, reportedTriggerConfig))
+	} else {
+		d.Set("trigger_config", objectRaw["triggerConfig"])
+	}
 	d.Set("trigger_id", objectRaw["triggerId"])
 	d.Set("trigger_type", objectRaw["triggerType"])
 	d.Set("trigger_name", objectRaw["triggerName"])
@@ -224,6 +324,8 @@ func resourceTriggerRead(d *schema.ResourceData, meta interface{}) error {
 
 func resourceTriggerUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	deadline := time.Now().Add(d.Timeout(schema.TimeoutUpdate))
+
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -272,6 +374,16 @@ func resourceTriggerUpdate(d *schema.ResourceData, meta interface{}) error {
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
+		if d.HasChange("trigger_config") {
+			if desired, ok := triggerConfigTriggerEnable(d.Get("trigger_config").(string)); ok {
+				service := NewService(client)
+				if waitTimeout := triggerRemainingTimeout(deadline); waitTimeout <= 0 {
+					log.Printf("[WARN] alicloud_fcv3_trigger %s skipping triggerEnable convergence wait: operation budget exhausted after update", d.Id())
+				} else if err := waitTriggerEnableConverged(d.Id(), desired, waitTimeout, service.DescribeTrigger); err != nil {
+					return fmt.Errorf("waiting for alicloud_fcv3_trigger %s triggerEnable to converge to %t: %w", d.Id(), desired, err)
+				}
+			}
+		}
 	}
 
 	return resourceTriggerRead(d, meta)
@@ -313,4 +425,64 @@ func resourceTriggerDelete(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	return nil
+}
+
+var triggerEnablePollInterval = 3 * time.Second
+
+// triggerMinReadbackTimeout keeps a positive lower bound on the post-write readback
+// budget so a write finishing with almost no operation time left does not time out
+// the readback immediately and report the successful write as failed.
+var triggerMinReadbackTimeout = 10 * time.Second
+
+// triggerRemainingTimeout returns the budget left for post-write readback waits.
+// Zero means the operation budget is already exhausted and callers skip the wait.
+func triggerRemainingTimeout(deadline time.Time) time.Duration {
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return 0
+	}
+	if remaining < triggerMinReadbackTimeout {
+		return triggerMinReadbackTimeout
+	}
+	return remaining
+}
+
+func triggerConfigTriggerEnable(triggerConfig string) (bool, bool) {
+	if strings.TrimSpace(triggerConfig) == "" {
+		return false, false
+	}
+	config, err := decodeTriggerConfig(triggerConfig)
+	if err != nil {
+		return false, false
+	}
+	value, ok := config["triggerEnable"]
+	if !ok {
+		return false, false
+	}
+	enabled, ok := value.(bool)
+	return enabled, ok
+}
+
+func waitTriggerEnableConverged(id string, desired bool, timeout time.Duration, describe func(string) (map[string]interface{}, error)) error {
+	desiredState := fmt.Sprintf("triggerEnable=%t", desired)
+	pendingState := fmt.Sprintf("triggerEnable=%t", !desired)
+	stateConf := helper.BuildStateConf([]string{pendingState}, []string{desiredState}, timeout, 0, func() (interface{}, string, error) {
+		object, err := describe(id)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		triggerConfig, _ := object["triggerConfig"].(string)
+		enabled, ok := triggerConfigTriggerEnable(triggerConfig)
+		if !ok {
+			// The service does not echo triggerEnable for this trigger type, so there is no observable state to wait for.
+			return object, desiredState, nil
+		}
+		return object, fmt.Sprintf("triggerEnable=%t", enabled), nil
+	})
+	stateConf.PollInterval = triggerEnablePollInterval
+	_, err := stateConf.WaitForState()
+	return err
 }

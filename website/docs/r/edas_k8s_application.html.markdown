@@ -96,8 +96,8 @@ The following arguments are supported:
 
 * `application_name` - (Required, ForceNew, String) The name of the application you want to create. Must start with character,supports numbers, letters and dashes (-), supports up to 36 characters
 * `cluster_id` - (Required, ForceNew, String) The ID of the alicloud container service kubernetes cluster that you want to import to. You can call the ListCluster operation to query.
-* `package_type` - (Optional, ForceNew, String) Application package type. Default Value: `Image`. Valid values: `FatJar`, `War`, `Image`.
-* `replicas` - (Optional, Int) Number of application instances. Default Value: `1`.
+* `package_type` - (Optional, ForceNew, String) Application package type. Defaults to `Image`. Valid values: `FatJar`, `War`, `Image`.
+* `replicas` - (Optional, Int) Number of application instances. Defaults to `1`.
 * `image_url` - (Optional, String) Mirror address. When the `package_type` is set to `Image`, this parameter item is required. It conflicts with `package_url`.
 * `application_descriotion` - (Optional, String) The description of the application
 * `package_url` - (Optional, String) The url of the package to deploy.Applications deployed through FatJar or WAR packages need to configure it. It conflicts with `image_url`.

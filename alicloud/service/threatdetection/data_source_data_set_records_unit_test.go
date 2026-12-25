@@ -3,6 +3,7 @@ package threatdetection
 import (
 	"context"
 	"encoding/json"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -448,4 +449,50 @@ func TestUnitDataSetRecordReadItemsExactQueryAllowsWrappedBudgetExpiryAfterObser
 	require.NoError(t, err)
 	assert.False(t, visible)
 	assert.Empty(t, items)
+}
+
+func TestUnitDataSetRecordReadItemsPublishesLateObservedMissAtomically(t *testing.T) {
+	policy := helper.DefaultReadPolicy()
+	policy.InitialBackoff = time.Nanosecond
+	policy.BackoffStep = time.Nanosecond
+	policy.MaxBackoff = time.Nanosecond
+	lateItems := []map[string]interface{}{{
+		"DataSetId":       "dataset-test",
+		"DataSetRecordId": "record-other",
+	}}
+	var calls atomic.Int64
+	published := make(chan struct{})
+	release := make(chan struct{})
+	callbackDone := make(chan struct{})
+	fetch := func(context.Context) ([]map[string]interface{}, error) {
+		if calls.Add(1) == 1 {
+			return []map[string]interface{}{}, nil
+		}
+		return lateItems, nil
+	}
+	afterMissPublish := func() {
+		if calls.Load() == 2 {
+			close(published)
+			<-release
+			close(callbackDone)
+		}
+	}
+
+	defer func() {
+		close(release)
+		if calls.Load() == 2 {
+			<-callbackDone
+		}
+	}()
+	items, visible, err := dataSetRecordReadItems(context.Background(), "dataset-test", "record-missing", 20*time.Millisecond, policy, fetch, afterMissPublish)
+
+	require.NoError(t, err)
+	assert.False(t, visible)
+	assert.Equal(t, int64(2), calls.Load())
+	assert.Equal(t, lateItems, items)
+	select {
+	case <-published:
+	default:
+		t.Fatal("the late callback did not publish the latest observed miss")
+	}
 }

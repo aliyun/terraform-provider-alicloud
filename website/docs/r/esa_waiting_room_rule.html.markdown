@@ -77,8 +77,8 @@ The following arguments are supported:
 
 * `rule` - (Required, String) The content of the rule, the implemented policy or conditional expression.
 * `status` - (Required, String, Available since v1.265.0) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
-  - on: open.
-  - off: close.
+  - `on`: open.
+  - `off`: close.
 * `rule_name` - (Required, String) Rule name, optional, used to query by waiting room bypass rule name.
 * `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the ListSites API.
 * `waiting_room_id` - (Required, ForceNew, String) Waiting room ID, used to identify a specific waiting room. It can be obtained by calling the [listwaitingroom](https://help.aliyun.com/document_detail/2850279.html) interface.

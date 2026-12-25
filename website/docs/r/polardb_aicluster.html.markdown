@@ -64,7 +64,7 @@ The following arguments are supported:
 * `extension` - (Optional, ForceNew, String) The extension type. Valid values: `maas`, `custom`.
 * `inference_engine` - (Optional, ForceNew, String) The inference engine. Valid values: `sglang`, `vllm`.
 * `db_cluster_id` - (Optional, ForceNew, String) The ID of the associated DB cluster.
-* `auto_use_coupon` - (Optional, ForceNew, Bool) Whether to use coupons automatically. Default value: `true`.
+* `auto_use_coupon` - (Optional, ForceNew, Bool) Whether to use coupons automatically. Defaults to `true`.
 * `promotion_code` - (Optional, ForceNew, String) The promotion code.
 
 ## Attributes Reference

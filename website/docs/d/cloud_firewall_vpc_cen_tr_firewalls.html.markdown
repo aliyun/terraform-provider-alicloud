@@ -179,9 +179,9 @@ The following arguments are supported:
 * `current_page` - (Optional, Int) The page number of the pagination query. The default value is 1.
 * `firewall_id` - (Optional, String) Firewall ID
 * `firewall_name` - (Optional, String) The name of Cloud Firewall.
-* `firewall_switch_status` - (Optional, String) The status of the VPC boundary firewall. Value:-**opened**: opened-**closed**: closed-**notconfigured**: indicates that the VPC boundary firewall has not been configured yet.-**configured**: indicates that the VPC boundary firewall has been configured.-**creating**: indicates that a VPC boundary firewall is being created.-**opening**: indicates that the VPC border firewall is being enabled.-**deleting**: indicates that the VPC boundary firewall is being deleted.> If this parameter is not set, the VPC boundary firewall in all states is queried.
-* `page_number` - (Optional) Current page number.
-* `page_size` - (Optional) The maximum number of pieces of data per page that are displayed during a paged query. The default value is 10.
+* `firewall_switch_status` - (Optional, String) The status of the VPC boundary firewall. Valid values: `opened`: opened, `closed`: closed, `notconfigured`: indicates that the VPC boundary firewall has not been configured yet, `configured`: indicates that the VPC boundary firewall has been configured, `creating`: indicates that a VPC boundary firewall is being created, `opening`: indicates that the VPC border firewall is being enabled, `deleting`: indicates that the VPC boundary firewall is being deleted. If this parameter is not set, the VPC boundary firewall in all states is queried.
+* `page_number` - (Optional, Int) Current page number.
+* `page_size` - (Optional, Int) The maximum number of pieces of data per page that are displayed during a paged query. The default value is 10.
 * `region_no` - (Optional, String) The region ID of the transit router instance.
 * `route_mode` - (Optional, String) The routing mode. Supported values:
   - `managed`: Automatic mode.

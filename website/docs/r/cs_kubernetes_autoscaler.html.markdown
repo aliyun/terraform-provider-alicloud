@@ -105,7 +105,7 @@ resource "alicloud_cs_kubernetes_autoscaler" "default" {
 The following arguments are supported:
 
 * `cluster_id` - (Required, String) The id of kubernetes cluster.
-* `nodepools` - (Optional) The list of the node pools. See [`nodepools`](#nodepools) below.
+* `nodepools` - (Optional, List) The list of the node pools. See [`nodepools`](#nodepools) below.
 * `utilization` - (Required, String) The utilization option of cluster-autoscaler.
 * `cool_down_duration` - (Required, String) The `cool_down_duration` option of cluster-autoscaler.
 * `defer_scale_in_duration` - (Required, String) The `defer_scale_in_duration` option of cluster-autoscaler.

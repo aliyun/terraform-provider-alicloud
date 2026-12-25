@@ -51,8 +51,8 @@ func TestAccAliCloudFCCustomDomainsDataSource(t *testing.T) {
 			"domains.#":                              "1",
 			"ids.#":                                  "1",
 			"names.#":                                "1",
-			"domains.0.id":                           "alicloud-provider.shop",
-			"domains.0.domain_name":                  "alicloud-provider.shop",
+			"domains.0.id":                           acctest.REGEXMATCH + "^tf-testacc-fc-custom-domains-\\d+\\.fc-custom-domain-\\d+\\.aliterraform\\.com$",
+			"domains.0.domain_name":                  acctest.REGEXMATCH + "^tf-testacc-fc-custom-domains-\\d+\\.fc-custom-domain-\\d+\\.aliterraform\\.com$",
 			"domains.0.protocol":                     "HTTP,HTTPS",
 			"domains.0.account_id":                   acctest.CHECKSET,
 			"domains.0.api_version":                  acctest.CHECKSET,
@@ -92,8 +92,10 @@ variable "name" {
 	default = "%s"
 }
 
+data "alicloud_account" "default" {}
+
 resource "alicloud_fc_custom_domain" "default" {
-	domain_name = "alicloud-provider.shop"
+	domain_name = "${var.name}.fc-custom-domain-${data.alicloud_account.default.id}.aliterraform.com"
 	protocol = "HTTP,HTTPS"
 	route_config {
 		path = "/*"

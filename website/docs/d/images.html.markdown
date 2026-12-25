@@ -28,12 +28,12 @@ output "image_id" {
 
 ## Argument Reference
 
-~> **NOTE:** At least one of the `name_regex`, `owners` and `image_owner_id` must be set.
+-> **NOTE:** At least one of the `name_regex`, `owners` and `image_owner_id` must be set.
 
 The following arguments are supported:
 
 * `name_regex` - (Optional, String) A regex string to filter resulting images by name. At least one of `name_regex`, `owners` and `image_owner_id` must be specified.
-* `status` - (Optional, String, Available in 1.95.0+) The status of the image. The following values are available, Separate multiple parameter values by using commas (,). Default value: `Available`. Valid values:
+* `status` - (Optional, String, Available in 1.95.0+) The status of the image. The following values are available, Separate multiple parameter values by using commas (,). Defaults to `Available`. Valid values:
   - `Creating`: The image is being created.
   - `Waiting`: The image is waiting to be processed.
   - `Available`: The image is available.
@@ -50,17 +50,17 @@ The following arguments are supported:
 * `is_support_cloud_init` - (Optional, Bool, Available in 1.95.0+) Specifies whether the image supports cloud-init.
 * `os_type` - (Optional, String, Available in 1.95.0+) The operating system type of the image. Valid values: `windows` and `linux`.
 * `architecture` - (Optional, String, Available in 1.95.0+) The image architecture. Valid values: `i386`, `x86_64`, `arm64`.
-* `action_type` - (Optional, String, Available in 1.95.0+) The scenario in which the image will be used. Default value: `CreateEcs`. Valid values: `CreateEcs`.
+* `action_type` - (Optional, String, Available in 1.95.0+) The scenario in which the image will be used. Defaults to `CreateEcs`. Valid values: `CreateEcs`.
   - `CreateEcs`: instance creation.
 
   -> **NOTE:** The ECS API uses `ChangeOS` for system disk or operating system replacement. The current Provider accepts `CreateOS` and rejects `ChangeOS`; neither value is a supported configuration for this scenario. Do not use `action_type` to filter images for system disk or operating system replacement in the current Provider.
 * `usage` - (Optional, String, Available in 1.95.0+) Specifies whether to check the validity of the request without actually making the request. Valid values:
   - `instance`: The image is already in use and running on an ECS instance.
   - `none`: The image is not in use.
-* `dry_run` - (Optional, Bool, Available in 1.95.0+) Specifies whether the image is running on an ECS instance. Default value: `false`. Valid values:
+* `dry_run` - (Optional, Bool, Available in 1.95.0+) Specifies whether the image is running on an ECS instance. Defaults to `false`. Valid values:
   - `true`: The validity of the request is checked but resources are not queried. Check items include whether your AccessKey pair is valid, whether RAM users are authorized, and whether the required parameters are specified. If the check fails, the corresponding error message is returned. If the check succeeds, the DryRunOperation error code is returned.
   - `false`: The validity of the request is checked, and a 2XX HTTP status code is returned and resources are queried if the check succeeds.
-* `most_recent` - (Optional, type: bool, Bool) If more than one result are returned, select the most recent one. Default Value: `false`.
+* `most_recent` - (Optional, type: bool, Bool) If more than one result are returned, select the most recent one. Defaults to `false`.
 * `owners` - (Optional, String) Filter results by a specific image owner. Valid items are `system`, `self`, `others`, `marketplace`. Valid values: `system`, `self`, `others`, `marketplace`.
 * `tags` - (Optional, Map, Available in 1.95.0+) A mapping of tags to assign to the resource.
 * `image_owner_id` - (Optional, String, Available in 1.165.0+) The ID of the Alibaba Cloud account to which the image belongs. This parameter takes effect only when you query shared images or community images.

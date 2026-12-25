@@ -47,7 +47,7 @@ The following attributes are exported in addition to the arguments listed above:
 The pairs supports the following attributes:
 
 * `id` - (String) The first ID of the Disk Replica Pair.
-* `bandwidth` - (String) The bandwidth for asynchronous data replication between cloud disks. The unit is Kbps. Value range:-10240 Kbps: equal to 10 Mbps.-20480 Kbps: equal to 20 Mbps.-51200 Kbps: equal to 50 Mbps.-102400 Kbps: equal to 100 Mbps.Default value: `10240`. This parameter cannot be specified when the ChargeType value is POSTPAY. The system value is 0, which indicates that the disk is dynamically allocated according to data write changes during asynchronous replication.
+* `bandwidth` - (String) The bandwidth for asynchronous data replication between cloud disks. The unit is Kbps. Defaults to `10240`. Value range:-10240 Kbps: equal to 10 Mbps.-20480 Kbps: equal to 20 Mbps.-51200 Kbps: equal to 50 Mbps.-102400 Kbps: equal to 100 Mbps. This parameter cannot be specified when the ChargeType value is POSTPAY. The system value is 0, which indicates that the disk is dynamically allocated according to data write changes during asynchronous replication.
 * `description` - (String) The description of the asynchronous replication relationship. 2 to 256 English or Chinese characters in length and cannot start with `http://` or `https`.
 * `rpo` - (String) The RPO value set by the consistency group in seconds. Currently only 900 seconds are supported.
 * `replica_pair_id` - (String) The first ID of the resource

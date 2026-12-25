@@ -38,7 +38,7 @@ The following arguments are supported:
 * `end_date_after` - (Optional, String) Execution whose end time is less than or equal to the specified time.
 * `executed_by` - (Optional, String) The user who execute the template.
 * `include_child_execution` - (Optional, Bool) Whether to include sub-execution.
-* `mode` - (Optional, String) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Default Value: `Automatic`. Valid values: `Automatic`, `Debug`.
+* `mode` - (Optional, String) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Defaults to `Automatic`. Valid values: `Automatic`, `Debug`.
 * `tags` - (Optional, Map, Available since v1.284.0) A mapping of tags to assign to the resource.
 * `parent_execution_id` - (Optional, String) The id of parent OOS Execution.
 * `ram_role` - (Optional, String) The role that executes the current template.

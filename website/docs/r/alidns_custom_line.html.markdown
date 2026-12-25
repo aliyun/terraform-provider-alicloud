@@ -43,7 +43,7 @@ The following arguments are supported:
 
 * `custom_line_name` - (Required, String) The name of the Custom Line.
 * `domain_name` - (Required, ForceNew, String) The Domain name.
-* `ip_segment_list` - (Required) The IP segment list. See [`ip_segment_list`](#ip_segment_list) below for details.
+* `ip_segment_list` - (Required, List) The IP segment list. See [`ip_segment_list`](#ip_segment_list) below for details.
 * `lang` - (Optional, String) The lang.
 
 ---

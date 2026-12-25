@@ -84,8 +84,8 @@ The following arguments are supported:
 * `psk` - (Optional, Computed, String) The pre-shared key. The pre-shared key is used to authenticate the VPN gateway and the client. By default, the system generates a random string that is 16 bits in length. You can also specify the pre-shared key. It can contain at most 100 characters.
 * `psk_enabled` - (Optional, Bool) Whether to enable the pre-shared key authentication method. The value is only `true`, which indicates that the pre-shared key authentication method is enabled.
 * `vpn_gateway_id` - (Required, ForceNew, String) The ID of the VPN gateway.
-* `ike_config` - (Optional, Computed) The configuration of Phase 1 negotiations. See [`ike_config`](#ike_config) below.
-* `ipsec_config` - (Optional, Computed) The configuration of Phase 2 negotiations. See [`ipsec_config`](#ipsec_config) below.
+* `ike_config` - (Optional, Computed, List) The configuration of Phase 1 negotiations. See [`ike_config`](#ike_config) below.
+* `ipsec_config` - (Optional, Computed, List) The configuration of Phase 2 negotiations. See [`ipsec_config`](#ipsec_config) below.
 
 ---
 
@@ -93,12 +93,12 @@ The following arguments are supported:
 
 The ike_config supports the following:
 
-* `ike_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 1 negotiations. Default value: `sha1`.
-* `ike_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 1 negotiations. Default value: `aes`.
-* `ike_lifetime` - (Optional, Int) IkeLifetime: the SA lifetime determined by Phase 1 negotiations. Valid values: `0` to `86400`. Default value: `86400`. Unit: `seconds`.
-* `ike_mode` - (Optional, String) The IKE negotiation mode. Default value: `main`.
-* `ike_pfs` - (Optional, String) The Diffie-Hellman key exchange algorithm that is used in Phase 1 negotiations. Default value: `group2`.
-* `ike_version` - (Optional, String) The IKE version. Valid values: `ikev1` and `ikev2`. Default value: `ikev2`.
+* `ike_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 1 negotiations. Defaults to `sha1`.
+* `ike_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 1 negotiations. Defaults to `aes`.
+* `ike_lifetime` - (Optional, Int) IkeLifetime: the SA lifetime determined by Phase 1 negotiations. Defaults to `86400`. Valid values: `0` to `86400`. Unit: `seconds`.
+* `ike_mode` - (Optional, String) The IKE negotiation mode. Defaults to `main`.
+* `ike_pfs` - (Optional, String) The Diffie-Hellman key exchange algorithm that is used in Phase 1 negotiations. Defaults to `group2`.
+* `ike_version` - (Optional, String) The IKE version. Defaults to `ikev2`. Valid values: `ikev1` and `ikev2`.
 * `local_id` - (Optional, String) The identifier of the IPsec server. The value can be a fully qualified domain name (FQDN) or an IP address. The default value is the public IP address of the VPN gateway.
 * `remote_id` - (Optional, String) The identifier of the customer gateway. The value can be an FQDN or an IP address. By default, this parameter is not specified.
 
@@ -108,10 +108,10 @@ The ike_config supports the following:
 
 The ipsec_config supports the following:
 
-* `ipsec_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 2 negotiations. Default value: `aes`.
-* `ipsec_lifetime` - (Optional, Int) The SA lifetime determined by Phase 2 negotiations. Valid values: `0` to `86400`. Default value: `86400`. Unit: `seconds`.
-* `ipsec_pfs` - (Optional, String) Forwards packets of all protocols. The Diffie-Hellman key exchange algorithm used in Phase 2 negotiations. Default value: `group2`.
-* `ipsec_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 2 negotiations. Default value: `sha1`.
+* `ipsec_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 2 negotiations. Defaults to `aes`.
+* `ipsec_lifetime` - (Optional, Int) The SA lifetime determined by Phase 2 negotiations. Defaults to `86400`. Valid values: `0` to `86400`. Unit: `seconds`.
+* `ipsec_pfs` - (Optional, String) Forwards packets of all protocols. The Diffie-Hellman key exchange algorithm used in Phase 2 negotiations. Defaults to `group2`.
+* `ipsec_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 2 negotiations. Defaults to `sha1`.
 
 ## Attributes Reference
 

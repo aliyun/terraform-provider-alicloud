@@ -67,12 +67,12 @@ resource "alicloud_esa_routine_route" "default" {
 The following arguments are supported:
 
 * `bypass` - (Optional, Computed, String) Bypass mode. Value range:
-  - on: Open
-  - off: off
+  - `on`: Open
+  - `off`: off
 * `fallback` - (Optional, Computed, String, Available since v1.265.0) Spare
 * `route_enable` - (Required, String) Routing switch. Value range:
-  - on: Open
-  - off: off
+  - `on`: Open
+  - `off`: off
 * `route_name` - (Required, String) The route name.
 * `routine_name` - (Required, ForceNew, String) The edge function Routine name.
 * `rule` - (Required, String) The rule content, written as a conditional expression that matches incoming requests. For example, `(http.host eq "video.example.com")` matches requests whose host is `video.example.com`; conditions can be combined with `and`/`or`, as in `(http.request.method eq "GET" and http.host eq "video.example.com")`.

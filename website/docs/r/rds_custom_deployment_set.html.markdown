@@ -55,7 +55,7 @@ The following arguments are supported:
 * `description` - (Optional, ForceNew, String) Deployment set description information. It must be 2 to 256 characters in length and cannot start with http:// or https.
 * `group_count` - (Optional, Int) Set the number of groups for the deployment set group high availability policy. Value range: 1~7.
 
-  Default value: `3`
+  Defaults to `3`.
 
   -> **NOTE:**  This parameter takes effect only when `Strategy = AvailabilityGroup`.
 
@@ -63,13 +63,13 @@ The following arguments are supported:
   - `CancelMembershipAndStart`: removes the instance from the deployment set and starts the instance immediately after the instance is down and migrated.
   - `KeepStopped`: The deployment set of the instance is maintained. The instance remains in the stopped state.
 
-  Default value: `CancelMembershipAndStart`.
+  Defaults to `CancelMembershipAndStart`.
 * `strategy` - (Optional, ForceNew, Computed, String) Deployment strategy. Value range:
   - `Availability`: High Availability policy.
   - `AvailabilityGroup`: the high availability policy of the deployment set group.
   - `LowLatency`: Network low latency policy.
 
-  Default value: `Availability`.
+  Defaults to `Availability`.
 
 ## Attributes Reference
 

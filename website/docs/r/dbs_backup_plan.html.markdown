@@ -136,7 +136,7 @@ The following arguments are supported:
 * `backup_period` - (Optional, ForceNew, Computed, String) Full backup cycle, Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`. supports the selection of multiple fetch values, separated by English commas (,).
 * `backup_plan_name` - (Required, ForceNew, String) The name of the resource.
 * `backup_rate_limit` - (Optional, String) The backup rate limit.
-* `backup_retention_period` - (Optional, ForceNew, Computed, Int) The retention time of backup data. Valid values: `0` to `1825`. Default value: `730` days.
+* `backup_retention_period` - (Optional, ForceNew, Computed, Int) The retention time of backup data. Defaults to `730` days. Valid values: `0` to `1825`.
 * `backup_speed_limit` - (Optional, String) The backup speed limit.
 * `backup_start_time` - (Optional, ForceNew, Computed, String) The start time of full Backup. The format is `<I> HH:mm</I>` Z(UTC time).
 * `backup_storage_type` - (Optional, ForceNew, Computed, String) Built-in storage type, Valid values: `system`.

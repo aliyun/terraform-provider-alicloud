@@ -40,8 +40,8 @@ output "model_ids" {
 
 The following arguments are supported:
 
-* `name` - (Optional) A fuzzy model name filter. Only models whose name contains this substring are returned.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name` - (Optional, String) A fuzzy model name filter. Only models whose name contains this substring are returned.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -51,13 +51,13 @@ The following attributes are exported:
 * `ids` - A list of model ids (the model identifier).
 * `names` - A list of model names.
 * `models` - A list of models. Each element contains the following attributes:
-  * `model` - The model identifier.
-  * `name` - The model name.
-  * `description` - The description of the model.
-  * `provider` - The provider of the model.
-  * `capabilities` - The capabilities of the model.
-  * `features` - The features of the model.
-  * `context_window` - The context window of the model.
-  * `max_input_tokens` - The maximum input tokens of the model.
-  * `max_output_tokens` - The maximum output tokens of the model.
-  * `published_time` - The publish time of the model (Unix timestamp in milliseconds).
+  - `model` - The model identifier.
+  - `name` - The model name.
+  - `description` - The description of the model.
+  - `provider` - The provider of the model.
+  - `capabilities` - The capabilities of the model.
+  - `features` - The features of the model.
+  - `context_window` - The context window of the model.
+  - `max_input_tokens` - The maximum input tokens of the model.
+  - `max_output_tokens` - The maximum output tokens of the model.
+  - `published_time` - The publish time of the model (Unix timestamp in milliseconds).

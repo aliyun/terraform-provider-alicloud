@@ -68,8 +68,8 @@ The following arguments are supported:
   -> **NOTE:**   You cannot specify this parameter if you create a subscription EIP.
 
 * `allocation_id` - (Optional, ForceNew, Computed, String, Available since v1.225.1) The ID of the EIP instance.
-* `auto_pay` - (Optional, Bool) Specifies whether to enable automatic payment. Valid values:
-  - `false` (default): The automatic payment is disabled. If you select this option, you must go to the Order Center to complete the payment after an order is generated.
+* `auto_pay` - (Optional, Bool) Specifies whether to enable automatic payment. Defaults to `false`. Valid values:
+  - `false`: The automatic payment is disabled. If you select this option, you must go to the Order Center to complete the payment after an order is generated.
   - `true`: The automatic payment is enabled. Payments are automatically complete after an order is generated.
 
   If `payment_type` is set to `Subscription`, this parameter is required. If `payment_type` is set to `PayAsYouGo`, this parameter is not required.
@@ -79,7 +79,7 @@ The following arguments are supported:
   - When `payment_type` is set to `PayAsYouGo` and `internet_charge_type` is set to `PayByTraffic`, valid values for `bandwidth` are `1` to `200`.
   - When `payment_type` is set to `Subscription`, valid values for `bandwidth` are `1` to `1000`.
 
-  Default value: `5` Mbit /s.
+  Defaults to `5` Mbit /s.
 
 * `deletion_protection` - (Optional, Computed, Bool) Specifies whether to enable deletion protection. Valid values:
   - `true`: yes
@@ -95,8 +95,8 @@ The following arguments are supported:
   - `ON`
   - `OFF`
 
-* `internet_charge_type` - (Optional, ForceNew, Computed, String) The metering method of the EIP. Valid values:
-  - `PayByBandwidth` (default): pay-by-bandwidth.
+* `internet_charge_type` - (Optional, ForceNew, Computed, String) The metering method of the EIP. Defaults to `PayByBandwidth`. Valid values:
+  - `PayByBandwidth`: pay-by-bandwidth.
   - `PayByTraffic`: pay-by-data-transfer.
 
   When `payment_type` is set to `Subscription`, you must set `internet_charge_type` to `PayByBandwidth`.
@@ -104,8 +104,8 @@ The following arguments are supported:
   When `payment_type` is set to `PayAsYouGo`, set `internet_charge_type` to `PayByBandwidth` or `PayByTraffic`.
 
 * `ip_address` - (Optional, ForceNew, Computed, String) The IP address of the EIP. Supports a maximum of 50 EIPs.
-* `isp` - (Optional, ForceNew, Computed, String) The line type. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`, `BGP_International`.
-  - `BGP` (default): BGP (Multi-ISP) line The BGP (Multi-ISP) line is supported in all regions.
+* `isp` - (Optional, ForceNew, Computed, String) The line type. Defaults to `BGP`. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`, `BGP_International`.
+  - `BGP`: BGP (Multi-ISP) line The BGP (Multi-ISP) line is supported in all regions.
   - `BGP_PRO`: BGP (Multi-ISP) Pro line The BGP (Multi-ISP) Pro line is supported in the China (Hong Kong), Singapore, Malaysia (Kuala Lumpur), Philippines (Manila), Indonesia (Jakarta), and Thailand (Bangkok) regions.
 
   For more information about the BGP (Multi-ISP) line and BGP (Multi-ISP) Pro line, see the "Line types" section of [What is EIP?](https://www.alibabacloud.com/help/en/doc-detail/32321.html)
@@ -122,21 +122,21 @@ The following arguments are supported:
 
 * `log_project` - (Optional, String) The name of the Simple Log Service (SLS) project.
 * `log_store` - (Optional, String) The name of the Logstore.
-* `mode` - (Optional, Computed, String, Available since v1.225.1) The association mode. Valid values:
-  - `NAT` (default): NAT mode
+* `mode` - (Optional, Computed, String, Available since v1.225.1) The association mode. Defaults to `NAT`. Valid values:
+  - `NAT`: NAT mode
   - `MULTI_BINDED`: multi-EIP-to-ENI mode
   - `BINDED`: cut-network interface controller mode
 
 * `netmode` - (Optional, ForceNew, Computed, String) The network type. By default, this value is set to `public`, which specifies the public network type. Valid values: `public`.
-* `payment_type` - (Optional, ForceNew, Computed, String) The billing method of the EIP. This parameter conflicts with `instance_charge_type`. Valid values: `Subscription`, `PayAsYouGo`, `PrePaid`, `PostPaid`.
+* `payment_type` - (Optional, ForceNew, Computed, String) The billing method of the EIP. This parameter conflicts with `instance_charge_type`. Defaults to `PayAsYouGo`. Valid values: `Subscription`, `PayAsYouGo`, `PrePaid`, `PostPaid`.
   - `Subscription`: subscription
-  - `PayAsYouGo` (default): pay-as-you-go
+  - `PayAsYouGo`: pay-as-you-go
 
   If `payment_type` is set to `Subscription`, set `internet_charge_type` to `PayByBandwidth`. If `payment_type` is set to `PayAsYouGo`, set `internet_charge_type` to `PayByBandwidth` or `PayByTraffic`.
 
 * `period` - (Optional, Int) Duration of purchase. When the value of `pricing_cycle` is `Month`, the value range of `period` is `1` to `9`. When the value of `pricing_cycle` is `Year`, the value range of `period` is `1` to `5`. If the value of the `payment_type` parameter is `Subscription`, this parameter is required. If the value of the `payment_type` parameter is `PayAsYouGo`, this parameter is left blank.
-* `pricing_cycle` - (Optional, String) The billing cycle of the subscription EIP. Valid values:
-  - `Month` (default)
+* `pricing_cycle` - (Optional, String) The billing cycle of the subscription EIP. Defaults to `Month`. Valid values:
+  - `Month`
   - `Year`
 
   If `payment_type` is set to `Subscription`, this parameter is required. If `payment_type` is set to `PayAsYouGo`, this parameter is not required.

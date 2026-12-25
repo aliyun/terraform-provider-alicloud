@@ -99,8 +99,8 @@ The following arguments are supported:
 
 * `acl_info` - (Optional, Computed, Set, Available since v1.245.0) The access control list for the instance. See [`acl_info`](#acl_info) below.
 * `auto_renew` - (Optional, Bool) Whether to enable auto-renewal. This parameter is only applicable when the payment type for the instance is Subscription (prepaid).
-  - true: Enable auto-renewal
-  - false: Disable auto-renewal
+  - `true`: Enable auto-renewal
+  - `false`: Disable auto-renewal
 * `auto_renew_period` - (Optional, Int) Auto-renewal period. This parameter is only valid when auto-renewal is enabled. Unit: months.
 
   The values can be as follows:
@@ -159,7 +159,7 @@ The following arguments are supported:
   The parameter values are as follows:
   - `cluster_ha`: Cluster High Availability Edition
   - `single_node`: Single Node Testing Edition
-  - serverless：Serverless instance
+  - `serverless`: Serverless instance
 
   -> **NOTE:** From version 1.245.0, `sub_series_code` can be set to `serverless`.
   When selecting the primary series as ultimate (Platinum Edition), the sub-series can only be chosen as cluster_ha (Cluster High Availability Edition).
@@ -195,11 +195,11 @@ The network_info-internet_info supports the following:
 
 * `flow_out_bandwidth` - (Optional, ForceNew, Int) Public network bandwidth specification. Unit: Mb/s.  This field should only be filled when the public network billing type is set to payByBandwidth.  The value range is [1 - 1000].
 * `flow_out_type` - (Required, ForceNew, String) Public network billing type.  Parameter values are as follows:
-  - payByBandwidth: Fixed bandwidth billing. This parameter must be set to the value when public network access is enabled.
-  - uninvolved: Not involved. This parameter must be set to the value when public network access is disabled.
+  - `payByBandwidth`: Fixed bandwidth billing. This parameter must be set to the value when public network access is enabled.
+  - `uninvolved`: Not involved. This parameter must be set to the value when public network access is disabled.
 * `internet_spec` - (Required, ForceNew, String) Whether to enable public network access.  The parameter values are as follows:
-  - enable: Enable public network access
-  - disable: Disable public network access   Instances by default support VPC access. If public network access is enabled, Alibaba Cloud Message Queue RocketMQ version will incur charges for public network outbound bandwidth. For specific billing information, please refer to [Public Network Access Fees](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/internet-access-fee).
+  - `enable`: Enable public network access
+  - `disable`: Disable public network access   Instances by default support VPC access. If public network access is enabled, Alibaba Cloud Message Queue RocketMQ version will incur charges for public network outbound bandwidth. For specific billing information, please refer to [Public Network Access Fees](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/internet-access-fee).
 * `ip_whitelist` - (Optional, List, Deprecated since v1.245.0) Field `ip_whitelist` has been deprecated from provider version 1.245.0. New field `ip_whitelists` instead.
 
 ---

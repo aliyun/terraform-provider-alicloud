@@ -38,7 +38,7 @@ The following arguments are supported:
 * `product_code` - (Optional, String) The Product Code.
 * `quota_action_code` - (Optional, String) The Quota Action Code.
 * `quota_alarm_name` - (Optional, String) The name of Quota Alarm.
-* `quota_dimensions` - (Optional) The Quota Dimensions. See [`quota_dimensions`](#quota_dimensions) below.
+* `quota_dimensions` - (Optional, List) The Quota Dimensions. See [`quota_dimensions`](#quota_dimensions) below.
 
 ---
 

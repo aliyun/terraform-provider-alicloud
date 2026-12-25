@@ -116,8 +116,8 @@ to create several ECS instances one-click.
 
 The following arguments are supported:
 
-* `image_id` - (Optional, Computed, String) The Image to use for the instance. ECS instance's image can be replaced via changing `image_id`. If you do not use `launch_template_id` or `launch_template_name` to specify a launch template, you must specify `image_id`. How the change is applied is controlled by the provider argument `features.ecs_instance.replace_on_image_update`:. At least one of `image_id`, `launch_template_id` and `launch_template_name` must be specified.
-  - `false` (default): The instance is stopped if it is running, its system disk is replaced with a new one created from the new image, and the instance is started again. It keeps its ID, its private IP address and its data disks, `system_disk_id` changes, and any key pair is attached again afterwards.
+* `image_id` - (Optional, Computed, String) The Image to use for the instance. ECS instance's image can be replaced via changing `image_id`. If you do not use `launch_template_id` or `launch_template_name` to specify a launch template, you must specify `image_id`. How the change is applied is controlled by the provider argument `features.ecs_instance.replace_on_image_update`: Defaults to `false`. At least one of `image_id`, `launch_template_id` and `launch_template_name` must be specified.
+  - `false`: The instance is stopped if it is running, its system disk is replaced with a new one created from the new image, and the instance is started again. It keeps its ID, its private IP address and its data disks, `system_disk_id` changes, and any key pair is attached again afterwards.
   - `true`: The change is planned as `forces replacement`, so the existing instance is destroyed and a new one is created from the new image.
 
   -> **NOTE:** The system disk is created anew from the image either way, so its data never survives an `image_id` change. Setting `replace_on_image_update` to `true` gives up the instance ID, the private IP address and the data disks as well, and requires the instance to be destroyable: a `prevent_destroy` lifecycle rule turns the planned replacement into an error, the provider refuses to destroy an instance whose `instance_charge_type` is `PrePaid` unless `force_delete` is `true`, and ECS rejects the deletion itself while `deletion_protection` is `true`. See the [`features.ecs_instance`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs#features-ecs_instance) documentation for the cases in which a change cannot be planned as a replacement.
@@ -145,7 +145,7 @@ The following arguments are supported:
 
   -> **NOTE:** If you want to use `system_disk_auto_snapshot_policy_id`, We recommend you to use the resource [alicloud_ecs_auto_snapshot_policy_attachment](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ecs_auto_snapshot_policy_attachment).
 * `system_disk_storage_cluster_id` - (Optional, ForceNew, String, Available since v1.177.0) The ID of the dedicated block storage cluster. If you want to use disks in a dedicated block storage cluster as system disks when you create instances, you must specify this parameter. For more information about dedicated block storage clusters.
-* `system_disk_encrypted` - (Optional, ForceNew, Computed, Bool, Available since v1.177.0) Specifies whether to encrypt the system disk. Valid values: `true`,`false`. Default value: `false`.
+* `system_disk_encrypted` - (Optional, ForceNew, Computed, Bool, Available since v1.177.0) Specifies whether to encrypt the system disk. Defaults to `false`. Valid values: `true`,`false`.
   - `true`: Encrypts the system disk.
   - `false`: Does not encrypt the system disk.
 * `system_disk_kms_key_id` - (Optional, ForceNew, Computed, String, Available since v1.177.0) The ID of the Key Management Service (KMS) key to be used for the system disk.
@@ -211,10 +211,10 @@ The following arguments are supported:
   -> **NOTE:** When modifying `key_name`, if the instance status is `Running`, the ECS instance will be rebooted; If the instance status is `Stopped`, the ECS instance status will be changed to `Running`.
 
   -> **NOTE:** From version 1.268.0, `key_name` can be modified. If you want to use `key_name`, We recommend you to use the resource [alicloud_ecs_key_pair_attachment](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ecs_key_pair_attachment).
-* `include_data_disks` - (Optional, Bool) Whether to change instance disks charge type when changing instance charge type. Default Value: `true`.
+* `include_data_disks` - (Optional, Bool) Whether to change instance disks charge type when changing instance charge type. Defaults to `true`.
 * `dry_run` - (Optional, Bool) Specifies whether to send a dry-run request. Default to `false`.
-  - true: Only a dry-run request is sent and no instance is created. The system checks whether the required parameters are set, and validates the request format, service permissions, and available ECS instances. If the validation fails, the corresponding error code is returned. If the validation succeeds, the `DryRunOperation` error code is returned.
-  - false: A request is sent. If the validation succeeds, the instance is created.
+  - `true`: Only a dry-run request is sent and no instance is created. The system checks whether the required parameters are set, and validates the request format, service permissions, and available ECS instances. If the validation fails, the corresponding error code is returned. If the validation succeeds, the `DryRunOperation` error code is returned.
+  - `false`: A request is sent. If the validation succeeds, the instance is created.
 * `additional_attributes` - (Optional, Set, Available since v2.1.0) A set of additional attributes that the provider requests when reading the instance through the `DescribeInstances` API. It only affects the data returned during `terraform refresh` and `terraform import`, and changing it does not trigger any API call that modifies the instance. Configured values are merged into the default set of `META_OPTIONS`, `NETWORK_PRIMARY_ENI_IP`, `LOGIN_AS_NON_ROOT`, `DISK_HIGH_DENSITY_MODE` and `CPU_OPTIONS_TOPOLOGY_TYPE` that the provider always requests, so existing reads keep working. Other useful values include `DDH_CLUSTER`, `PRIVATE_DNS_OPTIONS`, `CURRENT_OS_NVME_SUPPORTED` and `MANAGED_HOST_ID`.
 
   -> **NOTE:** The provider always merges its five default attributes into every `DescribeInstances` query and the API accepts at most `10` values, so at most `5` additional values can be set here. `MANAGED_HOST_ID` is requested only when configured here and makes the API return the managed host ID inside `AdditionalInfo`; the state value of `managed_host_id` is refreshed from the response only when `managed_host_id` is configured.
@@ -223,19 +223,19 @@ The following arguments are supported:
 
   -> **NOTE:** `credit_specification` is only supported by burstable instance families (e.g. `t5`, `t6`). For an existing or imported instance whose instance type does not support credit specification, this field is empty in the state and configuring it does not take effect; no change will be applied, which avoids the `Credit.NotFound` error from the API.
 * `spot_strategy` - (Optional, ForceNew, Computed, String) The spot strategy of a Pay-As-You-Go instance, and it takes effect only when parameter `instance_charge_type` is `PostPaid`. Value range:
-  - NoSpot: A regular Pay-As-You-Go instance.
+  - `NoSpot`: A regular Pay-As-You-Go instance.
   - `SpotWithPriceLimit`: A price threshold for a spot instance
   - `SpotAsPriceGo`: A price that is based on the highest Pay-As-You-Go instance
 
   Default to `NoSpot`. Note: Currently, the spot instance only supports domestic site account.
 * `spot_price_limit` - (Optional, Computed, Float, ForceNew) The hourly price threshold of a instance, and it takes effect only when parameter `spot_strategy` is `SpotWithPriceLimit`. Three decimals is allowed at most.
-* `deletion_protection` - (Optional, Bool) Whether enable the deletion protection or not. It does not work when the instance is spot. Default value: `false`.
+* `deletion_protection` - (Optional, Bool) Whether enable the deletion protection or not. It does not work when the instance is spot. Defaults to `false`.
   - `true`: Enable deletion protection.
   - `false`: Disable deletion protection.
 
   -> **NOTE:** `deletion_protection` is valid only when `instance_charge_type` is set to `PostPaid`.
 * `force_delete` - (Optional, Bool, Available since v1.18.0) If it is true, the `PrePaid` instance will be change to `PostPaid` and then deleted forcibly.
-  However, because of changing instance charge type has CPU core count quota limitation, so strongly recommand that "Don't modify instance charge type frequentlly in one month". Default Value: `false`.
+  However, because of changing instance charge type has CPU core count quota limitation, so strongly recommand that "Don't modify instance charge type frequentlly in one month". Defaults to `false`.
 * `auto_release_time` - (Optional, String, Available since v1.70.0) The automatic release time of the `PostPaid` instance.
   The time follows the ISO 8601 standard and is in UTC time. Format: yyyy-MM-ddTHH:mm:ssZ. It must be at least half an hour later than the current time and less than 3 years since the current time.
   Setting it to null can cancel automatic release feature, and the ECS instance will not be released automatically.
@@ -245,8 +245,8 @@ The following arguments are supported:
   - `Deactive`: Disables the security enhancement strategy; it works on all images.
 
   -> **NOTE:** The ECS API does not return `security_enhancement_strategy`, so the provider cannot read it back into the state. For an imported instance (or an instance created without this field), the state value is empty; in this case, configuring or changing `security_enhancement_strategy` is ignored and will not force the instance to be recreated.
-* `data_disks` - (Optional, Available since v1.23.1) The list of data disks created with instance. **Note: The parameter is immutable after resource creation.** This resource only configures these disks during instance creation; it does not update or refresh the inline disk settings. See [`data_disks`](#data_disks) below.
-* `network_interfaces` - (Optional, Computed, Available since v1.212.0) The list of network interfaces created with instance. **Note: The parameter is immutable after resource creation.** See [`network_interfaces`](#network_interfaces) below.
+* `data_disks` - (Optional, List, Available since v1.23.1) The list of data disks created with instance. **Note: The parameter is immutable after resource creation.** This resource only configures these disks during instance creation; it does not update or refresh the inline disk settings. See [`data_disks`](#data_disks) below.
+* `network_interfaces` - (Optional, Computed, List, Available since v1.212.0) The list of network interfaces created with instance. **Note: The parameter is immutable after resource creation.** See [`network_interfaces`](#network_interfaces) below.
 * `status` - (Optional 1.85.0, Computed, String) The instance status. Valid values: `Running`, `Stopped`. You can control the instance start and stop through this parameter. Default to `Running`.
 * `hpc_cluster_id` - (Optional, ForceNew, String, Available since v1.144.0) The ID of the Elastic High Performance Computing (E-HPC) cluster to which to assign the instance.
 * `secondary_private_ips` - (Optional, Computed, Set, Available since v1.144.0) A list of Secondary private IP addresses which is selected from within the CIDR block of the vSwitch. It conflicts with `secondary_private_ip_address_count`.
@@ -256,35 +256,35 @@ The following arguments are supported:
 * `deployment_set_id` - (Optional, String, Available since v1.176.0) The ID of the deployment set to which to deploy the instance.
 
   -> **NOTE:** From version 1.176.0, instance's deploymentSetId can be removed when `deployment_set_id` = "".
-* `operator_type` - (Optional, String, Available since v1.164.0) The operation type. It is valid when `instance_charge_type` is `PrePaid`. Default value: `upgrade`. Valid values: `upgrade`, `downgrade`.
+* `operator_type` - (Optional, String, Available since v1.164.0) The operation type. It is valid when `instance_charge_type` is `PrePaid`. Defaults to `upgrade`. Valid values: `upgrade`, `downgrade`.
 
   -> **NOTE:** When the new instance type specified by the `instance_type` parameter has lower specifications than the current instance type, you must set `operator_type` to `downgrade`.
 * `stopped_mode` - (Optional, Computed, String, Available since v1.170.0) The stop mode of the pay-as-you-go instance. Valid values: `StopCharging`, `KeepCharging`, `Not-applicable`. The default value is `StopCharging` when the prerequisites required for enabling the economical mode are met and the mode is enabled in the ECS console; otherwise it is `KeepCharging`. For more information, see "Enable the economical mode" in [Economical mode](https://www.alibabacloud.com/help/en/elastic-compute-service/latest/economical-mode).
 
   -> **NOTE:** `Not-applicable`: Economical mode is not applicable to the instance.`
 
-  * `KeepCharging`: standard mode. Billing of the instance continues after the instance is stopped, and resources are retained for the instance.
-  * `StopCharging`: economical mode. Billing of some resources of the instance stops after the instance is stopped. When the instance is stopped, its resources such as vCPUs, memory, and public IP address are released. You may be unable to restart the instance if some types of resources are out of stock in the current region.
-* `maintenance_time` - (Optional, Available since v1.181.0) The time of maintenance. See [`maintenance_time`](#maintenance_time) below.
+  - `KeepCharging`: standard mode. Billing of the instance continues after the instance is stopped, and resources are retained for the instance.
+  - `StopCharging`: economical mode. Billing of some resources of the instance stops after the instance is stopped. When the instance is stopped, its resources such as vCPUs, memory, and public IP address are released. You may be unable to restart the instance if some types of resources are out of stock in the current region.
+* `maintenance_time` - (Optional, List, Available since v1.181.0) The time of maintenance. See [`maintenance_time`](#maintenance_time) below.
 * `maintenance_action` - (Optional, Computed, String, Available since v1.181.0) The maintenance action. Valid values: `Stop`, `AutoRecover` and `AutoRedeploy`.
-  * `Stop` : stops the instance.
-  * `AutoRecover` : automatically recovers the instance.
-  * `AutoRedeploy` : fails the instance over, which may cause damage to the data disks attached to the instance.
-* `maintenance_notify` - (Optional, Bool, Available since v1.181.0) Specifies whether to send an event notification before instance shutdown. Valid values: `true`, `false`. Default value: `false`.
-  * `true` : sends an event notification.
-  * `false` : does not send an event notification.
+  - `Stop` : stops the instance.
+  - `AutoRecover` : automatically recovers the instance.
+  - `AutoRedeploy` : fails the instance over, which may cause damage to the data disks attached to the instance.
+* `maintenance_notify` - (Optional, Bool, Available since v1.181.0) Specifies whether to send an event notification before instance shutdown. Defaults to `false`. Valid values: `true`, `false`.
+  - `true` : sends an event notification.
+  - `false` : does not send an event notification.
 * `spot_duration` - (Optional, Computed, Int, Available since v1.188.0) The retention time of the preemptive instance in hours. Valid values: `0`, `1`, `2`, `3`, `4`, `5`, `6`. Retention duration 2~6 is under invitation test, please submit a work order if you need to open. If the value is `0`, the mode is no protection period. Default value is `1`. **Note: The parameter is immutable after resource creation.** This resource sends it only when creating the instance.
-* `spot_interruption_behavior` - (Optional, ForceNew, Computed, String, Available since v1.275.0) The interruption mode of the spot instance. Default value: `Terminate`. Valid values:
+* `spot_interruption_behavior` - (Optional, ForceNew, Computed, String, Available since v1.275.0) The interruption mode of the spot instance. Defaults to `Terminate`. Valid values:
   - `Terminate`: The instance is released.
   - `Stop`: The instance is stopped in economical mode.
-* `http_tokens` - (Optional, Computed, String, Available since v1.192.0) Specifies whether to forcefully use the security-enhanced mode (IMDSv2) to access instance metadata. Default value: `optional`. Valid values:
-  - optional: does not forcefully use the security-enhanced mode (IMDSv2).
+* `http_tokens` - (Optional, Computed, String, Available since v1.192.0) Specifies whether to forcefully use the security-enhanced mode (IMDSv2) to access instance metadata. Defaults to `optional`. Valid values:
+  - `optional`: does not forcefully use the security-enhanced mode (IMDSv2).
   - `required`: forcefully uses the security-enhanced mode (IMDSv2). After you set this parameter to required, you cannot access instance metadata in normal mode.
-* `http_endpoint` - (Optional, Computed, String, Available since v1.192.0) Specifies whether to enable the access channel for instance metadata. Valid values: `enabled`, `disabled`. Default value: `enabled`.
+* `http_endpoint` - (Optional, Computed, String, Available since v1.192.0) Specifies whether to enable the access channel for instance metadata. Defaults to `enabled`. Valid values: `enabled`, `disabled`.
 * `http_put_response_hop_limit` - (Optional, ForceNew, Computed, Int)
 
-  -> **NOTE:** : This parameter is not available for use yet. The HTTP PUT response hop limit for accessing instance metadata. Valid values: `1` to `64`. Default value: `1`.
-* `instance_metadata_tags` - (Optional, Computed, String, Available since v1.291.0) Specifies whether to expose the tags of the instance in the instance metadata. Valid values: `enabled`, `disabled`. Default value: `disabled`.
+  -> **NOTE:** : This parameter is not available for use yet. The HTTP PUT response hop limit for accessing instance metadata. Defaults to `1`. Valid values: `1` to `64`.
+* `instance_metadata_tags` - (Optional, Computed, String, Available since v1.291.0) Specifies whether to expose the tags of the instance in the instance metadata. Defaults to `disabled`. Valid values: `enabled`, `disabled`.
 * `ipv6_address_count` - (Optional, ForceNew, Computed, Int, Available since v1.193.0) The number of IPv6 addresses to randomly generate for the primary ENI. Valid values: `1` to `10`. It conflicts with `ipv6_addresses`.
 
   -> **NOTE:** You cannot specify both the `ipv6_addresses` and `ipv6_address_count` parameters.
@@ -309,18 +309,18 @@ The following arguments are supported:
 
   -> **NOTE:** Modifying `enable_high_density_mode` requires the instance to be stopped.
 
-* `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String, Available since v1.227.1) The communication mode of the Primary ENI. Default value: `Standard`. Valid values:
+* `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String, Available since v1.227.1) The communication mode of the Primary ENI. Defaults to `Standard`. Valid values:
   - `Standard`: Uses the TCP communication mode.
   - `HighPerformance`: Uses the remote direct memory access (RDMA) communication mode with Elastic RDMA Interface (ERI) enabled.
 * `network_card_index` - (Optional, ForceNew, Computed, Int, Available since v1.227.1) The index of the network card for Primary ENI.
 * `queue_pair_number` - (Optional, ForceNew, Computed, Int, Available since v1.227.1) The number of queues supported by the ERI.
 * `source_dest_check` - (Optional, ForceNew, Computed, Bool, Available since v1.284.0) Specifies whether to enable the source and destination IP address check feature. We recommend that you enable the feature to improve network security. Valid values: `true`, `false`.
-* `password_inherit` - (Optional, Bool, Available since v1.232.0) Specifies whether to use the password preset in the image. Default value: `false`. Valid values:
+* `password_inherit` - (Optional, Bool, Available since v1.232.0) Specifies whether to use the password preset in the image. Defaults to `false`. Valid values:
   - `true`: Uses the preset password.
   - `false`: Does not use the preset password.
 
   -> **NOTE:** If you set `password_inherit` to `true`, make sure that you have not specified `password` or `kms_encrypted_password` and the selected image has a preset password.
-* `private_pool_options_match_criteria` - (Optional, Computed, String, Available since v1.253.0) The type of the private pool. Default value: `None`. Valid values:
+* `private_pool_options_match_criteria` - (Optional, Computed, String, Available since v1.253.0) The type of the private pool. Defaults to `None`. Valid values:
   - `Open`: Open private pool.
   - `Target`: Specified private pool.
   - `None`: No private pool. The capacity in private pools is not used.
@@ -358,11 +358,11 @@ The data_disks supports the following:
 
 * `name` - (Optional, ForceNew, String) The name of the data disk.
 * `size` - (Required, ForceNew, Int) The size of the data disk.
-  - cloud：[5, 2000]
-  - cloud_efficiency：[20, 32768]
-  - cloud_ssd：[20, 32768]
-  - cloud_essd：[20, 32768]
-  - ephemeral_ssd: [5, 800]
+  - `cloud`: [5, 2000]
+  - `cloud_efficiency`: [20, 32768]
+  - `cloud_ssd`: [20, 32768]
+  - `cloud_essd`: [20, 32768]
+  - `ephemeral_ssd`: [5, 800]
 * `category` - (Optional, ForceNew, String) The category of the disk. Defaults to `cloud_efficiency`. Valid values:
   - `all`: All disk categories.
   - `local_disk`: The local disk.
@@ -384,11 +384,11 @@ The data_disks supports the following:
   - `PL2`: A single ESSD can deliver up to 100,000 random read/write IOPS.
   - `PL3`: A single ESSD can deliver up to 1,000,000 random read/write IOPS.
     Default to `PL1`.
-* `encrypted` - (Optional, Bool, ForceNew) Encrypted the data in this disk. Default value: `false`.
+* `encrypted` - (Optional, Bool, ForceNew) Encrypted the data in this disk. Defaults to `false`.
 * `kms_key_id` - (Optional, String, Available since v1.90.1) The KMS key ID corresponding to the Nth data disk.
 * `snapshot_id` - (Optional, ForceNew, String) The snapshot ID used to initialize the data disk. If the size specified by snapshot is greater that the size of the disk, use the size specified by snapshot as the size of the data disk.
 * `auto_snapshot_policy_id` - (Optional, ForceNew, String, Available since v1.73.0) The ID of the automatic snapshot policy applied to the system disk.
-* `delete_with_instance` - (Optional, ForceNew, Bool) Delete this data disk when the instance is destroyed. It only works on cloud, `cloud_efficiency`, `cloud_essd`, `cloud_ssd` disk. If the category of this data disk was `ephemeral_ssd`, please don't set this param. Default value: `true`.
+* `delete_with_instance` - (Optional, ForceNew, Bool) Delete this data disk when the instance is destroyed. It only works on cloud, `cloud_efficiency`, `cloud_essd`, `cloud_ssd` disk. If the category of this data disk was `ephemeral_ssd`, please don't set this param. Defaults to `true`.
 * `description` - (Optional, ForceNew, String) The description of the data disk.
 * `device` - (Optional, ForceNew, String, Available since v1.183.0) The mount point of the data disk.
 * `provisioned_iops` - (Optional, ForceNew, Int, Available since v1.250.0) The provisioned read/write IOPS of the ESSD AutoPL disk to use as the data disk.
@@ -404,7 +404,7 @@ The network_interfaces supports the following.
 
 * `network_interface_id` - (Optional, ForceNew, Computed, String) The ID of the Secondary ENI.
 * `vswitch_id` - (Optional, ForceNew, Computed, String, Available since v1.223.2) The ID of the vSwitch to which to connect Secondary ENI N.
-* `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String, Available since v1.223.2) The communication mode of the Secondary ENI. Default value: `Standard`. Valid values:
+* `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String, Available since v1.223.2) The communication mode of the Secondary ENI. Defaults to `Standard`. Valid values:
   - `Standard`: Uses the TCP communication mode.
   - `HighPerformance`: Uses the remote direct memory access (RDMA) communication mode with Elastic RDMA Interface (ERI) enabled.
 * `network_card_index` - (Optional, ForceNew, Computed, Int, Available since v1.227.1) The index of the network card for Secondary ENI.

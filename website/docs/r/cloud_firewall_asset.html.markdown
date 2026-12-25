@@ -69,6 +69,7 @@ resource "alicloud_cloud_firewall_asset" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `internet_address` - (Required, ForceNew, String) The public IP address of the asset. It is also the resource ID, so changing it forces a new resource.
 * `ip_version` - (Optional, Computed, ForceNew, String) The IP version of the asset. Valid values: `4` (IPv4) and `6` (IPv6). When omitted, the resource uses the address family of `internet_address` to select the version. Changing it forces a new resource.
 * `member_uid` - (Optional, Computed, ForceNew, Int) The UID of the Cloud Firewall member account that owns the asset, which must be positive. Leave it unset to operate on the assets of the account that runs Terraform; explicitly configuring that account's UID for a new or replacement resource is rejected. Same-identity import and no-op configuration retain response normalization. Changing it forces a new resource.
@@ -77,6 +78,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - (String) The ID of the resource supplied above. It equals `internet_address`.
 * `ali_uid` - (Int) The UID of the main account associated with the asset. For a Cloud Firewall member-account asset, this is the main account of the member account identified by `member_uid`, not the member account itself.
 * `bind_instance_id` - (String) The ID of the cloud instance bound to the asset.
@@ -97,6 +99,7 @@ The following attributes are exported:
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions. Each timeout is a [Go duration](https://pkg.go.dev/time#ParseDuration) string, such as `10m` or `1h`:
+
 * `create` - (Defaults to `5m`.) Used when create the Asset.
 * `delete` - (Defaults to `5m`.) Used when delete the Asset.
 

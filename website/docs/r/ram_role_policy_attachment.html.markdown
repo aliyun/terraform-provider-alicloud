@@ -91,8 +91,8 @@ The following arguments are supported:
 
 * `policy_name` - (Required, ForceNew, String) The name of the policy.
 * `policy_type` - (Required, ForceNew, String) Policy type. Valid values: `System`, `Custom`.
-  - Custom: Custom policy.
-  - System: System policy.
+  - `Custom`: Custom policy.
+  - `System`: System policy.
 * `role_name` - (Required, ForceNew, String) The RAM role name.
 
 ## Attributes Reference

@@ -108,7 +108,7 @@ The following arguments are supported:
 
 * `app_id` - (Required, String) The target application ID that needs to be bound to the SLB.
 * `internet_slb_id` - (Optional, String) The internet SLB ID.
-* `internet` - (Required) The bound private network SLB. See [`internet`](#internet) below.
+* `internet` - (Required, List) The bound private network SLB. See [`internet`](#internet) below.
 
 ---
 

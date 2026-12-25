@@ -16,7 +16,7 @@ For information about the underlying extension APIs, see [DescribePostgresExtens
 
 The target instance must be a `Running` RDS PostgreSQL instance. The resource installs extensions that are already supported by the instance; it does not modify the instance extension catalog.
 
-~> **NOTE:** Updating extensions and then updating a database on the same instance can cause the update to fail and the instance to enter `InstanceMaintaining`. Apply extension and database changes in separate Terraform runs. After changing extensions, wait until the instance returns to `Running` before applying any database changes; resource dependency ordering alone does not guarantee this interval.
+-> **NOTE:** Updating extensions and then updating a database on the same instance can cause the update to fail and the instance to enter `InstanceMaintaining`. Apply extension and database changes in separate Terraform runs. After changing extensions, wait until the instance returns to `Running` before applying any database changes; resource dependency ordering alone does not guarantee this interval.
 
 When `extensions` contains `pgaudit`, the following additional prerequisites are checked before installing new extensions:
 
@@ -38,9 +38,9 @@ resource "alicloud_db_instance" "example" {
 }
 ```
 
-~> **NOTE:** This resource does not modify `shared_preload_libraries`, `pgaudit.log`, or other instance parameters. Preloading `pgaudit` at the instance level and installing the extension in a database are independent states. Removing the preload does not uninstall an existing database extension, and destroying this resource does not clear the preload. Read and delete operations do not require the preload to remain configured.
+-> **NOTE:** This resource does not modify `shared_preload_libraries`, `pgaudit.log`, or other instance parameters. Preloading `pgaudit` at the instance level and installing the extension in a database are independent states. Removing the preload does not uninstall an existing database extension, and destroying this resource does not clear the preload. Read and delete operations do not require the preload to remain configured.
 
-~> **NOTE:** Installing `pgaudit` does not configure audit classes, and removing it does not guarantee that all audit logging stops. An existing non-`none` value for `pgaudit.log` may cause the service to reject reinstallation. To stop pgAudit logging completely, remove the database extension and separately set `pgaudit.log` to `none`; remove `pgaudit` from `shared_preload_libraries` as well if preloading is no longer required.
+-> **NOTE:** Installing `pgaudit` does not configure audit classes, and removing it does not guarantee that all audit logging stops. An existing non-`none` value for `pgaudit.log` may cause the service to reject reinstallation. To stop pgAudit logging completely, remove the database extension and separately set `pgaudit.log` to `none`; remove `pgaudit` from `shared_preload_libraries` as well if preloading is no longer required.
 
 ## Example Usage
 

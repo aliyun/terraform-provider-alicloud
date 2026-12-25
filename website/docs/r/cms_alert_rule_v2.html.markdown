@@ -469,6 +469,7 @@ The query_config-joinings-conditions supports the following:
 * `lhs_field` - (Optional, ForceNew, Computed, String, Available since 待发布) Left-hand field in `$<query_index>.<field>` format. It must reference the left query joined at this position.
 * `rhs_field` - (Optional, ForceNew, Computed, String, Available since 待发布) Right-hand field in `$<query_index>.<field>` format. It must reference the right query joined at this position.
 * `operator` - (Optional, ForceNew, Computed, String, Available since 待发布) Join comparison operator. Valid values: `==`, `!=`, `<`, `>`, `<=`, and `>=`.
+
 ---
 
 ### `query_config-entity_fields`

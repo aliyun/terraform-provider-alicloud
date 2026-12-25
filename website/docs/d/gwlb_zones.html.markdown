@@ -31,10 +31,10 @@ output "alicloud_gwlb_zone_example_id" {
 
 The following arguments are supported:
 
-* `accept_language` - (Optional, String) The supported language. Valid values:
-  - **zh-CN**: Chinese
-  - **en-US** (default): English
-  - **ja**: Japanese
+* `accept_language` - (Optional, String) The supported language. Defaults to `en-US`. Valid values:
+  - `zh-CN`: Chinese
+  - `en-US`: English
+  - `ja`: Japanese
 * `ids` - (Optional, Computed, List) A list of Zone IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

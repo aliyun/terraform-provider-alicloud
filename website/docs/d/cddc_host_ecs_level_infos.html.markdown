@@ -35,10 +35,10 @@ The following arguments are supported:
 * `db_type` - (Required, String) The database engine of the host. Valid values: `mysql`, `mssql`, `pgsql`, `redis`.
 * `zone_id` - (Required, String) The ID of the zone in the region.
 * `storage_type` - (Required, String) The storage type of the host ecs level info. Valid values: `local_ssd`, `cloud_essd`, `cloud_essd2`, `cloud_essd3`.
-  * `local_ssd`: specifies that the host uses local SSDs.
-  * `cloud_essd`: specifies that the host uses enhanced SSDs (ESSDs) of performance level (PL) 1.
-  * `cloud_essd2`: specifies that the host uses ESSDs of PL2.
-  * `cloud_essd3`: specifies that the host uses ESSDs of PL3.
+  - `local_ssd`: specifies that the host uses local SSDs.
+  - `cloud_essd`: specifies that the host uses enhanced SSDs (ESSDs) of performance level (PL) 1.
+  - `cloud_essd2`: specifies that the host uses ESSDs of PL2.
+  - `cloud_essd3`: specifies that the host uses ESSDs of PL3.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `image_category` - (Optional, String) Host image. Valid values: `WindowsWithMssqlEntAlwaysonLicense`, `WindowsWithMssqlStdLicense`, `WindowsWithMssqlEntLicense`, `WindowsWithMssqlWebLicense`, `AliLinux`.
 

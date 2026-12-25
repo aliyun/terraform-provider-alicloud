@@ -92,11 +92,11 @@ The following arguments are supported:
 * `enable_end_time` - (Optional, String) The start timestamp of the alert blacklist policy.Unit: milliseconds.
 * `enable_start_time` - (Optional, String) The end timestamp of the alert blacklist policy.Unit: milliseconds.
 * `instances` - (Required, List) The list of instances of cloud services specified in the alert blacklist policy.
-* `is_enable` - (Optional, Computed, Bool) The status of the alert blacklist policy. Value:-true: enabled.-false: disabled.
+* `is_enable` - (Optional, Computed, Bool) The status of the alert blacklist policy. Valid values: `true`: enabled, `false`: disabled.
 * `metric_rule_black_list_name` - (Required, ForceNew, String) The name of the alert blacklist policy.
-* `metrics` - (Optional) Monitoring metrics in the instance. See [`metrics`](#metrics) below.
+* `metrics` - (Optional, List) Monitoring metrics in the instance. See [`metrics`](#metrics) below.
 * `namespace` - (Required, ForceNew, String) The data namespace of the cloud service.
-* `scope_type` - (Optional, Computed, String) The effective range of the alert blacklist policy. Value:-USER: The alert blacklist policy only takes effect in the current Alibaba cloud account.-GROUP: The alert blacklist policy takes effect in the specified application GROUP.
+* `scope_type` - (Optional, Computed, String) The effective range of the alert blacklist policy. Valid values: `USER`: The alert blacklist policy only takes effect in the current Alibaba cloud account, `GROUP`: The alert blacklist policy takes effect in the specified application GROUP.
 * `scope_value` - (Optional, List) Application Group ID list. The format is JSON Array. This parameter is displayed only when `ScopeType` is `GROUP`.
 
 ---

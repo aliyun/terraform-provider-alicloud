@@ -72,25 +72,25 @@ The following arguments are supported:
 * `desire_value` - (Required, ForceNew, Float) The value of the quota request.
 
   -> **NOTE:**  The quota request is approved by the technical support of each cloud service. If you want to increase the chance of passing, please fill in a reasonable application value and detailed application reasons when applying for quota.
-* `dimensions` - (Optional, ForceNew) Quota dimension. See [`dimensions`](#dimensions) below.
+* `dimensions` - (Optional, ForceNew, List) Quota dimension. See [`dimensions`](#dimensions) below.
 * `effective_time` - (Optional, ForceNew, String) The UTC time when the quota takes effect. This parameter applies only to the equity quota (WhiteListLabel).
 
   -> **NOTE:**  If the current account does not select the effective time, the default is the submission time.
-* `env_language` - (Optional, String) The language of the quota application result notification. Value:
-  - zh (default): Chinese.
-  - en: English.
+* `env_language` - (Optional, String) The language of the quota application result notification. Defaults to `zh`. Valid values:
+  - `zh`: Chinese.
+  - `en`: English.
 * `expire_time` - (Optional, ForceNew, String) The UTC time when the quota expires. This parameter applies only to the equity quota (WhiteListLabel).
 
   -> **NOTE:**  If No Expiration Time is selected for the current account, the expiration time is 99 years from the effective time of the current quota.
-* `notice_type` - (Optional, Int) Whether to send notification of the quota application result. Supported values:
-  - `0`: No (default).
+* `notice_type` - (Optional, Int) Whether to send notification of the quota application result. Defaults to `0`. Supported values:
+  - `0`: No.
   - `3`: Yes.
 * `product_code` - (Required, ForceNew, String) Cloud service name abbreviation.
 
   -> **NOTE:**  For more information about cloud services that support quota centers, see [Cloud services that support quota centers](~~ 182368 ~~).
 * `quota_action_code` - (Required, ForceNew, String) The quota ID.
-* `quota_category` - (Required, ForceNew, String) The quota type. Value:
-  - `CommonQuota` (default): Generic quota.
+* `quota_category` - (Required, ForceNew, String) The quota type. Defaults to `CommonQuota`. Valid values:
+  - `CommonQuota`: Generic quota.
   - `FlowControl`:API rate quota.
   - `WhiteListLabel`: Equity quota.
 * `reason` - (Required, ForceNew, String) Reason for quota application.
@@ -133,10 +133,10 @@ The quota_application_details supports the following attributes:
 * `quota_unit` - (String) Quota unit.
 * `reason` - (String) The reason for the quota increase application.
 * `status` - (String) The approval status of the quota promotion application. Value:
-  - Disagree: reject.
-  - Approve: approved.
-  - Process: under review.
-  - Cancel: Closed.
+  - `Disagree`: reject.
+  - `Approve`: approved.
+  - `Process`: under review.
+  - `Cancel`: Closed.
 
 ---
 
