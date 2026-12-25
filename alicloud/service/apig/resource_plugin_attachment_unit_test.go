@@ -943,3 +943,105 @@ func TestUnitAliCloudApigPluginAttachmentNonCreateCallsBindLifecycleContext(t *t
 		}
 	})
 }
+
+func TestUnitAliCloudApigPluginAttachmentIdentity(t *testing.T) {
+	for _, id := range []string{"", " ", ".", "..", "pa-unit/other", "pa-unit"} {
+		var requests pluginAttachmentCreateRequestLog
+		client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+			requests.recordRead()
+			_, _ = io.WriteString(w, `{"data":{"pluginAttachmentId":"pa-other"}}`)
+		})
+		_, err := NewService(client).DescribeApigPluginAttachment(context.Background(), id)
+		_, _, calls := requests.counts()
+		if err == nil || (id != "pa-unit" && calls != 0) || (id == "pa-unit" && calls != 1) {
+			t.Errorf("accepted unverified identity %q, requests %d", id, calls)
+		}
+	}
+}
+
+func TestUnitAliCloudApigPluginAttachmentWrongScope(t *testing.T) {
+	for _, field := range []string{"gw-unit", "env-unit", "pl-unit", "HttpApi"} {
+		t.Run(field, func(t *testing.T) {
+			client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
+				obj := pluginAttachmentUnitObjectBody
+				if req.Method == http.MethodGet {
+					obj = strings.Replace(obj, field, "other", 1)
+				}
+				_, _ = fmt.Fprintf(w, `{"code":"Ok","data":%s}`, obj)
+			})
+			r, schema, typ := newPluginAttachmentCreateUnitResource(t, client)
+			resp := pluginAttachmentCreateUnitRun(t, r, schema, typ)
+			if !resp.Diagnostics.HasError() || !strings.Contains(pluginAttachmentCreateUnitDetail(resp), "scope") {
+				t.Fatalf("wrong scope accepted or misclassified: %v", resp.Diagnostics)
+			}
+			var got pluginAttachmentResourceModel
+			if resp.State.Get(context.Background(), &got).HasError() || got.Id.ValueString() != "pa-unit" {
+				t.Fatal("lost confirmed create ID after inconsistent read-back")
+			}
+		})
+	}
+}
+
+// A list candidate is not a create receipt. A mismatched detail response must
+// not bind a different attachment even when its mutable fields match.
+func TestUnitAliCloudApigPluginAttachmentRecoveryIdentity(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		detail string
+		adopt  bool
+	}{
+		{"confirmed detail", http.StatusOK, pluginAttachmentUnitObjectBody, true},
+		{"unknown write", http.StatusInternalServerError, strings.Replace(pluginAttachmentUnitObjectBody, "gw-unit", "gw-other", 1), false},
+		{"missing create id", http.StatusOK, strings.Replace(pluginAttachmentUnitObjectBody, "pa-unit", "pa-other", 1), false},
+		{"incomplete scope", http.StatusOK, strings.Replace(pluginAttachmentUnitObjectBody, "gatewayInfo", "omittedGateway", 1), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch {
+				case req.Method == http.MethodPost:
+					w.WriteHeader(tc.status)
+					if tc.status == http.StatusOK {
+						_, _ = io.WriteString(w, `{"code":"Ok","data":{}}`)
+					} else {
+						_, _ = io.WriteString(w, `{"code":"InternalError","message":"internal error"}`)
+					}
+				case req.URL.Path == pluginAttachmentPath:
+					_, _ = io.WriteString(w, strings.Replace(pluginAttachmentUnitListBody, "gatewayInfo", "omittedGateway", 1))
+				default:
+					_, _ = fmt.Fprintf(w, `{"code":"Ok","data":%s}`, tc.detail)
+				}
+			})
+			r, schema, typ := newPluginAttachmentCreateUnitResource(t, client)
+			resp := pluginAttachmentCreateUnitRun(t, r, schema, typ)
+			if tc.adopt {
+				var id types.String
+				if resp.Diagnostics.HasError() || resp.State.GetAttribute(context.Background(), path.Root("id"), &id).HasError() || id.ValueString() != "pa-unit" {
+					t.Fatalf("expected a verified list candidate, got %v", resp.Diagnostics)
+				}
+				return
+			}
+			if !resp.Diagnostics.HasError() || !strings.Contains(pluginAttachmentCreateUnitDetail(resp), "Could not confirm candidate") || !resp.State.Raw.IsNull() || strings.Contains(pluginAttachmentCreateUnitWarnings(resp), "adopted attachment") {
+				t.Fatalf("unconfirmed attachment adopted: %v", resp.Diagnostics)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudApigPluginAttachmentMultipleTargets(t *testing.T) {
+	if pluginAttachmentSameIds([]string{"api-a", "api-b"}, []string{"api-a", "api-a"}) {
+		t.Fatal("a duplicate target masked a different attachment")
+	}
+	plan := pluginAttachmentResourceModel{
+		PluginId:           types.StringValue("pl-unit"),
+		GatewayId:          types.StringValue("gw-unit"),
+		EnvironmentId:      types.StringValue("env-unit"),
+		AttachResourceType: types.StringValue("HttpApi"),
+	}
+	object := pluginAttachmentPaginationItem("pa-unit", "api-a")
+	object["resourceInfos"] = append(object["resourceInfos"].([]interface{}), map[string]interface{}{"resourceId": "api-b", "resourceType": "GatewayRoute"})
+	if pluginAttachmentScopeMatches(object, plan, true) {
+		t.Fatal("accepted conflicting target types")
+	}
+}
