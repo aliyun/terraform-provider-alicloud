@@ -166,10 +166,13 @@ output "alicloud_vpc_route_target_group_example_id" {
 
 The following arguments are supported:
 
+* `ip_version` - (Optional, String, Available since v2.9.0) The IP version used to filter route target groups. The provider sends this value as the `IpVersion` request parameter and exports each returned group's server-side IP version in `groups.*.ip_version`. Valid values:
+  - `IPv4`.
+  - `DualStack`.
 * `resource_group_id` - (Optional, String) The ID of the resource group to which the route target group belongs.
 * `route_target_group_id` - (Optional, String) The ID of the route target group.
 A maximum of 50 instance IDs can be specified in a single query.
-* `route_target_member_list` - (Optional) The member list of the route target group.
+* `route_target_member_list` - (Optional, List) The member list of the route target group.
 In active/standby mode, the following restrictions apply to route target group members:
 
 1. The route target group must contain exactly two members.
@@ -209,6 +212,9 @@ The groups supports the following attributes:
 
 * `config_mode` - (String) The configuration mode of the route target group.
 * `create_time` - (String) The time when the route target group was created.
+* `ip_version` - (String, Available since v2.9.0) The IP version of the route target group. Valid values:
+  - `IPv4`.
+  - `DualStack`.
 * `region_id` - (String) The region ID of the VPC to which the route target group belongs.
 * `resource_group_id` - (String) The ID of the resource group to which the route target group belongs.
 * `route_target_group_description` - (String) The description of the route target group.

@@ -71,8 +71,8 @@ The following arguments are supported:
 * `sts_role_arn` - (Optional, ForceNew, String, Available since v1.259.0) The STS RoleArn.
 * `push_type` - (Required, String) The Push type of Subscription. Valid values: `http`, `queue`, `dm`, `dysms`, `fc` and `eventbus`. The `mpush`, `alisms`, `email` and `kafka` values are deprecated and kept only for compatibility; use `dm` for email push. `dysms` requires a `DysmsAttributes` block, which this resource does not expose, so SMS push cannot be configured through this resource. The API cannot change the push type of an existing subscription and does not return it, so Terraform cannot detect a changed push type: updating this value in place is not applied and the subscription keeps its original push type. To change the push type, destroy and recreate the subscription.
 * `filter_tag` - (Optional, ForceNew, String) The tag that is used to filter messages. Only the messages that have the same tag can be pushed. A tag is a string that can be up to 16 characters in length. By default, no tag is specified to filter messages.
-* `notify_content_format` - (Optional, Computed, ForceNew, String) The NotifyContentFormat attribute of Subscription. This attribute specifies the content format of the messages pushed to users. Valid values: `XML`, `JSON` and `SIMPLIFIED`. Default value: `XML`.
-* `notify_strategy` - (Optional, Computed, String) The NotifyStrategy attribute of Subscription. This attribute specifies the retry strategy when message sending fails. Default value: `BACKOFF_RETRY`. Valid values:
+* `notify_content_format` - (Optional, Computed, ForceNew, String) The NotifyContentFormat attribute of Subscription. This attribute specifies the content format of the messages pushed to users. Defaults to `XML`. Valid values: `XML`, `JSON` and `SIMPLIFIED`.
+* `notify_strategy` - (Optional, Computed, String) The NotifyStrategy attribute of Subscription. This attribute specifies the retry strategy when message sending fails. Defaults to `BACKOFF_RETRY`. Valid values:
   - `BACKOFF_RETRY`: retries with a fixed backoff interval.
   - `EXPONENTIAL_DECAY_RETRY`: retries with exponential backoff.
 

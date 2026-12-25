@@ -200,8 +200,8 @@ The following arguments are supported:
 * `display_name` - (Required, ForceNew, String) Name of SLS log audit.
 * `aliuid` - (Required, ForceNew, String) Aliuid value of your account.
 * `variable_map` - (Optional, Map) Log audit detailed configuration.
-  * `actiontrail_enabled` - (Optional) Actiontrail action log switch. Default false.
-  * `actiontrail_ttl` - (Optional) Actiontril action log TTL. Default 180.
+  - `actiontrail_enabled` - (Optional) Actiontrail action log switch. Default false.
+  - `actiontrail_ttl` - (Optional) Actiontril action log TTL. Default 180.
 
   - `oss_access_enabled` - (Optional) Access log switch of OSS. Default false.
 

@@ -71,7 +71,7 @@ The values supports the following attributes:
 * `name` - (String) The module Code corresponds to the attribute value.
 * `remark` - (String) Module value description information.
 * `type` - (String) The attribute value type corresponding to the module Code. Value:
-  * single_float: single value type.
-  * range_float: range value type.
+  - `single_float`: single value type.
+  - `range_float`: range value type.
 * `value` - (String) The module Code corresponds to the attribute value.
       > format 1024-1024000 when Type = range_float: 1024 means from 1024 to 1024000, step size 1024.

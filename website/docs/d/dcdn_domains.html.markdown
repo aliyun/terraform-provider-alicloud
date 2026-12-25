@@ -33,7 +33,7 @@ The following arguments are supported:
 * `change_end_time` - (Optional, String) The end time of the update. Specify the time in the ISO 8601 standard in the `yyyy-MM-ddTHH:mm:ssZ` format. The time must be in UTC.
 * `change_start_time` - (Optional, String) The start time of the update. Specify the time in the ISO 8601 standard in the `yyyy-MM-ddTHH:mm:ssZ` format. The time must be in UTC.
 * `check_domain_show` - (Optional, Bool) Specifies whether to display the domains in the checking, `check_failed`, or `configure_failed` status. Valid values: `true` or `false`.
-* `domain_search_type` - (Optional, String) The search method. Default value: `fuzzy_match`. Valid values: `fuzzy_match`, `pre_match`, `suf_match`, `full_match`.
+* `domain_search_type` - (Optional, String) The search method. Defaults to `fuzzy_match`. Valid values: `fuzzy_match`, `pre_match`, `suf_match`, `full_match`.
 * `resource_group_id` - (Optional, String) The ID of the resource group.
 * `security_token` - (Optional, String) The security token.
 * `status` - (Optional, String) The status of DCDN Domain. Valid values: `check_failed`, `checking`, `configure_failed`, `configuring`, `offline`, `online`.

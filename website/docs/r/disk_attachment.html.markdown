@@ -60,8 +60,8 @@ The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) ID of the Instance to attach to.
 * `disk_id` - (Required, ForceNew, String) ID of the Disk to be attached.
-* `bootable` - (Optional, ForceNew, Bool) Whether the disk is bootable. Default Value: `false`.
-* `delete_with_instance` - (Optional, Bool) Whether to delete the disk with the instance. Default Value: `false`.
+* `bootable` - (Optional, ForceNew, Bool) Whether the disk is bootable. Defaults to `false`.
+* `delete_with_instance` - (Optional, Bool) Whether to delete the disk with the instance. Defaults to `false`.
 * `key_pair_name` - (Optional, ForceNew, String) The name of the key pair.
 * `password` - (Optional, ForceNew, String) The password of the instance.
 

@@ -66,13 +66,18 @@ variable "name" {
 
 data "alicloud_account" "this" {}
 
+resource "random_integer" "default" {
+  min = 10000
+  max = 99999
+}
+
 locals {
   region = replace(alicloud_oss_bucket.default.location, "oss-", "")
   uid    = data.alicloud_account.this.id
 }
 
 resource "alicloud_oss_bucket" "default" {
-  bucket        = var.name
+  bucket        = "${var.name}-${random_integer.default.result}"
   force_destroy = true
 }
 
@@ -92,20 +97,24 @@ resource "alicloud_config_delivery" "default" {
 
 The following arguments are supported:
 
+* `compliant_snapshot` - (Optional, Computed, Bool, Available since v2.9.0) Indicates whether the specified destination receives resource compliance snapshots. Cloud Config delivers resource compliance and non-compliance information to Log Service. Valid values:
+  - `true`: The specified destination receives resource compliance snapshots.
+  - `false`: The specified destination does not receive resource compliance snapshots.
+  If you do not set this parameter when you create the delivery channel, the value defaults to `false`. Removing this argument from an existing configuration retains the previously configured value; set a new value to change it.
 * `configuration_item_change_notification` - (Optional, Bool) Indicates whether the specified destination receives resource change logs. If the value of this parameter is true, Cloud Config delivers the resource change logs to OSS, Log Service, or MNS when the configurations of the resources change. Valid values:
-  - true: The specified destination receives resource change logs.
-  - false: The specified destination does not receive resource change logs.
+  - `true`: The specified destination receives resource change logs.
+  - `false`: The specified destination does not receive resource change logs.
 * `configuration_snapshot` - (Optional, Bool) Indicates whether the specified destination receives scheduled resource snapshots. Cloud Config delivers scheduled resource snapshots at 04:00Z and 16:00Z to OSS, MNS, or Log Service every day. The time is displayed in UTC. Valid values:
-  - true: The specified destination receives scheduled resource snapshots.
-  - false: The specified destination does not receive scheduled resource snapshots.
+  - `true`: The specified destination receives scheduled resource snapshots.
+  - `false`: The specified destination does not receive scheduled resource snapshots.
 * `delivery_channel_condition` - (Optional, String) The rule that is attached to the delivery channel.
 
 * `configuration_item_change_notification` - (Optional, Bool) Indicates whether the specified destination receives resource change logs. If the value of this parameter is true, Cloud Config delivers the resource change logs to OSS, Log Service, or MNS when the configurations of the resources change. Valid values:
-  - true: The specified destination receives resource change logs.
-  - false: The specified destination does not receive resource change logs.
+  - `true`: The specified destination receives resource change logs.
+  - `false`: The specified destination does not receive resource change logs.
 * `configuration_snapshot` - (Optional, Bool) Indicates whether the specified destination receives scheduled resource snapshots. Cloud Config delivers scheduled resource snapshots at 04:00Z and 16:00Z to OSS, MNS, or Log Service every day. The time is displayed in UTC. Valid values:
-  - true: The specified destination receives scheduled resource snapshots.
-  - false: The specified destination does not receive scheduled resource snapshots.
+  - `true`: The specified destination receives scheduled resource snapshots.
+  - `false`: The specified destination does not receive scheduled resource snapshots.
 * `delivery_channel_condition` - (Optional, String) The rule that is attached to the delivery channel.
 
   This parameter is available when you deliver data of all types to MNS or deliver snapshots to Log Service.
@@ -123,17 +132,18 @@ The following arguments are supported:
   - If the value of the `delivery_channel_type` parameter is `MNS`, the value of this parameter is the ARN of the destination MNS topic, in the format `acs:mns:{RegionId}:{accountId}:/topics/{topicName}`.
   - If the value of the `delivery_channel_type` parameter is `SLS`, the value of this parameter is the ARN of the destination Log Service Logstore, in the format `acs:log:{RegionId}:{accountId}:project/{projectName}/logstore/{logstoreName}`.
 * `delivery_channel_type` - (Required, ForceNew, String) The type of the delivery channel. Valid values:
-  - OSS: Object Storage Service (OSS)
-  - MNS: Message Service (MNS)
-  - SLS: Log Service
+  - `OSS`: Object Storage Service (OSS)
+  - `MNS`: Message Service (MNS)
+  - `SLS`: Log Service
+* `delivery_snapshot_time` - (Optional, Computed, String, Available since v2.9.0) The time when the scheduled resource snapshots are delivered every day. The time is in the `HH:mmZ` format, for example, `09:10Z`. This parameter takes effect when `configuration_snapshot` is set to `true`. If you do not set this parameter when you create the delivery channel, the snapshots are delivered at `04:00Z` and `16:00Z` every day. Removing this argument from an existing configuration retains the previously configured value; set a new value to change it.
 * `description` - (Optional, String) The description of the delivery channel.
 * `non_compliant_notification` - (Optional, Bool) Indicates whether the specified destination receives resource non-compliance events. If the value of this parameter is true, Cloud Config delivers resource non-compliance events to Log Service or MNS when resources are evaluated as non-compliant. Valid values:
-  - true: The specified destination receives resource non-compliance events.
-  - false: The specified destination does not receive resource non-compliance events.
+  - `true`: The specified destination receives resource non-compliance events.
+  - `false`: The specified destination does not receive resource non-compliance events.
 * `oversized_data_oss_target_arn` - (Optional, String) The OSS ARN of the destination bucket that stores oversized data. When the delivered data exceeds the size limit of the delivery channel, Cloud Config stores the oversized data in the specified OSS bucket. The value must be in the following format: `acs:oss:{RegionId}:{accountId}:{bucketName}`. This parameter is only supported for the `SLS` and `MNS` delivery channels: the size limit is 1 MB for `SLS` and 64 KB for `MNS`. If this parameter is not specified, Cloud Config delivers only the summary information. This parameter is not the regular target of an `OSS` delivery channel; use `delivery_channel_target_arn` to specify the OSS bucket for an `OSS` delivery channel.
 * `status` - (Optional, Computed, Int) The status of the delivery channel. Valid values:
   - `0`: The delivery channel is disabled. The most recent delivery configuration is retained, but the resource data is no longer delivered.
-  - `1`: The delivery channel is enabled. Default value: `1`. After a delivery channel is created, it is enabled by default and starts delivering the selected events to the destination.
+  - `1`: The delivery channel is enabled. Defaults to `1`. After a delivery channel is created, it is enabled by default and starts delivering the selected events to the destination.
 
 ## Attributes Reference
 

@@ -30,14 +30,14 @@ resource "alicloud_ebs_disk_pool" "default" {
 
 The following arguments are supported:
 
-* `zone_id` - (Required, ForceNew) The zone ID of the DiskPool. It cannot be changed after creation.
-* `capacity_gb` - (Required) The capacity of the DiskPool in GB. You can increase or decrease the capacity in place. When shrinking the pool, the new capacity must be at least the total capacity of all cloud disks in the pool and must meet the minimum capacity required by the service. If you enable `enable_auto_expand`, use `lifecycle { ignore_changes = [capacity_gb] }` to prevent Terraform from undoing automatic expansion.
-* `type` - (Required) The type of the DiskPool. Valid value: `Standard`. It cannot be changed after creation.
-* `region_id` - (Optional, ForceNew, Computed) The region ID of the DiskPool. It must match the region configured on the provider; a mismatch is rejected because the requests are signed and routed for the provider region. If not set, the region configured on the provider is used. If the provider region changes while the DiskPool is already in the state, remove the resource from the state with `terraform state rm` (or point the provider back at the DiskPool's region) before applying again.
-* `disk_pool_name` - (Optional, ForceNew, Computed) The name of the DiskPool. It is accepted only at creation; changing it replaces the DiskPool.
-* `enable_auto_expand` - (Optional, ForceNew, Computed) Whether automatic capacity expansion is enabled. It is accepted only at creation; changing it replaces the DiskPool.
-* `expand_target_threshold` - (Optional, ForceNew, Computed) The target usage threshold used by automatic capacity expansion. It is accepted only at creation; changing it replaces the DiskPool. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field.
-* `expand_trigger_free_threshold` - (Optional, ForceNew, Computed) The free-space threshold that triggers automatic capacity expansion. It is accepted only at creation; changing it replaces the DiskPool. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field.
+* `zone_id` - (Required, ForceNew, String) The zone ID of the DiskPool. It cannot be changed after creation.
+* `capacity_gb` - (Required, Int) The capacity of the DiskPool in GB. You can increase or decrease the capacity in place. When shrinking the pool, the new capacity must be at least the total capacity of all cloud disks in the pool and must meet the minimum capacity required by the service. If you enable `enable_auto_expand`, use `lifecycle { ignore_changes = [capacity_gb] }` to prevent Terraform from undoing automatic expansion.
+* `type` - (Required, String) The type of the DiskPool. Valid value: `Standard`. It cannot be changed after creation.
+* `region_id` - (Optional, ForceNew, Computed, String) The region ID of the DiskPool. It must match the region configured on the provider; a mismatch is rejected because the requests are signed and routed for the provider region. If not set, the region configured on the provider is used. If the provider region changes while the DiskPool is already in the state, remove the resource from the state with `terraform state rm` (or point the provider back at the DiskPool's region) before applying again.
+* `disk_pool_name` - (Optional, ForceNew, Computed, String) The name of the DiskPool. It is accepted only at creation; changing it replaces the DiskPool.
+* `enable_auto_expand` - (Optional, ForceNew, Computed, Bool) Whether automatic capacity expansion is enabled. It is accepted only at creation; changing it replaces the DiskPool.
+* `expand_target_threshold` - (Optional, ForceNew, Computed, Float) The target usage threshold used by automatic capacity expansion. It is accepted only at creation; changing it replaces the DiskPool. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field.
+* `expand_trigger_free_threshold` - (Optional, ForceNew, Computed, Float) The free-space threshold that triggers automatic capacity expansion. It is accepted only at creation; changing it replaces the DiskPool. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field.
 
 ## Attributes Reference
 

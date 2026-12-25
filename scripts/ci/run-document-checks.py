@@ -16,7 +16,10 @@ GROUPS = {
     "node": ("markdown-link", "markdown-lint", "available-since"),
     "spelling": ("misspell",),
     "format": ("terrafmt",),
-    "go": ("basic-check", "Content", "inline-code", "misspell", "terrafmt"),
+    # The GitHub docs-go job runs this group, so the incremental gates it
+    # shares with the formal Provider Docs Checks (inline-code and doc-value)
+    # must stay listed here to run on GitHub as well.
+    "go": ("basic-check", "Content", "inline-code", "doc-value", "misspell", "terrafmt"),
     # Incremental inline-code rule alone. The local pre-PR quick check runs
     # this group so an added description line without backticks fails before
     # push with the same rule the formal Provider Docs Checks apply.

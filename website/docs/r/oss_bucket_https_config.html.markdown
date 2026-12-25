@@ -71,12 +71,12 @@ The following arguments are supported:
 The cipher_suit supports the following:
 
 * `custom_cipher_suite` - (Optional, Set) This field is used to configure custom encryption algorithm suites for TLS 1.2.
-* `enable` - (Optional, Computed, Bool) Configures TLS encryption algorithm suites. Valid values:
-true: strong encryption algorithm suites or custom encryption algorithm suites.
-false: all encryption algorithm suites (default).
+* `enable` - (Optional, Computed, Bool) Configures TLS encryption algorithm suites. Defaults to `false`. Valid values:
+  - `true`: strong encryption algorithm suites or custom encryption algorithm suites.
+  - `false`: all encryption algorithm suites.
 * `strong_cipher_suite` - (Optional, Bool) Specifies whether to use strong encryption algorithm suites. Valid values:
-true: uses strong encryption algorithm suites.
-false: uses custom encryption algorithm suites.
+  - `true`: uses strong encryption algorithm suites.
+  - `false`: uses custom encryption algorithm suites.
 * `tls13_custom_cipher_suite` - (Optional, Set) Specifies custom encryption algorithm suites. You can specify multiple suites. This field is used to configure custom encryption algorithm suites for TLS 1.3.
 
 ## Attributes Reference

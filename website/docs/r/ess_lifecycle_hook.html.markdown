@@ -97,23 +97,19 @@ The following arguments are supported:
 * `name` - (Optional, ForceNew, Computed, String) The name of the lifecycle hook, which must contain 2-64 characters (English or Chinese), starting with numbers, English letters or Chinese characters, and can contain number, underscores `_`, hypens `-`, and decimal point `.`. If this parameter value is not specified, the default value is lifecycle hook id.
 * `lifecycle_hook_name` - (Optional, ForceNew, Computed, String) The name of the lifecycle hook, which has the same meaning as `name`. If both `name` and `lifecycle_hook_name` are configured, they must be set to the same value, otherwise the plan fails with an error. It must contain 2-64 characters (English or Chinese), starting with numbers, English letters or Chinese characters, and can contain number, underscores `_`, hypens `-`, and decimal point `.`. If this parameter value is not specified, the default value is lifecycle hook id. Changing this parameter will create a new resource. Available since v2.8.0.
 * `lifecycle_transition` - (Required, String) Type of Scaling activity attached to lifecycle hook. Supported value: SCALE_OUT, SCALE_IN. Valid values: `SCALE_IN`, `SCALE_OUT`.
-* `heartbeat_timeout` - (Optional, Int) Defines the amount of time, in seconds, that can elapse before the lifecycle hook times out. When the lifecycle hook times out, Auto Scaling performs the action defined in the `default_result` parameter. Default value: `600`.
-* `default_result` - (Optional, String) Defines the action the Auto Scaling group should take when the lifecycle hook timeout elapses. Applicable value: CONTINUE, ABANDON, ROLLBACK, default value: `CONTINUE`. Valid values: `CONTINUE`, `ABANDON`, `ROLLBACK`.
+* `heartbeat_timeout` - (Optional, Int) Defines the amount of time, in seconds, that can elapse before the lifecycle hook times out. When the lifecycle hook times out, Auto Scaling performs the action defined in the `default_result` parameter. Defaults to `600`.
+* `default_result` - (Optional, String) Defines the action the Auto Scaling group should take when the lifecycle hook timeout elapses. Applicable value: CONTINUE, ABANDON, ROLLBACK. Defaults to `CONTINUE`. Valid values: `CONTINUE`, `ABANDON`, `ROLLBACK`.
 * `notification_arn` - (Optional, Computed, String) The Arn of notification target.
 * `notification_metadata` - (Optional, Computed, String) Additional information that you want to include when Auto Scaling sends a message to the notification target.
 * `status` - (Optional, Computed, String) The status of the lifecycle hook. Valid values: `Active` and `InActive`. `Active` enables the lifecycle hook and `InActive` pauses it. If this parameter is not specified, the current status is retained; a newly created lifecycle hook is in the `Active` status by default. Available since v2.8.0.
 
-## Attribute Reference
+## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of lifecycle hook.
-* `scaling_group_id` - The scalingGroupId to which lifecycle belongs.
 * `name` - The name of lifecycle hook.
 * `lifecycle_hook_name` - The name of lifecycle hook.
-* `default_result` - The action the Auto Scaling group should take when the lifecycle hook timeout elapses.
-* `heartbeat_timeout` - The amount of time that can elapse before the lifecycle hook time out.
-* `lifecycle_transition` - Type of Scaling activity attached to lifecycle hook.
 * `status` - The status of lifecycle hook.
 * `notification_metadata` - Additional information that will be sent to notification target.
 * `notification_arn` - The arn of notification target.

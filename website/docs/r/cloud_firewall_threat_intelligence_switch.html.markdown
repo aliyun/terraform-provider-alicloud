@@ -53,11 +53,11 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_threat_intelligence_s
 
 The following arguments are supported:
 
-* `action` - (Optional, String) Rule action. Value:
+* `action` - (Optional, String) Rule action. Valid values:
   - `alert`: Watch
   - `drop`: Intercept
 * `category_id` - (Optional, ForceNew, Computed, String) The threat intelligence classification ID.
-* `enable_status` - (Optional, Int) Switch status. Value:
+* `enable_status` - (Optional, Int) Switch status. Valid values:
   - `1`: On
   - `0`: Closed
 

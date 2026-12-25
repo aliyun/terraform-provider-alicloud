@@ -231,6 +231,7 @@ resource "alicloud_ehpc_queue" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `cluster_id` - (Optional, ForceNew, Computed, String) The cluster ID.
 You can call the [ListClusters](https://help.aliyun.com/document_detail/87116.html) operation to query the cluster ID.
 * `compute_nodes` - (Optional, Computed, List) The hardware configurations of the compute nodes in the queue. Valid values of N: 1 to 10. See [`compute_nodes`](#compute_nodes) below.
@@ -256,6 +257,7 @@ You can call the [ListClusters](https://help.aliyun.com/document_detail/87116.ht
 ### `compute_nodes`
 
 The compute_nodes supports the following:
+
 * `auto_renew` - (Optional, Bool) AutoRenew
 * `auto_renew_period` - (Optional, Int) AutoRenewPeriod
 * `duration` - (Optional, Int) Duration
@@ -274,6 +276,7 @@ The compute_nodes supports the following:
 ### `compute_nodes-system_disk`
 
 The compute_nodes-system_disk supports the following:
+
 * `category` - (Optional, String) Category
 * `level` - (Optional, String) Level
 * `size` - (Optional, Int) Size
@@ -281,12 +284,14 @@ The compute_nodes-system_disk supports the following:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as `<cluster_id>:<queue_name>`.
 * `create_time` - (String) The creation time of the resource
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Queue.
 * `delete` - (Defaults to 5 mins) Used when delete the Queue.
 * `update` - (Defaults to 5 mins) Used when update the Queue.

@@ -98,13 +98,13 @@ The following arguments are supported:
 * `bandwidth` - (Optional, Computed, Int, Available since v1.231.0) The new bandwidth of the VPC peering connection. Unit: Mbit/s. The value must be an integer greater than 0.
 * `description` - (Optional, Computed, String, Available since v1.231.0) The new description of the VPC peering connection.
 The description must be 1 to 256 characters in length, and cannot start with `http://` or `https://`.
-* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Defaults to `false`. Valid values:
 
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
-  - `false` (default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
-* `force_delete` - (Optional, Bool, Available since v1.231.0) Specifies whether to forcefully delete the VPC peering connection. Valid values:
+  - `false`: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
+* `force_delete` - (Optional, Bool, Available since v1.231.0) Specifies whether to forcefully delete the VPC peering connection. Defaults to `false`. Valid values:
 
-  - `false` (default): no.
+  - `false`: no.
   - `true`: yes. If you forcefully delete the VPC peering connection, the system deletes the routes that point to the VPC peering connection from the VPC route table.
 * `instance_id` - (Required, ForceNew, String) The ID of the VPC peering connection whose name or description you want to modify.
 * `link_type` - (Optional, Computed, String, Available since v1.240.0) Link Type. Valid values: `Platinum`, `Gold`, `Silver`.

@@ -116,8 +116,8 @@ The following arguments are supported:
 * `is_multi_az_storage` - (Optional, ForceNew, Bool, Available since v1.294.0) Whether multi-zone storage is enabled when the instance is created.
 * `kms_key_id` - (Optional, ForceNew, String) Kms Key encryption id, need to be encrypted set to true.
 * `load_replicas` - (Optional, ForceNew, Int, Available since v1.294.0) The number of load replicas configured when the instance is created.
-* `multi_zone_mode` - (Optional, ForceNew, String) Availability zone mode. Supported values:
-  - `Single`: Single zone (default).
+* `multi_zone_mode` - (Optional, ForceNew, String) Availability zone mode. Defaults to `Single`. Supported values:
+  - `Single`: Single zone.
   - `Two`: Dual availability zones.
 * `payment_duration` - (Optional, Int) Instance Payment Duration
 
@@ -147,8 +147,8 @@ The components supports the following:
 
 * `cu_num` - (Required, Int) The number of CU. For example: 4
 * `cu_type` - (Optional, Computed, String) The calculation type. The default value is general, and the ram type needs to be opened with a work order.
-  - general: Generic
-  - ram: Capacity
+  - `general`: Generic
+  - `ram`: Capacity
 * `data_disk` - (Optional, Computed, Set, Available since v1.294.0) The QueryNode data disk configuration. Only Type=query is supported. See [`data_disk`](#components-data_disk) below.
 * `disk_size_type` - (Optional, ForceNew, Computed, String) Default Normal. The Query Node is configured with the capacity type, performance type, and capacity type Large, and the rest are configured with Normal. Valid values: `Normal`, `Large`.
 * `pay_type` - (Computed, String, Available since v1.294.0) The default is consistent with the cluster.

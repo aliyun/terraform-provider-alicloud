@@ -196,11 +196,11 @@ resource "alicloud_sls_alert" "default" {
 The following arguments are supported:
 
 * `alert_name` - (Required, ForceNew, String) Alert rule ID, unique under Project.
-* `configuration` - (Required) Detailed configuration of alarm monitoring rules. See [`configuration`](#configuration) below.
+* `configuration` - (Required, List) Detailed configuration of alarm monitoring rules. See [`configuration`](#configuration) below.
 * `description` - (Optional, String) Compatible fields, set to empty strings.
 * `display_name` - (Required, String) Display name of the alarm rule.
 * `project_name` - (Required, ForceNew, String) Project Name.
-* `schedule` - (Required) Check the frequency-dependent configuration. See [`schedule`](#schedule) below.
+* `schedule` - (Required, List) Check the frequency-dependent configuration. See [`schedule`](#schedule) below.
 * `status` - (Optional, Computed, String) Resource attribute field representing alarm status. Valid values: `ENABLED`, `DISABLED`.
 
 ---
@@ -209,25 +209,25 @@ The following arguments are supported:
 
 The configuration supports the following:
 
-* `annotations` - (Optional) Label. See [`annotations`](#configuration-annotations) below.
-* `auto_annotation` - (Optional, Computed, Bool) Whether to turn on automatic labeling. true (default): The automatic annotation function is enabled, and the system automatically adds information such `as__county__to` the alarm. For more information, see Automatic Labeling. false: Turn off the automatic annotation function.
-* `condition_configuration` - (Optional) Alarm trigger condition. See [`condition_configuration`](#configuration-condition_configuration) below.
+* `annotations` - (Optional, List) Label. See [`annotations`](#configuration-annotations) below.
+* `auto_annotation` - (Optional, Computed, Bool) Whether to turn on automatic labeling. Defaults to `true`. Valid values: `true`: The automatic annotation function is enabled, and the system automatically adds information such `as__county__to` the alarm. For more information, see Automatic Labeling. `false`: Turn off the automatic annotation function.
+* `condition_configuration` - (Optional, List) Alarm trigger condition. See [`condition_configuration`](#configuration-condition_configuration) below.
 * `dashboard` - (Optional, String) The instrument cluster associated with the alarm. It is recommended to set to internal-alert-analysis.
-* `group_configuration` - (Optional) Group evaluation configuration. See [`group_configuration`](#configuration-group_configuration) below.
-* `join_configurations` - (Optional) Set operation configuration. See [`join_configurations`](#configuration-join_configurations) below.
-* `labels` - (Optional) Label. See [`labels`](#configuration-labels) below.
+* `group_configuration` - (Optional, List) Group evaluation configuration. See [`group_configuration`](#configuration-group_configuration) below.
+* `join_configurations` - (Optional, List) Set operation configuration. See [`join_configurations`](#configuration-join_configurations) below.
+* `labels` - (Optional, List) Label. See [`labels`](#configuration-labels) below.
 * `mute_until` - (Optional, Int) Second-level timestamp representing the temporary shutdown deadline.
-* `no_data_fire` - (Optional, Computed, Bool) Whether no data triggers an alarm. true: If the number of times the query and analysis results (if there are multiple results, the result after the collection operation) is no data exceeds the continuous trigger threshold, an alarm is generated. false (default): Turn off the no data alarm function.
+* `no_data_fire` - (Optional, Computed, Bool) Whether no data triggers an alarm. Defaults to `false`. Valid values: `true`: If the number of times the query and analysis results (if there are multiple results, the result after the collection operation) is no data exceeds the continuous trigger threshold, an alarm is generated. `false`: Turn off the no data alarm function.
 * `no_data_severity` - (Optional, Int) Alarm severity when no data triggers an alarm.
-* `policy_configuration` - (Optional) Alert policy configuration. See [`policy_configuration`](#configuration-policy_configuration) below.
-* `query_list` - (Optional) Query the statistical list. See [`query_list`](#configuration-query_list) below.
-* `send_resolved` - (Optional, Computed, Bool) Whether to send a recovery notification. true: A recovery alarm is triggered when the alarm is restored. false (default): Turn off the alarm recovery notification function.
-* `severity_configurations` - (Optional) Trigger condition, set at least one trigger condition. See [`severity_configurations`](#configuration-severity_configurations) below.
-* `sink_alerthub` - (Optional) Configuration of Alerts Sent to Alerthub. See [`sink_alerthub`](#configuration-sink_alerthub) below.
-* `sink_cms` - (Optional) Configure alerts sent to CloudMonitor. See [`sink_cms`](#configuration-sink_cms) below.
-* `sink_event_store` - (Optional) Configuration of sending alarms to EventStore. See [`sink_event_store`](#configuration-sink_event_store) below.
+* `policy_configuration` - (Optional, List) Alert policy configuration. See [`policy_configuration`](#configuration-policy_configuration) below.
+* `query_list` - (Optional, List) Query the statistical list. See [`query_list`](#configuration-query_list) below.
+* `send_resolved` - (Optional, Computed, Bool) Whether to send a recovery notification. Defaults to `false`. Valid values: `true`: A recovery alarm is triggered when the alarm is restored. `false`: Turn off the alarm recovery notification function.
+* `severity_configurations` - (Optional, List) Trigger condition, set at least one trigger condition. See [`severity_configurations`](#configuration-severity_configurations) below.
+* `sink_alerthub` - (Optional, List) Configuration of Alerts Sent to Alerthub. See [`sink_alerthub`](#configuration-sink_alerthub) below.
+* `sink_cms` - (Optional, List) Configure alerts sent to CloudMonitor. See [`sink_cms`](#configuration-sink_cms) below.
+* `sink_event_store` - (Optional, List) Configuration of sending alarms to EventStore. See [`sink_event_store`](#configuration-sink_event_store) below.
 * `tags` - (Optional, List) Customize the category of alarm monitoring rules.
-* `template_configuration` - (Optional) Alarm rule template configuration. See [`template_configuration`](#configuration-template_configuration) below.
+* `template_configuration` - (Optional, List) Alarm rule template configuration. See [`template_configuration`](#configuration-template_configuration) below.
 * `threshold` - (Optional, Int) Set the continuous trigger threshold. When the cumulative number of triggers reaches this value, an alarm is generated. The statistics are not counted when the trigger condition is not met.
 * `type` - (Optional, Computed, String) Fixed as default.
 * `version` - (Optional, String) Fixed as 2.0.
@@ -313,7 +313,7 @@ The configuration-query_list supports the following:
 
 The configuration-severity_configurations supports the following:
 
-* `eval_condition` - (Optional) Trigger condition. See [`eval_condition`](#configuration-severity_configurations-eval_condition) below.
+* `eval_condition` - (Optional, List) Trigger condition. See [`eval_condition`](#configuration-severity_configurations-eval_condition) below.
 * `severity` - (Optional, Int) Alarm severity.
 
 ---

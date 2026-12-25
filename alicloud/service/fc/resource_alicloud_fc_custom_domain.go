@@ -174,11 +174,22 @@ func resourceAlicloudFCCustomDomainRead(d *schema.ResourceData, meta interface{}
 	var routeConfig []map[string]interface{}
 	if object.RouteConfig != nil {
 		for _, v := range object.RouteConfig.Routes {
+			// path/service_name/function_name are Required sub-attributes of
+			// route_config; a route returned without them cannot be faithfully
+			// restored into state. Writing "" would violate the Required
+			// constraint and leave a persistent plan diff that keeps calling
+			// UpdateCustomDomain (formal review F-11). Surface the malformed
+			// route instead of writing empty strings. qualifier is Optional and
+			// stays nil-safe.
+			if v.Path == nil || v.ServiceName == nil || v.FunctionName == nil {
+				b, _ := json.Marshal(object)
+				return errs.WrapError(errs.Error("Illegal route config: required route field missing in the API response: %s", string(b)))
+			}
 			routeConfig = append(routeConfig, map[string]interface{}{
-				"path":          *v.Path,
-				"service_name":  *v.ServiceName,
-				"function_name": *v.FunctionName,
-				"qualifier":     *v.Qualifier,
+				"path":          derefString(v.Path),
+				"service_name":  derefString(v.ServiceName),
+				"function_name": derefString(v.FunctionName),
+				"qualifier":     derefString(v.Qualifier),
 				"methods":       v.Methods,
 			})
 		}

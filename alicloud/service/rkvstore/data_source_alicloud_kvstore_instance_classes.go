@@ -8,6 +8,7 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -84,6 +85,11 @@ func dataSourceAlicloudKVStoreInstanceClasses() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validation.IntInSlice([]int{1, 2, 4, 8, 16, 32, 64, 128, 256}),
 			},
+			"capacity": {
+				Type:         schema.TypeInt,
+				Optional:     true,
+				ValidateFunc: validation.IntAtLeast(1),
+			},
 			"instance_charge_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -113,6 +119,10 @@ func dataSourceAlicloudKVStoreInstanceClasses() *schema.Resource {
 					Schema: map[string]*schema.Schema{
 						"instance_class": {
 							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"capacity": {
+							Type:     schema.TypeInt,
 							Computed: true,
 						},
 						"price": {
@@ -152,6 +162,7 @@ func dataSourceAlicloudKVStoreAvailableResourceRead(d *schema.ResourceData, meta
 	})
 
 	var instanceClasses []string
+	var instanceClassCapacities []int
 	var ids []string
 
 	engineVersion, engineVersionGot := d.GetOk("engine_version")
@@ -160,6 +171,7 @@ func dataSourceAlicloudKVStoreAvailableResourceRead(d *schema.ResourceData, meta
 	seriesType, seriesTypeGot := d.GetOk("series_type")
 	shardNumber, shardNumberGot := d.GetOk("shard_number")
 	nodeType, nodeTypeGot := d.GetOk("node_type")
+	capacity, capacityGot := d.GetOk("capacity")
 
 	resp, err := jsonpath.Get("$.AvailableZones.AvailableZone", response)
 	if err != nil {
@@ -207,7 +219,17 @@ func dataSourceAlicloudKVStoreAvailableResourceRead(d *schema.ResourceData, meta
 									}
 									for _, v := range SupportedNodeType["AvailableResources"].(map[string]interface{})["AvailableResource"].([]interface{}) {
 										AvailableResource := v.(map[string]interface{})
+										resourceCapacity, err := convert.FormatInt(AvailableResource["Capacity"])
+										if err != nil {
+											// One entry with a non-numeric Capacity must not fail the
+											// whole read; record 0 as documented and keep the entry.
+											resourceCapacity = 0
+										}
+										if capacityGot && capacity.(int) != resourceCapacity {
+											continue
+										}
 										instanceClasses = append(instanceClasses, AvailableResource["InstanceClass"].(string))
+										instanceClassCapacities = append(instanceClassCapacities, resourceCapacity)
 									}
 								}
 							}
@@ -220,7 +242,7 @@ func dataSourceAlicloudKVStoreAvailableResourceRead(d *schema.ResourceData, meta
 
 	d.SetId(helper.DataResourceIdHash(ids))
 
-	var instanceClassPrices []map[string]interface{}
+	classes := make([]map[string]interface{}, 0, len(instanceClasses))
 	sortedBy := d.Get("sorted_by").(string)
 	if sortedBy == "Price" && len(instanceClasses) > 0 {
 		bssopenapiService := BssOpenApiService{client}
@@ -252,27 +274,34 @@ func dataSourceAlicloudKVStoreAvailableResourceRead(d *schema.ResourceData, meta
 			return errs.WrapError(err)
 		}
 		for i, instanceClass := range instanceClasses {
-			classPrice := map[string]interface{}{
+			classes = append(classes, map[string]interface{}{
 				"instance_class": instanceClass,
+				"capacity":       instanceClassCapacities[i],
 				"price":          fmt.Sprintf("%.4f", priceList[i]),
-			}
-			instanceClassPrices = append(instanceClassPrices, classPrice)
+			})
 		}
-		sort.SliceStable(instanceClassPrices, func(i, j int) bool {
-			iPrice, _ := strconv.ParseFloat(instanceClassPrices[i]["price"].(string), 64)
-			jPrice, _ := strconv.ParseFloat(instanceClassPrices[j]["price"].(string), 64)
+		sort.SliceStable(classes, func(i, j int) bool {
+			iPrice, _ := strconv.ParseFloat(classes[i]["price"].(string), 64)
+			jPrice, _ := strconv.ParseFloat(classes[j]["price"].(string), 64)
 			return iPrice < jPrice
 		})
 
-		err = d.Set("classes", instanceClassPrices)
-		if err != nil {
-			return errs.WrapError(err)
-		}
-
 		instanceClasses = instanceClasses[:0]
-		for _, instanceClass := range instanceClassPrices {
-			instanceClasses = append(instanceClasses, instanceClass["instance_class"].(string))
+		for _, class := range classes {
+			instanceClasses = append(instanceClasses, class["instance_class"].(string))
 		}
+	} else {
+		for i, instanceClass := range instanceClasses {
+			classes = append(classes, map[string]interface{}{
+				"instance_class": instanceClass,
+				"capacity":       instanceClassCapacities[i],
+			})
+		}
+	}
+
+	err = d.Set("classes", classes)
+	if err != nil {
+		return errs.WrapError(err)
 	}
 
 	err = d.Set("instance_classes", instanceClasses)
@@ -281,7 +310,7 @@ func dataSourceAlicloudKVStoreAvailableResourceRead(d *schema.ResourceData, meta
 	}
 
 	if output, ok := d.GetOk("output_file"); ok {
-		err = helper.WriteToFile(output.(string), instanceClassPrices)
+		err = helper.WriteToFile(output.(string), classes)
 		if err != nil {
 			return errs.WrapError(err)
 		}

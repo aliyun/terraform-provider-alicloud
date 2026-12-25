@@ -33,7 +33,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Accelerator IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Accelerator name.
 * `status` - (Optional, String) The status of the GA instance. Valid values: `active`, `binding`, `configuring`, `deleting`, `finacialLocked`, `init`, `unbinding`.
-* `bandwidth_billing_type` - (Optional, String, Available since v1.217.1) The bandwidth billing method. Default value: `BandwidthPackage`. Valid values:
+* `bandwidth_billing_type` - (Optional, String, Available since v1.217.1) The bandwidth billing method. Defaults to `BandwidthPackage`. Valid values:
   - `BandwidthPackage`: billed based on bandwidth plans.
   - `CDT`: billed based on data transfer.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

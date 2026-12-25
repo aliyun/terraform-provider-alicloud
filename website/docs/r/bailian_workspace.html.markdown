@@ -43,8 +43,8 @@ resource "alicloud_bailian_workspace" "default" {
 
 The following arguments are supported:
 
-* `workspace_name` - (Required, ForceNew) The name of the workspace. Changing this creates a new workspace.
-* `service_site` - (Optional, ForceNew) The service deployment scope for GPU-reliant services. Use `global` for the global scope; region-specific scopes are not supported in the Beijing and Singapore regions. If omitted, the region default is assigned server-side and reported back in the state (`ap-southeast-1` assigns `international`; `cn-beijing` leaves it unset). Changing this creates a new workspace; removing it from the configuration keeps the assigned scope.
+* `workspace_name` - (Required, ForceNew, String) The name of the workspace. Changing this creates a new workspace.
+* `service_site` - (Optional, ForceNew, String) The service deployment scope for GPU-reliant services. Use `global` for the global scope; region-specific scopes are not supported in the Beijing and Singapore regions. If omitted, the region default is assigned server-side and reported back in the state (`ap-southeast-1` assigns `international`; `cn-beijing` leaves it unset). Changing this creates a new workspace; removing it from the configuration keeps the assigned scope.
 
 ## Attributes Reference
 

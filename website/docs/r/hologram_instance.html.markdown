@@ -78,15 +78,15 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `auto_pay` - (Optional, Bool) Whether to pay automatically. The default value is true. Value:
-  - true: automatic payment
-  - false: only generate orders, not pay
+* `auto_pay` - (Optional, Bool) Whether to pay automatically. The default value is true. Valid values:
+  - `true`: automatic payment
+  - `false`: only generate orders, not pay
 
   -> **NOTE:**  The default value is true. If the balance of your payment method is insufficient, you can set the parameter AutoPay to false, and an unpaid order will be generated. You can log in to the user Center to pay by yourself.
 * `cold_storage_size` - (Optional, Int) Instance low-frequency storage space. Unit: GB.
 
   -> **NOTE:**  PayAsYouGo (PostPaid) instances ignore this parameter.
-* `cpu` - (Optional, Computed, Int) Instance specifications. Value:
+* `cpu` - (Optional, Computed, Int) Instance specifications. Valid values:
   - 8 cores 32 GB (number of compute nodes: 1)
   - 16 cores 64 GB (number of compute nodes: 1)
   - 32 core 128 GB (number of compute nodes: 2)
@@ -96,12 +96,12 @@ The following arguments are supported:
 
   -> **NOTE:** Just fill in the audit number. Please submit a work order application for purchasing 1024 or above specifications. Shared instance types do not need to specify specifications. The specification of - 8 core 32GB (number of computing nodes: 1) is only for experience use and cannot be used for production.
 * `duration` - (Optional, Int) The buying cycle. Buy for 2 months. If the Payment type is PayAsYouGo (PostPaid), you do not need to specify it.
-* `enable_ssl` - (Optional, Bool, Available since v1.266.0) Specifies whether to enable SSL encryption. Default Value: `false`. Valid values: `true`, `false`.
-* `endpoints` - (Optional, Computed) List of domain names. See [`endpoints`](#endpoints) below.
+* `enable_ssl` - (Optional, Bool, Available since v1.266.0) Specifies whether to enable SSL encryption. Defaults to `false`. Valid values: `true`, `false`.
+* `endpoints` - (Optional, Computed, List) List of domain names. See [`endpoints`](#endpoints) below.
 * `gateway_count` - (Optional, Int) Number of gateway nodes.
 * `initial_databases` - (Optional, String) Initialize the database and split multiple database names ",".
 * `instance_name` - (Required, String) The name of the resource.
-* `instance_type` - (Required, ForceNew, String) The instance type. Value:
+* `instance_type` - (Required, ForceNew, String) The instance type. Valid values:
   - `Standard`: Universal.
   - `Follower`: Read-only slave instance.
   - `Warehouse`: calculation group type.
@@ -109,13 +109,13 @@ The following arguments are supported:
   - `Serverless`: (Available since v1.259.0) Serverless.
 * `leader_instance_id` - (Optional, ForceNew, String) The ID of the primary instance.
 * `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
-* `pricing_cycle` - (Optional, String) Billing cycle. Value:
+* `pricing_cycle` - (Optional, String) Billing cycle. Valid values:
   - `Month`: monthly billing
   - `Hour`: hourly billing
 
   -> **NOTE:**  Subscription instances (PrePaid) only supports Month. PayAsYouGo instances (PostPaid) only supports Hour. The Shared type is automatically set to Hour without specifying it.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
-* `scale_type` - (Optional, String) Change matching type. Value:
+* `scale_type` - (Optional, String) Change matching type. Valid values:
   - `UPGRADE`: UPGRADE
   - `DOWNGRADE`: Downgrading
 

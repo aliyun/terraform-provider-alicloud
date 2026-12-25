@@ -109,7 +109,7 @@ The following arguments are supported:
 * `type` - (Optional, ForceNew, Computed, String) The type of backend server. Valid values: `ecs`, `eni`, `eci`.
 
   -> **NOTE:** From version 1.246.0, `type` can be set to `eci`.
-* `weight` - (Optional, ForceNew, Computed, Int) The weight of the backend server. Valid values: `0` to `100`. Default value: `100`. If the value is set to `0`, no requests are forwarded to the backend server.
+* `weight` - (Optional, ForceNew, Computed, Int) The weight of the backend server. Defaults to `100`. Valid values: `0` to `100`. If the value is set to `0`, no requests are forwarded to the backend server.
 * `description` - (Optional, ForceNew, Computed, String) The description of the backend server.
 
 ## Attributes Reference

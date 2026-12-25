@@ -66,7 +66,7 @@ The projects supports the following:
 * `project_name` - (String) The name begins with a letter, containing letters, digits, and underscores (_). It can be 3 to 28 characters in length and is globally unique.
 * `properties` - Project base attributes
 * `security_properties` - Security-related attributes
-* `status` - (String) The project status. Default value: `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
+* `status` - (String) The project status. Defaults to `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
 * `type` - (String) Project type
 
 ---

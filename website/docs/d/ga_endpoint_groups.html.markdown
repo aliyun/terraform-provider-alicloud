@@ -108,7 +108,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Endpoint Group name.
 * `accelerator_id` - (Required, String) The ID of the Global Accelerator instance to which the endpoint group will be added.
 * `listener_id` - (Optional, String) The ID of the listener that is associated with the endpoint group.
-* `endpoint_group_type` - (Optional, String) The endpoint group type. Default value: `default`. Valid values: `default`, `virtual`.
+* `endpoint_group_type` - (Optional, String) The endpoint group type. Defaults to `default`. Valid values: `default`, `virtual`.
 * `status` - (Optional, String) The status of the endpoint group. Valid values: `active`, `configuring`, `creating`, `init`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

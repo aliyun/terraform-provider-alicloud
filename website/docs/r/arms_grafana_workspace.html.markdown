@@ -57,15 +57,15 @@ The following arguments are supported:
 
 * `account_number` - (Optional, String, Available since v1.247.0) Value Description:
 GrafanaWorkspaceEdition is standard, this parameter is invalid.
-GrafanaWorkspaceEdition is personal_edition. This parameter is invalid. Default value: `1`.
+GrafanaWorkspaceEdition is personal_edition. This parameter is invalid. Defaults to `1`.
 The value of GrafanaWorkspaceEdition is experts_edition. The values are respectively 10, 30, and 50. The default value is 10.
 The value of GrafanaWorkspaceEdition is advanced_edition. This parameter is invalid. The default value is 100.
-* `aliyun_lang` - (Optional, String, Available since v1.247.0) Language environment (if not filled in, default is zh):
-  - zh
-  - en
+* `aliyun_lang` - (Optional, String, Available since v1.247.0) Language environment. Defaults to `zh`. Valid values:
+  - `zh`
+  - `en`
 * `auto_renew` - (Optional, Bool, Available since v1.247.0) Whether to automatically renew. Value range:
-  - true: Automatic renewal. Default value: `true`.
-  - false: Do not renew automatically.
+  - `true`: Automatic renewal. Defaults to `true`.
+  - `false`: Do not renew automatically.
 * `custom_account_number` - (Optional, String, Available since v1.247.0) The number of additional user-defined accounts. Value Description:
   - GrafanaWorkspaceEdition is standard, this parameter is invalid.
   - GrafanaWorkspaceEdition is personal_edition, this parameter is invalid.
@@ -74,16 +74,16 @@ The value of GrafanaWorkspaceEdition is advanced_edition. This parameter is inva
 * `description` - (Optional, String) Description
 * `duration` - (Optional, String, Available since v1.247.0) The time of the instance package. Valid values:
   - PricingCycle is Month, indicating monthly payment. The value range is 1 to 9.
-  - PricingCycle is set to Year, indicating annual payment. The value range is 1 to 3. Default value: `1`.
+  - PricingCycle is set to Year, indicating annual payment. The value range is 1 to 3. Defaults to `1`.
 * `grafana_version` - (Optional, String) Grafana version
 * `grafana_workspace_edition` - (Optional, ForceNew, String) The edition. Valid values:
-  - standard: `Beta Edition(For internal testing only)`
-  - personal_edition: Developer Edition
-  - experts_edition: Pro Edition
-  - advanced_edition: Advanced Edition
+  - `standard`: `Beta Edition(For internal testing only)`
+  - `personal_edition`: Developer Edition
+  - `experts_edition`: Pro Edition
+  - `advanced_edition`: Advanced Edition
 * `grafana_workspace_name` - (Required, String) The name of the resource
 * `password` - (Optional, String, Available since v1.247.0) The password of the instance. It is 8 to 30 characters in length and must contain three types of characters: uppercase and lowercase letters, numbers, and special symbols. Special symbols can be: `( ) ' ~ ! @ # $ % ^ & * - _ + =`.
-* `pricing_cycle` - (Optional, String, Available since v1.247.0) The billing cycle of the package year and Month. Value: Month (default): purchase by Month. Year: Purchased by Year.
+* `pricing_cycle` - (Optional, String, Available since v1.247.0) The billing cycle of the package year and Month. Defaults to `Month`. Valid values: `Month`: purchase by Month, `Year`: Purchased by Year.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group
 * `tags` - (Optional, Map) The tag of the resource
 

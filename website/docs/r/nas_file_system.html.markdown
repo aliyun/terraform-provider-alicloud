@@ -110,18 +110,18 @@ The following arguments are supported:
 
   Use the KMS service hosting key to encrypt and store the file system disk data. When reading and writing encrypted data, there is no need to decrypt it.
 
-  Value:
-  - 0 (default): not encrypted.
-  - 1: NAS managed key. NAS managed keys are supported when FileSystemType = standard or extreme.
-  - 2: User management key. You can manage keys only when FileSystemType = extreme.
+  Defaults to `0`. Valid values:
+  - `0`: not encrypted.
+  - `1`: NAS managed key. NAS managed keys are supported when FileSystemType = standard or extreme.
+  - `2`: User management key. You can manage keys only when FileSystemType = extreme.
 
 * `file_system_type` - (Optional, ForceNew, Computed, String, Available since v1.140.0) File system type.
 
-  Value:
-  - standard (default): Universal NAS
-  - extreme: extreme NAS
-  - cpfs: file storage CPFS
-  - cpfsse: file storage CPFS Smart Edition
+  Defaults to `standard`. Valid values:
+  - `standard`: Universal NAS
+  - `extreme`: extreme NAS
+  - `cpfs`: file storage CPFS
+  - `cpfsse`: file storage CPFS Smart Edition
 
   -> **NOTE:** Whether the network fields `vpc_id` and `vswitch_id` must be configured depends on `file_system_type`. Only CPFS file systems create a resource inside a VPC; for `standard` and `extreme` these fields are reserved by the interface and have not taken effect, so they should be left unset. The configuration rule for each `file_system_type` is as follows:
   - `standard` / `extreme`: do not configure `vpc_id` or `vswitch_id` (reserved by the interface, not effective).
@@ -151,7 +151,7 @@ The following arguments are supported:
 
 * `recycle_bin` - (Optional, Computed, List) Recycle Bin See [`recycle_bin`](#recycle_bin) below.
 
-* `redundancy_type` - (Optional, ForceNew, Computed, String, Available since v1.267.0) Storage redundancy type. Only effective for General CPFS. Options: Locally Redundant Storage (LRS), Zone-Redundant Storage (ZRS). Default value: `LRS`. Valid values: `LRS`, `ZRS`.
+* `redundancy_type` - (Optional, ForceNew, Computed, String, Available since v1.267.0) Storage redundancy type. Only effective for General CPFS. Options: Locally Redundant Storage (LRS), Zone-Redundant Storage (ZRS). Defaults to `LRS`. Valid values: `LRS`, `ZRS`.
 
 * `redundancy_vswitch_ids` - (Optional, ForceNew, List, Available since v1.267.0) Redundancy vSwitch ID list. Only set when the file system's storage redundancy type is Zone-Redundant Storage (ZRS), and must set vSwitch IDs from three different availability zones under the same VPC.
 
@@ -231,9 +231,9 @@ The nfs_acl supports the following:
 
 The options supports the following:
 
-* `enable_oplock` - (Optional, Computed, Bool, Available since v1.248.0) Whether to enable the OpLock function. Value:
-  - true: On.
-  - false: does not turn on.
+* `enable_oplock` - (Optional, Computed, Bool, Available since v1.248.0) Whether to enable the OpLock function. Valid values:
+  - `true`: On.
+  - `false`: does not turn on.
 
   -> **NOTE:** Description Only file systems of the SMB protocol type are supported.
 
@@ -253,15 +253,15 @@ The recycle_bin supports the following:
 
 The smb_acl supports the following:
 
-* `enable_anonymous_access` - (Optional, Computed, Bool, Available since v1.248.0) Whether to allow anonymous access.
-  - true: Allow anonymous access.
-  - false (default): Anonymous access is not allowed.
+* `enable_anonymous_access` - (Optional, Computed, Bool, Available since v1.248.0) Whether to allow anonymous access. Defaults to `false`.
+  - `true`: Allow anonymous access.
+  - `false`: Anonymous access is not allowed.
 
 * `enabled` - (Optional, Computed, Bool, Available since v1.248.0) Whether SMB ACL is enabled
 
-* `encrypt_data` - (Optional, Bool, Available since v1.248.0) Whether transmission encryption is enabled.
-  - true: Enables encryption in transit.
-  - false (default): Transport encryption is not enabled.
+* `encrypt_data` - (Optional, Bool, Available since v1.248.0) Whether transmission encryption is enabled. Defaults to `false`.
+  - `true`: Enables encryption in transit.
+  - `false`: Transport encryption is not enabled.
 
 * `home_dir_path` - (Optional, String, Available since v1.248.0) The user directory home path for each user. The file path format is as follows:
   - A forward slash (/) or backslash (\) as a separator.
@@ -273,9 +273,9 @@ The smb_acl supports the following:
 
   -> **NOTE:** Explain that user A needs to have the permission to create A directory, otherwise the/home/A directory cannot be created.
 
-* `reject_unencrypted_access` - (Optional, Bool, Available since v1.248.0) Whether to reject non-encrypted clients.
-  - true: Deny non-encrypted clients.
-  - false (default): Non-encrypted clients are not rejected.
+* `reject_unencrypted_access` - (Optional, Bool, Available since v1.248.0) Whether to reject non-encrypted clients. Defaults to `false`.
+  - `true`: Deny non-encrypted clients.
+  - `false`: Non-encrypted clients are not rejected.
 
 * `super_admin_sid` - (Optional, String, Available since v1.248.0) The ID of the Super User. The ID rules are as follows:
   - Must start with S and no other letters can appear after the S at the beginning.

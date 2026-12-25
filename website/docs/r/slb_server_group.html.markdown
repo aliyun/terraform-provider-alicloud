@@ -74,10 +74,10 @@ resource "alicloud_slb_server_group" "default" {
 The following arguments are supported:
 
 * `load_balancer_id` - (Required, ForceNew, String) The ID of the Server Load Balancer (SLB) instance.
-* `name` - (Optional, String) The name of the vServer group. Default value: `tf-server-group`.
-* `delete_protection_validation` - (Optional, Bool, Available since v1.63.0) Checking DeleteProtection of SLB instance before deleting. Default value: `false`. If `delete_protection_validation` is set to `true`, this resource will not be deleted when its SLB instance enabled DeleteProtection.
+* `name` - (Optional, String) The name of the vServer group. Defaults to `tf-server-group`.
+* `delete_protection_validation` - (Optional, Bool, Available since v1.63.0) Checking DeleteProtection of SLB instance before deleting. Defaults to `false`. If `delete_protection_validation` is set to `true`, this resource will not be deleted when its SLB instance enabled DeleteProtection.
 * `tags` - (Optional, Map, Available since v1.227.1) A mapping of tags to assign to the resource.
-* `servers` - (Deprecated since v1.163.0) The list of backend servers to be added. See [`servers`](#servers) below.
+* `servers` - (Deprecated since v1.163.0, List) The list of backend servers to be added. See [`servers`](#servers) below.
 
   -> **NOTE:** Field `servers` has been deprecated from provider version 1.163.0, and it will be removed in the future version. Please use the new resource `alicloud_slb_server_group_server_attachment`.
 
@@ -87,9 +87,9 @@ The following arguments are supported:
 
 The servers mapping supports the following:
 
-* `type` - (Optional, String, Available since v1.51.0) Specify the type of the backend server. Default value: `ecs`. Valid values: `ecs`, `eni`, `eci`.
+* `type` - (Optional, String, Available since v1.51.0) Specify the type of the backend server. Defaults to `ecs`. Valid values: `ecs`, `eni`, `eci`.
 * `port` - (Required, Int) The port used by the backend server. Valid values: `1` to `65535`.
-* `weight` - (Optional, Int) Weight of the backend server. Default value: `100`. Valid values: `0` to `100`.
+* `weight` - (Optional, Int) Weight of the backend server. Defaults to `100`. Valid values: `0` to `100`.
 * `server_ids` - (Required, List) The list of Elastic Compute Service (ECS) Ids, Elastic Network Interface (ENI) Ids or Elastic Container Instance (ECI) container group Ids.
 
 ## Attributes Reference

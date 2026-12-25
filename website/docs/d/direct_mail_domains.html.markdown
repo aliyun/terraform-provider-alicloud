@@ -51,7 +51,7 @@ The following arguments are supported:
   - `2`: Indicates that the domain name is available, but not filed or configured with a CNAME record.
   - `3`: Indicates that the domain name is available but not filed.
   - `4`: Indicates that the domain name is available but not configured with a CNAME record.
-* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -71,8 +71,8 @@ The following arguments are supported:
   - It must consist of uppercase letters, lowercase letters, digits, and special characters.
   - The allowed special characters are: (!), (@), (#), ($), (%), (^), (&), (*), (()), (_), (+), (-), (=).
   - Its length must be between 8 and 32 characters.
-* `account_type` - (Optional, ForceNew, Computed, String, Available since v1.273.0) The type of the account. Valid values:
-  - `Super` (default): A privileged account. You can create only one privileged account for a cluster.
+* `account_type` - (Optional, ForceNew, Computed, String, Available since v1.273.0) The type of the account. Defaults to `Super`. Valid values:
+  - `Super`: A privileged account. You can create only one privileged account for a cluster.
 * `db_cluster_id` - (Required, ForceNew, String) The cluster ID of the data warehouse edition.
 * `kms_encrypted_password` - (Optional, String) An KMS encrypts password used to a db account. If the `account_password` is filled in, this field will be ignored.
 * `kms_encryption_context` - (Optional, Map) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating a db account with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.

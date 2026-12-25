@@ -201,10 +201,10 @@ The job_monitor_info-monitor_config supports the following:
 * `fail_enable` - (Optional, Computed, Bool) Enable failure alarm
 * `miss_worker_enable` - (Optional, Computed, Bool) Whether no available Machine alarm is on
 * `send_channel` - (Optional, Computed, String) Alarm sending form
-  - sms: sms alarm
-  - phone: phone alarm
-  - mail: mail alarm
-  - webhook:webhook alarm
+  - `sms`: sms alarm
+  - `phone`: phone alarm
+  - `mail`: mail alarm
+  - `webhook`: webhook alarm
 * `timeout` - (Optional, Computed, Int) Timeout threshold, unit s, default 7200.
 * `timeout_enable` - (Optional, Computed, Bool) Time-out alarm switch. The values are as follows:
   - `true`: On

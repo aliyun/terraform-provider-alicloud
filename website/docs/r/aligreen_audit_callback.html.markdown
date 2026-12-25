@@ -52,8 +52,8 @@ resource "alicloud_aligreen_audit_callback" "default" {
 The following arguments are supported:
 
 * `audit_callback_name` - (Required, ForceNew, String) The AuditCallback name defined by the customer. It can contain no more than 20 characters in Chinese, English, underscore (_), and digits.
-* `callback_suggestions` - (Required, List) List of audit results supported by message notification. Value: block: confirmed violation, review: Suspected violation, review: normal.
-* `callback_types` - (Required, List) A list of Callback types. Value: machineScan: Machine audit result notification, selfAudit: self-service audit notification.
+* `callback_suggestions` - (Required, List) List of audit results supported by message notification. Valid values: `block`: confirmed violation, `review`: Suspected violation, `review`: normal.
+* `callback_types` - (Required, List) A list of Callback types. Valid values: `machineScan`: Machine audit result notification, `selfAudit`: self-service audit notification.
 * `crypt_type` - (Required, String) The encryption algorithm is used to verify that the callback request is sent by the content security service to your business service. The value is SHA256:SHA256 encryption algorithm and SM3: SM3 encryption algorithm.
 * `url` - (Required, String) The detection result will be called back to the url.
 

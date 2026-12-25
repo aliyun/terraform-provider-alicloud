@@ -16,7 +16,7 @@ For information about VPC Network Acl and how to use it, see [What is Network Ac
 
 -> **NOTE:** Available since v1.43.0.
 
--> **WARNING:** Do not mix the use of the `resources` field in this resource with the separate `alicloud_vpc_network_acl_attachment` resource to bind VSW (Virtual Switch) to the same ACL. Using both methods simultaneously can cause conflicts and result in repeated apply operations that toggle between binding and unbinding VSWs. Choose one method and stick with it to avoid these issues.
+~> **WARNING:** Do not mix the use of the `resources` field in this resource with the separate `alicloud_vpc_network_acl_attachment` resource to bind VSW (Virtual Switch) to the same ACL. Using both methods simultaneously can cause conflicts and result in repeated apply operations that toggle between binding and unbinding VSWs. Choose one method and stick with it to avoid these issues.
 
 ## Example Usage
 
@@ -116,12 +116,12 @@ The name must be 1 to 128 characters in length and cannot start with http:// or 
 * `port` - (Optional, String) The destination port range of the outbound rule.
 When the Protocol type of the outbound rule is all, icmp, or gre, the port range is - 1/-1, indicating that the port is not restricted.
 When the Protocol type of the outbound rule is tcp or udp, the port range is 1 to 65535, and the format is 1/200 or 80/80, indicating port 1 to port 200 or port 80.
-* `protocol` - (Optional, String) The protocol type. Value:
-  - icmp: Network Control Message Protocol.
-  - gre: Generic Routing Encapsulation Protocol.
-  - tcp: Transmission Control Protocol.
-  - udp: User Datagram Protocol.
-  - all: Supports all protocols.
+* `protocol` - (Optional, String) The protocol type. Valid values:
+  - `icmp`: Network Control Message Protocol.
+  - `gre`: Generic Routing Encapsulation Protocol.
+  - `tcp`: Transmission Control Protocol.
+  - `udp`: User Datagram Protocol.
+  - `all`: Supports all protocols.
 
 ---
 
@@ -144,12 +144,12 @@ The name must be 1 to 128 characters in length and cannot start with http:// or 
 * `port` - (Optional, String) The source port range of the inbound rule.
 When the Protocol type of the inbound rule is all, icmp, or gre, the port range is - 1/-1, indicating that the port is not restricted.
 When the Protocol type of the inbound rule is tcp or udp, the port range is 1 to 65535, and the format is 1/200 or 80/80, indicating port 1 to port 200 or port 80.
-* `protocol` - (Optional, String) The protocol type. Value:
-  - icmp: Network Control Message Protocol.
-  - gre: Generic Routing Encapsulation Protocol.
-  - tcp: Transmission Control Protocol.
-  - udp: User Datagram Protocol.
-  - all: Supports all protocols.
+* `protocol` - (Optional, String) The protocol type. Valid values:
+  - `icmp`: Network Control Message Protocol.
+  - `gre`: Generic Routing Encapsulation Protocol.
+  - `tcp`: Transmission Control Protocol.
+  - `udp`: User Datagram Protocol.
+  - `all`: Supports all protocols.
 * `source_cidr_ip` - (Optional, String) The source CIDR block, or the prefix list instance ID.
 
 ---

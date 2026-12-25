@@ -28,7 +28,7 @@ data "alicloud_vpc_flow_log_service" "default" {
 
 The following arguments are supported:
 
-* `enable` - (Optional, String) Setting the value to `On` to enable the service. If has been enabled, return the result. Default value: `Off`. Valid values: `On` and `Off`.
+* `enable` - (Optional, String) Setting the value to `On` to enable the service. If has been enabled, return the result. Defaults to `Off`. Valid values: `On` and `Off`.
 
   -> **NOTE:** Setting `enable = "On"` to open the Vpc Flow Log service that means you have read and agreed the [Vpc Flow Log Terms of Service](https://help.aliyun.com/zh/vpc/support/vpc-terms-of-service). The service can not closed once it is opened.
 

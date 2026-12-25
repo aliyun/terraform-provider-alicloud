@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "basic",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "1e83e1e98fea0a20ff06e1e80f5ffc8dd1b74ef042bd5213f2db5808f8b68ed2",
+      "documentationOnly": "The example authorizes an existing Lingjun Connect (VCC) instance to a Lingjun HUB (ER) instance. The Provider does not manage VCC instances, and an active prepaid VCC cannot be released through the Eflo API (RefundVcc returns 1009 for an Available VCC and BSS refund reports the commodity as not supported), so a lifecycle task cannot create and clean up the prerequisite. The example is kept for syntax/reference only; CRUD lifecycle is covered by the AccTest against a borrowed VCC."
+    }
+  ]
+}

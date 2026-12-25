@@ -16,6 +16,8 @@ For information about Network Load Balancer (NLB) Server Group Server Attachment
 
 -> **NOTE:** Available since v1.192.0.
 
+-> **NOTE:** The `servers` argument of the `alicloud_nlb_server_group` resource now manages backend servers in batch: as long as that argument is declared, it takes full ownership of the backend servers of the server group (leaving it undeclared keeps existing backends untouched). Do not manage the backend servers of the same server group with both this resource and the `servers` argument of `alicloud_nlb_server_group`; pick one of the two for each server group.
+
 ## Example Usage
 
 Basic Usage
@@ -82,7 +84,7 @@ The description must be 2 to 256 characters in length, and can contain letters, 
   - `Eni`: ENI
   - `Eci`: an elastic container instance
   - `Ip`: an IP address
-* `weight` - (Optional, Computed, Int) The weight of the backend server. Valid values: `0` to `100`. Default value: `100`. If the weight of a backend server is set to `0`, no requests are forwarded to the backend server.
+* `weight` - (Optional, Computed, Int) The weight of the backend server. Defaults to `100`. Valid values: `0` to `100`. If the weight of a backend server is set to `0`, no requests are forwarded to the backend server.
 
 ## Attributes Reference
 

@@ -59,7 +59,7 @@ The following arguments are supported:
 * `status` - (Optional, String) The status of the Server Group. Valid values: `Available`, `Configuring`, `Provisioning`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `server_group_ids` - (Optional, List) The server group IDs.
-* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

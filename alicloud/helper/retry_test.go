@@ -1000,3 +1000,73 @@ func TestUnitRetryWithPolicyNoNewAttemptAfterContextEnd(t *testing.T) {
 		t.Fatalf("no attempt may be launched after the context ended, got %d", attempts)
 	}
 }
+
+// MessageClassServer5xx isolates the product's
+// "code: 5xx" message-class server errors — the legacy NeedRetry loops kept
+// retrying those for the caller's whole budget — so a RetryWithPolicy
+// migration can OR it into ExtraRetryable instead of losing them to the
+// bounded structured-5xx budget. Structured 5xx carriers (a 5xx Code or HTTP
+// status without the message prefix) stay outside the class.
+func TestUnitMessageClassServer5xx(t *testing.T) {
+	testCases := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"nil error", nil, false},
+		{"plain error", errors.New("code: 500, internal error"), false},
+		{"tea message 500", &tea.SDKError{Code: tea.String("InternalError"), Message: tea.String("code: 500, internal error")}, true},
+		{"tea message 503 without code", &tea.SDKError{Message: tea.String("code: 503, service unavailable")}, true},
+		{"tea message 4xx", &tea.SDKError{Message: tea.String("code: 400, bad request")}, false},
+		{"tea structured 5xx without message prefix", &tea.SDKError{Code: tea.String("InternalError"), StatusCode: tea.Int(500)}, false},
+		{"tea message without prefix", &tea.SDKError{Message: tea.String("internal error")}, false},
+		{"tea excluded already-enabled message", &tea.SDKError{Message: tea.String("code: 500, 您已开通过")}, false},
+		{"sdk server error message 502", sdkErrors.NewServerError(400, `{"Code":"InternalError","Message":"code: 502, gateway"}`, ""), true},
+		{"sdk server error without prefix", sdkErrors.NewServerError(400, `{"Code":"InternalError","Message":"bad gateway"}`, ""), false},
+		{"common error message 500", &common.Error{StatusCode: 400, ErrorResponse: common.ErrorResponse{Code: "InternalError", Message: "code: 500, internal error"}}, true},
+		{"common error without prefix", &common.Error{StatusCode: 400, ErrorResponse: common.ErrorResponse{Code: "InternalError", Message: "internal error"}}, false},
+	}
+
+	for _, testCase := range testCases {
+		if got := MessageClassServer5xx(testCase.err); got != testCase.want {
+			t.Errorf("case %q: MessageClassServer5xx() = %v, want %v", testCase.name, got, testCase.want)
+		}
+	}
+}
+
+// With MessageClassServer5xx ORed into
+// ExtraRetryable, message-class 5xx errors ride the unlimited custom budget
+// and survive past the structured 5xx budget, while structured 5xx codes keep
+// the bounded MaxServer5xxRetries budget (1 retry = 2 attempts here).
+func TestUnitRetryWithPolicyMessageClass5xxBudget(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	message5xx := &tea.SDKError{Code: tea.String("InternalError"), Message: tea.String("code: 500, internal error")}
+	structured5xx := &tea.SDKError{Code: tea.String("InternalError"), StatusCode: tea.Int(500)}
+
+	bounded := fastPolicy(RetryPolicy{MaxServer5xxRetries: 1}.WithExtraRetryable(MessageClassServer5xx))
+
+	attempts := 0
+	_, err := RetryWithPolicy(context.Background(), 10*time.Second, bounded, func() (map[string]interface{}, error) {
+		attempts++
+		if attempts < 3 {
+			return nil, message5xx
+		}
+		return map[string]interface{}{"RuleId": "rule-1"}, nil
+	})
+	if err != nil || attempts != 3 {
+		t.Fatalf("message-class 5xx must stay retryable past the structured 5xx budget: attempts=%d err=%v", attempts, err)
+	}
+
+	structuredAttempts := 0
+	_, structuredErr := RetryWithPolicy(context.Background(), 10*time.Second, bounded, func() (map[string]interface{}, error) {
+		structuredAttempts++
+		return nil, structured5xx
+	})
+	if structuredErr == nil || structuredAttempts != 2 {
+		t.Fatalf("structured 5xx must keep the bounded budget: attempts=%d err=%v", structuredAttempts, structuredErr)
+	}
+}

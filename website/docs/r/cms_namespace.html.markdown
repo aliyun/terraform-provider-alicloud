@@ -38,7 +38,7 @@ resource "alicloud_cms_namespace" "example" {
 The following arguments are supported:
 
 * `namespace` - (Required, ForceNew, String) The name of the namespace. The name can contain lowercase letters, digits, and hyphens (-).
-* `specification` - (Optional, Computed, String) The data retention period. Default value: `cms.s1.3xlarge`. Valid values:
+* `specification` - (Optional, Computed, String) The data retention period. Defaults to `cms.s1.3xlarge`. Valid values:
   - `cms.s1.large`: Data storage duration is 15 days.
   - `cms.s1.xlarge`: Data storage duration is 32 days.
   - `cms.s1.2xlarge`: Data storage duration 63 days.

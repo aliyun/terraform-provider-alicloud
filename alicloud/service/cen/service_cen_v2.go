@@ -1,6 +1,7 @@
 package cen
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -1073,6 +1074,110 @@ func (s *CenServiceV2) CenTransitRouterStateRefreshFunc(id string, field string,
 }
 
 // DescribeCenTransitRouter >>> Encapsulated.
+
+// DescribeCenTransitRouterDefaultRouteTable <<< Encapsulated get interface for the Cen TransitRouter default system route table.
+
+// maxTransitRouterRouteTablePages bounds the NextToken loop of
+// DescribeCenTransitRouterDefaultRouteTable: the System scan is a safety net
+// that must stay complete, but a misbehaving gateway that keeps supplying
+// non-empty tokens forever must not make Read hang, so the loop always
+// terminates within a bounded number of pages in addition to the caller's
+// overall ctx deadline.
+const maxTransitRouterRouteTablePages = 100
+
+// transitRouterRouteTablePageTimeout is the per-page RPC budget. It is always
+// nested under the caller-supplied ctx, whose deadline comes from the
+// resource lifecycle timeout, so the total query budget stays lifecycle
+// bound instead of growing per page.
+const transitRouterRouteTablePageTimeout = 1 * time.Minute
+
+// DescribeCenTransitRouterDefaultRouteTable queries the default system route
+// table of a transit router by calling ListTransitRouterRouteTables with
+// TransitRouterRouteTableType=System. ListTransitRouters does not return any
+// default route table field, so this extra query is the only source of the ID.
+// ctx carries the caller's overall deadline (the resource Read lifecycle
+// timeout); the pagination loop also checks it between pages and stops after
+// maxTransitRouterRouteTablePages pages regardless of the tokens served.
+func (s *CenServiceV2) DescribeCenTransitRouterDefaultRouteTable(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	parts, err := helper.ParseResourceId(id, 2)
+	if err != nil {
+		return nil, errs.WrapError(err)
+	}
+	request := map[string]interface{}{
+		"RegionId":                    client.RegionId,
+		"TransitRouterId":             parts[1],
+		"TransitRouterRouteTableType": "System",
+		// The ListTransitRouterRouteTables response is paginated, and the
+		// System scan below is a safety net that must stay complete, so
+		// MaxResults plus a NextToken loop follows the same pagination
+		// contract as the alicloud_cen_transit_router_route_tables data
+		// source instead of trusting the default page size.
+		"MaxResults": helper.PageSizeLarge,
+	}
+	action := "ListTransitRouterRouteTables"
+	var response map[string]interface{}
+	for page := 0; page < maxTransitRouterRouteTablePages; page++ {
+		// The caller's deadline caps the whole loop, not just one page; an
+		// expired or canceled ctx surfaces as a real error instead of another
+		// page request.
+		if err := ctx.Err(); err != nil {
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		// The page ctx carries its budget into the HTTP round trip, so an
+		// attempt abandoned by helper.RetryWithPolicy is aborted as well;
+		// RpcPostWithContext issues exactly one attempt per call, which keeps
+		// helper.RetryWithPolicy the single retry owner.
+		pageCtx, cancel := context.WithTimeout(ctx, transitRouterRouteTablePageTimeout)
+		response, err = helper.RetryWithPolicy(pageCtx, transitRouterRouteTablePageTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(pageCtx, "Cbn", "2017-09-12", action, nil, request)
+		})
+		cancel()
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+
+		v, err := jsonpath.Get("$.TransitRouterRouteTables[*]", response)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.TransitRouterRouteTables[*]", response)
+		}
+
+		// The TransitRouterRouteTableType=System filter is applied server-side,
+		// but the response is still scanned for the System entry so a Custom
+		// entry can never leak into the computed default_route_table_id
+		// attribute even if the filter were ignored.
+		for _, item := range v.([]interface{}) {
+			table, ok := item.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if tableType, ok := table["TransitRouterRouteTableType"].(string); ok && tableType == "System" {
+				return table, nil
+			}
+		}
+
+		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
+			request["NextToken"] = nextToken
+		} else {
+			break
+		}
+	}
+
+	// Reaching here through the page-cap exit means the scan never saw a
+	// System entry within the bounded window; report the truncation as a real
+	// error instead of pretending the route table is absent, so Read does not
+	// silently clear a resolved attribute on a pathological gateway. The
+	// natural end-of-pagination exit (empty NextToken, no System entry) still
+	// returns the provider not-found sentinel below.
+	if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
+		return object, errs.WrapErrorf(fmt.Errorf("ListTransitRouterRouteTables pagination exceeded %d pages without a System route table", maxTransitRouterRouteTablePages), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	return object, errs.WrapErrorf(errs.NotFoundErr("TransitRouterRouteTable", id), errs.NotFoundMsg, response)
+}
+
+// DescribeCenTransitRouterDefaultRouteTable >>> Encapsulated.
 // DescribeCenTransitRouterCidr <<< Encapsulated get interface for Cen TransitRouterCidr.
 
 func (s *CenServiceV2) DescribeCenTransitRouterCidr(id string) (object map[string]interface{}, err error) {

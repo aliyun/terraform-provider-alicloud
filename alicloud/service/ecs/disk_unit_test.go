@@ -728,8 +728,8 @@ func TestUnitEcsDiskCloudAgenticDiskSchema(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s does not expose storage_cluster_id", typeName)
 		}
-		if !storageCluster.Optional || storageCluster.Required || !storageCluster.ForceNew || storageCluster.Computed {
-			t.Fatalf("%s storage_cluster_id must be Optional and ForceNew without Computed", typeName)
+		if !storageCluster.Optional || storageCluster.Required || storageCluster.ForceNew || !storageCluster.Computed {
+			t.Fatalf("%s storage_cluster_id must be Optional and Computed without ForceNew", typeName)
 		}
 		if got := storageCluster.ConflictsWith; len(got) != 2 {
 			t.Fatalf("%s storage_cluster_id ConflictsWith = %v, want storage_set_id and storage_set_partition_number", typeName, got)
@@ -754,14 +754,15 @@ func TestUnitEcsDiskCloudAgenticDiskSchema(t *testing.T) {
 
 func TestUnitEcsDiskCloudAgenticDiskDiff(t *testing.T) {
 	cases := []struct {
-		name             string
-		stateAttributes  map[string]string
-		config           map[string]interface{}
-		wantErr          string
-		wantCategoryNew  bool
-		wantClusterNew   bool
-		wantRequiresNew  bool
-		wantClusterValue string
+		name               string
+		stateAttributes    map[string]string
+		config             map[string]interface{}
+		wantErr            string
+		wantCategoryNew    bool
+		wantClusterNew     bool
+		wantClusterInPlace bool
+		wantRequiresNew    bool
+		wantClusterValue   string
 	}{
 		{
 			name: "missing storage_cluster_id is rejected at plan time",
@@ -1120,6 +1121,40 @@ func TestUnitEcsDiskCloudAgenticDiskDiff(t *testing.T) {
 			},
 			wantErr: "provisioned_iops is not supported",
 		},
+		{
+			name: "ordinary disk storage_cluster_id change migrates in place",
+			stateAttributes: map[string]string{
+				"id":                 "d-unit-test",
+				"category":           "cloud_essd",
+				"zone_id":            "cn-shanghai-c",
+				"size":               "20",
+				"storage_cluster_id": "dbsc-old",
+			},
+			config: map[string]interface{}{
+				"zone_id":            "cn-shanghai-c",
+				"category":           "cloud_essd",
+				"size":               20,
+				"storage_cluster_id": "dbsc-new",
+			},
+			wantClusterInPlace: true,
+		},
+		{
+			name: "explicit empty storage_cluster_id migrates an ordinary disk out in place",
+			stateAttributes: map[string]string{
+				"id":                 "d-unit-test",
+				"category":           "cloud_essd",
+				"zone_id":            "cn-shanghai-c",
+				"size":               "20",
+				"storage_cluster_id": "dbsc-old",
+			},
+			config: map[string]interface{}{
+				"zone_id":            "cn-shanghai-c",
+				"category":           "cloud_essd",
+				"size":               20,
+				"storage_cluster_id": "",
+			},
+			wantClusterInPlace: true,
+		},
 	}
 
 	for _, tc := range cases {
@@ -1198,6 +1233,14 @@ func TestUnitEcsDiskCloudAgenticDiskDiff(t *testing.T) {
 					t.Fatalf("storage_cluster_id diff = %#v, want RequiresNew", clusterAttr)
 				}
 			}
+			if ok && !tc.wantClusterNew && clusterAttr.RequiresNew {
+				t.Fatalf("storage_cluster_id diff = %#v, must not require replacement for %q", clusterAttr, tc.config["category"])
+			}
+			if tc.wantClusterInPlace {
+				if !ok || clusterAttr.RequiresNew {
+					t.Fatalf("storage_cluster_id diff = %#v, want an in-place update", clusterAttr)
+				}
+			}
 		})
 	}
 }
@@ -1274,6 +1317,168 @@ func TestUnitEcsDiskCategoryTransitionWaitRetriesWhenDiskTemporarilyNotFound(t *
 	}
 	if calls != 2 {
 		t.Fatalf("wait completed after %d refreshes, expected 2: it must retry the NotFound response instead of failing immediately", calls)
+	}
+}
+
+func TestUnitEcsDiskStateRefreshFuncNotFoundReturnsNil(t *testing.T) {
+	var objectRaw map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&Service{}), "DescribeDisk", func(_ *Service, _ string) (map[string]interface{}, error) {
+		return objectRaw, errs.GetNotFoundErrorFromString("InvalidDiskId.NotFound")
+	})
+	defer patches.Reset()
+
+	res, state, err := (&Service{}).DiskStateRefreshFunc("d-missing", "Status", []string{})()
+	if res != nil || state != "" || err != nil {
+		t.Fatalf("a NotFound DescribeDisk must surface as an untyped nil refresh result, got result %#v, state %q, error %v", res, state, err)
+	}
+
+	calls := 0
+	conf := helper.BuildStateConf([]string{}, []string{"Available"}, 30*time.Second, 0, func() (interface{}, string, error) {
+		calls++
+		if calls == 1 {
+			return res, state, err
+		}
+		return map[string]interface{}{"Status": "Available"}, "Available", nil
+	})
+	conf.MinTimeout = time.Millisecond
+	conf.PollInterval = time.Millisecond
+	if _, err := conf.WaitForState(); err != nil {
+		t.Fatalf("wait should treat the NotFound refresh as retryable and converge: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("wait completed after %d refreshes, expected 2", calls)
+	}
+}
+
+func TestUnitEcsDiskPlacementRefresh(t *testing.T) {
+	if res, state, err := diskPlacementRefresh(nil, errs.GetNotFoundErrorFromString("InvalidDiskId.NotFound"), "dbsc-new"); res != nil || state != "" || err != nil {
+		t.Fatalf("NotFound must surface as an untyped nil refresh result, got result %#v, state %q, error %v", res, state, err)
+	}
+	if res, state, err := diskPlacementRefresh(map[string]interface{}{"StorageClusterId": "dbsc-old", "Status": "Available"}, nil, "dbsc-new"); res == nil || state != "Available" || err != nil {
+		t.Fatalf("old placement must not be reported as done, got result %#v, state %q, error %v", res, state, err)
+	}
+	if res, state, err := diskPlacementRefresh(map[string]interface{}{"StorageClusterId": "dbsc-new", "Status": "Available"}, nil, "dbsc-new"); res == nil || state != "done" || err != nil {
+		t.Fatalf("target placement must be reported as done, got result %#v, state %q, error %v", res, state, err)
+	}
+	if res, state, err := diskPlacementRefresh(map[string]interface{}{"Status": "Available"}, nil, ""); res == nil || state != "done" || err != nil {
+		t.Fatalf("migrate-out expects an empty or missing StorageClusterId, got result %#v, state %q, error %v", res, state, err)
+	}
+
+	calls := 0
+	conf := helper.BuildStateConf([]string{}, []string{"done"}, 30*time.Second, 0, func() (interface{}, string, error) {
+		calls++
+		if calls == 1 {
+			return diskPlacementRefresh(map[string]interface{}{"StorageClusterId": "dbsc-old", "Status": "Available"}, nil, "dbsc-new")
+		}
+		return diskPlacementRefresh(map[string]interface{}{"StorageClusterId": "dbsc-new", "Status": "Available"}, nil, "dbsc-new")
+	})
+	conf.MinTimeout = time.Millisecond
+	conf.PollInterval = time.Millisecond
+	if _, err := conf.WaitForState(); err != nil {
+		t.Fatalf("placement wait should converge when the requested placement appears: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("placement wait completed after %d refreshes, expected 2", calls)
+	}
+}
+
+func TestUnitEcsDiskAsyncTaskRefreshFuncTerminalStatuses(t *testing.T) {
+	status := "Finished"
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&Service{}), "DescribeTask", func(_ *Service, _ string, _ time.Duration) (map[string]interface{}, error) {
+		return map[string]interface{}{"TaskId": "t-1", "TaskStatus": status, "TaskAction": "ModifyDiskDeployment", "ResourceId": "d-1"}, nil
+	})
+	defer patches.Reset()
+	refresh := (&Service{}).AsyncTaskStateRefreshFunc("t-1", []string{"Failed"}, time.Minute)
+
+	cases := []struct {
+		status    string
+		wantState string
+		wantErr   bool
+	}{
+		{status: "Processing", wantState: "Processing"},
+		{status: "Finished", wantState: "Finished"},
+		{status: "Failed", wantState: "Failed", wantErr: true},
+		{status: "Cancelled", wantState: "Cancelled", wantErr: true},
+	}
+	for _, tc := range cases {
+		status = tc.status
+		_, state, err := refresh()
+		if state != tc.wantState {
+			t.Fatalf("status %q: state = %q, want %q", tc.status, state, tc.wantState)
+		}
+		if tc.wantErr != (err != nil) {
+			t.Fatalf("status %q: error = %v, wantErr %v", tc.status, err, tc.wantErr)
+		}
+	}
+}
+
+func TestUnitEcsDiskAsyncTaskRefreshFuncNotFoundBudget(t *testing.T) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&Service{}), "DescribeTask", func(_ *Service, _ string, _ time.Duration) (map[string]interface{}, error) {
+		return nil, errs.GetNotFoundErrorFromString("task not found")
+	})
+	defer patches.Reset()
+	refresh := (&Service{}).AsyncTaskStateRefreshFunc("t-missing", []string{"Failed"}, 40*time.Millisecond)
+	res, state, err := refresh()
+	if err != nil || state != "Processing" || res == nil {
+		t.Fatalf("first NotFound must stay pending within the budget, got result %#v, state %q, error %v", res, state, err)
+	}
+	time.Sleep(30 * time.Millisecond)
+	if _, _, err := refresh(); err == nil {
+		t.Fatalf("persistent NotFound must fail after the timeout-derived budget")
+	}
+}
+
+func TestUnitEcsDiskAsyncTaskRefreshFuncUsesRemainingBudget(t *testing.T) {
+	var budgets []time.Duration
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&Service{}), "DescribeTask", func(_ *Service, _ string, timeout time.Duration) (map[string]interface{}, error) {
+		budgets = append(budgets, timeout)
+		return map[string]interface{}{"TaskId": "t-1", "TaskStatus": "Processing"}, nil
+	})
+	defer patches.Reset()
+	refresh := (&Service{}).AsyncTaskStateRefreshFunc("t-1", []string{"Failed"}, 200*time.Millisecond)
+	if _, _, err := refresh(); err != nil {
+		t.Fatalf("first refresh: %v", err)
+	}
+	time.Sleep(20 * time.Millisecond)
+	if _, _, err := refresh(); err != nil {
+		t.Fatalf("second refresh: %v", err)
+	}
+	if len(budgets) != 2 {
+		t.Fatalf("DescribeTask calls = %d, want 2", len(budgets))
+	}
+	if budgets[0] <= 0 || budgets[0] > 200*time.Millisecond {
+		t.Fatalf("first DescribeTask budget = %s, want a positive remainder of 200ms", budgets[0])
+	}
+	if budgets[1] <= 0 || budgets[1] >= budgets[0] {
+		t.Fatalf("DescribeTask budgets = %v, want a reduced remaining budget", budgets)
+	}
+}
+
+func TestUnitEcsDiskDescribeTaskRejectsExhaustedBudget(t *testing.T) {
+	if _, err := (&Service{}).DescribeTask("t-exhausted", 0); err != context.DeadlineExceeded {
+		t.Fatalf("DescribeTask error = %v, want context.DeadlineExceeded without an RPC", err)
+	}
+}
+
+func TestUnitEcsDiskDeploymentBillingOrderDecision(t *testing.T) {
+	cases := []struct {
+		name             string
+		oldPayment       string
+		newPayment       string
+		chargeTypeChange bool
+		deploymentChange bool
+		want             bool
+	}{
+		{name: "pay-as-you-go to subscription migrates first", oldPayment: "PayAsYouGo", newPayment: "Subscription", chargeTypeChange: true, deploymentChange: true, want: true},
+		{name: "subscription to pay-as-you-go converts billing first", oldPayment: "Subscription", newPayment: "PayAsYouGo", chargeTypeChange: true, deploymentChange: true, want: false},
+		{name: "unchanged billing keeps billing step before deployment", oldPayment: "PayAsYouGo", newPayment: "PayAsYouGo", chargeTypeChange: false, deploymentChange: true, want: false},
+		{name: "no deployment change does not reorder", oldPayment: "PayAsYouGo", newPayment: "Subscription", chargeTypeChange: true, deploymentChange: false, want: false},
+		{name: "converting from unknown billing does not migrate first", oldPayment: "", newPayment: "Subscription", chargeTypeChange: true, deploymentChange: true, want: false},
+	}
+	for _, tc := range cases {
+		if got := diskDeploymentFirst(tc.oldPayment, tc.newPayment, tc.chargeTypeChange, tc.deploymentChange); got != tc.want {
+			t.Fatalf("%s: diskDeploymentFirst = %v, want %v", tc.name, got, tc.want)
+		}
 	}
 }
 
@@ -1431,11 +1636,12 @@ func newInstanceDiff(resourceName string, attributes, attributesDiff map[string]
 // TestUnitEcsDiskStorageClusterIdLegacyUpgrade covers the storage_cluster_id
 // backfill rules in resourceDiskRead for disks that live in a dedicated block
 // storage cluster (DBSC):
-//   - a legacy disk upgraded from an older provider (state never tracked
-//     storage_cluster_id) must not pick up the server-side value on Read,
-//     otherwise the next plan shows an unexpected ForceNew replacement;
-//   - a disk that already tracks storage_cluster_id keeps drift detection and
-//     still forces a replacement when the field is removed from the config;
+//   - Read backfills the server-side placement for every disk, including a
+//     legacy disk whose state never tracked storage_cluster_id, so placement
+//     drift is visible; because the attribute is Optional+Computed, omitting it
+//     from the config keeps the refreshed value without a diff;
+//   - an explicit storage_cluster_id = "" plans an in-place migrate-out for
+//     legacy, managed and freshly imported disks;
 //   - a fresh terraform import backfills the server-side value so
 //     ImportStateVerify sees the complete attribute set.
 func TestUnitEcsDiskStorageClusterIdLegacyUpgrade(t *testing.T) {
@@ -1509,10 +1715,10 @@ func TestUnitEcsDiskStorageClusterIdLegacyUpgrade(t *testing.T) {
 		return post
 	}
 
-	t.Run("legacy upgraded disk does not pick up the server-side storage_cluster_id", func(t *testing.T) {
+	t.Run("legacy upgraded disk backfills the server-side storage_cluster_id without changing placement", func(t *testing.T) {
 		post := readState(t, legacyAttributes())
-		if got := post.Attributes["storage_cluster_id"]; got != "" {
-			t.Fatalf("storage_cluster_id = %q after Read, want empty: a legacy disk whose state never managed the field must not be backfilled", got)
+		if got := post.Attributes["storage_cluster_id"]; got != "dbsc-test" {
+			t.Fatalf("storage_cluster_id = %q after Read, want dbsc-test: refresh must backfill the server-side placement", got)
 		}
 		diff, err := resource.Diff(context.Background(), post, terraform.NewResourceConfigRaw(config), nil)
 		if err != nil {
@@ -1520,7 +1726,7 @@ func TestUnitEcsDiskStorageClusterIdLegacyUpgrade(t *testing.T) {
 		}
 		if diff != nil {
 			if attr, ok := diff.Attributes["storage_cluster_id"]; ok {
-				t.Fatalf("storage_cluster_id must not appear in the plan after upgrade, got %#v", attr)
+				t.Fatalf("omitting storage_cluster_id must keep the refreshed placement, got %#v", attr)
 			}
 			if diff.RequiresNew() {
 				t.Fatalf("plan after provider upgrade must not force a replacement, got %#v", diff)
@@ -1528,7 +1734,37 @@ func TestUnitEcsDiskStorageClusterIdLegacyUpgrade(t *testing.T) {
 		}
 	})
 
-	t.Run("managed disk still forces replacement when storage_cluster_id is removed", func(t *testing.T) {
+	t.Run("legacy upgraded disk with explicit empty storage_cluster_id requests an in-place migrate-out", func(t *testing.T) {
+		post := readState(t, legacyAttributes())
+		if got := post.Attributes["storage_cluster_id"]; got != "dbsc-test" {
+			t.Fatalf("storage_cluster_id = %q after Read, want dbsc-test", got)
+		}
+		explicitEmpty := map[string]interface{}{
+			"zone_id":            "cn-shanghai-f",
+			"category":           "cloud_essd",
+			"size":               20,
+			"storage_cluster_id": "",
+		}
+		post.RawConfig = cty.ObjectVal(map[string]cty.Value{
+			"zone_id":            cty.StringVal("cn-shanghai-f"),
+			"category":           cty.StringVal("cloud_essd"),
+			"size":               cty.NumberIntVal(20),
+			"storage_cluster_id": cty.StringVal(""),
+		})
+		diff, err := resource.Diff(context.Background(), post, terraform.NewResourceConfigRaw(explicitEmpty), nil)
+		if err != nil {
+			t.Fatalf("Diff error = %v", err)
+		}
+		if diff == nil {
+			t.Fatalf("explicit empty storage_cluster_id must produce an in-place migrate-out diff, got nil")
+		}
+		attr := diff.Attributes["storage_cluster_id"]
+		if attr == nil || attr.RequiresNew || attr.New != "" {
+			t.Fatalf("storage_cluster_id diff = %#v, want an in-place migrate-out", attr)
+		}
+	})
+
+	t.Run("managed disk keeps its placement when storage_cluster_id is omitted from the config", func(t *testing.T) {
 		attributes := legacyAttributes()
 		attributes["storage_cluster_id"] = "dbsc-test"
 		post := readState(t, attributes)
@@ -1539,12 +1775,42 @@ func TestUnitEcsDiskStorageClusterIdLegacyUpgrade(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Diff error = %v", err)
 		}
+		if diff != nil {
+			if attr, ok := diff.Attributes["storage_cluster_id"]; ok {
+				t.Fatalf("omitting storage_cluster_id from the config must keep the current placement, got %#v", attr)
+			}
+			if diff.RequiresNew() {
+				t.Fatalf("omitting storage_cluster_id must not replace the disk, got %#v", diff)
+			}
+		}
+	})
+
+	t.Run("explicit empty storage_cluster_id requests an in-place migrate-out", func(t *testing.T) {
+		attributes := legacyAttributes()
+		attributes["storage_cluster_id"] = "dbsc-test"
+		post := readState(t, attributes)
+		explicitEmpty := map[string]interface{}{
+			"zone_id":            "cn-shanghai-f",
+			"category":           "cloud_essd",
+			"size":               20,
+			"storage_cluster_id": "",
+		}
+		post.RawConfig = cty.ObjectVal(map[string]cty.Value{
+			"zone_id":            cty.StringVal("cn-shanghai-f"),
+			"category":           cty.StringVal("cloud_essd"),
+			"size":               cty.NumberIntVal(20),
+			"storage_cluster_id": cty.StringVal(""),
+		})
+		diff, err := resource.Diff(context.Background(), post, terraform.NewResourceConfigRaw(explicitEmpty), nil)
+		if err != nil {
+			t.Fatalf("Diff error = %v", err)
+		}
 		if diff == nil {
-			t.Fatalf("removing storage_cluster_id from the config must force a replacement, got a nil diff")
+			t.Fatalf("explicit empty storage_cluster_id must produce an in-place migration diff, got nil")
 		}
 		attr := diff.Attributes["storage_cluster_id"]
-		if attr == nil || !attr.RequiresNew {
-			t.Fatalf("removing storage_cluster_id from the config must force a replacement, got attribute %#v", attr)
+		if attr == nil || attr.RequiresNew || attr.New != "" {
+			t.Fatalf("storage_cluster_id diff = %#v, want an in-place migrate-out", attr)
 		}
 	})
 
@@ -1708,6 +1974,85 @@ func TestUnitEcsDiskStorageClusterIdInstanceIdConflict(t *testing.T) {
 		}
 	})
 
+	t.Run("existing ordinary disk allows storage_cluster_id change with instance_id configured", func(t *testing.T) {
+		config := map[string]interface{}{
+			"zone_id":            "cn-shanghai-c",
+			"category":           "cloud_essd",
+			"size":               20,
+			"storage_cluster_id": "dbsc-new",
+			"instance_id":        "i-unit-test",
+		}
+		rawConfig := cty.ObjectVal(map[string]cty.Value{
+			"category":           cty.StringVal("cloud_essd"),
+			"storage_cluster_id": cty.StringVal("dbsc-new"),
+			"instance_id":        cty.StringVal("i-unit-test"),
+		})
+		state := &terraform.InstanceState{
+			ID: "d-unit-test",
+			Attributes: map[string]string{
+				"id":                 "d-unit-test",
+				"category":           "cloud_essd",
+				"zone_id":            "cn-shanghai-c",
+				"size":               "20",
+				"instance_id":        "i-unit-test",
+				"storage_cluster_id": "dbsc-old",
+			},
+			RawConfig: rawConfig,
+			RawState: cty.ObjectVal(map[string]cty.Value{
+				"id":                 cty.StringVal("d-unit-test"),
+				"instance_id":        cty.StringVal("i-unit-test"),
+				"storage_cluster_id": cty.StringVal("dbsc-old"),
+			}),
+		}
+		diff, err := resource.Diff(context.Background(), state, terraform.NewResourceConfigRaw(config), nil)
+		if err != nil {
+			t.Fatalf("Diff error = %v, want an allowed in-place migration", err)
+		}
+		if diff == nil || diff.RequiresNew() {
+			t.Fatalf("expected an in-place migration diff, got %#v", diff)
+		}
+		attr := diff.Attributes["storage_cluster_id"]
+		if attr == nil || attr.RequiresNew || attr.New != "dbsc-new" {
+			t.Fatalf("storage_cluster_id diff = %#v, want an in-place update to dbsc-new", attr)
+		}
+	})
+
+	t.Run("replacement with both storage_cluster_id and instance_id is rejected at plan time", func(t *testing.T) {
+		config := map[string]interface{}{
+			"zone_id":            "cn-shanghai-d",
+			"category":           "cloud_essd",
+			"size":               20,
+			"storage_cluster_id": "dbsc-new",
+			"instance_id":        "i-unit-test",
+		}
+		rawConfig := cty.ObjectVal(map[string]cty.Value{
+			"category":           cty.StringVal("cloud_essd"),
+			"storage_cluster_id": cty.StringVal("dbsc-new"),
+			"instance_id":        cty.StringVal("i-unit-test"),
+		})
+		state := &terraform.InstanceState{
+			ID: "d-unit-test",
+			Attributes: map[string]string{
+				"id":                 "d-unit-test",
+				"category":           "cloud_essd",
+				"zone_id":            "cn-shanghai-c",
+				"size":               "20",
+				"instance_id":        "i-unit-test",
+				"storage_cluster_id": "dbsc-old",
+			},
+			RawConfig: rawConfig,
+			RawState: cty.ObjectVal(map[string]cty.Value{
+				"id":                 cty.StringVal("d-unit-test"),
+				"instance_id":        cty.StringVal("i-unit-test"),
+				"storage_cluster_id": cty.StringVal("dbsc-old"),
+			}),
+		}
+		_, err := resource.Diff(context.Background(), state, terraform.NewResourceConfigRaw(config), nil)
+		if err == nil || !strings.Contains(err.Error(), "mutually exclusive") {
+			t.Fatalf("Diff error = %v, want error containing %q", err, "mutually exclusive")
+		}
+	})
+
 	t.Run("instance_id only in state from alicloud_ecs_disk_attachment is not a conflict", func(t *testing.T) {
 		config := map[string]interface{}{
 			"zone_id":            "cn-shanghai-c",
@@ -1745,8 +2090,8 @@ func TestUnitEcsDiskStorageClusterIdInstanceIdConflict(t *testing.T) {
 			t.Fatalf("expected a diff that sets storage_cluster_id, got nil")
 		}
 		attr := diff.Attributes["storage_cluster_id"]
-		if attr == nil || !attr.RequiresNew {
-			t.Fatalf("storage_cluster_id diff = %#v, want a replacement", attr)
+		if attr == nil || attr.RequiresNew || attr.New != "dbsc-test" {
+			t.Fatalf("storage_cluster_id diff = %#v, want an in-place update to dbsc-test", attr)
 		}
 	})
 }

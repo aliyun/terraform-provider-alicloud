@@ -89,7 +89,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, ForceNew, String) The resource group ID.
 * `security_group_id` - (Required, ForceNew, String) The security group ID.
 * `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
-* `taints` - (Optional) The taint. See [`taints`](#taints) below.
+* `taints` - (Optional, List) The taint. See [`taints`](#taints) below.
 * `virtual_node_name` - (Optional, ForceNew, String) The name of the virtual node. The length of the name is limited to `2` to `128` characters. It can contain uppercase and lowercase letters, Chinese characters, numbers, half-width colon (:), underscores (_), or hyphens (-), and must start with letters.
 * `vswitch_id` - (Required, ForceNew, String) The vswitch id.
 * `zone_id` - (Optional, ForceNew, Computed, String) The Zone.

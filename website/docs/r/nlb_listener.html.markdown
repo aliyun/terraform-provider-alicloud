@@ -119,9 +119,9 @@ resource "alicloud_nlb_listener" "default" {
 
 The following arguments are supported:
 
-* `alpn_enabled` - (Optional, Computed, Bool) Specifies whether to enable Application-Layer Protocol Negotiation (ALPN). Valid values:
+* `alpn_enabled` - (Optional, Computed, Bool) Specifies whether to enable Application-Layer Protocol Negotiation (ALPN). Defaults to `false`. Valid values:
   - `true`
-  - `false` (default)
+  - `false`
 
   -> **NOTE:**  Effective only for TCPSSL listener
 
@@ -139,9 +139,9 @@ The following arguments are supported:
 
   -> **NOTE:**  Only one CA certificate is supported.
 
-* `ca_enabled` - (Optional, Computed, Bool) Specifies whether to enable mutual authentication. Valid values:
+* `ca_enabled` - (Optional, Computed, Bool) Specifies whether to enable mutual authentication. Defaults to `false`. Valid values:
   - `true` : yes
-  - `false` (default): no
+  - `false`: no
 * `certificate_ids` - (Optional, List) The list of server certificates. This parameter takes effect only for listeners that use SSL over TCP.
 
   -> **NOTE:**  This parameter takes effect only for TCPSSL listeners.
@@ -151,7 +151,7 @@ The following arguments are supported:
 
   -> **NOTE:**  This parameter is required when `ListenerPort` is set to `0`.
 
-* `idle_timeout` - (Optional, Computed, Int) The timeout period of idle connections. Unit: seconds. Valid values: `1` to `900`. Default value: `900`.
+* `idle_timeout` - (Optional, Computed, Int) The timeout period of idle connections. Unit: seconds. Defaults to `900`. Valid values: `1` to `900`.
 * `listener_description` - (Optional, String) Enter a name for the listener.
 The description must be 2 to 256 characters in length, and can contain letters, digits, commas (,), periods (.), semicolons (;), forward slashes (/), at signs (@), underscores (\_), and hyphens (-).
 * `listener_port` - (Required, ForceNew, Int) The listener port. Valid values: `0` to `65535`.
@@ -163,18 +163,18 @@ If you set the value to `0`, the listener listens by port range. If you set the 
   -> **NOTE:**  This parameter is supported only by TCP listeners and listeners that use SSL over TCP.
 
 * `proxy_protocol_config` - (Optional, Computed, List, Available since v1.243.0) The Proxy Protocol is used to carry the VpcId, PrivateLinkEpId, and PrivateLinkEpsId information to the backend server for configuration. See [`proxy_protocol_config`](#proxy_protocol_config) below.
-* `proxy_protocol_enabled` - (Optional, Computed, Bool) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Valid values:
+* `proxy_protocol_enabled` - (Optional, Computed, Bool) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Defaults to `false`. Valid values:
   - `true`
-  - `false` (default)
-* `sec_sensor_enabled` - (Optional, Computed, Bool) Specifies whether to enable fine-grained monitoring. Valid values:
+  - `false`
+* `sec_sensor_enabled` - (Optional, Computed, Bool) Specifies whether to enable fine-grained monitoring. Defaults to `false`. Valid values:
   - `true`
-  - `false` (default)
+  - `false`
 
   -> **NOTE:**  Before enabling this function, ensure that the HdMonitor storage has been configured in the region. Otherwise, create listener may fails.
 
-* `security_policy_id` - (Optional, Computed, String) The security policy ID. System security policies and custom security policies are supported.
+* `security_policy_id` - (Optional, Computed, String) The security policy ID. System security policies and custom security policies are supported. Defaults to `tls_cipher_policy\_1\_0`.
 
-Valid values: `tls_cipher_policy\_1\_0` (default), `tls_cipher_policy\_1\_1`, `tls_cipher_policy\_1\_2`, `tls_cipher_policy\_1\_2\_strict`, and `tls_cipher_policy\_1\_2\_strict_with\_1\_3`.
+Valid values: `tls_cipher_policy\_1\_0`, `tls_cipher_policy\_1\_1`, `tls_cipher_policy\_1\_2`, `tls_cipher_policy\_1\_2\_strict`, and `tls_cipher_policy\_1\_2\_strict_with\_1\_3`.
 
 -> **NOTE:**  This parameter takes effect only for listeners that use SSL over TCP.
 

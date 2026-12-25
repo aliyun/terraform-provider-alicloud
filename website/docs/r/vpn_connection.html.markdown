@@ -170,23 +170,23 @@ The following arguments are supported:
 
 * `local_subnet` - (Required, Set) The CIDR block of the VPC to be connected with the local data center. This parameter is used for phase-two negotiation.
 * `remote_subnet` - (Required, Set) The CIDR block of the local data center. This parameter is used for phase-two negotiation.
-* `auto_config_route` - (Optional, Bool) Whether to configure routing automatically. Value:
-  - **true**: Automatically configure routes.
-  - **false**: does not automatically configure routes.
-* `bgp_config` - (Optional, Computed) vpnBgp configuration. See [`bgp_config`](#bgp_config) below.
+* `auto_config_route` - (Optional, Bool) Whether to configure routing automatically. Valid values:
+  - `true`: Automatically configure routes.
+  - `false`: does not automatically configure routes.
+* `bgp_config` - (Optional, Computed, List) vpnBgp configuration. See [`bgp_config`](#bgp_config) below.
 * `customer_gateway_id` - (Optional, ForceNew, String) The ID of the customer gateway.
 * `effect_immediately` - (Optional, Bool) Indicates whether IPsec-VPN negotiations are initiated immediately. Valid values.
 * `enable_dpd` - (Optional, Computed, Bool) Wether enable Dpd detection.
 * `enable_nat_traversal` - (Optional, Computed, Bool) enable nat traversal.
 * `enable_tunnels_bgp` - (Optional, Computed, Bool) Enable tunnel bgp.
-* `health_check_config` - (Optional, Computed) Health Check information. See [`health_check_config`](#health_check_config) below.
-* `ike_config` - (Optional, Computed) The configuration of Phase 1 negotiations. See [`ike_config`](#ike_config) below.
-* `ipsec_config` - (Optional, Computed) IPsec configuration. See [`ipsec_config`](#ipsec_config) below.
+* `health_check_config` - (Optional, Computed, List) Health Check information. See [`health_check_config`](#health_check_config) below.
+* `ike_config` - (Optional, Computed, List) The configuration of Phase 1 negotiations. See [`ike_config`](#ike_config) below.
+* `ipsec_config` - (Optional, Computed, List) IPsec configuration. See [`ipsec_config`](#ipsec_config) below.
 * `network_type` - (Optional, String) The network type of the IPsec connection. Supported values:
   - `public`: Public network, indicating that the IPsec connection establishes an encrypted communication channel through the public network.
   - `private`: Private network, indicating that the IPsec connection establishes an encrypted communication channel through the private network.
 * `tags` - (Optional, Map) Tags.
-* `tunnel_options_specification` - (Optional) The tunnel options of IPsec. See [`tunnel_options_specification`](#tunnel_options_specification) below.
+* `tunnel_options_specification` - (Optional, List) The tunnel options of IPsec. See [`tunnel_options_specification`](#tunnel_options_specification) below.
 * `vpn_connection_name` - (Optional, Computed, String) The name of the IPsec-VPN connection.
 * `vpn_gateway_id` - (Required, ForceNew, String) The ID of the VPN gateway.
 * `name` - (Deprecated since v1.216.0, String). Field `name` has been deprecated from provider version 1.216.0. New field `vpn_connection_name` instead.
@@ -197,9 +197,9 @@ The following arguments are supported:
 
 The bgp_config supports the following:
 
-* `enable` - (Optional, Computed, Bool) specifies whether to enable BGP. Valid values: `true` and `false` (default).
+* `enable` - (Optional, Computed, Bool) specifies whether to enable BGP. Defaults to `false`. Valid values: `true` and `false`.
 * `local_asn` - (Optional, Computed, String) the autonomous system number (ASN) on the Alibaba Cloud side.
-   Valid values: `1` to `4294967295`. Default value: `45104`. You can enter a value in two segments separated by a period (.).
+   Defaults to `45104`. Valid values: `1` to `4294967295`. You can enter a value in two segments separated by a period (.).
    Each segment is 16 bits in length. Enter the number in each segment in decimal format.
    For example, if you enter 123.456, the ASN is 8061384. The ASN is calculated by using the following formula: 123 × 65536 + 456 = 8061384.
 * `local_bgp_ip` - (Optional, Computed, String) the BGP address on the Alibaba Cloud side. It must be an IP address that falls within the CIDR block of the IPsec tunnel.
@@ -212,9 +212,9 @@ The bgp_config supports the following:
 The health_check_config supports the following:
 
 * `dip` - (Optional, Computed, String) the destination IP address configured for health checks.
-* `enable` - (Optional, Computed, Bool) specifies whether to enable health checks. Valid values: `true` and `false`. Default value: `false`.
-* `interval` - (Optional, Computed, Int) the time interval of health check retries. Unit: seconds. Default value: `3`.
-* `retry` - (Optional, Computed, Int) the maximum number of health check retries. Default value: `3`.
+* `enable` - (Optional, Computed, Bool) specifies whether to enable health checks. Defaults to `false`. Valid values: `true` and `false`.
+* `interval` - (Optional, Computed, Int) the time interval of health check retries. Unit: seconds. Defaults to `3`.
+* `retry` - (Optional, Computed, Int) the maximum number of health check retries. Defaults to `3`.
 * `sip` - (Optional, Computed, String) the source IP address that is used for health checks.
 
 ---
@@ -224,15 +224,15 @@ The health_check_config supports the following:
 The ike_config supports the following:
 
 * `ike_auth_alg` - (Optional, Computed, String) the authentication algorithm that is used in Phase 1 negotiations. Valid values: `md5`, `sha1`, `sha2`
-* `ike_enc_alg` - (Optional, Computed, String) the encryption algorithm that is used in Phase 1 negotiations. Valid values: `aes`, `aes192`, `aes256`, `des`, and `3des`. Default value: `aes`.
-* `ike_lifetime` - (Optional, Computed, Int) the SA lifetime as a result of Phase 1 negotiations. Unit: seconds. Valid values: `0` to `86400`. Default value: `86400`.
+* `ike_enc_alg` - (Optional, Computed, String) the encryption algorithm that is used in Phase 1 negotiations. Defaults to `aes`. Valid values: `aes`, `aes192`, `aes256`, `des`, and `3des`.
+* `ike_lifetime` - (Optional, Computed, Int) the SA lifetime as a result of Phase 1 negotiations. Unit: seconds. Defaults to `86400`. Valid values: `0` to `86400`.
 * `ike_local_id` - (Optional, Computed, String) the identifier of the VPN gateway. It can contain at most 100 characters. The default value is the IP address of the VPN gateway.
-* `ike_mode` - (Optional, Computed, String) the negotiation mode of IKE. Valid values: `main` and `aggressive`. Default value: `main`.
-  - main: This mode offers higher security during negotiations.
-  - aggressive: This mode supports faster negotiations and a higher success rate.
-* `ike_pfs` - (Optional, Computed, String) the Diffie-Hellman key exchange algorithm that is used in Phase 1 negotiations. Valid values: `group1`, `group2`, `group5`, and `group14`. Default value: `group2`.
+* `ike_mode` - (Optional, Computed, String) the negotiation mode of IKE. Defaults to `main`. Valid values: `main` and `aggressive`.
+  - `main`: This mode offers higher security during negotiations.
+  - `aggressive`: This mode supports faster negotiations and a higher success rate.
+* `ike_pfs` - (Optional, Computed, String) the Diffie-Hellman key exchange algorithm that is used in Phase 1 negotiations. Defaults to `group2`. Valid values: `group1`, `group2`, `group5`, and `group14`.
 * `ike_remote_id` - (Optional, Computed, String) the identifier of the customer gateway. It can contain at most 100 characters. The default value is the IP address of the customer gateway.
-* `ike_version` - (Optional, Computed, String) the version of the Internet Key Exchange (IKE) protocol. Valid values: `ikev1` and `ikev2`. Default value: `ikev1`.
+* `ike_version` - (Optional, Computed, String) the version of the Internet Key Exchange (IKE) protocol. Defaults to `ikev1`. Valid values: `ikev1` and `ikev2`.
    Compared with IKEv1, IKEv2 simplifies the security association (SA) negotiation process and provides better support for scenarios with multiple CIDR blocks.
 * `psk` - (Optional, Computed, String) the pre-shared key that is used for identity authentication between the VPN gateway and the on-premises data center. The key must be 1 to 100 characters in length and can contain digits, letters, and the following special characters: `~ ! @ # $ % ^ & * ( ) _ - + = { } [ ] | ; : ' , . < > / ?` If you do not specify a pre-shared key, the system randomly generates a 16-bit string as the pre-shared key. You can call the DescribeVpnConnection operation to query the pre-shared key that is automatically generated by the system.
 
@@ -242,10 +242,10 @@ The ike_config supports the following:
 
 The ipsec_config supports the following:
 
-* `ipsec_auth_alg` - (Optional, Computed, String) the authentication algorithm that is used in Phase 2 negotiations. Valid values: `md5`, `sha1`, `sha256`, `sha384`, and `sha512`. Default value: `md5`.
-* `ipsec_enc_alg` - (Optional, Computed, String) the encryption algorithm that is used in Phase 2 negotiations. Valid values: `aes`, `aes192`, `aes256`, `des`, and `3des`. Default value: `aes`.
-* `ipsec_lifetime` - (Optional, Computed, Int) the SA lifetime that is determined by Phase 2 negotiations. Unit: seconds. Valid values: `0` to `86400`. Default value: `86400`.
-* `ipsec_pfs` - (Optional, Computed, String) the DH key exchange algorithm that is used in Phase 2 negotiations. Valid values: `disabled`, `group1`, `group2`, `group5`, and `group14`. Default value: `group2`.
+* `ipsec_auth_alg` - (Optional, Computed, String) the authentication algorithm that is used in Phase 2 negotiations. Defaults to `md5`. Valid values: `md5`, `sha1`, `sha256`, `sha384`, and `sha512`.
+* `ipsec_enc_alg` - (Optional, Computed, String) the encryption algorithm that is used in Phase 2 negotiations. Defaults to `aes`. Valid values: `aes`, `aes192`, `aes256`, `des`, and `3des`.
+* `ipsec_lifetime` - (Optional, Computed, Int) the SA lifetime that is determined by Phase 2 negotiations. Unit: seconds. Defaults to `86400`. Valid values: `0` to `86400`.
+* `ipsec_pfs` - (Optional, Computed, String) the DH key exchange algorithm that is used in Phase 2 negotiations. Defaults to `group2`. Valid values: `disabled`, `group1`, `group2`, `group5`, and `group14`.
 
 ---
 
@@ -257,9 +257,9 @@ The tunnel_options_specification supports the following:
 * `enable_dpd` - (Optional, Bool) Wether enable Dpd detection.
 * `enable_nat_traversal` - (Optional, Bool) enable nat traversal.
 * `role` - (Optional, Computed, String) The role of Tunnel.
-* `tunnel_bgp_config` - (Optional) The bgp config of Tunnel. See [`tunnel_bgp_config`](#tunnel_options_specification-tunnel_bgp_config) below.
-* `tunnel_ike_config` - (Optional) The configuration of Phase 1 negotiations in Tunnel. See [`tunnel_ike_config`](#tunnel_options_specification-tunnel_ike_config) below.
-* `tunnel_ipsec_config` - (Optional) IPsec configuration in Tunnel. See [`tunnel_ipsec_config`](#tunnel_options_specification-tunnel_ipsec_config) below.
+* `tunnel_bgp_config` - (Optional, List) The bgp config of Tunnel. See [`tunnel_bgp_config`](#tunnel_options_specification-tunnel_bgp_config) below.
+* `tunnel_ike_config` - (Optional, List) The configuration of Phase 1 negotiations in Tunnel. See [`tunnel_ike_config`](#tunnel_options_specification-tunnel_ike_config) below.
+* `tunnel_ipsec_config` - (Optional, List) IPsec configuration in Tunnel. See [`tunnel_ipsec_config`](#tunnel_options_specification-tunnel_ipsec_config) below.
 
 ---
 
@@ -267,7 +267,7 @@ The tunnel_options_specification supports the following:
 
 The tunnel_options_specification-tunnel_bgp_config supports the following:
 
-* `local_asn` - (Optional, String) The autonomous system number (ASN) of the tunnel on the Alibaba Cloud side. Valid values: `1` to `4294967295`. Default value: `45104`.
+* `local_asn` - (Optional, String) The autonomous system number (ASN) of the tunnel on the Alibaba Cloud side. Defaults to `45104`. Valid values: `1` to `4294967295`.
 * `local_bgp_ip` - (Optional, String) The BGP IP address of the tunnel on the Alibaba Cloud side. The address is an IP address that falls within the BGP CIDR block.
 * `tunnel_cidr` - (Optional, String) The BGP CIDR block of the tunnel. The CIDR block must fall within the 169.254.0.0/16 range. The subnet mask of the CIDR block must be 30 bits in length.
 
@@ -277,14 +277,14 @@ The tunnel_options_specification-tunnel_bgp_config supports the following:
 
 The tunnel_options_specification-tunnel_ike_config supports the following:
 
-* `ike_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 1 negotiations. Valid values: `md5`, `sha1`, `sha256`, `sha384`, and `sha512`. Default value: `md5`.
-* `ike_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 1 negotiations. Valid values: `aes`, `aes192`, `aes256`, `des`, and `3des`. Default value: `aes`.
-* `ike_lifetime` - (Optional, Int) The SA lifetime as a result of Phase 1 negotiations. Unit: seconds. Valid values: `0` to `86400`. Default value: `86400`.
-* `ike_mode` - (Optional, String) The negotiation mode of IKE. Valid values: `main` and `aggressive`. Default value: `main`.
-  - main: This mode offers higher security during negotiations.
-  - aggressive: This mode supports faster negotiations and a higher success rate.
-* `ike_pfs` - (Optional, String) The Diffie-Hellman key exchange algorithm that is used in Phase 1 negotiations. Default value: `group2`.
-* `ike_version` - (Optional, String) The version of the IKE protocol. Valid values: `ikev1` and `ikev2`. Default value: `ikev1`.
+* `ike_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 1 negotiations. Defaults to `md5`. Valid values: `md5`, `sha1`, `sha256`, `sha384`, and `sha512`.
+* `ike_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 1 negotiations. Defaults to `aes`. Valid values: `aes`, `aes192`, `aes256`, `des`, and `3des`.
+* `ike_lifetime` - (Optional, Int) The SA lifetime as a result of Phase 1 negotiations. Unit: seconds. Defaults to `86400`. Valid values: `0` to `86400`.
+* `ike_mode` - (Optional, String) The negotiation mode of IKE. Defaults to `main`. Valid values: `main` and `aggressive`.
+  - `main`: This mode offers higher security during negotiations.
+  - `aggressive`: This mode supports faster negotiations and a higher success rate.
+* `ike_pfs` - (Optional, String) The Diffie-Hellman key exchange algorithm that is used in Phase 1 negotiations. Defaults to `group2`.
+* `ike_version` - (Optional, String) The version of the IKE protocol. Defaults to `ikev1`. Valid values: `ikev1` and `ikev2`.
    Compared with IKEv1, IKEv2 simplifies the SA negotiation process and provides better support for scenarios with multiple CIDR blocks.
 * `local_id` - (Optional, Computed, String) The identifier of the tunnel on the Alibaba Cloud side, which is used in Phase 1 negotiations. It can contain at most 100 characters. The default value is the IP address of the tunnel.
    LocalId supports fully qualified domain names (FQDNs). If you use an FQDN, we recommend that you set the negotiation mode to aggressive.
@@ -300,10 +300,10 @@ The tunnel_options_specification-tunnel_ike_config supports the following:
 
 The tunnel_options_specification-tunnel_ipsec_config supports the following:
 
-* `ipsec_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 2 negotiations. Valid values: `md5`, `sha1`, `sha256`, `sha384`, and `sha512`. Default value: `md5`.
-* `ipsec_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 2 negotiations. Valid values: `aes`, `aes192`, `aes256`, `des`, and `3des`. Default value: `aes`.
-* `ipsec_lifetime` - (Optional, Int) The SA lifetime as a result of Phase 2 negotiations. Unit: seconds. Valid values: `0` to `86400`. Default value: `86400`.
-* `ipsec_pfs` - (Optional, String) The Diffie-Hellman key exchange algorithm that is used in Phase 2 negotiations. Default value: `group2`. Valid values: `disabled`, `group1`, `group2`, `group5`, and `group14`.
+* `ipsec_auth_alg` - (Optional, String) The authentication algorithm that is used in Phase 2 negotiations. Defaults to `md5`. Valid values: `md5`, `sha1`, `sha256`, `sha384`, and `sha512`.
+* `ipsec_enc_alg` - (Optional, String) The encryption algorithm that is used in Phase 2 negotiations. Defaults to `aes`. Valid values: `aes`, `aes192`, `aes256`, `des`, and `3des`.
+* `ipsec_lifetime` - (Optional, Int) The SA lifetime as a result of Phase 2 negotiations. Unit: seconds. Defaults to `86400`. Valid values: `0` to `86400`.
+* `ipsec_pfs` - (Optional, String) The Diffie-Hellman key exchange algorithm that is used in Phase 2 negotiations. Defaults to `group2`. Valid values: `disabled`, `group1`, `group2`, `group5`, and `group14`.
 
 ## Attributes Reference
 

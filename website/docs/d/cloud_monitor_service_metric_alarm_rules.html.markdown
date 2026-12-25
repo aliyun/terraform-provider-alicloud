@@ -101,8 +101,8 @@ You can enter a new alert rule name or use an existing alert rule name in CloudM
 -> **NOTE:**  Entering a new alert rule name creates a threshold-based alert rule.
 
 * `status` - (Optional, Bool) The enabled status of the alarm rule. Valid values:
-  - true: enabled.
-  - false: disabled.
+  - `true`: enabled.
+  - `false`: disabled.
 * `ids` - (Optional, Computed, List) A list of Metric Alarm Rule IDs.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

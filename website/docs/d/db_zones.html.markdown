@@ -28,7 +28,7 @@ data "alicloud_db_zones" "example" {
 
 The following arguments are supported:
 
-* `multi` - (Deprecated, Bool) It has been deprecated from version 1.137.0 and using `multi_zone` instead. Default Value: `false`.
+* `multi` - (Deprecated, Bool) It has been deprecated from version 1.137.0 and using `multi_zone` instead. Defaults to `false`.
 * `multi_zone` - (Optional, Bool, Available in 1.137.0) Indicate whether the zones can be used in a multi AZ configuration. Default to `false`. Multi AZ is usually used to launch RDS instances.
 * `instance_charge_type` - (Optional, String) Filter the results by a specific instance charge type. Valid values: `PrePaid` and `PostPaid` and `Serverless`. Default to `PostPaid`.
 * `engine` - (Optional, String, Available in 1.134.0) Database type. Valid values: `MariaDB`, `MySQL`, `PPAS`, `PostgreSQL`, `SQLServer`. If not set, it will match all of engines.

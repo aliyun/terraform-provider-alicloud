@@ -16,7 +16,7 @@ For information about Certificate Management Service (Original SSL Certificate) 
 
 -> **NOTE:** Available since v1.287.0.
 
-~> **NOTE:** Creating this resource returns as soon as the application has been submitted; it does **not** wait for the certificate to be issued. Publish the records from `domain_validation_list` on your authoritative DNS, then use `alicloud_ssl_certificates_service_certificate_validation` to wait for issuance.
+-> **NOTE:** Creating this resource returns as soon as the application has been submitted; it does **not** wait for the certificate to be issued. Publish the records from `domain_validation_list` on your authoritative DNS, then use `alicloud_ssl_certificates_service_certificate_validation` to wait for issuance.
 
 -> **NOTE:** A certificate instance can have at most one application in progress at a time, which is why this resource is identified by the instance ID.
 
@@ -81,7 +81,7 @@ The following arguments are supported:
 * `key_algorithm` - (Optional, ForceNew, Computed, String) The key algorithm the certificate is issued with, such as `RSA_2048`, `RSA_4096`, `ECC_256` or `SM2`.
 * `generate_csr_method` - (Optional, ForceNew, Computed, String) How the certificate signing request is produced. Valid values: `online` and `upload`.
 
-  ~> **NOTE:** The five application settings above are stored on the certificate instance and are written there by the instance resource. `ApplyCertificate` accepts none of them — it submits whatever the instance holds at that moment. They are accepted here so that changing one of them replaces this resource and resubmits the application, since a different configuration means a different certificate is being requested. **Reference the corresponding attribute of `alicloud_ssl_certificates_service_instance` rather than hardcoding a value**; a configured value that disagrees with the instance is rejected when the resource is created.
+  -> **NOTE:** The five application settings above are stored on the certificate instance and are written there by the instance resource. `ApplyCertificate` accepts none of them — it submits whatever the instance holds at that moment. They are accepted here so that changing one of them replaces this resource and resubmits the application, since a different configuration means a different certificate is being requested. **Reference the corresponding attribute of `alicloud_ssl_certificates_service_instance` rather than hardcoding a value**; a configured value that disagrees with the instance is rejected when the resource is created.
 
 ## Attributes Reference
 

@@ -12,7 +12,7 @@ Provides  Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance re
 
 -> **NOTE:** Available since v1.14.0.
 
--> **NOTE:** Destroying a `PrePaid` instance fails with an error since v1.294.0. To destroy it, convert the instance to `PostPaid` by setting `payment_type = "PostPaid"` and re-applying, or unsubscribe it in the Alibaba Cloud console. To remove the instance from the state only, run `terraform state rm`.
+-> **NOTE:** Destroying a `PrePaid` instance fails with an error since v1.294.0. To destroy it, convert the instance to `PostPaid` by setting `payment_type = "PostPaid"` and re-applying, set `force_delete = true` to convert it automatically before deletion (available since v2.9.0), or unsubscribe it in the Alibaba Cloud console. To remove the instance from the state only, run `terraform state rm`.
 
 -> **NOTE:** Refreshing a `Redis` type instance calls the `DescribeRoleZoneInfo` operation to read the additional bandwidth purchased for its data shards, so the RAM policy used by Terraform must allow `kvstore:DescribeRoleZoneInfo` in addition to the instance query permissions.
 
@@ -239,13 +239,14 @@ The following arguments are supported:
 
   -> **NOTE:** If you specify this parameter, the master node and replica node of the instance can be deployed in different zones and disaster recovery is implemented across zones. The instance can withstand failures in data centers.
 * `instance_charge_type` - (Deprecated since v1.101.0, String) It has been deprecated from provider version 1.101.0 and `payment_type` instead. Valid values: `PostPaid`, `PrePaid`. This parameter conflicts with `payment_type`.
-* `payment_type` - (Optional, Computed, String, Available since v1.101.0) The billing method of the KVStore DBInstance. Valid values: `PrePaid`, `PostPaid`. Default value: `PostPaid`. This parameter conflicts with `instance_charge_type`.
+* `payment_type` - (Optional, Computed, String, Available since v1.101.0) The billing method of the KVStore DBInstance. Defaults to `PostPaid`. Valid values: `PrePaid`, `PostPaid`. This parameter conflicts with `instance_charge_type`.
+* `force_delete` - (Optional, Bool, Available since v2.9.0) Used to forcibly delete a `PrePaid` instance. When set to `true`, the instance is converted to `PostPaid` before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a `PrePaid` instance. Defaults to `false`.
 * `period` - (Optional, String) The duration that you will buy KVStore DBInstance (in month). It is valid when `payment_type` is `PrePaid`. Valid values: `1`, `12`, `2`, `24`, `3`, `36`, `4`, `5`, `6`, `7`, `8`, `9`.
-* `auto_renew` - (Optional, Bool, Available since v1.36.0) Whether to renewal a KVStore DBInstance automatically or not. It is valid when `payment_type` is `PrePaid`. Default value: `false`.
-* `auto_renew_period` - (Optional, Int, Available since v1.36.0) Auto-renewal period of an KVStore DBInstance, in the unit of the month. It is valid when `payment_type` is `PrePaid`. Valid values: `1~12`. Default value: `1`.
-* `instance_type` - (Optional, ForceNew, String) The engine type of the KVStore DBInstance. Valid values: `Redis` or `Memcache`. Default value: `Redis`.
+* `auto_renew` - (Optional, Bool, Available since v1.36.0) Whether to renewal a KVStore DBInstance automatically or not. It is valid when `payment_type` is `PrePaid`. Defaults to `false`.
+* `auto_renew_period` - (Optional, Int, Available since v1.36.0) Auto-renewal period of an KVStore DBInstance, in the unit of the month. It is valid when `payment_type` is `PrePaid`. Defaults to `1`. Valid values: `1~12`.
+* `instance_type` - (Optional, ForceNew, String) The engine type of the KVStore DBInstance. Defaults to `Redis`. Valid values: `Redis` or `Memcache`.
 * `vswitch_id` - (Optional, String) The ID of VSwitch.
-* `engine_version`- (Optional, Computed, String) The engine version of the KVStore DBInstance. Valid values: `2.8`, `4.0`, `5.0`, `6.0`, `7.0`. Default value: `5.0`.
+* `engine_version`- (Optional, Computed, String) The engine version of the KVStore DBInstance. Defaults to `5.0`. Valid values: `2.8`, `4.0`, `5.0`, `6.0`, `7.0`.
 
   -> **NOTE:** When `instance_type = Memcache`, the `engine_version` only supports "4.0".
 * `tags` - (Optional, Map, Available since v1.55.3) A mapping of tags to assign to the resource.
@@ -257,19 +258,19 @@ The following arguments are supported:
 * `backup_id`- (Optional, ForceNew, String) The ID of the backup file of the source instance.
 * `srcdb_instance_id`- (Optional, ForceNew, String, Available since v1.101.0) The ID of the source instance.
 * `restore_time`- (Optional, ForceNew, String, Available since v1.101.0) The point in time of a backup file.
-* `vpc_auth_mode`- (Optional, String) Only meaningful if `instance_type` is `Redis` and network type is VPC. Valid values: `Close`, `Open`. Default value: `Open`. `Close` means the redis instance can be accessed without authentication. `Open` means authentication is required.
-* `parameters` - (Deprecated since v1.101.0) It has been deprecated from provider version 1.101.0 and `config` instead. See [`parameters`](#parameters) below. This parameter conflicts with `config`.
+* `vpc_auth_mode`- (Optional, String) Only meaningful if `instance_type` is `Redis` and network type is VPC. Defaults to `Open`. Valid values: `Close`, `Open`. `Close` means the redis instance can be accessed without authentication. `Open` means authentication is required.
+* `parameters` - (Deprecated since v1.101.0, List) It has been deprecated from provider version 1.101.0 and `config` instead. See [`parameters`](#parameters) below. This parameter conflicts with `config`.
 * `config` - (Optional, Computed, MapString, Available since v1.101.0) The configuration of the KVStore DBInstance. Available parameters can refer to the latest docs [Instance configurations table](https://www.alibabacloud.com/help/en/redis/user-guide/supported-parameters). This parameter conflicts with `parameters`.
 * `maintain_start_time` - (Optional, Computed, String, Available since v1.56.0) The start time of the operation and maintenance time period of the KVStore DBInstance, in the format of HH:mmZ (UTC time).
 * `maintain_end_time` - (Optional, Computed, String, Available since v1.56.0) The end time of the operation and maintenance time period of the KVStore DBInstance, in the format of HH:mmZ (UTC time).
-* `effective_time` - (Optional, String, Available since v1.204.0) The time when the database is switched after the instance is migrated, or when the major version is upgraded, or when the instance class is upgraded. Valid values:
-  - `Immediately` (Default): The configurations are immediately changed.
+* `effective_time` - (Optional, String, Available since v1.204.0) The time when the database is switched after the instance is migrated, or when the major version is upgraded, or when the instance class is upgraded. Defaults to `Immediately`. Valid values:
+  - `Immediately`: The configurations are immediately changed.
   - `MaintainTime`: The configurations are changed within the maintenance window. You can set `maintain_start_time` and `maintain_end_time` to change the maintenance window.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.86.0) The ID of resource group which the resource belongs.
 * `enable_public` - (Deprecated since v1.101.0, Bool) It has been deprecated from provider version 1.101.0 and resource `alicloud_kvstore_connection` instead.
 * `connection_string_prefix` - (Deprecated since v1.101.0, String) It has been deprecated from provider version 1.101.0 and resource `alicloud_kvstore_connection` instead.
 * `port` - (Optional, Int, Available since v1.94.0) It has been deprecated from provider version 1.101.0 and resource `alicloud_kvstore_connection` instead.
-* `order_type`- (Optional, String, Available since v1.101.0) Specifies a change type when you change the configuration of a subscription instance. Valid values: `UPGRADE`, `DOWNGRADE`. Default value: `UPGRADE`. `UPGRADE` means upgrades the configuration of a subscription instance. `DOWNGRADE` means downgrades the configuration of a subscription instance.
+* `order_type`- (Optional, String, Available since v1.101.0) Specifies a change type when you change the configuration of a subscription instance. Defaults to `UPGRADE`. Valid values: `UPGRADE`, `DOWNGRADE`. `UPGRADE` means upgrades the configuration of a subscription instance. `DOWNGRADE` means downgrades the configuration of a subscription instance.
 * `node_type`- (Optional, ForceNew, Computed, String) The node type. Valid values:
   - `MASTER_SLAVE`: High availability (master-replica)
   - `STAND_ALONE`: Standalone
@@ -280,16 +281,16 @@ The following arguments are supported:
 * `ssl_enable`- (Optional, Computed, String, Available since v1.101.0) Modifies the SSL status. Valid values: `Disable`, `Enable` and `Update`.
 
   -> **NOTE:** This functionality is supported by Cluster mode (Redis 2.8, 4.0, 5.0) and Standard mode( Redis 2.8 only).
-* `force_upgrade`- (Optional, Bool, Available since v1.101.0) Specifies whether to forcibly change the type. Default value: `true`.
+* `force_upgrade`- (Optional, Bool, Available since v1.101.0) Specifies whether to forcibly change the type. Defaults to `true`.
 * `dedicated_host_group_id`- (Optional, ForceNew, String, Available since v1.101.0) The ID of the dedicated cluster. This parameter is required when you create a Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance in a dedicated cluster.
 * `coupon_no`- (Optional, String, Available since v1.101.0) The coupon code.
 
   -> **NOTE:** The default value `youhuiquan_promotion_option_id_for_blank` removed since v1.216.0, this can cause your status file to change even if it has not been modified, so please review your change plan before apply change plan.
 * `business_info`- (Optional, String, Available since v1.101.0) The ID of the event or the business information.
-* `auto_use_coupon`- (Optional, Bool, ForceNew, Available since v1.101.0) Specifies whether to use a coupon. Default value: `false`.
+* `auto_use_coupon`- (Optional, Bool, ForceNew, Available since v1.101.0) Specifies whether to use a coupon. Defaults to `false`.
 * `instance_release_protection`- (Optional, Bool, Available since v1.101.0) Whether to open the release protection.
 * `global_instance_id`- (Optional, String, Available since v1.101.0) The ID of distributed cache.
-* `global_instance`- (Optional, ForceNew, Bool, Available since v1.101.0) Whether to create a distributed cache. Default value: `false`.
+* `global_instance`- (Optional, ForceNew, Bool, Available since v1.101.0) Whether to create a distributed cache. Defaults to `false`.
 * `backup_period`- (Optional, Computed, Set, Available since v1.104.0) Backup period.
 * `backup_time`- (Optional, Computed, String, Available since v1.104.0) Backup time, the format is HH:mmZ-HH:mmZ (UTC time).
 * `enable_backup_log` - (Optional, Computed, Int, Available since v1.104.0) Set to `1` to enable data flashback (incremental log backups) or `0` to disable it. If omitted, the provider keeps the server-side setting. To enable data flashback, use a supported Tair Enterprise Edition DRAM-based or persistent memory-optimized instance and set `appendonly = "yes"` in `config`. See [ModifyBackupPolicy](https://www.alibabacloud.com/help/en/redis/developer-reference/api-r-kvstore-2015-01-01-modifybackuppolicy-redis).

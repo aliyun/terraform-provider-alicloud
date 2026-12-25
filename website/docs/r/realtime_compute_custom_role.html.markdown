@@ -61,6 +61,7 @@ resource "alicloud_realtime_compute_custom_role" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `workspace` - (Required, ForceNew, String) The ID of the Realtime Compute workspace that owns the namespace, sent as the `workspace` request header. For a workspace created by `alicloud_realtime_compute_vvp_instance`, use its `resource_id` attribute, not its `id`. Leading or trailing whitespace is rejected and is not silently trimmed.
 * `namespace` - (Required, ForceNew, String) The name of the project namespace that owns the custom role. The name must start with a lowercase letter, contain only lowercase letters, digits and hyphens, and cannot end with a hyphen.
 * `role_name` - (Required, ForceNew, String) The name of the custom role. `UpdateCustomRole` does not accept a role name, so changing it forces a new role and deletes the old one. Leading or trailing whitespace is rejected and is not silently trimmed.
@@ -72,6 +73,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - (String) The ID of the resource supplied above. The value is formulated as `<workspace>:<namespace>:<role_id>`.
 * `role_id` - (String) The ID assigned to the custom role by Realtime Compute. It is stable for the lifetime of the role.
 * `pre_defined` - (Bool) Whether the role is predefined by Realtime Compute.
@@ -85,6 +87,7 @@ The following attributes are exported:
 ### `policies`
 
 The `policies` element supports the following:
+
 * `policy_id` - (String) The ID of the policy.
 * `policy_name` - (String) The name of the policy, for example `SECURITY__LIST_CUSTOM_ROLES`.
 * `source` - (String) How the policy became effective. `DIRECT` means the policy was granted directly to the role; `SUB_POLICY` means it was pulled in by the recursive expansion of a directly granted policy's sub-policies. This attribute is read only.
@@ -94,12 +97,14 @@ The `policies` element supports the following:
 ### `denied_policies`
 
 The `denied_policies` element supports the following:
+
 * `policy_id` - (String) The ID of the denied policy.
 * `policy_name` - (String) The name of the denied policy.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions. Values use the Go duration syntax, for example `10m` or `1h`; an operation that is not set uses the default shown below:
+
 * `create` - (String, Defaults to `5 mins`) Used when creating the custom role.
 * `update` - (String, Defaults to `5 mins`) Used when updating the custom role.
 * `delete` - (String, Defaults to `5 mins`) Used when deleting the custom role.

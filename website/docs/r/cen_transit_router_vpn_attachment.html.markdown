@@ -126,13 +126,13 @@ resource "alicloud_cen_transit_router_vpn_attachment" "example" {
 
 The following arguments are supported:
 
-* `auto_publish_route_enabled` - (Optional, Bool) Specifies whether to allow the transit router to automatically advertise routes to the IPsec-VPN attachment. Valid values:
+* `auto_publish_route_enabled` - (Optional, Bool) Specifies whether to allow the transit router to automatically advertise routes to the IPsec-VPN attachment. Defaults to `true`. Valid values:
 
-  - `true` (default): yes
+  - `true`: yes
   - `false`: no
 * `cen_id` - (Optional, ForceNew, Computed, String) The ID of the Cloud Enterprise Network (CEN) instance.
-* `charge_type` - (Optional, ForceNew, Computed, String, Available since v1.246.0) The billing method. Supported values:
-  - `POSTPAY`: Pay-as-you-go billing method (default).
+* `charge_type` - (Optional, ForceNew, Computed, String, Available since v1.246.0) The billing method. Defaults to `POSTPAY`. Supported values:
+  - `POSTPAY`: Pay-as-you-go billing method.
 * `order_type` - (Optional, Computed, String, Available since v1.276.0) The entity that pays the fees of the network instance. Valid values:
 
   - `PayByCenOwner`: the Alibaba Cloud account that owns the CEN instance.

@@ -143,16 +143,16 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.208.0, `resource_group_id` can be modified.
 * `restart_policy` - (Optional, Computed, String) The restart policy of the container group. Valid values: `Always`, `Never`, `OnFailure`.
-* `auto_match_image_cache` - (Optional, Computed, Bool, Available since v1.166.0) Specifies whether to automatically match the image cache. Default value: `false`. Valid values: `true` and `false`.
+* `auto_match_image_cache` - (Optional, Computed, Bool, Available since v1.166.0) Specifies whether to automatically match the image cache. Defaults to `false`. Valid values: `true` and `false`.
 * `plain_http_registry` - (Optional, String, Available since v1.170.0) The address of the self-built mirror warehouse. When creating an image cache from an image in a self-built image repository using the HTTP protocol, you need to configure this parameter so that the ECI uses the HTTP protocol to pull the image to avoid image pull failure due to different protocols.
 * `insecure_registry` - (Optional, String, Available since v1.170.0) The address of the self-built mirror warehouse. When creating an image cache using an image in a self-built image repository with a self-signed certificate, you need to configure this parameter to skip certificate authentication to avoid image pull failure due to certificate authentication failure.
 * `auto_create_eip` - (Optional, Bool, Available since v1.170.0) Specifies whether to automatically create an EIP and bind the EIP to the elastic container instance.
-* `eip_bandwidth` - (Optional, Int, Available since v1.170.0) The bandwidth of the EIP. Default value: `5`.
+* `eip_bandwidth` - (Optional, Int, Available since v1.170.0) The bandwidth of the EIP. Defaults to `5`.
 * `eip_instance_id` - (Optional, String, Available since v1.170.0) The ID of the elastic IP address (EIP).
 * `ephemeral_storage` - (Optional, ForceNew, Int, Available since v1.262.0) The size of the temporary storage space to add. Unit: GiB.
 * `containers` - (Required, Set) The list of containers. See [`containers`](#containers) below.
 * `init_containers` - (Optional, Set) The list of initContainers. See [`init_containers`](#init_containers) below.
-* `dns_policy` - (Optional, ForceNew, Computed, String, Available since v1.232.0) The policy of DNS. Default value: `Default`. Valid values: `Default` and `None`.
+* `dns_policy` - (Optional, ForceNew, Computed, String, Available since v1.232.0) The policy of DNS. Defaults to `Default`. Valid values: `Default` and `None`.
 * `dns_config` - (Optional, Set) The structure of dnsConfig. See [`dns_config`](#dns_config) below.
 * `security_context` - (Optional, ForceNew, Set, Available since v1.215.0) The security context of the container group. See [`security_context`](#security_context) below.
 * `host_aliases` - (Optional, ForceNew, Set) HostAliases. See [`host_aliases`](#host_aliases) below.
@@ -206,7 +206,7 @@ The volumes supports the following:
 * `flex_volume_options` - (Optional, ForceNew, String) The list of FlexVolume objects. Each object is a key-value pair contained in a JSON string.
 * `nfs_volume_path` - (Optional, ForceNew, String) The path to the NFS volume.
 * `nfs_volume_server` - (Optional, ForceNew, String) The address of the NFS server.
-* `nfs_volume_read_only` - (Optional, ForceNew, Bool) The nfs volume read only. Default value: `false`.
+* `nfs_volume_read_only` - (Optional, ForceNew, Bool) The nfs volume read only. Defaults to `false`.
 * `config_file_volume_config_file_to_paths` - (Optional, Set, ForceNew) The paths of the ConfigFile volume. See [`config_file_volume_config_file_to_paths`](#volumes-config_file_volume_config_file_to_paths) below.
 
   -> **NOTE:** Every volumes mounted must have `name` and `type` attributes.
@@ -272,11 +272,11 @@ The options supports the following:
 The init_containers supports the following:
 
 * `name` - (Optional, ForceNew, String) The name of the init container.
-* `cpu` - (Optional, Float) The amount of CPU resources allocated to the container. Default value: `0`.
-* `gpu` - (Optional, ForceNew, Int) The number GPUs. Default value: `0`.
-* `memory` - (Optional, Float) The amount of memory resources allocated to the container. Default value: `0`.
+* `cpu` - (Optional, Float) The amount of CPU resources allocated to the container. Defaults to `0`.
+* `gpu` - (Optional, ForceNew, Int) The number GPUs. Defaults to `0`.
+* `memory` - (Optional, Float) The amount of memory resources allocated to the container. Defaults to `0`.
 * `image` - (Optional, String) The image of the container.
-* `image_pull_policy` - (Optional, String) The restart policy of the image. Default value: `IfNotPresent`. Valid values: `Always`, `IfNotPresent`, `Never`.
+* `image_pull_policy` - (Optional, String) The restart policy of the image. Defaults to `IfNotPresent`. Valid values: `Always`, `IfNotPresent`, `Never`.
 * `working_dir` - (Optional, String) The working directory of the container.
 * `commands` - (Optional, List) The commands run by the init container.
 * `args` - (Optional, List) The arguments passed to the commands.
@@ -304,7 +304,7 @@ The environment_vars supports the following:
 
 * `key` - (Optional, String) The name of the variable. The name can be 1 to 128 characters in length and can contain letters, digits, and underscores (_). It cannot start with a digit.
 * `value` - (Optional, String) The value of the variable. The value can be 0 to 256 characters in length.
-* `field_ref` - (Optional) The reference of the environment variable. See [`field_ref`](#init_containers-environment_vars-field_ref) below.
+* `field_ref` - (Optional, List) The reference of the environment variable. See [`field_ref`](#init_containers-environment_vars-field_ref) below.
 
 ---
 
@@ -320,7 +320,7 @@ The volume_mounts supports the following:
 
 * `mount_path` - (Optional, String) The directory of the mounted volume. Data under this directory will be overwritten by the data in the volume.
 * `name` - (Optional, ForceNew, String) The name of the mounted volume.
-* `read_only` - (Optional, Bool) Specifies whether the mount path is read-only. Default value: `false`.
+* `read_only` - (Optional, Bool) Specifies whether the mount path is read-only. Defaults to `false`.
 
 ---
 
@@ -328,7 +328,7 @@ The volume_mounts supports the following:
 
 The security_context supports the following:
 
-* `capability` - (Optional, Available since v1.215.0) The permissions that you want to grant to the processes in the containers. See [`capability`](#init_containers-security_context-capability) below.
+* `capability` - (Optional, List, Available since v1.215.0) The permissions that you want to grant to the processes in the containers. See [`capability`](#init_containers-security_context-capability) below.
 * `run_as_user` - (Optional, Long, Available since v1.215.0) The ID of the user who runs the container.
 
 ---
@@ -347,10 +347,10 @@ The containers supports the following:
 
 * `name` - (Required, ForceNew, String) The name of the init container.
 * `image` - (Required, String) The image of the container.
-* `cpu` - (Optional, Float) The amount of CPU resources allocated to the container. Default value: `0`.
-* `gpu` - (Optional, ForceNew, Int) The number GPUs. Default value: `0`.
-* `memory` - (Optional, Float) The amount of memory resources allocated to the container. Default value: `0`.
-* `image_pull_policy` - (Optional, String) The restart policy of the image. Default value: `IfNotPresent`. Valid values: `Always`, `IfNotPresent`, `Never`.
+* `cpu` - (Optional, Float) The amount of CPU resources allocated to the container. Defaults to `0`.
+* `gpu` - (Optional, ForceNew, Int) The number GPUs. Defaults to `0`.
+* `memory` - (Optional, Float) The amount of memory resources allocated to the container. Defaults to `0`.
+* `image_pull_policy` - (Optional, String) The restart policy of the image. Defaults to `IfNotPresent`. Valid values: `Always`, `IfNotPresent`, `Never`.
 * `working_dir` - (Optional, String) The working directory of the container.
 * `commands` - (Optional, List) The commands run by the init container.
 * `args` - (Optional, List) The arguments passed to the commands.
@@ -381,7 +381,7 @@ The environment_vars supports the following:
 
 * `key` - (Optional, String) The name of the variable. The name can be 1 to 128 characters in length and can contain letters, digits, and underscores (_). It cannot start with a digit.
 * `value` - (Optional, String) The value of the variable. The value can be 0 to 256 characters in length.
-* `field_ref` - (Optional) The reference of the environment variable. See [`field_ref`](#containers-environment_vars-field_ref) below.
+* `field_ref` - (Optional, List) The reference of the environment variable. See [`field_ref`](#containers-environment_vars-field_ref) below.
 
 ---
 
@@ -397,7 +397,7 @@ The volume_mounts supports the following:
 
 * `mount_path` - (Optional, String) The directory of the mounted volume. Data under this directory will be overwritten by the data in the volume.
 * `name` - (Optional, ForceNew, String) The name of the mounted volume.
-* `read_only` - (Optional, Bool) Specifies whether the volume is read-only. Default value: `false`.
+* `read_only` - (Optional, Bool) Specifies whether the volume is read-only. Defaults to `false`.
 
 ---
 
@@ -453,9 +453,9 @@ The readiness_probe supports the following:
 * `timeout_seconds` - (Optional, Int) Check the timeout, the default is 1 second, the minimum is 1 second.
 * `success_threshold` - (Optional, ForceNew, Int) The check count threshold for re-identifying successful checks since the last failed check (must be consecutive successes), default is 1. Current must be 1.
 * `failure_threshold` - (Optional, Int) Threshold for the number of checks that are determined to have failed since the last successful check (must be consecutive failures), default is 3.
-* `exec` - (Optional) Health check using command line method. See [`exec`](#containers-readiness_probe-exec) below.
-* `tcp_socket` - (Optional) Health check using TCP socket method. See [`tcp_socket`](#containers-readiness_probe-tcp_socket) below.
-* `http_get` - (Optional) Health check using HTTP request method. See [`http_get`](#containers-readiness_probe-http_get) below.
+* `exec` - (Optional, List) Health check using command line method. See [`exec`](#containers-readiness_probe-exec) below.
+* `tcp_socket` - (Optional, List) Health check using TCP socket method. See [`tcp_socket`](#containers-readiness_probe-tcp_socket) below.
+* `http_get` - (Optional, List) Health check using HTTP request method. See [`http_get`](#containers-readiness_probe-http_get) below.
 
   -> **NOTE:** When you configure `readiness_probe`, you can select only one of the `exec`, `tcp_socket`, `http_get`.
 
@@ -491,9 +491,9 @@ The http_get supports the following:
 
 The security_context supports the following:
 
-* `capability` - (Optional, Available since v1.215.0) The permissions that you want to grant to the processes in the containers. See [`capability`](#containers-security_context-capability) below.
+* `capability` - (Optional, List, Available since v1.215.0) The permissions that you want to grant to the processes in the containers. See [`capability`](#containers-security_context-capability) below.
 * `run_as_user` - (Optional, Long, Available since v1.215.0) The ID of the user who runs the container.
-* `privileged` - (Optional, ForceNew, Bool, Available since v1.225.1) Specifies whether to give extended privileges to this container. Default value: `false`. Valid values: `true` and `false`.
+* `privileged` - (Optional, ForceNew, Bool, Available since v1.225.1) Specifies whether to give extended privileges to this container. Defaults to `false`. Valid values: `true` and `false`.
 
 ---
 

@@ -58,7 +58,7 @@ The following arguments are supported:
 
   -> **NOTE:** If `aggregator_type` is set to `CUSTOM`, `aggregator_accounts` is required.
 * `aggregator_name` - (Required, String) The name of the account group.
-* `aggregator_type` - (Optional, ForceNew, Computed, String) The type of the account group. Default value: `CUSTOM`. Valid values:
+* `aggregator_type` - (Optional, ForceNew, Computed, String) The type of the account group. Defaults to `CUSTOM`. Valid values:
   - `RD`: Global account group.
   - `FOLDER`: Folder account group.
   - `CUSTOM`: Custom account group.

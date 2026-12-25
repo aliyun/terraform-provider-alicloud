@@ -74,7 +74,7 @@ The following arguments are supported:
 
 * `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `Subscription`.
 * `renewal_duration` - (Optional, Int) Number of auto-renewal cycles
-* `renewal_status` - (Optional, Computed, String) Automatic renewal status. Value: AutoRenewal: automatic renewal. ManualRenewal: manual renewal. The default ManualRenewal. Valid values: `AutoRenewal`, `ManualRenewal`.
+* `renewal_status` - (Optional, Computed, String) Automatic renewal status. Defaults to `ManualRenewal`. Valid values: `AutoRenewal` (automatic renewal), `ManualRenewal` (manual renewal).
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group
 * `server_arch` - (Optional, ForceNew, String) Hyper Node Architecture
 * `stage_num` - (Optional, String) The number of installments of the hyper computing node of the fixed fee installment.
@@ -95,11 +95,11 @@ The data_disk supports the following:
 
 * `bursting_enabled` - (Optional, Bool) Whether to enable Burst (performance Burst).
 * `category` - (Optional, String) The disk type. Value range:
-  - cloud_essd:ESSD cloud disk.
+  - `cloud_essd`: ESSD cloud disk.
 * `delete_with_node` - (Optional, Bool) Whether the data disk is unsubscribed and deleted with the node.
 * `performance_level` - (Optional, String) When creating an ESSD cloud disk to use as a system disk, set the performance level of the cloud disk. Value range:
-  - PL0: maximum random read/write IOPS 10000 for a single disk.
-  - PL1: maximum random read/write IOPS 50000 for a single disk.
+  - `PL0`: maximum random read/write IOPS 10000 for a single disk.
+  - `PL1`: maximum random read/write IOPS 50000 for a single disk.
 * `provisioned_iops` - (Optional, Int) ESSD AutoPL cloud disk (single disk) pre-configuration performance of IOPS.
 * `size` - (Optional, Int) The size of the disk. The unit is GiB.
 

@@ -51,11 +51,11 @@ The following arguments are supported:
 * `arp` - (Optional, Bool) ARP spoofing detection.**true**: Enable **false**: Disabled
 * `control_node_id` - (Required, ForceNew, String) The ID of the management node.
 * `display_name` - (Required, String) Probe display name.
-* `honeypot_bind_list` - (ForceNew, Optional) Configure the service.See the following [`honeypot_bind_list`](#honeypot_bind_list) below.
-* `ping` - (Optional, Bool) Ping scan detection. Value: **true**: Enable **false**: Disabled
+* `honeypot_bind_list` - (ForceNew, Optional, List) Configure the service.See the following [`honeypot_bind_list`](#honeypot_bind_list) below.
+* `ping` - (Optional, Bool) Ping scan detection. Valid values: `true`: Enable, `false`: Disabled.
 * `probe_type` - (Required, ForceNew, String) Probe type, support `host_probe` and `vpc_black_hole_probe`.
-  * `host_probe`: host probe
-  * `vpc_black_hole_probe`: virtual private cloud (VPC) probe
+  - `host_probe`: host probe
+  - `vpc_black_hole_probe`: virtual private cloud (VPC) probe
 * `proxy_ip` - (ForceNew, Optional, String) The IP address of the proxy.
 * `probe_version` - (ForceNew, Optional, Computed, String) The version of the probe.
 * `service_ip_list` - (Computed, Optional, List) Listen to the IP address list.
@@ -68,7 +68,7 @@ The following arguments are supported:
 
 The HoneypotBindList supports the following:
 
-* `bind_port_list` - (Optional) List of listening ports.See the following [`bind_port_list`](#honeypot_bind_list-bind_port_list) below.
+* `bind_port_list` - (Optional, List) List of listening ports.See the following [`bind_port_list`](#honeypot_bind_list-bind_port_list) below.
 * `honeypot_id` - (Optional, String) Honeypot ID.
 
 ---

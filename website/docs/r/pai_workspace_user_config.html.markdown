@@ -49,7 +49,7 @@ The following arguments are supported:
 * `category_name` - (Required, ForceNew, String) The category. Valid values: `DataPrivacyConfig`.
 * `config_key` - (Required, ForceNew, String) The key of the configuration.
 * `config_value` - (Required, String) The value of the configuration.
-* `scope` - (Optional, ForceNew, Computed, String) The scope. Default value: `owner`. Valid values: `owner`, `subUser`.
+* `scope` - (Optional, ForceNew, Computed, String) The scope. Defaults to `owner`. Valid values: `owner`, `subUser`.
 
 ## Attributes Reference
 

@@ -88,9 +88,9 @@ The following arguments are supported:
 * `auto_allocated_enabled` - (Optional, Computed, Bool, Available since 待发布) Specifies whether the service resource is automatically allocated. A zone must keep at least one automatically allocated service resource: disabling or detaching the last one while other service resources remain in the zone is rejected, so when several service resources in one zone are removed, keep the automatically allocated one for last. Removing this argument keeps the current server-side value unchanged. Valid values:
   - `true`: the service resource is automatically allocated.
   - `false`: the service resource is not automatically allocated.
-* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Defaults to `false`. Valid values:
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error code is returned. If the request passes the dry run, the DryRunOperation error code is returned.
-  - **false (default)**: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
+  - `false`: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
 * `resource_id` - (Required, ForceNew, String) The service resource ID.
 * `resource_type` - (Required, ForceNew, String) Service resource type, value:
   - `slb`: indicates that the service resource type is Classic Load Balancer (CLB).

@@ -77,23 +77,23 @@ The following arguments are supported:
   -> **NOTE:** From version 1.188.0, `cluster_specification` can be modified. If you were an international user, please use the specification version ending with `_200_c`.Valid values:
 
   - Professional Edition
-    - `MSE_SC_1_2_60_c`: 1C2G
-    - `MSE_SC_2_4_60_c`: 2C4G
-    - `MSE_SC_4_8_60_c`: 4C8G
-    - `MSE_SC_8_16_60_c`: 8C16G
-    - `MSE_SC_16_32_60_c`:16C32G
-    - `MSE_SC_1_2_200_c`: 1C2G
-    - `MSE_SC_2_4_200_c`: 2C4G
-    - `MSE_SC_4_8_200_c`: 4C8G
-    - `MSE_SC_8_16_200_c`: 8C16G
-    - `MSE_SC_16_32_200_c`:16C32G
+    * `MSE_SC_1_2_60_c`: 1C2G
+    * `MSE_SC_2_4_60_c`: 2C4G
+    * `MSE_SC_4_8_60_c`: 4C8G
+    * `MSE_SC_8_16_60_c`: 8C16G
+    * `MSE_SC_16_32_60_c`:16C32G
+    * `MSE_SC_1_2_200_c`: 1C2G
+    * `MSE_SC_2_4_200_c`: 2C4G
+    * `MSE_SC_4_8_200_c`: 4C8G
+    * `MSE_SC_8_16_200_c`: 8C16G
+    * `MSE_SC_16_32_200_c`:16C32G
   - Developer Edition
-    - `MSE_SC_1_2_60_c`: 1C2G
-    - `MSE_SC_2_4_60_c`: 2C4G
-    - `MSE_SC_1_2_200_c`: 1C2G
-    - `MSE_SC_2_4_200_c`: 2C4G
+    * `MSE_SC_1_2_60_c`: 1C2G
+    * `MSE_SC_2_4_60_c`: 2C4G
+    * `MSE_SC_1_2_200_c`: 1C2G
+    * `MSE_SC_2_4_200_c`: 2C4G
   - Serverless Edition
-    - `MSE_SC_SERVERLESS`: Available since v1.232.0
+    * `MSE_SC_SERVERLESS`: Available since v1.232.0
 * `cluster_type` - (Required, ForceNew, String) The type of MSE Cluster. Valid values: `Eureka`, `Nacos-Ans`, `ZooKeeper`.
 * `cluster_version` - (Required, ForceNew, String) The version of MSE Cluster. See [details](https://www.alibabacloud.com/help/en/mse/developer-reference/api-mse-2019-05-31-createcluster)
 * `version_code` - (Optional, Computed, String) The version code of MSE Cluster. You can keep the instance version up to date by setting the value to `LATEST` (Available since v1.257.0).

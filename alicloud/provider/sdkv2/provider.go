@@ -2321,6 +2321,11 @@ func endpointsSchema() *schema.Schema {
 					Optional: true,
 					Default:  "",
 				},
+				"paillmtrace": {
+					Type:     schema.TypeString,
+					Optional: true,
+					Default:  "",
+				},
 			},
 		},
 		Set: endpointsToHash,

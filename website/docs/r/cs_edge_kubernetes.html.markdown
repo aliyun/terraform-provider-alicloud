@@ -147,16 +147,16 @@ Global params
 * `version` - (Optional, Computed, String) Desired Kubernetes version. If you do not specify a value, the latest available version at resource creation is used and no upgrades will occur except you set a higher version number. The value must be configured and increased to upgrade the version when desired. Downgrades are not supported by ACK.
 * `security_group_id` - (Optional, Computed, String) The ID of the security group to which the ECS instances in the cluster belong. If it is not specified, a new Security group will be built.
 * `is_enterprise_security_group` - (Optional, Computed, Bool) Enable to create advanced security group. default: `false`. See [Advanced security group](https://www.alibabacloud.com/help/doc-detail/120621.htm). It conflicts with `security_group_id`.
-* `addons` - (Optional) The addon you want to install in cluster. See [`addons`](#addons) below.
+* `addons` - (Optional, List) The addon you want to install in cluster. See [`addons`](#addons) below.
 * `rds_instances` - (Optional, List, Available since v1.103.2) RDS instance list, You can choose which RDS instances whitelist to add instances to.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.103.2) The ID of the resource group,by default these cloud resources are automatically assigned to the default resource group.
-* `deletion_protection` - (Optional, Bool, Available since v1.103.2)  Whether to enable cluster deletion protection. Default Value: `false`.
+* `deletion_protection` - (Optional, Bool, Available since v1.103.2)  Whether to enable cluster deletion protection. Defaults to `false`.
 * `tags` - (Optional, Map, Available since v1.120.0) Default nil, A map of tags assigned to the kubernetes cluster and work node.
 * `retain_resources` - (Optional, List, Available since v1.141.0) Resources that are automatically created during cluster creation, including NAT gateways, SNAT rules, SLB instances, and RAM Role, will be deleted. Resources that are manually created after you create the cluster, such as SLB instances for Services, will also be deleted. If you need to retain resources, please configure with `retain_resources`. There are several aspects to pay attention to when using `retain_resources` to retain resources. After configuring `retain_resources` into the terraform configuration manifest file, you first need to run `terraform apply`.Then execute `terraform destroy`.
 * `cluster_spec` - (Optional, Computed, String, Available since v1.185.0) The cluster specifications of kubernetes cluster,which can be empty. Valid values:
-  * `ack.standard` : Standard edge clusters.
-  * `ack.pro.small` : Professional edge clusters.
-* `runtime` - (Optional, Available since v1.185.0) A list of runtime of containers. If you select another container runtime, see [Comparison of Docker, containerd, and Sandboxed-Container](https://www.alibabacloud.com/help/doc-detail/160313.htm). See [`runtime`](#runtime) below.
+  - `ack.standard` : Standard edge clusters.
+  - `ack.pro.small` : Professional edge clusters.
+* `runtime` - (Optional, List, Available since v1.185.0) A list of runtime of containers. If you select another container runtime, see [Comparison of Docker, containerd, and Sandboxed-Container](https://www.alibabacloud.com/help/doc-detail/160313.htm). See [`runtime`](#runtime) below.
 * `availability_zone` - (Optional, Computed, String) The ID of availability zone.
 * `skip_set_certificate_authority` - (Optional, Bool) Configure whether to save certificate authority data for your cluster to attribute `certificate_authority`. For cluster security, recommended configuration as `true`. Will be removed with attribute `certificate_authority` removed.
 
@@ -168,7 +168,8 @@ Network params
 * `node_cidr_mask` - (Optional, Int) The node cidr block to specific how many pods can run on single node. 24-28 is allowed. 24 means 2^(32-24)-1=255 and the node can run at most 255 pods. default: `24`
 * `slb_internet_enabled` - (Optional, Bool) Whether to create internet load balancer for API Server. Default to `true`.
 * `load_balancer_spec` - (Optional, Computed, String, Available since v1.185.0) The cluster api server load balance instance specification. For more information on how to select a LB instance specification, see [SLB instance overview](https://help.aliyun.com/document_detail/85931.html). Valid values: `slb.s1.small`, `slb.s2.small`, `slb.s2.medium`, `slb.s3.small`, `slb.s3.medium`, `slb.s3.large`.
-->NOTE: If you want to use `Flannel` as CNI network plugin, You need to specific the `pod_cidr` field and addons with `flannel`.
+
+  -> **NOTE:** If you want to use `Flannel` as CNI network plugin, You need to specific the `pod_cidr` field and addons with `flannel`.
 
 Worker params
 
@@ -180,7 +181,7 @@ Worker params
 * `worker_instance_types` - (Required, List) The instance types of worker node, you can set multiple types to avoid NoStock of a certain type.
 * `worker_disk_category` - (Optional, String) The system disk category of worker node. Its valid value are `cloud_efficiency`, `cloud_ssd` and `cloud_essd` and . Default to `cloud_efficiency`.
 * `worker_disk_size` - (Optional, Int) The system disk size of worker node. Its valid value range [20~32768] in GB. Default to `40`.
-* `worker_data_disks` - (Optional) The data disk configurations of worker nodes, such as the disk type and disk size. See [`worker_data_disks`](#worker_data_disks) below.
+* `worker_data_disks` - (Optional, List) The data disk configurations of worker nodes, such as the disk type and disk size. See [`worker_data_disks`](#worker_data_disks) below.
 * `install_cloud_monitor` - (Optional, Bool) Install cloud monitor agent on ECS. default: `true`.
 * `proxy_mode` - (Optional, String) Proxy mode is option of kube-proxy. options: iptables|ipvs. default: `ipvs`. Valid values: `iptables`, `ipvs`.
 * `user_data` - (Optional, String) Windows instances support batch and PowerShell scripts. If your script file is larger than 1 KB, we recommend that you upload the script to Object Storage Service (OSS) and pull it through the internal endpoint of your OSS bucket.
@@ -198,7 +199,7 @@ You can set some file paths to save kube_config information, but this way is cum
 
 Removed params
 
-* `log_config` - (Optional, Deprecated) A list of one element containing information about the associated log store. See [`log_config`](#log_config) below.
+* `log_config` - (Optional, Deprecated, List) A list of one element containing information about the associated log store. See [`log_config`](#log_config) below.
 
 ---
 

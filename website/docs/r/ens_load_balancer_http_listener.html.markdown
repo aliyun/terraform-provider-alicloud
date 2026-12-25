@@ -73,8 +73,8 @@ The following arguments are supported:
 * `listener_port` - (Required, ForceNew, Int) The port on which the listener forwards requests. Valid values: `1` to `65535`.
 * `backend_server_port` - (Optional, ForceNew, Computed, Int) The port used by the backend server. Valid values: `1` to `65535`.
 * `description` - (Optional, String) The name of the listener. The name must be 1 to 80 characters in length and cannot start with `http://` or `https://`.
-* `scheduler` - (Optional, String) The scheduling algorithm. Valid values: `wrr` (Weighted Round Robin, default), `wlc` (Weighted Least Connections), `rr` (Round Robin), `sch` (Source IP Hash), `qch` (QUIC Connection ID Hash), `iqch` (iQUIC CID Hash).
-* `health_check` - (Optional, String) Specifies whether to enable health checks. Valid values: `on`, `off` (default).
+* `scheduler` - (Optional, String) The scheduling algorithm. Defaults to `wrr`. Valid values: `wrr` (Weighted Round Robin), `wlc` (Weighted Least Connections), `rr` (Round Robin), `sch` (Source IP Hash), `qch` (QUIC Connection ID Hash), `iqch` (iQUIC CID Hash).
+* `health_check` - (Optional, String) Specifies whether to enable health checks. Defaults to `off`. Valid values: `on`, `off`.
 * `health_check_domain` - (Optional, String) The domain name used for health checks.
 * `health_check_uri` - (Optional, String) The URI used for health checks. Must start with `/` and be 1 to 80 characters in length.
 * `healthy_threshold` - (Optional, Int) The number of consecutive successful health checks required before the backend server is considered healthy. Valid values: `2` to `10`. Default: `3`.
@@ -82,12 +82,12 @@ The following arguments are supported:
 * `health_check_timeout` - (Optional, Int) The timeout period of a health check response in seconds. Valid values: `1` to `300`. Default: `5`.
 * `health_check_connect_port` - (Optional, Computed, Int) The port used for health checks. Valid values: `1` to `65535`.
 * `health_check_interval` - (Optional, Int) The interval between two consecutive health checks in seconds. Valid values: `1` to `50`. Default: `2`.
-* `health_check_http_code` - (Optional, String) The HTTP status code that indicates a successful health check. Valid values: `http_2xx` (default), `http_3xx`, `http_4xx`, `http_5xx`.
-* `health_check_method` - (Optional, String) The HTTP method used for health checks. Valid values: `head` (default), `get`.
+* `health_check_http_code` - (Optional, String) The HTTP status code that indicates a successful health check. Defaults to `http_2xx`. Valid values: `http_2xx`, `http_3xx`, `http_4xx`, `http_5xx`.
+* `health_check_method` - (Optional, String) The HTTP method used for health checks. Defaults to `head`. Valid values: `head`, `get`.
 * `idle_timeout` - (Optional, Int) The timeout period of an idle connection in seconds. Valid values: `1` to `60`. Default: `15`.
 * `request_timeout` - (Optional, Int) The request timeout period in seconds. A 504 error is returned if the backend server does not respond within this period. Valid values: `1` to `180`. Default: `60`.
-* `x_forwarded_for` - (Optional, String) Specifies whether to use the X-Forwarded-For header to retrieve the real IP address of the client. Valid values: `on`, `off` (default).
-* `listener_forward` - (Optional, ForceNew, String) Specifies whether to enable HTTP-to-HTTPS forwarding. Valid values: `on`, `off` (default).
+* `x_forwarded_for` - (Optional, String) Specifies whether to use the X-Forwarded-For header to retrieve the real IP address of the client. Defaults to `off`. Valid values: `on`, `off`.
+* `listener_forward` - (Optional, ForceNew, String) Specifies whether to enable HTTP-to-HTTPS forwarding. Defaults to `off`. Valid values: `on`, `off`.
 * `forward_port` - (Optional, ForceNew, Computed, Int) The port to which HTTP requests are forwarded for HTTPS.
 * `status` - (Optional, Computed, String) The status of the listener. Set it to `running` to start the listener or `stopped` to stop it. If not specified, the listener is created in the `stopped` state. Valid values: `running`, `stopped`.
 

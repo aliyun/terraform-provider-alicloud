@@ -68,7 +68,7 @@ The applications supports the following attributes:
 * `expire_time` - (String) The UTC time when the quota expires. This parameter applies only to the equity quota (WhiteListLabel).> If No Expiration Time is selected for the current account, the expiration time is 99 years from the effective time of the current quota.
 * `product_code` - (String) Cloud service name abbreviation.> For more information about cloud services that support quota centers, see [Cloud services that support quota centers](~~ 182368 ~~).
 * `quota_action_code` - (String) The quota ID.
-* `quota_category` - (String) The quota type. Value:-CommonQuota (default): Generic quota.-FlowControl:API rate quota.-WhiteListLabel: Equity quota.
+* `quota_category` - (String) The quota type. Defaults to `CommonQuota`. Valid values: `CommonQuota`: Generic quota; `FlowControl`: API rate quota; `WhiteListLabel`: Equity quota.
 * `reason` - (String) Reason for quota application.> The quota request is approved by the technical support of each cloud service. If you want to increase the chance of passing, please fill in a reasonable application value and detailed application reasons when applying for quota.
 
 ---

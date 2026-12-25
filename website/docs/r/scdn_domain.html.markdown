@@ -43,12 +43,12 @@ resource "alicloud_scdn_domain" "example" {
 The following arguments are supported:
 
 * `biz_name` - (Optional, Deprecated, String) Attribute perm has been deprecated and suggest removing it from your template. Valid values: `download`, `image`, `scdn`, `video`.
-* `cert_infos` - (Optional) Certificate Information. See [`cert_infos`](#cert_infos) below for details.
+* `cert_infos` - (Optional, List) Certificate Information. See [`cert_infos`](#cert_infos) below for details.
 * `check_url` - (Optional, String) The health check url.
 * `domain_name` - (Required, ForceNew, String) The name of domain.
 * `force_set` - (Optional, String) Whether to set certificate forcibly.
 * `resource_group_id` - (Optional, Computed, String) The resource group id.
-* `sources` - (Required) The Origin Server Information. See [`sources`](#sources) below for details.
+* `sources` - (Required, List) The Origin Server Information. See [`sources`](#sources) below for details.
 * `status` - (Optional, Computed, String) The status of the resource. Valid values: `offline`, `online`.
 
 ---
@@ -62,9 +62,9 @@ The `sources` block supports the following:
 * `port` - (Required, Int) Port.
 * `priority` - (Required, String) Priority.
 * `type` - (Required, String) The Origin Server Type. Valid values:
-  * `ipaddr`: IP Source Station.
-  * `domain`: the Domain Name.
-  * `oss`: OSS Bucket as a Source Station.
+  - `ipaddr`: IP Source Station.
+  - `domain`: the Domain Name.
+  - `oss`: OSS Bucket as a Source Station.
 
 ---
 
@@ -74,9 +74,9 @@ The `cert_infos` block supports the following:
 
 * `cert_name` - (Optional, String) The certificate name when HTTPS is enabled.
 * `cert_type` - (Optional, String) Certificate Type. Valid values:
-  * `upload`: Certificate.
-  * `cas`: Certificate Authority Certificate.
-  * `free`: Free Certificate.
+  - `upload`: Certificate.
+  - `cas`: Certificate Authority Certificate.
+  - `free`: Free Certificate.
 * `ssl_pri` - (Optional, Sensitive, String) Private Key. Required when uploading a certificate.
 * `ssl_protocol` - (Optional, String) Whether to enable SSL certificate. Valid values: `on`, `off`.
 * `ssl_pub` - (Optional, String) The public key when HTTPS is enabled.

@@ -70,13 +70,13 @@ resource "alicloud_nas_fileset" "example" {
 
 The following arguments are supported:
 
-* `deletion_protection` - (Optional, Computed, Bool, Available since v1.267.0) The instance release protection attribute, which specifies whether the instance can be released through the console or API( DeleteFileset).
-  - true: Enable instance release protection.
-  - false (default): Turn off instance release protection
+* `deletion_protection` - (Optional, Computed, Bool, Available since v1.267.0) The instance release protection attribute, which specifies whether the instance can be released through the console or API( DeleteFileset). Defaults to `false`.
+  - `true`: Enable instance release protection.
+  - `false`: Turn off instance release protection
 * `description` - (Optional, String) Description of Fileset.
 * `file_system_id` - (Required, ForceNew, String) The ID of the file system.
 * `file_system_path` - (Required, ForceNew, String) The path of Fileset.
-* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run. Default value: `false`. Valid values: `true`, `false`.
+* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run. Defaults to `false`. Valid values: `true`, `false`.
 
 ## Attributes Reference
 

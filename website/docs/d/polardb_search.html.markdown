@@ -22,14 +22,14 @@ Read the Search engine information of one cluster by setting `db_cluster_id`; `d
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required) The ID of the PolarDB cluster the Search engine belongs to.
-* `db_name` - (Optional) The database the AutoETL status and link list are filtered to.
-* `type` - (Optional) The AutoETL link type filter sent to the status and link queries. Valid values: `view`, `sql`.
-* `status` - (Optional) The AutoETL link status filter. Valid values: `creating`, `building`, `active`, `failed`, `dropping`, `dropped`.
-* `white_list_type` - (Optional) The whitelist type filter.
-* `plugin_name` - (Optional) The plugin filter of the dictionary file list.
-* `dictionary_category` - (Optional) The dictionary category filter of the dictionary file list.
-* `file_names` - (Optional) The file name filter of the dictionary file list.
+* `db_cluster_id` - (Required, String) The ID of the PolarDB cluster the Search engine belongs to.
+* `db_name` - (Optional, String) The database the AutoETL status and link list are filtered to.
+* `type` - (Optional, String) The AutoETL link type filter sent to the status and link queries. Valid values: `view`, `sql`.
+* `status` - (Optional, String) The AutoETL link status filter. Valid values: `creating`, `building`, `active`, `failed`, `dropping`, `dropped`.
+* `white_list_type` - (Optional, String) The whitelist type filter. Refer to the `WhiteListType` parameter of `DescribeSearchAccessWhiteList` for the accepted values.
+* `plugin_name` - (Optional, String) The plugin filter of the dictionary file list.
+* `dictionary_category` - (Optional, String) The dictionary category filter of the dictionary file list. Refer to the `DictionaryCategory` parameter of `DescribeSearchDictionaryFileList` for the accepted values.
+* `file_names` - (Optional, String) The file name filter of the dictionary file list.
 * `page_number` - (Optional, Int) The page number of the AutoETL link list.
 * `page_size` - (Optional, Int) The page size of the AutoETL link list.
 
@@ -48,33 +48,33 @@ The following attributes are exported in addition to the arguments listed above:
 * `link_summary` - The AutoETL link summary reported by the status query.
 * `total_count` - (Int) The total number of AutoETL links matching the filters.
 * `auto_etl_links` - The AutoETL links. Each element contains the following attributes:
-  * `sync_id` - The ID of the AutoETL link.
-  * `name` - The name of the AutoETL link.
-  * `status` - The status of the AutoETL link.
-  * `type` - The type of the AutoETL link.
-  * `flink_sql` - The Flink SQL of the AutoETL link.
-  * `source_tables` - The source tables of the AutoETL link, as returned.
-  * `sink_tables` - The sink tables of the AutoETL link, as returned.
-  * `external_instances` - The external instances of the AutoETL link, as returned.
-  * `gdn_cluster` - The GDN cluster of the AutoETL link.
-  * `multi_instance` - Whether the AutoETL link spans multiple instances.
-  * `create_time` - The creation time of the AutoETL link.
-  * `update_time` - The last update time of the AutoETL link.
-  * `message` - The message of the AutoETL link.
-  * `sync_definition` - The sync definition of the AutoETL link, as returned.
+  - `sync_id` - The ID of the AutoETL link.
+  - `name` - The name of the AutoETL link.
+  - `status` - The status of the AutoETL link.
+  - `type` - The type of the AutoETL link.
+  - `flink_sql` - The Flink SQL of the AutoETL link.
+  - `source_tables` - The source tables of the AutoETL link, as returned.
+  - `sink_tables` - The sink tables of the AutoETL link, as returned.
+  - `external_instances` - The external instances of the AutoETL link, as returned.
+  - `gdn_cluster` - The GDN cluster of the AutoETL link.
+  - `multi_instance` - Whether the AutoETL link spans multiple instances.
+  - `create_time` - The creation time of the AutoETL link.
+  - `update_time` - The last update time of the AutoETL link.
+  - `message` - The message of the AutoETL link.
+  - `sync_definition` - The sync definition of the AutoETL link, as returned.
 * `db_search_cluster_id` - The ID of the Search cluster serving the whitelist.
 * `locked` - Whether the whitelist is locked.
 * `group_items` - The whitelist groups. Each element contains the following attributes:
-  * `group_name` - The name of the whitelist group.
-  * `group_tag` - The tag of the whitelist group.
-  * `security_ip_list` - The IP list of the whitelist group.
+  - `group_name` - The name of the whitelist group.
+  - `group_tag` - The tag of the whitelist group.
+  - `security_ip_list` - The IP list of the whitelist group.
 * `security_group_names` - The names of the security groups bound to the Search cluster.
 * `global_security_ip_group_relations` - The global security IP group relations. Each element contains the following attributes:
-  * `g_ip_list` - The IP list of the global security IP group.
-  * `global_security_group_id` - The ID of the global security IP group.
-  * `region_id` - The region of the global security IP group.
-  * `net_type` - The network type of the relation.
-  * `global_ig_name` - The name of the global security IP group.
+  - `g_ip_list` - The IP list of the global security IP group.
+  - `global_security_group_id` - The ID of the global security IP group.
+  - `region_id` - The region of the global security IP group.
+  - `net_type` - The network type of the relation.
+  - `global_ig_name` - The name of the global security IP group.
 * `upload_enabled` - Whether data upload to the Search engine is enabled.
 * `upload_type` - The upload type reported by the upload access status.
 * `bucket` - The upload bucket reported by the upload access status.
@@ -91,21 +91,21 @@ The following attributes are exported in addition to the arguments listed above:
 * `max_enabled_files` - The maximum number of enabled files reported by the upload access status.
 * `authorized_user_ids` - The authorized user IDs reported by the upload access status, as returned.
 * `dictionary_files` - The dictionary files. Each element contains the following attributes:
-  * `file_name` - The name of the dictionary file.
-  * `file_id` - The ID of the dictionary file.
-  * `category` - The category of the dictionary file.
-  * `object_key` - The object key of the dictionary file.
-  * `size` - The size of the dictionary file.
-  * `status` - The status of the dictionary file.
-  * `gmt_created` - The creation time of the dictionary file.
-  * `gmt_modified` - The last modification time of the dictionary file.
+  - `file_name` - The name of the dictionary file.
+  - `file_id` - The ID of the dictionary file.
+  - `category` - The category of the dictionary file.
+  - `object_key` - The object key of the dictionary file.
+  - `size` - The size of the dictionary file.
+  - `status` - The status of the dictionary file.
+  - `gmt_created` - The creation time of the dictionary file.
+  - `gmt_modified` - The last modification time of the dictionary file.
 * `plugins` - The Search plugins. Each element contains the following attributes:
-  * `plugin_name` - The name of the Search plugin.
-  * `display_name` - The display name of the Search plugin.
-  * `description` - The description of the Search plugin.
-  * `status` - The status of the Search plugin.
-  * `source_type` - The source type of the Search plugin.
-  * `can_upload_package` - Whether the Search plugin accepts uploaded packages.
+  - `plugin_name` - The name of the Search plugin.
+  - `display_name` - The display name of the Search plugin.
+  - `description` - The description of the Search plugin.
+  - `status` - The status of the Search plugin.
+  - `source_type` - The source type of the Search plugin.
+  - `can_upload_package` - Whether the Search plugin accepts uploaded packages.
 * `engine` - The engine of the Search version.
 * `db_version` - The version of the Search engine.
 * `db_minor_version` - The minor version of the Search engine.

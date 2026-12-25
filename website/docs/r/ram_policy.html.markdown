@@ -85,7 +85,7 @@ The following arguments are supported:
 * `force` - (Optional, Bool) Set to `true` to detach the policy from users, groups, and roles and delete its non-default versions before deletion. Defaults to `false`.
 * `name` - (Optional, ForceNew, Deprecated since v1.114.0, String) Field `name` has been deprecated from provider version 1.114.0. New field `policy_name` instead.
 * `document` - (Optional, Deprecated since v1.114.0, String) Field `document` has been deprecated from provider version 1.114.0. New field `policy_document` instead. This parameter conflicts with `policy_document`, `version`, `statement`.
-* `version` - (Optional, Deprecated since v1.49.0, String) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead. Default Value: `1`. Valid values: `1`. This parameter conflicts with `document`.
+* `version` - (Optional, Deprecated since v1.49.0, String) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead. Defaults to `1`. Valid values: `1`. This parameter conflicts with `document`.
 * `statement` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `statement` has been deprecated from provider version 1.49.0. New field `document` instead. See [`statement`](#statement) below. This parameter conflicts with `document`.
 
 ---

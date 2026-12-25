@@ -73,7 +73,7 @@ The following attributes are exported:
 * `instance_type` - (Optional, String) The type of the network instance. Valid values:
   - `VBR`: virtual border router (VBR).
   - `VPC`: virtual private cloud (VPC).
-* `caller_type` - (Optional, String) The type of the caller. Default value: `ECR`. Valid values: `ECR`, `OTHER`.
+* `caller_type` - (Optional, String) The type of the caller. Defaults to `ECR`. Valid values: `ECR`, `OTHER`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

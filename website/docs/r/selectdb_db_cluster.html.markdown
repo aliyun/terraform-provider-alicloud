@@ -83,7 +83,7 @@ The following arguments are supported:
 * `cache_size` - (Required, Int) The desired cache size on creating cluster. The number should be divided by 100.
 * `db_cluster_description` - (Required, String) The DBCluster description.
 * `desired_status` - (Optional, String) The desired status for the resource. Valid values: `STOPPING`, `STARTING`, `RESTART`.
-* `desired_params` - (Optional) The modified parameter in DBCluster. See [`desired_params`](#desired_params) below.
+* `desired_params` - (Optional, List) The modified parameter in DBCluster. See [`desired_params`](#desired_params) below.
 
 ---
 

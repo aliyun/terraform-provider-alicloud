@@ -31,6 +31,11 @@ func ResourceDelivery() *schema.Resource {
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
+			"compliant_snapshot": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
 			"configuration_item_change_notification": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -59,6 +64,11 @@ func ResourceDelivery() *schema.Resource {
 				Type:     schema.TypeString,
 				Required: true,
 				ForceNew: true,
+			},
+			"delivery_snapshot_time": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
 			},
 			"description": {
 				Type:     schema.TypeString,
@@ -102,11 +112,21 @@ func ResourceDeliveryCreate(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOk("configuration_snapshot"); ok {
 		request["ConfigurationSnapshot"] = v
 	}
+	rawConfig := d.GetRawConfig()
+	if !rawConfig.IsNull() && rawConfig.Type().IsObjectType() && rawConfig.Type().HasAttribute("compliant_snapshot") {
+		compliantSnapshot := rawConfig.GetAttr("compliant_snapshot")
+		if compliantSnapshot.IsKnown() && !compliantSnapshot.IsNull() {
+			request["CompliantSnapshot"] = d.Get("compliant_snapshot")
+		}
+	}
 	if v, ok := d.GetOk("delivery_channel_condition"); ok {
 		request["DeliveryChannelCondition"] = v
 	}
 	if v, ok := d.GetOk("delivery_channel_name"); ok {
 		request["DeliveryChannelName"] = v
+	}
+	if v, ok := d.GetOk("delivery_snapshot_time"); ok {
+		request["DeliverySnapshotTime"] = v
 	}
 	request["DeliveryChannelTargetArn"] = d.Get("delivery_channel_target_arn")
 	request["DeliveryChannelType"] = d.Get("delivery_channel_type")
@@ -163,11 +183,17 @@ func ResourceDeliveryRead(d *schema.ResourceData, meta interface{}) error {
 	if objectRaw["ConfigurationSnapshot"] != nil {
 		d.Set("configuration_snapshot", objectRaw["ConfigurationSnapshot"])
 	}
+	if objectRaw["CompliantSnapshot"] != nil {
+		d.Set("compliant_snapshot", objectRaw["CompliantSnapshot"])
+	}
 	if objectRaw["DeliveryChannelCondition"] != nil {
 		d.Set("delivery_channel_condition", objectRaw["DeliveryChannelCondition"])
 	}
 	if objectRaw["DeliveryChannelName"] != nil {
 		d.Set("delivery_channel_name", objectRaw["DeliveryChannelName"])
+	}
+	if objectRaw["DeliverySnapshotTime"] != nil {
+		d.Set("delivery_snapshot_time", objectRaw["DeliverySnapshotTime"])
 	}
 	if objectRaw["DeliveryChannelTargetArn"] != nil {
 		d.Set("delivery_channel_target_arn", objectRaw["DeliveryChannelTargetArn"])
@@ -223,6 +249,11 @@ func ResourceDeliveryUpdate(d *schema.ResourceData, meta interface{}) error {
 		request["ConfigurationSnapshot"] = d.Get("configuration_snapshot")
 	}
 
+	if !d.IsNewResource() && d.HasChange("compliant_snapshot") {
+		update = true
+		request["CompliantSnapshot"] = d.Get("compliant_snapshot")
+	}
+
 	if !d.IsNewResource() && d.HasChange("delivery_channel_condition") {
 		update = true
 		request["DeliveryChannelCondition"] = d.Get("delivery_channel_condition")
@@ -231,6 +262,11 @@ func ResourceDeliveryUpdate(d *schema.ResourceData, meta interface{}) error {
 	if !d.IsNewResource() && d.HasChange("delivery_channel_name") {
 		update = true
 		request["DeliveryChannelName"] = d.Get("delivery_channel_name")
+	}
+
+	if !d.IsNewResource() && d.HasChange("delivery_snapshot_time") {
+		update = true
+		request["DeliverySnapshotTime"] = d.Get("delivery_snapshot_time")
 	}
 
 	if !d.IsNewResource() && d.HasChange("delivery_channel_target_arn") {

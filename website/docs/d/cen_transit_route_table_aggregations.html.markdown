@@ -44,7 +44,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Transit Route Table Aggregation name.
 * `transit_route_table_id` - (Required, String) The ID of the route table of the Enterprise Edition transit router.
 * `transit_route_table_aggregation_cidr` - (Optional, String) The destination CIDR block of the aggregate route.
-* `status` - (Optional, String) The status of Transit Route Table Aggregation. Valid Values: `AllConfigured`, `Configuring`, `ConfigFailed`, `PartialConfigured`, `Deleting`.
+* `status` - (Optional, String) The status of Transit Route Table Aggregation. Valid values: `AllConfigured`, `Configuring`, `ConfigFailed`, `PartialConfigured`, `Deleting`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -6,11 +6,13 @@ import (
 	stderrors "errors"
 	"fmt"
 	"io"
+	"math"
 	"math/big"
 	"net"
 	"net/url"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -779,6 +781,7 @@ func listPages(ctx context.Context, label string, extract func(map[string]interf
 	items := make([]map[string]interface{}, 0)
 	seen := 0
 	totalCount := 0
+	totalCountKnown := false
 	for page := 1; page <= dataSetRecordMaxPages; page++ {
 		pageTimeout := dataSetRecordReadTimeout
 		if deadline, ok := ctx.Deadline(); ok {
@@ -797,17 +800,23 @@ func listPages(ctx context.Context, label string, extract func(map[string]interf
 		if err != nil {
 			return nil, err
 		}
-		items = append(items, pageItems...)
-		if total, ok := dataSetRecordTotalCount(response); ok {
-			if totalCount > 0 && total != totalCount {
+		total, present, err := dataSetRecordTotalCount(response)
+		if err != nil {
+			return nil, fmt.Errorf("the %s listing returned an invalid TotalCount at page %d: %w", label, page, err)
+		}
+		if present {
+			if totalCountKnown && total != totalCount {
 				return nil, fmt.Errorf("the %s listing changed total count from %d to %d at page %d; retry the read", label, totalCount, total, page)
 			}
-			if total > 0 {
-				totalCount = total
+			totalCount = total
+			totalCountKnown = true
+			if total == 0 && len(pageItems) > 0 {
+				return nil, fmt.Errorf("the %s listing reported total count 0 but page %d returned %d entries; retry the read", label, page, len(pageItems))
 			}
 		}
+		items = append(items, pageItems...)
 		seen += len(pageItems)
-		if totalCount > 0 && seen >= totalCount {
+		if totalCountKnown && seen >= totalCount {
 			unique := make(map[string]struct{}, len(items))
 			for _, item := range items {
 				dataSetId, _ := item["DataSetId"].(string)
@@ -820,10 +829,10 @@ func listPages(ctx context.Context, label string, extract func(map[string]interf
 			return items, nil
 		}
 		if len(pageItems) < dataSetRecordPageSize {
-			if totalCount > seen && len(pageItems) > 0 {
+			if totalCountKnown && totalCount > seen && len(pageItems) > 0 {
 				continue
 			}
-			if totalCount > seen {
+			if totalCountKnown && totalCount > seen {
 				return nil, fmt.Errorf("the %s listing made no progress at page %d (%d of %d entries scanned)", label, page, seen, totalCount)
 			}
 			return items, nil
@@ -878,18 +887,24 @@ func dataSetRecordItems(response map[string]interface{}) ([]map[string]interface
 	return items, nil
 }
 
-func dataSetRecordTotalCount(response map[string]interface{}) (int, bool) {
+func dataSetRecordTotalCount(response map[string]interface{}) (int, bool, error) {
 	raw, ok := response["TotalCount"]
-	if !ok || raw == nil {
-		return 0, false
+	if !ok {
+		return 0, false, nil
 	}
 	switch v := raw.(type) {
-	case float64:
-		return int(v), true
 	case int:
-		return v, true
+		if v < 0 {
+			return 0, true, fmt.Errorf("TotalCount must be a non-negative integer, got %d", v)
+		}
+		return v, true, nil
+	case float64:
+		if math.IsNaN(v) || math.IsInf(v, 0) || math.Trunc(v) != v || v < 0 || v >= math.Ldexp(1, strconv.IntSize-1) {
+			return 0, true, fmt.Errorf("TotalCount must be a non-negative integer in the int range, got %v", v)
+		}
+		return int(v), true, nil
 	default:
-		return 0, false
+		return 0, true, fmt.Errorf("TotalCount must be a non-negative integer, got %T", raw)
 	}
 }
 

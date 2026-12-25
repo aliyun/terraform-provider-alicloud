@@ -47,7 +47,7 @@ The following arguments are supported:
 
 * `biz_type` - (Optional, ForceNew, Computed, String) The name of the VPC Public IP address pool. Valid values: `Default`, `CloudBox`.
 * `description` - (Optional, String) Description.
-* `isp` - (Optional, ForceNew, Computed, String) The Internet service provider. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`. Default Value: `BGP`.
+* `isp` - (Optional, ForceNew, Computed, String) The Internet service provider. Defaults to `BGP`. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`.
 * `public_ip_address_pool_name` - (Optional, String) The name of the VPC Public IP address pool.
 * `resource_group_id` - (Optional, Computed, String) The resource group ID of the VPC Public IP address pool.
 * `security_protection_types` - (Optional, ForceNew, List, Available since v1.227.1) Security protection level.

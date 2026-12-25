@@ -74,7 +74,7 @@ The following arguments are supported:
 * `ecr_owner_ali_uid` - (Required, ForceNew, Int) The ID of the Alibaba Cloud account (primary account) to which the leased line gateway instance is authorized.
 * `instance_id` - (Required, ForceNew, String) The ID of the network instance.
 * `instance_region_id` - (Required, ForceNew, String) The ID of the region where the authorized network instance is located.
-* `instance_type` - (Required, ForceNew, String) The type of the network instance. Value:
+* `instance_type` - (Required, ForceNew, String) The type of the network instance. Valid values:
   - `VBR`: the VBR instance.
   - `VPC`: VPC instance.
 

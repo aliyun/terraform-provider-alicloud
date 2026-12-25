@@ -70,10 +70,10 @@ In this example, `value` is the comma-separated string `cn-hangzhou,cn-beijing` 
 The following arguments are supported:
 
 * `constraints` - (Optional, ForceNew, String) The constraints of the common parameter, as a JSON-encoded string object (for example, use `jsonencode({...})` in HCL). By default, this parameter is null. Valid values:
-  * `AllowedValues`: The value that is allowed for the common parameter. It must be an array string.
-  * `AllowedPattern`: The pattern that is allowed for the common parameter. It must be a regular expression.
-  * `MinLength`: The minimum length of the common parameter.
-  * `MaxLength`: The maximum length of the common parameter.
+  - `AllowedValues`: The value that is allowed for the common parameter. It must be an array string.
+  - `AllowedPattern`: The pattern that is allowed for the common parameter. It must be a regular expression.
+  - `MinLength`: The minimum length of the common parameter.
+  - `MaxLength`: The maximum length of the common parameter.
 * `description` - (Optional, Computed, String) The description of the common parameter. The description must be `1` to `200` characters in length.
 * `parameter_name` - (Required, ForceNew, String) The name of the common parameter. The name must be `2` to `180` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/) and underscores (_). It cannot start with `ALIYUN`, `ACS`, `ALIBABA`, `ALICLOUD`, or `OOS`.
 * `resource_group_id` - (Optional, Computed, String) The ID of the Resource Group.

@@ -64,20 +64,21 @@ resource "alicloud_ebs_enterprise_snapshot_policy" "defaultPE3jjR" {
 
 The following arguments are supported:
 
-* `cross_region_copy_info` - (Optional, Computed) Snapshot replication information. See [`cross_region_copy_info`](#cross_region_copy_info) below.
+* `cross_region_copy_info` - (Optional, Computed, List) Snapshot replication information. See [`cross_region_copy_info`](#cross_region_copy_info) below.
 * `desc` - (Optional, String) Description information representing the resource.
 * `enterprise_snapshot_policy_name` - (Required, String) The name of the resource.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
-* `retain_rule` - (Required) Snapshot retention policy representing resources. See [`retain_rule`](#retain_rule) below.
-* `schedule` - (Required) The scheduling plan that represents the resource. See [`schedule`](#schedule) below.
-* `special_retain_rules` - (Optional, ForceNew, Computed) Snapshot special retention rules. See [`special_retain_rules`](#special_retain_rules) below.
+* `retain_rule` - (Required, List) Snapshot retention policy representing resources. See [`retain_rule`](#retain_rule) below.
+* `schedule` - (Required, List) The scheduling plan that represents the resource. See [`schedule`](#schedule) below.
+* `special_retain_rules` - (Optional, ForceNew, Computed, List) Snapshot special retention rules. See [`special_retain_rules`](#special_retain_rules) below.
 * `status` - (Optional, Computed, String) The status of the resource. Supported values:
   - `DISABLED`: The policy is disabled.
   - `ENABLED`: The policy is enabled.
-* `storage_rule` - (Optional) Snapshot storage policy. See [`storage_rule`](#storage_rule) below.
+* `storage_rule` - (Optional, List) Snapshot storage policy. See [`storage_rule`](#storage_rule) below.
 * `tags` - (Optional, Map) The tag of the resource.
 * `target_type` - (Required, ForceNew, String) The target type of resource binding. Supported values:
   - `DISK`: Disk.
+
 ---
 
 ### `cross_region_copy_info`
@@ -85,7 +86,7 @@ The following arguments are supported:
 The cross_region_copy_info supports the following:
 
 * `enabled` - (Optional, Bool) Enable Snapshot replication.
-* `regions` - (Optional) Destination region for Snapshot replication. See [`regions`](#cross_region_copy_info-regions) below.
+* `regions` - (Optional, List) Destination region for Snapshot replication. See [`regions`](#cross_region_copy_info-regions) below.
 
 ---
 
@@ -123,7 +124,7 @@ The special_retain_rules supports the following:
 * `enabled` - (Optional, Bool) Whether special reservations are enabled. Value range:
   - true
   - false.
-* `rules` - (Optional) List of special retention rules. See [`rules`](#special_retain_rules-rules) below.
+* `rules` - (Optional, List) List of special retention rules. See [`rules`](#special_retain_rules-rules) below.
 
 ---
 

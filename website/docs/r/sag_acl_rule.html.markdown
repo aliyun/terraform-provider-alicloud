@@ -64,9 +64,9 @@ The following arguments are supported:
 * `policy` - (Required, String) The policy used by the ACL rule. Valid values: `accept` or `drop`
 * `ip_protocol` - (Required, String) The protocol used by the ACL rule. The value is not case sensitive.
 * `direction` - (Required, String) The direction of the ACL rule. Valid values: `in` or `out`
-* `source_cidr` - (Required, String) The source address. It is an IPv4 address range in the CIDR format. Default value: `0.0.0.0/0`.
+* `source_cidr` - (Required, String) The source address. It is an IPv4 address range in the CIDR format.
 * `source_port_range` - (Required, String) The range of the source port. Valid value: `80/80`.
-* `dest_cidr` - (Required, String) The destination address. It is an IPv4 address range in CIDR format. Default value: `0.0.0.0/0`.
+* `dest_cidr` - (Required, String) The destination address. It is an IPv4 address range in CIDR format.
 * `dest_port_range` - (Required, String) The range of the destination port. Valid value: `80/80`.
 * `priority` - (Optional, Int) The priority of the ACL rule. Value range: 1 to 100.
 

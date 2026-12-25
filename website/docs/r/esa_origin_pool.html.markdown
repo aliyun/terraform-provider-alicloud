@@ -127,7 +127,7 @@ The origins supports the following:
   - `OSS`:OSS address source station;
   - `S3`:AWS S3 Source station.
 * `weight` - (Optional, Int) Weight, 0-100.
-* `ip_version_policy` - (Optional, Computed, String, Available since v1.283.0) The IP protocol version for back-to-origin requests. Default value: `round_robin`. Valid values:
+* `ip_version_policy` - (Optional, Computed, String, Available since v1.283.0) The IP protocol version for back-to-origin requests. Defaults to `round_robin`. Valid values:
   - `round_robin`: Randomly selects an IPv4 or IPv6 origin.
   - `ipv4_first`: Prioritizes IPv4 origins.
   - `ipv6_first`: Prioritizes IPv6 origins.

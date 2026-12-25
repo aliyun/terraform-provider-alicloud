@@ -67,8 +67,8 @@ The following arguments are supported:
 * `traffic_mirror_filter_description` - (Optional, String) The description of the TrafficMirrorFilter.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.206.0) The ID of the resource group to which the VPC belongs.
 * `tags` - (Optional, Map, Available since v1.206.0) A mapping of tags to assign to the resource.
-* `ingress_rules` - (Optional, ForceNew, Computed, Available since v1.206.0) The information about the inbound rules. See [`ingress_rules`](#ingress_rules) below.
-* `egress_rules` - (Optional, ForceNew, Computed, Available since v1.206.0) The information about the outbound rules. See [`egress_rules`](#egress_rules) below.
+* `ingress_rules` - (Optional, ForceNew, Computed, List, Available since v1.206.0) The information about the inbound rules. See [`ingress_rules`](#ingress_rules) below.
+* `egress_rules` - (Optional, ForceNew, Computed, List, Available since v1.206.0) The information about the outbound rules. See [`egress_rules`](#egress_rules) below.
 * `dry_run` - (Optional, Bool) Specifies whether to only perform a dry run for this request. Valid values:
   - `true`: The check request is sent without creating traffic Image filter conditions. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
   - `false`: Sends a normal request, returns a 2xx HTTP status code after passing the check, and directly creates a filter condition.

@@ -32,7 +32,7 @@ The following arguments are supported:
 
 * `endpoint_id` - (Required, String) The ID of the Vpc Endpoint.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The Status of Vpc Endpoint Zone. Valid Values: `Connected`, `Connecting`, `Creating`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting` and `Wait`.
+* `status` - (Optional, String) The Status of Vpc Endpoint Zone. Valid values: `Connected`, `Connecting`, `Creating`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting` and `Wait`.
 
 ## Attributes Reference
 

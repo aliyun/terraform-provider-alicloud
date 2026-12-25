@@ -194,7 +194,11 @@ var irregularProductEndpoint = map[string]string{
 	"openapiexplorer":     "openapi-mcp.cn-hangzhou.aliyuncs.com",
 	"computenestsupplier": "computenestsupplier.cn-hangzhou.aliyuncs.com",
 	"agentloop":           "agentloop.%s.aliyuncs.com",
+	"paillmtrace":         "paillmtrace.%s.aliyuncs.com",
 	"modelstudio":         "modelstudio.%s.aliyuncs.com",
+	// PAI Studio: regional public endpoint pai.<region>.aliyuncs.com. The POP
+	// product code is PaiStudio; the ROA client lower-cases it to paistudio.
+	"paistudio": "pai.%s.aliyuncs.com",
 	// Agent Sandbox: regional public endpoint sandbox.<region>.aliyuncs.com.
 	// VPC endpoint sandbox-vpc.<region>.aliyuncs.com is selected via the
 	// provider endpoints block or the ALIBABA_CLOUD_ENDPOINT_SANDBOX env var.

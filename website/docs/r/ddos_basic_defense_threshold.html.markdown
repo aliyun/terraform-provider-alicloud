@@ -50,13 +50,13 @@ resource "alicloud_ddos_basic_defense_threshold" "default" {
 
 The following arguments are supported:
 
-* `instance_type` - (Required, ForceNew, String) The instance type of the public IP address asset. Value: `ecs`,`slb`,`eip`. Valid values: `ecs`, `slb`, `eip`.
+* `instance_type` - (Required, ForceNew, String) The instance type of the public IP address asset. Valid values: `ecs`, `slb`, `eip`.
 * `instance_id` - (Required, ForceNew, String) The ID of the instance.
 * `ddos_type` - (Required, ForceNew, String) The type of the threshold to query. Valid values: `defense`.
   -`defense` - scrubbing threshold.
 * `bps` - (Optional, Computed, Int) Specifies the traffic scrubbing threshold. Unit: Mbit/s. The traffic scrubbing threshold cannot exceed the peak inbound or outbound Internet traffic, whichever is larger, of the asset.
 * `pps` - (Optional, Computed, Int) The current message number cleaning threshold. Unit: pps.
-* `is_auto` - (Optional, Computed, Bool) Whether it is the system default threshold. Value:
+* `is_auto` - (Optional, Computed, Bool) Whether it is the system default threshold. Valid values:
   - `true`: indicates yes, that is, the DDoS protection service dynamically adjusts the cleaning threshold according to the traffic load of the cloud server.
   - `false`: indicates no, that is, you manually set the cleaning threshold.
 * `internet_ip` - (Optional, Computed, String) The Internet IP address.

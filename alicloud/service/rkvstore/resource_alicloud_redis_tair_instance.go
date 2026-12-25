@@ -162,6 +162,11 @@ func ResourceAliCloudRedisTairInstance() *schema.Resource {
 				Type:     schema.TypeBool,
 				Optional: true,
 			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'Subscription' instance. When set to true, the instance is converted to 'PayAsYouGo' before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a Subscription instance.",
+			},
 			"global_instance_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -1611,7 +1616,12 @@ func ResourceAliCloudRedisTairInstanceDelete(d *schema.ResourceData, meta interf
 
 	if v, ok := d.GetOk("payment_type"); ok {
 		if v == "Subscription" {
-			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply) or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+			if !d.Get("force_delete").(bool) {
+				return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply), set 'force_delete' to true to convert it to 'PayAsYouGo' before deletion, or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+			}
+			if err := transformRedisTairInstanceChargeTypeForDelete(d, meta); err != nil {
+				return errs.WrapError(err)
+			}
 		}
 	}
 	client := meta.(*client.AliyunClient)
@@ -1649,6 +1659,47 @@ func ResourceAliCloudRedisTairInstanceDelete(d *schema.ResourceData, meta interf
 
 	redisServiceV2 := RedisServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Minute, redisServiceV2.RedisTairInstanceStateRefreshFunc(d.Id(), "InstanceStatus", []string{}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+
+	return nil
+}
+
+// transformRedisTairInstanceChargeTypeForDelete converts a Subscription tair instance to PayAsYouGo before force deletion.
+// It mirrors the TransformInstanceChargeType orchestration used by Update, but forces ChargeType to PostPaid
+// so the subsequent DeleteInstance can proceed. The remaining subscription period is settled by the cloud.
+func transformRedisTairInstanceChargeTypeForDelete(d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*client.AliyunClient)
+	redisServiceV2 := RedisServiceV2{client}
+	action := "TransformInstanceChargeType"
+	request := map[string]interface{}{
+		"InstanceId": d.Id(),
+		"RegionId":   client.RegionId,
+		"ChargeType": string(PostPaid),
+		"AutoPay":    "true",
+	}
+	query := make(map[string]interface{})
+	_, err := helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutDelete), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		response, err := client.RpcPost("R-kvstore", "2015-01-01", action, query, request, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		return response, nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	// Wait for the instance to return to Normal after the transform.
+	instanceStatusConf := helper.BuildStateConf([]string{}, []string{"Normal"}, d.Timeout(schema.TimeoutDelete), 10*time.Second, redisServiceV2.RedisTairInstanceStateRefreshFunc(d.Id(), "InstanceStatus", []string{}))
+	if _, err := instanceStatusConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+
+	// Verify ChargeType has converged to PostPaid before deletion.
+	stateConf := helper.BuildStateConf([]string{}, []string{string(PostPaid)}, d.Timeout(schema.TimeoutDelete), 10*time.Second, redisServiceV2.RedisTairInstanceStateRefreshFunc(d.Id(), "ChargeType", []string{}))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}

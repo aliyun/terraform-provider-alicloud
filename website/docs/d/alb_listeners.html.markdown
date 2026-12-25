@@ -33,10 +33,10 @@ The following arguments are supported:
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List)  A list of Listener IDs.
 * `listener_ids` - (Optional, List) The listener ids.
-* `listener_protocol` - (Optional, String) Snooping Protocols. Valid Values: `HTTP`, `HTTPS` Or `QUIC`.
+* `listener_protocol` - (Optional, String) Snooping Protocols. Valid values: `HTTP`, `HTTPS` Or `QUIC`.
 * `load_balancer_ids` - (Optional, List) The load balancer ids.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The state of the listener. Valid Values: `Configuring`, `Provisioning`, `Running`, `Stopped`. `Running`: The listener is running. `Stopped`: The listener is stopped.
+* `status` - (Optional, String) The state of the listener. Valid values: `Configuring`, `Provisioning`, `Running`, `Stopped`. `Running`: The listener is running. `Stopped`: The listener is stopped.
 
 ## Attributes Reference
 
@@ -50,15 +50,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The listeners supports the following attributes:
 
-* `access_log_record_customized_headers_enabled` - (Bool) Indicates whether the access log has a custom header field. Valid values: `true` and `false`. Default value: `false`.
+* `access_log_record_customized_headers_enabled` - (Bool) Indicates whether the access log has a custom header field. Defaults to `false`. Valid values: `true` and `false`.
 
   -> **NOTE:** Only Instances outside the Security Group to Access the Log Switch **accesslogenabled** Open, in Order to Set This Parameter to the **True**.
 * `access_log_tracing_config` - Xtrace Configuration Information.
 * `acl_config` - The configurations of the access control lists (ACLs).
 * `certificates` - The Certificate List.
 * `default_actions` - The Default Rule Action List.
-* `gzip_enabled` - (Bool) Whether to Enable Gzip Compression, as a Specific File Type on a Compression. Valid Values: `True` Or `False`. Default Value: `True`.
-* `http2_enabled` - (Bool) Whether to Enable HTTP/2 Features. Valid Values: `True` Or `False`. Default Value: `True`.
+* `gzip_enabled` - (Bool) Whether to Enable Gzip Compression, as a Specific File Type on a Compression. Defaults to `True`. Valid Values: `True` Or `False`.
+* `http2_enabled` - (Bool) Whether to Enable HTTP/2 Features. Defaults to `True`. Valid Values: `True` Or `False`.
 
   -> **NOTE:** The attribute is valid when the attribute `ListenerProtocol` is `HTTPS`.
 * `idle_timeout` - (Int) Specify the Connection Idle Timeout Value: `1` to `600`. Unit: Seconds.
@@ -71,7 +71,7 @@ The listeners supports the following attributes:
 * `max_results` - This Request Returned by the Maximum Number of Records.
 * `next_token` - (String) The Current Call Returns to the Position of the Set to Null Represents the Data Has Been Read to the End of.
 * `quic_config` - Configuration Associated with the QuIC Listening.
-* `request_timeout` - (Int) The Specified Request Timeout Time. Value: `1` to `180`. Unit: Seconds. Default Value: `60`. If the Timeout Time Within the Back-End Server Has Not Answered the ALB Will Give up Waiting, the Client Returns the HTTP 504 Error Code.
+* `request_timeout` - (Int) The Specified Request Timeout Time. Value: `1` to `180`. Unit: Seconds. Defaults to `60`. If the Timeout Time Within the Back-End Server Has Not Answered the ALB Will Give up Waiting, the Client Returns the HTTP 504 Error Code.
 * `security_policy_id` - (String) Security Policy.
 
   -> **NOTE:** The attribute is valid when the attribute `ListenerProtocol` is `HTTPS`.
@@ -84,7 +84,7 @@ The listeners supports the following attributes:
 
 The access_log_tracing_config supports the following attributes:
 
-* `tracing_enabled` - (Bool) Xtrace Function. Value: True Or False. Default Value: `False`.
+* `tracing_enabled` - (Bool) Xtrace Function. Value: True Or False. Defaults to `False`.
 
   -> **NOTE:** Only Instances outside the Security Group to Access the Log Switch **accesslogenabled** Open, in Order to Set This Parameter to the **True**.
 * `tracing_sample` - (Int) Xtrace Sampling Rate. Value: **1~10000**.
@@ -152,7 +152,7 @@ The server_group_tuples supports the following attributes:
 The quic_config supports the following attributes:
 
 * `quic_listener_id` - (String) The ID of the QUIC listener to be associated. If QuicUpgradeEnabled is set to true, this parameter is required. Only HTTPS listeners support this parameter.
-* `quic_upgrade_enabled` - (Bool) Indicates whether quic upgrade is enabled. Valid values: `true` and `false`. Default value: `false`.
+* `quic_upgrade_enabled` - (Bool) Indicates whether quic upgrade is enabled. Defaults to `false`. Valid values: `true` and `false`.
 
 ---
 
@@ -167,9 +167,9 @@ The xforwarded_for_config supports the following attributes:
 * `xforwardedforclientcertfingerprintalias` - (String) The Custom Header Field Names Only When `xforwardedforclientcertfingerprintenabled`, Which Evaluates to True When the Entry into Force of.The name must be 1 to 40 characters in length, and can contain letters, hyphens (-), underscores (_), and digits.
 * `xforwardedforclientcertfingerprintenabled` - (Bool) Indicates Whether the `X-Forwarded-Clientcert-fingerprint` Header Field Is Used to Obtain Access to the Server Load Balancer Instance of the Client Certificate Fingerprint Value.
 * `xforwardedforclientcertsubjectdnalias` - (String) The name of the custom header. This parameter is valid only if `xforwardedforclientcertsubjectdnenabled` is set to true. The name must be 1 to 40 characters in length, and can contain letters, hyphens (-), underscores (_), and digits.
-* `xforwardedforclientcertsubjectdnenabled` - (Bool) Specifies whether to use the `X-Forwarded-Clientcert-subjectdn` header field to obtain information about the owner of the ALB client certificate. Valid values: `true` and `false`. Default value: `false`.
+* `xforwardedforclientcertsubjectdnenabled` - (Bool) Specifies whether to use the `X-Forwarded-Clientcert-subjectdn` header field to obtain information about the owner of the ALB client certificate. Defaults to `false`. Valid values: `true` and `false`.
 * `xforwardedforclientsrcportenabled` - (Bool) Indicates Whether the X-Forwarded-Client-Port Header Field Is Used to Obtain Access to Server Load Balancer Instances to the Client, and Those of the Ports.
-* `xforwardedforenabled` - (Bool) Indicates whether the X-Forwarded-For header field is used to obtain the real IP address of tqhe client. Valid values: `true` and `false`. Default value: `true`.
+* `xforwardedforenabled` - (Bool) Indicates whether the X-Forwarded-For header field is used to obtain the real IP address of tqhe client. Defaults to `true`. Valid values: `true` and `false`.
 * `xforwardedforprotoenabled` - (Bool) Indicates Whether the X-Forwarded-Proto Header Field Is Used to Obtain the Server Load Balancer Instance Snooping Protocols.
-* `xforwardedforslbidenabled` - (Bool) Indicates whether the SLB-ID header field is used to obtain the ID of the ALB instance. Valid values: `true` and `false`. Default value: `false`.
+* `xforwardedforslbidenabled` - (Bool) Indicates whether the SLB-ID header field is used to obtain the ID of the ALB instance. Defaults to `false`. Valid values: `true` and `false`.
 * `xforwardedforslbportenabled` - (Bool) Indicates Whether the X-Forwarded-Port Header Field Is Used to Obtain the Server Load Balancer Instance Listening Port.

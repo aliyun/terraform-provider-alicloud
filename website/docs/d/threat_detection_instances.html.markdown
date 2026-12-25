@@ -27,6 +27,7 @@ output "alicloud_threat_detection_instance_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `instance_id` - (Optional, String) The first ID of the resource
 * `ids` - (Optional, Computed, List) A list of Instance IDs.
 * `renew_status` - (Optional, String) The renewal status of the specified instance. Valid values: `AutoRenewal`, `ManualRenewal`, `NotRenewal`.
@@ -35,6 +36,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - (List) A list of Instance IDs.
 * `instances` - A list of Instance Entries.
 

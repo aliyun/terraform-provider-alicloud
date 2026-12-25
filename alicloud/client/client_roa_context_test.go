@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,6 +23,7 @@ import (
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/alibaba-cloud-sdk-go/services/location"
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/stretchr/testify/require"
@@ -534,4 +536,79 @@ func TestUnitRoaWithContextRejectsScalarErrorBody(t *testing.T) {
 	var sdkErr *tea.SDKError
 	require.True(t, errors.As(err, &sdkErr), "a scalar error body must be a plain rejection: %v", err)
 	require.Equal(t, http.StatusInternalServerError, tea.IntValue(sdkErr.StatusCode))
+}
+
+// TestUnitRoaWithContextWrapsCredentialFailureAsPreflightError proves a failure
+// to obtain credentials is surfaced as a preflight failure so callers can
+// distinguish it from an ambiguous request outcome.
+func TestUnitRoaWithContextWrapsCredentialFailureAsPreflightError(t *testing.T) {
+	client, cfg := roaContextTestClientWithConfig(t, http.NotFoundHandler(), 1000, 1000, "")
+	cfg.Credential = &mockCredential{err: errors.New("credential unavailable")}
+	_, err := client.RoaWithContext(context.Background(), "POST", "Cms", "2024-03-30", "/subscriptions", nil, nil, map[string]interface{}{"name": "demo"})
+	if err == nil {
+		t.Fatal("expected an error when credentials cannot be resolved")
+	}
+	var preflightErr *RoaPreflightError
+	if !errors.As(err, &preflightErr) {
+		t.Fatalf("expected *RoaPreflightError, got %T: %v", err, err)
+	}
+}
+
+// TestUnitRoaWithContextWrapsEndpointFailureAsPreflightError proves a
+// non-context endpoint resolution failure before the target request is built
+// carries the preflight error type.
+func TestUnitRoaWithContextWrapsEndpointFailureAsPreflightError(t *testing.T) {
+	originalDescribe := describeLocationEndpoints
+	t.Cleanup(func() { describeLocationEndpoints = originalDescribe })
+	describeLocationEndpoints = func(_ context.Context, _ *location.Client, _ *location.DescribeEndpointsRequest, _, _ time.Duration, _ *http.Transport, _ *url.URL) (*location.DescribeEndpointsResponse, error) {
+		return nil, errors.New("location probe rejected")
+	}
+	client, cfg := roaContextTestClientWithConfig(t, http.NotFoundHandler(), 1000, 1000, "")
+	cfg.Endpoints.Delete("datahub")
+	cfg.LocationEndpoint = "location.test"
+	_, err := client.RoaWithContext(context.Background(), "POST", "DataHub", "2020-09-15", "/projects", nil, nil, map[string]interface{}{"name": "demo"})
+	if err == nil {
+		t.Fatal("expected an error when the endpoint cannot be resolved")
+	}
+	var preflightErr *RoaPreflightError
+	if !errors.As(err, &preflightErr) {
+		t.Fatalf("expected *RoaPreflightError, got %T: %v", err, err)
+	}
+}
+
+// TestUnitRoaWithContextWrapsEndpointCancellationAsPreflightError proves a
+// cancelled endpoint resolution is a preflight failure that keeps the context
+// cause visible while staying distinct from an in-flight abort.
+func TestUnitRoaWithContextWrapsEndpointCancellationAsPreflightError(t *testing.T) {
+	originalDescribe := describeLocationEndpoints
+	t.Cleanup(func() { describeLocationEndpoints = originalDescribe })
+	started := make(chan struct{}, 1)
+	describeLocationEndpoints = func(ctx context.Context, _ *location.Client, _ *location.DescribeEndpointsRequest, _, _ time.Duration, _ *http.Transport, _ *url.URL) (*location.DescribeEndpointsResponse, error) {
+		started <- struct{}{}
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	client, cfg := roaContextTestClientWithConfig(t, http.NotFoundHandler(), 1000, 1000, "")
+	cfg.Endpoints.Delete("datahub")
+	cfg.LocationEndpoint = "location.test"
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, err := client.RoaWithContext(ctx, "POST", "DataHub", "2020-09-15", "/projects", nil, nil, map[string]interface{}{"name": "demo"})
+		done <- err
+	}()
+	<-started
+	cancel()
+	err := <-done
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled in the chain, got: %v", err)
+	}
+	var preflightErr *RoaPreflightError
+	if !errors.As(err, &preflightErr) {
+		t.Fatalf("expected *RoaPreflightError, got %T: %v", err, err)
+	}
+	var configErr *RoaRequestConfigError
+	if errors.As(err, &configErr) {
+		t.Fatalf("a pre-request endpoint cancellation must not be wrapped as a request-config error: %v", err)
+	}
 }

@@ -7,6 +7,7 @@ import posixpath
 from pathlib import PurePosixPath
 import re
 import subprocess
+import sys
 
 
 def hcl_tokens(text, *, brace_offsets=None, source_offsets=None):
@@ -333,6 +334,38 @@ def linked_sources(doc, text):
     return result
 
 
+def same_example_inputs(doc, prior, current):
+    """Compare the page inputs used by both CheckScope and the example planner."""
+    return ([block['content'] for block in extract(doc, current)] ==
+            [block['content'] for block in extract(doc, prior, strict=False)] and
+            linked_sources(doc, current) == linked_sources(doc, prior))
+
+
+def prose_only(base, head):
+    """Check existing Markdown pages after the gate has ruled out non-page inputs."""
+    # With renames disabled each raw record is a header and one NUL-delimited path.
+    # Read the exact Git blobs, never files or symlink targets in the checkout.
+    raw = subprocess.check_output(['git', 'diff', '--raw', '--no-abbrev', '--no-renames',
+                                   '--no-ext-diff', '-z', base, head, '--', 'website/docs'])
+    entries = iter(raw.split(b'\0')[:-1])
+    for header in entries:
+        old_mode, new_mode, old, new, status = header.split()
+        path = next(entries)
+        if (status != b'M' or old_mode != b':' + new_mode or new_mode not in (b'100644', b'100755')
+                or not path.endswith((b'.markdown', b'.md'))):
+            return False
+        try:
+            doc = repository_path(path.decode('utf-8'))
+            prior, current = (subprocess.check_output(['git', 'cat-file', 'blob', oid]).decode('utf-8')
+                              for oid in (old, new))
+            if '\0' in prior or '\0' in current or not same_example_inputs(doc, prior, current):
+                return False
+        except ValueError:
+            # Keep malformed pages in the full check for diagnostics.
+            return False
+    return bool(raw)
+
+
 def is_identity_import(name, labels, attrs, children):
     identity = attrs.get('identity')
     return (name == 'import' and not labels and not children and 'to' in attrs and 'id' not in attrs
@@ -643,10 +676,8 @@ def plan(base, head, full_docs, git, read):
                     reason='Lifecycle results do not prove wording; QA must verify affected assertions'))
             # Prose-only edits do not activate historical unchanged example defects.
             if (doc not in full_docs and doc not in dependencies and prior_text is not None and
-                    [block['content'] for block in extract(doc, current_text)] ==
-                    [block['content'] for block in extract(doc, prior_text, strict=False)] and
                     read(head, manifest_path(doc)) == read(base, manifest_path(doc)) and
-                    linked_sources(doc, current_text) == linked_sources(doc, prior_text)):
+                    same_example_inputs(doc, prior_text, current_text)):
                 continue
             current = _inventory(head, doc, read)
             try:
@@ -775,3 +806,7 @@ def proof(case, task_id):
                 importStatus='SKIPPED_NOT_APPLICABLE' if skip_import else 'PASS',
                 assertions=assertions,
                 proseAssertions='NOT_VERIFIED')
+
+
+if __name__ == '__main__':
+    print('prose-only' if prose_only(*sys.argv[1:]) else 'check')

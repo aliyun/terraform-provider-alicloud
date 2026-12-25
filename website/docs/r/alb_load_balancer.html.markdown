@@ -153,15 +153,15 @@ resource "alicloud_alb_load_balancer" "default" {
 The following arguments are supported:
 
 * `address_allocated_mode` - (Optional, ForceNew, String) The method in which IP addresses are assigned. Valid values: `Fixed`, `Dynamic`. `Fixed`: A fixed IP address is allocated to each zone of the ALB instance. `Dynamic`: An IP address is dynamically assigned to each zone of the ALB instance. If you do not specify this parameter, the API default value `Fixed` is used and the provider records the returned value in state; set this parameter explicitly to `Fixed` or `Dynamic` because omitting or removing it can force a replacement of the ALB instance on subsequent plans. Changing this parameter also forces the creation of a new ALB instance.
-* `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Value:
+* `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Valid values:
   - `IPv4`:IPv4 type.
   - `DualStack`: the dual-stack type.
 * `address_type` - (Required, String) The type of IP address that the SLB instance uses to provide services. Valid values: `Internet`, `Intranet`.
 * `bandwidth_package_id` - (Optional, ForceNew, Computed, String, Available since v1.211.2) The ID of the EIP bandwidth plan which is associated with an ALB instance that uses a public IP address. If you do not specify this parameter, the value is read back from the instance, including a bandwidth package attached by `alicloud_alb_load_balancer_common_bandwidth_package_attachment`. Changing this parameter forces a new ALB instance to be created. Removing this parameter from the configuration keeps the current binding and does not detach the bandwidth package; to detach it, destroy the `alicloud_alb_load_balancer_common_bandwidth_package_attachment` resource (which calls `DetachCommonBandwidthPackageFromLoadBalancer`) or detach it in the ALB console.
 * `deletion_protection_config` - (Optional, Computed, List, Available since v1.242.0) The Protection Configuration See [`deletion_protection_config`](#deletion_protection_config) below.
-* `dry_run` - (Optional, Bool) Whether to PreCheck only this request, value:
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Defaults to `false`. Valid values:
   - `true`: sends a check request and does not create a resource. Check items include whether required parameters are filled in, request format, and business restrictions. If the check fails, the corresponding error is returned. If the check passes, the error code DryRunOperation is returned.
-  - `false` (default): Sends a normal request, returns the HTTP_2xx status code after the check, and directly performs the operation.
+  - `false`: Sends a normal request, returns the HTTP_2xx status code after the check, and directly performs the operation.
 * `ipv6_address_type` - (Optional, Computed, String, Available since v1.211.2) The address type of Ipv6
 * `load_balancer_billing_config` - (Required, ForceNew, List) The configuration of the billing method. See [`load_balancer_billing_config`](#load_balancer_billing_config) below.
 * `load_balancer_edition` - (Required, String) The edition of the ALB instance. Valid values:
@@ -177,7 +177,7 @@ The following arguments are supported:
 * `vpc_id` - (Required, ForceNew, String) The ID of the virtual private cloud (VPC) where the SLB instance is deployed.
 * `zone_mappings` - (Optional, Computed, Set) The zones and vSwitches. You must specify at least one zone when creating the load balancer; if the region supports two or more zones, specify at least two zones. For an existing load balancer, this argument can be omitted to keep the current zones. See [`zone_mappings`](#zone_mappings) below.
 * `access_log_config` - (Optional, Set) The configuration of the access log. See [`access_log_config`](#access_log_config) below.
-* `deletion_protection_enabled` - (Optional, Computed, Bool) Specifies whether to enable deletion protection. Default value: `false`. Valid values:
+* `deletion_protection_enabled` - (Optional, Computed, Bool) Specifies whether to enable deletion protection. Defaults to `false`. Valid values:
   - `true`: Enables deletion protection.
   - `false`: Disables deletion protection.
 
@@ -236,7 +236,7 @@ The following attributes are exported:
 * `deletion_protection_config` - Remove the Protection Configuration
 * `dns_name` - (String) DNS Domain Name
 * `region_id` - (String) The region ID of the resource
-* `status` - (String) Server Load Balancer Instance Status:, indicating that the instance listener will no longer forward traffic.(default).
+* `status` - (String) The status of the instance. An `Inactive` instance no longer forwards traffic through its listeners.
 * `zone_mappings` - The zones and vSwitches. Specify at least one zone when creating the load balancer; if the region supports two or more zones, specify at least two zones.
 
 ---

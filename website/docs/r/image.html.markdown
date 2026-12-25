@@ -95,14 +95,14 @@ resource "alicloud_image" "default" {
 
 The following arguments are supported:
 
-* `architecture` - (Optional, ForceNew, String) The system architecture of the system disk. If you specify a data disk snapshot to create the system disk of the custom image, you must use Architecture to specify the system architecture of the system disk. Valid values: `arm64`, `i386`, `x86_64`. Default value: `x86\_64`.
+* `architecture` - (Optional, ForceNew, String) The system architecture of the system disk. If you specify a data disk snapshot to create the system disk of the custom image, you must use Architecture to specify the system architecture of the system disk. Defaults to `x86\_64`. Valid values: `arm64`, `i386`, `x86_64`.
 * `boot_mode` - (Optional, Computed, String, Available since v1.227.0) The new boot mode of the image. Valid values:
 
-  * BIOS: Basic Input/Output System (BIOS)
+  - `BIOS`: Basic Input/Output System (BIOS)
 
-  * UEFI: Unified Extensible Firmware Interface (UEFI)
+  - `UEFI`: Unified Extensible Firmware Interface (UEFI)
 
-  * UEFI-Preferred: BIOS and UEFI
+  - `UEFI-Preferred`: BIOS and UEFI
 
   -> **NOTE:**   Before you change the boot mode, we recommend that you obtain the boot modes supported by the image. If you specify an unsupported boot mode for the image, ECS instances that use the image cannot start as expected. If you do not know which boot modes are supported by the image, we recommend that you use the image check feature to perform a check. For information about the image check feature, see [Overview](https://www.alibabacloud.com/help/en/doc-detail/439819.html).
 
@@ -113,13 +113,13 @@ The following arguments are supported:
 
   -> **NOTE:**   This parameter is supported for most Linux and Windows operating system versions. For information about image check items and operating system limits for image check, see [Overview of image check](https://www.alibabacloud.com/help/en/doc-detail/439819.html) and [Operating system limits for image check](https://www.alibabacloud.com/help/en/doc-detail/475800.html).
 
-* `disk_device_mapping` - (Optional, ForceNew, Computed) Snapshot information for the image See [`disk_device_mapping`](#disk_device_mapping) below.
-* `features` - (Optional, Computed, Available since v1.227.0) Features See [`features`](#features) below.
+* `disk_device_mapping` - (Optional, ForceNew, Computed, List) Snapshot information for the image See [`disk_device_mapping`](#disk_device_mapping) below.
+* `features` - (Optional, Computed, List, Available since v1.227.0) Features See [`features`](#features) below.
 * `force` - (Optional, Bool) Whether to perform forced deletion. Value range:
-  - true: forcibly deletes the custom image, ignoring whether the current image is used by other instances.
-  - false: The custom image is deleted normally. Before deleting the custom image, check whether the current image is used by other instances.
+  - `true`: forcibly deletes the custom image, ignoring whether the current image is used by other instances.
+  - `false`: The custom image is deleted normally. Before deleting the custom image, check whether the current image is used by other instances.
 
-  Default value: `false`
+  Defaults to `false`.
 * `delete_auto_snapshot` - (Optional, Bool, Available since 1.136.0) Not the public attribute and it used to automatically delete dependence snapshots while deleting the image.
 * `image_family` - (Optional, String, Available since v1.227.0) The name of the image family. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with acs: or aliyun. It cannot contain http:// or https://. It can contain letters, digits, periods (.), colons (:), underscores (\_), and hyphens (-). By default, this parameter is empty.
 * `image_name` - (Optional, Computed, String) The name of the custom image. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with acs: or aliyun. It cannot contain http:// or https://. It can contain letters, digits, periods (.), colons (:), underscores (\_), and hyphens (-). By default, this parameter is empty. In this case, the original name is retained.
@@ -129,7 +129,7 @@ The following arguments are supported:
 
 * `instance_id` - (Optional, String) The instance ID.
 * `license_type` - (Optional, String, Available since v1.227.0) The type of the license that is used to activate the operating system after the image is imported. Set the value to BYOL. BYOL: The license that comes with the source operating system is used. When you use the BYOL license, make sure that your license key is supported by Alibaba Cloud.
-* `platform` - (Optional, ForceNew, Computed, String) The operating system distribution for the system disk in the custom image. If you specify a data disk snapshot to create the system disk of the custom image, use Platform to specify the operating system distribution for the system disk. Valid values: `Aliyun`, `Anolis`, `CentOS`, `Ubuntu`, `CoreOS`, `SUSE`, `Debian`, `OpenSUSE`, `FreeBSD`, `RedHat`, `Kylin`, `UOS`, `Fedora`, `Fedora CoreOS`, `CentOS Stream`, `AlmaLinux`, `Rocky Linux`, `Gentoo`, `Customized Linux`, `Others Linux`, `Windows Server 2022`, `Windows Server 2019`, `Windows Server 2016`, `Windows Server 2012`, `Windows Server 2008`, `Windows Server 2003`. Default value: `Others Linux`.
+* `platform` - (Optional, ForceNew, Computed, String) The operating system distribution for the system disk in the custom image. If you specify a data disk snapshot to create the system disk of the custom image, use Platform to specify the operating system distribution for the system disk. Defaults to `Others Linux`. Valid values: `Aliyun`, `Anolis`, `CentOS`, `Ubuntu`, `CoreOS`, `SUSE`, `Debian`, `OpenSUSE`, `FreeBSD`, `RedHat`, `Kylin`, `UOS`, `Fedora`, `Fedora CoreOS`, `CentOS Stream`, `AlmaLinux`, `Rocky Linux`, `Gentoo`, `Customized Linux`, `Others Linux`, `Windows Server 2022`, `Windows Server 2019`, `Windows Server 2016`, `Windows Server 2012`, `Windows Server 2008`, `Windows Server 2003`.
 * `resource_group_id` - (Optional, Computed, String, Available since 1.115.0) The ID of the resource group to which to assign the custom image. If you do not specify this parameter, the image is assigned to the default resource group.
 
   -> **NOTE:**   If you call the CreateImage operation as a Resource Access Management (RAM) user who does not have the permissions to manage the default resource group and do not specify `ResourceGroupId`, the `Forbbiden: User not authorized to operate on the specified resource` error message is returned. You must specify the ID of a resource group that the RAM user has the permissions to manage or grant the RAM user the permissions to manage the default resource group before you call the CreateImage operation again.
@@ -151,8 +151,8 @@ The disk_device_mapping supports the following:
   - For disks other than basic disks, such as standard SSDs, ultra disks, and enhanced SSDs (ESSDs), the valid values range from /dev/vda to /dev/vdz in alphabetical order.
   - For basic disks, the valid values range from /dev/xvda to /dev/xvdz in alphabetical order.
 * `disk_type` - (Optional, ForceNew, Computed, String) The type of disk N in the custom image. You can specify this parameter to create the system disk of the custom image from a data disk snapshot. If you do not specify this parameter, the disk type is determined by the corresponding snapshot. Valid values:
-  - system: system disk. You can specify only one snapshot to use to create the system disk in the custom image.
-  - data: data disk. You can specify up to 16 snapshots to use to create data disks in the custom image.
+  - `system`: system disk. You can specify only one snapshot to use to create the system disk in the custom image.
+  - `data`: data disk. You can specify up to 16 snapshots to use to create data disks in the custom image.
 * `size` - (Optional, ForceNew, Computed, Int) The size of disk N in the custom image. Unit: GiB. The valid values and default value of DiskDeviceMapping.N.Size vary based on the value of DiskDeviceMapping.N.SnapshotId.
   - If no corresponding snapshot IDs are specified in the value of DiskDeviceMapping.N.SnapshotId, DiskDeviceMapping.N.Size has the following valid values and default values:
     * For basic disks, the valid values range from 5 to 2000, and the default value is 5.
@@ -167,8 +167,8 @@ The disk_device_mapping supports the following:
 The features supports the following:
 
 * `nvme_support` - (Optional, ForceNew, Computed, String) Specifies whether to support the Non-Volatile Memory Express (NVMe) protocol. Valid values:
-  - supported: The image supports NVMe. Instances created from this image also support NVMe.
-  - unsupported: The image does not support NVMe. Instances created from this image do not support NVMe.
+  - `supported`: The image supports NVMe. Instances created from this image also support NVMe.
+  - `unsupported`: The image does not support NVMe. Instances created from this image do not support NVMe.
 
 ## Attributes Reference
 
@@ -179,10 +179,10 @@ The following attributes are exported:
 * `disk_device_mapping` - Snapshot information for the image
 * `status` - (String) The status of the image. By default, if you do not specify this parameter, only images in the Available state are returned.
 
-  Default value: `Available`. You can specify multiple values for this parameter. Separate the values with commas (,).
+  Defaults to `Available`. You can specify multiple values for this parameter. Separate the values with commas (,).
 * `usable` - (Bool) Indicates whether the image is available. Valid values:
-  * true: The image is available and can be used to create ECS instances.
-  * false: The image is unavailable and cannot be used to create ECS instances.
+  - `true`: The image is available and can be used to create ECS instances.
+  - `false`: The image is unavailable and cannot be used to create ECS instances.
 
 ---
 

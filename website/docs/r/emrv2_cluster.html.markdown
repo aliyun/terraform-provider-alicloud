@@ -190,7 +190,7 @@ The following arguments are supported:
 * `payment_type` - (Optional, Computed, String) Payment Type for this cluster. Supported value: PayAsYouGo or Subscription. Valid values: `PayAsYouGo`, `Subscription`.
 
   -> **NOTE:** From version 1.227.0, `payment_type` can be modified.
-* `subscription_config` - (Optional) The detail configuration of subscription payment type. See [`subscription_config`](#subscription_config) below.
+* `subscription_config` - (Optional, List) The detail configuration of subscription payment type. See [`subscription_config`](#subscription_config) below.
 * `cluster_type` - (Required, ForceNew, String) EMR Cluster Type, e.g. DATALAKE, OLAP, DATAFLOW, DATASERVING, CUSTOM etc. You can find all valid EMR cluster type in emr web console. Valid values: `DATALAKE`, `OLAP`, `DATAFLOW`, `DATASERVING`, `CUSTOM`.
 * `release_version` - (Required, ForceNew, String) EMR Version, e.g. EMR-5.10.0. You can find the all valid EMR Version in emr web console.
 * `cluster_name` - (Required, String) The name of emr cluster. The name length must be less than 64. Supported characters: chinese character, english character, number, "-", "_".
@@ -199,12 +199,12 @@ The following arguments are supported:
 * `deletion_protection` - (Optional, Bool, Available since v1.236.0) The deletion protection of EMR cluster.
 * `security_mode` - (Optional, Computed, String) The security mode of EMR cluster. Supported value: NORMAL or KERBEROS. Valid values: `NORMAL`, `KERBEROS`.
 * `applications` - (Required, ForceNew, Set) The applications of EMR cluster to be installed, e.g. HADOOP-COMMON, HDFS, YARN, HIVE, SPARK2, SPARK3, ZOOKEEPER etc. You can find all valid applications in emr web console.
-* `application_configs` - (Optional) The application configurations of EMR cluster. See [`application_configs`](#application_configs) below.
-* `node_attributes` - (Required, ForceNew) The node attributes of ecs instances which the emr-cluster belongs. See [`node_attributes`](#node_attributes) below.
-* `node_groups` - (Required) Groups of node, You can specify MASTER as a group, CORE as a group (just like the above example). See [`node_groups`](#node_groups) below.
+* `application_configs` - (Optional, List) The application configurations of EMR cluster. See [`application_configs`](#application_configs) below.
+* `node_attributes` - (Required, ForceNew, List) The node attributes of ecs instances which the emr-cluster belongs. See [`node_attributes`](#node_attributes) below.
+* `node_groups` - (Required, List) Groups of node, You can specify MASTER as a group, CORE as a group (just like the above example). See [`node_groups`](#node_groups) below.
 
   -> **NOTE:** Since version 1.227.0, the type of `node_groups` changed from Set to List.
-* `bootstrap_scripts` - (Optional) The bootstrap scripts to be effected when creating emr-cluster or resize emr-cluster, if priority is not specified, the scripts will execute in the declared order. See [`bootstrap_scripts`](#bootstrap_scripts) below.
+* `bootstrap_scripts` - (Optional, List) The bootstrap scripts to be effected when creating emr-cluster or resize emr-cluster, if priority is not specified, the scripts will execute in the declared order. See [`bootstrap_scripts`](#bootstrap_scripts) below.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ---
@@ -215,7 +215,7 @@ The `subscription_config` block supports the following:
 
 * `payment_duration_unit` - (Required, String) If paymentType is Subscription, this should be specified. Supported value: Month or Year. Valid values: `Month`, `Year`.
 * `payment_duration` - (Required, Int) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
-* `auto_renew` - (Optional, Bool) Auto renew for prepaid, ’true’ or ‘false’ . Default value: `false`.
+* `auto_renew` - (Optional, Bool) Auto renew for prepaid, ’true’ or ‘false’ . Defaults to `false`.
 * `auto_pay_order` - (Optional, Bool, Available since v1.219.0) Auto pay order for payment type of subscription, ’true’ or ‘false’ .  Default value is ’true’.
 * `auto_renew_duration_unit` - (Optional, String) If paymentType is Subscription, this should be specified. Supported value: Month or Year. Valid values: `Month`, `Year`.
 * `auto_renew_duration` - (Optional, Int) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
@@ -260,9 +260,9 @@ The node_groups mapping supports the following:
 * `node_group_type` - (Required, String) The node group type of emr cluster, supported value: MASTER, CORE or TASK. Node group type of GATEWAY is available since v1.219.0. Node group type of MASTER-EXTEND is available since v1.243.0. Valid values: `MASTER`, `CORE`, `TASK`, `GATEWAY`, `MASTER-EXTEND`.
 * `node_group_name` - (Required, String) The node group name of emr cluster.
 * `payment_type` - (Optional, Computed, String) Payment Type for this cluster. Supported value: PayAsYouGo or Subscription.
-* `subscription_config` - (Optional) The detail configuration of subscription payment type. See [`subscription_config`](#node_groups-subscription_config) below.
-* `private_pool_options` - (Optional, Available since v1.253.0) The node group specific private pool resources. See [`private_pool_options`](#node_groups-private_pool_options) below.
-* `spot_bid_prices` - (Optional) The spot bid prices of a PayAsYouGo instance. See [`spot_bid_prices`](#node_groups-spot_bid_prices) below.
+* `subscription_config` - (Optional, List) The detail configuration of subscription payment type. See [`subscription_config`](#node_groups-subscription_config) below.
+* `private_pool_options` - (Optional, List, Available since v1.253.0) The node group specific private pool resources. See [`private_pool_options`](#node_groups-private_pool_options) below.
+* `spot_bid_prices` - (Optional, List) The spot bid prices of a PayAsYouGo instance. See [`spot_bid_prices`](#node_groups-spot_bid_prices) below.
 * `vswitch_ids` - (Optional, Set) Global vSwitch ids, you can also specify it in node group.
 
   -> **NOTE:** From version 1.236.0, `vswitch_ids` can be modified.
@@ -276,19 +276,19 @@ The node_groups mapping supports the following:
 
   -> **NOTE:** From version 1.236.0, `instance_types` can be modified.
 * `node_count` - (Required, Int) Host Ecs number in this node group.
-* `system_disk` - (Required) Host Ecs system disk information in this node group. See [`system_disk`](#node_groups-system_disk) below.
-* `data_disks` - (Required) Host Ecs data disks information in this node group. See [`data_disks`](#node_groups-data_disks) below.
+* `system_disk` - (Required, List) Host Ecs system disk information in this node group. See [`system_disk`](#node_groups-system_disk) below.
+* `data_disks` - (Required, List) Host Ecs data disks information in this node group. See [`data_disks`](#node_groups-data_disks) below.
 * `graceful_shutdown` - (Optional, Computed, Bool) Enable emr cluster of task node graceful decommission, ’true’ or ‘false’ .
 * `spot_instance_remedy` - (Optional, Computed, Bool) Whether to replace spot instances with newly created spot/onDemand instance when receive a spot recycling message.
 * `spot_strategy` - (Optional, String, Available since v1.236.0) The spot strategy configuration of emr cluster. Valid values: `NoSpot`, `SpotWithPriceLimit`, `SpotAsPriceGo`.
-* `cost_optimized_config` - (Optional) The detail cost optimized configuration of emr cluster. See [`cost_optimized_config`](#node_groups-cost_optimized_config) below.
+* `cost_optimized_config` - (Optional, List) The detail cost optimized configuration of emr cluster. See [`cost_optimized_config`](#node_groups-cost_optimized_config) below.
 
   -> **NOTE:** From version 1.236.0, `cost_optimized_config` can be modified.
 * `deployment_set_strategy` - (Optional, Computed, String, Available since v1.219.0) Deployment set strategy for this cluster node group. Supported value: NONE, CLUSTER or NODE_GROUP. Valid values: `NONE`, `CLUSTER`, `NODE_GROUP`.
 
   -> **NOTE:** From version 1.236.0, `deployment_set_strategy` can be modified.
-* `auto_scaling_policy` - (Optional, Available since v1.227.0) The node group auto scaling policy for emr cluster. See [`auto_scaling_policy`](#node_groups-auto_scaling_policy) below.
-* `ack_config` - (Optional, Available since v1.236.0) The node group of ack configuration for emr cluster to deploying on kubernetes. See [`ack_config`](#node_groups-ack_config) below.
+* `auto_scaling_policy` - (Optional, List, Available since v1.227.0) The node group auto scaling policy for emr cluster. See [`auto_scaling_policy`](#node_groups-auto_scaling_policy) below.
+* `ack_config` - (Optional, List, Available since v1.236.0) The node group of ack configuration for emr cluster to deploying on kubernetes. See [`ack_config`](#node_groups-ack_config) below.
 * `node_resize_strategy` - (Optional, Computed, String, Available since v1.219.0) Node resize strategy for this cluster node group. Supported value: PRIORITY, COST_OPTIMIZED. Valid values: `PRIORITY`, `COST_OPTIMIZED`.
 
 ---
@@ -308,7 +308,7 @@ The subscription_config mapping supports the following:
 
 * `payment_duration_unit` - (Required, String) If paymentType is Subscription, this should be specified. Supported value: Month or Year.
 * `payment_duration` - (Required, Int) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
-* `auto_renew` - (Optional, Bool) Auto renew for prepaid, ’true’ or ‘false’ . Default value: `false`.
+* `auto_renew` - (Optional, Bool) Auto renew for prepaid, ’true’ or ‘false’ . Defaults to `false`.
 * `auto_pay_order` - (Optional, Bool, Available since v1.219.0) Auto pay order for payment type of subscription, ’true’ or ‘false’ . Default value is ’true’.
 * `auto_renew_duration_unit` - (Optional, String) If paymentType is Subscription, this should be specified. Supported value: Month or Year.
 * `auto_renew_duration` - (Optional, Int) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
@@ -364,8 +364,8 @@ The cost_optimized_config mapping supports the following:
 
 The auto_scaling_policy mapping supports the following:
 
-* `scaling_rules` - (Optional) The scaling rules of auto scaling policy. See [`scaling_rules`](#node_groups-auto_scaling_policy-scaling_rules) below.
-* `constraints` - (Optional) The constraints of auto scaling policy. See [`constraints`](#node_groups-auto_scaling_policy-constraints) below.
+* `scaling_rules` - (Optional, List) The scaling rules of auto scaling policy. See [`scaling_rules`](#node_groups-auto_scaling_policy-scaling_rules) below.
+* `constraints` - (Optional, List) The constraints of auto scaling policy. See [`constraints`](#node_groups-auto_scaling_policy-constraints) below.
 
 ---
 
@@ -374,18 +374,18 @@ The auto_scaling_policy mapping supports the following:
 The ack_config mapping supports the following:
 
 * `ack_instance_id` - (Required, String) The ack cluster instance id.
-* `node_selectors` - (Optional) The ack cluster node selectors for job pods scheduling. See [`node_selectors`](#node_groups-ack_config-node_selectors) below.
-* `tolerations` - (Optional) The ack cluster tolerations. See [`tolerations`](#node_groups-ack_config-tolerations) below.
+* `node_selectors` - (Optional, List) The ack cluster node selectors for job pods scheduling. See [`node_selectors`](#node_groups-ack_config-node_selectors) below.
+* `tolerations` - (Optional, List) The ack cluster tolerations. See [`tolerations`](#node_groups-ack_config-tolerations) below.
 * `namespace` - (Required, String) The ack cluster namespace.
 * `request_cpu` - (Required, Float) The job pod resource of request cpu.
 * `request_memory` - (Required, Float) The job pod resource of request memory.
 * `limit_cpu` - (Required, Float) The job pod resource of limit cpu.
 * `limit_memory` - (Required, Float) The job pod resource of limit memory.
-* `custom_labels` - (Optional) The ack cluster custom labels. See [`custom_labels`](#node_groups-ack_config-custom_labels) below.
-* `custom_annotations` - (Optional) The ack cluster custom annotations. See [`custom_annotations`](#node_groups-ack_config-custom_annotations) below.
-* `pvcs` - (Optional) The ack cluster persistent volume claim. See [`pvcs`](#node_groups-ack_config-pvcs) below.
-* `volumes` - (Optional) The ack cluster volumes. See [`volumes`](#node_groups-ack_config-volumes) below.
-* `volume_mounts` - (Optional) The ack cluster volume mounts. See [`volume_mounts`](#node_groups-ack_config-volume_mounts) below.
+* `custom_labels` - (Optional, List) The ack cluster custom labels. See [`custom_labels`](#node_groups-ack_config-custom_labels) below.
+* `custom_annotations` - (Optional, List) The ack cluster custom annotations. See [`custom_annotations`](#node_groups-ack_config-custom_annotations) below.
+* `pvcs` - (Optional, List) The ack cluster persistent volume claim. See [`pvcs`](#node_groups-ack_config-pvcs) below.
+* `volumes` - (Optional, List) The ack cluster volumes. See [`volumes`](#node_groups-ack_config-volumes) below.
+* `volume_mounts` - (Optional, List) The ack cluster volume mounts. See [`volume_mounts`](#node_groups-ack_config-volume_mounts) below.
 * `pre_start_command` - (Optional, List) The job pod pre start command.
 * `pod_affinity` - (Optional, String) The job pod affinity.
 * `pod_anti_affinity` - (Optional, String) The job pod anti-affinity.
@@ -471,8 +471,8 @@ The scaling_rules mapping supports the following:
 * `adjustment_type` - (Optional, String) The adjustment type of auto scaling policy. Valid values: `CHANGE_IN_CAPACITY` and `EXACT_CAPACITY`.
 * `adjustment_value` - (Required, Int) The adjustment value of auto scaling policy. The value should between 1 and 5000.
 * `min_adjustment_value` - (Optional, Int) The minimum adjustment value of auto scaling policy.
-* `time_trigger` - (Optional) The trigger time of scaling rules for emr node group auto scaling policy. See [`time_trigger`](#node_groups-auto_scaling_policy-scaling_rules-time_trigger) below.
-* `metrics_trigger` - (Optional) The trigger metrics of scaling rules for emr node group auto scaling policy. See [`metrics_trigger`](#node_groups-auto_scaling_policy-scaling_rules-metrics_trigger) below.
+* `time_trigger` - (Optional, List) The trigger time of scaling rules for emr node group auto scaling policy. See [`time_trigger`](#node_groups-auto_scaling_policy-scaling_rules-time_trigger) below.
+* `metrics_trigger` - (Optional, List) The trigger metrics of scaling rules for emr node group auto scaling policy. See [`metrics_trigger`](#node_groups-auto_scaling_policy-scaling_rules-metrics_trigger) below.
 
 ---
 
@@ -497,8 +497,8 @@ The metrics_trigger mapping supports the following:
 * `evaluation_count` - (Required, Int) The evaluation count for this scaling rule specific metrics trigger.
 * `cool_down_interval` - (Optional, Int) The time of cool down interval for this scaling rule specific metrics trigger.
 * `condition_logic_operator` - (Optional, String) The condition logic operator for this scaling rule specific metrics trigger. Valid values: `And` and `Or`.
-* `time_constraints` - (Optional) The time constraints for this scaling rule specific metrics trigger. See [`time_constraints`](#node_groups-auto_scaling_policy-scaling_rules-metrics_trigger-time_constraints) below.
-* `conditions` - (Optional) The conditions for this scaling rule specific metrics trigger. See [`conditions`](#node_groups-auto_scaling_policy-scaling_rules-metrics_trigger-conditions) below.
+* `time_constraints` - (Optional, List) The time constraints for this scaling rule specific metrics trigger. See [`time_constraints`](#node_groups-auto_scaling_policy-scaling_rules-metrics_trigger-time_constraints) below.
+* `conditions` - (Optional, List) The conditions for this scaling rule specific metrics trigger. See [`conditions`](#node_groups-auto_scaling_policy-scaling_rules-metrics_trigger-conditions) below.
 
 ---
 
@@ -519,7 +519,7 @@ The conditions mapping supports the following:
 * `statistics` - (Required, String) The statistics for this scaling rule specific metrics trigger. Valid values: `MAX`, `MIN`, `AVG`.
 * `comparison_operator` - (Required, String) The comparison operator for this scaling rule specific metrics trigger. Invalid values: `EQ`, `NE`, `GT`, `LT`, `GE`, `LE`.
 * `threshold` - (Required, Float) The threshold for this scaling rule specific metrics trigger.
-* `tags` - (Optional) The tags for this scaling rule specific metrics trigger. See [`tags`](#node_groups-auto_scaling_policy-scaling_rules-metrics_trigger-conditions-tags) below.
+* `tags` - (Optional, List) The tags for this scaling rule specific metrics trigger. See [`tags`](#node_groups-auto_scaling_policy-scaling_rules-metrics_trigger-conditions-tags) below.
 
 ---
 
@@ -551,7 +551,7 @@ The bootstrap_scripts mapping supports the following:
 * `priority` - (Deprecated since v1.227.0, Int) The bootstrap scripts priority.
 * `execution_moment` - (Required, String) The bootstrap scripts execution moment, ’BEFORE_INSTALL’, ‘AFTER_STARTED’ or ‘BEFORE_START’. The execution moment of BEFORE_START is available since v1.243.0. Valid values: `BEFORE_INSTALL`, `AFTER_STARTED`, `BEFORE_START`.
 * `execution_fail_strategy` - (Required, String) The bootstrap scripts execution fail strategy, ’FAILED_BLOCK’ or ‘FAILED_CONTINUE’ . Valid values: `FAILED_CONTINUE`, `FAILED_BLOCK`.
-* `node_selector` - (Required) The bootstrap scripts execution target. See [`node_selector`](#bootstrap_scripts-node_selector) below.
+* `node_selector` - (Required, List) The bootstrap scripts execution target. See [`node_selector`](#bootstrap_scripts-node_selector) below.
 
 ---
 

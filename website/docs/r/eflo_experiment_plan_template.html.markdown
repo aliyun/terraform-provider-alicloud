@@ -64,8 +64,8 @@ resource "alicloud_eflo_experiment_plan_template" "default" {
 The following arguments are supported:
 
 * `privacy_level` - (Required, ForceNew, String) Used to indicate the privacy level of the content or information. It can have the following optional parameters:
-  - private: Indicates that the content is private and restricted to specific users or permission groups. Private content is usually not publicly displayed, and only authorized users can view or edit it.
-  - public: Indicates that the content is public and can be accessed by anyone. Public content is usually viewable by all users and is suitable for sharing information or resources
+  - `private`: Indicates that the content is private and restricted to specific users or permission groups. Private content is usually not publicly displayed, and only authorized users can view or edit it.
+  - `public`: Indicates that the content is public and can be accessed by anyone. Public content is usually viewable by all users and is suitable for sharing information or resources
 * `template_description` - (Optional, ForceNew, String) Describe the purpose of this template.
 * `template_name` - (Required, ForceNew, String) Help users identify and select specific templates.
 * `template_pipeline` - (Required, Set) Representative Template Pipeline. See [`template_pipeline`](#template_pipeline) below.
@@ -79,7 +79,7 @@ The template_pipeline supports the following:
 * `env_params` - (Required, Set) Contains a series of parameters related to the environment. See [`env_params`](#template_pipeline-env_params) below.
 * `pipeline_order` - (Required, Int) Indicates the sequence number of the pipeline node.
 * `scene` - (Required, String) The use of the template scenario. It can have the following optional parameters:
-  - baseline: benchmark evaluation
+  - `baseline`: benchmark evaluation
 * `setting_params` - (Optional, Computed, Map) Represents additional parameters for the run.
 * `workload_id` - (Required, Int) Used to uniquely identify a specific payload.
 * `workload_name` - (Required, String) The name used to represent a specific payload.

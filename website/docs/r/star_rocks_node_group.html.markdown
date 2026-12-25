@@ -119,8 +119,8 @@ The following arguments are supported:
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `fast_mode` - (Optional, Bool) Whether to restart in fast restart mode. The default is false.
-  - true: Reboots the compute node in fast restart mode. Restart computing nodes in multiple batches, restart in parallel within a batch, and execute serially between batches;
-  - false: Restarts the compute node in rolling restart mode.
+  - `true`: Reboots the compute node in fast restart mode. Restart computing nodes in multiple batches, restart in parallel within a batch, and execute serially between batches;
+  - `false`: Restarts the compute node in rolling restart mode.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
@@ -128,8 +128,8 @@ The following arguments are supported:
 * `local_storage_instance_type` - (Optional, ForceNew, String) Node group local SSD instance specification. This value is only relevant when based on ECS instances and SpecType is set to local SSD/large-scale storage.
 * `node_group_name` - (Optional, ForceNew, String) The name of the node group.
 * `pay_type` - (Optional, ForceNew, String) Payment type:
-  - PrePaid: Subscription (prepaid).
-  - PostPaid: Pay-as-you-go (postpaid).
+  - `PrePaid`: Subscription (prepaid).
+  - `PostPaid`: Pay-as-you-go (postpaid).
 * `pricing_cycle` - (Optional, String) Unit of purchase duration:
   - Month
   - Year
@@ -144,16 +144,16 @@ This is only applicable when payType is set to PrePaid.
 
 * `resident_node_number` - (Optional, Int) Number of nodes.
 * `spec_type` - (Optional, String) Node group spec types include the following:
-  - standard: Standard edition.
-  - localSSD: Local SSD.
-  - bigData: Large-scale storage.
-  - ramEnhanced: Memory-enhanced type.
-  - networkEnhanced: Network-enhanced type.
+  - `standard`: Standard edition.
+  - `localSSD`: Local SSD.
+  - `bigData`: Large-scale storage.
+  - `ramEnhanced`: Memory-enhanced type.
+  - `networkEnhanced`: Network-enhanced type.
 * `storage_performance_level` - (Optional, String) Performance levels of the cloud disk. Includes the following values:
-  - pl0: Maximum random read/write IOPS of a single disk is 10,000.
-  - pl1: Maximum random read/write IOPS of a single disk is 50,000.
-  - pl2: Maximum random read/write IOPS of a single disk is 100,000.
-  - pl3: Maximum random read/write IOPS of a single disk is 1,000,000.
+  - `pl0`: Maximum random read/write IOPS of a single disk is 10,000.
+  - `pl1`: Maximum random read/write IOPS of a single disk is 50,000.
+  - `pl2`: Maximum random read/write IOPS of a single disk is 100,000.
+  - `pl3`: Maximum random read/write IOPS of a single disk is 1,000,000.
 * `storage_size` - (Optional, Int) Storage size, measured in GiB.
 
 ## Attributes Reference

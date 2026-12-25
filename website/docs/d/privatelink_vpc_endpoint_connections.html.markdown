@@ -35,7 +35,7 @@ The following arguments are supported:
 * `endpoint_owner_id` - (Optional, Int) The endpoint owner id.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `service_id` - (Required, String) The ID of the Vpc Endpoint Service.
-* `status` - (Optional, String) The status of Vpc Endpoint Connection. Valid Values: `Connected`, `Connecting`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting`, `Pending` and `ServiceDeleted`.
+* `status` - (Optional, String) The status of Vpc Endpoint Connection. Valid values: `Connected`, `Connecting`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting`, `Pending` and `ServiceDeleted`.
 
 ## Attributes Reference
 

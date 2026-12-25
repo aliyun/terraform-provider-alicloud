@@ -69,17 +69,17 @@ resource "alicloud_kms_ciphertext" "default" {
 
 The following arguments are supported:
 
-* `secret_name` - (Required) The name of the secret, or the ARN of a secret in another Alibaba Cloud
+* `secret_name` - (Required, String) The name of the secret, or the ARN of a secret in another Alibaba Cloud
   account (`acs:kms:${region}:${account}:secret/${secret-name}`). The ARN can be built with the
   provider-defined
   [`arn_build`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/functions/arn_build)
   function, e.g.
   `provider::alicloud::arn_build("kms", "cn-hangzhou", "123456789012****", "secret/prod-database-password")`.
-* `version_id` - (Optional) The version of the secret value to retrieve. If not specified, the
+* `version_id` - (Optional, String) The version of the secret value to retrieve. If not specified, the
   version marked `ACSCurrent` is returned. The version actually retrieved is reported back in this
   attribute. Credential-type secrets (RDS, PolarDB, Redis/Tair, RAM, ECS) do not support version
   IDs; this parameter is ignored for them.
-* `version_stage` - (Optional) The version stage of the secret value to retrieve. Defaults to
+* `version_stage` - (Optional, String) The version stage of the secret value to retrieve. Defaults to
   `ACSCurrent`. Credential-type secrets (RDS, PolarDB, Redis/Tair, RAM, ECS) only support
   `ACSCurrent` and `ACSPrevious`.
 

@@ -14,7 +14,7 @@ For information about Cloud Firewall Nat Firewall Control Policy and how to use 
 
 -> **NOTE:** Available since v1.224.0.
 
-~> **NOTE:** Since v1.276.0. Set `new_order = -1` or omit the argument to let the Cloud Backend manage policy ordering automatically. You can also use `alicloud_cloud_firewall_nat_firewall_control_policy_order` to manage the policy ordering.<br>
+-> **NOTE:** Since v1.276.0. Set `new_order = -1` or omit the argument to let the Cloud Backend manage policy ordering automatically. You can also use `alicloud_cloud_firewall_nat_firewall_control_policy_order` to manage the policy ordering.<br>
 If you want manged the policy order in parallel, **do not** set the `new_order`, instead use `alicloud_cloud_firewall_nat_firewall_control_policy_order` manage the policy order.
 
 ## Example Usage
@@ -172,8 +172,8 @@ The following arguments are supported:
 
   -> **NOTE:**  When RepeatType is set to Permanent, EndTime is null. When the RepeatType is None, Daily, Weekly, or Monthly, EndTime must have a value and you need to set the end time.
 
-* `ip_version` - (Optional, String) Supported IP address version. Value:
-  - `4` (default): indicates the IPv4 address.
+* `ip_version` - (Optional, String) Supported IP address version. Defaults to `4`. Valid values:
+  - `4`: indicates the IPv4 address.
 * `nat_gateway_id` - (Required, ForceNew, String) The ID of the NAT gateway instance.
 * `new_order` - (Optional, Computed, String, Available since v1.276.0) The priority for the access control policy to take effect. The priority number increases sequentially from 1, and the smaller the priority number, the higher the priority. If not set, default to `-1`.
 * `proto` - (Required, String) The security protocol type for traffic access in the access control policy. Valid values:
@@ -181,7 +181,7 @@ The following arguments are supported:
   - `TCP`
   - `UDP`
   - `ICMP`.
-* `release` - (Optional, Computed, String) The enabled status of the access control policy. The policy is enabled by default after it is created. Value:
+* `release` - (Optional, Computed, String) The enabled status of the access control policy. The policy is enabled by default after it is created. Valid values:
   - `true`: Enable access control policy
   - `false`: Do not enable access control policies.
 * `repeat_days` - (Optional, List) Collection of recurring dates for the policy validity period of the access control policy.
@@ -196,8 +196,8 @@ The following arguments are supported:
 
   -> **NOTE:**  When RepeatType is set to Permanent or None, RepeatStartTime is empty. When the RepeatType is Daily, Weekly, or Monthly, the RepeatStartTime must have a value and you need to set the repeat start time.
 
-* `repeat_type` - (Optional, Computed, String) The type of repetition for the policy validity period of the access control policy. Value:
-  - `Permanent` (default): Always
+* `repeat_type` - (Optional, Computed, String) The type of repetition for the policy validity period of the access control policy. Defaults to `Permanent`. Valid values:
+  - `Permanent`: Always
   - `None`: Specify a single time
   - `Daily`: Daily
   - `Weekly`: Weekly

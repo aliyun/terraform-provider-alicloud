@@ -41,7 +41,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of History Delivery Job IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `status` - (Optional, Int) The status of the task. Valid values: `0`, `1`, `2`, `3`. `0`: The task is initializing. `1`: The task is delivering historical events. `2`: The delivery of historical events is complete. `3`: The task fails.
-* `enable_details` - (Optional, Bool) Whether to enable details for the jobs. Default value: `false`.
+* `enable_details` - (Optional, Bool) Whether to enable details for the jobs. Defaults to `false`.
 
 ## Attributes Reference
 

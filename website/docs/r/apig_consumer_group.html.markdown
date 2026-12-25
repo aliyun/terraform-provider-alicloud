@@ -40,9 +40,9 @@ resource "alicloud_apig_consumer_group" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional, Computed) The consumer group description. Once set it cannot be cleared: removing `description` from the configuration keeps the current remote value.
-* `gateway_type` - (Required, ForceNew) The type of the gateway. Valid values: `API`, `AI`. `CreateConsumerGroup` rejects the request when this field is omitted.
-* `name` - (Required) The consumer group name.
+* `description` - (Optional, Computed, String) The consumer group description. Once set it cannot be cleared: removing `description` from the configuration keeps the current remote value.
+* `gateway_type` - (Required, ForceNew, String) The type of the gateway. Valid values: `API`, `AI`. `CreateConsumerGroup` rejects the request when this field is omitted.
+* `name` - (Required, String) The consumer group name.
 
 ## Attributes Reference
 

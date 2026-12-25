@@ -4,14 +4,21 @@ package adb_test
 import (
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
@@ -23,6 +30,188 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/stretchr/testify/assert"
 )
+
+// TestAccAliCloudADBDBClusterLakeVersion_prePaidForceDelete verifies force_delete:
+// a Subscription cluster is converted to PayAsYouGo automatically during destroy
+// so the real cluster is released. The final destroy runs the conversion and
+// CheckDestroy verifies cleanup.
+func TestAccAliCloudADBDBClusterLakeVersion_prePaidForceDelete(t *testing.T) {
+	var v map[string]interface{}
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	resourceId := "alicloud_adb_db_cluster_lake_version.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterLakeVersionMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return adb.NewAdbService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeAdbDbClusterLakeVersion")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tf-testacc%sadbdbclusterlakeversion%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbDbClusterLakeVersionBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_cluster_version": "5.0",
+					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
+					"vswitch_id":         "${data.alicloud_vswitches.default.ids.0}",
+					"zone_id":            "${data.alicloud_adb_zones.default.ids.0}",
+					"payment_type":       "Subscription",
+					"period":             "1",
+					"force_delete":       "false",
+					"compute_resource":   "16ACU",
+					"storage_resource":   "0ACU",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type": "Subscription",
+						"force_delete": "false",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"force_delete": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force_delete": "true",
+					}),
+				),
+			},
+		},
+	})
+}
+
+func TestUnitADBClusterForceDelete(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		conversionStatus int
+		conversionCode   string
+		describeCode     string
+		wantError        string
+		wantDescribes    int32
+		conversionDelay  time.Duration
+		describeDelay    time.Duration
+	}{
+		{"billing_not_found_existing", 404, "BillingRouteMissing", "", "BillingRouteMissing", 1, 0, 0},
+		{"billing_not_found_absent", 400, "InvalidDBCluster.NotFound", "InvalidDBCluster.NotFound", "", 1, 0, 0},
+		{"billing_not_found_business_existing", 400, "InvalidDBCluster.NotFound", "", "InvalidDBCluster.NotFound", 1, 0, 0},
+		{"billing_not_found_404_absent", 404, "BillingRouteMissing", "InvalidDBCluster.NotFound", "", 1, 0, 0},
+		{"billing_not_found_describe_denied", 404, "BillingRouteMissing", "Forbidden.RAM", "BillingRouteMissing", 1, 0, 0},
+		{"billing_other_error", 400, "NotAuthorized", "", "NotAuthorized", 0, 0, 0},
+		{"conversion_budget", 200, "", "", "", 0, 1500 * time.Millisecond, 0},
+		{"confirmation_budget", 404, "BillingRouteMissing", "", "", 1, 0, 4 * time.Second},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var conversions, describes, deletes atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = r.ParseForm()
+				w.Header().Set("Content-Type", "application/json")
+				action := r.Form.Get("Action")
+				idKey := "DBClusterId"
+				if action == "ModifyDBClusterPayType" {
+					idKey = "DbClusterId"
+				}
+				if r.Form.Get(idKey) != "am-force-delete" {
+					t.Errorf("资源 ID 不符：%v", r.Form)
+				}
+				switch action {
+				case "ModifyDBClusterPayType":
+					conversions.Add(1)
+					if r.Form.Get("PayType") != "Postpaid" || r.Form.Has("Period") || r.Form.Has("UsedTime") {
+						t.Errorf("转换请求参数不符：%v", r.Form)
+					}
+					time.Sleep(tc.conversionDelay)
+					w.WriteHeader(tc.conversionStatus)
+					if tc.conversionStatus == 200 {
+						_, _ = w.Write([]byte(`{}`))
+					} else {
+						_, _ = fmt.Fprintf(w, `{"Code":%q,"Message":"conversion rejected"}`, tc.conversionCode)
+					}
+				case "DescribeDBClusterAttribute":
+					describes.Add(1)
+					time.Sleep(tc.describeDelay)
+					if tc.describeCode != "" {
+						w.WriteHeader(http.StatusBadRequest)
+						_, _ = fmt.Fprintf(w, `{"Code":%q,"Message":"describe rejected"}`, tc.describeCode)
+						return
+					}
+					_, _ = w.Write([]byte(`{"Items":{"DBCluster":[{"DBClusterId":"am-force-delete","DBClusterStatus":"Running","PayType":"Prepaid"}]}}`))
+				case "DeleteDBCluster":
+					deletes.Add(1)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"UnexpectedDelete","Message":"must not delete"}`))
+				default:
+					t.Errorf("非预期 Action：%s", action)
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer server.Close()
+			client := newADBForceDeleteClient(t, server.URL)
+			res := adb.ResourceAdbDbClusterLakeVersion()
+			res.Timeouts.Delete = schema.DefaultTimeout(2 * time.Second)
+			res.Timeouts.Update = schema.DefaultTimeout(2 * time.Second)
+			d := res.Data(nil)
+			d.SetId("am-force-delete")
+			if err := d.Set("payment_type", "Subscription"); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Set("force_delete", true); err != nil {
+				t.Fatal(err)
+			}
+			start := time.Now()
+			err := res.Delete(d, client)
+			elapsed := time.Since(start)
+			if tc.conversionDelay > 0 || tc.describeDelay > 0 {
+				if err == nil {
+					t.Error("删除预算耗尽后应返回错误")
+				}
+				if elapsed > 3200*time.Millisecond {
+					t.Errorf("删除耗时 %s，超过共享预算容差 3200ms", elapsed)
+				}
+			} else if tc.wantError == "" {
+				if err != nil {
+					t.Errorf("确认资源不存在后应成功：%v", err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Errorf("应保留原转换错误 %q：%v", tc.wantError, err)
+			}
+			if conversions.Load() != 1 || describes.Load() != tc.wantDescribes || deletes.Load() != 0 {
+				t.Errorf("convert/describe/delete = %d/%d/%d，期望 1/%d/0", conversions.Load(), describes.Load(), deletes.Load(), tc.wantDescribes)
+			}
+		})
+	}
+}
+
+func newADBForceDeleteClient(t *testing.T, serverURL string) *tfclient.AliyunClient {
+	t.Helper()
+	for _, name := range []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"} {
+		t.Setenv(name, "")
+	}
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("unit-test-access-key").SetAccessKeySecret("unit-test-access-key-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var endpoints sync.Map
+	endpoints.Store("adb", strings.TrimPrefix(serverURL, "http://"))
+	client, err := tfclient.NewClient(&config.Config{
+		SkipRegionValidation: true, RegionId: "cn-beijing", Protocol: "HTTP", AccountType: "Normal",
+		AccessKey: "unit-test-access-key", SecretKey: "unit-test-access-key-secret", Credential: credential,
+		Endpoints: &endpoints, SignVersion: &sync.Map{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client
+}
 
 func TestAccAliCloudADBDBClusterLakeVersion_basic0(t *testing.T) {
 	var v map[string]interface{}

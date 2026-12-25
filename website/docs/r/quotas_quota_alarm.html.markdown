@@ -60,7 +60,7 @@ The following arguments are supported:
 * `product_code` - (Required, ForceNew, String) The Product Code.
 * `quota_action_code` - (Required, ForceNew, String) The Quota Action Code.
 * `quota_alarm_name` - (Required, String) The name of Quota Alarm.
-* `quota_dimensions` - (Optional, ForceNew) The Quota Dimensions. See [`quota_dimensions`](#quota_dimensions) below.
+* `quota_dimensions` - (Optional, ForceNew, List) The Quota Dimensions. See [`quota_dimensions`](#quota_dimensions) below.
 * `threshold` - (Optional, Float) The threshold of Quota Alarm.
 * `threshold_percent` - (Optional, Float) The threshold percent of Quota Alarm. Exactly one of `threshold_percent` and `threshold` must be specified.
 * `threshold_type` - (Optional, Computed, String, Available in v1.206.0+) Quota alarm type. Supported values:

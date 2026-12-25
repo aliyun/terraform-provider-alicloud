@@ -33,8 +33,8 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Ip IDs.
 * `instance_id` - (Required, String) The ID of the native protection enterprise instance to be operated.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `product_name` - (Optional, String) The product name. Valid Value:`ECS`, `SLB`, `EIP`, `WAF`.
-* `status` - (Optional, String) The current state of the IP address. Valid Value:
+* `product_name` - (Optional, String) The product name. Valid values: `ECS`, `SLB`, `EIP`, `WAF`.
+* `status` - (Optional, String) The current state of the IP address. Valid values:
   - `normal`: indicates normal (not attacked).
   - `hole_begin`: indicates that you are in a black hole state.
 

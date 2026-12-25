@@ -81,8 +81,8 @@ resource "alicloud_oos_execution" "example" {
 The following arguments are supported:
 
 * `description` - (Optional, ForceNew, String) The description of OOS Execution.
-* `loop_mode` - (Optional, ForceNew, String) The loop mode of OOS execution. Supported values:
-  - `Automatic`: Do not pause (default).
+* `loop_mode` - (Optional, ForceNew, String) The loop mode of OOS execution. Defaults to `Automatic`. Supported values:
+  - `Automatic`: Do not pause.
   - `FirstBatchPause`: Pause after the first batch.
   - `EveryBatchPause`: Pause after each batch.
 * `mode` - (Optional, ForceNew, String) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Default to `Automatic`. Valid values: `Automatic`, `Debug`.

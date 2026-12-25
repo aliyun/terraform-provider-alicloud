@@ -35,7 +35,7 @@ The following arguments are supported:
 * `accelerator_id` - (Required, String) The ID of the Global Accelerator Basic Accelerator instance.
 * `accelerate_ip_id` - (Optional, String) The ID of the Basic Accelerate IP.
 * `endpoint_id` - (Optional, String) The ID of the Basic Endpoint.
-* `status` - (Optional, String) The status of the Global Accelerator Basic Accelerate Ip Endpoint Relation. Valid Value: `active`. Valid values: `active`.
+* `status` - (Optional, String) The status of the Global Accelerator Basic Accelerate Ip Endpoint Relation. Valid values: `active`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

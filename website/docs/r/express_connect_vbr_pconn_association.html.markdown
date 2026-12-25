@@ -73,9 +73,9 @@ resource "alicloud_express_connect_vbr_pconn_association" "example" {
 
 The following arguments are supported:
 
-* `enable_ipv6` - (Optional, ForceNew, Computed, Bool) Whether IPv6 is enabled. Value:
+* `enable_ipv6` - (Optional, ForceNew, Computed, Bool) Whether IPv6 is enabled. Defaults to `false`. Valid values:
   - `true`: on.
-  - `false` (default): Off.
+  - `false`: Off.
 * `local_gateway_ip` - (Optional, ForceNew, String) The Alibaba cloud IP address of the VBR instance.
 * `local_ipv6_gateway_ip` - (Optional, ForceNew, String) The IPv6 address on the Alibaba Cloud side of the VBR instance.
 * `peer_gateway_ip` - (Optional, ForceNew, String) The client IP address of the VBR instance.

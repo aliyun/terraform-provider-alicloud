@@ -2,10 +2,12 @@ package nlb_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -2433,4 +2435,803 @@ func TestAccAliCloudNlbServerGroup_healthCheckHttpCodeOrderCreation(t *testing.T
 			},
 		},
 	})
+}
+
+func TestAccAliCloudNlbServerGroup_servers(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_nlb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupServersMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeNlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%snlbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNlbServerGroupServersBasicDependence)
+
+	// initialServers keeps an unset weight on every entry so the schema
+	// default of 100 is covered, and a distinct description and port on
+	// separate entries so both members exercise the set hash.
+	initialServers := []map[string]interface{}{
+		{
+			"server_id":   "172.16.0.1",
+			"server_type": "Ip",
+			"server_ip":   "172.16.0.1",
+			"port":        "80",
+			"description": "tf-testacc-nlb-sg-desc-a",
+		},
+		{
+			"server_id":   "172.16.0.2",
+			"server_type": "Ip",
+			"server_ip":   "172.16.0.2",
+			"port":        "80",
+			"description": "tf-testacc-nlb-sg-desc-c",
+		},
+		{
+			"server_id":   "172.16.0.3",
+			"server_type": "Ip",
+			"server_ip":   "172.16.0.3",
+			"port":        "8080",
+			"description": "tf-testacc-nlb-sg-desc-d",
+		},
+	}
+	// updatedServers re-declares the set after the argument has been left
+	// undeclared by the REMOVEKEY step: removing 172.16.0.4 and re-adding
+	// 172.16.0.3 cover that a re-declared set takes ownership again, while the
+	// 172.16.0.1 and 172.16.0.2 entries keep the weight and description the
+	// earlier in-place update applied, so taking ownership back does not
+	// rebuild unchanged backends.
+	updatedServers := []map[string]interface{}{
+		{
+			"server_id":   "172.16.0.1",
+			"server_type": "Ip",
+			"server_ip":   "172.16.0.1",
+			"port":        "80",
+			"description": "tf-testacc-nlb-sg-desc-b",
+		},
+		{
+			"server_id":   "172.16.0.2",
+			"server_type": "Ip",
+			"server_ip":   "172.16.0.2",
+			"port":        "80",
+			"description": "tf-testacc-nlb-sg-desc-c",
+			"weight":      "50",
+		},
+		{
+			"server_id":   "172.16.0.3",
+			"server_type": "Ip",
+			"server_ip":   "172.16.0.3",
+			"port":        "8080",
+			"description": "tf-testacc-nlb-sg-desc-d",
+		},
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Ip",
+					"vpc_id":            "${alicloud_vpc.sgservers.id}",
+					"health_check": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"servers": initialServers,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "3",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id":   "172.16.0.1",
+						"server_ip":   "172.16.0.1",
+						"port":        "80",
+						"weight":      "100",
+						"description": "tf-testacc-nlb-sg-desc-a",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id": "172.16.0.2",
+						"server_ip": "172.16.0.2",
+						"port":      "80",
+						"weight":    "100",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id": "172.16.0.3",
+						"server_ip": "172.16.0.3",
+						"port":      "8080",
+						"weight":    "100",
+					}),
+				),
+			},
+			{
+				// Plan-time validation (formal review F-01): a zero port is
+				// only valid on a server group with any_port_enabled, and
+				// this group leaves it unset, so the plan is rejected
+				// without any API call.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "172.16.0.1",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.1",
+							"port":        "0",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`port must be 1 to 65535 unless any_port_enabled is true`),
+			},
+			{
+				// Plan-time validation (formal review F-02): an all-port
+				// forwarding group must not carry a backend port, the API
+				// rejects the combination with
+				// IllegalParam.RSPortConflictWithServerGroup.
+				Config: testAccConfig(map[string]interface{}{
+					"any_port_enabled": "true",
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "172.16.0.1",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.1",
+							"port":        "80",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`port must be 0 or omitted when any_port_enabled is true`),
+			},
+			{
+				// Plan-time validation (formal review F-02): an Ip-type
+				// entry requires server_ip. The any_port_enabled key is
+				// removed again because testAccConfig merges its map across
+				// steps: leaving it set would keep the group an all-port
+				// group in every later config and make their nonzero ports
+				// fail the plan before the checks those steps exercise.
+				Config: testAccConfig(map[string]interface{}{
+					"any_port_enabled": acctest.REMOVEKEY,
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "172.16.0.1",
+							"server_type": "Ip",
+							"port":        "80",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`server_ip is required when server_type is Ip`),
+			},
+			{
+				// Plan-time validation (formal review F-02): every entry
+				// requires server_type.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id": "172.16.0.1",
+							"server_ip": "172.16.0.1",
+							"port":      "80",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`server_type is required for each servers entry`),
+			},
+			{
+				// Plan-time validation (formal review F-02): a non-empty
+				// description is bounded to the API's 2-256 characters.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "172.16.0.1",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.1",
+							"port":        "80",
+							"description": "x",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`description must be 2 to 256 characters`),
+			},
+			{
+				// Plan-time validation (review P1-01): the merged config
+				// keeps server_group_type "Ip" from the first step, and an
+				// Ip-type group only accepts Ip backends. The mismatch is
+				// rejected before any API call instead of failing at
+				// AddServersToServerGroup with 400 Mismatch.ServerType,
+				// after the old backends are already removed.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "i-17216001",
+							"server_type": "Ecs",
+							"port":        "80",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`server_type must be "Ip" when server_group_type is "Ip", got "Ecs"`),
+			},
+			{
+				// Plan-time validation (review P1-02): the set hash covers
+				// weight and description while the API identity does not,
+				// so declaring the same backend twice with a different
+				// weight is rejected before the batched add fails with 400
+				// DuplicatedParam.Server.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "172.16.0.1",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.1",
+							"port":        "80",
+						},
+						{
+							"server_id":   "172.16.0.1",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.1",
+							"port":        "80",
+							"weight":      "50",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`servers\.2: duplicate backend server`),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// The updated set is written inline instead of referencing the
+				// updatedServers variable: the coverage checker's standard
+				// template parser only reads attributes from literal Config
+				// maps, so this step is what registers every servers entry
+				// field for both attribute and modification coverage.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "172.16.0.1",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.1",
+							"port":        "80",
+							"description": "tf-testacc-nlb-sg-desc-b",
+						},
+						{
+							"server_id":   "172.16.0.2",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.2",
+							"port":        "80",
+							"description": "tf-testacc-nlb-sg-desc-c",
+							"weight":      "50",
+						},
+						{
+							"server_id":   "172.16.0.4",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.4",
+							"port":        "80",
+							"description": "tf-testacc-nlb-sg-desc-e",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "3",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id":   "172.16.0.1",
+						"server_ip":   "172.16.0.1",
+						"port":        "80",
+						"weight":      "100",
+						"description": "tf-testacc-nlb-sg-desc-b",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id":   "172.16.0.2",
+						"server_ip":   "172.16.0.2",
+						"port":        "80",
+						"description": "tf-testacc-nlb-sg-desc-c",
+						"weight":      "50",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id":   "172.16.0.4",
+						"server_ip":   "172.16.0.4",
+						"port":        "80",
+						"description": "tf-testacc-nlb-sg-desc-e",
+						"weight":      "100",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Leaving the servers blocks out keeps the backend servers
+				// that already exist on the group: servers is
+				// Optional+Computed, so a configuration without the blocks
+				// produces no diff and the plan is empty. A nested-block set
+				// cannot declare an empty collection, so removing the last
+				// block is covered by this same keep behavior.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "3",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"servers": updatedServers,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "3",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id":   "172.16.0.1",
+						"server_ip":   "172.16.0.1",
+						"port":        "80",
+						"description": "tf-testacc-nlb-sg-desc-b",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id":   "172.16.0.2",
+						"server_ip":   "172.16.0.2",
+						"port":        "80",
+						"description": "tf-testacc-nlb-sg-desc-c",
+						"weight":      "50",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id":   "172.16.0.3",
+						"server_ip":   "172.16.0.3",
+						"port":        "8080",
+						"description": "tf-testacc-nlb-sg-desc-d",
+						"weight":      "100",
+					}),
+				),
+			},
+			{
+				// Formal review F-08: the API identity of a backend is the
+				// ServerId/ServerType/ServerIp/Port tuple, and the service
+				// accepts the same ServerId with a different ServerIp as a
+				// second backend. server_ip now takes part in the set hash
+				// for Ip entries, so both declared backends survive the plan
+				// and the apply, instead of the second one being silently
+				// merged away.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "172.16.0.1",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.1",
+							"port":        "80",
+							"description": "tf-testacc-nlb-sg-desc-b",
+						},
+						{
+							"server_id":   "172.16.0.1",
+							"server_type": "Ip",
+							"server_ip":   "172.16.0.9",
+							"port":        "80",
+							"description": "tf-testacc-nlb-sg-desc-f",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id":   "172.16.0.1",
+						"server_ip":   "172.16.0.1",
+						"port":        "80",
+						"description": "tf-testacc-nlb-sg-desc-b",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id":   "172.16.0.1",
+						"server_ip":   "172.16.0.9",
+						"port":        "80",
+						"description": "tf-testacc-nlb-sg-desc-f",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudNlbServerGroup_serversBatch(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_nlb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupServersBatchMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeNlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%snlbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNlbServerGroupServersBasicDependence)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// 205 servers exceed the 200-server per-call limit of
+				// AddServersToServerGroup, so the create is chunked into
+				// 200 + 5 calls.
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Ip",
+					"vpc_id":            "${alicloud_vpc.sgservers.id}",
+					"health_check": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"servers": nlbServerGroupAccIpServers(205),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "205",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id": "172.16.0.1",
+						"server_ip": "172.16.0.1",
+						"port":      "80",
+						"weight":    "100",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id": "172.16.0.205",
+						"server_ip": "172.16.0.205",
+						"port":      "80",
+						"weight":    "100",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// 300 is an exact multiple of the MaxResults page size the
+				// read uses, so ListServerGroupServers terminates on an
+				// empty page instead of looping (bug 55967769).
+				Config: testAccConfig(map[string]interface{}{
+					"servers": nlbServerGroupAccIpServers(300),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "300",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id": "172.16.1.50",
+						"server_ip": "172.16.1.50",
+						"port":      "80",
+						"weight":    "100",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Scaling back to 200 removes 100 servers and leaves a
+				// result count that is again an exact multiple of the page
+				// size.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": nlbServerGroupAccIpServers(200),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "200",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_id": "172.16.0.200",
+						"server_ip": "172.16.0.200",
+						"port":      "80",
+						"weight":    "100",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// nlbServerGroupAccIpServers builds count Ip-type server entries inside the
+// 172.16.0.0/12 VPC the servers tests create, which keeps the batch cases
+// free of any ECS dependency. Every entry sets description so the post-apply
+// state and the import state agree on the key: with the attribute unset the
+// apply state drops description (planned as null) while a fresh import keeps
+// the empty string the read flattens, which fails ImportStateVerify.
+func nlbServerGroupAccIpServers(count int) []map[string]interface{} {
+	servers := make([]map[string]interface{}, 0, count)
+	for i := 0; i < count; i++ {
+		ip := fmt.Sprintf("172.16.%d.%d", i/250, i%250+1)
+		servers = append(servers, map[string]interface{}{
+			"server_id":   ip,
+			"server_type": "Ip",
+			"server_ip":   ip,
+			"port":        "80",
+			"weight":      "100",
+			"description": fmt.Sprintf("srv-%d", i),
+		})
+	}
+	return servers
+}
+
+func AliCloudNlbServerGroupServersBasicDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+resource "alicloud_vpc" "sgservers" {
+  description = "nlb tf servers test"
+  cidr_block  = "172.16.0.0/12"
+  vpc_name    = var.name
+}
+`, name)
+}
+
+var AliCloudNlbServerGroupServersMap = map[string]string{
+	"server_group_type": "Ip",
+	"status":            acctest.CHECKSET,
+	"servers.#":         "3",
+}
+
+var AliCloudNlbServerGroupServersBatchMap = map[string]string{
+	"server_group_type": "Ip",
+	"status":            acctest.CHECKSET,
+	"servers.#":         "205",
+}
+
+// TestAccAliCloudNlbServerGroup_serversEcs covers the Ecs server type on an
+// Instance-type server group, complementing the Ip-type coverage of the other
+// servers cases (PD acceptance AC1 requires both Instance/Ecs and Ip).
+func TestAccAliCloudNlbServerGroup_serversEcs(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_nlb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNlbServerGroupServersEcsMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return nlb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeNlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%snlbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNlbServerGroupServersEcsDependence)
+
+	ecsServer := []map[string]interface{}{
+		{
+			"server_id":   "${alicloud_instance.default.id}",
+			"server_type": "Ecs",
+			"server_ip":   "${alicloud_instance.default.private_ip}",
+			"port":        "80",
+			"description": "tf-testacc-nlb-sg-ecs",
+		},
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// The group starts without any server so the later add step
+				// also covers attaching servers to an existing group.
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Instance",
+					"vpc_id":            "${alicloud_vpc.default.id}",
+					"health_check": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"servers": ecsServer,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "1",
+					}),
+					// server_id and server_ip are only known after the
+					// dependency instance is applied, so the element is
+					// matched by regular expressions instead of the
+					// literal-value check (the #CHECKSET sentinel is only
+					// understood by testAccCheck, not by the SDK helpers).
+					resource.TestMatchTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]*regexp.Regexp{
+						"server_type": regexp.MustCompile(`^Ecs$`),
+						"server_id":   regexp.MustCompile(`^i-`),
+						"server_ip":   regexp.MustCompile(`^172\.`),
+						"port":        regexp.MustCompile(`^80$`),
+						"weight":      regexp.MustCompile(`^100$`),
+						"description": regexp.MustCompile(`^tf-testacc-nlb-sg-ecs$`),
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// The weight change keeps server_ip out of the configuration
+				// while the state carries the value Read filled from the API,
+				// so the entry pairs through the server_id/server_type/port
+				// members and reaches the in-place update instead of the
+				// remove+add rebuild (formal review F-01).
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "${alicloud_instance.default.id}",
+							"server_type": "Ecs",
+							"port":        "80",
+							"weight":      "50",
+							"description": "tf-testacc-nlb-sg-ecs",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "1",
+					}),
+					resource.TestMatchTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]*regexp.Regexp{
+						"server_type": regexp.MustCompile(`^Ecs$`),
+						"server_id":   regexp.MustCompile(`^i-`),
+						"server_ip":   regexp.MustCompile(`^172\.`),
+						"port":        regexp.MustCompile(`^80$`),
+						"weight":      regexp.MustCompile(`^50$`),
+						"description": regexp.MustCompile(`^tf-testacc-nlb-sg-ecs$`),
+					}),
+				),
+			},
+			{
+				// Plan-time validation (review P1-01): the merged config
+				// keeps server_group_type "Instance" from the first
+				// step, and an Instance-type group only accepts
+				// Ecs/Eni/Eci backends, so the Ip entry fails the
+				// plan before any API call.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "172.30.0.10",
+							"server_type": "Ip",
+							"server_ip":   "172.30.0.10",
+							"port":        "80",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`server_type must be one of "Ecs", "Eni", "Eci" when server_group_type is "Instance", got "Ip"`),
+			},
+			{
+				// Plan-time validation (review P1-02): two entries that
+				// declare the same backend with a different weight are
+				// rejected; the duplicate identity is also what the
+				// apply-time re-validation guards before the batched
+				// add call.
+				Config: testAccConfig(map[string]interface{}{
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "${alicloud_instance.default.id}",
+							"server_type": "Ecs",
+							"port":        "80",
+						},
+						{
+							"server_id":   "${alicloud_instance.default.id}",
+							"server_type": "Ecs",
+							"port":        "80",
+							"weight":      "50",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`servers\.2: duplicate backend server`),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func AliCloudNlbServerGroupServersEcsDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+data "alicloud_zones" "default" {
+  available_disk_category     = "cloud_efficiency"
+  available_resource_creation = "VSwitch"
+}
+
+data "alicloud_instance_types" "default" {
+  availability_zone    = data.alicloud_zones.default.zones[0].id
+  instance_type_family = "ecs.sn1ne"
+}
+
+data "alicloud_images" "default" {
+  name_regex  = "^ubuntu_[0-9]+_[0-9]+_x64*"
+  most_recent = true
+  owners      = "system"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.30.0.0/16"
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.30.1.0/24"
+  zone_id      = data.alicloud_zones.default.zones[0].id
+  vswitch_name = var.name
+}
+
+resource "alicloud_security_group" "default" {
+  name   = var.name
+  vpc_id = alicloud_vpc.default.id
+}
+
+resource "alicloud_instance" "default" {
+  image_id                   = data.alicloud_images.default.images[0].id
+  instance_type              = data.alicloud_instance_types.default.instance_types[0].id
+  instance_name              = var.name
+  security_groups            = [alicloud_security_group.default.id]
+  internet_charge_type       = "PayByTraffic"
+  internet_max_bandwidth_out = "10"
+  availability_zone          = data.alicloud_zones.default.zones[0].id
+  instance_charge_type       = "PostPaid"
+  system_disk_category       = "cloud_efficiency"
+  vswitch_id                 = alicloud_vswitch.default.id
+}
+`, name)
+}
+
+var AliCloudNlbServerGroupServersEcsMap = map[string]string{
+	"server_group_type": "Instance",
+	"status":            acctest.CHECKSET,
+	"servers.#":         "1",
 }

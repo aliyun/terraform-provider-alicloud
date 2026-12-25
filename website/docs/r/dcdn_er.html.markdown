@@ -52,7 +52,7 @@ The following arguments are supported:
 
 * `er_name` - (Required, ForceNew, String) The name of the routine. The name must be unique among the routines that belong to the same Alibaba Cloud account.
 * `description` - (Optional, String) Routine The description of the routine.
-* `env_conf` - (Optional, Computed) The configurations of the specified environment. See [`env_conf`](#env_conf) below.
+* `env_conf` - (Optional, Computed, List) The configurations of the specified environment. See [`env_conf`](#env_conf) below.
 
 ---
 
@@ -60,43 +60,43 @@ The following arguments are supported:
 
 The env_conf supports the following:
 
-* `staging` - (Optional, Computed) The configuration of a staging environment. See [`staging`](#env_conf-staging) below.
-* `production` - (Optional, Computed) The configuration of a production environment. See [`production`](#env_conf-production) below.
-* `preset_canary_anhui` - (Optional, Computed) The configuration of a presetCanaryAnhui environment. See [`preset_canary_anhui`](#env_conf-preset_canary_anhui) below.
-* `preset_canary_beijing` - (Optional, Computed) The configuration of a presetCanaryBeijing environment. See [`preset_canary_beijing`](#env_conf-preset_canary_beijing) below.
-* `preset_canary_chongqing` - (Optional, Computed) The configuration of a presetCanaryChongqing environment. See [`preset_canary_chongqing`](#env_conf-preset_canary_chongqing) below.
-* `preset_canary_fujian` - (Optional, Computed) The configuration of a presetCanaryFujian environment. See [`preset_canary_fujian`](#env_conf-preset_canary_fujian) below.
-* `preset_canary_gansu` - (Optional, Computed) The configuration of a presetCanaryGansu environment. See [`preset_canary_gansu`](#env_conf-preset_canary_gansu) below.
-* `preset_canary_guangdong` - (Optional, Computed) The configuration of a presetCanaryGuangdong environment. See [`preset_canary_guangdong`](#env_conf-preset_canary_guangdong) below.
-* `preset_canary_guangxi` - (Optional, Computed) The configuration of a presetCanaryGuangxi environment. See [`preset_canary_guangxi`](#env_conf-preset_canary_guangxi) below.
-* `preset_canary_guizhou` - (Optional, Computed) The configuration of a presetCanaryGuizhou environment. See [`preset_canary_guizhou`](#env_conf-preset_canary_guizhou) below.
-* `preset_canary_hainan` - (Optional, Computed) The configuration of a presetCanaryHainan environment. See [`preset_canary_hainan`](#env_conf-preset_canary_hainan) below.
-* `preset_canary_hebei` - (Optional, Computed) The configuration of a presetCanaryHebei environment. See [`preset_canary_hebei`](#env_conf-preset_canary_hebei) below.
-* `preset_canary_heilongjiang` - (Optional, Computed) The configuration of a presetCanaryHeilongjiang environment. See [`preset_canary_heilongjiang`](#env_conf-preset_canary_heilongjiang) below.
-* `preset_canary_henan` - (Optional, Computed) The configuration of a presetCanaryHenan environment. See [`preset_canary_henan`](#env_conf-preset_canary_henan) below.
-* `preset_canary_hong_kong` - (Optional, Computed) The configuration of a presetCanaryHongKong environment. See [`preset_canary_hong_kong`](#env_conf-preset_canary_hong_kong) below.
-* `preset_canary_hubei` - (Optional, Computed) The configuration of a presetCanaryHubei environment. See [`preset_canary_hubei`](#env_conf-preset_canary_hubei) below.
-* `preset_canary_hunan` - (Optional, Computed) The configuration of a presetCanaryHunan environment. See [`preset_canary_hunan`](#env_conf-preset_canary_hunan) below.
-* `preset_canary_jiangsu` - (Optional, Computed) The configuration of a presetCanaryJiangsu environment. See [`preset_canary_jiangsu`](#env_conf-preset_canary_jiangsu) below.
-* `preset_canary_jiangxi` - (Optional, Computed) The configuration of a presetCanaryJiangxi environment. See [`preset_canary_jiangxi`](#env_conf-preset_canary_jiangxi) below.
-* `preset_canary_jilin` - (Optional, Computed) The configuration of a presetCanaryJilin environment. See [`preset_canary_jilin`](#env_conf-preset_canary_jilin) below.
-* `preset_canary_liaoning` - (Optional, Computed) The configuration of a presetCanaryLiaoning environment. See [`preset_canary_liaoning`](#env_conf-preset_canary_liaoning) below.
-* `preset_canary_macau` - (Optional, Computed) The configuration of a presetCanaryMacau environment. See [`preset_canary_macau`](#env_conf-preset_canary_macau) below.
-* `preset_canary_neimenggu` - (Optional, Computed) The configuration of a presetCanaryNeimenggu environment. See [`preset_canary_neimenggu`](#env_conf-preset_canary_neimenggu) below.
-* `preset_canary_ningxia` - (Optional, Computed) The configuration of a presetCanaryNingxia environment. See [`preset_canary_ningxia`](#env_conf-preset_canary_ningxia) below.
-* `preset_canary_qinghai` - (Optional, Computed) The configuration of a presetCanaryQinghai environment. See [`preset_canary_qinghai`](#env_conf-preset_canary_qinghai) below.
-* `preset_canary_shaanxi` - (Optional, Computed) The configuration of a presetCanaryShaanxi environment. See [`preset_canary_shaanxi`](#env_conf-preset_canary_shaanxi) below.
-* `preset_canary_shandong` - (Optional, Computed) The configuration of a presetCanaryShandong environment. See [`preset_canary_shandong`](#env_conf-preset_canary_shandong) below.
-* `preset_canary_shanghai` - (Optional, Computed) The configuration of a presetCanaryShanghai environment. See [`preset_canary_shanghai`](#env_conf-preset_canary_shanghai) below.
-* `preset_canary_shanxi` - (Optional, Computed) The configuration of a presetCanaryShanxi environment. See [`preset_canary_shanxi`](#env_conf-preset_canary_shanxi) below.
-* `preset_canary_sichuan` - (Optional, Computed) The configuration of a presetCanarySichuan environment. See [`preset_canary_sichuan`](#env_conf-preset_canary_sichuan) below.
-* `preset_canary_taiwan` - (Optional, Computed) The configuration of a presetCanaryTaiwan environment. See [`preset_canary_taiwan`](#env_conf-preset_canary_taiwan) below.
-* `preset_canary_tianjin` - (Optional, Computed) The configuration of a presetCanaryTianjin environment. See [`preset_canary_tianjin`](#env_conf-preset_canary_tianjin) below.
-* `preset_canary_xinjiang` - (Optional, Computed) The configuration of a presetCanaryXinjiang environment. See [`preset_canary_xinjiang`](#env_conf-preset_canary_xinjiang) below.
-* `preset_canary_xizang` - (Optional, Computed) The configuration of a presetCanaryXizang environment. See [`preset_canary_xizang`](#env_conf-preset_canary_xizang) below.
-* `preset_canary_yunnan` - (Optional, Computed) The configuration of a presetCanaryYunnan environment. See [`preset_canary_yunnan`](#env_conf-preset_canary_yunnan) below.
-* `preset_canary_zhejiang` - (Optional, Computed) The configuration of a presetCanaryZhejiang environment. See [`preset_canary_zhejiang`](#env_conf-preset_canary_zhejiang) below.
-* `preset_canary_overseas` - (Optional, Computed) The configuration of a presetCanaryOverseas environment. See [`preset_canary_overseas`](#env_conf-preset_canary_overseas) below.
+* `staging` - (Optional, Computed, List) The configuration of a staging environment. See [`staging`](#env_conf-staging) below.
+* `production` - (Optional, Computed, List) The configuration of a production environment. See [`production`](#env_conf-production) below.
+* `preset_canary_anhui` - (Optional, Computed, List) The configuration of a presetCanaryAnhui environment. See [`preset_canary_anhui`](#env_conf-preset_canary_anhui) below.
+* `preset_canary_beijing` - (Optional, Computed, List) The configuration of a presetCanaryBeijing environment. See [`preset_canary_beijing`](#env_conf-preset_canary_beijing) below.
+* `preset_canary_chongqing` - (Optional, Computed, List) The configuration of a presetCanaryChongqing environment. See [`preset_canary_chongqing`](#env_conf-preset_canary_chongqing) below.
+* `preset_canary_fujian` - (Optional, Computed, List) The configuration of a presetCanaryFujian environment. See [`preset_canary_fujian`](#env_conf-preset_canary_fujian) below.
+* `preset_canary_gansu` - (Optional, Computed, List) The configuration of a presetCanaryGansu environment. See [`preset_canary_gansu`](#env_conf-preset_canary_gansu) below.
+* `preset_canary_guangdong` - (Optional, Computed, List) The configuration of a presetCanaryGuangdong environment. See [`preset_canary_guangdong`](#env_conf-preset_canary_guangdong) below.
+* `preset_canary_guangxi` - (Optional, Computed, List) The configuration of a presetCanaryGuangxi environment. See [`preset_canary_guangxi`](#env_conf-preset_canary_guangxi) below.
+* `preset_canary_guizhou` - (Optional, Computed, List) The configuration of a presetCanaryGuizhou environment. See [`preset_canary_guizhou`](#env_conf-preset_canary_guizhou) below.
+* `preset_canary_hainan` - (Optional, Computed, List) The configuration of a presetCanaryHainan environment. See [`preset_canary_hainan`](#env_conf-preset_canary_hainan) below.
+* `preset_canary_hebei` - (Optional, Computed, List) The configuration of a presetCanaryHebei environment. See [`preset_canary_hebei`](#env_conf-preset_canary_hebei) below.
+* `preset_canary_heilongjiang` - (Optional, Computed, List) The configuration of a presetCanaryHeilongjiang environment. See [`preset_canary_heilongjiang`](#env_conf-preset_canary_heilongjiang) below.
+* `preset_canary_henan` - (Optional, Computed, List) The configuration of a presetCanaryHenan environment. See [`preset_canary_henan`](#env_conf-preset_canary_henan) below.
+* `preset_canary_hong_kong` - (Optional, Computed, List) The configuration of a presetCanaryHongKong environment. See [`preset_canary_hong_kong`](#env_conf-preset_canary_hong_kong) below.
+* `preset_canary_hubei` - (Optional, Computed, List) The configuration of a presetCanaryHubei environment. See [`preset_canary_hubei`](#env_conf-preset_canary_hubei) below.
+* `preset_canary_hunan` - (Optional, Computed, List) The configuration of a presetCanaryHunan environment. See [`preset_canary_hunan`](#env_conf-preset_canary_hunan) below.
+* `preset_canary_jiangsu` - (Optional, Computed, List) The configuration of a presetCanaryJiangsu environment. See [`preset_canary_jiangsu`](#env_conf-preset_canary_jiangsu) below.
+* `preset_canary_jiangxi` - (Optional, Computed, List) The configuration of a presetCanaryJiangxi environment. See [`preset_canary_jiangxi`](#env_conf-preset_canary_jiangxi) below.
+* `preset_canary_jilin` - (Optional, Computed, List) The configuration of a presetCanaryJilin environment. See [`preset_canary_jilin`](#env_conf-preset_canary_jilin) below.
+* `preset_canary_liaoning` - (Optional, Computed, List) The configuration of a presetCanaryLiaoning environment. See [`preset_canary_liaoning`](#env_conf-preset_canary_liaoning) below.
+* `preset_canary_macau` - (Optional, Computed, List) The configuration of a presetCanaryMacau environment. See [`preset_canary_macau`](#env_conf-preset_canary_macau) below.
+* `preset_canary_neimenggu` - (Optional, Computed, List) The configuration of a presetCanaryNeimenggu environment. See [`preset_canary_neimenggu`](#env_conf-preset_canary_neimenggu) below.
+* `preset_canary_ningxia` - (Optional, Computed, List) The configuration of a presetCanaryNingxia environment. See [`preset_canary_ningxia`](#env_conf-preset_canary_ningxia) below.
+* `preset_canary_qinghai` - (Optional, Computed, List) The configuration of a presetCanaryQinghai environment. See [`preset_canary_qinghai`](#env_conf-preset_canary_qinghai) below.
+* `preset_canary_shaanxi` - (Optional, Computed, List) The configuration of a presetCanaryShaanxi environment. See [`preset_canary_shaanxi`](#env_conf-preset_canary_shaanxi) below.
+* `preset_canary_shandong` - (Optional, Computed, List) The configuration of a presetCanaryShandong environment. See [`preset_canary_shandong`](#env_conf-preset_canary_shandong) below.
+* `preset_canary_shanghai` - (Optional, Computed, List) The configuration of a presetCanaryShanghai environment. See [`preset_canary_shanghai`](#env_conf-preset_canary_shanghai) below.
+* `preset_canary_shanxi` - (Optional, Computed, List) The configuration of a presetCanaryShanxi environment. See [`preset_canary_shanxi`](#env_conf-preset_canary_shanxi) below.
+* `preset_canary_sichuan` - (Optional, Computed, List) The configuration of a presetCanarySichuan environment. See [`preset_canary_sichuan`](#env_conf-preset_canary_sichuan) below.
+* `preset_canary_taiwan` - (Optional, Computed, List) The configuration of a presetCanaryTaiwan environment. See [`preset_canary_taiwan`](#env_conf-preset_canary_taiwan) below.
+* `preset_canary_tianjin` - (Optional, Computed, List) The configuration of a presetCanaryTianjin environment. See [`preset_canary_tianjin`](#env_conf-preset_canary_tianjin) below.
+* `preset_canary_xinjiang` - (Optional, Computed, List) The configuration of a presetCanaryXinjiang environment. See [`preset_canary_xinjiang`](#env_conf-preset_canary_xinjiang) below.
+* `preset_canary_xizang` - (Optional, Computed, List) The configuration of a presetCanaryXizang environment. See [`preset_canary_xizang`](#env_conf-preset_canary_xizang) below.
+* `preset_canary_yunnan` - (Optional, Computed, List) The configuration of a presetCanaryYunnan environment. See [`preset_canary_yunnan`](#env_conf-preset_canary_yunnan) below.
+* `preset_canary_zhejiang` - (Optional, Computed, List) The configuration of a presetCanaryZhejiang environment. See [`preset_canary_zhejiang`](#env_conf-preset_canary_zhejiang) below.
+* `preset_canary_overseas` - (Optional, Computed, List) The configuration of a presetCanaryOverseas environment. See [`preset_canary_overseas`](#env_conf-preset_canary_overseas) below.
 
 ---
 

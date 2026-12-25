@@ -142,7 +142,7 @@ The following arguments are supported:
   - `Lite`: Lite cluster.
 * `components` - (Optional, List) Component (software instance) See [`components`](#components) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
 * `hpn_zone` - (Optional, String) Cluster Number
-* `ignore_failed_node_tasks` - (Optional, Bool) Whether to allow skipping failed nodes. Default value: `False`
+* `ignore_failed_node_tasks` - (Optional, Bool) Whether to allow skipping failed nodes. Defaults to `False`.
 * `networks` - (Optional, List) Network Information See [`networks`](#networks) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
 * `nimiz_vswitches` - (Optional, List) Node virtual switch
 * `node_groups` - (Optional, List) Node Group List See [`node_groups`](#node_groups) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
@@ -316,6 +316,7 @@ The node_groups-nodes supports the following:
 ### `node_groups-system_disk`
 
 The node_groups-system_disk supports the following:
+
 * `category` - (Optional, String, Available since v2.4.0) The category of the system disk. Valid values: `cloud_essd`.
 * `performance_level` - (Optional, String, Available since v2.4.0) The performance level of the system disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
 * `size` - (Optional, Int, Available since v2.4.0) The size of the system disk, in GB.

@@ -75,6 +75,7 @@ resource "alicloud_esa_error_pages_redirect_rule" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `error_pages_redirect` - (Required, List) Error code redirection. See [`error_pages_redirect`](#error_pages_redirect) below.
 * `rule` - (Optional, Computed, String) Rule content, which uses conditional expressions to match user requests. Set `rule`, `rule_name` and `rule_enable` together to create a rule-based configuration; omitting all three creates a site-level global configuration and this attribute reads back null. Omitting the attributes after creation retains the current values. There are two usage scenarios:
   - Match all incoming requests: Set the value to `true`.
@@ -90,12 +91,14 @@ The following arguments are supported:
 ### `error_pages_redirect`
 
 The error_pages_redirect supports the following:
+
 * `status_code` - (Required, String) The response status code used by the node when returning the redirection address to the client. Valid values: `400`, `403`, `404`, `405`, `414`, `416`, `500`, `501`, `502`, `503`, `504`.
 * `target_url` - (Required, String) The target URL after redirection. Must be an absolute URL, for example `https://example.com/notfound`; a relative URL is rejected at plan time.
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above. The value is formulated as `<site_id>:<config_id>`.
 * `config_id` - (Int) Configuration ID.
 * `config_type` - (String) Configuration type. `global` for a site-level global configuration (created by omitting `rule`, `rule_name` and `rule_enable`), `rule` for a rule-based configuration.
@@ -103,6 +106,7 @@ The following attributes are exported:
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Error Pages Redirect Rule.
 * `delete` - (Defaults to 5 mins) Used when delete the Error Pages Redirect Rule.
 * `update` - (Defaults to 5 mins) Used when update the Error Pages Redirect Rule.

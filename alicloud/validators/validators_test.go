@@ -1149,3 +1149,107 @@ func TestUnitCommonUpperLowerCaseDiffSuppressFunc(t *testing.T) {
 		})
 	}
 }
+
+func TestUnitCommonIPv6CidrDiffSuppressFunc(t *testing.T) {
+	testCases := []struct {
+		name        string
+		oldValue    string
+		newValue    string
+		expected    bool
+		description string
+	}{
+		{
+			name:        "Same_Expanded_Form",
+			oldValue:    "2001:0db8:0000:0000:0000:0000:0000:0000/32",
+			newValue:    "2001:0db8:0000:0000:0000:0000:0000:0000/32",
+			expected:    true,
+			description: "Identical IPv6 CIDRs should suppress diff",
+		},
+		{
+			name:        "Expanded_And_Compressed",
+			oldValue:    "2001:0db8:0000:0000:0000:0000:0000:0000/32",
+			newValue:    "2001:db8::/32",
+			expected:    true,
+			description: "Expanded and compressed IPv6 CIDRs are equivalent",
+		},
+		{
+			name:        "Compressed_And_Expanded",
+			oldValue:    "2001:db8::/32",
+			newValue:    "2001:0db8:0000:0000:0000:0000:0000:0000/32",
+			expected:    true,
+			description: "Compressed and expanded IPv6 CIDRs are equivalent",
+		},
+		{
+			name:        "Different_Letter_Case",
+			oldValue:    "2001:DB8::/32",
+			newValue:    "2001:db8::/32",
+			expected:    true,
+			description: "IPv6 CIDRs differing only in letter case are equivalent",
+		},
+		{
+			name:        "Different_Prefix_Length",
+			oldValue:    "2001:db8::/32",
+			newValue:    "2001:db8::/48",
+			expected:    false,
+			description: "IPv6 CIDRs with different prefix lengths should not suppress diff",
+		},
+		{
+			name:        "Different_Network",
+			oldValue:    "2001:db8::/32",
+			newValue:    "2001:db9::/32",
+			expected:    false,
+			description: "Different IPv6 networks should not suppress diff",
+		},
+		{
+			name:        "Host_Bits_Ignored",
+			oldValue:    "2001:db8::1/32",
+			newValue:    "2001:db8::/32",
+			expected:    true,
+			description: "IPv6 CIDRs are compared by network address and mask",
+		},
+		{
+			name:        "IPv4_Same_Form",
+			oldValue:    "10.0.0.0/8",
+			newValue:    "10.0.0.0/8",
+			expected:    true,
+			description: "Identical IPv4 CIDRs should suppress diff",
+		},
+		{
+			name:        "IPv4_Equivalent_Different_Form",
+			oldValue:    "10.0.0.0/8",
+			newValue:    "10.0.0.1/8",
+			expected:    false,
+			description: "IPv4 CIDRs keep the default diff behavior",
+		},
+		{
+			name:        "IPv4_And_IPv6",
+			oldValue:    "10.0.0.0/8",
+			newValue:    "2001:db8::/32",
+			expected:    false,
+			description: "IPv4 and IPv6 CIDRs are never equivalent",
+		},
+		{
+			name:        "Invalid_Old_Cidr",
+			oldValue:    "not-a-cidr",
+			newValue:    "2001:db8::/32",
+			expected:    false,
+			description: "Invalid CIDR should not suppress diff",
+		},
+		{
+			name:        "Invalid_New_Cidr",
+			oldValue:    "2001:db8::/32",
+			newValue:    "not-a-cidr",
+			expected:    false,
+			description: "Invalid CIDR should not suppress diff",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, map[string]*schema.Schema{}, map[string]interface{}{})
+
+			result := IPv6CidrDiffSuppressFunc("key", tc.oldValue, tc.newValue, d)
+			assert.Equal(t, tc.expected, result, tc.description)
+		})
+	}
+}

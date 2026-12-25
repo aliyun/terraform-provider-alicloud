@@ -64,12 +64,12 @@ The following arguments are supported:
 
 * `ids` - (Optional, Computed, List, Available since v1.53.0) A list of Instance IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Instance name.
-* `instance_type` - (Optional, String) The instance architecture. Default value: `replicate`. Valid values: `replicate`, `sharding`.
+* `instance_type` - (Optional, String) The instance architecture. Defaults to `replicate`. Valid values: `replicate`, `sharding`.
 * `instance_class` - (Optional, String) The instance type.
 * `availability_zone` - (Optional, String) The zone ID.
 * `status` - (Optional, String, Available since v1.271.0) The instance status.
 * `tags` - (Optional, Map, Available since v1.66.0) A mapping of tags to assign to the resource.
-* `enable_details` - (Optional, Bool, Available since v1.271.0) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `enable_details` - (Optional, Bool, Available since v1.271.0) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `output_file` - (Optional, String) The name of file that can save the collection of instances after running `terraform plan`.
 
 ## Attributes Reference

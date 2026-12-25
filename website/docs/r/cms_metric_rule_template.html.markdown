@@ -69,7 +69,7 @@ The following arguments are supported:
   - `2`: Alert notifications are sent by using Phone, SMS, Email, TradeManager and DingTalk chatbots.
   - `3`: Alert notifications are sent by using SMS, Email, TradeManager and DingTalk chatbots.
   - `4`: Alert notifications are sent by using TradeManager and DingTalk chatbots.
-* `silence_time` - (Optional, Int) The mute period during which notifications are not repeatedly sent for an alert. Unit: seconds. Default value: `86400`. Valid values: `0` to `86400`.
+* `silence_time` - (Optional, Int) The mute period during which notifications are not repeatedly sent for an alert. Unit: seconds. Defaults to `86400`. Valid values: `0` to `86400`.
 * `webhook` - (Optional, String) The callback URL to which a POST request is sent when an alert is triggered based on the alert rule.
 * `enable_start_time` - (Optional, String) The beginning of the time period during which the alert rule is effective. Valid values: `00` to `23`. The value `00` indicates 00:00 and the value `23` indicates 23:00.
 * `enable_end_time` - (Optional, String) The end of the time period during which the alert rule is effective. Valid values: `00` to `23`. The value `00` indicates 00:59 and the value `23` indicates 23:59.

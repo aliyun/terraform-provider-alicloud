@@ -60,8 +60,9 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 ## Argument Reference
 
 The following arguments are supported:
+
 * `bandwidth` - (Required, String) The maximum bandwidth of the Internet Shared Bandwidth instance. Unit: Mbit/s.
-Valid values: `1` to `1000`. Default value: `1`.
+Defaults to `1`. Valid values: `1` to `1000`.
 * `bandwidth_package_name` - (Optional, Computed, String, Available since v1.120.0) The description of the EIP bandwidth plan. The description must be 2 to 256 characters in length. It must start with a letter but cannot start with `http://` or `https://`.
 * `deletion_protection` - (Optional, Bool, Available since v1.124.4) Specifies whether to enable deletion protection. Valid values:
 
@@ -69,31 +70,32 @@ Valid values: `1` to `1000`. Default value: `1`.
   - `false`: no
 * `description` - (Optional, String) The description of the Internet Shared Bandwidth instance.
 The description must be 0 to 256 characters in length and cannot start with `http://` or `https://`.
-* `force` - (Optional, String) Specifies whether to forcefully delete the Internet Shared Bandwidth instance. Valid values:
+* `force` - (Optional, String) Specifies whether to forcefully delete the Internet Shared Bandwidth instance. Defaults to `false`. Valid values:
 
-  - `false` (default): deletes the Internet Shared Bandwidth instance only when no EIPs are associated with the Internet Shared Bandwidth instance.
+  - `false`: deletes the Internet Shared Bandwidth instance only when no EIPs are associated with the Internet Shared Bandwidth instance.
   - `true`: disassociates all EIPs from the Internet Shared Bandwidth instance and deletes the Internet Shared Bandwidth instance.
-* `internet_charge_type` - (Optional, ForceNew, String) Billing method of Internet Shared Bandwidth. Valid values: `PayBy95`, `PayByBandwidth`, `PayByTraffic`, `PayByDominantTraffic`, `PayByOld95`.
+* `internet_charge_type` - (Optional, ForceNew, String) Billing method of Internet Shared Bandwidth. Defaults to `PayByBandwidth`. Valid values: `PayBy95`, `PayByBandwidth`, `PayByTraffic`, `PayByDominantTraffic`, `PayByOld95`.
 `PayByTraffic`: billed by primary traffic.
 
-  - `PayByBandwidth` (default): Billing by bandwidth.
+  - `PayByBandwidth`: Billing by bandwidth.
   - `PayBy95`: Billed as Enhanced 95.
   - `PayByDominantTraffic`: billed by primary traffic.
-* `isp` - (Optional, ForceNew, Computed, String, Available since v1.90.1) The line type. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`, `BGP_International`.
+* `isp` - (Optional, ForceNew, Computed, String, Available since v1.90.1) The line type. Defaults to `BGP`. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`, `BGP_International`.
 
-  - `BGP` (default) All regions support BGP (Multi-ISP).
+  - `BGP` All regions support BGP (Multi-ISP).
   - `BGP_PRO` BGP (Multi-ISP) Pro lines are available in the China (Hong Kong), Singapore, Japan (Tokyo), Philippines (Manila), Malaysia (Kuala Lumpur), Indonesia (Jakarta), and Thailand (Bangkok) regions.
 
 If you are allowed to use single-ISP bandwidth, you can also use one of the following values:
 
-- `ChinaTelecom`
-- `ChinaUnicom`
-- `ChinaMobile`
-- `ChinaTelecom_L2`
-- `ChinaUnicom_L2`
-- `ChinaMobile_L2`
+* `ChinaTelecom`
+* `ChinaUnicom`
+* `ChinaMobile`
+* `ChinaTelecom_L2`
+* `ChinaUnicom_L2`
+* `ChinaMobile_L2`
 
 If your services are deployed in China East 1 Finance, this parameter is required and you must set the value to `BGP_FinanceCloud`.
+
 * `ratio` - (Optional, ForceNew, Computed, Int, Available since v1.55.3) The percentage of the minimum bandwidth commitment. The value is only `20`.
 
  This parameter is required when the value of `InternetChargeType` is `PayBy95`.
@@ -109,20 +111,23 @@ If your services are deployed in China East 1 Finance, this parameter is require
 * `zone` - (Optional, String, Available since v1.120.0) The zone of the Internet Shared Bandwidth instance. This parameter is required if you create an Internet Shared Bandwidth instance for a cloud box.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
+
 * `name` - (Deprecated since v1.120.0, String). Field `name` has been deprecated from provider version 1.120.0. New field `bandwidth_package_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 * `payment_type` - (String) The billing type of the Internet Shared Bandwidth instance. Valid values: `PayAsYouGo`, `Subscription`.
 * `create_time` - (String) The creation time.
 * `region_id` - (String) The pagination token that is used in the next request to retrieve a new page of results.
-* `status` - (String) The status of the Internet Shared Bandwidth instance. Default value: `Available`.
+* `status` - (String) The status of the Internet Shared Bandwidth instance. Defaults to `Available`.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Common Bandwidth Package.
 * `delete` - (Defaults to 5 mins) Used when delete the Common Bandwidth Package.
 * `update` - (Defaults to 5 mins) Used when update the Common Bandwidth Package.

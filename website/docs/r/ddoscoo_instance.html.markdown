@@ -75,7 +75,7 @@ The following arguments are supported:
 * `normal_qps` - (Optional, Computed, String, Available since v1.214.0) The clean QPS provided by the instance.
 
   -> **NOTE:** `normal_qps` is valid only when `product_type` is set to `ddosDip`. From version 1.248.0, `normal_qps` can be modified.
-* `edition_sale` - (Optional, ForceNew, Computed, String, Available since v1.212.0) The mitigation plan of the instance. Default value: `coop`. Valid values:
+* `edition_sale` - (Optional, ForceNew, Computed, String, Available since v1.212.0) The mitigation plan of the instance. Defaults to `coop`. Valid values:
   - `coop`: Anti-DDoS Pro instance of the Profession mitigation plan.
 * `product_plan` - (Optional, Computed, String, Available since v1.214.0) The mitigation plan of the instance. Valid values:
   - `0`: The Insurance mitigation plan.
@@ -84,7 +84,7 @@ The following arguments are supported:
   - `3`: The Secure Chinese Mainland Acceleration (Sec-CMA) mitigation plan.
 
   -> **NOTE:** `product_plan` is valid only when `product_type` is set to `ddosDip`. From version 1.248.0, `product_plan` can be modified.
-* `address_type` - (Optional, ForceNew, Computed, String, Available since v1.212.0) The IP version of the IP address. Default value: `Ipv4`. Valid values: `Ipv4`, `Ipv6`.
+* `address_type` - (Optional, ForceNew, Computed, String, Available since v1.212.0) The IP version of the IP address. Defaults to `Ipv4`. Valid values: `Ipv4`, `Ipv6`.
 
   -> **NOTE:** `address_type` is valid only when `product_type` is set to `ddoscoo` or `ddoscoo_intl`.
 * `bandwidth_mode` - (Optional, String, Available since v1.212.0) The mitigation plan of the instance. Valid values:
@@ -98,13 +98,13 @@ The following arguments are supported:
   - `1`: The Enhanced function plan.
 
   -> **NOTE:** From version 1.248.0, `function_version` can be modified.
-* `product_type` - (Optional, String, Available since v1.125.0) The product type for purchasing DDOSCOO instances used to differ different account type. Default value: `ddoscoo`. Valid values:
+* `product_type` - (Optional, String, Available since v1.125.0) The product type for purchasing DDOSCOO instances used to differ different account type. Defaults to `ddoscoo`. Valid values:
   - `ddoscoo`: Anti-DDoS Pro. Only supports domestic account.
   - `ddoscoo_intl`: Anti-DDoS Pro. Only supports to international account.
   - `ddosDip`: Anti-DDoS Premium.
 
   -> **NOTE:** From version 1.214.0, `product_type` can be set to `ddosDip`.
-* `period` - (Optional, Int) The duration that you will buy DdosCoo instance (in month). Valid values: `1~9`, `12`, `24`, `36`. Default value: `1`. At present, the provider does not support modify `period`.
+* `period` - (Optional, Int) The duration that you will buy DdosCoo instance (in month). Defaults to `1`. Valid values: `1~9`, `12`, `24`, `36`. At present, the provider does not support modify `period`.
 * `tags` - (Optional, Map, Available since v1.248.0) A mapping of tags to assign to the resource.
 * `modify_type` - (Optional, String, Available since v1.248.0) The type of modification. Valid values: `UPGRADE`, `DOWNGRADE`.
 

@@ -82,9 +82,9 @@ The following arguments are supported:
   - Can contain Chinese characters, English characters, underscores (_), dashes (-), and numbers, and can be 2 to 256 characters in length.
 * `account_name` - (Required, ForceNew, String) Account Name
 * `account_password` - (Required, Sensitive, String) Account Password
-* `character_type` - (Optional, ForceNew, Computed, String, Available since v1.241.0) The account Comment Information type. Value:
+* `character_type` - (Optional, ForceNew, Computed, String, Available since v1.241.0) The account Comment Information type. Defaults to `normal`. Valid values:
   - `db`: shard account.
-  - `normal`: The replica set account. (The default value).
+  - `normal`: The replica set account.
 
   -> **NOTE:** When setting the account type to normal, the AccountName must be root. This selection does not create a new account; instead, Terraform will update the password for the existing root account.
 

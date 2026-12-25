@@ -166,8 +166,8 @@ The rules supports the following:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
 * `rule_enable` - (Optional, String) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
-  - on: open.
-  - off: close.
+  - `on`: open.
+  - `off`: close.
 * `rule_name` - (Optional, String) Rule name. When adding global configuration, this parameter does not need to be set.
 * `sequence` - (Optional, Int) Order of rule execution. The smaller the value, the higher the priority for execution.
 * `terminates` - (Optional, Bool) Whether to terminate the execution of subsequent rules.

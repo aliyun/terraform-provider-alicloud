@@ -50,8 +50,8 @@ resource "alicloud_kms_key" "default" {
 
 The following arguments are supported:
 
-* `automatic_rotation` - (Optional, Computed, String) Specifies whether to enable automatic key rotation. Default value: `Disabled`. Valid values: `Enabled`, `Disabled`.
-* `deletion_protection` - (Optional, Computed, String, Available since v1.240.0) Specifies whether to enable deletion protection. Default value: `Disabled`. Valid values: `Enabled`, `Disabled`.
+* `automatic_rotation` - (Optional, Computed, String) Specifies whether to enable automatic key rotation. Defaults to `Disabled`. Valid values: `Enabled`, `Disabled`.
+* `deletion_protection` - (Optional, Computed, String, Available since v1.240.0) Specifies whether to enable deletion protection. Defaults to `Disabled`. Valid values: `Enabled`, `Disabled`.
 * `deletion_protection_description` - (Optional, String, Available since v1.240.0) The description of deletion protection.
 
   -> **NOTE:** `deletion_protection_description` takes effect only if `deletion_protection` is set to `Enabled`.
@@ -59,7 +59,7 @@ The following arguments are supported:
 * `dkms_instance_id` - (Optional, ForceNew, Computed, String, Available since v1.183.0) The ID of the KMS instance. If specified, the key is created in the specified KMS instance; if omitted, a default key (master key) is created in the current region.
 
   -> **NOTE:** The two types of keys differ in capability: only keys in KMS instances support key policies (`policy`), and the valid values of `key_spec` and `rotation_interval` are determined by the key management type. For more information, see [CreateKey](https://www.alibabacloud.com/help/en/kms/developer-reference/api-createkey).
-* `key_spec` - (Optional, ForceNew, Computed, String) The specification of the key. Default value: `Aliyun_AES_256`. Valid values: `Aliyun_AES_256`, `Aliyun_AES_128`, `Aliyun_AES_192`, `Aliyun_SM4`, `RSA_2048`, `RSA_3072`, `EC_P256`, `EC_P256K`, `EC_SM2`.
+* `key_spec` - (Optional, ForceNew, Computed, String) The specification of the key. Defaults to `Aliyun_AES_256`. Valid values: `Aliyun_AES_256`, `Aliyun_AES_128`, `Aliyun_AES_192`, `Aliyun_SM4`, `RSA_2048`, `RSA_3072`, `EC_P256`, `EC_P256K`, `EC_SM2`.
 
   -> **NOTE:** The valid values vary based on the key management type. For keys in KMS instances, the supported specifications are determined by the instance type.
 * `key_usage` - (Optional, Computed, ForceNew, String) The usage of the key. If omitted, KMS selects the default based on `key_spec`: `SIGN/VERIFY` for specifications that support signing, and `ENCRYPT/DECRYPT` otherwise. Valid values:
@@ -72,7 +72,7 @@ The following arguments are supported:
 * `policy` - (Optional, Computed, String, Available since v1.224.0) The content of the key policy. The value is in the JSON format. The value can be up to 32,768 bytes in length. For more information, see [How to use it](https://www.alibabacloud.com/help/en/kms/developer-reference/api-setkeypolicy).
 
   -> **NOTE:** This parameter takes effect only on keys in KMS instances (`dkms_instance_id` specified). Default keys do not support key policies, and this parameter does not take effect on them.
-* `protection_level` - (Optional, ForceNew, String) The protection level of the key. Default value: `SOFTWARE`. Valid values: `SOFTWARE`, `HSM`.
+* `protection_level` - (Optional, ForceNew, String) The protection level of the key. Defaults to `SOFTWARE`. Valid values: `SOFTWARE`, `HSM`.
 
   -> **NOTE:** The default value does not take effect when `dkms_instance_id` is specified. In this case, this parameter is ignored and the instance type determines the protection level: keys in a software key management instance are `SOFTWARE`, and keys in a hardware key management instance are `HSM`. For keys whose actual protection level is `HSM` (such as hardware instance keys), explicitly set `protection_level` to `HSM`. Otherwise, the configuration (default `SOFTWARE`) never matches the actual level and Terraform forces key recreation on every apply.
 * `rotation_interval` - (Optional, String) The period of automatic key rotation. The following units are supported: d (day), h (hour), m (minute), and s (second). For example, you can use either 7d or 604800s to specify a seven-day interval.

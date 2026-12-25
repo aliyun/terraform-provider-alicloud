@@ -53,7 +53,7 @@ The following arguments are supported:
 
 * `engine` - (Required, ForceNew, String) The database engine. Valid values: `mysql`, `mariadb`, `PostgreSQL`.
 * `engine_version` - (Required, ForceNew, String) The version of the database engine. Valid values: `10.0`, `10.3`, `11.0`, `12.0`, `13.0`, `14.0`, `15.0`, `5.1`, `5.5`, `5.6`, `5.7`, `8.0`, `8.4`.
-* `param_detail` - (Required) Parameter list. See [`param_detail`](#param_detail) below.
+* `param_detail` - (Required, List) Parameter list. See [`param_detail`](#param_detail) below.
 * `parameter_group_desc` - (Optional, String) The description of the parameter template.
 * `parameter_group_name` - (Required, String) The name of the parameter template.
 

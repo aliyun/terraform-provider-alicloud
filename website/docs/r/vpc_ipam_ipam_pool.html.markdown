@@ -68,13 +68,13 @@ IPv4 network mask value range: 0 to 32 bits, and the IPv6 network mask value ran
 * `allocation_min_cidr_mask` - (Optional, Int) The minimum Network mask assigned by the IPAM address pool.
 IPv4 network mask value range: 0 to 32 bits, and the IPv6 network mask value range is 0 to 128 bits.
 * `auto_import` - (Optional, Bool) Whether the automatic import function is enabled for the address pool.
-* `clear_allocation_default_cidr_mask` - (Optional, Bool) Whether to clear the default network mask of the IPAM address pool. Value:
+* `clear_allocation_default_cidr_mask` - (Optional, Bool) Whether to clear the default network mask of the IPAM address pool. Valid values:
   - `true`: Yes.
   - `false`: No.
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
-* `ip_version` - (Optional, ForceNew, Computed, String) The IP protocol version. Values: IPv4、IPv6.
+* `ip_version` - (Optional, ForceNew, Computed, String) The IP protocol version. Valid values: `IPv4`, `IPv6`.
 * `ipam_pool_description` - (Optional, String) The description of the IPAM address pool.
 It must be 2 to 256 characters in length and must start with an English letter or a Chinese character, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
 * `ipam_pool_name` - (Optional, Computed, String) The name of the resource.

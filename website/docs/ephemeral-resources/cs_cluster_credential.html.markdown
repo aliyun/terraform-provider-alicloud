@@ -51,8 +51,8 @@ ephemeral "alicloud_cs_cluster_credential" "example" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required) The ID of the target cluster.
-* `temporary_duration_minutes` - (Optional) Automatic expiration time of the returned credential. The valid value between `15` and `4320`, in minutes. When this field is omitted, the expiration time is determined by the system automatically and reported in `expiration`.
+* `cluster_id` - (Required, String) The ID of the target cluster.
+* `temporary_duration_minutes` - (Optional, Int) Automatic expiration time of the returned credential. The valid value between `15` and `4320`, in minutes. When this field is omitted, the expiration time is determined by the system automatically and reported in `expiration`.
 
 ## Attributes Reference
 

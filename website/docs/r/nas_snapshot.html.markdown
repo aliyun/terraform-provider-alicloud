@@ -60,8 +60,8 @@ The following arguments are supported:
 * `description` - (Optional, ForceNew, String) The description of the snapshot. It must be `2` to `256` characters in length and cannot start with `https://` or `https://`.
 * `file_system_id` - (Required, ForceNew, String) The ID of the file system.
 * `retention_days` - (Optional, ForceNew, Int) The retention period of the snapshot. Unit: days. Valid values:
-  * `-1`: The default value. Auto snapshots are permanently retained. After the number of auto snapshots exceeds the upper limit, the earliest auto snapshot is automatically deleted.
-  * `1` to `65536`: Auto snapshots are retained for the specified days. After the retention period of auto snapshots expires, the auto snapshots are automatically deleted.
+  - `-1`: The default value. Auto snapshots are permanently retained. After the number of auto snapshots exceeds the upper limit, the earliest auto snapshot is automatically deleted.
+  - `1` to `65536`: Auto snapshots are retained for the specified days. After the retention period of auto snapshots expires, the auto snapshots are automatically deleted.
 * `snapshot_name` - (Optional, ForceNew, String) SnapshotName. It must be `2` to `128` characters in length and must start with a letter, but cannot start with `https://` or `https://`.
 
 ## Attributes Reference

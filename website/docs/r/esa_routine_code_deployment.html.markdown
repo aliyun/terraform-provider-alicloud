@@ -60,8 +60,8 @@ The following arguments are supported:
 
 * `routine_name` - (Required, ForceNew, String) The name of the routine to deploy.
 * `env` - (Required, ForceNew, String) The target environment. Valid values: `staging`, `production`.
-* `strategy` - (Optional, ForceNew, String) The deployment strategy. Valid values: `percentage`. Default value: `percentage`.
-* `code_versions` - (Required, ForceNew) The list of code versions and their traffic percentages. At most two versions are supported, and the percentages must sum to 100. See [`code_versions`](#code_versions) below.
+* `strategy` - (Optional, ForceNew, String) The deployment strategy. Defaults to `percentage`. Valid values: `percentage`.
+* `code_versions` - (Required, ForceNew, List) The list of code versions and their traffic percentages. At most two versions are supported, and the percentages must sum to 100. See [`code_versions`](#code_versions) below.
 
 ---
 

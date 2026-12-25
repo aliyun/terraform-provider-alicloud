@@ -43,7 +43,7 @@ resource "alicloud_hbr_vault" "example" {
 The following arguments are supported:
 
 * `description` - (Optional, String) The description of Vault. The default is an empty string.
-* `encrypt_type` - (Optional, ForceNew, Computed, String, Available since v1.173.0) Source Encryption Type，It is valid only when `vault_type` is `STANDARD` or `OTS_BACKUP`. Default value: `HBR_PRIVATE`. Valid values:
+* `encrypt_type` - (Optional, ForceNew, Computed, String, Available since v1.173.0) Source Encryption Type，It is valid only when `vault_type` is `STANDARD` or `OTS_BACKUP`. Defaults to `HBR_PRIVATE`. Valid values:
   - `HBR_PRIVATE`: HBR is fully hosted, uses the backup service's own encryption method.
   - `KMS`: Use Alibaba Cloud Kms to encryption.
 * `kms_key_id` - (Optional, ForceNew, String, Available since v1.173.0) The key id or alias name of Alibaba Cloud Kms. It is required and valid only when `encrypt_type` is `KMS`.

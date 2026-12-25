@@ -59,7 +59,7 @@ resource "alicloud_cr_internet_endpoint" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) The ID of the Container Registry Enterprise Edition instance.
-* `entries` - (Optional) The ACL entries of the Internet endpoint. See [`entries`](#entries) below.
+* `entries` - (Optional, List) The ACL entries of the Internet endpoint. See [`entries`](#entries) below.
 
 ---
 

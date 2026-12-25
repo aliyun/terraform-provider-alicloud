@@ -192,6 +192,34 @@ func TestUnitIndentParseDocsMultipleRootsAndAncestorFallback(t *testing.T) {
 	}
 }
 
+// TestUnitIndentParseDocsSublistMarkers verifies the MD004 sublist shape:
+// nested levels alternate `-` and `*`; legacy `+` markers are also accepted.
+func TestUnitIndentParseDocsSublistMarkers(t *testing.T) {
+	body := "## Attributes Reference\n\n" +
+		"* `root` - desc.\n" +
+		"  - `child` - desc.\n" +
+		"    * `grandchild` - desc.\n" +
+		"    * `v1`: a value, not an attribute.\n" +
+		"  - `peer` - desc.\n" +
+		"* `sibling` - desc.\n" +
+		"* `legacy` - desc.\n" +
+		"  - `legacy_child` - desc.\n" +
+		"    + `legacy_grandchild` - desc.\n" +
+		"    + `v1`: a value, not an attribute.\n" +
+		"## Timeouts\n"
+	attrs, err := indentFixtureDocs(t, "fixture_sublist_markers", body)
+	if err != nil {
+		t.Fatalf("parseResourceDocs failed: %s", err)
+	}
+	want := []string{
+		"legacy", "legacy.legacy_child", "legacy.legacy_child.legacy_grandchild",
+		"root", "root.child", "root.child.grandchild", "root.peer", "sibling",
+	}
+	if got := indentAttrNames(attrs); !equalStrings(got, want) {
+		t.Fatalf("sublist paths = %v; want %v", got, want)
+	}
+}
+
 // TestUnitIndentParseDocsBlockScopeResets verifies that a `### `block“ heading
 // opens a fresh scope: the indentation context of the preceding nested list
 // (depth, current field, detected step) does not bleed into the block's own

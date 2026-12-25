@@ -108,7 +108,7 @@ The following arguments are supported:
 * `connection_string_prefix` - (Required, String) The IP address of the internal endpoint.
 * `port` - (Required, String) The port number of the internal endpoint. You can specify the port number for the internal endpoint.Valid values: `3000` to `5999`.
 * `db_instance_endpoint_description` - (Optional, Computed, String) The user-defined description of the endpoint.
-* `node_items` - (Required) The information about the node that is configured for the endpoint.  It contains two sub-fields(`node_id` and weight). See [`node_items`](#node_items) below.
+* `node_items` - (Required, List) The information about the node that is configured for the endpoint.  It contains two sub-fields(`node_id` and weight). See [`node_items`](#node_items) below.
 
 ---
 

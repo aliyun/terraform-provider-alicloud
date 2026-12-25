@@ -91,8 +91,8 @@ The following arguments are supported:
 
 * `dst_port_range` - (Optional, Computed, String) QoS rule traffic matches the destination port number range. Value range: `0` to `65535`. If not, the value is - 1. Currently, only a single port number is supported, and the start and end of the port number must be the same. The corresponding destination port number range is fixed for different protocol types. The values are as follows:
   - `ALL`:-1/-1, not editable.
-  - **ICMP(IPv4)**:-1/-1, non-editable.
-  - **ICMPv6(IPv6)**:-1/-1, non-editable.
+  - `ICMP(IPv4)`:-1/-1, non-editable.
+  - `ICMPv6(IPv6)`:-1/-1, non-editable.
   - `TCP`:-1/-1, editable.
   - `UDP`:-1/-1, editable.
   - `GRE`:-1/-1, not editable.
@@ -100,7 +100,7 @@ The following arguments are supported:
   - `Telnet`:23/23, not editable.
   - `HTTP`:80/80, non-editable.
   - `HTTPS`:443/443, which cannot be edited.
-  - **MS SQL**:1443/1443, which cannot be edited.
+  - `MS SQL`:1443/1443, which cannot be edited.
   - `Oracle`:1521/1521, non-editable.
   - `MySql`:3306/3306, non-editable.
   - `RDP`:3389/3389, non-editable.

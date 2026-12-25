@@ -111,7 +111,7 @@ func (d *dataSetsDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 			},
 			"total_count": schema.Int64Attribute{
 				Computed:    true,
-				Description: "The number of datasets returned by `ListDataSets` before the provider-side exact-match and `ids` filters are applied.",
+				Description: "The number of unique datasets after `DataSetId` deduplication and before the provider-side exact-match and `ids` filters are applied.",
 			},
 			"sets": schema.ListAttribute{
 				Computed:    true,

@@ -1,6 +1,7 @@
 package alb
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -691,6 +692,149 @@ func (s *AlbService) DescribeAlbRule(id, direction string) (object map[string]in
 		return object, errs.WrapErrorf(errs.NotFoundErr("ALB", id), errs.NotFoundWithResponse, response)
 	}
 	return
+}
+
+// AlbRuleNextAvailablePriority returns the next available priority of the
+// listener: the max priority of its existing rules plus one, or 1 when the
+// listener has no rule yet. Priorities are unique per listener regardless of
+// direction (the CreateRule Priority contract states "同一个监听内规则优先级
+// 必须唯一"), and ListRules without Direction returns only the Request rules,
+// so the scan runs once per direction (Request and Response) and merges the
+// two maxima: a single-direction scan would underestimate the max on listeners
+// that mix directions and the create would then keep conflicting until the
+// retry budget is spent. The Response scan degrades gracefully when the
+// listener's ALB instance does not support Response rules (the basic edition)
+// so that basic-edition listeners keep allocating normally.
+func (s *AlbService) AlbRuleNextAvailablePriority(listenerId string, timeout time.Duration) (priority int, err error) {
+	if timeout <= 0 {
+		timeout = 5 * time.Minute
+	}
+	// The deadline bounds the whole scan, including the per-page retries, so
+	// the allocation stays inside the caller's operation budget.
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	maxPriority := 0
+	for _, direction := range []string{"Request", "Response"} {
+		directionalMax, scanErr := s.albRuleMaxPriority(ctx, listenerId, direction)
+		if scanErr != nil {
+			// The official contract states the basic ALB edition does not
+			// support Response rules: the API then answers an empty rule list,
+			// but a gateway path that rejects the direction outright must not
+			// block priority allocation on basic-edition listeners. Any other
+			// error is a real failure and surfaces as before.
+			if direction == "Response" && errs.IsExpectedErrors(scanErr, []string{"IllegalParam.Direction"}) {
+				logs.AddDebug("ListRules", fmt.Sprintf("skip the Response rule scan on listener %s: %s", listenerId, scanErr.Error()))
+				continue
+			}
+			return 0, scanErr
+		}
+		if directionalMax > maxPriority {
+			maxPriority = directionalMax
+		}
+	}
+
+	if maxPriority >= 10000 {
+		return 0, errs.Error("no available rule priority on listener %s: the max valid priority is 10000, please specify an explicit `priority`", listenerId)
+	}
+	return maxPriority + 1, nil
+}
+
+// albRuleTransientRetryable matches the domain transient states the create's
+// retry policy already retries on CreateRule: a listener that is still
+// configuring or busy answers the same codes on ListRules. The
+// set mirrors the inline IsExpectedErrors list in resourceRuleCreate's
+// ExtraRetryable — the create keeps its codes literal in the resource file
+// because the compatibility checker reads them from there, and the two lists
+// must stay in sync. The priority scan and the create policy share this set
+// so a priority-omitting create fails neither earlier nor harder than an
+// explicit-priority create on the same listener state. Message-class
+// "code: 5xx" product errors join the set for the same reason they do on
+// the create.
+func albRuleTransientRetryable(err error) bool {
+	return errs.IsExpectedErrors(err, []string{"SystemBusy", "IdempotenceProcessing", "IncorrectStatus.Listener", "ResourceInConfiguring.Listener"}) ||
+		helper.MessageClassServer5xx(err)
+}
+
+// albRuleMaxPriority scans the rules of one direction of the listener page by
+// page and returns the max priority, or 0 when the direction has no rule.
+func (s *AlbService) albRuleMaxPriority(ctx context.Context, listenerId, direction string) (maxPriority int, err error) {
+	client := s.client
+
+	action := "ListRules"
+	request := map[string]interface{}{
+		"ListenerIds": []string{listenerId},
+		"MaxResults":  helper.PageSizeLarge,
+		"Direction":   direction,
+	}
+
+	maxPriority = 0
+	for {
+		// autoRetry=false keeps helper.RetryWithPolicy the single retry owner.
+		// The scan retries the same domain transient set the create policy
+		// retries on CreateRule: a listener still in configuring
+		// answers these codes on ListRules too, and failing the scan on the
+		// first answer would fail a priority-omitting create that an
+		// explicit-priority create would have retried on the same state.
+		response, err := helper.RetryWithPolicy(ctx, 0, helper.DefaultReadPolicy().WithExtraRetryable(albRuleTransientRetryable), func() (map[string]interface{}, error) {
+			return client.RpcPost("Alb", "2020-06-16", action, nil, request, false)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return 0, errs.WrapErrorf(err, errs.DefaultErrorMsg, listenerId, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		// The response shape is handled like the read path of the same
+		// ListRules call (dataSourceRulesRead): a missing TotalCount counts as
+		// 0 instead of failing the scan, and only a non-zero TotalCount
+		// requires the $.Rules path. A TotalCount that is present but
+		// malformed is still a real error.
+		resp, getPathErr := jsonpath.Get("$.Rules", response)
+		totalCount, formatErr := convert.FormatInt(response["TotalCount"])
+		if formatErr != nil {
+			return 0, formatErr
+		}
+		if totalCount != 0 && getPathErr != nil {
+			return 0, errs.WrapErrorf(getPathErr, errs.FailedGetAttributeMsg, listenerId, "$.Rules", response)
+		}
+		// Rule entries the read path would not consume either — a non-map
+		// entry or one without a Priority — are skipped instead of failing the
+		// whole scan, so a write and a read see the same degraded-but-working
+		// behaviour on the same anomalous response. Skipping can only
+		// underestimate the max, and an underestimated priority lands on
+		// Conflict.Priority, which re-enters the create's rescan loop as the
+		// safety net; a malformed Priority value is still a real error.
+		rules, _ := resp.([]interface{})
+		for _, rule := range rules {
+			object, ok := rule.(map[string]interface{})
+			if !ok {
+				logs.AddDebug(action, fmt.Sprintf("skip a rule entry that is not a map in the ListRules response of listener %s: %v", listenerId, rule))
+				continue
+			}
+			if object["Priority"] == nil {
+				logs.AddDebug(action, fmt.Sprintf("skip a rule without Priority in the ListRules response of listener %s: %v", listenerId, object["RuleId"]))
+				continue
+			}
+			rulePriority, formatErr := convert.FormatInt(object["Priority"])
+			if formatErr != nil {
+				return 0, formatErr
+			}
+			if rulePriority > maxPriority {
+				maxPriority = rulePriority
+			}
+		}
+
+		// Stop paging once no free priority is left: further pages cannot
+		// lower the maximum again.
+		if maxPriority >= 10000 {
+			break
+		}
+		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
+			request["NextToken"] = nextToken
+		} else {
+			break
+		}
+	}
+	return maxPriority, nil
 }
 
 func (s *AlbService) AlbRuleStateRefreshFunc(id, direction string, failStates []string) retry.StateRefreshFunc {

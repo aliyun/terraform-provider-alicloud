@@ -74,7 +74,7 @@ The following arguments are supported:
   - `CO`: Other connectivity providers in the Chinese mainland.
   - `Equinix`: Equinix.
   - `Other`: Other connectivity providers outside the Chinese mainland.
-* `type` - (Optional, ForceNew, Computed, String) The type of Express Connect circuit. Default value: `VPC`. Valid values: `VPC`.
+* `type` - (Optional, ForceNew, Computed, String) The type of Express Connect circuit. Defaults to `VPC`. Valid values: `VPC`.
 * `port_type` - (Optional, ForceNew, String) The port type of the Express Connect circuit. Valid values:
   - `100Base-T`: 100 Mbit/s copper Ethernet port.
   - `1000Base-T`: 1000 Mbit/s copper Ethernet port.
@@ -99,7 +99,7 @@ The following arguments are supported:
 * `period` - (Optional, Int, Available since v1.230.1) The subscription duration. Valid values:
   - If `pricing_cycle` is set to `Month`. Valid values: `1` to `9`.
   - If `pricing_cycle` is set to `Year`. Valid values: `1` to `5`.
-* `pricing_cycle` - (Optional, String, Available since v1.230.1) The billing cycle of the subscription. Default value: `Month`. Valid values: `Month`, `Year`.
+* `pricing_cycle` - (Optional, String, Available since v1.230.1) The billing cycle of the subscription. Defaults to `Month`. Valid values: `Month`, `Year`.
 
   -> **NOTE:** `period` and `pricing_cycle` are valid only when `status` is set to `Enabled`.
 

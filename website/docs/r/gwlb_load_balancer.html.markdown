@@ -84,13 +84,13 @@ resource "alicloud_gwlb_load_balancer" "default" {
 
 The following arguments are supported:
 
-* `address_ip_version` - (Optional, ForceNew, Computed, String) The IP version. Valid values:
+* `address_ip_version` - (Optional, ForceNew, Computed, String) The IP version. Defaults to `Ipv4`. Valid values:
 
-  - `Ipv4`: IPv4 (default)
-* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run, without performing the actual request. Valid values:
+  - `Ipv4`: IPv4
+* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run, without performing the actual request. Defaults to `false`. Valid values:
 
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error code is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
-  - `false` (default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
+  - `false`: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
 * `load_balancer_name` - (Optional, String) The GWLB instance name.
 
   The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The name must start with a letter.

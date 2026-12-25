@@ -56,12 +56,12 @@ output "alicloud_esa_site_example_id" {
 
 The following arguments are supported:
 
-* `access_type` - (Optional, String) Access type. Value:-**NS**: Managed access via NS.-**CNAME**: access through CNAME.
+* `access_type` - (Optional, String) Access type. Valid values: `NS`: Managed access via NS, `CNAME`: access through CNAME.
 * `coverage` - (Optional, String) Acceleration area
 * `only_enterprise` - (Optional, Bool) Only the Enterprise version, pass **true** when the table only queries the enterprise version of the site.
-* `page_number` - (Optional) Current page number.
-* `page_size` - (Optional) Number of records per page.
-* `plan_subscribe_type` - (Optional, String) Package subscription type. Value:-**basicplan**: Basic version.-**standardplan**: Standard version.-**advancedplan**: Advanced version.-**enterpriseplan**: Enterprise Edition.
+* `page_number` - (Optional, Int) Current page number.
+* `page_size` - (Optional, Int) Number of records per page.
+* `plan_subscribe_type` - (Optional, String) Package subscription type. Valid values: `basicplan`: Basic version, `standardplan`: Standard version, `advancedplan`: Advanced version, `enterpriseplan`: Enterprise Edition.
 * `resource_group_id` - (Optional, String) The ID of the resource group
 * `site_name` - (Optional, String) Site Name
 * `site_search_type` - (Optional, String) The search match pattern for the site name. The default value is exact match. Valid values: `prefix` (matches the prefix), `suffix` (matches the suffix), `exact` (exact match) and `fuzzy` (fuzzy match).

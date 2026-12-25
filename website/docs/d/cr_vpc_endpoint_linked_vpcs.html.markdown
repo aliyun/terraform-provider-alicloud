@@ -34,10 +34,10 @@ The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of CR Vpc Endpoint Linked Vpc IDs.
 * `instance_id` - (Required, String) The ID of the instance.
-* `module_name` - (Required, String) The name of the module that you want to access. Valid Values:
+* `module_name` - (Required, String) The name of the module that you want to access. Valid values:
   - `Registry`: the image repository.
   - `Chart`: a Helm chart.
-* `status` - (Optional, String) The status of the Vpc Endpoint Linked Vpc. Valid Values: `CREATING`, `RUNNING`.
+* `status` - (Optional, String) The status of the Vpc Endpoint Linked Vpc. Valid values: `CREATING`, `RUNNING`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

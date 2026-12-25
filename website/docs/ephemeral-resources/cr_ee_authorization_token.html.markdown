@@ -41,8 +41,8 @@ ephemeral "alicloud_cr_ee_authorization_token" "example" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) The ID of the Container Registry Enterprise Edition instance.
-* `expires_in_hours` - (Optional) The validity period of the token, in hours. Valid values are `1` to `24`. When this field is omitted, the token is valid for one hour. When the provider is configured with STS, the validity period is capped at the remaining validity of the STS token.
+* `instance_id` - (Required, String) The ID of the Container Registry Enterprise Edition instance.
+* `expires_in_hours` - (Optional, Int) The validity period of the token, in hours. Valid values are `1` to `24`. When this field is omitted, the token is valid for one hour. When the provider is configured with STS, the validity period is capped at the remaining validity of the STS token.
 
 ## Attributes Reference
 

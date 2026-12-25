@@ -1,13 +1,13 @@
 {
   "default": true,
-  "MD004": false,
+  "MD004": { "style": "sublist" },
   "MD009": true,
   "MD012": true,
   "MD013": false,
   "MD014": false,
   "MD024": { "siblings_only": true },
   "MD030": true,
-  "MD032": false,
+  "MD032": true,
   "MD033": false,
   "MD047": true
 }

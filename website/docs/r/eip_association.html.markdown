@@ -98,23 +98,23 @@ resource "alicloud_eip_association" "example" {
 The following arguments are supported:
 
 * `allocation_id` - (Required, ForceNew, String) The ID of the EIP instance.
-* `force` - (Optional, Bool) Specifies whether to disassociate the EIP from a NAT gateway if a DNAT or SNAT entry is added to the NAT gateway. Valid values:
-  - `false` (default)
+* `force` - (Optional, Bool) Specifies whether to disassociate the EIP from a NAT gateway if a DNAT or SNAT entry is added to the NAT gateway. Defaults to `false`. Valid values:
+  - `false`
   - `true`
 
 * `instance_id` - (Required, ForceNew, String) The ID of the instance with which you want to associate the EIP. You can enter the ID of a NAT gateway, CLB instance, ECS instance, secondary ENI, HAVIP, or IP address.
-* `instance_type` - (Optional, ForceNew, Computed, String) The type of the instance with which you want to associate the EIP. Valid values:
+* `instance_type` - (Optional, ForceNew, Computed, String) The type of the instance with which you want to associate the EIP. Defaults to `EcsInstance`. Valid values:
   - `Nat`: NAT gateway
   - `SlbInstance`: CLB instance
-  - `EcsInstance` (default): ECS instance
+  - `EcsInstance`: ECS instance
   - `NetworkInterface`: secondary ENI
   - `HaVip`: HAVIP
   - `IpAddress`: IP address
 
   -> **NOTE:**   The default value is `EcsInstance`. If the instance with which you want to associate the EIP is not an ECS instance, this parameter is required.
 
-* `mode` - (Optional, Computed, String, Available since v1.216.0) The association mode. Valid values:
-  - `NAT` (default): NAT mode
+* `mode` - (Optional, Computed, String, Available since v1.216.0) The association mode. Defaults to `NAT`. Valid values:
+  - `NAT`: NAT mode
   - `MULTI_BINDED`: multi-EIP-to-ENI mode
   - `BINDED`: cut-network interface controller mode
 

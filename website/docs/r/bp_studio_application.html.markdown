@@ -69,7 +69,7 @@ The following arguments are supported:
 * `template_id` - (Required, ForceNew, String) The id of the template.
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The id of the resource group.
 * `area_id` - (Optional, ForceNew, String) The id of the area.
-* `instances` - (Optional, ForceNew) The instance list. Support the creation of instances in the existing vpc under the application. See [`instances`](#instances) below.
+* `instances` - (Optional, ForceNew, List) The instance list. Support the creation of instances in the existing vpc under the application. See [`instances`](#instances) below.
 * `configuration` - (Optional, ForceNew, Map) The configuration of the application.
 * `variables` - (Optional, ForceNew, Map) The variables of the application.
 

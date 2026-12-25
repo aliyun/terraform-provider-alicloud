@@ -66,7 +66,7 @@ The following arguments are supported:
 * `new_file_path` - (Optional, String) The new file path to rename the file. When the value of the Type attribute is 7, the NewFilePath attribute is required.
 * `parent_cmdline` - (Optional, String) The parent command line.
 * `parent_proc_path` - (Optional, String) Parent process path.
-* `platform` - (Required, String) The operating system type. Value:
+* `platform` - (Required, String) The operating system type. Valid values:
   - `windows`:widows
   - `linux`:linux
   - `all`: all.

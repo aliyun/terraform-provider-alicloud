@@ -50,5 +50,5 @@ The products supports the following attributes:
 * `product_name` - (String) Product name.
 * `product_type` - (String) Type of product.
 * `subscription_type` - (String) Subscription type. Value:
-  * Subscription: Prepaid.
-  * PayAsYouGo: postpaid.
+  - `Subscription`: Prepaid.
+  - `PayAsYouGo`: postpaid.

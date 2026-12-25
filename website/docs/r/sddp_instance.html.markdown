@@ -48,7 +48,7 @@ The following arguments are supported:
 
 * `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `Subscription`.
 * `period` - (Required, Int) The Prepaid period. Valid values: `1`, `2`, `3`, `6`,`12`,`24`.
-* `renewal_status` - (Optional, Computed, String) Automatic renewal status. Valid values: `AutoRenewal`,`ManualRenewal`. Default Value: `ManualRenewal`.
+* `renewal_status` - (Optional, Computed, String) Automatic renewal status. Defaults to `ManualRenewal`. Valid values: `AutoRenewal`,`ManualRenewal`.
 * `renew_period` - (Optional, Int) Automatic renewal period. Valid values: `1` to `12`.
 
   -> **NOTE:** The `renew_period` is required under the condition that renewal_status is `AutoRenewal`,

@@ -52,7 +52,7 @@ The following arguments are supported:
 * `auto_pay` - (Optional, Bool) Whether to automatically renew the fee when it expires. Valid values:
   - `false`: No, the default value.
   - `true`: Yes.
-* `auto_start` - (Optional, Bool) Whether to start the task automatically after the purchase is completed. Value:
+* `auto_start` - (Optional, Bool) Whether to start the task automatically after the purchase is completed. Valid values:
   - `false`: No, the default value.
   - `true`: Yes.
 * `compute_unit` - (Optional, Int) Specifications of ETL. The unit is compute unit (CU),1CU = 1vCPU +4GB of memory. The value range is an integer greater than or equal to 2.
@@ -95,7 +95,7 @@ The following arguments are supported:
   -> **NOTE:** For performance descriptions of different specifications, see [Data Migration Link Specifications](https://www.alibabacloud.com/help/en/data-transmission-service/latest/cd773b) and [Data Synchronization Link Specifications](https://www.alibabacloud.com/help/en/data-transmission-service/latest/6bce7c).
 * `job_id` - (Optional, String) The ID of the task obtained by calling the `ConfigureDtsJob` operation (`DtsJobId`). After you pass in this parameter, you do not need to pass the `source_region`, `destination_region`, `type`, `source_endpoint_engine_name`, or `destination_endpoint_engine_name` parameters. Even if the input is passed in, the configuration in `job_id` shall prevail.
 * `payment_type` - (Optional, ForceNew, String) The payment type of the resource. Valid values: `Subscription`, `PayAsYouGo`.
-* `period` - (Optional, String) The billing method of the subscription instance. Value: `Year`, `Month`. Valid values: `Month`, `Year`.
+* `period` - (Optional, String) The billing method of the subscription instance. Valid values: `Month`, `Year`.
 
   -> **NOTE:** This parameter is valid and must be passed in only when `payment_type` is `Subscription`.
 * `destination_region` - (Optional, ForceNew, String) The target instance region. For more information, see [List of supported regions](https://www.alibabacloud.com/help/en/data-transmission-service/latest/list-of-supported-regions). At least one of `destination_region` and `job_id` must be specified.
@@ -144,7 +144,7 @@ The following arguments are supported:
   - When `Period` is `Year`, the values are 1, 2, 3, and 5.
 
   -> **NOTE:** This parameter is valid and must be passed in only when `payment_type` is `Subscription`. The billing method of the subscription instance. You can set the parameter `period`.
-* `synchronization_direction` - (Optional, String) The synchronization direction. Default value: `Forward`. Valid values:
+* `synchronization_direction` - (Optional, String) The synchronization direction. Defaults to `Forward`. Valid values:
   - `Forward`: Data is synchronized from the source database to the destination database.
   - `Reverse`: Data is synchronized from the destination database to the source database.
 

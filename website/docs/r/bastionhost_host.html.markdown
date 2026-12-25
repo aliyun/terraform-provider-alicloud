@@ -85,9 +85,9 @@ The following arguments are supported:
 * `instance_region_id` - (Optional, String) The instance region id.
 * `os_type` - (Required, String) Specify the new create the host's operating system. Valid values: `Linux`,`Windows`.
 * `source` - (Required, ForceNew, String) Specify the new create a host of source. Valid values:
-  * `Local`: localhost
-  * `Ecs`:ECS instance
-  * `Rds`:RDS exclusive cluster host.
+  - `Local`: localhost
+  - `Ecs`:ECS instance
+  - `Rds`:RDS exclusive cluster host.
 * `source_instance_id` - (Optional, ForceNew, String) Specify the newly created ECS instance ID or dedicated cluster host ID.
 
   -> **NOTE:** This parameter is required if the `source` parameter is set to `Ecs` or `Rds`.

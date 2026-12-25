@@ -3,13 +3,18 @@ package gpdb_test
 import (
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
@@ -19,6 +24,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -31,6 +37,131 @@ func init() {
 			Name: "alicloud_gpdb_instance",
 			F:    testSweepGPDBDBInstance,
 		})
+}
+
+func TestUnitGPDBInstanceForceDelete(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		conversionStatus int
+		conversionCode   string
+		describeCode     string
+		wantError        string
+		wantDescribes    int32
+		conversionDelay  time.Duration
+		describeDelay    time.Duration
+	}{
+		{"billing_not_found_existing", 404, "BillingRouteMissing", "", "BillingRouteMissing", 1, 0, 0},
+		{"billing_not_found_absent", 404, "BillingRouteMissing", "InvalidDBInstanceId.NotFound", "", 1, 0, 0},
+		{"billing_not_found_describe_denied", 404, "BillingRouteMissing", "Forbidden.RAM", "BillingRouteMissing", 1, 0, 0},
+		{"business_not_found_existing", 400, "InvalidDBInstanceId.NotFound", "", "InvalidDBInstanceId.NotFound", 1, 0, 0},
+		{"business_not_found_absent", 400, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceId.NotFound", "", 1, 0, 0},
+		{"business_not_found_describe_denied", 400, "InvalidDBInstanceId.NotFound", "Forbidden.RAM", "InvalidDBInstanceId.NotFound", 1, 0, 0},
+		{"billing_other_error", 400, "NotAuthorized", "", "NotAuthorized", 0, 0, 0},
+		{"conversion_budget", 200, "", "", "", 0, 1500 * time.Millisecond, 0},
+		{"confirmation_budget", 404, "BillingRouteMissing", "", "", 1, 0, 4 * time.Second},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var conversions, describes, deletes atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = r.ParseForm()
+				w.Header().Set("Content-Type", "application/json")
+				if r.Form.Get("DBInstanceId") != "gp-force-delete" {
+					t.Errorf("资源 ID 不符：%v", r.Form)
+				}
+				switch r.Form.Get("Action") {
+				case "ModifyDBInstancePayType":
+					conversions.Add(1)
+					if r.Form.Get("PayType") != "Postpaid" || r.Form.Has("Period") || r.Form.Has("UsedTime") {
+						t.Errorf("转换请求参数不符：%v", r.Form)
+					}
+					time.Sleep(tc.conversionDelay)
+					w.WriteHeader(tc.conversionStatus)
+					if tc.conversionStatus == 200 {
+						_, _ = w.Write([]byte(`{}`))
+					} else {
+						_, _ = fmt.Fprintf(w, `{"Code":%q,"Message":"conversion rejected"}`, tc.conversionCode)
+					}
+				case "DescribeDBInstanceAttribute":
+					describes.Add(1)
+					time.Sleep(tc.describeDelay)
+					if tc.describeCode != "" {
+						w.WriteHeader(http.StatusBadRequest)
+						_, _ = fmt.Fprintf(w, `{"Code":%q,"Message":"describe rejected"}`, tc.describeCode)
+						return
+					}
+					_, _ = w.Write([]byte(`{"Items":{"DBInstanceAttribute":[{"DBInstanceId":"gp-force-delete","DBInstanceStatus":"Running","PayType":"Prepaid"}]}}`))
+				case "DeleteDBInstance":
+					deletes.Add(1)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"UnexpectedDelete","Message":"must not delete"}`))
+				default:
+					t.Errorf("非预期 Action：%s", r.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer server.Close()
+			client := newGPDBForceDeleteClient(t, server.URL)
+			res := gpdb.ResourceInstance()
+			res.Timeouts.Delete = schema.DefaultTimeout(2 * time.Second)
+			d := res.Data(nil)
+			d.SetId("gp-force-delete")
+			if err := d.Set("payment_type", "Subscription"); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Set("force_delete", true); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Set("period", "Month"); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Set("used_time", "1"); err != nil {
+				t.Fatal(err)
+			}
+			start := time.Now()
+			err := res.Delete(d, client)
+			elapsed := time.Since(start)
+			if tc.conversionDelay > 0 || tc.describeDelay > 0 {
+				if err == nil {
+					t.Error("删除预算耗尽后应返回错误")
+				}
+				if elapsed > 3200*time.Millisecond {
+					t.Errorf("删除耗时 %s，超过共享预算容差 3200ms", elapsed)
+				}
+			} else if tc.wantError == "" {
+				if err != nil {
+					t.Errorf("确认资源不存在后应成功：%v", err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Errorf("应保留原转换错误 %q：%v", tc.wantError, err)
+			}
+			if conversions.Load() != 1 || describes.Load() != tc.wantDescribes || deletes.Load() != 0 {
+				t.Errorf("convert/describe/delete = %d/%d/%d，期望 1/%d/0", conversions.Load(), describes.Load(), deletes.Load(), tc.wantDescribes)
+			}
+		})
+	}
+}
+
+func newGPDBForceDeleteClient(t *testing.T, serverURL string) *tfclient.AliyunClient {
+	t.Helper()
+	for _, name := range []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"} {
+		t.Setenv(name, "")
+	}
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("unit-test-access-key").SetAccessKeySecret("unit-test-access-key-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var endpoints sync.Map
+	endpoints.Store("gpdb", strings.TrimPrefix(serverURL, "http://"))
+	client, err := tfclient.NewClient(&config.Config{
+		SkipRegionValidation: true, RegionId: "cn-beijing", Protocol: "HTTP", AccountType: "Normal",
+		AccessKey: "unit-test-access-key", SecretKey: "unit-test-access-key-secret", Credential: credential,
+		Endpoints: &endpoints, SignVersion: &sync.Map{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client
 }
 
 func testSweepGPDBDBInstance(region string) error {
@@ -1167,6 +1298,72 @@ func TestAccAliCloudGPDBDBInstanceModifyPaymentType(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"period", "used_time", "db_instance_class", "security_ip_list", "instance_group_count", "create_sample_data", "parameters"},
+			},
+		},
+	})
+}
+
+// TestAccAliCloudGPDBDBInstancePrePaidForceDelete verifies force_delete: a
+// Subscription instance is converted to PayAsYouGo automatically during destroy
+// so the real instance is released. The final destroy runs the conversion and
+// CheckDestroy verifies cleanup.
+func TestAccAliCloudGPDBDBInstancePrePaidForceDelete(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_gpdb_instance.default"
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region("cn-beijing")})
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudGPDBDBInstanceMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return gpdb.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeDbInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sgpdbdbinstance%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudGPDBDBInstanceBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_category":  "Basic",
+					"db_instance_mode":      "StorageElastic",
+					"description":           name,
+					"engine":                "gpdb",
+					"engine_version":        "6.0",
+					"zone_id":               "${data.alicloud_gpdb_zones.default.ids.0}",
+					"instance_network_type": "VPC",
+					"instance_spec":         "2C8G",
+					"payment_type":          "Subscription",
+					"period":                "Month",
+					"used_time":             "1",
+					"force_delete":          "false",
+					"seg_storage_type":      "cloud_essd",
+					"seg_node_num":          "2",
+					"storage_size":          "50",
+					"vpc_id":                "${data.alicloud_vpcs.default.ids.0}",
+					"vswitch_id":            "${local.vswitch_id}",
+					"create_sample_data":    "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type": "Subscription",
+						"force_delete": "false",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"force_delete": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force_delete": "true",
+					}),
+				),
 			},
 		},
 	})

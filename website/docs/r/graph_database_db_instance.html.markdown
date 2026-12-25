@@ -55,7 +55,7 @@ The following arguments are supported:
 * `db_node_storage` - (Required, Int) Instance storage space, which is measured in GB.
 * `db_version` - (Required, ForceNew, String) Kernel Version. Valid values: `1.0` or `1.0-OpenCypher`. `1.0`: represented as gremlin, `1.0-OpenCypher`: said opencypher.
 * `payment_type` - (Required, ForceNew, String) The paymen type of the resource. Valid values: `PayAsYouGo`.
-* `db_instance_ip_array` - (Optional, Computed) IP ADDRESS whitelist for the instance group list. See [`db_instance_ip_array`](#db_instance_ip_array) below.
+* `db_instance_ip_array` - (Optional, Computed, List) IP ADDRESS whitelist for the instance group list. See [`db_instance_ip_array`](#db_instance_ip_array) below.
 * `vswitch_id` - (Optional, ForceNew, Computed, String, Available since v1.171.0) The ID of attaching vswitch to instance.
 * `vpc_id` - (Optional, ForceNew, Computed, String, Available since v1.171.0) ID of the VPC.
 * `zone_id` - (Optional, ForceNew, Computed, String, Available since v1.171.0) The zone ID of the resource.

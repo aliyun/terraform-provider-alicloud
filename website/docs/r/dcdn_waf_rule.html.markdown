@@ -81,13 +81,13 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is required when policy is of type `custom_acl`.
 * `cn_region_list` - (Optional, String) The blocked regions in the Chinese mainland, separated by commas (,).
-* `conditions` - (Optional) Conditions that trigger the rule. See [`conditions`](#conditions) below.
+* `conditions` - (Optional, List) Conditions that trigger the rule. See [`conditions`](#conditions) below.
 
   -> **NOTE:** This parameter is required when policy is of type `custom_acl` or `whitelist`.
 * `effect` - (Optional, String) The effective scope of the rate limiting blacklist. If you set ccStatus to on, you must configure this parameter. Valid values: `rule` (takes effect for the current rule) and `service` (takes effect globally).
 * `other_region_list` - (Optional, String) Blocked regions outside the Chinese mainland, separated by commas (,).
 * `policy_id` - (Required, ForceNew, String) The protection policy ID.
-* `rate_limit` - (Optional) The rules of rate limiting. If you set `cc_status` to on, you must configure this parameter. See [`rate_limit`](#rate_limit) below.
+* `rate_limit` - (Optional, List) The rules of rate limiting. If you set `cc_status` to on, you must configure this parameter. See [`rate_limit`](#rate_limit) below.
 * `regular_rules` - (Optional, List) The regular expression.e, when `waf_group` appears in tags, this value can be filled in, and only one list of six digits in string format can appear with regultypes.
 * `regular_types` - (Optional, List) Regular rule type, when `waf_group` appears in tags, this value can be filled in, optional values:["sqli", "xss", "`code_exec`", "crlf", "lfileii", "rfileii", "webshell", "vvip", "other"]
 * `remote_addr` - (Optional, List) Filter by IP address.
@@ -95,7 +95,7 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter cannot be modified when policy is of type `region_block`.
 * `scenes` - (Optional, List) The types of the protection policies.
-* `status` - (Optional, Computed, String) The status of the waf rule. Valid values: `on` and `off`. Default value: `on`.
+* `status` - (Optional, Computed, String) The status of the waf rule. Defaults to `on`. Valid values: `on` and `off`.
 * `waf_group_ids` - (Optional, String) The id of the waf rule group. The default value is "1012". Multiple rules are separated by commas.
 
   -> **NOTE:** This parameter is valid only when policy is of type `waf_group`.
@@ -118,7 +118,7 @@ The conditions support the following:
 The rate_limit supports the following:
 
 * `interval` - (Optional, Int) Statistical duration, 5-1800.
-* `status` - (Optional) Response code statistics. See [`status`](#rate_limit-status) below.
+* `status` - (Optional, List) Response code statistics. See [`status`](#rate_limit-status) below.
 * `sub_key` - (Optional, String) The subfield of the target field. If you set `target` to `Header`, `Query String Parameter`, or `Cookie Name`, you must configure `sub_key`.
 * `target` - (Optional, String) The statistical field for frequency control. Currently, `IP`, `Header`, `Query String Parameter`, `Cookie Name`, `Session` is supported. Valid values: `IP`, `Header`, `Query String Parameter`, `Cookie Name`, `Session`.
 * `threshold` - (Optional, Int) The trigger threshold of rate limiting. Valid values: `2` to `500000`. Unit: requests.

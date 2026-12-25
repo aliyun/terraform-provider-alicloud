@@ -48,7 +48,7 @@ list "alicloud_ecs_key_pair" "example_with_resource_data" {
 
 This list resource supports the following arguments:
 
-* `name_regex` - (Optional) A regex string to filter key pairs by name.
-* `resource_group_id` - (Optional) The ID of the resource group that the key pairs belong to.
+* `name_regex` - (Optional, String) A regex string to filter key pairs by name.
+* `resource_group_id` - (Optional, String) The ID of the resource group that the key pairs belong to.
 
 Each result carries the identity attribute `key_pair_name`. When `include_resource = true` is set, the result also carries the resource attributes documented on the [alicloud_ecs_key_pair resource page](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ecs_key_pair).

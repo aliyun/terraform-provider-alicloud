@@ -179,10 +179,10 @@ The following arguments are supported:
 The backend supports the following:
 
 * `scene` - (Optional, String) The backend service scenario.
-  - SingleService: Single service.
-  - MultiServiceByRatio: Canary release across multiple services by ratio.
-  - Mock: Mock service.
-  - Redirect: Redirect service.
+  - `SingleService`: Single service.
+  - `MultiServiceByRatio`: Canary release across multiple services by ratio.
+  - `Mock`: Mock service.
+  - `Redirect`: Redirect service.
 * `services` - (Optional, List) Backend service. See [`services`](#backend-services) below.
 
 ---

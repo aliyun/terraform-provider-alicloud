@@ -56,8 +56,8 @@ The following arguments are supported:
   false: closed.
 * `callback_url` - (Optional, String) The callback address of the user. To receive Callback Notifications, enter an available address and accept the HTTP protocol. If this parameter is set to null, the callback notification from the director Station is canceled by default.
 * `caster_name` - (Optional, String) Guide station name.
-* `delay` - (Optional, Float) Delayed playback. Time unit: seconds.
-  - `0` (default): Disables the delay.
+* `delay` - (Optional, Float) Delayed playback. Time unit: seconds. Defaults to `0`.
+  - `0`: Disables the delay.
   - `Greater than 0`: Enable latency.
   - `Empty`: The delay configuration is cleared by default.
 

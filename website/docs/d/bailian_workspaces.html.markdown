@@ -40,8 +40,8 @@ output "workspace_ids" {
 
 The following arguments are supported:
 
-* `workspace_name` - (Optional) A fuzzy workspace name filter. Only workspaces whose name contains this substring are returned.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `workspace_name` - (Optional, String) A fuzzy workspace name filter. Only workspaces whose name contains this substring are returned.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -51,9 +51,9 @@ The following attributes are exported:
 * `ids` - A list of workspace ids.
 * `names` - A list of workspace names.
 * `workspaces` - A list of workspaces. Each element contains the following attributes:
-  * `workspace_id` - The workspace id.
-  * `workspace_name` - The name of the workspace.
-  * `service_site` - The service site of the workspace.
-  * `api_host` - The API host of the workspace.
-  * `region` - The region of the workspace.
-  * `gmt_create` - The creation time of the workspace (Unix timestamp in milliseconds).
+  - `workspace_id` - The workspace id.
+  - `workspace_name` - The name of the workspace.
+  - `service_site` - The service site of the workspace.
+  - `api_host` - The API host of the workspace.
+  - `region` - The region of the workspace.
+  - `gmt_create` - The creation time of the workspace (Unix timestamp in milliseconds).

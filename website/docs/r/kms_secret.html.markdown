@@ -316,7 +316,7 @@ The following arguments are supported:
   - `RAMCredentials`: RAM secret.
   - `ECS`: ECS secret.
   - `PolarDB`: (Available since v1.253.0) PolarDB secret.
-* `secret_data_type` - (Optional, String) The type of the secret value. Default value: `text`. Valid values: `text`, `binary`.
+* `secret_data_type` - (Optional, String) The type of the secret value. Defaults to `text`. Valid values: `text`, `binary`.
 * `encryption_key_id` - (Optional, ForceNew, String) The ID of the KMS key used to encrypt the secret value. The key and the secret must belong to the same KMS instance, and the key must be a symmetric key.
 
   -> **NOTE:** In KMS 3.0, this parameter is required.
@@ -324,12 +324,12 @@ The following arguments are supported:
 
   -> **NOTE:** In KMS 3.0, this parameter is required.
 * `extended_config` - (Optional, ForceNew, String, Available since v1.204.1) The extended configuration of the secret. This parameter is required when `secret_type` is `Rds`, `Redis`, `RAMCredentials`, `ECS` or `PolarDB`. The value is a JSON string. For more information, see [How to use it](https://www.alibabacloud.com/help/en/key-management-service/latest/kms-createsecret).
-* `enable_automatic_rotation` - (Optional, Bool, Available since v1.124.0) Specifies whether to enable automatic rotation. Default value: `false`. Valid values: `true`, `false`.
+* `enable_automatic_rotation` - (Optional, Bool, Available since v1.124.0) Specifies whether to enable automatic rotation. Defaults to `false`. Valid values: `true`, `false`.
 * `rotation_interval` - (Optional, String, Available since v1.124.0) The interval for automatic rotation. For more information, see [How to use it](https://www.alibabacloud.com/help/en/key-management-service/latest/kms-createsecret).
 * `policy` - (Optional, Computed, String, Available since v1.224.0) The content of the secret policy. The value is in the JSON format. The value can be up to 32,768 bytes in length. For more information, see [How to use it](https://www.alibabacloud.com/help/en/kms/developer-reference/api-setsecretpolicy).
 * `description` - (Optional, String) The description of the secret.
-* `force_delete_without_recovery` - (Optional, Bool) Specifies whether to immediately delete a secret. Default value: `false`. Valid values: `true`, `false`.
-* `recovery_window_in_days` - (Optional, Int) Specifies the recovery period of the secret if you do not forcibly delete it. Unit: Days. Default value: `30`. Valid values: `7` to `30`.
+* `force_delete_without_recovery` - (Optional, Bool) Specifies whether to immediately delete a secret. Defaults to `false`. Valid values: `true`, `false`.
+* `recovery_window_in_days` - (Optional, Int) Specifies the recovery period of the secret if you do not forcibly delete it. Unit: Days. Defaults to `30`. Valid values: `7` to `30`.
 
   -> **NOTE:** If `force_delete_without_recovery` is set to `true`, `recovery_window_in_days` will be ignored.
 * `version_stages` - (Optional, Computed, Set) The stage label that is used to mark the new version.

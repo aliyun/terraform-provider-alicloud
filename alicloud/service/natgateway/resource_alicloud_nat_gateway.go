@@ -31,6 +31,7 @@ func resourceAliCloudNatGateway() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
+		CustomizeDiff: resourceAliCloudNatGatewayCustomizeDiff,
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(10 * time.Minute),
 			Update: schema.DefaultTimeout(10 * time.Minute),
@@ -126,7 +127,20 @@ func resourceAliCloudNatGateway() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					return d.Get("nat_type").(string) != "Enhanced"
+					// Only gateways that actually are Normal keep vswitch_id out
+					// of the API. Suppressing whenever nat_type is not Enhanced
+					// also matched an unset nat_type (Get returns ""), which
+					// dropped vswitch_id from a create diff: CreateNatGateway
+					// then ran without VSwitchId and failed the enhanced-only
+					// validation. Matching Normal exactly keeps the intended
+					// suppression for existing Normal gateways while letting a
+					// create send the vswitch. An existing gateway whose state
+					// nat_type is empty (the server returned no NatType) keeps
+					// the suppression too: its vswitch_id cannot be applied, and
+					// surfacing a diff for it would only drive an
+					// UpdateNatGatewayNatType that sends an empty NatType.
+					natType := d.Get("nat_type").(string)
+					return natType == "Normal" || (d.Id() != "" && natType == "")
 				},
 			},
 			"vpc_id": {
@@ -195,6 +209,40 @@ func resourceAliCloudNatGateway() *schema.Resource {
 	}
 }
 
+// resourceAliCloudNatGatewayCustomizeDiff validates only what a fresh
+// CreateNatGateway can no longer accept: creating (or rebuilding) a gateway
+// with nat_type "Normal", and creating one without a vswitch. Updates are
+// deliberately left alone — UpdateNatGatewayNatType keeps its original
+// behavior — because an existing gateway's state must stay manageable, which
+// is also why the schema validator keeps accepting Normal.
+//
+// Terraform Core plans a replacement in two rounds (node_resource_abstract_
+// instance.go, the "plan contains replace, so re-plan against a null prior
+// state" branch; a tainted rebuild is planned against a null prior state
+// directly). The first round keeps the old id, and nat_type is
+// Optional+Computed, so an omitted nat_type inherits the prior state value
+// there — an inherited "Normal" is not a request to rebuild a Normal gateway,
+// which is why the first round returns early. The re-planned create round
+// reaches the validation below with only configured values, so an explicit
+// "Normal" is rejected before the old gateway is destroyed, and the legacy
+// flatmap path lands on the same create-time validation by replaying the
+// replacement diff without state (helper/schema handleRequiresNew). A
+// vswitch_id that is not yet known at plan time — a reference to a vswitch
+// created in the same apply — is deferred to its apply-time value, not
+// rejected: the server still rejects an empty VSwitchId.
+func resourceAliCloudNatGatewayCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+	if diff.Id() != "" {
+		return nil
+	}
+	if diff.NewValueKnown("nat_type") && diff.Get("nat_type").(string) == "Normal" {
+		return fmt.Errorf("`nat_type` cannot be \"Normal\" when creating an alicloud_nat_gateway: normal NAT gateways are no longer sold. Set `nat_type` to \"Enhanced\" instead")
+	}
+	if diff.NewValueKnown("vswitch_id") && diff.Get("vswitch_id").(string) == "" {
+		return fmt.Errorf("`vswitch_id` is required: an alicloud_nat_gateway is created as \"Enhanced\" (explicitly or by leaving `nat_type` unset) and an enhanced NAT gateway must be bound to a vswitch")
+	}
+	return nil
+}
+
 func resourceAliCloudNatGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	vpcService := VpcService{client}
@@ -216,7 +264,17 @@ func resourceAliCloudNatGatewayCreate(d *schema.ResourceData, meta interface{}) 
 		request["Name"] = v
 	}
 
-	request["NatType"] = d.Get("nat_type")
+	// CreateNatGateway only accepts Enhanced: the Normal offering is
+	// discontinued, and an omitted NatType makes the server price the request
+	// as Normal, which fails with PRICE.PRICING_PLAN_RESULT_NOT_FOUND. Default
+	// the request to Enhanced here rather than in the schema: a schema Default
+	// would also push Enhanced into the diff of existing Normal gateways and
+	// turn their next apply into a real UpdateNatGatewayNatType migration.
+	if v, ok := d.GetOk("nat_type"); ok {
+		request["NatType"] = v
+	} else {
+		request["NatType"] = "Enhanced"
+	}
 	if v, ok := d.GetOk("payment_type"); ok {
 		request["InstanceChargeType"] = convertNatGatewayPaymentTypeRequest(v.(string))
 	} else if v, ok := d.GetOk("instance_charge_type"); ok {

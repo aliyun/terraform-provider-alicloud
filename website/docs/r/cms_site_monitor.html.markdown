@@ -84,9 +84,9 @@ resource "alicloud_cms_site_monitor" "basic" {
 The following arguments are supported:
 
 * `address` - (Required, String) The URL or IP address monitored by the site monitoring task.
-* `agent_group` - (Optional, ForceNew, Computed, String, Available since v1.262.0) The type of the detection point. Default value: `PC`. Valid values: `PC`, `MOBILE`.
+* `agent_group` - (Optional, ForceNew, Computed, String, Available since v1.262.0) The type of the detection point. Defaults to `PC`. Valid values: `PC`, `MOBILE`.
 * `custom_schedule` - (Optional, Set, Available since v1.262.0) Custom probing period. Only a certain period of time from Monday to Sunday can be selected for detection. See [`custom_schedule`](#custom_schedule) below.
-* `interval` - (Optional, Computed, String) The monitoring interval of the site monitoring task. Unit: minutes. Valid values: `1`, `5`, `15`, `30` and `60`. Default value: `1`.
+* `interval` - (Optional, Computed, String) The monitoring interval of the site monitoring task. Unit: minutes. Defaults to `1`. Valid values: `1`, `5`, `15`, `30` and `60`.
 
   -> **NOTE:** From version 1.207.0, `interval` can be set to `30`, `60`.
 * `isp_cities` - (Optional, Computed, Set) The detection points in a JSON array. For example, `[{"city":"546","isp":"465"},{"city":"572","isp":"465"},{"city":"738","isp":"465"}]` indicates the detection points in Beijing, Hangzhou, and Qingdao respectively. You can call the [DescribeSiteMonitorISPCityList](https://www.alibabacloud.com/help/en/doc-detail/115045.htm) operation to query detection point information. If this parameter is not specified, three detection points will be chosen randomly for monitoring. See [`isp_cities`](#isp_cities) below.
@@ -129,28 +129,28 @@ The option_json supports the following:
 * `assertions` - (Optional, List, Available since v1.262.0) Assertion configuration group. See [`assertions`](#option_json-assertions) below.
 * `attempts` - (Optional, Int, Available since v1.262.0) Number of retries after DNS failed.
 * `cookie` - (Optional, String, Available since v1.262.0) The Cookie that sends the HTTP request.
-* `diagnosis_mtr` - (Optional, Bool, Available since v1.262.0) Whether to enable automatic MTR network diagnosis after a task failure. Value:
-  - false: does not enable automatic MTR network diagnosis.
+* `diagnosis_mtr` - (Optional, Bool, Available since v1.262.0) Whether to enable automatic MTR network diagnosis after a task failure. Valid values:
+  - `false`: does not enable automatic MTR network diagnosis.
   - true to turn on automatic MTR network diagnostics.
-* `diagnosis_ping` - (Optional, Bool, Available since v1.262.0) Whether to enable the automatic PING network delay detection after the task fails. Value:
-  - false: does not enable automatic PING network delay detection.
-  - true: Enable automatic PING network delay detection.
+* `diagnosis_ping` - (Optional, Bool, Available since v1.262.0) Whether to enable the automatic PING network delay detection after the task fails. Valid values:
+  - `false`: does not enable automatic PING network delay detection.
+  - `true`: Enable automatic PING network delay detection.
 * `dns_hijack_whitelist` - (Optional, String, Available since v1.262.0) List of DNS hijacking configurations.
-* `dns_match_rule` - (Optional, String, Available since v1.262.0) Matching Rules for DNS. Value:
-  - IN_DNS: The alias or IP address that is expected to be resolved is in the DNS response.
-  - DNS_IN: All DNS responses appear in the alias or IP address that is expected to be resolved.
-  - EQUAL: the DNS response is exactly the same as the alias or IP address that is expected to be resolved.
-  - ANY:DNS response and the alias or IP address expected to be resolved have an intersection.
+* `dns_match_rule` - (Optional, String, Available since v1.262.0) Matching Rules for DNS. Valid values:
+  - `IN_DNS`: The alias or IP address that is expected to be resolved is in the DNS response.
+  - `DNS_IN`: All DNS responses appear in the alias or IP address that is expected to be resolved.
+  - `EQUAL`: the DNS response is exactly the same as the alias or IP address that is expected to be resolved.
+  - `ANY`: DNS response and the alias or IP address expected to be resolved have an intersection.
 * `dns_server` - (Optional, String, Available since v1.262.0) The IP address of the DNS server.
 
   -> **NOTE:**  only applicable to DNS probe types.
 
-* `dns_type` - (Optional, String, Available since v1.262.0) DNS resolution type. Only applicable to DNS probe types. Value:
-  - A (default): specifies the IP address corresponding to the host name or domain name.
-  - CNAME: maps multiple domain names to another domain name.
-  - NS: specifies that the domain name is resolved by a DNS server.
-  - MX: point domain name to a mail server address.
-  - TXT: Description of host name or domain name. The text length is limited to 512 bytes, which is usually used as SPF(Sender Policy Framework) record, that is, anti-spam.
+* `dns_type` - (Optional, String, Available since v1.262.0) DNS resolution type. Only applicable to DNS probe types. Defaults to `A`. Valid values:
+  - `A`: specifies the IP address corresponding to the host name or domain name.
+  - `CNAME`: maps multiple domain names to another domain name.
+  - `NS`: specifies that the domain name is resolved by a DNS server.
+  - `MX`: point domain name to a mail server address.
+  - `TXT`: Description of host name or domain name. The text length is limited to 512 bytes, which is usually used as SPF(Sender Policy Framework) record, that is, anti-spam.
 * `expect_value` - (Optional, String, Available since v1.262.0) The alias or address to be resolved.
 
   -> **NOTE:**  This parameter applies only to DNS probe types.
@@ -160,33 +160,33 @@ The option_json supports the following:
   -> **NOTE:**  This parameter only applies to PING probe types.
 
 * `header` - (Optional, String, Available since v1.262.0) HTTP request header.
-* `http_method` - (Optional, String, Available since v1.262.0) HTTP request method. Value:
+* `http_method` - (Optional, String, Available since v1.262.0) HTTP request method. Valid values:
   - get
   - post
   - head
 * `is_base_encode` - (Optional, ForceNew, Computed, Bool, Available since v1.262.0) Whether the parameter' Password' is Base64 encoded.
-  - true: Yes.
-  - false: No.
-* `match_rule` - (Optional, Int, Available since v1.262.0) Whether alarm rules are included. Value:
-  - 0: Yes.
-  - 1: No.
+  - `true`: Yes.
+  - `false`: No.
+* `match_rule` - (Optional, Int, Available since v1.262.0) Whether alarm rules are included. Valid values:
+  - `0`: Yes.
+  - `1`: No.
 * `min_tls_version` - (Optional, String, Available since v1.262.0) Minimum TLS version. By default, TLS1.2 and later versions are supported. TLS1.0 and 1.1 have been disabled. If they still need to be supported, the configuration can be changed.
 * `password` - (Optional, Sensitive, String, Available since v1.262.0) The password of the SMTP, POP3, or FTP probe type.
 * `ping_num` - (Optional, Int, Available since v1.262.0) The heartbeat of the PING probe type.
 * `ping_port` - (Optional, Int, Available since v1.262.0) PING the port. Applies to TCP PING.
-* `ping_type` - (Optional, String, Available since v1.262.0) The PING protocol type. Value:
+* `ping_type` - (Optional, String, Available since v1.262.0) The PING protocol type. Valid values:
   - icmp
   - tcp
   - udp
 * `port` - (Optional, Int, Available since v1.262.0) Ports of TCP, UDP, SMTP, and POP3 probe types.
 * `request_content` - (Optional, String, Available since v1.262.0) The request content of the HTTP probe type.
-* `request_format` - (Optional, String, Available since v1.262.0) HTTP request content format. Value:
-  - hex: hexadecimal format.
-  - text: text format.
+* `request_format` - (Optional, String, Available since v1.262.0) HTTP request content format. Valid values:
+  - `hex`: hexadecimal format.
+  - `text`: text format.
 * `response_content` - (Optional, String, Available since v1.262.0) Match the response content.
-* `response_format` - (Optional, String, Available since v1.262.0) HTTP response content format. Value:
-  - hex: hexadecimal format.
-  - text: text format.
+* `response_format` - (Optional, String, Available since v1.262.0) HTTP response content format. Valid values:
+  - `hex`: hexadecimal format.
+  - `text`: text format.
 * `timeout` - (Optional, Int, Available since v1.262.0) Timeout time. Unit: milliseconds.
 * `user_name` - (Optional, String, Available since v1.262.0) The username of FTP, SMTP, or pop3.
 
@@ -196,23 +196,23 @@ The option_json supports the following:
 
 The option_json-assertions supports the following:
 
-* `operator` - (Optional, String, Available since v1.262.0) Assertion comparison operator. Value:
-  - contains: contains.
-  - doesNotContain: does not contain.
-  - matches: regular matching.
-  - doesNotMatch: regular mismatch.
-  - is: Numeric equals or character matches equals.
-  - isNot: not equal.
-  - Lesthan: less.
-  - moreThan: Greater.
+* `operator` - (Optional, String, Available since v1.262.0) Assertion comparison operator. Valid values:
+  - `contains`: contains.
+  - `doesNotContain`: does not contain.
+  - `matches`: regular matching.
+  - `doesNotMatch`: regular mismatch.
+  - `is`: Numeric equals or character matches equals.
+  - `isNot`: not equal.
+  - `Lesthan`: less.
+  - `moreThan`: Greater.
 * `target` - (Optional, String, Available since v1.262.0) Assertion matches the target numeric value or character of the comparison.
-* `type` - (Optional, String, Available since v1.262.0) Assertion type. Value:
-  - response_time: determines whether the response time is as expected.
-  - status_code: determines whether the HTTP response status code is as expected.
-  - header: determines whether the fields in the response Header are as expected.
-  - body_text: determines whether the content in the returned Body is as expected by text character matching.
-  - body_json: uses JSON parsing (JSON Path) to determine whether the content in the returned Body meets expectations.
-  - body_xml: uses XML parsing (XPath) to determine whether the content in the returned Body meets expectations.
+* `type` - (Optional, String, Available since v1.262.0) Assertion type. Valid values:
+  - `response_time`: determines whether the response time is as expected.
+  - `status_code`: determines whether the HTTP response status code is as expected.
+  - `header`: determines whether the fields in the response Header are as expected.
+  - `body_text`: determines whether the content in the returned Body is as expected by text character matching.
+  - `body_json`: uses JSON parsing (JSON Path) to determine whether the content in the returned Body meets expectations.
+  - `body_xml`: uses XML parsing (XPath) to determine whether the content in the returned Body meets expectations.
 
 ## Attributes Reference
 

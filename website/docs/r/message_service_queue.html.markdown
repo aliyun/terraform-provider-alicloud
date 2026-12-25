@@ -45,20 +45,20 @@ resource "alicloud_message_service_queue" "default" {
 
 The following arguments are supported:
 
-* `delay_seconds` - (Optional, Computed, Int) The period after which all messages sent to the queue are consumed. Default value: `0`. Valid values: `0` to `604800`. Unit: seconds.
+* `delay_seconds` - (Optional, Computed, Int) The period after which all messages sent to the queue are consumed. Defaults to `0`. Valid values: `0` to `604800`. Unit: seconds.
 * `dlq_policy` - (Optional, Computed, Set, Available since v1.244.0) The dead-letter queue policy. See [`dlq_policy`](#dlq_policy) below.
-* `enable_sse` - (Optional, Computed, Bool, Available since v1.291.0) Specifies whether to enable server-side encryption (SSE) for the messages in the queue. Default value: `false`. Valid values:
+* `enable_sse` - (Optional, Computed, Bool, Available since v1.291.0) Specifies whether to enable server-side encryption (SSE) for the messages in the queue. Defaults to `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
 * `kms_key_id` - (Optional, Computed, String, Available since v1.291.0) The ID of the customer master key (CMK) in Key Management Service (KMS). This parameter is required when `sse_type` is set to `KMS`.
-* `logging_enabled` - (Optional, Bool) Specifies whether to enable the logging feature. Default value: `false`. Valid values:
+* `logging_enabled` - (Optional, Bool) Specifies whether to enable the logging feature. Defaults to `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `maximum_message_size` - (Optional, Computed, Int) The maximum length of the message that is sent to the queue. Valid values: `1024` to `65536`. Unit: bytes. Default value: `65536`.
-* `message_retention_period` - (Optional, Computed, Int) The maximum duration for which a message is retained in the queue. After the specified retention period ends, the message is deleted regardless of whether the message is received. Valid values: `60` to `604800`. Unit: seconds. Default value: `345600`.
-* `polling_wait_seconds` - (Optional, Computed, Int) The maximum duration for which long polling requests are held after the ReceiveMessage operation is called. Valid values: `0` to `30`. Unit: seconds. Default value: `0`.
+* `maximum_message_size` - (Optional, Computed, Int) The maximum length of the message that is sent to the queue. Defaults to `65536`. Valid values: `1024` to `65536`. Unit: bytes.
+* `message_retention_period` - (Optional, Computed, Int) The maximum duration for which a message is retained in the queue. After the specified retention period ends, the message is deleted regardless of whether the message is received. Defaults to `345600`. Valid values: `60` to `604800`. Unit: seconds.
+* `polling_wait_seconds` - (Optional, Computed, Int) The maximum duration for which long polling requests are held after the ReceiveMessage operation is called. Defaults to `0`. Valid values: `0` to `30`. Unit: seconds.
 * `queue_name` - (Required, ForceNew, String) The name of the queue.
-* `queue_type` - (Optional, ForceNew, Computed, String, Available since v1.283.0) The type of the queue. Default value: `normal`. Valid values:
+* `queue_type` - (Optional, ForceNew, Computed, String, Available since v1.283.0) The type of the queue. Defaults to `normal`. Valid values:
   - `normal`: Standard queue.
   - `fifo`: FIFO queue.
 * `sse_algorithm` - (Optional, Computed, String, Available since v1.291.0) The encryption algorithm that is used to encrypt the messages in the queue. Valid value: `AES-256-GCM`. Valid values: `AES-256-GCM`.
@@ -66,7 +66,7 @@ The following arguments are supported:
   - `SMQ`: The keys that are managed by Message Service are used to encrypt and decrypt messages.
   - `KMS`: The customer master key (CMK) that is managed by Key Management Service (KMS) is used to encrypt and decrypt messages.
 * `tags` - (Optional, Map, Available since v1.241.0) A mapping of tags to assign to the resource.
-* `visibility_timeout` - (Optional, Computed, Int) The duration for which a message stays in the Inactive state after the message is received from the queue. Valid values: `1` to `43200`. Unit: seconds. Default value: `30`.
+* `visibility_timeout` - (Optional, Computed, Int) The duration for which a message stays in the Inactive state after the message is received from the queue. Defaults to `30`. Valid values: `1` to `43200`. Unit: seconds.
 
   -> **NOTE:** Server-side encryption (SSE) is available only after the feature is enabled for your account. To enable the feature, submit a ticket. Before you set `sse_type` to `KMS`, make sure that a symmetric key of the AES-256 key spec is created in KMS in the same region and within the same account as the queue, and that the service-linked role `AliyunMNSAccessingKMSRole` is authorized.
 
