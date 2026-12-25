@@ -1770,6 +1770,25 @@ func TestAccAliCloudKVStoreRedisInstance_secondaryZoneOnly(t *testing.T) {
 					}),
 				),
 			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"config": map[string]string{
+						"appendonly":             "no",
+						"lazyfree-lazy-eviction": "no",
+						"hz":                     "20",
+						"maxmemory-policy":       "volatile-lru",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"config.%":                      "4",
+						"config.appendonly":             "no",
+						"config.lazyfree-lazy-eviction": "no",
+						"config.hz":                     "20",
+						"config.maxmemory-policy":       "volatile-lru",
+					}),
+				),
+			},
 		},
 	})
 }
