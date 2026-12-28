@@ -174,8 +174,8 @@ The following arguments are supported:
 * `tags` - (Optional, Map, Available since v1.67.0) A mapping of tags to assign to the resource.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.87.0) The Id of resource group which the Bastionhost Instance belongs. If not set, the resource is created in the default resource group.
 * `enable_public_access` - (Optional, Computed, Bool, Available since v1.143.0)  Whether to Enable the public internet access to a specified Bastionhost instance. The valid values: `true`, `false`.
-* `ad_auth_server` - (Optional, Computed, Available since 1.169.0) The AD auth server of the Instance. See [`ad_auth_server`](#ad_auth_server) below.
-* `ldap_auth_server` - (Optional, Computed, Available since 1.169.0) The LDAP auth server of the Instance. See [`ldap_auth_server`](#ldap_auth_server) below.
+* `ad_auth_server` - (Optional, Computed, List, Available since 1.169.0) The AD auth server of the Instance. See [`ad_auth_server`](#ad_auth_server) below.
+* `ldap_auth_server` - (Optional, Computed, List, Available since 1.169.0) The LDAP auth server of the Instance. See [`ldap_auth_server`](#ldap_auth_server) below.
 * `renew_period` - (Optional, Int, Available since 1.187.0) Automatic renewal period. Valid values: `1` to `9`, `12`, `24`, `36`.
 
   -> **NOTE:** The `renew_period` is required under the condition that `renewal_status` is `AutoRenewal`. From version 1.193.0, `renew_period` can be modified.

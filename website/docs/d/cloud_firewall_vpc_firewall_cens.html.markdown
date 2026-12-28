@@ -33,7 +33,7 @@ output "alicloud_cloud_firewall_vpc_firewall_cen_example_id" {
 The following arguments are supported:
 
 * `cen_id` - (Optional, String) The ID of the CEN instance.
-* `lang` - (Optional, String) The language type of the requested and received messages. Value:-**zh** (default): Chinese.-**en**: English.
+* `lang` - (Optional, String) The language type of the requested and received messages. Defaults to `zh`. Valid values: `zh`: Chinese, `en`: English.
 * `member_uid` - (Optional, String) The UID of the member account (other Alibaba Cloud account) of the current Alibaba cloud account.
 * `network_instance_id` - (Optional, String) The ID of the VPC instance that created the VPC firewall.
 * `status` - (Optional, String) Firewall switch status

@@ -61,38 +61,38 @@ Terraform cannot destroy resource `alicloud_ram_password_policy`. Terraform will
 
 The following arguments are supported:
 
-* `hard_expiry` - (Optional, Bool) Whether to restrict logon after the password expires. Value:
-  - true: After the password expires, you cannot log in to the console. You must reset the password of the RAM user through the main account or a RAM user with administrator permissions to log on normally.
-  - false (default): After the password expires, the RAM user can change the password and log on normally.
+* `hard_expiry` - (Optional, Bool) Whether to restrict logon after the password expires. Defaults to `false`. Valid values:
+  - `true`: After the password expires, you cannot log in to the console. You must reset the password of the RAM user through the main account or a RAM user with administrator permissions to log on normally.
+  - `false`: After the password expires, the RAM user can change the password and log on normally.
 * `max_login_attemps` - (Optional, Int) Password retry constraint. After entering the wrong password continuously for the set number of times, the account will be locked for one hour.
 Value range: 0~32.
-Default value: `0`, which means that the password retry constraint is not enabled.
+Defaults to `0`, which means that the password retry constraint is not enabled.
 * `max_password_age` - (Optional, Int) Password validity period.
 Value range: 0~1095. Unit: days.
-Default value: `0`, which means never expires.
+Defaults to `0`, which means never expires.
 * `minimum_password_different_character` - (Optional, Int) The minimum number of unique characters in the password.
 Valid values: `0` to `8`.
 The default value is 0, which indicates that no limits are imposed on the number of unique characters in a password.
 * `minimum_password_length` - (Optional, Computed, Int) The minimum number of characters in the password.
-Valid values: `8` to `32`. Default value: `8`.
-* `password_not_contain_user_name` - (Optional, Bool) Whether the user name is not allowed in the password. Value:
-  - true: The password cannot contain the user name.
-  - false (default): The user name can be included in the password.
+Defaults to `8`. Valid values: `8` to `32`.
+* `password_not_contain_user_name` - (Optional, Bool) Whether the user name is not allowed in the password. Defaults to `false`. Valid values:
+  - `true`: The password cannot contain the user name.
+  - `false`: The user name can be included in the password.
 * `password_reuse_prevention` - (Optional, Int) Historical password check policy.
 Do not use the previous N Passwords. The value range of N is 0 to 24.
-Default value: `0`, indicating that the historical password check policy is not enabled.
-* `require_lowercase_characters` - (Optional, Bool) Specifies whether the password must contain lowercase letters. Valid values:
-  - true
-  - false (default)
-* `require_numbers` - (Optional, Bool) Specifies whether the password must contain digits. Valid values:
-  - true
-  - false (default)
-* `require_symbols` - (Optional, Bool) Specifies whether the password must contain special characters. Valid values:
-  - true
-  - false (default)
-* `require_uppercase_characters` - (Optional, Bool) Specifies whether the password must contain uppercase letters. Valid values:
-  - true
-  - false (default)
+Defaults to `0`, indicating that the historical password check policy is not enabled.
+* `require_lowercase_characters` - (Optional, Bool) Specifies whether the password must contain lowercase letters. Defaults to `false`. Valid values:
+  - `true`
+  - `false`
+* `require_numbers` - (Optional, Bool) Specifies whether the password must contain digits. Defaults to `false`. Valid values:
+  - `true`
+  - `false`
+* `require_symbols` - (Optional, Bool) Specifies whether the password must contain special characters. Defaults to `false`. Valid values:
+  - `true`
+  - `false`
+* `require_uppercase_characters` - (Optional, Bool) Specifies whether the password must contain uppercase letters. Defaults to `false`. Valid values:
+  - `true`
+  - `false`
 
 ## Attributes Reference
 

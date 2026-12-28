@@ -93,9 +93,9 @@ The source_http_event_parameters supports the following:
   - CONNECT
 * `referer` - (Optional, List) Security domain name configuration. This parameter must be set only when SecurityConfig is set to referer. You can fill in the domain name.
 * `security_config` - (Optional, String) Select the type of security configuration. The optional range is as follows:
-  - none: No configuration is required.
-  - ip:IP segment.
-  - referer: Security domain name.
+  - `none`: No configuration is required.
+  - `ip`: IP segment.
+  - `referer`: Security domain name.
 * `type` - (Optional, String) The protocol type supported by the generated Webhook. The value description is as follows:
   - HTTP
   - HTTPS
@@ -169,7 +169,7 @@ The source_rocketmq_parameters supports the following:
   - `CONSUME_FROM_LAST_OFFSET`: starts consumption from the latest point.
   - `CONSUME_FROM_FIRST_OFFSET`: starts consumption from the earliest point.
   - `CONSUME_FROM_TIMESTAMP`: starts consumption from the specified time point.
-Default value: `CONSUME_FROM_LAST_OFFSET`.
+Defaults to `CONSUME_FROM_LAST_OFFSET`.
 * `region_id` - (Optional, String) The region of the RocketMQ instance.
 * `tag` - (Optional, String) The filter label of the message.
 * `timestamp` - (Optional, Float) The timestamp. This parameter is valid only when the value of the Offset parameter is CONSUME_FROM_TIMESTAMP.

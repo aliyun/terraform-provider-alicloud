@@ -104,7 +104,16 @@ jobs:
             acctest=$(changed alicloud go.mod go.sum)
             examples=$acctest
             if [[ "$examples" == no ]]; then
-              examples=$(changed website/docs ci/assets/document-examples ci/assets/open-service examples ':(glob)**/*.tf' ':(glob)**/*.hcl')
+              examples=$(changed ci/assets/document-examples ci/assets/open-service examples ':(glob)**/*.tf' ':(glob)**/*.hcl')
+              docs=$(changed website/docs)
+              if [[ "$examples" == no && "$docs" == yes ]]; then
+                scope=$(git show "$CHECKER_SHA:scripts/ci/doc_examples.py" | python3 -I - "$DIFF_BASE" "$DIFF_HEAD")
+                if [[ "$scope" == prose-only ]]; then
+                  echo "Skipping DocsExampleTest for prose-only changes. Wording remains NOT_VERIFIED."
+                else
+                  examples=yes
+                fi
+              fi
             fi
           fi
           echo "Integration scope: checker_changed=$checker_changed acctest=$acctest examples=$examples"

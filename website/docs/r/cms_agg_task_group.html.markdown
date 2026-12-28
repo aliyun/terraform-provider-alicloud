@@ -74,7 +74,7 @@ EOF
 The following arguments are supported:
 
 * `agg_task_group_config` - (Required, String) The configuration of the aggregation task group, in YAML. It contains a `groups` list; each group has a `name`, an `interval` (for example `60s`) and a `rules` list, and each rule has a `record` (the name of the aggregated metric, for example `node_namespace_pod:kube_pod_info:`) and an `expr` (the Prometheus expression that produces it).
-* `agg_task_group_config_type` - (Optional, String) The type of the aggregation task group configuration. Default value: `RecordingRuleYaml`. Supported values:
+* `agg_task_group_config_type` - (Optional, String) The type of the aggregation task group configuration. Defaults to `RecordingRuleYaml`. Supported values:
   - `RecordingRuleYaml`: Open source Prometheus RecordingRule format.
 * `agg_task_group_name` - (Required, String) The name of the aggregation task group.
 * `cron_expr` - (Optional, String) The cron expression for scheduling when `schedule_mode` is set to `Cron`.

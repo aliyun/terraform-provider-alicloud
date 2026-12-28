@@ -912,6 +912,9 @@ class LocalQuickFormalGateParityTest(unittest.TestCase):
 
     def test_document_checks_run_the_doc_value_gate(self):
         self.assertEqual(checks.GROUPS['doc-value'], ('doc-value',))
+        # GitHub docs-go runs the combined go group, so the incremental gate
+        # must be part of it to reach GitHub as well.
+        self.assertIn('doc-value', checks.GROUPS['go'])
         self.assertIn('run-document-checks.py" --group doc-value', self.code)
         self.assertIn('doc_value_gate.py', checks.COMMANDS['doc-value'])
         self.assertIn('test_doc_value_gate.py', checks.COMMANDS['doc-value'])

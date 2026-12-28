@@ -14,6 +14,9 @@ func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:     "SslCertificatesService",
 		Category: "Certificate Management Service (Original SSL Certificate)",
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_ssl_certificates_service_warehouse", Factory: NewWarehouseResource},
+		},
 		DataSources: []conns.DataSource{
 			{TypeName: "alicloud_ssl_certificates_service_pca_certificate_private_key", Factory: NewPcaCertificatePrivateKeyDataSource},
 		},

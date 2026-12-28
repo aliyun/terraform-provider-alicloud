@@ -50,8 +50,10 @@ var (
 	linkTarget = regexp.MustCompile(`\]\([^)]*\)`)
 	// timeoutClause is the per-operation timeout declaration in the Timeouts
 	// section - "(Defaults to 5 mins)". It shares the word "Defaults to" with a
-	// real default but declares a duration, not an attribute value.
-	timeoutClause = regexp.MustCompile(`(?i)\(defaults?\s+to\s+\d+\s*(?:s|m|h|secs?|seconds?|mins?|minutes?|hours?)\)`)
+	// real default but declares a duration, not an attribute value. Trailing
+	// annotations inside the parentheses (", Available since v2.8.0") and
+	// shorthand units ("5m.") stay part of the declaration.
+	timeoutClause = regexp.MustCompile(`(?i)\(defaults?\s+to\s+\d+\s*(?:s|m|h|secs?|seconds?|mins?|minutes?|hours?)\b[^)]*\)`)
 	// quotedValue is the single-quote content shape that owes backticks: one
 	// token, no spaces. Quoted prose ('see the note') stays out of scope.
 	quotedValue = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.\-]*$`)

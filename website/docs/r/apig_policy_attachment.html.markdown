@@ -95,11 +95,11 @@ resource "alicloud_apig_policy_attachment" "default" {
 
 The following arguments are supported:
 
-* `attach_resource_id` - (Required, ForceNew) The ID of the single resource to which the policy is attached. The value is sent verbatim to `CreatePolicyAttachment`, which accepts exactly one ID; a comma-separated value is rejected at plan time. To attach a policy to several resources in one step, use the create-and-attach mode of [`alicloud_apig_policy`](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy) with `attach_resource_ids` instead — an attachment record that covers several resources is not managed by this resource (create, import and refresh all reject it).
-* `attach_resource_type` - (Required, ForceNew) The type of the resource to which the policy is attached. Valid values: `Domain`, `Gateway`, `GatewayRoute`, `GatewayService`, `HttpApi`, `Operation`, `Route`, `Service`, `ServicePort`, `LLMApi`. The value set is the `CreatePolicyAttachment` API enum and differs from the create-and-attach mode of [`alicloud_apig_policy`](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy), which accepts `GatewayServicePort` and does not accept `Route`, `Service`, `ServicePort` or `LLMApi`.
-* `environment_id` - (Required, ForceNew) The environment ID.
-* `gateway_id` - (Required, ForceNew) The gateway instance ID.
-* `policy_id` - (Required, ForceNew) The policy ID.
+* `attach_resource_id` - (Required, ForceNew, String) The ID of the single resource to which the policy is attached. The value is sent verbatim to `CreatePolicyAttachment`, which accepts exactly one ID; a comma-separated value is rejected at plan time. To attach a policy to several resources in one step, use the create-and-attach mode of [`alicloud_apig_policy`](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy) with `attach_resource_ids` instead — an attachment record that covers several resources is not managed by this resource (create, import and refresh all reject it).
+* `attach_resource_type` - (Required, ForceNew, String) The type of the resource to which the policy is attached. Valid values: `Domain`, `Gateway`, `GatewayRoute`, `GatewayService`, `HttpApi`, `Operation`, `Route`, `Service`, `ServicePort`, `LLMApi`. The value set is the `CreatePolicyAttachment` API enum and differs from the create-and-attach mode of [`alicloud_apig_policy`](https://www.alibabacloud.com/help/en/terraform/provider/resources/alicloud-apig-policy), which accepts `GatewayServicePort` and does not accept `Route`, `Service`, `ServicePort` or `LLMApi`.
+* `environment_id` - (Required, ForceNew, String) The environment ID.
+* `gateway_id` - (Required, ForceNew, String) The gateway instance ID.
+* `policy_id` - (Required, ForceNew, String) The policy ID.
 
 ## Attributes Reference
 

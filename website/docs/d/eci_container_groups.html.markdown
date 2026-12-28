@@ -33,7 +33,7 @@ The following arguments are supported:
 * `container_group_name` - (Optional, String) The name of ContainerGroup.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List) A list of Container Group IDs.
-* `limit` - (Optional, Int) The maximum number of resources returned in the response. Default value: `20`. Maximum value: `20`. The number of returned results is no greater than the specified number.
+* `limit` - (Optional, Int) The maximum number of resources returned in the response. Defaults to `20`. Maximum value: `20`. The number of returned results is no greater than the specified number.
 * `name_regex` - (Optional, String) A regex string to filter results by Container Group name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `resource_group_id` - (Optional, String) The ID of the resource group to which the container group belongs. If you have not specified a resource group for the container group, it is added to the default resource group.
@@ -125,7 +125,7 @@ The volume_mounts supports the following attributes:
 
 * `mount_path` - (String) The directory of the mounted volume. Data under this directory will be overwritten by the data in the volume.
 * `name` - (String) The name of the volume. The name is the same as the volume you selected when you purchased the container.
-* `read_only` - (Bool) Default value: `false`.
+* `read_only` - (Bool) Defaults to `false`.
 
 ---
 
@@ -233,7 +233,7 @@ The volume_mounts supports the following attributes:
 
 * `mount_path` - (String) The directory of the mounted volume. Data under this directory will be overwritten by the data in the volume.
 * `name` - (String) The name of the volume. The name is the same as the volume you selected when you purchased the container.
-* `read_only` - (Bool) Default value: `false`.
+* `read_only` - (Bool) Defaults to `false`.
 
 ---
 
@@ -255,7 +255,7 @@ The volumes supports the following attributes:
 * `flex_volume_driver` - (String) The name of the FlexVolume driver.
 * `flex_volume_options` - (String) The list of FlexVolume objects.
 * `nfs_volume_path` - (String) The path to the NFS volume.
-* `nfs_volume_read_only` - (Bool) Default value: `false`.
+* `nfs_volume_read_only` - (Bool) Defaults to `false`.
 * `nfs_volume_server` - (String) The address of the NFS server.
 * `config_file_volume_config_file_to_paths` - The list of configuration file paths.
 * `flex_volume_fs_type` - (String) The type of the mounted file system. The default value is determined by the script of FlexVolume.

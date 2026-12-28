@@ -1,5 +1,8 @@
 package fc_test
 
+// collection-order: bypass route_config -- pre-existing stock multi-member TypeList; this change only nil-guards read-side dereferences (GitHub issue #9166) and does not touch write-side ordering, so a convergent two-member reorder apply cannot be run
+// collection-order: bypass route_config.methods -- pre-existing stock multi-member TypeList; this change only nil-guards read-side dereferences (GitHub issue #9166) and does not touch write-side ordering, so a convergent two-member reorder apply cannot be run
+
 import (
 	"fmt"
 	"log"
@@ -218,7 +221,7 @@ func TestAccAliCloudFCCustomDomainUpdate(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"domain_name": "alicloud-provider.shop",
+					"domain_name": "${var.name}.fc-custom-domain-${data.alicloud_account.default.id}.aliterraform.com",
 					"protocol":    "HTTP",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -294,6 +297,7 @@ func resourceFcCustomDomainConfigDependence(name string) string {
 variable "name" {
     default = "%s"
 }
+data "alicloud_account" "default" {}
 resource "alicloud_fc_service" "default" {
   name = "${var.name}"
   internet_access = false

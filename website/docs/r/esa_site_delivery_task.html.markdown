@@ -80,12 +80,12 @@ resource "alicloud_esa_site_delivery_task" "default" {
 
 The following arguments are supported:
 
-* `business_type` - (Required, String) Real-time log type. The service does not apply in-place changes to this field. To change it, destroy and recreate the task; the provider rejects an in-place update instead of leaving the remote value unchanged. Valid values:
-  - `dcdn_log_access_l1 (default)`: access log.
+* `business_type` - (Required, String) Real-time log type. The service does not apply in-place changes to this field. To change it, destroy and recreate the task; the provider rejects an in-place update instead of leaving the remote value unchanged. Defaults to `dcdn_log_access_l1`. Valid values:
+  - `dcdn_log_access_l1` `: access log.
   - `dcdn_log_er`: edge function log.
   - `dcdn_log_waf`: security protection log.
   - `dcdn_log_ipa`: 4 layer acceleration log.
-* `data_center` - (Required, ForceNew, String) Data Center. Values:
+* `data_center` - (Required, ForceNew, String) Data Center. Valid values:
   - `cn`: Mainland China.
   - `sg`: Global (excluding Mainland China).
 * `delivery_type` - (Required, ForceNew, String) Delivery Type:

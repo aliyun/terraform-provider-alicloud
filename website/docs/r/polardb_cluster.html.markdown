@@ -219,7 +219,7 @@ The following arguments are supported:
 * `period` - (Optional, Int) The duration that you will buy DB cluster (in month). It is valid when `pay_type` is `PrePaid`. Valid values: `1~9`, 12, 24, 36.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
-* `db_cluster_ip_array` - (Optional, Computed, Type: list, Available since 1.130.0) `db_cluster_ip_array` defines how users can send requests to your API. See [`db_cluster_ip_array`](#db_cluster_ip_array) below.
+* `db_cluster_ip_array` - (Optional, Computed, List, Available since 1.130.0) `db_cluster_ip_array` defines how users can send requests to your API. See [`db_cluster_ip_array`](#db_cluster_ip_array) below.
 * `security_ips` - (Optional, Computed, Set) Its value is same as `db_cluster_ip_array` sub-element `security_ips` value and its `db_cluster_ip_array_name` is "default".
 * `resource_group_id` (Optional, Computed, String, Available since 1.96.0) The ID of resource group which the PolarDB cluster belongs. If not specified, then it belongs to the default resource group.
 
@@ -230,7 +230,7 @@ The following arguments are supported:
 * `maintain_time` - (Optional, Computed, String) Maintainable time period format of the instance: HH:MMZ-HH:MMZ (UTC time)
 * `description` - (Optional, Computed, String) The description of cluster.
 * `collector_status` - (Optional, Computed, String, Available since 1.114.0) Specifies whether to enable or disable SQL data collector. Valid values are `Enable`, `Disabled`.
-* `parameters` - (Optional, Computed) Set of parameters needs to be set after DB cluster was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/en/polardb/latest/modifydbclusterparameters) .See [`parameters`](#parameters) below.
+* `parameters` - (Optional, Computed, List) Set of parameters needs to be set after DB cluster was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/en/polardb/latest/modifydbclusterparameters) .See [`parameters`](#parameters) below.
 * `tags` - (Optional, Map, Available since 1.68.0) A mapping of tags to assign to the resource.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
@@ -301,7 +301,7 @@ The following arguments are supported:
 * `scale_max` - (Optional, Int, Available since v1.204.0) The maximum number of PCUs per node for scaling. Valid values: `1` PCU to 32 PCUs when `serverless_type` is `AgileServerless` and 0 PCU to 8 PCUs when `serverless_type` is `SteadyServerless`. This parameter is valid only for serverless clusters.
 * `scale_ro_num_min` - (Optional, Int, Available since v1.204.0) The minimum number of read-only nodes for scaling. Valid values: `0` to `15` when `serverless_type` is `AgileServerless` and 0 to 7 when `serverless_type` is `SteadyServerless`. This parameter is valid only for serverless clusters.
 * `scale_ro_num_max` - (Optional, Int, Available since v1.204.0) The maximum number of read-only nodes for scaling. Valid values: `0` to `15` when `serverless_type` is `AgileServerless` and 0 to 7 when `serverless_type` is `SteadyServerless`. This parameter is valid only for serverless clusters.
-* `allow_shut_down` - (Optional, Computed, String, Available since v1.204.0) Specifies whether to enable the no-activity suspension feature. Default value: `false`. Valid values are `true`, `false`. This parameter is valid only for serverless clusters.
+* `allow_shut_down` - (Optional, Computed, String, Available since v1.204.0) Specifies whether to enable the no-activity suspension feature. Defaults to `false`. Valid values are `true`, `false`. This parameter is valid only for serverless clusters.
 * `seconds_until_auto_pause` - (Optional, Computed, Int, Available since v1.204.0) The detection period for No-activity Suspension. Valid values: `300` to 86,4005. Unit: seconds. The detection duration must be a multiple of 300 seconds. This parameter is valid only for serverless clusters.
 * `scale_ap_ro_num_min` - (Optional, Computed, Int, Available since v1.211.1) Number of Read-only Columnar Nodes. Valid values: `0` to `7`. This parameter is valid only for serverless clusters. This parameter is required when there are column nodes that support steady-state serverless.
 * `scale_ap_ro_num_max` - (Optional, Computed, Int, Available since v1.211.1) Number of Read-only Columnar Nodes. Valid values: `0` to `7`. This parameter is valid only for serverless clusters. This parameter is required when there are column nodes that support steady-state serverless.
@@ -324,7 +324,7 @@ The following arguments are supported:
 * `proxy_class` - (Optional, String, Available since 1.210.0) The specifications of the Standard Edition PolarProxy. Available parameters can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) Valid values: `polar.maxscale.g2.medium.c`, `polar.maxscale.g2.large.c`, `polar.maxscale.g2.xlarge.c`, `polar.maxscale.g2.2xlarge.c`, `polar.maxscale.g2.3xlarge.c`, `polar.maxscale.g2.4xlarge.c`, `polar.maxscale.g2.8xlarge.c`.
 
   -> **NOTE:** This parameter is valid only for standard edition clusters.
-* `loose_polar_log_bin` - (Optional, Computed, String, Available since 1.210.0) Enable the Binlog function. Default value: `OFF`. Valid values are `OFF`, `ON`.
+* `loose_polar_log_bin` - (Optional, Computed, String, Available since 1.210.0) Enable the Binlog function. Defaults to `OFF`. Valid values are `OFF`, `ON`.
 
   -> **NOTE:** This parameter is valid only MySQL Engine supports.
 * `loose_xengine` - (Optional, Computed, String, Available since v1.232.0) Specifies whether to enable X-Engine. Valid values are `ON`, `OFF`.
@@ -333,16 +333,16 @@ The following arguments are supported:
 * `loose_xengine_use_memory_pct` - (Optional, Computed, Int, Available since v1.232.0) Set the ratio to enable the X-Engine storage engine. Valid values: `10` to `90`.
 
   -> **NOTE:** When the parameter `loose_xengine` is ON, `loose_xengine_use_memory_pct` takes effect.
-* `db_node_num` - (Optional, Int, Available since 1.210.0) The number of Standard and Enterprise Edition nodes. Default value: `1` for Standard Edition, `2` for Enterprise Edition. Valid values are `1`, `2`. From version 1.235.0, Valid values for PolarDB for MySQL Standard Edition: `1` to `8`. Valid values for PolarDB for MySQL Enterprise Edition: `1` to `16`.
+* `db_node_num` - (Optional, Int, Available since 1.210.0) The number of Standard and Enterprise Edition nodes. Defaults to `1` for Standard Edition, `2` for Enterprise Edition. Valid values are `1`, `2`. From version 1.235.0, Valid values for PolarDB for MySQL Standard Edition: `1` to `8`. Valid values for PolarDB for MySQL Enterprise Edition: `1` to `16`.
 
   -> **NOTE:** This parameter only takes effect on creation. To further manage target db node number, please refer to parameter `db_node_count`.
 * `parameter_group_id` - (Optional, String, Available since 1.210.0) The ID of the parameter template
 
   -> **NOTE:** You can call the [DescribeParameterGroups](https://www.alibabacloud.com/help/en/polardb/latest/describeparametergroups) operation to query the details of all parameter templates of a specified region, such as the ID of a parameter template.
-* `lower_case_table_names`  - (Optional, ForceNew, Computed, Int, Available since 1.210.0)  Specifies whether the table names are case-sensitive. Default value: `1`.  Valid values are `1`, `0`.
+* `lower_case_table_names`  - (Optional, ForceNew, Computed, Int, Available since 1.210.0)  Specifies whether the table names are case-sensitive. Defaults to `1`. Valid values are `1`, `0`.
 
   -> **NOTE:** This parameter is valid only when the DBType parameter is set to MySQL.
-* `default_time_zone` - (Optional, Computed, String, Available since 1.210.0) The time zone of the cluster. You can set the parameter to a value that is on the hour from -12:00 to +13:00 based on UTC. Example: 00:00. Default value: `SYSTEM`. This value indicates that the time zone of the cluster is the same as the time zone of the region. Valid values: `-12:00`, `-11:00`, `-10:00`, `-9:00`, `-8:00`, `-7:00`, `-6:00`, `-5:00`, `-4:00`, `-3:00`, `-2:00`, `-1:00`, `+0:00`, `+1:00`, `+2:00`, `+3:00`, `+4:00`, `+5:00`, `+6:00`, `+7:00`, `+8:00`, `+9:00`, `+10:00`, `+11:00`, `+12:00`, `+13:00`, `SYSTEM`.
+* `default_time_zone` - (Optional, Computed, String, Available since 1.210.0) The time zone of the cluster. You can set the parameter to a value that is on the hour from -12:00 to +13:00 based on UTC. Example: 00:00. Defaults to `SYSTEM`. This value indicates that the time zone of the cluster is the same as the time zone of the region. Valid values: `-12:00`, `-11:00`, `-10:00`, `-9:00`, `-8:00`, `-7:00`, `-6:00`, `-5:00`, `-4:00`, `-3:00`, `-2:00`, `-1:00`, `+0:00`, `+1:00`, `+2:00`, `+3:00`, `+4:00`, `+5:00`, `+6:00`, `+7:00`, `+8:00`, `+9:00`, `+10:00`, `+11:00`, `+12:00`, `+13:00`, `SYSTEM`.
 
   -> **NOTE:** This parameter is valid only when the DBType parameter is set to MySQL.
 * `db_node_id` - (Optional, String, Available since v1.211.2) The ID of the node or node subscript. Node subscript values: 1 to 15.
@@ -366,8 +366,8 @@ The db_cluster_ip_array supports the following:
 * `db_cluster_ip_array_name` - (Optional, String) The name of the IP whitelist group. The group name must be 2 to 120 characters in length and consists of lowercase letters and digits. It must start with a letter, and end with a letter or a digit.
 
   -> **NOTE:** If the specified whitelist group name does not exist, the whitelist group is created. If the specified whitelist group name exists, the whitelist group is modified. If you do not specify this parameter, the default group is modified. You can create a maximum of 50 IP whitelist groups for a cluster.
-* `modify_mode` - (Optional, String) The method for modifying the IP whitelist. Supported values:
-  - `Cover`: Overwrites the original IP whitelist (default).
+* `modify_mode` - (Optional, String) The method for modifying the IP whitelist. Defaults to `Cover`. Supported values:
+  - `Cover`: Overwrites the original IP whitelist.
   - `Append`: Appends IP addresses.
   - `Delete`: Deletes IP addresses.
 

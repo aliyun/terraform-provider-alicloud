@@ -97,16 +97,16 @@ The following arguments are supported:
 * `dry_run` - (Optional, Bool) The dry run.
 * `file_system_id` - (Required, ForceNew, String) The ID of the file system.
 * `fset_id` - (Required, ForceNew, String) The ID of the Fileset.
-* `source_security_type` - (Optional, ForceNew, Computed, String) The security protection type of the source storage. If the source storage must be accessed through security protection, specify the security protection type of the source storage. Value:
-  - `NONE` (default): Indicates that the source storage does not need to be accessed through security protection.
+* `source_security_type` - (Optional, ForceNew, Computed, String) The security protection type of the source storage. If the source storage must be accessed through security protection, specify the security protection type of the source storage. Defaults to `NONE`. Valid values:
+  - `NONE`: Indicates that the source storage does not need to be accessed through security protection.
   - `SSL`: Protects access through SSL certificates.
 * `source_storage` - (Required, ForceNew, String) The access path of the source store. Format: `<storage type>://<path>`. Among them:
   - storage type: currently only OSS is supported.
-  - path: the bucket name of OSS.
-    - Only lowercase letters, numbers, and dashes (-) are supported and must start and end with lowercase letters or numbers.
-    - `8` to `128` English characters in length.
-    - Use UTF-8 coding.
-    - Cannot start with `http://` and `https://`.
+  - `path`: the bucket name of OSS.
+    * Only lowercase letters, numbers, and dashes (-) are supported and must start and end with lowercase letters or numbers.
+    * `8` to `128` English characters in length.
+    * Use UTF-8 coding.
+    * Cannot start with `http://` and `https://`.
 * `status` - (Optional, Computed, String) The status of the Data flow. Valid values: `Running`, `Stopped`.
 * `throughput` - (Required, Int) The maximum transmission bandwidth of data flow, unit: `MB/s`. Valid values: `1200`, `1500`, `600`.
 

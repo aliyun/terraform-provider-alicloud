@@ -84,8 +84,8 @@ resource "alicloud_network_acl_entries" "default" {
 The following arguments are supported:
 
 * `network_acl_id` - (Required, ForceNew, String) The id of the network acl, the field can't be changed.
-* `ingress` - (Optional) List of the ingress entries of the network acl. The order of the ingress entries determines the priority. See [`ingress`](#ingress) below.
-* `egress` - (Optional) List of the egress entries of the network acl. The order of the egress entries determines the priority. See [`egress`](#egress) below.
+* `ingress` - (Optional, List) List of the ingress entries of the network acl. The order of the ingress entries determines the priority. See [`ingress`](#ingress) below.
+* `egress` - (Optional, List) List of the egress entries of the network acl. The order of the egress entries determines the priority. See [`egress`](#egress) below.
 
 ---
 

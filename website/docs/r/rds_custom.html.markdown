@@ -137,12 +137,12 @@ resource "alicloud_rds_custom" "default" {
 The following arguments are supported:
 
 * `amount` - (Optional, Int) Specifies the number of RDS Custom instances to create. This parameter applies only when creating multiple RDS Custom instances at once.
-Valid values: `1` to `5`. Default value: `1`.
+Defaults to `1`. Valid values: `1` to `5`.
 
 -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `auto_pay` - (Optional, Bool) Specifies whether to enable automatic payment. Valid values:
-  - `true` (default): Enable automatic payment. You must ensure that your account balance is sufficient.
+* `auto_pay` - (Optional, Bool) Specifies whether to enable automatic payment. Defaults to `true`. Valid values:
+  - `true`: Enable automatic payment. You must ensure that your account balance is sufficient.
   - `false`: Generate an order without charging your account.
 
   -> **NOTE:**  If your payment method has insufficient funds, you can set the AutoPay parameter to false. In this case, an unpaid order is generated, and you can log on to the RDS console to complete the payment manually.
@@ -159,38 +159,38 @@ Valid values: `1` to `5`. Default value: `1`.
 
   -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
 
-* `create_mode` - (Optional, String) Specifies whether the instance can be added to an ACK cluster. When this parameter is set to `1`, the created instance can be added to an ACK cluster by using the `AttachRCInstances` API operation, enabling efficient management of containerized applications.
+* `create_mode` - (Optional, String) Specifies whether the instance can be added to an ACK cluster. When this parameter is set to `1`, the created instance can be added to an ACK cluster by using the `AttachRCInstances` API operation, enabling efficient management of containerized applications. Defaults to `0`.
   - `1`: Yes.
-  - `0` (default): No.
+  - `0`: No.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
 * `data_disk` - (Optional, ForceNew, Computed, List) List of data disks.   See [`data_disk`](#data_disk) below.
 * `deployment_set_id` - (Optional, ForceNew, String) Deployment set ID.
 * `description` - (Optional, Computed, String) The instance description. It must be 2 to 256 characters in length and cannot start with http:// or https://.
-* `direction` - (Optional, String) The instance specification change type. Valid values:
+* `direction` - (Optional, String) The instance specification change type. Defaults to `Up`. Valid values:
 
   -> **NOTE:**  You do not need to specify this parameter because the system can automatically determine whether to upgrade or downgrade the instance. If you choose to specify it, follow the rules below:
-  - `Up` (default): Upgrade the instance specification. Ensure that your account has sufficient balance.
+  - `Up`: Upgrade the instance specification. Ensure that your account has sufficient balance.
   - `Down`: Downgrade the instance specification. Set Direction=Down when the instance type specified by InstanceType is lower than the current instance type.
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
-* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run of the instance creation request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run of the instance creation request. Defaults to `false`. Valid values:
   - `true`: performs a dry run without creating the instance. The system checks the request parameters, request format, service limits, and available inventory.
-  - `false` (default): sends the actual request and creates the instance if all checks pass.
+  - `false`: sends the actual request and creates the instance if all checks pass.
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
-* `force` - (Optional, Bool) Specifies whether to forcibly release a running instance. Valid values:
+* `force` - (Optional, Bool) Specifies whether to forcibly release a running instance. Defaults to `false`. Valid values:
   - `true`: Force release.
-  - `false` (default): Do not force release.
+  - `false`: Do not force release.
 
   -> **NOTE:** This parameter configures deletion behavior and is only evaluated when Terraform attempts to destroy the resource. Changes to this parameter during updates are stored but have no immediate effect.
 
-* `force_stop` - (Optional, Bool) Specifies whether to force shut down the instance. Valid values:
+* `force_stop` - (Optional, Bool) Specifies whether to force shut down the instance. Defaults to `false`. Valid values:
   - `true`: Force shut down.
-  - `false` (default): Shut down normally.
+  - `false`: Shut down normally.
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
@@ -215,7 +215,7 @@ Valid values: `1` to `5`. Default value: `1`.
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
 * `internet_max_bandwidth_out` - (Optional, Int) The maximum outbound public bandwidth for Custom for SQL Server, measured in Mbit/s.
-Valid values: `0` to `1024`. Default value: `0`.
+Defaults to `0`. Valid values: `0` to `1024`.
 
 -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -231,13 +231,13 @@ Valid values: `0` to `1024`. Default value: `0`.
 
   -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
 
-* `period` - (Optional, Int) The subscription duration of the resource. Default value: `1`.
+* `period` - (Optional, Int) The subscription duration of the resource. Defaults to `1`.
 
   -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
 
-* `period_unit` - (Optional, String) The unit of subscription duration for the subscription billing method. Valid values:
+* `period_unit` - (Optional, String) The unit of subscription duration for the subscription billing method. Defaults to `Month`. Valid values:
   - `Year`: Year
-  - `Month` (default): Month
+  - `Month`: Month
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -255,7 +255,7 @@ Valid values: `0` to `1024`. Default value: `0`.
   - `NoSpot`: A regular pay-as-you-go instance.
   - `SpotAsPriceGo`: The system automatically bids based on the current market price.
 
-Default value: `NoSpot`.
+Defaults to `NoSpot`.
 
 -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -293,25 +293,25 @@ Default value: `NoSpot`.
 
 The data_disk supports the following:
 
-* `category` - (Optional, ForceNew, String) The type of data disk. Valid values:
+* `category` - (Optional, ForceNew, String) The type of data disk. Defaults to `cloud_essd`. Valid values:
   - `cloud_efficiency`: Ultra disk.
   - `cloud_ssd`: SSD cloud disk.
-  - `cloud_essd` (default): ESSD cloud disk.
+  - `cloud_essd`: ESSD cloud disk.
   - `cloud_auto`: High-performance cloud disk.
-* `performance_level` - (Optional, ForceNew, String) The performance level for an ESSD cloud disk. For information about performance differences among ESSD cloud disks, see [ESSD cloud disks](https://help.aliyun.com/document_detail/2859916.html). Valid values:
+* `performance_level` - (Optional, ForceNew, String) The performance level for an ESSD cloud disk. For information about performance differences among ESSD cloud disks, see [ESSD cloud disks](https://help.aliyun.com/document_detail/2859916.html). Defaults to `PL1`. Valid values:
   - `PL0`
-  - `PL1` (default)
+  - `PL1`
   - `PL2`
   - `PL3`.
 * `size` - (Optional, ForceNew, Int) The size of the data disk, in GiB. Valid values:
-  - cloud_efficiency: 20 to 32,768.
-  - cloud_ssd: 20 to 32,768.
-  - cloud_auto: 1 to 65,536.
-  - cloud_essd: The valid range depends on the value of **DataDisk.PerformanceLevel**.
-  - PL0: 1 to 65,536.
-  - PL1: 20 to 65,536.
-  - PL2: 461 to 65,536.
-  - PL3: 1,261 to 65,536.
+  - `cloud_efficiency`: 20 to 32,768.
+  - `cloud_ssd`: 20 to 32,768.
+  - `cloud_auto`: 1 to 65,536.
+  - `cloud_essd`: The valid range depends on the value of **DataDisk.PerformanceLevel**.
+  - `PL0`: 1 to 65,536.
+  - `PL1`: 20 to 65,536.
+  - `PL2`: 461 to 65,536.
+  - `PL3`: 1,261 to 65,536.
 
 ---
 
@@ -319,10 +319,10 @@ The data_disk supports the following:
 
 The system_disk supports the following:
 
-* `category` - (Optional, ForceNew, Computed, String) The system disk category. Valid values:
+* `category` - (Optional, ForceNew, Computed, String) The system disk category. Defaults to `cloud_essd`. Valid values:
   - `cloud_efficiency`: ultra disk.
   - `cloud_ssd`: standard SSD.
-  - `cloud_essd` (default): ESSD.
+  - `cloud_essd`: ESSD.
   - `cloud_auto`: high-performance cloud disk.
 * `size` - (Optional, ForceNew, String) The size of the system disk, in GiB. The value must be greater than or equal to the size of the image specified by the `ImageId` parameter.
 

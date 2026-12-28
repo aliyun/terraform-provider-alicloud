@@ -90,22 +90,22 @@ resource "alicloud_express_connect_router_interface" "default" {
 The following arguments are supported:
 
 * `access_point_id` - (Optional, ForceNew, String) Access point ID
-* `auto_renew` - (Optional, Bool) Whether to enable automatic renewal. Value:
-  - `false` (default): disabled.
+* `auto_renew` - (Optional, Bool) Whether to enable automatic renewal. Defaults to `false`. Valid values:
+  - `false`: disabled.
   - `true`: enabled.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `delete_health_check_ip` - (Optional, Bool) Whether to delete the health check IP address configured on the router interface. Value:
+* `delete_health_check_ip` - (Optional, Bool) Whether to delete the health check IP address configured on the router interface. Defaults to `false`. Valid values:
   - `true`: deletes the health check IP address.
-  - `false` (default): does not delete the health check IP address.
+  - `false`: does not delete the health check IP address.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
 * `description` - (Optional, String) The router interface description. It must be 2 to 256 characters in length and must start with a letter or a Chinese character, but cannot start with http:// or https.
-* `fast_link_mode` - (Optional, ForceNew, Bool) Whether the VBR router interface is created by using the fast connection mode. The fast connection mode can automatically complete the connection after the VBR and the router interfaces at both ends of the VPC are created. Value:
+* `fast_link_mode` - (Optional, ForceNew, Bool) Whether the VBR router interface is created by using the fast connection mode. The fast connection mode can automatically complete the connection after the VBR and the router interfaces at both ends of the VPC are created. Defaults to `false`. Valid values:
   - `true` : Yes.
-  - `false`(default) : No.
+  - `false`: No.
 
   -> **NOTE:** - This parameter takes effect only when the value of `RouterType` is `VBR` and the value of `OppositeRouterType` is **VRouter.
   - When the `FastLinkMode` parameter is set to `true`, the `Role` parameter must be set to `InitiatingSide`,`AccessPointId`,`OppositeRouterType`,`opppiterouterid`, and `OppositeInterfaceOwnerId` are required.
@@ -128,8 +128,8 @@ The following arguments are supported:
   -> **NOTE:**  `period` is required when the value of the parameter `payment_type` is `Subscription`.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
-* `pricing_cycle` - (Optional, String) The billing cycle of the prepaid fee. Valid values:
-  - `Month` (default): monthly payment.
+* `pricing_cycle` - (Optional, String) The billing cycle of the prepaid fee. Defaults to `Month`. Valid values:
+  - `Month`: monthly payment.
   - `Year`: Pay per Year.
 
   -> **NOTE:**  `period` is required when the value of the parameter `payment_type` is `Subscription`.

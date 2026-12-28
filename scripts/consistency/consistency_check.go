@@ -797,7 +797,13 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 	// that a see-also/grouping bullet is recognized here and rejected by
 	// parseMatchLine, instead of silently falling through both regexes.
 	argumentsFieldRegex := regexp.MustCompile("^\\* `([^`]*)`[ ]*-? ?(\\(.*\\)) ?(.*)")
-	attributeFieldRegex := regexp.MustCompile("^\\s*\\* `([^`]*)`[ ]*-?(.*)")
+	// MD004 sublist uses a different marker at each nesting level;
+	// provider docs currently alternate `*` and `-` (legacy `+` is also
+	// accepted). Top-level bullets keep the original lenient delimiter,
+	// while nested bullets must carry the `-` delimiter so value bullets
+	// like `- \`true\`: ...` are not mistaken for attributes.
+	attributeFieldRegex := regexp.MustCompile("^\\s*[*+-] `([^`]*)`[ ]*-?(.*)")
+	nestedAttributeFieldRegex := regexp.MustCompile("^\\s+[*+-] `[^`]*`[ ]*-")
 
 	name := filepath.Base(filePath)
 	re := regexp.MustCompile("[a-z0-9A-Z_]*")
@@ -873,7 +879,10 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 
 			for _, m := range matched {
 				if phase == "Attribute" {
-					thisLen := len(strings.Split(m[0], "*")[0])
+					if strings.TrimLeft(text, " \t") != text && !nestedAttributeFieldRegex.MatchString(text) {
+						continue
+					}
+					thisLen := len(text) - len(strings.TrimLeft(text, " \t"))
 
 					if rootPrefixLen < thisLen {
 						// Descending one indentation level. The step is
@@ -885,8 +894,8 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 						// rejects.
 						diff := thisLen - rootPrefixLen
 						if indentStep == 0 {
-							// With a "* " marker, a child list starts two to
-							// five columns after its parent. One column is
+							// A child list starts two to five columns
+							// after its parent. One column is
 							// still a sibling; six or more is paragraph/code
 							// content, not a nested attribute list. MD007
 							// separately enforces the project's indent style.

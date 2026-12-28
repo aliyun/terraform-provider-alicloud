@@ -43,14 +43,14 @@ resource "alicloud_smartag_flow_log" "example" {
 
 The following arguments are supported:
 
-* `active_aging` - (Optional, Computed, Int) The time interval at which log data of active connections is collected. Valid values: `60` to `6000`. Default value: `300`. Unit: second.
+* `active_aging` - (Optional, Computed, Int) The time interval at which log data of active connections is collected. Defaults to `300`. Valid values: `60` to `6000`. Unit: second.
 * `description` - (Optional, String) The description of the flow log.
 * `flow_log_name` - (Optional, String) The name of the flow log.
-* `inactive_aging` - (Optional, Computed, Int) The time interval at which log data of inactive connections is connected. Valid values: `10` to `600`. Default value: `15`. Unit: second.
+* `inactive_aging` - (Optional, Computed, Int) The time interval at which log data of inactive connections is connected. Defaults to `15`. Valid values: `10` to `600`. Unit: second.
 * `logstore_name` - (Optional, String) The Logstore in Log Service. If `output_type` is set to `sls` or `all`, this parameter is required.
 * `netflow_server_ip` - (Optional, String) The IP address of the NetFlow collector where the flow log is stored. If `output_type` is set to `netflow` or `all`, this parameter is required.
-* `netflow_server_port` - (Optional, Computed, Int) The port of the NetFlow collector. Default value: `9995`. If `output_type` is set to `netflow` or `all`, this parameter is required.
-* `netflow_version` - (Optional, Computed, String) The NetFlow version. Default value: `V9`. Valid values: `V10`, `V5`, `V9`. If `output_type` is set to `netflow` or `all`, this parameter is required.
+* `netflow_server_port` - (Optional, Computed, Int) The port of the NetFlow collector. Defaults to `9995`. If `output_type` is set to `netflow` or `all`, this parameter is required.
+* `netflow_version` - (Optional, Computed, String) The NetFlow version. Defaults to `V9`. Valid values: `V10`, `V5`, `V9`. If `output_type` is set to `netflow` or `all`, this parameter is required.
 * `output_type` - (Required, String) The location where the flow log is stored. Valid values:
   - `sls`: The flow log is stored in Log Service.
   - `netflow`: The flow log is stored on a NetFlow collector.

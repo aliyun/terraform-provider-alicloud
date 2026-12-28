@@ -1051,6 +1051,272 @@ var fields = map[string]*schema.Schema{
 	}
 }
 
+func TestRequiredFieldsInNewOptionalBlocks(t *testing.T) {
+	const sdk = `package sls
+func resourceLogStore() *schema.Resource {
+	return &schema.Resource{Schema: map[string]*schema.Schema{
+		"ingest_processor": {
+			Type: schema.TypeList, Optional: true,
+			Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+				"processor_id": {Type: schema.TypeString, Required: true},
+			}},
+		},
+	}}
+}`
+	const framework = `package sls
+var resourceSchema = fw.Schema{
+	Blocks: map[string]fw.Block{
+		"ingest_processor": fw.ListNestedBlock{
+			NestedObject: fw.NestedBlockObject{
+				Attributes: map[string]fw.Attribute{
+					"processor_id": fw.StringAttribute{Required: true},
+				},
+			},
+		},
+	},
+	Attributes: map[string]fw.Attribute{
+		"sharding_policy": fw.SingleNestedAttribute{
+			Optional: true,
+			Attributes: map[string]fw.Attribute{
+				"enabled": fw.BoolAttribute{Required: true},
+			},
+		},
+	},
+}`
+	for _, tt := range []struct {
+		name, source string
+		required     []string
+	}{
+		{"SDKv2", sdk, []string{"ingest_processor.processor_id"}},
+		{"Framework", framework, []string{"ingest_processor.processor_id", "sharding_policy.enabled"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			attrs := parseSchemas(tt.source)
+			for _, path := range tt.required {
+				if attrs[path]["Required"] != true {
+					t.Fatalf("missing required field %s in %v", path, attrs)
+				}
+			}
+			if IsBreakingChange(nil, attrs) {
+				t.Error("adding an optional block with required children should be safe")
+			}
+		})
+	}
+}
+
+func TestNewRequiredFieldAncestors(t *testing.T) {
+	type attrs = map[string]map[string]interface{}
+	optional := map[string]interface{}{"Optional": true}
+	required := map[string]interface{}{"Required": true}
+	for _, tt := range []struct {
+		name         string
+		old, new     attrs
+		wantBreaking bool
+	}{
+		{"existing optional block", attrs{"block": optional},
+			attrs{"block": optional, "block.child": required}, true},
+		{"new required block", nil,
+			attrs{"block": required, "block.child": required}, true},
+		{"new optional sub-block", attrs{"existing": optional},
+			attrs{"existing": optional, "existing.new_opt": optional, "existing.new_opt.new_req": required}, false},
+		{"unresolved helper", nil,
+			attrs{"block": {"Name": "block"}, "block.child": required}, true},
+		{"missing block", nil,
+			attrs{"block.child": required}, true},
+		{"computed only", nil,
+			attrs{"block": {"Type": "TypeList", "Computed": true}, "block.child": required}, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsBreakingChange(tt.old, tt.new); got != tt.wantBreaking {
+				t.Errorf("IsBreakingChange = %v, want %v", got, tt.wantBreaking)
+			}
+		})
+	}
+}
+
+const storeResource = `package sls
+func resourceStore() *schema.Resource {
+	return &schema.Resource{
+		Create: createStore, Update: updateStore,
+		Schema: map[string]*schema.Schema{
+			"name": {Type: schema.TypeString, Required: true},
+			%s
+		},
+	}
+}
+`
+
+const storeBlocks = `
+	"sharding_policy": storeShardingPolicySchema(),
+	"ingest_processor": storeProcessorSchema(),
+`
+
+const storeHelpers = `
+func storeShardingPolicySchema() *schema.Schema {
+	keys := func() *schema.Schema {
+		return &schema.Schema{Type: schema.TypeList, Optional: true, Elem: &schema.Schema{Type: schema.TypeString}}
+	}
+	return &schema.Schema{
+		Type: schema.TypeList, Optional: true,
+		Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+			"enabled": {Type: schema.TypeBool, Required: true},
+			"shard_group_keys": keys(),
+			"shard_hash_keys": keys(),
+		}},
+	}
+}
+func storeProcessorSchema() *schema.Schema {
+	return &schema.Schema{
+		Type: schema.TypeList, Optional: true,
+		Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+			"processor_id": {Type: schema.TypeString, Required: true},
+		}},
+	}
+}
+`
+
+func checkStoreSchema(t *testing.T, attrs map[string]map[string]interface{}) {
+	t.Helper()
+	for _, want := range []struct {
+		path, typ          string
+		optional, required bool
+	}{
+		{"sharding_policy", "TypeList", true, false},
+		{"sharding_policy.enabled", "TypeBool", false, true},
+		{"sharding_policy.shard_group_keys", "TypeList", true, false},
+		{"sharding_policy.shard_hash_keys", "TypeList", true, false},
+		{"ingest_processor", "TypeList", true, false},
+		{"ingest_processor.processor_id", "TypeString", false, true},
+	} {
+		field := attrs[want.path]
+		if field["Type"] != want.typ || isBoolTrue(field["Optional"]) != want.optional || isBoolTrue(field["Required"]) != want.required {
+			t.Errorf("%s = %v, want %s, optional=%t, required=%t", want.path, field, want.typ, want.optional, want.required)
+		}
+	}
+	if len(attrs) != 7 || attrs["enabled"] != nil || attrs["processor_id"] != nil {
+		t.Errorf("unexpected top-level or missing fields: %v", attrs)
+	}
+}
+
+func TestSDKSchemaStoreHelpers(t *testing.T) {
+	before := fmt.Sprintf(storeResource, "")
+	consumer := fmt.Sprintf(storeResource, storeBlocks)
+	after := consumer + storeHelpers
+	checkStoreSchema(t, ParseSchemaFromAST(after))
+	if !compareBreakingChange("alicloud_log_store", before, after) {
+		t.Error("adding optional blocks via helpers should be safe")
+	}
+
+	// The metric store references both helpers in the log store file. The
+	// first lookup indexes both, without importing the sibling's own schema.
+	sibling := func(helpers string) sdkPackageResolver {
+		return func(ident string) []string {
+			if ident != "storeShardingPolicySchema" {
+				t.Errorf("unexpected sibling lookup for %q", ident)
+				return nil
+			}
+			return []string{`package sls
+var logStore = &schema.Resource{Read: readLogStore, Schema: map[string]*schema.Schema{
+	"log_only": {Type: schema.TypeString, Required: true},
+}}
+` + helpers}
+		}
+	}
+	const metricStore = "alicloud_sls_metric_store"
+	checkStoreSchema(t, parseSDKSchemaWithResolver(consumer, sibling(storeHelpers)))
+	if !compareBreakingChangeWithResolvers(metricStore, before, consumer, nil, sibling(storeHelpers)) {
+		t.Error("adding optional blocks via sibling helpers should be safe")
+	}
+
+	for _, tt := range []struct {
+		name, from, to string
+	}{
+		{"remove field", `"shard_hash_keys": keys(),`, ""},
+		{"change type", "schema.TypeBool", "schema.TypeString"},
+		{"add ForceNew", "schema.TypeBool,", "schema.TypeBool, ForceNew: true,"},
+		{"add required field", `"processor_id":`, `"version": {Type: schema.TypeInt, Required: true}, "processor_id":`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			changed := strings.Replace(storeHelpers, tt.from, tt.to, 1)
+			if compareBreakingChange("alicloud_log_store", after, consumer+changed) {
+				t.Error("missed breaking change in same-file helper")
+			}
+			if compareBreakingChangeWithResolvers(metricStore, consumer, consumer, sibling(storeHelpers), sibling(changed)) {
+				t.Error("missed breaking change in sibling helper with unchanged consumer")
+			}
+		})
+	}
+}
+
+func TestSDKSchemaMapHelper(t *testing.T) {
+	const source = `package ots
+var index = &schema.Resource{ReadContext: readIndex, Schema: searchIndexResourceSchema()}
+var indexName = &schema.Schema{Type: schema.TypeString, Required: true}
+func searchIndexResourceSchema() map[string]*schema.Schema {
+	unused := func() map[string]*schema.Schema {
+		return map[string]*schema.Schema{"unrelated": {Type: schema.TypeBool}}
+	}
+	var fields map[string]*schema.Schema
+	fields = map[string]*schema.Schema{
+		"index_name": (indexName),
+		"schema": {Type: schema.TypeSet, Required: true, Elem: indexSchemaResource()},
+	}
+	return (fields)
+}
+func indexSchemaResource() *schema.Resource {
+	var nested = map[string]*schema.Schema{"field_name": fieldName}
+	return &schema.Resource{Schema: nested}
+}`
+	attrs := parseSDKSchemaWithResolver(source, func(ident string) []string {
+		if ident != "fieldName" {
+			t.Fatalf("unexpected sibling lookup for %q", ident)
+		}
+		return []string{`package ots
+var fieldName = &schema.Schema{Type: schema.TypeString, Optional: true}`}
+	})
+	if len(attrs) != 3 || attrs["index_name"]["Required"] != true || attrs["schema"]["Type"] != "TypeSet" ||
+		attrs["schema.field_name"]["Optional"] != true {
+		t.Errorf("unexpected helper map paths or properties: %v", attrs)
+	}
+}
+
+func TestSDKSchemaHooklessRoots(t *testing.T) {
+	const helper = `
+func blockSchema() *schema.Schema {
+	fields := map[string]*schema.Schema{"child": {Type: schema.TypeString, Required: true}}
+	return &schema.Schema{Type: schema.TypeList, Optional: true, Elem: &schema.Resource{Schema: fields}}
+}`
+	for _, root := range []string{
+		`var fields = map[string]*schema.Schema{"block": blockSchema()}`,
+		`func resourceExample() *schema.Resource {
+			fields := map[string]*schema.Schema{"block": blockSchema()}
+			return &schema.Resource{Schema: fields}
+		}`,
+	} {
+		attrs := ParseSchemaFromAST("package example\n" + root + helper)
+		if len(attrs) != 2 || attrs["block"]["Optional"] != true || attrs["block.child"]["Required"] != true {
+			t.Errorf("unexpected fields for %s: %v", root, attrs)
+		}
+	}
+}
+
+func TestSDKSchemaBoundedHelperResolution(t *testing.T) {
+	const source = `package example
+func recursive() *schema.Schema { return recursive() }
+func dynamic() map[string]*schema.Schema { return make(map[string]*schema.Schema) }
+var fields = map[string]*schema.Schema{
+	"unknown": recursive(),
+	"block": {Type: schema.TypeList, Optional: true, Elem: &schema.Resource{Schema: dynamic()}},
+}`
+	attrs := parseSDKSchemaWithResolver(source, func(ident string) []string {
+		t.Fatalf("unexpected sibling lookup for %q", ident)
+		return nil
+	})
+	if len(attrs) != 2 || attrs["unknown"]["Name"] != "unknown" || attrs["unknown"]["Type"] != nil || attrs["block"]["Optional"] != true {
+		t.Errorf("expected unresolved helper and a known optional block, got %v", attrs)
+	}
+}
+
 func TestFrameworkSchemaUsesNestedAttributeAndBlockPaths(t *testing.T) {
 	const source = `package example
 

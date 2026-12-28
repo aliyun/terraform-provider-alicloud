@@ -35,12 +35,24 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewPlaybookResource,
 			},
 			{
+				TypeName: "alicloud_threat_detection_vul_auto_config",
+				Factory:  NewVulAutoConfigResource,
+			},
+			{
 				TypeName: "alicloud_threat_detection_custom_check_item",
 				Factory:  NewCustomCheckItemResource,
 			},
 			{
+				TypeName: "alicloud_threat_detection_unknown_threat_detect_strategy",
+				Factory:  NewUnknownThreatDetectStrategyResource,
+			},
+			{
 				TypeName: "alicloud_threat_detection_normalization_rule",
 				Factory:  NewNormalizationRuleResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_web_lock_bind",
+				Factory:  NewWebLockBindResource,
 			},
 		},
 		DataSources: []conns.DataSource{

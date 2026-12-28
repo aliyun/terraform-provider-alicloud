@@ -227,7 +227,7 @@ resource "alicloud_kms_instance" "default" {
 The following arguments are supported:
 
 * `bind_vpcs` - (Optional, Set) Aucillary VPCs used to access this KMS instance See [`bind_vpcs`](#bind_vpcs) below.
-* `deletion_protection` - (Optional, Bool, Available since v1.277.0) Specifies whether to enable deletion protection. Default value: `false`. Valid values:
+* `deletion_protection` - (Optional, Bool, Available since v1.277.0) Specifies whether to enable deletion protection. Defaults to `false`. Valid values:
   - `true`: enables deletion protection.
   - `false`: disables deletion protection.
 * `force_delete_without_backup` - (Optional, String, Available since v1.223.2) Whether to force deletion even without backup. Valid values: `true`, `false`.
@@ -242,7 +242,7 @@ The following arguments are supported:
 
   - `Subscription`: the subscription billing method.
   - `PayAsYouGo`: the pay-as-you-go billing method.
-* `period` - (Optional, Int) The subscription duration. Unit: month. The value must be an integral multiple of 12. Default Value: `1`.
+* `period` - (Optional, Int) The subscription duration. Unit: month. The value must be an integral multiple of 12. Defaults to `1`.
 
   -> **NOTE:**   This parameter is required if you create a subscription instance.
 
@@ -281,9 +281,9 @@ The following arguments are supported:
 
   -> **NOTE:** A KMS instance is always deployed across two zones, so `zone_ids` must list both of them. Two combinations are supported, written here as the number of `vswitch_ids` to the number of `zone_ids`: `1:2` and `2:2`. With `2:2` the two lists are paired by position - the first zone hosts the first vSwitch, the second zone hosts the second vSwitch - so order them consistently. With a single vSwitch the order carries no meaning, because the API derives that vSwitch's own zone.
 
-  ~> **NOTE:** Do not declare a single zone. The API accepts it and picks the second zone itself, so the created instance spans two zones while the configuration lists one. A difference in the number of zones is a real difference, not an ordering one, so it is not suppressed. Starting from v2.8.0, a normal `terraform apply` records the applied configuration in the `*_last_applied` attributes: on state written by this version the backend-picked second zone is treated as a standby entry, so subsequent plans of an unchanged configuration converge to no change. On legacy state without these records, or right after `terraform import`, the first plan still proposes to destroy and recreate the instance (see the note under Attributes Reference); one real apply then records the configuration, and subsequent plans of an unchanged configuration converge.
+  -> **NOTE:** Do not declare a single zone. The API accepts it and picks the second zone itself, so the created instance spans two zones while the configuration lists one. A difference in the number of zones is a real difference, not an ordering one, so it is not suppressed. Starting from v2.8.0, a normal `terraform apply` records the applied configuration in the `*_last_applied` attributes: on state written by this version the backend-picked second zone is treated as a standby entry, so subsequent plans of an unchanged configuration converge to no change. On legacy state without these records, or right after `terraform import`, the first plan still proposes to destroy and recreate the instance (see the note under Attributes Reference); one real apply then records the configuration, and subsequent plans of an unchanged configuration converge.
 
-  ~> **NOTE:** Since v1.290.0 `vswitch_ids` and `zone_ids` are ordered lists instead of sets. Previously the provider reordered each list independently before submitting it, which could pair a vSwitch with a zone it does not belong to. The change applies to instances created from v1.290.0 on. Existing instances are not replaced by the upgrade and keep the pairing they were created with: the API does not report the order back, so a difference in order alone never produces a diff, and reordering either list in the configuration of an existing instance has no effect. Re-pairing an existing instance means recreating it, with `terraform apply -replace`.
+  -> **NOTE:** Since v1.290.0 `vswitch_ids` and `zone_ids` are ordered lists instead of sets. Previously the provider reordered each list independently before submitting it, which could pair a vSwitch with a zone it does not belong to. The change applies to instances created from v1.290.0 on. Existing instances are not replaced by the upgrade and keep the pairing they were created with: the API does not report the order back, so a difference in order alone never produces a diff, and reordering either list in the configuration of an existing instance has no effect. Re-pairing an existing instance means recreating it, with `terraform apply -replace`.
 
 ---
 
@@ -309,7 +309,7 @@ The following attributes are exported:
 * `vswitch_ids_last_applied` - (List, Available since v2.8.0) The `vswitch_ids` of the last applied configuration. Read-only bookkeeping: it lets the provider tell a configured entry that was removed from the configuration apart from the standby entries the backend appends to `vswitch_ids` and `zone_ids`, so removing a configured entry still forces a replacement instead of being silently swallowed.
 * `zone_ids_last_applied` - (List, Available since v2.8.0) The `zone_ids` of the last applied configuration. Read-only bookkeeping for `zone_ids`, same purpose as `vswitch_ids_last_applied`.
 
-  ~> **NOTE:** State written by provider versions without these attributes, or by `terraform import`, has no recorded configuration. The first Read of such a state seeds `renew_period_last_applied` from the period the order query reports and the two list attributes from the deployment the API reports, so a configuration that matches that deployment converges immediately. A configuration that differs from it keeps proposing a replacement, because the plan cannot tell backend-appended standby entries apart from entries removed from the configuration; one real apply then records the configuration, and subsequent plans of an unchanged configuration converge to no change. A replacement can always be forced explicitly with `terraform apply -replace`.
+  -> **NOTE:** State written by provider versions without these attributes, or by `terraform import`, has no recorded configuration. The first Read of such a state seeds `renew_period_last_applied` from the period the order query reports and the two list attributes from the deployment the API reports, so a configuration that matches that deployment converges immediately. A configuration that differs from it keeps proposing a replacement, because the plan cannot tell backend-appended standby entries apart from entries removed from the configuration; one real apply then records the configuration, and subsequent plans of an unchanged configuration converge to no change. A replacement can always be forced explicitly with `terraform apply -replace`.
 
 ## Timeouts
 

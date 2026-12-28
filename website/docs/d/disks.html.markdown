@@ -58,7 +58,7 @@ The following arguments are supported:
 * `enable_automated_snapshot_policy` - (Optional, Bool) Whether to enable the automated snapshot policy.
 * `enable_shared` - (Optional, Bool) Whether to enable shared.
 * `kms_key_id` - (Optional, String) The KMS key ID.
-* `operation_locks` - (Optional) Operation locks. See [`operation_locks`](#operation_locks) below.
+* `operation_locks` - (Optional, List) Operation locks. See [`operation_locks`](#operation_locks) below.
 * `payment_type` - (Optional, String) The payment type. Valid values: `PayAsYouGo`, `Subscription`.
 * `portable` - (Optional, Bool) Whether the disk is portable.
 * `snapshot_id` - (Optional, String) The snapshot ID.

@@ -1,6 +1,8 @@
 package sls
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
@@ -8,11 +10,11 @@ import (
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	ctyjson "github.com/hashicorp/go-cty/cty/json"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -21,12 +23,14 @@ func resourceAliCloudSlsLogtailConfig() *schema.Resource {
 	return &schema.Resource{
 		Create: resourceAliCloudSlsLogtailConfigCreate,
 		Read:   resourceAliCloudSlsLogtailConfigRead,
+		Update: resourceAliCloudSlsLogtailConfigUpdate,
 		Delete: resourceAliCloudSlsLogtailConfigDelete,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
+			Update: schema.DefaultTimeout(5 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
@@ -39,10 +43,13 @@ func resourceAliCloudSlsLogtailConfig() *schema.Resource {
 			"input_detail": {
 				Type:     schema.TypeString,
 				Optional: true,
-				ForceNew: true,
-				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					equal, _ := helper.CompareJsonTemplateAreEquivalent(old, new)
-					return equal
+				Computed: true,
+				DiffSuppressFunc: func(_, old, new string, _ *schema.ResourceData) bool {
+					var a, b ctyjson.SimpleJSONValue
+					if json.Unmarshal([]byte(old), &a) != nil || json.Unmarshal([]byte(new), &b) != nil {
+						return false
+					}
+					return a.RawEquals(b.Value)
 				},
 			},
 			"input_type": {
@@ -60,7 +67,6 @@ func resourceAliCloudSlsLogtailConfig() *schema.Resource {
 			"log_sample": {
 				Type:     schema.TypeString,
 				Optional: true,
-				ForceNew: true,
 			},
 			"logtail_config_name": {
 				Type:     schema.TypeString,
@@ -109,13 +115,27 @@ func resourceAliCloudSlsLogtailConfig() *schema.Resource {
 	}
 }
 
+func decodeSLSLogtailInputDetail(value string) (map[string]json.RawMessage, error) {
+	var detail map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(value), &detail); err != nil {
+		return nil, fmt.Errorf("input_detail must be a JSON object: %w", err)
+	}
+	if detail == nil {
+		return nil, fmt.Errorf("input_detail must be a JSON object")
+	}
+	return detail, nil
+}
+
+func logSLSLogtailConfigAction(action, project, config string) {
+	logs.AddDebug(action, fmt.Sprintf("project=%q config=%q", project, config))
+}
+
 func resourceAliCloudSlsLogtailConfigCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
 
-	action := fmt.Sprintf("/configs")
+	action := "/configs"
 	var request map[string]interface{}
-	var response map[string]interface{}
 	query := make(map[string]*string)
 	body := make(map[string]interface{})
 	hostMap := make(map[string]*string)
@@ -130,8 +150,13 @@ func resourceAliCloudSlsLogtailConfigCreate(d *schema.ResourceData, meta interfa
 		request["logSample"] = v
 	}
 	request["inputType"] = d.Get("input_type")
-	inputDetail := d.Get("input_detail").(string)
-	request["inputDetail"] = convert.NormalizeMap(convert.ConvertJsonStringToObject(inputDetail))
+	if inputDetail, ok := d.GetOk("input_detail"); ok {
+		detail, err := decodeSLSLogtailInputDetail(inputDetail.(string))
+		if err != nil {
+			return err
+		}
+		request["inputDetail"] = detail
+	}
 	request["outputType"] = d.Get("output_type")
 	if v, ok := d.GetOk("create_time"); ok {
 		request["createTime"] = v
@@ -161,7 +186,7 @@ func resourceAliCloudSlsLogtailConfigCreate(d *schema.ResourceData, meta interfa
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.Do("Sls", helper.RoaParam("POST", "2020-12-30", "CreateConfig", action), query, body, nil, hostMap, false)
+		_, err = client.Do("Sls", helper.RoaParam("POST", "2020-12-30", "CreateConfig", action), query, body, nil, hostMap, false)
 		if err != nil {
 			if helper.NeedRetry(err) {
 				wait()
@@ -171,7 +196,7 @@ func resourceAliCloudSlsLogtailConfigCreate(d *schema.ResourceData, meta interfa
 		}
 		return nil
 	})
-	logs.AddDebug(action, response, request)
+	logSLSLogtailConfigAction("CreateConfig", *hostMap["project"], d.Get("logtail_config_name").(string))
 
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_sls_logtail_config", action, errs.AlibabaCloudSdkGoERROR)
@@ -197,8 +222,14 @@ func resourceAliCloudSlsLogtailConfigRead(d *schema.ResourceData, meta interface
 	}
 
 	d.Set("create_time", objectRaw["createTime"])
-	if objectRaw["inputDetail"] != nil {
-		d.Set("input_detail", convert.ConvertMapToJsonStringIgnoreError(objectRaw["inputDetail"].(map[string]interface{})))
+	if detail := objectRaw["inputDetail"]; detail != nil {
+		raw, err := json.Marshal(detail)
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		if err := d.Set("input_detail", string(raw)); err != nil {
+			return errs.WrapError(err)
+		}
 	}
 	d.Set("input_type", objectRaw["inputType"])
 	d.Set("last_modify_time", objectRaw["lastModifyTime"])
@@ -208,10 +239,7 @@ func resourceAliCloudSlsLogtailConfigRead(d *schema.ResourceData, meta interface
 
 	outputDetailMaps := make([]map[string]interface{}, 0)
 	outputDetailMap := make(map[string]interface{})
-	outputDetailRaw := make(map[string]interface{})
-	if objectRaw["outputDetail"] != nil {
-		outputDetailRaw = objectRaw["outputDetail"].(map[string]interface{})
-	}
+	outputDetailRaw, _ := objectRaw["outputDetail"].(map[string]interface{})
 	if len(outputDetailRaw) > 0 {
 		outputDetailMap["endpoint"] = outputDetailRaw["endpoint"]
 		outputDetailMap["logstore_name"] = outputDetailRaw["logstoreName"]
@@ -229,23 +257,64 @@ func resourceAliCloudSlsLogtailConfigRead(d *schema.ResourceData, meta interface
 	return nil
 }
 
+func resourceAliCloudSlsLogtailConfigUpdate(d *schema.ResourceData, meta interface{}) error {
+	if !d.HasChanges("input_detail", "log_sample") {
+		return resourceAliCloudSlsLogtailConfigRead(d, meta)
+	}
+
+	parts, err := helper.ParseResourceId(d.Id(), 2)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	client := meta.(*client.AliyunClient)
+	service := Service{client}
+	current, err := service.DescribeSlsLogtailConfig(d.Id())
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	body := map[string]interface{}{"configName": parts[1]}
+	for _, key := range []string{"inputType", "inputDetail", "outputType", "outputDetail", "logSample"} {
+		if value := current[key]; value != nil {
+			body[key] = value
+		}
+	}
+	if d.HasChange("input_detail") {
+		detail, err := decodeSLSLogtailInputDetail(d.Get("input_detail").(string))
+		if err != nil {
+			return err
+		}
+		body["inputDetail"] = detail
+	}
+	if d.HasChange("log_sample") {
+		body["logSample"] = d.Get("log_sample")
+	}
+
+	hostMap := map[string]*string{"project": helper.StringPointer(parts[0])}
+	action := "/configs/" + parts[1]
+	_, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return client.Do("Sls", helper.RoaParam("PUT", "2020-12-30", "UpdateConfig", action), nil, body, nil, hostMap, false)
+	})
+	logSLSLogtailConfigAction("UpdateConfig", parts[0], parts[1])
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "UpdateConfig", errs.AlibabaCloudSdkGoERROR)
+	}
+	return resourceAliCloudSlsLogtailConfigRead(d, meta)
+}
+
 func resourceAliCloudSlsLogtailConfigDelete(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
 	configName := parts[1]
 	action := fmt.Sprintf("/configs/%s", configName)
-	var request map[string]interface{}
-	var response map[string]interface{}
 	query := make(map[string]*string)
 	hostMap := make(map[string]*string)
 	var err error
-	request = make(map[string]interface{})
 	hostMap["project"] = helper.StringPointer(parts[0])
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.Do("Sls", helper.RoaParam("DELETE", "2020-12-30", "DeleteConfig", action), query, nil, nil, hostMap, false)
+		_, err = client.Do("Sls", helper.RoaParam("DELETE", "2020-12-30", "DeleteConfig", action), query, nil, nil, hostMap, false)
 
 		if err != nil {
 			if helper.NeedRetry(err) {
@@ -256,7 +325,7 @@ func resourceAliCloudSlsLogtailConfigDelete(d *schema.ResourceData, meta interfa
 		}
 		return nil
 	})
-	logs.AddDebug(action, response, request)
+	logSLSLogtailConfigAction("DeleteConfig", parts[0], configName)
 
 	if err != nil {
 		if errs.NotFoundError(err) {

@@ -61,10 +61,48 @@ resource "alicloud_drds_polardbx_instance" "default" {
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_drds_polardbx_instance&spm=docs.r.drds_polardbx_instance.example&intl_lang=EN_US)
 
+Prepaid Instance (available since v2.8.0)
+
+```terraform
+variable "name" {
+  default = "terraform-example"
+}
+provider "alicloud" {
+  region = "cn-beijing"
+}
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+resource "alicloud_vpc" "example" {
+  vpc_name = var.name
+}
+resource "alicloud_vswitch" "example" {
+  vpc_id       = alicloud_vpc.example.id
+  zone_id      = data.alicloud_zones.default.zones.0.id
+  cidr_block   = "172.16.0.0/24"
+  vswitch_name = var.name
+}
+resource "alicloud_drds_polardbx_instance" "prepaid" {
+  topology_type = "1azone"
+  vswitch_id    = alicloud_vswitch.example.id
+  primary_zone  = "cn-beijing-f"
+  cn_node_count = "2"
+  dn_class      = "mysql.x8.large.25"
+  cn_class      = "polarx.x8.large.2e"
+  dn_node_count = "2"
+  vpc_id        = alicloud_vpc.example.id
+  pay_type      = "PREPAY"
+  period        = "Month"
+  used_time     = "1"
+  auto_renew    = "false"
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
 
+* `auto_renew` - (Optional, Bool, ForceNew, Available since v2.8.0) Whether to enable auto-renewal for a prepaid instance. Only valid when `pay_type` is `PREPAY`. When left unset the CreateDBInstance server default applies, which enables auto-renewal; the provider sends that default (`true`) explicitly and records it in the state, so the local view matches the instance. Set it explicitly to `false` to disable auto-renewal. For an imported or out-of-band changed prepaid instance, the Read refreshes this value from the billing view, so the state tracks the actual renewal status instead of silently planning a replacement.
 * `cn_class` - (Required, String) Compute node (CN) specifications. Since v1.285.0 the field is mutable and supports in-place class change. Refer to the `CnClass` parameter in the [CreateDBInstance API reference](https://www.alibabacloud.com/help/en/polardb/polardb-for-xscale/api-createdbinstance-1) for the list of valid values.
 * `cn_node_count` - (Required, Int) Number of computing nodes.
 * `description` - (Optional, String, Available since v1.268.0) Instance remarks
@@ -78,6 +116,12 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
+* `pay_type` - (Optional, Computed, ForceNew, String, Available since v2.8.0) The billing method of the instance. Valid values: `POSTPAY` (pay-as-you-go) and `PREPAY` (subscription). When left unset, the value is read back from the instance; for a new create this is the `POSTPAY` default. When `PREPAY` is set, both `period` and `used_time` must be specified; conversely, a plan whose `pay_type` is `POSTPAY` (or left unset) rejects `period` and `used_time` instead of silently ignoring them.
+
+  -> **NOTE:** Destroying a `PREPAY` instance triggers an unsubscription (refund) through the BSS trade API, and the refund immediately releases the instance. Depending on the refund policy, the used portion may be non-refundable. Make sure you understand the billing implications before destroying prepaid instances. A configuration that replaces a prepaid instance (changing any ForceNew argument) must keep `period` and `used_time` set, otherwise the plan is rejected instead of destroying the old instance and failing the replacement.
+* `period` - (Optional, ForceNew, String, Available since v2.8.0) The unit of the subscription duration. Valid values: `Month`, `Year`. Required when `pay_type` is `PREPAY`; only valid when `pay_type` is `PREPAY` — a plan with any other `pay_type` is rejected.
+
+  -> **NOTE:** The DescribeDBInstanceAttribute API does not report the subscription duration of an existing instance, so `period` and `used_time` are not backfilled after an import. Changing any ForceNew argument of an imported prepaid instance requires specifying both arguments again, which plans a replacement (refund and recreate).
 * `primary_db_instance_name` - (Optional, String, Available since v1.268.0) If the instance is a read-only instance, you must specify the primary instance.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -90,6 +134,8 @@ The following arguments are supported:
 * `storage_type` - (Optional, ForceNew, Computed, String, Available since v1.285.0) Storage type of the instance. Valid values:
   - `custom_local_ssd`: local disk;
   - `cloud_auto`: cloud disk.
+
+  -> **NOTE:** Instances created without an explicit `storage_type` are local disk instances and are reported with `custom_local_ssd`.
 * `switch_time` - (Optional, String, Available since v1.285.0) Scheduled switch start time in `yyyy-MM-ddTHH:mm:ssZ` (UTC); the actual switch runs during `[T, T + 30m]`.
 * `switch_time_mode` - (Optional, String, Available since v1.285.0) Effective time policy applied to a class change. Valid values:
   - `0`: apply immediately;
@@ -101,6 +147,7 @@ The following arguments are supported:
 * `topology_type` - (Required, ForceNew, String) Topology type:
   - `3azones`: three available areas;
   - `1azone`: Single zone.
+* `used_time` - (Optional, ForceNew, Int, Available since v2.8.0) The length of the subscription duration in the unit given by `period`. Required when `pay_type` is `PREPAY`; only valid when `pay_type` is `PREPAY` — a plan with any other `pay_type` is rejected. When `period` is `Year`, valid values are `1` to `3`.
 * `vswitch_id` - (Required, ForceNew, String) The ID of the virtual switch.
 * `vpc_id` - (Required, ForceNew, String) The VPC ID.
 
@@ -110,6 +157,7 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
 * `create_time` - (String) The creation time of the resource
+* `expire_date` - (String, Available since v2.8.0) The expiration time of a prepaid instance. Empty for pay-as-you-go instances.
 * `region_id` - (String) The region ID of the resource
 * `status` - (String) The status of the resource
 

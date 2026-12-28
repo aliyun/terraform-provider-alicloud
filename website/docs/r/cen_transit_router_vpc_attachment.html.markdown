@@ -89,22 +89,22 @@ resource "alicloud_cen_transit_router_vpc_attachment" "example" {
 
 The following arguments are supported:
 
-* `auto_publish_route_enabled` - (Optional, Bool) Specifies whether to enable the Enterprise Edition transit router to automatically advertise routes to VPCs. Valid values:
+* `auto_publish_route_enabled` - (Optional, Bool) Specifies whether to enable the Enterprise Edition transit router to automatically advertise routes to VPCs. Defaults to `false`. Valid values:
 
-  - **false:** (default)
+  - `false`
   - `true`
 * `cen_id` - (Optional, String) The ID of the Cloud Enterprise Network (CEN) instance.
 
   -> **NOTE:** This parameter is only evaluated during resource creation and deletion. Modifying it in isolation will not trigger any action.
 
-* `dry_run` - (Optional, Bool) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
-  - `false` (default): A normal request is sent, and a VPC connection is directly created after the check is passed.
+* `dry_run` - (Optional, Bool) Whether to perform PreCheck on this request, including permissions and instance status verification. Defaults to `false`. Valid values:
+  - `false`: A normal request is sent, and a VPC connection is directly created after the check is passed.
   - `true`: The check request is sent, only verification is performed, and no VPC connection is created. Check items include whether required parameters and request format are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `force_delete` - (Optional, Bool, Available since v1.230.1) Whether to forcibly delete the VPC connection. The value is:
-  - `false` (default): before deleting the VPC connection, check whether there are related resource dependencies, such as Association forwarding and route learning. If related dependencies exist, deletion is not allowed and the corresponding error is returned.
+* `force_delete` - (Optional, Bool, Available since v1.230.1) Whether to forcibly delete the VPC connection. Defaults to `false`. The value is:
+  - `false`: before deleting the VPC connection, check whether there are related resource dependencies, such as Association forwarding and route learning. If related dependencies exist, deletion is not allowed and the corresponding error is returned.
   - `true`: When you delete a VPC connection, all related dependencies are deleted by default.
 
   -> **NOTE:** This parameter configures deletion behavior and is only evaluated when Terraform attempts to destroy the resource. Changes to this parameter during updates are stored but have no immediate effect.
@@ -125,7 +125,7 @@ The name must be 1 to 128 characters in length, and can contain letters, digits,
 * `vpc_id` - (Required, ForceNew, String) The VPC ID.
 * `vpc_owner_id` - (Optional, ForceNew, Computed, String) VpcOwnerId
 * `zone_mappings` - (Required, List) ZoneMappingss See [`zone_mappings`](#zone_mappings) below.
-* `resource_type` - (Optional, ForceNew, Computed, String) The resource type of the transit router vpc attachment. Default value: `VPC`. Valid values: `VPC`.
+* `resource_type` - (Optional, ForceNew, Computed, String) The resource type of the transit router vpc attachment. Defaults to `VPC`. Valid values: `VPC`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
@@ -156,8 +156,8 @@ The zone_mappings supports the following:
 
 You can specify at most 10 vSwitches in each call.
 
-- If the VPC connection belongs to the current Alibaba Cloud account, you can call the [DescribeVSwitches](https://www.alibabacloud.com/help/en/doc-detail/35748.html) operation to query the IDs of the vSwitches and zones of the VPC.
-- If the VPC connection belongs to another Alibaba Cloud account, you can call the [ListGrantVSwitchesToCen](https://www.alibabacloud.com/help/en/doc-detail/427599.html) operation to query the IDs of the vSwitches and zones of the VPC.
+* If the VPC connection belongs to the current Alibaba Cloud account, you can call the [DescribeVSwitches](https://www.alibabacloud.com/help/en/doc-detail/35748.html) operation to query the IDs of the vSwitches and zones of the VPC.
+* If the VPC connection belongs to another Alibaba Cloud account, you can call the [ListGrantVSwitchesToCen](https://www.alibabacloud.com/help/en/doc-detail/427599.html) operation to query the IDs of the vSwitches and zones of the VPC.
 
 * `zone_id` - (Required, String) The ID of the zone that supports Enterprise Edition transit routers.
 You can call the [DescribeZones](https://www.alibabacloud.com/help/en/doc-detail/36064.html) operation to query the most recent zone list.

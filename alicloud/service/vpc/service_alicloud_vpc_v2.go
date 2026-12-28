@@ -930,6 +930,7 @@ func (s *VpcServiceV2) DescribeVpcDescribeRouteTableList(id string) (object map[
 	query = make(map[string]interface{})
 	request["VpcId"] = id
 	request["RegionId"] = client.RegionId
+	request["RouteTableType"] = "System"
 	action := "DescribeRouteTableList"
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)

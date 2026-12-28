@@ -92,11 +92,11 @@ The following arguments are supported:
 
 * `custom_page_html` - (Optional, String) User-defined waiting room page content, when the waiting room type is custom type, you need to enter. The incoming content needs to be base64 encoded.
 * `description` - (Optional, String) Waiting room description.
-* `disable_session_renewal_enable` - (Optional, String) Disable session renewal. Value:
+* `disable_session_renewal_enable` - (Optional, String) Disable session renewal. Valid values:
   - `on`: open.
   - `off`: closed.
 * `end_time` - (Required, String) The timestamp of the end time of the event.
-* `json_response_enable` - (Optional, String) JSON response switch. Value:
+* `json_response_enable` - (Optional, String) JSON response switch. Valid values:
   - `on`: open.
   - `off`: closed.
 * `language` - (Optional, String) Default language setting. Values include:
@@ -108,12 +108,12 @@ The following arguments are supported:
   - `on`: open.
   - `off`: closed.
 * `pre_queue_start_time` - (Optional, String) Pre-queue start time.
-* `queuing_method` - (Required, String) Way of queuing. Value:
+* `queuing_method` - (Required, String) Way of queuing. Valid values:
   - `random`: random.
   - `fifo`: first in, first out.
   - `passthrough`: through.
   - `reject-all`: reject all.
-* `queuing_status_code` - (Required, String) Waiting room status code. Value:
+* `queuing_status_code` - (Required, String) Waiting room status code. Valid values:
   - `200`
   - `202`
   - `429`
@@ -123,7 +123,7 @@ The following arguments are supported:
 * `session_duration` - (Required, String) User session duration in minutes.
 * `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the ListSites API.
 * `start_time` - (Required, String) The timestamp of the event start time.
-* `status` - (Required, String) Enabled status. Value:
+* `status` - (Required, String) Enabled status. Valid values:
   - `on`: Enable waiting room events
   - `off`: Disable waiting room events
 * `total_active_users` - (Required, String) Total number of active users.

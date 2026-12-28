@@ -67,7 +67,7 @@ The following arguments are supported:
 * `cidr_reservation_cidr` - (Optional, ForceNew, Computed, String) Reserved network segment CIdrBlock. Exactly one of `cidr_reservation_cidr` and `cidr_reservation_mask` must be specified.
 * `cidr_reservation_description` - (Optional, String) The description of the reserved CIDR block.
 * `cidr_reservation_mask` - (Optional, ForceNew, String) Reserved segment mask.
-* `cidr_reservation_type` - (Optional, ForceNew, Computed, String) Reserved CIDR Block Type.Valid values: `Prefix`. Default value: `Prefix`.
+* `cidr_reservation_type` - (Optional, ForceNew, Computed, String) Reserved CIDR Block Type. Defaults to `Prefix`. Valid values: `Prefix`.
 * `ip_version` - (Optional, ForceNew, Computed, String) Reserved ip version of network segment, valid values: `IPv4`, `IPv6`, default IPv4.
 * `vswitch_cidr_reservation_name` - (Optional, String) The name of the resource.
 * `vswitch_id` - (Required, ForceNew, String) The Id of the switch instance.

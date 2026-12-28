@@ -60,8 +60,8 @@ The following arguments are supported:
 * `http2_option` - (Optional, String) HTTP/2 settings.
 * `m_tls_enabled` - (Optional, Bool) Whether to enable mTLS mutual authentication
 * `protocol` - (Optional, Computed, String) The protocol types supported by the domain. Required for a `Dedicated` domain; must be omitted for a `Serverless` domain.
-  - HTTP: Supports HTTP only.
-  - HTTPS: Supports HTTPS only.
+  - `HTTP`: Supports HTTP only.
+  - `HTTPS`: Supports HTTPS only.
 * `resource_group_id` - (Optional, Computed, String) Resource group ID. See [the resource group documentation](https://help.aliyun.com/document_detail/151181.html).
 * `tls_cipher_suites_config` - (Optional, Computed, Set) TLS cipher suites configuration. See [`tls_cipher_suites_config`](#tls_cipher_suites_config) below.
 * `tls_max` - (Optional, String) The maximum version of the TLS protocol supported, up to TLS 1.3.

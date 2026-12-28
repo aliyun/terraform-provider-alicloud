@@ -50,10 +50,10 @@ resource "alicloud_open_search_app_group" "default" {
 The following arguments are supported:
 
 * `app_group_name` - (Required, ForceNew, String) Application Group Name.
-* `type` - (Required, ForceNew, String) Application type. Valid Values: `standard`, `enhanced`.
+* `type` - (Required, ForceNew, String) Application type. Valid values: `standard`, `enhanced`.
 * `payment_type` - (Required, ForceNew, String) The billing method of the resource. Valid values: `Subscription` and `PayAsYouGo`.
-* `quota` - (Required, ForceNew) Quota information. See [`quota`](#quota) below.
-* `order` - (Optional, ForceNew) Order cycle information. See [`order`](#order) below.
+* `quota` - (Required, ForceNew, List) Quota information. See [`quota`](#quota) below.
+* `order` - (Optional, ForceNew, List) Order cycle information. See [`order`](#order) below.
 * `order_type` - (Optional, Computed, String) Order change type. Valid values: `UPGRADE` and `DOWNGRADE`.
 * `charge_way` - (Optional, Computed, String) Billing model. Valid values:`compute_resource` and `qps`.
 * `description` - (Optional, String) The description of the resource.

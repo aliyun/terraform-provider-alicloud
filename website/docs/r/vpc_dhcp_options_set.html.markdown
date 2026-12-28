@@ -57,15 +57,15 @@ The name must be 1 to 128 characters in length and can contain letters, digits, 
 After a DHCP options set is associated with a virtual private cloud (VPC), the root domain in the DHCP options set is automatically synchronized with the ECS instances in the VPC.
 * `domain_name_servers` - (Optional, String) The IP address of the DNS server. You can enter at most four DNS server IP addresses. Separate IP addresses with commas (,).
 If no IP address is specified, the Elastic Compute Service (ECS) instance uses the IP addresses 100.100.2.136 and 100.100.2.138, which are provided by Alibaba Cloud by default.
-* `dry_run` - (Optional, Bool) Whether to PreCheck only this request, value:
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Defaults to `false`. Valid values:
   - `true`: sends a check request and does not delete the DHCP option set. Check items include whether required parameters are filled in, request format, and restrictions. If the check fails, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
-  - `false` (default): Sends a normal request and directly deletes the DHCP option set after checking.
+  - `false`: Sends a normal request and directly deletes the DHCP option set after checking.
 * `ipv6_lease_time` - (Optional, Computed, String, Available since v1.207.0) The lease time of the IPv6 DHCP option set.
-When the lease time is set to hours: Unit: h. Value range: 24h ~ 1176h,87600h ~ 175200h. Default value: `87600h`.
-When the lease time is set to day: Unit: d. Value range: 1d ~ 49d,3650d ~ 7300d. Default value: `1d`.
+When the lease time is set to hours: Unit: h. Defaults to `87600h`. Value range: 24h ~ 1176h,87600h ~ 175200h.
+When the lease time is set to day: Unit: d. Defaults to `1d`. Value range: 1d ~ 49d,3650d ~ 7300d.
 * `lease_time` - (Optional, Computed, String, Available since v1.207.0) The lease time of the IPv4 addresses for the DHCP options set.
-If you use hours as the unit, valid values are 24h to 1176h and 87600h to 175200h. Default value: `87600h`.
-If you use days as the unit, valid values are 1d to 49d and 3650d to 7300d. Default value: `3650d`.
+If you use hours as the unit, valid values are 24h to 1176h and 87600h to 175200h. Defaults to `87600h`.
+If you use days as the unit, valid values are 1d to 49d and 3650d to 7300d. Defaults to `3650d`.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.207.0) The ID of the resource group to which the DHCP options set belongs.
 * `tags` - (Optional, Map) Tags of the current resource.
 

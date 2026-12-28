@@ -44,22 +44,24 @@ output "first_consumer_group_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `ids` - (Optional, Computed) A list of Consumer Group IDs.
-* `name_regex` - (Optional) A regex string to filter results by consumer group name.
-* `name_like` - (Optional) The fuzzy name of the consumer group to query.
-* `gateway_type` - (Required) The type of the gateway. Valid values: `API`, `AI`. The ListConsumerGroups API requires this parameter.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+
+* `ids` - (Optional, Computed, List of String) A list of Consumer Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by consumer group name.
+* `name_like` - (Optional, String) The fuzzy name of the consumer group to query.
+* `gateway_type` - (Required, String) The type of the gateway. Valid values: `API`, `AI`. The ListConsumerGroups API requires this parameter.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Consumer Group IDs.
 * `names` - A list of Consumer Group names.
 * `groups` - A list of Consumer Group Entries. Each element contains the following attributes:
-  * `id` - The ID of the Consumer Group.
-  * `consumer_group_id` - The consumer group ID.
-  * `name` - The consumer group name.
-  * `description` - The consumer group description.
-  * `gateway_type` - The type of the gateway.
-  * `consumer_count` - The number of consumers in the consumer group.
-  * `create_timestamp` - The creation timestamp of the consumer group.
+  - `id` - The ID of the Consumer Group.
+  - `consumer_group_id` - The consumer group ID.
+  - `name` - The consumer group name.
+  - `description` - The consumer group description.
+  - `gateway_type` - The type of the gateway.
+  - `consumer_count` - The number of consumers in the consumer group.
+  - `create_timestamp` - The creation timestamp of the consumer group.

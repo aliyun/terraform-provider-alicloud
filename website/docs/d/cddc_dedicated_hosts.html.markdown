@@ -75,14 +75,14 @@ The following arguments are supported:
 * `order_id` - (Optional, String) The ID of the order.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `status` - (Optional, String) The state of the host. Supported values:
-  * `0`: The host is being created.
-  * `1`: The host is running.
-  * `2`: The host is faulty.
-  * `3`: The host is ready for deactivation.
-  * `4`: The host is being maintained.
-  * `5`: The host is deactivated.
-  * `6`: The host is restarting.
-  * `7`: The host is locked.
+  - `0`: The host is being created.
+  - `1`: The host is running.
+  - `2`: The host is faulty.
+  - `3`: The host is ready for deactivation.
+  - `4`: The host is being maintained.
+  - `5`: The host is deactivated.
+  - `6`: The host is restarting.
+  - `7`: The host is locked.
 * `zone_id` - (Optional, String) The ID of the zone.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 

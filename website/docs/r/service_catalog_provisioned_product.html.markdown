@@ -51,7 +51,7 @@ resource "alicloud_service_catalog_provisioned_product" "default" {
 
 The following arguments are supported:
 
-* `parameters` - (Optional) Template parameters entered by the user.The maximum value of N is 200.See [`parameters`](#parameters) below.
+* `parameters` - (Optional, List) Template parameters entered by the user.The maximum value of N is 200.See [`parameters`](#parameters) below.
 * `portfolio_id` - (Optional, String) Product mix ID.> When there is a default Startup option, there is no need to fill in the portfolio. When there is no default Startup option, you must fill in the portfolio.
 * `product_id` - (Required, String) Product ID.
 * `product_version_id` - (Required, String) Product version ID.

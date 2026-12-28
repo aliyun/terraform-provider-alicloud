@@ -29,17 +29,17 @@ The following arguments are supported:
 * `criteria` - (Optional, String) Set the conditions for searching assets. This parameter is in JSON format. Note the case when you enter the parameter.
 
   -> **NOTE:** You can search for assets by using conditions such as the instance ID, instance name, VPC ID, region, and public IP address of the asset.
-* `importance` - (Optional, Int) Set asset importance. Value:
-  - **2**: Significant assets
-  - **1**: General assets
-  - **0**: Test asset
+* `importance` - (Optional, Int) Set asset importance. Valid values:
+  - `2`: Significant assets
+  - `1`: General assets
+  - `0`: Test asset
 * `logical_exp` - (Optional, String) Set the logical relationship between multiple search conditions. The default value is **OR**. Valid values:
   - `OR`: indicates that the relationship between multiple search conditions is **OR**.
   - `AND`: indicates that the relationship between multiple search conditions is **AND**.
-* `machine_types` - (Optional, String) The type of asset to query. Value:
+* `machine_types` - (Optional, String) The type of asset to query. Valid values:
   - `ecs`: server.
   - `cloud_product`: Cloud product.
-* `no_group_trace` - (Optional, Bool) Specifies whether to internationalize the name of the default group. Default value: `false`
+* `no_group_trace` - (Optional, Bool) Specifies whether to internationalize the name of the default group. Defaults to `false`.
 * `ids` - (Optional, Computed, List) A list of Asset IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
@@ -67,5 +67,5 @@ The assets supports the following attributes:
 * `internet_ip` - (String) The public IP address of the asset.
 * `intranet_ip` - (String) The private IP address of the asset.
 * `status` - (String) The status of the asset. Valid values:
-  - **Running**: running
-  - **notRunning**: stopped
+  - `Running`: running
+  - `notRunning`: stopped

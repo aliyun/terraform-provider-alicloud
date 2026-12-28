@@ -15,6 +15,7 @@ For information about Elasticsearch Instance and how to use it, see [What is Ins
 -> **NOTE:** Available since v1.30.0.
 
 -> **NOTE:** A `PayAsYouGo` instance is released through the Elasticsearch `DeleteInstance` API with the default protected release window: the instance stays in the instance list for 24 hours and can be restored during that window, while the Terraform state is removed once the release is accepted. An unexpired `Subscription` instance is unsubscribed through the BSS `RefundInstance` API with immediate release requested, so the unused part of the subscription is refunded according to the [unsubscription rules](https://www.alibabacloud.com/help/en/user-center/cancel-subscription/), and the instance is released after the request is accepted; transient failures of the Elasticsearch `DescribeInstance` API or the BSS APIs while the release is being confirmed are retried within the remaining `delete` timeout instead of failing the destroy. Destroying an unexpired `Subscription` instance requires permission to call the BSS `RefundInstance` API (see the [API reference](https://www.alibabacloud.com/help/en/user-center/developer-reference/api-bssopenapi-2017-12-14-refundinstance)). An expired `Subscription` instance cannot be released through the `DeleteInstance` API: the release guard of that API only accepts pay-as-you-go instances, so `terraform destroy` on an expired `Subscription` instance fails with `ReleasePrepaidInstancePermissionDenied` and keeps the instance and the state. Release such an instance in the console as described in [Release an instance](https://www.alibabacloud.com/help/en/es/user-guide/release-a-cluster-1), or contact support, and run `terraform destroy` again after the instance is gone. Instance data cannot be recovered after the protected window ends or after an immediate release. If the refund is rejected, for example because the instance is not eligible for a refund, the refund quota is exhausted or the instance has an unsettled order, `terraform destroy` fails and the instance is kept so that the state still matches the cloud.
+
 -> **NOTE:** The instance specifications (`spec` of each node configuration) supported by an Elasticsearch instance vary by region. Before you create or update an instance, check the specifications that are supported in the target region. For more information, see [Elasticsearch node specifications](https://www.alibabacloud.com/help/es/product-overview/node-specifications). In the China (Beijing), China (Shanghai), China (Hangzhou), and China (Shenzhen) regions, when you create an instance whose data nodes use the new-generation cloud disk type, the data node `spec` must be specified as a specification family with the `.new` suffix, such as `elasticsearch.sn1ne.large.new`. The `.new` suffix marks the new-generation cloud disk specification families.
 
 ## Example Usage
@@ -82,17 +83,17 @@ The following arguments are supported:
 * `data_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Elasticsearch data node information. See [`data_node_configuration`](#data_node_configuration) below.
 * `description` - (Optional, Computed, String) Instance name, which supports fuzzy search. For example, searching for all instances containing `abc` may return instances named `abc`, `abcde`, `xyabc`, or `xabcy`.
 * `enable_kibana_private_network` - (Optional, Computed, Bool, Available since v1.87.0) Indicates whether private network access to Kibana is enabled. Valid values:
-  - true: Enabled
-  - false: Disabled
+  - `true`: Enabled
+  - `false`: Disabled
 * `enable_kibana_public_network` - (Optional, Computed, Bool, Available since v1.87.0) Specifies whether to enable public access to Kibana. Valid values:
-  - true: Enables public access.
-  - false: Disables public access.
+  - `true`: Enables public access.
+  - `false`: Disables public access.
 * `enable_public` - (Optional, Computed, Bool, Available since v1.87.0) Specifies whether to enable a public endpoint for the instance. Valid values:
-  - true: Enables the public endpoint.
-  - false: Disables the public endpoint.
-* `force` - (Optional, Bool, Available since v1.267.0) Whether to force a restart:
-  - true: Yes
-  - false (default): No.
+  - `true`: Enables the public endpoint.
+  - `false`: Disables the public endpoint.
+* `force` - (Optional, Bool, Available since v1.267.0) Whether to force a restart. Defaults to `false`.
+  - `true`: Yes
+  - `false`: No.
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
@@ -105,8 +106,8 @@ The following arguments are supported:
 * `kibana_private_whitelist` - (Optional, Computed, Set, Available since v1.87.0) List of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
 * `kibana_whitelist` - (Optional, Computed, Set) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
 * `master_configuration` - (Optional, Computed, Set, Available since v1.267.0) Configuration information for Elasticsearch dedicated master nodes. See [`master_configuration`](#master_configuration) below.
-* `order_action_type` - (Optional, String, Available since v1.267.0) Configuration change type. Supported values:
-  - `UPGRADE` (default): Upgrade configuration
+* `order_action_type` - (Optional, String, Available since v1.267.0) Configuration change type. Defaults to `UPGRADE`. Supported values:
+  - `UPGRADE`: Upgrade configuration
   - `DOWNGRADE`: Downgrade configuration.
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
@@ -126,12 +127,12 @@ The following arguments are supported:
   -> **NOTE:** For instances of version 7.10 and earlier (region-dependent for 7.10), setting `protocol` to `HTTPS` requires dedicated coordinating nodes. Without them, the creation fails with the `HttpsNeedClientNode` error, and coordinating nodes purchased on these versions cannot be disabled or removed afterwards. Set `client_node_configuration` (or the deprecated `client_node_spec` and `client_node_amount`) together with `protocol` on affected versions. Instances of version 7.16 and later do not require coordinating nodes for `HTTPS`. For more information, see [FAQ about Alibaba Cloud Elasticsearch clusters](https://www.alibabacloud.com/help/en/es/support/faq-about-alibaba-cloud-elasticsearch-clusters).
 * `public_whitelist` - (Optional, Computed, Set) The IP address whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
 * `renew_status` - (Optional, Computed, String) The renewal status. Valid values:
-  - AutoRenewal: Auto-renewal.
-  - ManualRenewal: Manual renewal.
-  - NotRenewal: No renewal.
+  - `AutoRenewal`: Auto-renewal.
+  - `ManualRenewal`: Manual renewal.
+  - `NotRenewal`: No renewal.
 * `renewal_duration_unit` - (Optional, Computed, String) The unit of the auto-renewal period. Valid values:
-  - M: Month.
-  - Y: Year.
+  - `M`: Month.
+  - `Y`: Year.
 
   -> **NOTE:**  This parameter is required when RenewalStatus is set to AutoRenewal.
 
@@ -140,9 +141,9 @@ The following arguments are supported:
 * `setting_config` - (Optional, Computed, Map, Available since v1.125.0) YML configuration file settings for the instance.
 * `tags` - (Optional, Map, Available since v1.73.0) Instance tag group.
 * `update_strategy` - (Optional, String, Available since v1.267.0) Elasticsearch update strategy (for example, index updates, cluster upgrades, or service deployments). Valid values:
-  - blue_green: Blue-green deployment, which enables seamless switching by running two identical environments (blue and green) in parallel.
-  - normal: In-place update, which applies changes directly in the current environment (for example, upgrades or scaling) without requiring additional resources.
-  - intelligent: Intelligent update, where the system automatically analyzes the update type and environment status to dynamically select the optimal strategy (either blue-green or in-place).
+  - `blue_green`: Blue-green deployment, which enables seamless switching by running two identical environments (blue and green) in parallel.
+  - `normal`: In-place update, which applies changes directly in the current environment (for example, upgrades or scaling) without requiring additional resources.
+  - `intelligent`: Intelligent update, where the system automatically analyzes the update type and environment status to dynamically select the optimal strategy (either blue-green or in-place).
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
@@ -159,7 +160,7 @@ The following arguments are supported:
   -> **NOTE:**  The versions listed above might not include all versions supported by Elasticsearch instances. You can call the [GetRegionConfiguration](https://help.aliyun.com/document_detail/254099.html) operation to view the actual supported versions.
 
 * `warm_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Cold data node configuration for the Elasticsearch cluster. See [`warm_node_configuration`](#warm_node_configuration) below.
-* `zone_count` - (Optional, ForceNew, Computed, Int) The number of zones for the instance. Valid values: `1`, `2`, and `3`. Default value: `1`.
+* `zone_count` - (Optional, ForceNew, Computed, Int) The number of zones for the instance. Defaults to `1`. Valid values: `1`, `2`, and `3`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
@@ -203,11 +204,11 @@ The data_node_configuration supports the following:
 * `amount` - (Optional, Computed, Int, Available since v1.267.0) Number of data nodes. Valid values: `2` to `50`.
 * `disk` - (Optional, Int, Available since v1.267.0) Storage capacity per node, in GB.
 * `disk_encryption` - (Optional, ForceNew, Computed, Bool, Available since v1.267.0) Whether to enable cloud disk encryption:
-  - true: Enabled
-  - false: Disabled.
+  - `true`: Enabled
+  - `false`: Disabled.
 * `disk_type` - (Optional, ForceNew, Computed, String, Available since v1.267.0) Node disk type. Supported types:
-  - cloud_ssd: SSD cloud disk
-  - cloud_efficiency: Ultra cloud disk.
+  - `cloud_ssd`: SSD cloud disk
+  - `cloud_efficiency`: Ultra cloud disk.
 * `performance_level` - (Optional, Computed, String, Available since v1.267.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to `cloud_essd`. Supported values: PL1, PL2, PL3.
 * `spec` - (Required, String, Available since v1.267.0) Node specification. The specifications supported vary by region. In the China (Beijing), China (Shanghai), China (Hangzhou), and China (Shenzhen) regions, data nodes that use the new-generation cloud disk type require a specification family with the `.new` suffix, such as `elasticsearch.sn1ne.large.new`. The `.new` suffix marks the new-generation cloud disk specification families. For more information, see [Elasticsearch node specifications](https://help.aliyun.com/zh/es/product-overview/node-specifications).
 
@@ -265,8 +266,8 @@ The warm_node_configuration supports the following:
 * `amount` - (Optional, Int, Available since v1.267.0) Number of nodes.
 * `disk` - (Optional, Int, Available since v1.267.0) Storage capacity per node, in GB.
 * `disk_encryption` - (Optional, ForceNew, Bool, Available since v1.267.0) Whether to enable disk encryption. The values are as follows:
-  - true: Enabled.
-  - false: Disabled.
+  - `true`: Enabled.
+  - `false`: Disabled.
 * `disk_type` - (Optional, ForceNew, String, Available since v1.267.0) Storage type for the node. Only `cloud_efficiency` (ultra disk) is supported.
 * `spec` - (Optional, String, Available since v1.267.0) Node specification. For specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 

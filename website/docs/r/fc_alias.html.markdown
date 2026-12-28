@@ -52,7 +52,7 @@ The following arguments are supported:
 * `description` - (Optional, String) Description of the alias.
 * `service_name` - (Required, ForceNew, String) The Function Compute service name.
 * `service_version` - (Required, String) The Function Compute service version for which you are creating the alias. Pattern: (LATEST|[0-9]+).
-* `routing_config` - (Optional) The Function Compute alias' route configuration settings. See [`routing_config`](#routing_config) below.
+* `routing_config` - (Optional, List) The Function Compute alias' route configuration settings. See [`routing_config`](#routing_config) below.
 
 ---
 

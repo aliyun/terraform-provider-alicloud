@@ -37,9 +37,9 @@ The following arguments are supported:
 * `lang` - (Optional, String) The language of the content within the request and response. Valid values: `zh`, `en`.
 * `member_uid` - (Optional, String) The UID of the member account of the current Alibaba cloud account.
 * `proto` - (Optional, String) Access control over VPC firewalls strategy access traffic of the protocol type. Valid values: `ANY`, `TCP`, `UDP`, `ICMP`.
-* `release` - (Optional, Bool) The enabled status of the access control policy. The policy is enabled by default after it is created. Value:
-  - **true**: Enable access control policies
-  - **false**: does not enable access control policies.
+* `release` - (Optional, Bool) The enabled status of the access control policy. The policy is enabled by default after it is created. Valid values:
+  - `true`: Enable access control policies
+  - `false`: does not enable access control policies.
 * `source` - (Optional, String) Access control over VPC firewalls strategy in the source address.
 * `vpc_firewall_id` - (Required, String) The ID of the VPC firewall instance. Value:
   - When the VPC firewall protects traffic between two VPCs connected through the cloud enterprise network, the policy group ID uses the cloud enterprise network instance ID.

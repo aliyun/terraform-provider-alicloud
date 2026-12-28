@@ -36,7 +36,7 @@ resource "alicloud_dns_instance" "this" {
 
 The following arguments are supported:
 
-* `payment_type` - (Optional, ForceNew, String) The billing method of the DNS instance. Valid values: `Subscription`. Default value: `Subscription`.
+* `payment_type` - (Optional, ForceNew, String) The billing method of the DNS instance. Defaults to `Subscription`. Valid values: `Subscription`.
 * `dns_security` - (Required, ForceNew, String) DNS security level. Valid values: `no`, `basic`, `advanced`.
 * `domain_numbers` - (Required, ForceNew, String) Number of domain names bound.
 * `period` - (Optional, Int) Creating a pre-paid instance, it must be set, the unit is month, please enter an integer multiple of 12 for annually paid products.

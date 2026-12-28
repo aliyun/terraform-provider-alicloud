@@ -42,6 +42,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	tfstate "github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -968,6 +969,366 @@ func TestAccAliCloudVPC_systemRouteTableOmittedAtCreate(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"dry_run", "enable_ipv6"},
 			},
 		},
+	})
+}
+
+// TestAccAliCloudVPC_systemRouteTableNameOutOfFirstPage reproduces the
+// customer scenario where the system route table is absent from the first
+// unfiltered response page. Read uses server-side System filtering, while an
+// independent unfiltered query proves the original page-order precondition.
+func TestAccAliCloudVPC_systemRouteTableNameOutOfFirstPage(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpcMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return NewVpcService(testAccProvider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeVpc")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sVpc%d", defaultRegionToTest, rand)
+	tfConfig := testAccAliCloudVpcSystemRouteTableOutOfFirstPageConfig(name)
+	fixture := &vpcSystemRouteTableFixture{}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			testAccPreCheck(t)
+			testAccPreCheckWithRegions(t, false, config.RouteTableNoSupportedRegions)
+			testAccSkipIfRouteTableQuotaBelowFixture(t)
+		},
+
+		ProviderFactories: testAccProviderFactory,
+		CheckDestroy: resource.ComposeTestCheckFunc(
+			rac.CheckResourceDestroy(),
+			testAccCheckVpcSystemRouteTableFixtureDestroyed(t, fixture),
+		),
+		Steps: []resource.TestStep{
+			{
+				// Step 1: The VPC carries 10 custom route tables, so together
+				// with the system route table the VPC holds 11 route tables,
+				// more than the API default page size. system_route_table_name
+				// is explicitly configured, which is the customer scenario that
+				// produced the persistent diff.
+				Config: tfConfig,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"vpc_name":                       name,
+						"description":                    name,
+						"dry_run":                        "false",
+						"system_route_table_name":        name,
+						"system_route_table_description": name,
+						"route_table_id":                 acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttr("alicloud_route_table.default.9", "route_table_name", name+"-rt-9"),
+					// Record the fixture IDs and prove the fixture really
+					// reproduces the customer page order.
+					testAccCheckVpcSystemRouteTableFixture(t, fixture, resourceId),
+				),
+			},
+			{
+				// Step 2: Server-filtered Read resolves the system route table,
+				// so a second plan stays empty.
+				Config:   tfConfig,
+				PlanOnly: true,
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "enable_ipv6"},
+			},
+		},
+	})
+}
+
+func testAccAliCloudVpcSystemRouteTableOutOfFirstPageConfig(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name                     = var.name
+  description                  = var.name
+  dry_run                      = "false"
+  system_route_table_name      = var.name
+  system_route_table_description = var.name
+}
+
+resource "alicloud_route_table" "default" {
+  count            = 10
+  vpc_id           = alicloud_vpc.default.id
+  route_table_name = "${var.name}-rt-${count.index}"
+}
+`, name)
+}
+
+type vpcSystemRouteTableFixture struct {
+	vpcId         string
+	routeTableIds []string
+}
+
+// testAccSkipIfRouteTableQuotaBelowFixture skips the out-of-first-page
+// regression when the test account cannot hold the fixture: it creates ten
+// custom route tables in one VPC, while the product default quota
+// (vpc_quota_route_tables_num) is nine. Accounts with a raised quota run the
+// case normally. The quota lookup is best-effort; when it cannot be read the
+// test proceeds so the real API error is reported instead of hiding the case.
+// This is an environmental gate, not a permanent skip: the regression always
+// runs whenever the account can accommodate the customer scenario.
+func testAccSkipIfRouteTableQuotaBelowFixture(t *testing.T) {
+	rawClient, err := sharedClientForRegion(defaultRegionToTest)
+	if err != nil {
+		return
+	}
+	client, ok := rawClient.(*tfclient.AliyunClient)
+	if !ok {
+		return
+	}
+	response, err := client.RpcPost("quotas", "2020-05-10", "ListProductQuotas", make(map[string]interface{}), map[string]interface{}{
+		"ProductCode": "vpc",
+		"MaxResults":  100,
+	}, false)
+	if err != nil {
+		return
+	}
+	v, err := jsonpath.Get("$.Quotas", response)
+	if err != nil {
+		return
+	}
+	quotas, ok := v.([]interface{})
+	if !ok {
+		return
+	}
+	const requiredCustomRouteTables = 10
+	for _, item := range quotas {
+		quota, ok := item.(map[string]interface{})
+		if !ok || fmt.Sprint(quota["QuotaName"]) != "vpc_quota_route_tables_num" {
+			continue
+		}
+		total, ok := testAccQuotaTotal(quota["TotalQuota"])
+		if !ok {
+			return
+		}
+		if total < requiredCustomRouteTables {
+			t.Skipf("Skipping: vpc_quota_route_tables_num is %d, but the customer-scenario fixture needs %d custom route tables in one VPC; use an account with a raised quota", total, requiredCustomRouteTables)
+		}
+		return
+	}
+}
+
+func testAccQuotaTotal(value interface{}) (int, bool) {
+	switch n := value.(type) {
+	case int:
+		return n, true
+	case int64:
+		return int(n), true
+	case float64:
+		return int(n), true
+	case json.Number:
+		i, err := n.Int64()
+		return int(i), err == nil
+	case string:
+		i, err := strconv.Atoi(n)
+		return i, err == nil
+	}
+	return 0, false
+}
+
+// testAccCheckVpcSystemRouteTableFixture records this run's fixture IDs and
+// independently queries without RouteTableType filtering to prove that the
+// target System table is absent from the first default-size response page.
+func testAccCheckVpcSystemRouteTableFixture(t *testing.T, fixture *vpcSystemRouteTableFixture, resourceId string) resource.TestCheckFunc {
+	return func(s *tfstate.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		fixture.vpcId = rs.Primary.ID
+		for i := 0; i < 10; i++ {
+			address := fmt.Sprintf("alicloud_route_table.default.%d", i)
+			rrs, ok := s.RootModule().Resources[address]
+			if !ok {
+				return fmt.Errorf("resource %s not found in state", address)
+			}
+			fixture.routeTableIds = append(fixture.routeTableIds, rrs.Primary.ID)
+		}
+		t.Logf("system route table fixture vpc_id=%s custom_route_table_ids=%v", fixture.vpcId, fixture.routeTableIds)
+
+		client := testAccProvider.Meta().(*tfclient.AliyunClient)
+		const defaultPageSize = 10
+		firstPageCount := -1
+		for pageNumber := 1; pageNumber <= 20; pageNumber++ {
+			request := map[string]interface{}{
+				"VpcId":      fixture.vpcId,
+				"RegionId":   client.RegionId,
+				"PageSize":   defaultPageSize,
+				"PageNumber": pageNumber,
+			}
+			response, err := client.RpcPost("Vpc", "2016-04-28", "DescribeRouteTableList", make(map[string]interface{}), request, true)
+			if err != nil {
+				return fmt.Errorf("DescribeRouteTableList page %d for %s: %s", pageNumber, fixture.vpcId, err)
+			}
+			v, err := jsonpath.Get("$.RouterTableList.RouterTableListType[*]", response)
+			if err != nil {
+				return fmt.Errorf("parse DescribeRouteTableList page %d for %s: %s", pageNumber, fixture.vpcId, err)
+			}
+			tables, _ := v.([]interface{})
+			if pageNumber == 1 {
+				firstPageCount = len(tables)
+			}
+			for _, v := range tables {
+				item := v.(map[string]interface{})
+				if fmt.Sprint(item["RouteTableType"]) != "System" || fmt.Sprint(item["VpcId"]) != fixture.vpcId {
+					continue
+				}
+				t.Logf("DescribeRouteTableList pageSize=%d: system route table %s first seen on page %d (page 1 had %d entries)", defaultPageSize, fmt.Sprint(item["RouteTableId"]), pageNumber, firstPageCount)
+				if pageNumber == 1 {
+					return fmt.Errorf("system route table of %s is on the first page of DescribeRouteTableList with page size %d; the fixture does not reproduce the customer page order", fixture.vpcId, defaultPageSize)
+				}
+				return nil
+			}
+			if len(tables) < defaultPageSize {
+				return fmt.Errorf("system route table of %s not found in %d pages of DescribeRouteTableList with page size %d", fixture.vpcId, pageNumber, defaultPageSize)
+			}
+		}
+		return fmt.Errorf("system route table of %s not found within 20 pages of DescribeRouteTableList with page size %d", fixture.vpcId, defaultPageSize)
+	}
+}
+
+// testAccCheckVpcSystemRouteTableFixtureDestroyed reads the exact fixture IDs
+// back from the cloud after destroy: every custom route table recorded from
+// this run's state must be gone, and the VPC (whose deletion depends on the
+// route tables) must be gone as well. The readback is bound to this run's IDs,
+// so unrelated historical test resources cannot satisfy it.
+func testAccCheckVpcSystemRouteTableFixtureDestroyed(t *testing.T, fixture *vpcSystemRouteTableFixture) resource.TestCheckFunc {
+	return func(s *tfstate.State) error {
+		if fixture.vpcId == "" {
+			t.Logf("cleanup readback skipped: fixture IDs were not recorded because the test failed before the fixture check")
+			return nil
+		}
+		service := NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
+		for _, id := range fixture.routeTableIds {
+			if _, err := service.DescribeVpcRouteTable(id); err == nil {
+				return fmt.Errorf("custom route table %s still exists after destroy", id)
+			} else if !errs.NotFoundError(err) {
+				return fmt.Errorf("verify custom route table %s cleanup: %s", id, err)
+			}
+			t.Logf("cleanup readback: custom route table %s absent", id)
+		}
+		if _, err := service.DescribeVpcVpc(fixture.vpcId); err == nil {
+			return fmt.Errorf("vpc %s still exists after destroy", fixture.vpcId)
+		} else if !errs.NotFoundError(err) {
+			return fmt.Errorf("verify vpc %s cleanup: %s", fixture.vpcId, err)
+		}
+		t.Logf("cleanup readback: vpc %s absent after its %d route tables", fixture.vpcId, len(fixture.routeTableIds))
+		return nil
+	}
+}
+
+// lintignore: R001
+func TestUnitAlicloudVpcDescribeRouteTableList(t *testing.T) {
+	t.Run("success uses one server-filtered request and selects the target", func(t *testing.T) {
+		client := &tfclient.AliyunClient{RegionId: "cn-test"}
+		service := NewVpcServiceV2(client)
+		vpcId := "vpc-target"
+		target := map[string]interface{}{
+			"VpcId":          vpcId,
+			"RouteTableId":   "vtb-target-system",
+			"RouteTableName": "target-system-route-table",
+			"RouteTableType": "System",
+			"Status":         "Available",
+		}
+		calls := 0
+		var actualRequest map[string]interface{}
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(client), "RpcPost", func(_ *tfclient.AliyunClient, product, apiVersion, action string, query, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+			calls++
+			actualRequest = request
+			assert.Equal(t, "Vpc", product)
+			assert.Equal(t, "2016-04-28", apiVersion)
+			assert.Equal(t, "DescribeRouteTableList", action)
+			assert.Empty(t, query)
+			assert.True(t, autoRetry)
+			return map[string]interface{}{
+				"RouterTableList": map[string]interface{}{
+					"RouterTableListType": []interface{}{
+						map[string]interface{}{
+							"VpcId":          vpcId,
+							"RouteTableId":   "vtb-custom",
+							"RouteTableType": "Custom",
+						},
+						map[string]interface{}{
+							"VpcId":          "vpc-other",
+							"RouteTableId":   "vtb-other-system",
+							"RouteTableType": "System",
+						},
+						target,
+					},
+				},
+			}, nil
+		})
+		defer patches.Reset()
+
+		object, err := service.DescribeVpcDescribeRouteTableList(vpcId)
+		assert.NoError(t, err)
+		assert.Equal(t, target, object)
+		assert.Equal(t, 1, calls)
+		assert.Equal(t, map[string]interface{}{
+			"VpcId":          vpcId,
+			"RegionId":       "cn-test",
+			"RouteTableType": "System",
+		}, actualRequest)
+	})
+
+	t.Run("no target returns NotFound without binding another object", func(t *testing.T) {
+		client := &tfclient.AliyunClient{RegionId: "cn-test"}
+		service := NewVpcServiceV2(client)
+		calls := 0
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(client), "RpcPost", func(_ *tfclient.AliyunClient, _, _, _ string, _, request map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			calls++
+			assert.Equal(t, "System", request["RouteTableType"])
+			assert.NotContains(t, request, "PageSize")
+			assert.NotContains(t, request, "PageNumber")
+			return map[string]interface{}{
+				"RouterTableList": map[string]interface{}{
+					"RouterTableListType": []interface{}{
+						map[string]interface{}{
+							"VpcId":          "vpc-target",
+							"RouteTableId":   "vtb-custom",
+							"RouteTableType": "Custom",
+						},
+						map[string]interface{}{
+							"VpcId":          "vpc-other",
+							"RouteTableId":   "vtb-other-system",
+							"RouteTableType": "System",
+						},
+					},
+				},
+			}, nil
+		})
+		defer patches.Reset()
+
+		object, err := service.DescribeVpcDescribeRouteTableList("vpc-target")
+		assert.Error(t, err)
+		assert.True(t, errs.NotFoundError(err))
+		assert.Empty(t, object)
+		assert.Equal(t, 1, calls)
+	})
+
+	t.Run("API failure is returned", func(t *testing.T) {
+		client := &tfclient.AliyunClient{RegionId: "cn-test"}
+		service := NewVpcServiceV2(client)
+		calls := 0
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(client), "RpcPost", func(_ *tfclient.AliyunClient, _, _, _ string, _, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			calls++
+			return nil, fmt.Errorf("injected DescribeRouteTableList failure")
+		})
+		defer patches.Reset()
+
+		object, err := service.DescribeVpcDescribeRouteTableList("vpc-target")
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "injected DescribeRouteTableList failure")
+		assert.Empty(t, object)
+		assert.Equal(t, 1, calls)
 	})
 }
 

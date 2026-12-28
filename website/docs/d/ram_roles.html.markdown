@@ -68,7 +68,7 @@ The following arguments are supported:
 * `ids` (Optional, Computed, List, Available since v1.42.0) - A list of Role IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Role name.
 * `policy_name` - (Optional, String) The name of the policy.
-* `policy_type` - (Optional, String) The type of the policy. Default value: `System`. Valid values: `System`, `Custom`.
+* `policy_type` - (Optional, String) The type of the policy. Defaults to `System`. Valid values: `System`, `Custom`.
 
   -> **NOTE:** `policy_type` takes effect only when `policy_name` is set.
 * `tags` - (Optional, ForceNew, Map, Available since v1.262.1) A mapping of tags to assign to the resource.

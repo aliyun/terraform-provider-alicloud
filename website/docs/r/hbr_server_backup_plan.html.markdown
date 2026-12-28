@@ -86,9 +86,9 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew, String) The ID of ECS instance.
 * `retention` - (Required, Int) Backup retention days, the minimum is 1.
 * `schedule` - (Required, String) Backup strategy. Optional format: `I|{startTime}|{interval}`
-  * `startTime` Backup start time, UNIX time, in seconds.
-  * `interval` **ISO8601 time interval**. E.g: `PT1H` means one hour apart. `P1D` means one day apart. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task is not completed, the next backup task will not be triggered.
-* `detail` - (Required) ECS server backup plan details. See [`detail`](#detail) below.
+  - `startTime` Backup start time, UNIX time, in seconds.
+  - `interval` **ISO8601 time interval**. E.g: `PT1H` means one hour apart. `P1D` means one day apart. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task is not completed, the next backup task will not be triggered.
+* `detail` - (Required, List) ECS server backup plan details. See [`detail`](#detail) below.
 * `disabled` - (Optional, Computed, Bool) Whether to disable the backup task. Valid values: `true`, `false`.
 * `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.199.0) The type of the cross account backup. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
 * `cross_account_user_id` - (Optional, ForceNew, Int, Available since v1.199.0) The original account ID of the cross account backup managed by the current account.
@@ -111,7 +111,7 @@ The `detail` supports the following:
 * `destination_region_id` - (Optional, String) Only vaild when DoCopy is true. The destination region ID when replicating to another region.
 
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
-* `destination_retention` - (Optional, Int) Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently. Default Value: `-1`.
+* `destination_retention` - (Optional, Int) Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently. Defaults to `-1`.
 
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
 

@@ -60,9 +60,9 @@ The following attributes are exported in addition to the arguments above:
 
 * `id` - (String) The data source id, a hash of the sorted matched VPC IDs.
 * `vpc_configs` - (List) The matched trusted VPC entries. Each element contains:
-  * `vpc_id` - The ID of the trusted VPC.
-  * `created_at` - The creation time of the entry, a Unix timestamp in milliseconds.
-  * `extended_options` - The extended options map of the entry.
+  - `vpc_id` - The ID of the trusted VPC.
+  - `created_at` - The creation time of the entry, a Unix timestamp in milliseconds.
+  - `extended_options` - The extended options map of the entry.
 
 ## RAM Permissions
 

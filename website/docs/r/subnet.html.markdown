@@ -58,9 +58,9 @@ The following arguments are supported:
 * `zone_id` - (Optional, ForceNew, Computed, String, Available since v1.119.0) The AZ for the VSwitch.
 
   -> **NOTE:** Required for a VPC VSwitch.
-* `enable_ipv6` - (Optional, Computed, Bool, Available since v1.201.0) Whether the IPv6 function is enabled in the switch. Value:
+* `enable_ipv6` - (Optional, Computed, Bool, Available since v1.201.0) Whether the IPv6 function is enabled in the switch. Defaults to `false`. Valid values:
   - `true`: enables IPv6.
-  - `false` (default): IPv6 is not enabled.
+  - `false`: IPv6 is not enabled.
 
   -> **NOTE:** Since v1.281.0, `ipv6_cidr_block_mask` only takes effect when `enable_ipv6` is `true`, and it is required when `enable_ipv6` is `true`.
 
@@ -75,7 +75,7 @@ The following arguments are supported:
 * `vpc_id` - (Optional, ForceNew, Computed, String) The VPC ID.
 
   -> **NOTE:** From version 1.233.0, if you do not set `is_default`, or set `is_default` to `false`, `vpc_id` is required.
-* `is_default` - (Optional, Computed, ForceNew, Bool, Available since v1.233.0) Specifies whether to create the default VSwitch. Default value: `false`. Valid values:
+* `is_default` - (Optional, Computed, ForceNew, Bool, Available since v1.233.0) Specifies whether to create the default VSwitch. Defaults to `false`. Valid values:
   - `true`: Creates a default vSwitch.
   - `false`: Creates a vSwitch.
 

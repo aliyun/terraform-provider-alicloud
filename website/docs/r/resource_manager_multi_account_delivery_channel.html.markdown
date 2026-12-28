@@ -121,7 +121,7 @@ The resource_change_delivery supports the following:
 
 Valid values:
 
-- SLS
+* SLS
 
 ---
 
@@ -152,8 +152,8 @@ The resource_snapshot_delivery supports the following:
 
 Valid values:
 
-- `OSS` for standard delivery
-- `OSS` or `SLS` for custom delivery
+* `OSS` for standard delivery
+* `OSS` or `SLS` for custom delivery
 
 ---
 

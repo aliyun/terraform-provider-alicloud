@@ -34,9 +34,9 @@ output "alicloud_threat_detection_check_structure_example_standard_type" {
 
 The following arguments are supported:
 
-* `lang` - (Optional, String) The language of the content within the request and response. Default value: `zh`. Valid values: `zh` (Chinese), `en` (English).
+* `lang` - (Optional, String) The language of the content within the request and response. Defaults to `zh`. Valid values: `zh` (Chinese), `en` (English).
 * `current_page` - (Optional, Int) The page number. Must be greater than 0.
-* `page_size` - (Optional) Number of records per page. Must be greater than 0.
+* `page_size` - (Optional, Int) Number of records per page. Must be greater than 0.
 * `task_sources` - (Optional, List) List of task sources.
 * `ids` - (Optional, Computed, List) A list of standard IDs (matches `structures.*.standards.*.id`). When set, only structures containing at least one matching standard are returned.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

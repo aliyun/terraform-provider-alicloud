@@ -50,11 +50,11 @@ resource "alicloud_cen_traffic_marking_policy" "example" {
 The following arguments are supported:
 
 * `description` - (Optional, String) TrafficMarkingPolicyDescription
-* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Value:
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Defaults to `false`. Valid values:
   - `true`: The check request is sent without creating a traffic marking policy. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
-  - `false` (default): A normal request is sent, and a traffic marking policy is directly created after the check is passed.
-* `force` - (Optional, Bool, Available since v1.248.0) Whether to forcibly delete the traffic marker policy. Valid values:
-  - `false` (default value): Before deleting a traffic marking policy, check whether a traffic classification rule exists under the policy. If a flow classification rule exists, deletion is not allowed and the corresponding error is returned.
+  - `false`: A normal request is sent, and a traffic marking policy is directly created after the check is passed.
+* `force` - (Optional, Bool, Available since v1.248.0) Whether to forcibly delete the traffic marker policy. Defaults to `false`. Valid values:
+  - `false`: Before deleting a traffic marking policy, check whether a traffic classification rule exists under the policy. If a flow classification rule exists, deletion is not allowed and the corresponding error is returned.
   - `true`: When you delete a traffic marking policy, all traffic classification rules under the policy are deleted by default.
 * `marking_dscp` - (Required, ForceNew, Int) MarkingDscp
 * `priority` - (Required, ForceNew, Int) The priority of the traffic marking policy. Valid values: `1` to `100`. In a transit router instance, each traffic marking policy must have a unique priority; a smaller value indicates a higher priority.
@@ -78,9 +78,9 @@ The flow classification rule matches the traffic of the destination port number 
 
 The current parameter supports a maximum of 2 port numbers. The input format is described as follows:
 
-- If you only enter a port number, such as 1, the system defaults to `match` the traffic with the destination port of 1.
-- If you enter 2 port numbers, such as 1 and 200, the system defaults to `match` the traffic of the destination port in the range of 1 to 200.
-- If you enter 2 port numbers and one of them is - 1, the other port must also be - 1, indicating that it matches any destination port.
+* If you only enter a port number, such as 1, the system defaults to `match` the traffic with the destination port of 1.
+* If you enter 2 port numbers, such as 1 and 200, the system defaults to `match` the traffic of the destination port in the range of 1 to 200.
+* If you enter 2 port numbers and one of them is - 1, the other port must also be - 1, indicating that it matches any destination port.
 
 * `match_dscp` - (Optional, Computed, Int) The DSCP value of the traffic message. Valid values: `0` to **63**.
 
@@ -98,9 +98,9 @@ The flow classification rule matches the traffic of the source port number in th
 
 The current parameter supports entering up to two port numbers. The input format is described as follows:
 
-- If you only enter a port number, such as 1, the system defaults to `match` the traffic with source port 1.
-- If you enter two port numbers, such as 1 and 200, the system defaults to `match` the traffic with the source port in the range of 1 to 200.
-- If you enter two port numbers and one of them is - 1, the other port must also be - 1, indicating that it matches any source port.
+* If you only enter a port number, such as 1, the system defaults to `match` the traffic with source port 1.
+* If you enter two port numbers, such as 1 and 200, the system defaults to `match` the traffic with the source port in the range of 1 to 200.
+* If you enter two port numbers and one of them is - 1, the other port must also be - 1, indicating that it matches any source port.
 
 * `traffic_match_rule_description` - (Optional, Computed, String) The description information of the stream classification rule.
 The description must be 2 to 128 characters in length and can contain numbers, dashes (-), and underscores (_).

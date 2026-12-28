@@ -55,7 +55,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Snapshot Group name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `snapshot_group_name` - (Optional, String) The name of the snapshot-consistent group.
-* `status` - (Optional, String) The state of snapshot-consistent group. Valid Values: `accomplished`, `failed` and `progressing`.
+* `status` - (Optional, String) The state of snapshot-consistent group. Valid values: `accomplished`, `failed` and `progressing`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the snapshot group.
 
 ## Attributes Reference

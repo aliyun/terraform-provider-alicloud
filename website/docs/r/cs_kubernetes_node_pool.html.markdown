@@ -820,14 +820,14 @@ The following arguments are supported:
 * `auto_mode` - (Optional, ForceNew, Computed, Set, Available since v1.266.0) Whether to enable auto mode. When enabled, the system will automatically manage the node pool with optimized default configurations.
 
   -> **NOTE:** When `auto_mode` is enabled, many parameters will be automatically set to default values and cannot be modified. See `auto_mode.enable` below for details. See [`auto_mode`](#auto_mode) below.
-* `auto_renew` - (Optional, Bool) Whether to enable automatic renewal for nodes in the node pool takes effect only when `instance_charge_type` is set to `PrePaid`. Default value: `false`. Valid values:
+* `auto_renew` - (Optional, Bool) Whether to enable automatic renewal for nodes in the node pool takes effect only when `instance_charge_type` is set to `PrePaid`. Defaults to `false`. Valid values:
   - `true`: Automatic renewal.
   - `false`: Do not renew automatically.
-* `auto_renew_period` - (Optional, Int) The automatic renewal period of nodes in the node pool takes effect only when you select Prepaid and Automatic Renewal, and is a required value. When `PeriodUnit = Month`, the value range is {1, 2, 3, 6, 12}. Default value: `1`.
+* `auto_renew_period` - (Optional, Int) The automatic renewal period of nodes in the node pool takes effect only when you select Prepaid and Automatic Renewal, and is a required value. When `PeriodUnit = Month`, the value range is {1, 2, 3, 6, 12}. Defaults to `1`.
 * `cis_enabled` - (Optional, ForceNew, Deprecated since v1.223.1, Bool) Whether enable worker node to support cis security reinforcement, its valid value `true` or `false`. Default to `false` and apply to AliyunLinux series. Use `security_hardening_os` instead.
 * `cluster_id` - (Required, ForceNew, String) The id of kubernetes cluster.
 * `compensate_with_on_demand` - (Optional, Bool) Specifies whether to automatically create pay-as-you-go instances to meet the required number of ECS instances if preemptible instances cannot be created due to reasons such as cost or insufficient inventory. This parameter takes effect when you set `multi_az_policy` to `COST_OPTIMIZED`. Valid values: `true`: automatically creates pay-as-you-go instances to meet the required number of ECS instances if preemptible instances cannot be created. `false`: does not create pay-as-you-go instances to meet the required number of ECS instances if preemptible instances cannot be created.
-* `cpu_policy` - (Optional, Computed, String) Node CPU management policies. Default value: `none`. When the cluster version is 1.12.6 or later, the following two policies are supported:
+* `cpu_policy` - (Optional, Computed, String) Node CPU management policies. Defaults to `none`. When the cluster version is 1.12.6 or later, the following two policies are supported:
   - `static`: allows pods with certain resource characteristics on the node to enhance its CPU affinity and exclusivity.
   - `none`: Enables the existing default CPU affinity scheme.
 * `data_disks` - (Optional, List) Configure the data disk of the node in the node pool. See [`data_disks`](#data_disks) below.
@@ -860,7 +860,7 @@ The following arguments are supported:
   - `AliyunLinux4Arm64`: Alinux4 image ARM version.
   - `AliyunLinux4Security`: Alinux4 security-hardened image.
   - `AliyunLinux4ContainerOptimizedArm64`: Alinux4 container-optimized image ARM version.
-* `install_cloud_monitor` - (Optional, Bool) Whether to install cloud monitoring on the ECS node. After installation, you can view the monitoring information of the created ECS instance in the cloud monitoring console and recommend enable it. Default value: `true`. Valid values:
+* `install_cloud_monitor` - (Optional, Bool) Whether to install cloud monitoring on the ECS node. After installation, you can view the monitoring information of the created ECS instance in the cloud monitoring console and recommend enable it. Defaults to `true`. Valid values:
   - `true` : install cloud monitoring on the ECS node.
   - `false` : does not install cloud monitoring on the ECS node.
 * `instance_charge_type` - (Optional, Computed, String) Node payment type. Valid values: `PostPaid`, `PrePaid`, default is `PostPaid`. If value is `PrePaid`, the arguments `period`, `period_unit`, `auto_renew` and `auto_renew_period` are required.
@@ -911,12 +911,12 @@ The following arguments are supported:
 * `runtime_name` - (Optional, Computed, String) The runtime name of containers. If not set, the cluster runtime will be used as the node pool runtime. If you select another container runtime, see [Comparison of Docker, containerd, and Sandboxed-Container](https://www.alibabacloud.com/help/doc-detail/160313.htm).
 * `runtime_version` - (Optional, Computed, String) The runtime version of containers. If not set, the cluster runtime will be used as the node pool runtime.
 * `scaling_config` - (Optional, Computed, Set) Automatic scaling configuration. See [`scaling_config`](#scaling_config) below. This parameter conflicts with `instances`, `node_count`.
-* `scaling_policy` - (Optional, Computed, String) Scaling group mode, default value: `release`. Valid values:
+* `scaling_policy` - (Optional, Computed, String) Scaling group mode. Defaults to `release`. Valid values:
   - `release`: in the standard mode, scaling is performed by creating and releasing ECS instances based on the usage of the application resource value.
   - `recycle`: in the speed mode, scaling is performed through creation, shutdown, and startup to increase the speed of scaling again (computing resources are not charged during shutdown, only storage fees are charged, except for local disk models).
 * `security_group_id` - (Optional, ForceNew, Computed, Deprecated since v1.145.0, String) The security group ID of the node pool. This field has been replaced by `security_group_ids`, please use the `security_group_ids` field instead.
 * `security_group_ids` - (Optional, ForceNew, Computed, Set) Multiple security groups can be configured for a node pool. If both `security_group_ids` and `security_group_id` are configured, `security_group_ids` takes effect. This field cannot be modified.
-* `security_hardening_os` - (Optional, ForceNew, Bool) Alibaba Cloud OS security reinforcement. Default value: `false`. Value:
+* `security_hardening_os` - (Optional, ForceNew, Bool) Alibaba Cloud OS security reinforcement. Defaults to `false`. Valid values:
   -`true`: enable Alibaba Cloud OS security reinforcement.
   -`false`: does not enable Alibaba Cloud OS security reinforcement.
 * `soc_enabled` - (Optional, ForceNew, Bool) Whether enable worker node to support soc security reinforcement, its valid value `true` or `false`. Default to `false` and apply to AliyunLinux series. See [SOC Reinforcement](https://help.aliyun.com/document_detail/196148.html).
@@ -926,13 +926,13 @@ The following arguments are supported:
 * `spot_instance_pools` - (Optional, Int) The number of instance types that are available. Auto Scaling creates preemptible instances of multiple instance types that are available at the lowest cost. Valid values: `1` to `10`.
 * `spot_instance_remedy` - (Optional, Bool) Specifies whether to supplement preemptible instances when the number of preemptible instances drops below the specified minimum number. If you set the value to true, Auto Scaling attempts to create a new preemptible instance when the system notifies that an existing preemptible instance is about to be reclaimed. Valid values: `true`: enables the supplementation of preemptible instances. `false`: disables the supplementation of preemptible instances.
 * `spot_price_limit` - (Optional, List) The current single preemptible instance type market price range configuration. See [`spot_price_limit`](#spot_price_limit) below.
-* `spot_strategy` - (Optional, Computed, String) The preemptible instance type. Value:
+* `spot_strategy` - (Optional, Computed, String) The preemptible instance type. Valid values:
   - `NoSpot` : Non-preemptible instance.
   - `SpotWithPriceLimit` : Set the upper limit of the preemptible instance price.
   - `SpotAsPriceGo` : The system automatically bids, following the actual price of the current market.
 * `system_disk_bursting_enabled` - (Optional, Bool) Specifies whether to enable the burst feature for system disks. Valid values:`true`: enables the burst feature. `false`: disables the burst feature. This parameter is supported only when `system_disk_category` is set to `cloud_auto`.
 * `system_disk_categories` - (Optional, Computed, List) The multi-disk categories of the system disk. When a high-priority disk type cannot be used, Auto Scaling automatically tries to create a system disk with the next priority disk category. Valid values see `system_disk_category`.
-* `system_disk_category` - (Optional, Computed, String) The category of the system disk for nodes. Default value: `cloud_efficiency`. Valid values:
+* `system_disk_category` - (Optional, Computed, String) The category of the system disk for nodes. Defaults to `cloud_efficiency`. Valid values:
   - `cloud`: basic disk.
   - `cloud_efficiency`: ultra disk.
   - `cloud_ssd`: standard SSD.
@@ -949,9 +949,9 @@ The following arguments are supported:
   - `PL2`: highest random read/write IOPS 100000 for a single disk.
   - `PL3`: maximum random read/write IOPS 1 million for a single disk.
 * `system_disk_provisioned_iops` - (Optional, Int) The predefined IOPS of a system disk. Valid values: `0` to min{50,000, 1,000 × Capacity - Baseline IOPS}. Baseline IOPS = min{1,800 + 50 × Capacity, 50,000}. This parameter is supported only when `system_disk_category` is set to `cloud_auto`.
-* `system_disk_size` - (Optional, Int) The size of the system disk. Unit: GiB. The value of this parameter must be at least 1 and greater than or equal to the image size. Default value: `40` or the size of the image, whichever is larger.
+* `system_disk_size` - (Optional, Int) The size of the system disk. Unit: GiB. The value of this parameter must be at least 1 and greater than or equal to the image size. Defaults to `40` or the size of the image, whichever is larger.
   - Basic disk: 20 to 500.
-  - ESSD (cloud_essd): The valid values vary based on the performance level of the ESSD. PL0 ESSD: 1 to 2048. PL1 ESSD: 20 to 2048. PL2 ESSD: 461 to 2048. PL3 ESSD: 1261 to 2048.
+  - `ESSD` (cloud_essd): The valid values vary based on the performance level of the ESSD. PL0 ESSD: 1 to 2048. PL1 ESSD: 20 to 2048. PL2 ESSD: 461 to 2048. PL3 ESSD: 1261 to 2048.
   - ESSD AutoPL disk (cloud_auto): 1 to 2048.
   - Other disk categories: 20 to 2048.
 * `system_disk_snapshot_policy_id` - (Optional, String) The ID of the automatic snapshot policy used by the system disk.
@@ -1026,7 +1026,7 @@ The data_disks supports the following:
 * `auto_format` - (Optional, String, Available since v1.229.0) Whether to automatically mount the data disk. Valid values: `true` and `false`.
 * `auto_snapshot_policy_id` - (Optional, String) The ID of the automatic snapshot policy that you want to apply to the system disk.
 * `bursting_enabled` - (Optional, Bool) Whether the data disk is enabled with Burst (performance Burst). This is configured when the disk type is `cloud_auto`.
-* `category` - (Optional, String) The type of data disk. Default value: `cloud_efficiency`. Valid values:
+* `category` - (Optional, String) The type of data disk. Defaults to `cloud_efficiency`. Valid values:
   - `cloud`: basic disk.
   - `cloud_efficiency`: ultra disk.
   - `cloud_ssd`: standard SSD.
@@ -1066,7 +1066,7 @@ The instance_metadata_options supports the following:
   - `optional`: Compatible with both normal mode and reinforced mode.
   - `required`: Enables only hardening mode (IMDSv2). When enabled, applications in the node cannot access the ECS instance metadata in normal mode. Ensure that the component and operating system versions in the cluster meet the minimum version requirements. For more information, see [accessing ECS instance metadata in hardened mode only](https://www.alibabacloud.com/help/ack/ack-managed-and-ack-dedicated/security-and-compliance/secure-access-to-ecs-instance-metadata).
 
-Default value: `optional`.
+Defaults to `optional`.
 
  This parameter is only supported for ACK-managed clusters of 1.28 or later versions.
 
@@ -1081,22 +1081,22 @@ The instance_patterns supports the following:
   - X86
   - ARM
 * `excluded_instance_types` - (Optional, List, Available since v1.266.0) Instance specifications to be excluded. You can exclude individual specifications or entire specification families by using the wildcard character (*). For example:
-  - ecs.c6.large: indicates that the ecs.c6.large instance type is excluded.
+  - `ecs.c6.large`: indicates that the ecs.c6.large instance type is excluded.
   - ecs.c6. *: indicates that the instance specification of the entire c6 specification family is excluded.
 * `instance_categories` - (Optional, List, Available since v1.266.0) Instance classification. Value range:
-  - General-purpose: Universal.
-  - Compute-optimized: Compute type.
-  - Memory-optimized: Memory type.
+  - `General-purpose`: Universal.
+  - `Compute-optimized`: Compute type.
+  - `Memory-optimized`: Memory type.
   - Big data: Big data type.
   - Local SSDs: Local SSD type.
   - High Clock Speed: High frequency type.
-  - Enhanced: Enhanced.
-  - Shared: Shared.
+  - `Enhanced`: Enhanced.
+  - `Shared`: Shared.
   - ECS Bare Metal: elastic Bare Metal server.
   - High Performance Compute: High Performance Compute.
 * `instance_family_level` - (Required, String, Available since v1.266.0) Instance specification family level, value range:
-  - EntryLevel: entry-level, that is, shared instance specifications. The cost is lower, but the stability of instance computing performance cannot be guaranteed. Applicable to business scenarios with low CPU usage. For more information, see Shared.
-  - EnterpriseLevel: Enterprise level. Stable performance and exclusive resources, suitable for business scenarios that require high stability. For more information, see Instance Specification Family.
+  - `EntryLevel`: entry-level, that is, shared instance specifications. The cost is lower, but the stability of instance computing performance cannot be guaranteed. Applicable to business scenarios with low CPU usage. For more information, see Shared.
+  - `EnterpriseLevel`: Enterprise level. Stable performance and exclusive resources, suitable for business scenarios that require high stability. For more information, see Instance Specification Family.
 * `instance_type_families` - (Optional, List, Available since v1.266.0) Specifies the instance type family. Example values:["ecs.g8i","ecs.c8i"]
 * `max_cpu_cores` - (Optional, Int, Available since v1.266.0) The maximum number of vCPU cores of the instance type. Example value: 8. MaxCpuCores cannot exceed 4 times of MinCpuCores.
 * `max_memory_size` - (Optional, Float, Available since v1.266.0) The maximum memory of the instance type. Unit: GiB, example value: 8,MaxMemoryCores does not support more than 4 times MinMemoryCores.
@@ -1200,8 +1200,8 @@ The management supports the following:
 * `auto_upgrade_policy` - (Optional, Computed, Set) The auto update policy. See [`auto_upgrade_policy`](#management-auto_upgrade_policy) below.
 * `auto_vul_fix` - (Optional, Computed, Bool) Specifies whether to automatically patch CVE vulnerabilities. Valid values: `true`, `false`.
 * `auto_vul_fix_policy` - (Optional, Computed, Set) The auto CVE patching policy. See [`auto_vul_fix_policy`](#management-auto_vul_fix_policy) below.
-* `enable` - (Optional, Bool) Specifies whether to enable the managed node pool feature. Valid values: `true`: enables the managed node pool feature. `false`: disables the managed node pool feature. Other parameters in this section take effect only when you specify enable=true. Default Value: `true`.
-* `max_unavailable` - (Optional, Int) Maximum number of unavailable nodes. Default value: `1`. Value range:\[1,1000\].
+* `enable` - (Optional, Bool) Specifies whether to enable the managed node pool feature. Defaults to `true`. Valid values: `true`: enables the managed node pool feature. `false`: disables the managed node pool feature. Other parameters in this section take effect only when you specify enable=true.
+* `max_unavailable` - (Optional, Int) Maximum number of unavailable nodes. Defaults to `1`. Value range:\[1,1000\].
 * `surge` - (Optional, Int, Deprecated since v1.219.0) Number of additional nodes. You have to specify one of surge, `surge_percentage`.
 * `surge_percentage` - (Optional, Int, Deprecated since v1.219.0) Proportion of additional nodes. You have to specify one of surge, `surge_percentage`.
 
@@ -1254,10 +1254,10 @@ The resource pool and resource pool strategy used when launching instances. A re
 
 The resource_pool_options supports the following:
 
-* `strategy` - (Optional, String) The resource pool strategy used when launching instances. Default value: `None`. Valid values:
-  * `PrivatePoolFirst`: Private pool first. When this strategy is selected and `resource_pool_options.private_pool_ids` is specified, the specified private pools are used first. If no private pool is specified or the specified private pool does not have enough capacity, an Open type private pool is automatically matched. If no eligible private pool is available, the public pool is used to launch instances.
-  * `PrivatePoolOnly`: Private pool only. When this strategy is selected, `resource_pool_options.private_pool_ids` must be specified. If the specified private pool does not have enough capacity, the instances fail to start.
-  * `None`: Do not use the resource pool strategy.
+* `strategy` - (Optional, String) The resource pool strategy used when launching instances. Defaults to `None`. Valid values:
+  - `PrivatePoolFirst`: Private pool first. When this strategy is selected and `resource_pool_options.private_pool_ids` is specified, the specified private pools are used first. If no private pool is specified or the specified private pool does not have enough capacity, an Open type private pool is automatically matched. If no eligible private pool is available, the public pool is used to launch instances.
+  - `PrivatePoolOnly`: Private pool only. When this strategy is selected, `resource_pool_options.private_pool_ids` must be specified. If the specified private pool does not have enough capacity, the instances fail to start.
+  - `None`: Do not use the resource pool strategy.
 * `private_pool_ids` - (Optional, List) The list of private pool IDs, that is, the IDs of elasticity assurance services or capacity reservation services. Only Target mode private pool IDs can be passed in. The value of N ranges from 1 to 20. For example, `eap-bp67acfmxazb4****`.
 
 ---
@@ -1282,7 +1282,7 @@ The scaling_config supports the following:
 
 * `eip_bandwidth` - (Optional, Int) Peak EIP bandwidth. Its valid value range [1~500] in Mbps. It works if `is_bond_eip=true`. Default to `5`. This parameter conflicts with `internet_charge_type`.
 * `eip_internet_charge_type` - (Optional, String) EIP billing type. `PayByBandwidth`: Charged at fixed bandwidth. `PayByTraffic`: Billed as used traffic. Default: `PayByBandwidth`. It works if `is_bond_eip=true`, conflict with `internet_charge_type`. EIP and public network IP can only choose one. Valid values: `PayByBandwidth`, `PayByTraffic`.
-* `enable` - (Optional, Bool) Whether to enable automatic scaling. Value:
+* `enable` - (Optional, Bool) Whether to enable automatic scaling. Valid values:
   - `true`: enables the node pool auto-scaling function.
   - `false`: Auto scaling is not enabled. When the value is false, other `auto_scaling` configuration parameters do not take effect.
 * `is_bond_eip` - (Optional, Bool) Whether to bind EIP for an instance. Default: `false`. This parameter conflicts with `internet_charge_type`.

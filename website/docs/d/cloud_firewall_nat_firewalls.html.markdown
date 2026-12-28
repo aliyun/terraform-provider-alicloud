@@ -106,8 +106,8 @@ The following arguments are supported:
 * `lang` - (Optional, String) Lang
 * `member_uid` - (Optional, Int) Member Account ID
 * `nat_gateway_id` - (Optional, String) NAT gateway ID
-* `page_number` - (Optional) Page No
-* `page_size` - (Optional) Page Size
+* `page_number` - (Optional, Int) Page No
+* `page_size` - (Optional, Int) Page Size
 * `proxy_id` - (Optional, String) NAT firewall ID
 * `proxy_name` - (Optional, String) NAT firewall name
 * `region_no` - (Optional, String) Region

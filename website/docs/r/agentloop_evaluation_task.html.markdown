@@ -153,9 +153,9 @@ The run_strategies supports the following:
 
 The backfill supports the following:
 
-* `enabled` - (Optional, Bool) Whether to enable the backfill strategy. Default value: `true` (matching the API, which treats an omitted value as enabled). `false` disables the strategy but keeps its configuration.
+* `enabled` - (Optional, Bool) Whether to enable the backfill strategy. Defaults to `true` (matching the API, which treats an omitted value as enabled). `false` disables the strategy but keeps its configuration.
 * `end_time` - (Optional, Int) The end time of the backfill range, as a Unix timestamp in milliseconds. To start a backfill manually, provide both `start_time` and `end_time`.
-* `immediate` - (Optional, Bool) Whether to run the backfill immediately. Default value: `false`.
+* `immediate` - (Optional, Bool) Whether to run the backfill immediately. Defaults to `false`.
 * `start_time` - (Optional, Int) The start time of the backfill range, as a Unix timestamp in milliseconds. To start a backfill manually, provide both `start_time` and `end_time`.
 
 ---
@@ -164,8 +164,8 @@ The backfill supports the following:
 
 The continuous supports the following:
 
-* `data_delay_minutes` - (Optional, Int) The data arrival delay, in minutes. Each run is created this many minutes after its window ends, so that the data of the window has fully arrived. Default value: `0`.
-* `enabled` - (Optional, Bool) Whether to enable the continuous strategy. Default value: `true` (matching the API, which treats an omitted value as enabled). `false` disables the strategy but keeps its configuration.
+* `data_delay_minutes` - (Optional, Int) The data arrival delay, in minutes. Each run is created this many minutes after its window ends, so that the data of the window has fully arrived. Defaults to `0`.
+* `enabled` - (Optional, Bool) Whether to enable the continuous strategy. Defaults to `true` (matching the API, which treats an omitted value as enabled). `false` disables the strategy but keeps its configuration.
 * `interval_unit` - (Required, String) The unit of the run interval. Valid values: `HOUR`, `MINUTE`, `DAY`.
 * `interval_value` - (Required, Int) The value of the run interval, used together with `interval_unit`. It must be greater than or equal to `1`.
 

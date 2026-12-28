@@ -116,9 +116,9 @@ For more information about how to obtain the rule ID, see [ListAggregateConfigRu
 * `remediation_origin_params` - (Required, String) The parameters of the remediation settings, as a JSON object. The object contains a `properties` array, and each element describes one template parameter with the following keys:
   - `name` - (String) The name of the parameter.
   - `type` - (String) The type of the parameter. Supported values:
-    - `String`: a string.
-    - `Json`: a JSON string.
-    - `ARRAY`: a JSON array string.
+    * `String`: a string.
+    * `Json`: a JSON string.
+    * `ARRAY`: a JSON array string.
   - `value` - (String) The value of the parameter. For `Json`, the value is a JSON string, for example `"{\"k1\":\"v1\"}"`; for `ARRAY`, a JSON array string, for example `"[\"{resourceId}\"]"`.
   - `allowedValues` - (List) The values accepted by the parameter. An empty array means that the parameter is not restricted.
   - `description` - (String) The description of the parameter.
@@ -126,10 +126,10 @@ For more information about how to obtain the rule ID, see [ListAggregateConfigRu
   For example, `{"properties":[{"name":"regionId","type":"String","value":"{regionId}","allowedValues":[],"description":"region ID"}]}`.
 
   For more information about how to obtain the parameters of remediation settings, see the `Template definition` parameter in [ListRemediationTemplates](~~ 416781 ~~).
-* `remediation_source_type` - (Optional, ForceNew, String) The source of the template to perform the correction. Value:
-  - ALIYUN (default): Official website template.
-  - CUSTOM: CUSTOM template.
-  - NONE: NONE.
+* `remediation_source_type` - (Optional, ForceNew, String) The source of the template to perform the correction. Defaults to `ALIYUN`. Valid values:
+  - `ALIYUN`: Official website template.
+  - `CUSTOM`: CUSTOM template.
+  - `NONE`: NONE.
 * `remediation_template_id` - (Required, String) The ID of the correction template.
 * `remediation_type` - (Required, ForceNew, String) Remediation type. Supported values:
   - `OOS`: Operation and maintenance orchestration (template correction).

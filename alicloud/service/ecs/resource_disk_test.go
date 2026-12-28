@@ -7,11 +7,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -1767,6 +1770,143 @@ func AliCloudEcsDiskCloudAgenticConstraintsDependence(name string) string {
 `, name)
 }
 
+func TestAccAliCloudECSDisk_storageClusterId(t *testing.T) {
+	// Use an existing test cluster; this case never provisions or deletes it.
+	clusterId := os.Getenv("ALICLOUD_ECS_TEST_STORAGE_CLUSTER_ID")
+	region := os.Getenv("ALICLOUD_ECS_TEST_STORAGE_CLUSTER_REGION")
+	var v map[string]interface{}
+	resourceId := "alicloud_ecs_disk.default"
+	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
+	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeDisk")
+	rac := resourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	name := fmt.Sprintf("tf-testacc-ecs-disk-storage-%d", tfacctest.RandIntRange(10000, 99999))
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, func(name string) string {
+		return resourceDiskStorageClusterDependence(name, clusterId)
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			if clusterId == "" || region == "" {
+				t.Skip("ALICLOUD_ECS_TEST_STORAGE_CLUSTER_ID and ALICLOUD_ECS_TEST_STORAGE_CLUSTER_REGION must identify an existing test cluster")
+			}
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(region)})
+			rawClient, err := sharedClientForRegion(region)
+			if err != nil {
+				t.Fatalf("cannot initialize the storage cluster precheck: %s", err)
+			}
+			service := ecs.NewEbsService(rawClient.(*client.AliyunClient))
+			cluster, err := service.DescribeEbsDedicatedBlockStorageCluster(clusterId)
+			if err != nil {
+				t.Fatalf("cannot read the required test storage cluster: %s", err)
+			}
+			if cluster["DedicatedBlockStorageClusterId"] != clusterId || cluster["RegionId"] != region {
+				t.Fatal("the storage cluster must match the explicitly configured ID and region")
+			}
+			zone, _ := cluster["ZoneId"].(string)
+			if !strings.HasPrefix(zone, region+"-") || cluster["Status"] != "Running" || cluster["Category"] != "cloud_essd" {
+				t.Fatal("the test requires a running ESSD storage cluster in a zone of the configured region")
+			}
+			if cluster["PerformanceLevel"] != "PL0" && cluster["PerformanceLevel"] != "PL1" {
+				t.Fatal("the test requires a PL0 or PL1 storage cluster for its 40 GiB disk")
+			}
+			capacity, _ := cluster["DedicatedBlockStorageClusterCapacity"].(map[string]interface{})
+			available, err := strconv.Atoi(fmt.Sprint(capacity["AvailableCapacity"]))
+			if err != nil || available < 40 {
+				t.Fatal("the test requires at least 40 GiB of available storage cluster capacity")
+			}
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"zone_id":            "${data.alicloud_ebs_dedicated_block_storage_clusters.default.clusters.0.zone_id}",
+					"category":           "${data.alicloud_ebs_dedicated_block_storage_clusters.default.clusters.0.category}",
+					"performance_level":  "${data.alicloud_ebs_dedicated_block_storage_clusters.default.clusters.0.performance_level}",
+					"size":               "40",
+					"storage_cluster_id": clusterId,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(nil),
+					resource.TestCheckResourceAttrPair(resourceId, "storage_cluster_id", "data.alicloud_ebs_dedicated_block_storage_clusters.default", "clusters.0.id"),
+					resource.TestCheckResourceAttr(resourceId, "category", "cloud_essd"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_features", "dry_run", "encrypt_algorithm", "force_delete", "instance_id", "type"},
+			},
+			{
+				// Omitting storage_cluster_id keeps the current placement (the field
+				// is Computed), so no migrate-out happens.
+				Config: testAccConfig(map[string]interface{}{
+					"storage_cluster_id": REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"storage_cluster_id": clusterId,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_features", "dry_run", "encrypt_algorithm", "force_delete", "instance_id", "type"},
+			},
+			{
+				// An explicit empty value migrates the disk back to the public cloud
+				// block storage cluster in place.
+				Config: testAccConfig(map[string]interface{}{
+					"storage_cluster_id": "",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"storage_cluster_id": "",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_features", "dry_run", "encrypt_algorithm", "force_delete", "instance_id", "type"},
+			},
+			{
+				// Moving the disk into the cluster again covers the migrate-in path.
+				Config: testAccConfig(map[string]interface{}{
+					"storage_cluster_id": clusterId,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"storage_cluster_id": clusterId,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_features", "dry_run", "encrypt_algorithm", "force_delete", "instance_id", "type"},
+			},
+		},
+	})
+}
+
+func resourceDiskStorageClusterDependence(name, clusterId string) string {
+	return fmt.Sprintf(`
+data "alicloud_ebs_dedicated_block_storage_clusters" "default" {
+  ids = [%q]
+}
+`, clusterId)
+}
+
 // unitDiskResourceId is the disk the hermetic delete tests below operate on.
 const unitDiskResourceId = "d-unit-test"
 
@@ -1783,7 +1923,9 @@ type diskLifecycleRecorder struct {
 	createID  string
 	// failures scripts error responses per action: each call pops the first
 	// queued failure for that action and succeeds once the queue is empty.
-	failures map[string][]diskRPFailure
+	failures   map[string][]diskRPFailure
+	delays     map[string]time.Duration
+	taskStatus string
 }
 
 // diskRPFailure is one scripted ECS error response.
@@ -1821,7 +1963,12 @@ func (r *diskLifecycleRecorder) ServeHTTP(w http.ResponseWriter, req *http.Reque
 		r.failures[action] = queue[1:]
 		failure = &scripted
 	}
+	delay := r.delays[action]
+	taskStatus := r.taskStatus
 	r.mu.Unlock()
+	if delay > 0 {
+		time.Sleep(delay)
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if callCount > 25 {
@@ -1849,6 +1996,27 @@ func (r *diskLifecycleRecorder) ServeHTTP(w http.ResponseWriter, req *http.Reque
 		payload, err := json.Marshal(map[string]interface{}{"RequestId": "mock", "DiskId": createID})
 		if err != nil {
 			r.t.Errorf("marshal CreateDisk response: %v", err)
+			return
+		}
+		_, _ = w.Write(payload)
+		return
+	}
+	if action == "ModifyDiskDeployment" {
+		_, _ = w.Write([]byte(`{"RequestId":"mock","TaskId":"t-mock"}`))
+		return
+	}
+	if action == "DescribeTasks" {
+		if taskStatus == "" {
+			taskStatus = "Finished"
+		}
+		payload, err := json.Marshal(map[string]interface{}{
+			"RequestId": "mock",
+			"TaskSet": map[string]interface{}{"Task": []interface{}{map[string]interface{}{
+				"TaskId": "t-mock", "TaskStatus": taskStatus, "TaskAction": "ModifyDiskDeployment", "ResourceId": unitDiskResourceId,
+			}}},
+		})
+		if err != nil {
+			r.t.Errorf("marshal DescribeTasks response: %v", err)
 			return
 		}
 		_, _ = w.Write(payload)
@@ -2519,8 +2687,8 @@ func TestUnitEcsDiskCloudAgenticDiskRequests(t *testing.T) {
 			t.Fatalf("expected replacement diff, got %#v", diff)
 		}
 		cluster := diff.Attributes["storage_cluster_id"]
-		if cluster == nil || cluster.New != "" || cluster.NewComputed {
-			t.Fatalf("omitted pool must plan as an explicit empty value, got %#v", cluster)
+		if cluster == nil || cluster.RequiresNew || (cluster.New != "") {
+			t.Fatalf("omitted pool must not carry the old cluster id into the replacement, got %#v", cluster)
 		}
 		diff.RawConfig = planRaw
 		recorder := &diskLifecycleRecorder{t: t, createID: "d-new-test", describes: []map[string]interface{}{
@@ -2913,6 +3081,411 @@ func TestUnitEcsDiskCloudAgenticDiskRequests(t *testing.T) {
 	})
 }
 
+func TestUnitEcsDiskStorageClusterMigrationRequests(t *testing.T) {
+	disk := ecs.ResourceDisk()
+
+	t.Run("migrate in sends the cluster id", func(t *testing.T) {
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{
+			{"Category": "cloud_essd", "PerformanceLevel": "PL1", "Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i"},
+			{"StorageClusterId": "dbsc-unit", "Category": "cloud_essd", "PerformanceLevel": "PL1", "Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i"},
+		}}
+		client := newDiskTestClient(t, recorder)
+		d := unitDiskResourceDataWithStorageCluster(t, disk, "", "dbsc-unit")
+		if err := disk.Update(d, client); err != nil {
+			t.Fatalf("update: %v", err)
+		}
+		if got := recorder.singleCall(t, "ModifyDiskDeployment").Get("StorageClusterId"); got != "dbsc-unit" {
+			t.Fatalf("ModifyDiskDeployment StorageClusterId = %q, want dbsc-unit", got)
+		}
+		if got := recorder.singleCall(t, "DescribeTasks").Get("TaskIds"); got != "t-mock" {
+			t.Fatalf("DescribeTasks TaskIds = %q, want t-mock", got)
+		}
+		if got := d.Get("storage_cluster_id").(string); got != "dbsc-unit" {
+			t.Fatalf("state storage_cluster_id = %q, want dbsc-unit", got)
+		}
+	})
+
+	t.Run("subscription disk placement change is rejected at plan time", func(t *testing.T) {
+		config := map[string]interface{}{
+			"zone_id": "cn-hangzhou-i", "category": "cloud_essd", "performance_level": "PL1",
+			"size": 40, "storage_cluster_id": "dbsc-new", "payment_type": "Subscription",
+		}
+		rawConfig := cty.ObjectVal(map[string]cty.Value{
+			"category": cty.StringVal("cloud_essd"), "storage_cluster_id": cty.StringVal("dbsc-new"),
+			"payment_type": cty.StringVal("Subscription"),
+		})
+		state := &sdktf.InstanceState{
+			ID: unitDiskResourceId,
+			Attributes: map[string]string{
+				"id": unitDiskResourceId, "zone_id": "cn-hangzhou-i", "category": "cloud_essd",
+				"performance_level": "PL1", "size": "40", "storage_cluster_id": "dbsc-old",
+				"payment_type": "Subscription",
+			},
+			RawConfig: rawConfig,
+			RawState: cty.ObjectVal(map[string]cty.Value{
+				"id":                 cty.StringVal(unitDiskResourceId),
+				"storage_cluster_id": cty.StringVal("dbsc-old"),
+				"payment_type":       cty.StringVal("Subscription"),
+			}),
+		}
+		_, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), nil)
+		if err == nil || !strings.Contains(err.Error(), "only pay-as-you-go disks can be migrated") {
+			t.Fatalf("Diff error = %v, want the pay-as-you-go migration error", err)
+		}
+	})
+
+	t.Run("migrate out never sends the old cluster id", func(t *testing.T) {
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{
+			{"StorageClusterId": "dbsc-unit", "Category": "cloud_essd", "PerformanceLevel": "PL1", "Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i"},
+			{"Category": "cloud_essd", "PerformanceLevel": "PL1", "Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i"},
+		}}
+		client := newDiskTestClient(t, recorder)
+		d := unitDiskResourceDataWithStorageCluster(t, disk, "dbsc-unit", "")
+		if err := disk.Update(d, client); err != nil {
+			t.Fatalf("update: %v", err)
+		}
+		call := recorder.singleCall(t, "ModifyDiskDeployment")
+		if values, ok := call["StorageClusterId"]; ok {
+			for _, value := range values {
+				if value != "" {
+					t.Fatalf("migrate out sent StorageClusterId %q, want empty or omitted", value)
+				}
+			}
+		}
+		if got := d.Get("storage_cluster_id").(string); got != "" {
+			t.Fatalf("state storage_cluster_id = %q, want empty", got)
+		}
+	})
+}
+
+func TestUnitEcsDiskDeploymentSharesUpdateTimeout(t *testing.T) {
+	disk := ecs.ResourceDisk()
+	timeout := 1500 * time.Millisecond
+	disk.Timeouts.Update = &timeout
+	recorder := &diskLifecycleRecorder{
+		t: t,
+		describes: []map[string]interface{}{
+			{"DiskId": unitDiskResourceId, "Category": "cloud_essd", "PerformanceLevel": "PL1", "Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i", "DiskChargeType": "PrePaid", "DeleteWithInstance": false},
+			{"DiskId": unitDiskResourceId, "Category": "cloud_essd", "PerformanceLevel": "PL1", "Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i", "DiskChargeType": "PostPaid", "DeleteWithInstance": false},
+		},
+		delays: map[string]time.Duration{
+			"ModifyDiskChargeType": 200 * time.Millisecond,
+			"ModifyDiskDeployment": 400 * time.Millisecond,
+		},
+		taskStatus: "Processing",
+	}
+	client := newDiskTestClient(t, recorder)
+	state := &sdktf.InstanceState{ID: unitDiskResourceId, Attributes: map[string]string{
+		"id": unitDiskResourceId, "zone_id": "cn-hangzhou-i", "category": "cloud_essd",
+		"performance_level": "PL1", "size": "40", "storage_cluster_id": "dbsc-old",
+		"payment_type": "Subscription", "instance_id": "i-state", "delete_with_instance": "false",
+	}}
+	diff := &sdktf.InstanceDiff{Attributes: map[string]*sdktf.ResourceAttrDiff{
+		"payment_type":       {Old: "Subscription", New: "PayAsYouGo"},
+		"storage_cluster_id": {Old: "dbsc-old", New: "dbsc-unit"},
+	}}
+	if err := (&schema.ResourceTimeout{Update: &timeout}).DiffEncode(diff); err != nil {
+		t.Fatalf("encode update timeout: %v", err)
+	}
+
+	started := time.Now()
+	_, diags := disk.Apply(context.Background(), state, diff, client)
+	elapsed := time.Since(started)
+	if !diags.HasError() {
+		t.Fatalf("processing task must exhaust the shared update budget, diagnostics = %v", diags)
+	}
+	recorder.singleCall(t, "ModifyDiskChargeType")
+	recorder.singleCall(t, "ModifyDiskDeployment")
+	if elapsed > 2500*time.Millisecond {
+		t.Fatalf("billing, deployment and task wait reused full budgets: elapsed %s exceeds the 1.5-second update budget plus scheduling margin", elapsed)
+	}
+}
+
+// unitDiskResourceDataWithStorageCluster builds disk ResourceData whose
+// storage_cluster_id changes from oldValue to newValue so the update path sees
+// HasChange without a live cloud diff.
+func unitDiskResourceDataWithStorageCluster(t *testing.T, disk *schema.Resource, oldValue, newValue string) *schema.ResourceData {
+	t.Helper()
+	state := &sdktf.InstanceState{
+		ID: unitDiskResourceId,
+		Attributes: map[string]string{
+			"id":                 unitDiskResourceId,
+			"zone_id":            "cn-hangzhou-i",
+			"category":           "cloud_essd",
+			"performance_level":  "PL1",
+			"size":               "40",
+			"storage_cluster_id": oldValue,
+		},
+	}
+	oldAttributes := map[string]interface{}{
+		"zone_id":            "cn-hangzhou-i",
+		"category":           "cloud_essd",
+		"performance_level":  "PL1",
+		"size":               40,
+		"storage_cluster_id": oldValue,
+	}
+	diff, err := acctest.NewInstanceDiff("alicloud_ecs_disk", oldAttributes, map[string]interface{}{"storage_cluster_id": newValue}, state)
+	if err != nil {
+		t.Fatalf("build instance diff: %v", err)
+	}
+	d, err := schema.InternalMap(disk.Schema).Data(state, diff)
+	if err != nil {
+		t.Fatalf("build resource data: %v", err)
+	}
+	return d
+}
+
+func assertDiskUnitNoWrites(t *testing.T, recorder *diskLifecycleRecorder) {
+	t.Helper()
+	for _, action := range []string{"ModifyDiskAttribute", "ResizeDisk", "JoinResourceGroup", "ModifyDiskSpec", "ModifyDiskDeployment", "ModifyDiskChargeType", "TagResources", "UntagResources"} {
+		if calls := recorder.callsFor(action); len(calls) != 0 {
+			t.Fatalf("rejected update must not issue %s, got %d calls", action, len(calls))
+		}
+	}
+}
+
+func TestUnitEcsDiskDeploymentBillingGuard(t *testing.T) {
+	t.Run("known subscription rejects placement change without writes", func(t *testing.T) {
+		disk := ecs.ResourceDisk()
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+			"DiskId": unitDiskResourceId, "Category": "cloud_essd", "PerformanceLevel": "PL1",
+			"Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i",
+			"StorageClusterId": "dbsc-new", "DiskChargeType": "PrePaid", "DeleteWithInstance": false,
+		}}}
+		client := newDiskTestClient(t, recorder)
+		d := unitDiskResourceDataForUpdate(t, disk, map[string]string{
+			"id":                   unitDiskResourceId,
+			"zone_id":              "cn-hangzhou-i",
+			"category":             "cloud_essd",
+			"performance_level":    "PL1",
+			"size":                 "40",
+			"storage_cluster_id":   "dbsc-old",
+			"payment_type":         "Subscription",
+			"delete_with_instance": "false",
+		}, map[string]interface{}{"storage_cluster_id": "dbsc-new"})
+		err := disk.Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "only pay-as-you-go disks can be migrated") {
+			t.Fatalf("update error = %v, want the pay-as-you-go migration error", err)
+		}
+		assertDiskUnitNoWrites(t, recorder)
+	})
+
+	t.Run("unknown subscription and another update reject before every write", func(t *testing.T) {
+		disk := ecs.ResourceDisk()
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+			"DiskId": unitDiskResourceId, "Category": "cloud_essd", "PerformanceLevel": "PL1",
+			"Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i",
+			"StorageClusterId": "dbsc-old", "DiskChargeType": "PrePaid", "DeleteWithInstance": false,
+		}}}
+		client := newDiskTestClient(t, recorder)
+		const unknown = "74D93920-ED26-11E3-AC10-0800200C9A66"
+		planRaw := diskAgenticUnitRawConfig(t, disk, map[string]cty.Value{
+			"category": cty.StringVal("cloud_essd"), "zone_id": cty.StringVal("cn-hangzhou-i"),
+			"size": cty.NumberIntVal(40), "performance_level": cty.StringVal("PL1"),
+			"storage_cluster_id": cty.StringVal("dbsc-new"), "payment_type": cty.UnknownVal(cty.String),
+			"description": cty.StringVal("after"), "delete_with_instance": cty.BoolVal(false),
+		})
+		state := &sdktf.InstanceState{
+			ID: unitDiskResourceId,
+			Attributes: map[string]string{
+				"id": unitDiskResourceId, "zone_id": "cn-hangzhou-i", "category": "cloud_essd",
+				"performance_level": "PL1", "size": "40", "storage_cluster_id": "dbsc-old",
+				"payment_type": "Subscription", "description": "before", "delete_with_instance": "false",
+			},
+			RawConfig: planRaw,
+			RawState: cty.ObjectVal(map[string]cty.Value{
+				"id": cty.StringVal(unitDiskResourceId), "storage_cluster_id": cty.StringVal("dbsc-old"), "payment_type": cty.StringVal("Subscription"),
+			}),
+		}
+		config := map[string]interface{}{
+			"zone_id": "cn-hangzhou-i", "category": "cloud_essd", "performance_level": "PL1",
+			"size": 40, "storage_cluster_id": "dbsc-new", "payment_type": unknown,
+			"description": "after", "delete_with_instance": false,
+		}
+		diff, err := disk.Diff(context.Background(), state, sdktf.NewResourceConfigRaw(config), nil)
+		if err != nil {
+			t.Fatalf("unknown payment_type must defer the plan guard: %v", err)
+		}
+		if diff == nil || diff.Attributes["description"] == nil || diff.Attributes["description"].New != "after" {
+			t.Fatalf("expected description update alongside placement change, got %#v", diff)
+		}
+		resolveDiskAgenticDiffAttribute(t, diff, "payment_type", "Subscription")
+		newState, diags := disk.Apply(context.Background(), state, diff, client)
+		if !diags.HasError() || !strings.Contains(fmt.Sprintf("%v", diags), "only pay-as-you-go disks can be migrated") {
+			t.Fatalf("apply diagnostics = %v, want the pay-as-you-go migration error", diags)
+		}
+		if newState == nil || newState.ID != unitDiskResourceId {
+			t.Fatalf("rejected update did not preserve the disk identity: %#v", newState)
+		}
+		assertDiskUnitNoWrites(t, recorder)
+	})
+}
+
+func TestUnitEcsDiskChargeTypeRequiresInstance(t *testing.T) {
+	disk := ecs.ResourceDisk()
+	for _, tc := range []struct {
+		name           string
+		oldPayment     string
+		newPayment     string
+		withDeployment bool
+	}{
+		{name: "pay as you go to subscription", oldPayment: "PayAsYouGo", newPayment: "Subscription"},
+		{name: "subscription to pay as you go", oldPayment: "Subscription", newPayment: "PayAsYouGo"},
+		{name: "billing conversion with deployment", oldPayment: "PayAsYouGo", newPayment: "Subscription", withDeployment: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+				"DiskId": unitDiskResourceId, "Category": "cloud_essd", "PerformanceLevel": "PL1",
+				"Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i", "DiskChargeType": diskUnitChargeTypeForPayment(tc.oldPayment), "DeleteWithInstance": false,
+			}}}
+			err := runDiskUnitChargeTypeUpdate(t, disk, recorder, tc.oldPayment, tc.newPayment, "", tc.withDeployment)
+			if err == nil || !strings.Contains(err.Error(), "instance_id is required when changing payment_type") {
+				t.Fatalf("update error = %v, want missing instance_id rejection", err)
+			}
+			assertDiskUnitNoWrites(t, recorder)
+		})
+	}
+	t.Run("current empty instance overrides stale state", func(t *testing.T) {
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+			"DiskId": unitDiskResourceId, "Category": "cloud_essd", "PerformanceLevel": "PL1",
+			"Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i", "DiskChargeType": "PostPaid", "InstanceId": "", "DeleteWithInstance": false,
+		}}}
+		err := runDiskUnitChargeTypeUpdate(t, disk, recorder, "PayAsYouGo", "Subscription", "i-stale", true)
+		if err == nil || !strings.Contains(err.Error(), "instance_id is required when changing payment_type") {
+			t.Fatalf("update error = %v, want missing current instance rejection", err)
+		}
+		assertDiskUnitNoWrites(t, recorder)
+	})
+}
+
+func TestUnitEcsDiskChargeTypeTransientRetries(t *testing.T) {
+	disk := ecs.ResourceDisk()
+	for _, tc := range []struct {
+		code              string
+		stateInstance     string
+		describedInstance string
+		wantInstance      string
+		withDeployment    bool
+	}{
+		{code: "LastOrderProcessing", stateInstance: "i-state", wantInstance: "i-state"},
+		{code: "OrderCreationFailed", describedInstance: "i-described", wantInstance: "i-described"},
+		{code: "OperationDenied.UnfinishedOrder", stateInstance: "i-stale", describedInstance: "i-current", wantInstance: "i-current", withDeployment: true},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			first := map[string]interface{}{
+				"DiskId": unitDiskResourceId, "Category": "cloud_essd", "PerformanceLevel": "PL1",
+				"Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i", "DiskChargeType": "PostPaid", "DeleteWithInstance": false,
+			}
+			if tc.describedInstance != "" {
+				first["InstanceId"] = tc.describedInstance
+			}
+			second := map[string]interface{}{
+				"DiskId": unitDiskResourceId, "Category": "cloud_essd", "PerformanceLevel": "PL1",
+				"Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i", "DiskChargeType": "PrePaid", "DeleteWithInstance": false,
+			}
+			recorder := &diskLifecycleRecorder{
+				t:         t,
+				describes: []map[string]interface{}{first, second},
+				failures:  map[string][]diskRPFailure{"ModifyDiskChargeType": {{status: 400, code: tc.code}}},
+			}
+			if err := runDiskUnitChargeTypeUpdate(t, disk, recorder, "PayAsYouGo", "Subscription", tc.stateInstance, tc.withDeployment); err != nil {
+				t.Fatalf("transient %s was not recovered: %v", tc.code, err)
+			}
+			if tc.withDeployment {
+				recorder.singleCall(t, "ModifyDiskDeployment")
+			}
+			calls := recorder.callsFor("ModifyDiskChargeType")
+			if len(calls) != 2 {
+				t.Fatalf("ModifyDiskChargeType calls = %d, want one transient failure then one success", len(calls))
+			}
+			if got := calls[1].Get("InstanceId"); got != tc.wantInstance {
+				t.Fatalf("ModifyDiskChargeType InstanceId = %q, want %q", got, tc.wantInstance)
+			}
+			firstToken, secondToken := calls[0].Get("ClientToken"), calls[1].Get("ClientToken")
+			if firstToken == "" || firstToken != secondToken {
+				t.Fatalf("ClientToken changed across retry: first %q, second %q", firstToken, secondToken)
+			}
+		})
+	}
+
+	t.Run("terminal OperationDenied is not retried", func(t *testing.T) {
+		recorder := &diskLifecycleRecorder{
+			t:         t,
+			describes: []map[string]interface{}{{"DiskId": unitDiskResourceId, "Category": "cloud_essd", "PerformanceLevel": "PL1", "Status": "Available", "Size": 40, "ZoneId": "cn-hangzhou-i", "DiskChargeType": "PostPaid", "DeleteWithInstance": false}},
+			failures:  map[string][]diskRPFailure{"ModifyDiskChargeType": {{status: 403, code: "OperationDenied"}}},
+		}
+		err := runDiskUnitChargeTypeUpdate(t, disk, recorder, "PayAsYouGo", "Subscription", "i-state", false)
+		if err == nil || !strings.Contains(err.Error(), "OperationDenied") {
+			t.Fatalf("terminal ModifyDiskChargeType error = %v, want original OperationDenied", err)
+		}
+		if calls := recorder.callsFor("ModifyDiskChargeType"); len(calls) != 1 {
+			t.Fatalf("terminal OperationDenied must not be retried, got %d calls", len(calls))
+		}
+	})
+}
+
+func runDiskUnitChargeTypeUpdate(t *testing.T, disk *schema.Resource, recorder *diskLifecycleRecorder, oldPayment, newPayment, instanceId string, withDeployment bool) error {
+	t.Helper()
+	client := newDiskTestClient(t, recorder)
+	attributes := map[string]string{
+		"id": unitDiskResourceId, "zone_id": "cn-hangzhou-i", "category": "cloud_essd",
+		"performance_level": "PL1", "size": "40", "storage_cluster_id": "dbsc-old",
+		"payment_type": oldPayment, "delete_with_instance": "false",
+	}
+	if instanceId != "" {
+		attributes["instance_id"] = instanceId
+	}
+	changes := map[string]interface{}{"payment_type": newPayment}
+	if withDeployment {
+		changes["storage_cluster_id"] = "dbsc-new"
+	}
+	d := unitDiskResourceDataForUpdate(t, disk, attributes, changes)
+	return disk.Update(d, client)
+}
+
+func diskUnitChargeTypeForPayment(payment string) string {
+	if payment == "Subscription" {
+		return "PrePaid"
+	}
+	return "PostPaid"
+}
+
+// unitDiskResourceDataForUpdate builds disk ResourceData whose listed
+// attributes change from their state values so Update sees HasChange without a
+// live cloud diff.
+func unitDiskResourceDataForUpdate(t *testing.T, disk *schema.Resource, oldAttributes map[string]string, changes map[string]interface{}) *schema.ResourceData {
+	t.Helper()
+	state := &sdktf.InstanceState{ID: unitDiskResourceId, Attributes: oldAttributes}
+	oldValues := make(map[string]interface{}, len(oldAttributes))
+	for key, value := range oldAttributes {
+		if key == "id" {
+			continue
+		}
+		switch key {
+		case "size":
+			if v, err := strconv.Atoi(value); err == nil {
+				oldValues[key] = v
+				continue
+			}
+		case "delete_with_instance":
+			if v, err := strconv.ParseBool(value); err == nil {
+				oldValues[key] = v
+				continue
+			}
+		}
+		oldValues[key] = value
+	}
+	diff, err := acctest.NewInstanceDiff("alicloud_ecs_disk", oldValues, changes, state)
+	if err != nil {
+		t.Fatalf("build instance diff: %v", err)
+	}
+	d, err := schema.InternalMap(disk.Schema).Data(state, diff)
+	if err != nil {
+		t.Fatalf("build resource data: %v", err)
+	}
+	return d
+}
+
 func TestUnitEcsDiskForceDeleteSchema(t *testing.T) {
 	registered := map[string]bool{}
 	for _, sdkResource := range ecs.ServicePackage().SDKResources {
@@ -2986,6 +3559,8 @@ func TestUnitEcsDiskForceDeletePlan(t *testing.T) {
 		// ModifyDiskChargeType and DetachDisk; empty means the call is not expected.
 		convertInstance string
 		detachInstance  string
+		failures        map[string][]diskRPFailure
+		wantStableToken bool
 	}{
 		{
 			name: "PrePaid disk in use is converted, detached and released",
@@ -2999,9 +3574,11 @@ func TestUnitEcsDiskForceDeletePlan(t *testing.T) {
 				{"DiskChargeType": "PostPaid", "Status": "In_use", "InstanceId": "i-described"},
 				{"DiskChargeType": "PostPaid", "Status": "Available"},
 			},
-			wantActions:     []string{"ModifyDiskChargeType", "DetachDisk", "DeleteDisk"},
+			failures:        map[string][]diskRPFailure{"ModifyDiskChargeType": {{status: 400, code: "OrderCreationFailed"}}},
+			wantActions:     []string{"ModifyDiskChargeType", "ModifyDiskChargeType", "DetachDisk", "DeleteDisk"},
 			convertInstance: "i-described",
 			detachInstance:  "i-described",
+			wantStableToken: true,
 		},
 		{
 			name: "PrePaid disk falls back to the state instance when the first DescribeDisks omits it",
@@ -3027,7 +3604,8 @@ func TestUnitEcsDiskForceDeletePlan(t *testing.T) {
 			describes: []map[string]interface{}{
 				{"DiskChargeType": "PostPaid", "Status": "Available"},
 			},
-			wantActions: []string{"DeleteDisk"},
+			failures:    map[string][]diskRPFailure{"DeleteDisk": {{status: 400, code: "DiskCreatingSnapshot"}}},
+			wantActions: []string{"DeleteDisk", "DeleteDisk"},
 		},
 		{
 			name: "PostPaid disk in use is detached only",
@@ -3115,7 +3693,7 @@ func TestUnitEcsDiskForceDeletePlan(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			recorder := &diskLifecycleRecorder{t: t, describes: c.describes}
+			recorder := &diskLifecycleRecorder{t: t, describes: c.describes, failures: c.failures}
 			err := runDiskDelete(t, recorder, c.raw)
 			if c.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
@@ -3128,7 +3706,11 @@ func TestUnitEcsDiskForceDeletePlan(t *testing.T) {
 				t.Fatalf("mutating calls are %v, expected %v", got, c.wantActions)
 			}
 			if c.convertInstance != "" {
-				call := recorder.singleCall(t, "ModifyDiskChargeType")
+				calls := recorder.callsFor("ModifyDiskChargeType")
+				if len(calls) == 0 {
+					t.Fatal("expected ModifyDiskChargeType call")
+				}
+				call := calls[len(calls)-1]
 				if got := call.Get("DiskIds"); got != `["`+unitDiskResourceId+`"]` {
 					t.Fatalf("ModifyDiskChargeType DiskIds is %q, expected the disk ID", got)
 				}
@@ -3140,6 +3722,18 @@ func TestUnitEcsDiskForceDeletePlan(t *testing.T) {
 				}
 				if got := call.Get("InstanceId"); got != c.convertInstance {
 					t.Fatalf("ModifyDiskChargeType InstanceId is %q, expected %q", got, c.convertInstance)
+				}
+				if c.wantStableToken {
+					if len(calls) != 2 {
+						t.Fatalf("ModifyDiskChargeType calls are %d, expected the failed call and its retry", len(calls))
+					}
+					token := calls[0].Get("ClientToken")
+					if token == "" {
+						t.Fatal("ModifyDiskChargeType did not send a ClientToken")
+					}
+					if got := calls[1].Get("ClientToken"); got != token {
+						t.Fatalf("ModifyDiskChargeType retry ClientToken %q differs from the first %q", got, token)
+					}
 				}
 			}
 			if c.detachInstance != "" {
@@ -3154,11 +3748,8 @@ func TestUnitEcsDiskForceDeletePlan(t *testing.T) {
 					t.Fatalf("DetachDisk DeleteWithInstance is %q, expected false", got)
 				}
 			}
-			for _, action := range c.wantActions {
-				if action != "DeleteDisk" {
-					continue
-				}
-				if got := recorder.singleCall(t, "DeleteDisk").Get("DiskId"); got != unitDiskResourceId {
+			for _, call := range recorder.callsFor("DeleteDisk") {
+				if got := call.Get("DiskId"); got != unitDiskResourceId {
 					t.Fatalf("DeleteDisk DiskId is %q, expected %q", got, unitDiskResourceId)
 				}
 			}
@@ -3267,20 +3858,6 @@ func TestUnitEcsDiskForceDeleteErrorHandling(t *testing.T) {
 		wantActions []string
 	}{
 		{
-			name:        "the documented transient order failure is retried and the destroy completes",
-			raw:         forcedRaw,
-			describes:   diskForceDeleteInUseScript(),
-			failures:    map[string][]diskRPFailure{"ModifyDiskChargeType": {{status: 400, code: "OrderCreationFailed"}}},
-			wantActions: []string{"ModifyDiskChargeType", "ModifyDiskChargeType", "DetachDisk", "DeleteDisk"},
-		},
-		{
-			name:        "a transient DeleteDisk error is retried before the release succeeds",
-			raw:         map[string]interface{}{"force_delete": true},
-			describes:   []map[string]interface{}{{"DiskChargeType": "PostPaid", "Status": "Available"}},
-			failures:    map[string][]diskRPFailure{"DeleteDisk": {{status: 400, code: "DiskCreatingSnapshot"}}},
-			wantActions: []string{"DeleteDisk", "DeleteDisk"},
-		},
-		{
 			name:        "an insufficient balance error is terminal and stops before detaching",
 			raw:         forcedRaw,
 			describes:   diskForceDeleteInUseScript(),
@@ -3319,32 +3896,6 @@ func TestUnitEcsDiskForceDeleteErrorHandling(t *testing.T) {
 				t.Fatalf("mutating calls are %v, expected %v", got, c.wantActions)
 			}
 		})
-	}
-}
-
-// TestUnitEcsDiskConvertClientToken checks that the conversion keeps one stable
-// ClientToken across the retries of a destroy, so a request that reached ECS is
-// not executed a second time.
-func TestUnitEcsDiskConvertClientToken(t *testing.T) {
-	recorder := &diskLifecycleRecorder{
-		t:         t,
-		describes: diskForceDeleteInUseScript(),
-		failures:  map[string][]diskRPFailure{"ModifyDiskChargeType": {{status: 400, code: "OrderCreationFailed"}}},
-	}
-	if err := runDiskDelete(t, recorder, map[string]interface{}{"force_delete": true, "instance_id": "i-state"}); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	calls := recorder.callsFor("ModifyDiskChargeType")
-	if len(calls) != 2 {
-		t.Fatalf("ModifyDiskChargeType calls are %d, expected the failed call and its retry", len(calls))
-	}
-	token := calls[0].Get("ClientToken")
-	if token == "" {
-		t.Fatal("ModifyDiskChargeType did not send a ClientToken")
-	}
-	if got := calls[1].Get("ClientToken"); got != token {
-		t.Fatalf("ModifyDiskChargeType retry ClientToken %q differs from the first %q", got, token)
 	}
 }
 

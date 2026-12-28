@@ -123,8 +123,8 @@ When the value of> ChargeType is **PrePaid**, this parameter is available and mu
 * `https_policy` - (Required, String) Https policy.
 * `instance_name` - (Required, String) Instance name.
 * `instance_spec` - (Required, String) Instance spec.
-* `instance_type` - (Optional, ForceNew, Computed, String) The type of the instance. Valid values are:
-  - `normal`: traditional dedicated instance (default).
+* `instance_type` - (Optional, ForceNew, Computed, String) The type of the instance. Defaults to `normal`. Valid values are:
+  - `normal`: traditional dedicated instance.
   - `vpc_connect`: Vpc integration instance. When this type is selected, `instance_cidr`, `user_vpc_id` and `zone_vswitch_security_group` must be specified.
 * `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 * `pricing_cycle` - (Optional, String) The subscription instance is of the subscription year or month type. This parameter is required when the Payment type is PrePaid. The value range is as follows:
@@ -137,8 +137,8 @@ When the value of> ChargeType is **PrePaid**, this parameter is available and mu
 * `instance_cidr` - (Optional, ForceNew, Computed, String, Available since v1.228.0) The CIDR block for the instance deployment. Valid values are:
   - `192.168.0.0/16`.
   - `172.16.0.0/12`.
-* `zone_vswitch_security_group` - (Optional, ForceNew, Available since v1.228.0) Network configuration details for Vpc integration instance which includes the availability zone, VSwitch, and security group information. See [`zone_vswitch_security_group`](#zone_vswitch_security_group) below.
-* `to_connect_vpc_ip_block` - (Optional, Available since v1.228.0) A list of additional IP block that the VPC integration instance can access, conflict with `delete_vpc_ip_block`. See [`to_connect_vpc_ip_block`](#to_connect_vpc_ip_block) below.
+* `zone_vswitch_security_group` - (Optional, ForceNew, List, Available since v1.228.0) Network configuration details for Vpc integration instance which includes the availability zone, VSwitch, and security group information. See [`zone_vswitch_security_group`](#zone_vswitch_security_group) below.
+* `to_connect_vpc_ip_block` - (Optional, List, Available since v1.228.0) A list of additional IP block that the VPC integration instance can access, conflict with `delete_vpc_ip_block`. See [`to_connect_vpc_ip_block`](#to_connect_vpc_ip_block) below.
 * `delete_vpc_ip_block` - (Optional, String, Available since v1.228.0) Indicates whether to delete the IP block that the VPC can access, conflict with `to_connect_vpc_ip_block`.
 * `skip_wait_switch` - (Optional, Bool, Available since v1.244.0) Specifies whether to skip the WAIT_SWITCH status of instance when modifying instance spec. Works only when instance spec change.
 * `ingress_vpc_id` - (Optional, String, Available since v1.246.0) The VpcID which the client at.

@@ -30,20 +30,20 @@ data "alicloud_rds_class_details" "default" {
 The following arguments are supported:
 
 * `commodity_code` - (Required, String) The commodity code of the instance. Valid values:
-  * `bards`: The instance is a pay-as-you-go primary instance. This value is available on the China site (aliyun.com).
-  * `rds`: The instance is a subscription primary instance. This value is available on the China site (aliyun.com).
-  * `rords`: The instance is a pay-as-you-go read-only instance. This value is available on the China site (aliyun.com).
-  * `rds_rordspre_public_cn`: The instance is a subscription read-only instance. This value is available on the China site (aliyun.com).
-  * `bards_intl`: The instance is a pay-as-you-go primary instance. This value is available on the International site (alibabacloud.com).
-  * `rds_intl`: The instance is a subscription primary instance. This value is available on the International site (alibabacloud.com).
-  * `rords_intl`: The instance is a pay-as-you-go read-only instance. This value is available on the International site (alibabacloud.com).
-  * `rds_rordspre_public_intl`: The instance is a subscription read-only instance. This value is available on the International site (alibabacloud.com).
+  - `bards`: The instance is a pay-as-you-go primary instance. This value is available on the China site (aliyun.com).
+  - `rds`: The instance is a subscription primary instance. This value is available on the China site (aliyun.com).
+  - `rords`: The instance is a pay-as-you-go read-only instance. This value is available on the China site (aliyun.com).
+  - `rds_rordspre_public_cn`: The instance is a subscription read-only instance. This value is available on the China site (aliyun.com).
+  - `bards_intl`: The instance is a pay-as-you-go primary instance. This value is available on the International site (alibabacloud.com).
+  - `rds_intl`: The instance is a subscription primary instance. This value is available on the International site (alibabacloud.com).
+  - `rords_intl`: The instance is a pay-as-you-go read-only instance. This value is available on the International site (alibabacloud.com).
+  - `rds_rordspre_public_intl`: The instance is a subscription read-only instance. This value is available on the International site (alibabacloud.com).
 * `class_code` - (Required, String) The code of the instance type.
 * `engine_version` - (Required, String) Database version. Value options:
-  - MySQL: [ 5.5、5.6、5.7、8.0、8.4 ]
-  - SQLServer: [ 2008r2、08r2_ent_ha、2012、2012_ent_ha、2012_std_ha、2012_web、2014_std_ha、2016_ent_ha、2016_std_ha、2016_web、2017_std_ha、2017_ent、2019_std_ha、2019_ent、2022_web、2022_std_ha、2022_ent、2025_std、2025_ent ]
-  - PostgreSQL: [ 10.0、11.0、12.0、13.0、14.0、15.0 ]
-  - MariaDB: [ 10.3 ]
+  - `MySQL`: [ 5.5、5.6、5.7、8.0、8.4 ]
+  - `SQLServer`: [ 2008r2、08r2_ent_ha、2012、2012_ent_ha、2012_std_ha、2012_web、2014_std_ha、2016_ent_ha、2016_std_ha、2016_web、2017_std_ha、2017_ent、2019_std_ha、2019_ent、2022_web、2022_std_ha、2022_ent、2025_std、2025_ent ]
+  - `PostgreSQL`: [ 10.0、11.0、12.0、13.0、14.0、15.0 ]
+  - `MariaDB`: [ 10.3 ]
 * `engine` - (Required, String) Database type. Supported values:
   - `MySQL`: MySQL.
   - `SQLServer`: SQL Server.
@@ -63,13 +63,13 @@ The following attributes are exported in addition to the arguments listed above:
 * `max_iops` - (String) The maximum IOPS of the instance.
 * `reference_price` - (String) The fee that you must pay for the instance type. Unit: cent (RMB).
 * `category` - (String) The RDS edition of the instance. Valid values:
-  * **Basic**: Basic Edition.
-  * **HighAvailability**: High-availability Edition.
-  * **AlwaysOn**: Cluster Edition.
-  * **Finance**: Enterprise Edition.
+  - `Basic`: Basic Edition.
+  - `HighAvailability`: High-availability Edition.
+  - `AlwaysOn`: Cluster Edition.
+  - `Finance`: Enterprise Edition.
 * `db_instance_storage_type` -  (String) The storage type of the instance. Valid values:
-  * **local_ssd**: specifies to use local SSDs.
-  * **cloud_ssd**: specifies to use standard SSDs.
-  * **cloud_essd**: specifies to use enhanced SSDs (ESSDs).
-  * **cloud_essd2**: specifies to use enhanced SSDs (ESSDs).
-  * **cloud_essd3**: specifies to use enhanced SSDs (ESSDs).
+  - `local_ssd`: specifies to use local SSDs.
+  - `cloud_ssd`: specifies to use standard SSDs.
+  - `cloud_essd`: specifies to use enhanced SSDs (ESSDs).
+  - `cloud_essd2`: specifies to use enhanced SSDs (ESSDs).
+  - `cloud_essd3`: specifies to use enhanced SSDs (ESSDs).

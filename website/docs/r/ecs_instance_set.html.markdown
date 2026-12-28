@@ -104,7 +104,7 @@ The following arguments are supported:
 * `zone_id` - (Optional, ForceNew, Computed, String)The ID of the zone in which to create the instance.
 * `host_name` - (Optional, ForceNew, Computed, String) The hostname of instance.
 * `auto_release_time` - (Optional, ForceNew, String) The automatic release time of the `PostPaid` instance.
-* `data_disks` - (Optional, ForceNew) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
+* `data_disks` - (Optional, ForceNew, List) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
 * `internet_charge_type` - (Optional, ForceNew, Computed, String) The Internet charge type of the instance. Valid values: `PayByBandwidth`, `PayByTraffic`.
 * `internet_max_bandwidth_out` - (Optional, ForceNew, Computed, Int) The Maximum outgoing bandwidth to the public network, measured in Mbps (Mega bit per second). Valid values: `1` to `100`.
 * `system_disk_category` - (Optional, ForceNew, Computed, String) The category of the system disk. Valid values: `cloud_efficiency`, `cloud_ssd`, `cloud_essd`, `cloud`.
@@ -149,9 +149,9 @@ The following arguments are supported:
   -> **NOTE:** `period` is valid only when `instance_charge_type` is set to `PrePaid`.
 * `deletion_protection` - (Optional, ForceNew, Computed, Bool) Whether to enable release protection for the instance.
 * `deployment_set_id` - (Optional, ForceNew, String) The ID of the deployment set to which to deploy the instance.
-* `network_interfaces` - (Optional, ForceNew) A list of NetworkInterface. See [`network_interfaces`](#network_interfaces) below.
+* `network_interfaces` - (Optional, ForceNew, List) A list of NetworkInterface. See [`network_interfaces`](#network_interfaces) below.
 * `unique_suffix` - (Optional, ForceNew, Bool) Whether to automatically append incremental suffixes to the hostname specified by the HostName parameter and to the instance name specified by the InstanceName parameter when you batch create instances. The incremental suffixes can range from `001` to `999`.
-* `exclude_instance_filter` - (Optional, Available since v1.176.0) The instances that need to be excluded from the Instance Set.  See [`exclude_instance_filter`](#exclude_instance_filter) below.
+* `exclude_instance_filter` - (Optional, List, Available since v1.176.0) The instances that need to be excluded from the Instance Set.  See [`exclude_instance_filter`](#exclude_instance_filter) below.
 * `boot_check_os_with_assistant`  - (Optional, Bool, Available since v1.177.0) Indicate how to check instance ready to use. Valid values:
   - `false`: Default value. Means that the instances are ready when their DescribeInstances status is Running, at which time guestOS(Ecs os) may not be ready yet.
   - `true`: Checking instance ready with Ecs assistant, which means guestOs boots successfully. Premise is that the specified image `image_id` has built-in Ecs assistant. Most of the public images have assistant installed already.
@@ -169,7 +169,7 @@ The `data_disks` supports the following:
   - When `disk_category` is `cloud_essd`, Valid values: `20` to `32768`.
   - When `disk_category` is `cloud`, Valid values: `5` to `200`.
 * `disk_category` - (Optional, ForceNew, Computed, String) The category of the disk. Valid values: `cloud`, `cloud_auto`, `cloud_efficiency`, `cloud_essd`, `cloud_ssd`.
-* `encrypted` - (Optional, Bool, ForceNew) Encrypted the data in this disk. Default value: `false`.
+* `encrypted` - (Optional, Bool, ForceNew) Encrypted the data in this disk. Defaults to `false`.
 * `performance_level` - (Optional, ForceNew, Computed, String) The performance level of the ESSD used as data disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
 * `kms_key_id` - (Optional, ForceNew, String) The KMS key ID corresponding to the data disk.
 * `snapshot_id` - (Optional, ForceNew, String) The snapshot ID used to initialize the data disk. If the size specified by snapshot is greater that the size of the disk, use the size specified by snapshot as the size of the data disk.

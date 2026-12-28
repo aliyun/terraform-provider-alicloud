@@ -11,6 +11,7 @@ description: |-
 Provides a PolarDB Zonal endpoint resource to manage custom endpoint of PolarDB cluster.
 
 -> **NOTE:** Available since v1.262.0.
+
 -> **NOTE:** The primary endpoint and the default cluster endpoint can not be created or deleted manually.
 
 ## Example Usage

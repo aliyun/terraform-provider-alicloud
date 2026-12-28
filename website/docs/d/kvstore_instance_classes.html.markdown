@@ -24,6 +24,7 @@ data "alicloud_kvstore_instance_classes" "resources" {
   instance_charge_type = "PrePaid"
   engine               = "Redis"
   engine_version       = "5.0"
+  capacity             = 1024
   output_file          = "./classes.txt"
 }
 
@@ -49,20 +50,21 @@ The following arguments are supported:
 * `edition_type` - (Optional, String, Available since v1.68.0) The Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance edition type required by the user. Valid values: `Community` and `Enterprise`.
 * `series_type` - (Optional, String, Available since v1.68.0) The Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance series type required by the user. Valid values: `enhanced_performance_type` and `hybrid_storage`.
 * `shard_number` - (Optional, Int, Available since v1.68.0) The number of shard.Valid values: `1`, `2`, `4`, `8`, `16`, `32`, `64`, `128`, `256`.
+* `capacity` - (Optional, Int, Available since v2.9.0) The memory capacity of the instance class, in MB. It must be greater than `0`. Only the instance classes whose reported capacity matches this value are returned; classes without a reported capacity are excluded when this is set.
 * `sorted_by` - (Optional, String) The field used to sort the returned instance classes. Valid values: `Price`.
 * `product_type` - (Optional, String, Available since v1.130.0) The type of the service. Supported values:
-  * `Local`: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a local disk.
-  * `Tair_rdb`: an in-memory Tair (Redis OSS-Compatible) instance of the cloud-native edition.
-  * `Tair_scm`: a Tair (Redis OSS-Compatible) instance with persistent memory.
-  * `Tair_essd`: a disk-based Tair (Redis OSS-Compatible) instance.
-  * `OnECS`: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a standard disk. This type is available only on the Alibaba Cloud China site.
+  - `Local`: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a local disk.
+  - `Tair_rdb`: an in-memory Tair (Redis OSS-Compatible) instance of the cloud-native edition.
+  - `Tair_scm`: a Tair (Redis OSS-Compatible) instance with persistent memory.
+  - `Tair_essd`: a disk-based Tair (Redis OSS-Compatible) instance.
+  - `OnECS`: a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance with a standard disk. This type is available only on the Alibaba Cloud China site.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
 * `instance_classes` - (List) A list of KVStore available instance classes.
-* `classes` - A list of KVStore available instance classes when the `sorted_by` is "Price".
+* `classes` - (List) A list of KVStore available instance classes. When `sorted_by` is not set, the list keeps the order of `instance_classes`; when `sorted_by` is `Price`, the list is sorted by price and `instance_classes` is ordered the same way. See [`classes`](#classes) below.
 
 ---
 
@@ -71,4 +73,5 @@ The following attributes are exported in addition to the arguments listed above:
 The classes supports the following attributes:
 
 * `instance_class` - (String) KVStore available instance class.
-* `price` - (String) The price of the instance class.
+* `capacity` - (Int, Available since v2.9.0) The memory capacity of the instance class, in MB. It is `0` when the API does not report a capacity for the class; those classes are excluded when the `capacity` argument is set.
+* `price` - (String) The price of the instance class. It is returned only when `sorted_by` is `Price`.

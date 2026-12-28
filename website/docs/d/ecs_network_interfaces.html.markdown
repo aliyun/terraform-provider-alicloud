@@ -41,8 +41,8 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, String) The resource group id.
 * `security_group_id` - (Optional, String) The security group id.
 * `service_managed` - (Optional, Bool) Whether the user of the elastic network card is a cloud product or a virtual vendor.
-* `status` - (Optional, String) The status of ENI. Valid Values: `Attaching`, `Available`, `CreateFailed`, `Creating`, `Deleting`, `Detaching`, `InUse`, `Linked`, `Linking`, `Unlinking`.
-* `type` - (Optional, String) The type of ENI. Valid Values: `Primary`, `Secondary`.
+* `status` - (Optional, String) The status of ENI. Valid values: `Attaching`, `Available`, `CreateFailed`, `Creating`, `Deleting`, `Detaching`, `InUse`, `Linked`, `Linking`, `Unlinking`.
+* `type` - (Optional, String) The type of ENI. Valid values: `Primary`, `Secondary`.
 * `vpc_id` - (Optional, String) The vpc id.
 * `vswitch_id` - (Optional, String) The vswitch id.
 * `tags` - (Optional, Map) A map of tags assigned to ENIs.

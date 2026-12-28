@@ -40,7 +40,7 @@ output "alicloud_threat_detection_baseline_strategy_example_id" {
 
 The following arguments are supported:
 
-* `custom_type` - (Optional, String) The type of policy. Value:-**common**: standard policy-**custom**: custom policy
+* `custom_type` - (Optional, String) The type of policy. Valid values: `common`: standard policy, `custom`: custom policy.
 * `ids` - (Optional, Computed, List) A list of Baseline Strategy IDs.
 * `strategy_ids` - (Optional, String) The IDs of the Baseline Strategy.
 * `name_regex` - (Optional, String) A regex string to filter results by Group Metric Rule name.
@@ -64,14 +64,14 @@ The strategies supports the following attributes:
 * `baseline_strategy_id` - (String) The ID of the baseline check policy.
 * `baseline_strategy_name` - (String) Policy name.
 * `custom_type` - (String) The type of policy. Value:
-  * **common**: standard policy
-  * **custom**: custom policy
+  - `common`: standard policy
+  - `custom`: custom policy
 * `cycle_days` - (Int) The detection period of the policy.
 * `cycle_start_time` - (Int) The detection period of the policy. Value:
-  * **0**: 0:00~06:00
-  * **6**: 6:00~12:00
-  * *12**: 12:00~18:00
-  * **18**: 18:00~24:00
+  - `0`: 0:00~06:00
+  - `6`: 6:00~12:00
+  - `12`: 12:00~18:00
+  - `18`: 18:00~24:00
 * `end_time` - (String) The baseline check policy execution end time.
 * `start_time` - (String) The baseline check policy start time.
 * `risk_sub_type_name` - (String) The risk sub type name of the baseline check policy.

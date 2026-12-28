@@ -75,7 +75,7 @@ resource "alicloud_snat_entry" "default" {
 
 The following arguments are supported:
 
-* `eip_affinity` - (Optional, Int, Available since v1.241.0) Specifies whether to enable EIP affinity. Default value: `0`. Valid values:
+* `eip_affinity` - (Optional, Int, Available since v1.241.0) Specifies whether to enable EIP affinity. Defaults to `0`. Valid values:
   - `0`: Disable.
   - `1`: Enable.
 * `snat_entry_name` - (Optional, String, Available since v1.71.2) The name of the SNAT entry. The name must be `2` to `128` characters in length. It must start with a letter but cannot start with `http://` or `https://`.

@@ -12,7 +12,7 @@ func ServicePackage() conns.ServicePackage {
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_drds_polardbx_instance",
-				Factory:  resourceAliCloudDrdsPolardbxInstance,
+				Factory:  ResourceDrdsPolardbxInstance,
 			},
 		},
 		SDKDataSources: []conns.SDKDataSource{

@@ -72,16 +72,16 @@ output "instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of instance IDs to filter results. The values are sent to the server as the `InstanceIds` parameter and are also applied on the provider side, so a server that ignores the parameter cannot widen the result.
-* `name_regex` - (Optional) A regex string to filter results by instance name. The filter is applied on the provider side after the server returns the full list.
-* `status` - (Optional) The status to filter instances. The value is sent to the server as the `InstanceStatus` parameter and is also applied on the provider side.
-* `charge_type` - (Optional) The billing method to filter instances. Valid values: `PrePaid`, `PostPaid`. The value is sent to the server as the `ChargeType` parameter and is also applied on the provider side.
-* `vpc_id` - (Optional) The VPC ID to filter instances. The value is sent to the server as the `VpcId` parameter and is also applied on the provider side.
-* `v_switch_id` - (Optional) The vSwitch ID to filter instances. The value is sent to the server as the `VSwitchId` parameter and is also applied on the provider side.
-* `zone_id` - (Optional) The zone ID to filter instances. The value is sent to the server as the `ZoneId` parameter and is also applied on the provider side.
-* `resource_group_id` - (Optional) The resource group ID to filter instances. The list operation declares no server-side resource group filter, so this filter is applied on the provider side.
-* `search_key` - (Optional) The keyword used by the server to filter instances, for example an instance ID. The value is sent to the server as the `SearchKey` parameter.
-* `tags` - (Optional) A map of tags assigned to the instances. An instance must carry every configured tag to be returned. The list operation declares no server-side tag filter, so this filter is applied on the provider side.
+* `ids` - (Optional, List of String) A list of instance IDs to filter results. The values are sent to the server as the `InstanceIds` parameter and are also applied on the provider side, so a server that ignores the parameter cannot widen the result.
+* `name_regex` - (Optional, String) A regex string to filter results by instance name. The filter is applied on the provider side after the server returns the full list.
+* `status` - (Optional, String) The status to filter instances. The value is sent to the server as the `InstanceStatus` parameter and is also applied on the provider side. For example, `Normal` is the status of a healthy instance.
+* `charge_type` - (Optional, String) The billing method to filter instances. Valid values: `PrePaid`, `PostPaid`. The value is sent to the server as the `ChargeType` parameter and is also applied on the provider side.
+* `vpc_id` - (Optional, String) The VPC ID to filter instances. The value is sent to the server as the `VpcId` parameter and is also applied on the provider side.
+* `v_switch_id` - (Optional, String) The vSwitch ID to filter instances. The value is sent to the server as the `VSwitchId` parameter and is also applied on the provider side.
+* `zone_id` - (Optional, String) The zone ID to filter instances. The value is sent to the server as the `ZoneId` parameter and is also applied on the provider side.
+* `resource_group_id` - (Optional, String) The resource group ID to filter instances. The list operation declares no server-side resource group filter, so this filter is applied on the provider side.
+* `search_key` - (Optional, String) The keyword used by the server to filter instances, for example an instance ID. The value is sent to the server as the `SearchKey` parameter.
+* `tags` - (Optional, Map of String) A map of tags assigned to the instances. An instance must carry every configured tag to be returned. The list operation declares no server-side tag filter, so this filter is applied on the provider side.
 
 ## Attributes Reference
 
@@ -91,14 +91,14 @@ The following attributes are exported in addition to the above arguments:
 * `ids` - A list of instance IDs that match the filters, sorted by instance ID.
 * `names` - A list of instance names that match the filters.
 * `instances` - A list of Tair AI gateway instances that match the filters, sorted by instance ID. Each element contains the following attributes:
-  * `instance_id` - The ID of the Tair AI gateway instance.
-  * `instance_name` - The name of the Tair AI gateway instance.
-  * `status` - The status of the Tair AI gateway instance.
-  * `region_id` - The region ID of the Tair AI gateway instance.
-  * `charge_type` - The billing method of the Tair AI gateway instance.
-  * `vpc_id` - The VPC ID of the Tair AI gateway instance.
-  * `v_switch_id` - The vSwitch ID of the Tair AI gateway instance.
-  * `zone_id` - The zone ID of the Tair AI gateway instance.
-  * `resource_group_id` - The resource group ID of the Tair AI gateway instance.
-  * `create_time` - The creation time of the Tair AI gateway instance.
-  * `tags` - A map of tags assigned to the Tair AI gateway instance.
+  - `instance_id` - The ID of the Tair AI gateway instance.
+  - `instance_name` - The name of the Tair AI gateway instance.
+  - `status` - The status of the Tair AI gateway instance.
+  - `region_id` - The region ID of the Tair AI gateway instance.
+  - `charge_type` - The billing method of the Tair AI gateway instance.
+  - `vpc_id` - The VPC ID of the Tair AI gateway instance.
+  - `v_switch_id` - The vSwitch ID of the Tair AI gateway instance.
+  - `zone_id` - The zone ID of the Tair AI gateway instance.
+  - `resource_group_id` - The resource group ID of the Tair AI gateway instance.
+  - `create_time` - The creation time of the Tair AI gateway instance.
+  - `tags` - A map of tags assigned to the Tair AI gateway instance.

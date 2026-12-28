@@ -56,7 +56,7 @@ resource "alicloud_vpc_gateway_route_table_attachment" "example" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional, Bool) Specifies whether to only precheck this request. Default value: `false`.
+* `dry_run` - (Optional, Bool) Specifies whether to only precheck this request. Defaults to `false`.
 * `ipv4_gateway_id` - (Required, ForceNew, String) The ID of the IPv4 Gateway instance.
 * `route_table_id` - (Required, ForceNew, String) The ID of the Gateway route table to be bound.
 
@@ -67,12 +67,12 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.The value is formulated as `<route_table_id>:<ipv4_gateway_id>`.
 * `create_time` - (String) The creation time of the resource.
 * `status` - (String) The status of the IPv4 Gateway instance. Value:
-  - **Creating**: The function is being created.
-  - **Created**: Created and available.
-  - **Modifying**: is being modified.
-  - **Deleting**: Deleting.
-  - **Deleted**: Deleted.
-  - **Activating**: enabled.
+  - `Creating`: The function is being created.
+  - `Created`: Created and available.
+  - `Modifying`: is being modified.
+  - `Deleting`: Deleting.
+  - `Deleted`: Deleted.
+  - `Activating`: enabled.
 
 ## Timeouts
 

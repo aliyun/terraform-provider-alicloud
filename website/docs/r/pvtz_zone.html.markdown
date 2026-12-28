@@ -41,7 +41,7 @@ The following arguments are supported:
 * `zone_name` - (Optional, ForceNew, Computed, String) The `zone_name` of the Private Zone. The `zone_name` is required when the value of the `name`  is Empty.
 * `remark` - (Optional, String) The remark of the Private Zone.
 * `proxy_pattern` - (Optional, String, Available in 1.69.0+) The recursive DNS proxy. Valid values:
-  - ZONE: indicates that the recursive DNS proxy is disabled.
+  - `ZONE`: indicates that the recursive DNS proxy is disabled.
   - `RECORD`: indicates that the recursive DNS proxy is enabled.
   Default to `ZONE`.
 * `dns_group` - (Optional, Computed, String) The built-in authoritative location zone of the Private Zone. Valid values: `NORMAL_ZONE` (normal zone) and `FAST_ZONE` (fast zone). If not specified, the system uses the account default (accounts opened after April 30, 2025 default to `FAST_ZONE`). Updating this field switches the zone from `NORMAL_ZONE` to `FAST_ZONE`; the reverse direction (`FAST_ZONE` -> `NORMAL_ZONE`) is not supported by the API.
@@ -51,7 +51,7 @@ The following arguments are supported:
 * `sync_status` - (Optional, String, Available in 1.146.0+) The status of the host synchronization task. Valid values:  `ON`,`OFF`.
 
   -> **NOTE:** You can update the `sync_status` to enable/disable the host synchronization task.
-* `user_info` - (Optional, Computed, Available in 1.146.0+) The user information of the host synchronization task. See [`user_info`](#user_info) below.
+* `user_info` - (Optional, Computed, List, Available in 1.146.0+) The user information of the host synchronization task. See [`user_info`](#user_info) below.
 * `tags` - (Optional, Map) The tags of the Private Zone.
 
 ---

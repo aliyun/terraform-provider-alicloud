@@ -120,7 +120,7 @@ The gateways supports the following attributes:
 * `auto_propagate` - (String) Whether to automatically propagate BGP routes to the VPC. Valid values: `true`, `false`.
 * `disaster_recovery_vswitch_id` - (String) - The ID of the backup vSwitch to which the VPN gateway is attached.
 * `disaster_recovery_internet_ip` - (String) The backup public IP address of the VPN gateway. The second IP address assigned by the system to create an IPsec-VPN connection. This parameter is returned only when the VPN gateway supports the dual-tunnel mode.
-* `vpn_type` - (String) - The VPN gateway type. Value:  Normal (default): Normal type. NationalStandard: National Secret type.
+* `vpn_type` - (String) The VPN gateway type. Defaults to `Normal`. Valid values: `Normal`: Normal type. `NationalStandard`: National Secret type.
 * `tags` - (Map) The Tag of.
 * `ssl_vpn_internet_ip` - (String) The IP address of the SSL-VPN connection. This parameter is returned only when the VPN gateway is a public VPN gateway and supports only the single-tunnel mode. In addition, the VPN gateway must have the SSL-VPN feature enabled.
 * `vswitch_id` - (String) - The ID of the vSwitch to which the VPN gateway is attached.

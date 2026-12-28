@@ -38,18 +38,18 @@ The following attributes are exported in addition to the arguments listed above:
 * `id` - The ID of the data source. It is a hash of the matched cluster ids.
 * `ids` - The list of matched cluster ids, sorted by cluster id.
 * `clusters` - The list of matched clusters, sorted by cluster id. Each element contains the following attributes:
-  * `cluster_id` - The id of the cluster.
-  * `cluster_name` - The name of the cluster.
-  * `status` - The status of the cluster: `NEW`, `INITIALIZED`, `DELETED`, `SYNCHRONIZING` or `TO_DELETE`.
-  * `create_time` - The creation time of the cluster in milliseconds since the epoch.
-  * `region_id` - The region the cluster belongs to.
-  * `vpc_id` - The id of the VPC the cluster is deployed in.
-  * `device_type` - The device type of the cluster's instances.
-  * `cluster_mode` - The mode of the cluster.
-  * `size` - The size of the cluster.
-  * `kms_instance_id` - The id of the KMS instance the cluster is bound to.
-  * `cert_managed` - Whether the cluster certificates are managed by KMS.
-  * `entity_cert_expire_time` - The expiry time of the entity certificate.
-  * `whitelist` - The IP whitelist of the cluster.
-  * `zones` - The vSwitches and availability zones of the cluster. Each element contains `vswitch_id` and `zone_id`.
-  * `instances` - The HSM instances deployed in the cluster. Each element contains `instance_id`, `node_id` and `master`.
+  - `cluster_id` - The id of the cluster.
+  - `cluster_name` - The name of the cluster.
+  - `status` - The status of the cluster: `NEW`, `INITIALIZED`, `DELETED`, `SYNCHRONIZING` or `TO_DELETE`.
+  - `create_time` - The creation time of the cluster in milliseconds since the epoch.
+  - `region_id` - The region the cluster belongs to.
+  - `vpc_id` - The id of the VPC the cluster is deployed in.
+  - `device_type` - The device type of the cluster's instances.
+  - `cluster_mode` - The mode of the cluster.
+  - `size` - The size of the cluster.
+  - `kms_instance_id` - The id of the KMS instance the cluster is bound to.
+  - `cert_managed` - Whether the cluster certificates are managed by KMS.
+  - `entity_cert_expire_time` - The expiry time of the entity certificate.
+  - `whitelist` - The IP whitelist of the cluster.
+  - `zones` - The vSwitches and availability zones of the cluster. Each element contains `vswitch_id` and `zone_id`.
+  - `instances` - The HSM instances deployed in the cluster. Each element contains `instance_id`, `node_id` and `master`.

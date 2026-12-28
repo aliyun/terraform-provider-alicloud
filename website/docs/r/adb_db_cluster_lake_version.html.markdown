@@ -14,7 +14,7 @@ For information about AnalyticDB for MySQL (ADB) DB Cluster Lake Version and how
 
 -> **NOTE:** Available since v1.190.0.
 
--> **NOTE:** Destroying a `Subscription` instance fails with an error since v2.1.0. To destroy it, convert the instance to `PayAsYouGo` by setting `payment_type = "PayAsYouGo"` and re-applying, or unsubscribe it in the Alibaba Cloud console. To remove the instance from the state only, run `terraform state rm`.
+-> **NOTE:** Destroying a `Subscription` instance fails with an error since v2.1.0. To destroy it, convert the instance to `PayAsYouGo` by setting `payment_type = "PayAsYouGo"` and re-applying, set `force_delete = true` to convert it automatically before deletion (available since v2.8.0), or unsubscribe it in the Alibaba Cloud console. To remove the instance from the state only, run `terraform state rm`.
 
 ## Example Usage
 
@@ -68,6 +68,7 @@ The following arguments are supported:
 * `payment_type` - (Required, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 
   -> **NOTE:** From version 1.245.0, `payment_type` can be set to `Subscription`. From version 1.272.0, `payment_type` can be modified.
+* `force_delete` - (Optional, Bool, Available since v2.8.0) Used to forcibly delete a `Subscription` instance. When set to `true`, the instance is converted to `PayAsYouGo` before deletion, which settles the remaining subscription period. Defaults to `false`.
 * `secondary_vswitch_id` - (Optional, ForceNew, String, Available since v1.248.0) The ID of the secondary zone.
 * `secondary_zone_id` - (Optional, ForceNew, String, Available since v1.248.0) The ID of the secondary vSwitch.
 * `product_form` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The product form of the cluster. Valid values:

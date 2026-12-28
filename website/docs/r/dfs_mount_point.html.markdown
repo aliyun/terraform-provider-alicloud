@@ -83,7 +83,7 @@ The following arguments are supported:
 * `description` - (Optional, String) The description of the Mount point.  No more than 32 characters in length.
 * `file_system_id` - (Required, ForceNew, String) Unique file system identifier, used to retrieve specified file system resources.
 * `network_type` - (Required, ForceNew, String) The network type of the Mount point.  Only VPC (VPC) is supported.
-* `status` - (Optional, Computed, String) Mount point status. Value: Inactive: Disable mount points Active: Activate the mount point.
+* `status` - (Optional, Computed, String) Mount point status. Valid values: `Inactive`: Disable mount points, `Active`: Activate the mount point.
 * `vswitch_id` - (Required, ForceNew, String) VSwitch ID, which specifies the VSwitch resource used to create the mount point.
 * `vpc_id` - (Required, ForceNew, String) The ID of the VPC. Specifies the VPC environment to which the mount point belongs.
 

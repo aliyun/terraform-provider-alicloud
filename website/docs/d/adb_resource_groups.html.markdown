@@ -51,8 +51,8 @@ The groups supports the following attributes:
 * `db_cluster_id` - (String) DB cluster id.
 * `group_name` - (String) The name of the resource pool.
 * `group_type` - (String) Query type, value description:
-  * **etl**: Batch query mode.
-  * **interactive**: interactive Query mode
-  * **default_type**: the default query mode.
+  - `etl`: Batch query mode.
+  - `interactive`: interactive Query mode
+  - `default_type`: the default query mode.
 * `node_num` - (Int) The number of nodes. The default number of nodes is 0. The number of nodes must be less than or equal to the number of nodes whose resource name is USER_DEFAULT.
 * `user` - (String) Binding User.

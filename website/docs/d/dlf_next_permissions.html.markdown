@@ -131,21 +131,21 @@ The following attributes are exported in addition to the arguments above:
 
 * `id` - (String) The data source id, a hash of the sorted matched permission IDs.
 * `permissions` - (List) The matched permissions. Each element contains:
-  * `id` - The permission id: `catalog_id|principal|resource_type|database|table|function|view|access`, with empty segments for the qualifiers that do not apply.
-  * `catalog_id` - The ID of the catalog the permission belongs to.
-  * `principal` - The principal the permission is granted to.
-  * `resource_type` - The type of the resource: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW` or `COLUMN_MASKING`.
-  * `access` - The access granted.
-  * `database` - The database of a `DATABASE`/`TABLE`/`FUNCTION`/`VIEW`/`COLUMN_MASKING` permission, empty for `CATALOG`.
-  * `table` - The table of a `TABLE`/`COLUMN_MASKING` permission.
-  * `function` - The function of a `FUNCTION` permission.
-  * `view` - The view of a `VIEW` permission.
-  * `expire_time` - The expiry time as returned by the API, empty when the permission does not expire.
-  * `column_names` - The columns a `COLUMN` permission applies to; this resource does not model that type, so the field is empty on the permissions it manages.
-  * `excluded_column_names` - The columns excluded from a `COLUMN` permission.
-  * `row_filter_expression` - The row filter expression.
-  * `row_filter_predicate` - The row filter predicate.
-  * `column_masking` - The column masking rules, a set of rule objects with `column`, `expression` and `transform`; the API requires a non-empty `expression`, and `transform` carries the structured form of a built-in transform when present. The `output_file` JSON keeps the API shape, i.e. an object keyed by column name.
+  - `id` - The permission id: `catalog_id|principal|resource_type|database|table|function|view|access`, with empty segments for the qualifiers that do not apply.
+  - `catalog_id` - The ID of the catalog the permission belongs to.
+  - `principal` - The principal the permission is granted to.
+  - `resource_type` - The type of the resource: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW` or `COLUMN_MASKING`.
+  - `access` - The access granted.
+  - `database` - The database of a `DATABASE`/`TABLE`/`FUNCTION`/`VIEW`/`COLUMN_MASKING` permission, empty for `CATALOG`.
+  - `table` - The table of a `TABLE`/`COLUMN_MASKING` permission.
+  - `function` - The function of a `FUNCTION` permission.
+  - `view` - The view of a `VIEW` permission.
+  - `expire_time` - The expiry time as returned by the API, empty when the permission does not expire.
+  - `column_names` - The columns a `COLUMN` permission applies to; this resource does not model that type, so the field is empty on the permissions it manages.
+  - `excluded_column_names` - The columns excluded from a `COLUMN` permission.
+  - `row_filter_expression` - The row filter expression.
+  - `row_filter_predicate` - The row filter predicate.
+  - `column_masking` - The column masking rules, a set of rule objects with `column`, `expression` and `transform`; the API requires a non-empty `expression`, and `transform` carries the structured form of a built-in transform when present. The `output_file` JSON keeps the API shape, i.e. an object keyed by column name.
 
 ## RAM Permissions
 

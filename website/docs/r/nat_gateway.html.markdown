@@ -64,6 +64,7 @@ resource "alicloud_nat_gateway" "default" {
 ```
 
 * transform nat from Normal to Enhanced
+
 -> **NOTE:** You must set `nat_type` to `Enhanced` and set `vswitch_id`.
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
@@ -110,7 +111,7 @@ The following arguments are supported:
 * `specification` - (Optional, Computed, String) The specification of the nat gateway. Valid values are `Large`, `Middle`, `Small`, `XLarge.1`. Effective when `internet_charge_type` is `PayBySpec` and `network_type` is `internet`. Details refer to [Nat Gateway Specification](https://help.aliyun.com/document_detail/203500.html).
 * `nat_gateway_name` - (Optional, Computed, String, Available since v1.121.0) Name of the nat gateway. The value can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin or end with a hyphen, and must not begin with http:// or https://. Defaults to `null`.
 * `description` - (Optional, String) Description of the nat gateway, This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Defaults to `null`.
-* `dry_run` - (Optional, Bool) Specifies whether to only precheck this request. Default value: `false`.
+* `dry_run` - (Optional, Bool) Specifies whether to only precheck this request. Defaults to `false`.
 * `force` - (Optional, Bool) Specifies whether to forcefully delete the NAT gateway.
 * `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.121.0) The billing method of the NAT gateway. Valid values are `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`. This parameter conflicts with `instance_charge_type`.
 * `period` - (Optional, Int, Available since v1.45.0) The duration that you will buy the resource, in month. It is valid when `payment_type` is `Subscription`. Valid values: `1-9`, `12`, `24`, `36`. At present, the provider does not support modify "period" and you can do that via web console.
@@ -120,31 +121,31 @@ The following arguments are supported:
   -> **NOTE:** International station only supports `Subscription`.
 * `nat_type` - (Optional, Computed, String, Available since v1.102.0) The type of NAT gateway. Valid values: `Enhanced`, `Normal`.
 
-  -> **NOTE:** From version 1.137.0, `nat_type` cannot be set to `Normal`. The parameter is immutable after resource creation.
+  -> **NOTE:** From version 1.137.0, `nat_type` cannot be set to `Normal`. The parameter cannot be changed back to `Normal` after resource creation. The `Normal` NAT gateway has been discontinued, so when `nat_type` is not specified the gateway is created as `Enhanced`.
 * `vswitch_id` - (Optional, String, Available since v1.102.0) The ID of the VSwitch to which the NAT gateway belongs. This parameter is required when you create a NAT gateway. Make sure that the zone of the VSwitch supports NAT gateways and the VSwitch has available IP addresses, then the system assigns an idle private IP address in the VSwitch to the NAT gateway. The parameter is immutable after resource creation.
 * `internet_charge_type` - (Optional, ForceNew, Computed, String, Available since v1.121.0) The internet charge type. Valid values `PayByLcu`, `PayBySpec`. The `PayByLcu` is only support enhanced NAT.
 
   -> **NOTE:** From version 1.137.0, `internet_charge_type` cannot be set to `PayBySpec`.
 * `tags` - (Optional, Map, Available since v1.121.0) The tags of NAT gateway.
-* `deletion_protection` - (Optional, Computed, Bool, Available since v1.124.4) Whether enable the deletion protection or not. Default value: `false`.
-  - true: Enable deletion protection.
-  - false: Disable deletion protection.
+* `deletion_protection` - (Optional, Computed, Bool, Available since v1.124.4) Whether enable the deletion protection or not. Defaults to `false`.
+  - `true`: Enable deletion protection.
+  - `false`: Disable deletion protection.
 * `network_type` - (Optional, Computed, String, Available since v1.136.0) Indicates the type of the created NAT gateway. Valid values `internet` and `intranet`. `internet`: Internet NAT Gateway. `intranet`: VPC NAT Gateway. The parameter is immutable after resource creation.
-* `eip_bind_mode` - (Optional, Computed, String, Available since v1.184.0) The EIP binding mode of the NAT gateway. Default value: `MULTI_BINDED`. Valid values:
+* `eip_bind_mode` - (Optional, Computed, String, Available since v1.184.0) The EIP binding mode of the NAT gateway. Defaults to `MULTI_BINDED`. Valid values:
   - `MULTI_BINDED`: Multi EIP network card visible mode.
   - `NAT`: EIP normal mode, compatible with IPv4 gateway.
-* `icmp_reply_enabled` - (Optional, Computed, Bool, Available since v1.235.0) Specifies whether to enable ICMP retrieval. Default value: `true`. Valid values:
+* `icmp_reply_enabled` - (Optional, Computed, Bool, Available since v1.235.0) Specifies whether to enable ICMP retrieval. Defaults to `true`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `private_link_enabled` - (Optional, ForceNew, Bool, Available since v1.235.0) Specifies whether to enable PrivateLink. Default value: `false`. Valid values:
+* `private_link_enabled` - (Optional, ForceNew, Bool, Available since v1.235.0) Specifies whether to enable PrivateLink. Defaults to `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
 * `access_mode` - (Optional, ForceNew, Computed, Set, Available since v1.235.0) The access mode for reverse access to the VPC NAT gateway. See [`access_mode`](#access_mode) below.
-* `availability_mode` - (Optional, ForceNew, Computed, String, Available since v1.285.0) The disaster recovery mode of the NAT gateway.
+* `availability_mode` - (Optional, ForceNew, Computed, String, Available since v1.285.0) The disaster recovery mode of the NAT gateway. Defaults to `CrossAZ`.
 
   -> **NOTE:** `availability_mode` requires `nat_type` to be set to `Enhanced`. Valid values:
 
-  - `CrossAZ`: cross-zone disaster recovery (default). The NAT gateway is deployed across multiple zones.
+  - `CrossAZ`: cross-zone disaster recovery. The NAT gateway is deployed across multiple zones.
   - `SingleAZ`: single-zone disaster recovery. The NAT gateway is deployed in a single zone.
 * `name` - (Optional, Deprecated since v1.121.0, String) Field `name` has been deprecated from provider version 1.121.0. New field `nat_gateway_name` instead.
 * `instance_charge_type` - (Optional, ForceNew, Deprecated since v1.121.0, String) Field `instance_charge_type` has been deprecated from provider version 1.121.0. New field `payment_type` instead. Valid values: `PostPaid`, `PrePaid`. This parameter conflicts with `payment_type`.

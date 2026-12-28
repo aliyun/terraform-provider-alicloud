@@ -113,18 +113,18 @@ The following arguments are supported:
 * `service_version` - (Required, ForceNew, String) The version of the service.
 * `service_instance_name` - (Optional, ForceNew, Computed, String) The name of the Service Instance.
 * `parameters` - (Optional, String) The deployment parameters of the service instance, in JSON format. The keys are the parameters defined by the service template, such as `RegionId`, `VpcId`, `VSwitchId`, `SecurityGroupId`, `ZoneId`, `InstanceType`, `SystemDiskSize`, `DataDiskSize`, `Count` and `Password`. If the service instance contains deployment region information, set `RegionId` in the parameters. For example, `{"RegionId":"cn-hangzhou","ZoneId":"cn-hangzhou-i","VpcId":"vpc-xxx","VSwitchId":"vsw-xxx","SecurityGroupId":"sg-xxx","InstanceType":"ecs.g6.large","SystemDiskSize":40,"Count":2}`.
-* `enable_instance_ops` - (Optional, ForceNew, Computed, Bool) Whether the service instance has the O&M function. Default value: `false`. Valid values:
+* `enable_instance_ops` - (Optional, ForceNew, Computed, Bool) Whether the service instance has the O&M function. Defaults to `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
 * `template_name` - (Optional, ForceNew, Computed, String) The name of the template.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `specification_name` - (Optional, ForceNew, String) The name of the specification.
 * `payment_type` - (Optional, ForceNew, Computed, String) The type of payment. Valid values: `Permanent`, `Subscription`, `PayAsYouGo`, `CustomFixTime`.
-* `enable_user_prometheus` - (Optional, ForceNew, Computed, Bool) Whether Prometheus monitoring is enabled. Default value: `false`. Valid values:
+* `enable_user_prometheus` - (Optional, ForceNew, Computed, Bool) Whether Prometheus monitoring is enabled. Defaults to `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `operation_metadata` - (Optional, ForceNew, Computed) The configuration of O&M. See [`operation_metadata`](#operation_metadata) below.
-* `commodity` - (Optional) The order information of cloud market. See [`commodity`](#commodity) below.
+* `operation_metadata` - (Optional, ForceNew, Computed, List) The configuration of O&M. See [`operation_metadata`](#operation_metadata) below.
+* `commodity` - (Optional, List) The order information of cloud market. See [`commodity`](#commodity) below.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ---

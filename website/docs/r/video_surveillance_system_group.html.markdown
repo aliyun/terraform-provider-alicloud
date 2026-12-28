@@ -39,6 +39,7 @@ resource "alicloud_video_surveillance_system_group" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `group_name` - (Required, String) The Group Name.
 * `in_protocol` - (Required, String) The use of the access protocol support gb28181, Real Time Messaging Protocol (rtmp). Valid values: `gb28181`, `rtmp`.
 * `out_protocol` - (Required, String) The playback protocol used by the space, multiple values are separated by commas (,). Valid values: `flv`,`hls`, `rtmp`.
@@ -58,7 +59,7 @@ The following attributes are exported:
 * `capture_oss_bucket` - (String) The capture oss bucket.
 * `capture_oss_path` - (String) The capture oss path.
 * `capture_video` - (Int) The capture video.
-* `lazy_pull` - (Bool) Whether to enable on-demand streaming. Default value: `false`.
+* `lazy_pull` - (Bool) Whether to enable on-demand streaming. Defaults to `false`.
 * `status` - (Bool) Whether to open Group. Valid values: `on`,`off`.
 
 ## Import

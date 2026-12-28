@@ -34,8 +34,8 @@ The following arguments are supported:
 
 * `contact_id` - (Required, String)  The ID of the Contact.
 * `type` - (Required, Int) How a user receives verification messages. Valid values : `1`, `2`.
-  * `1`: Send a verification message through the user's mobile.
-  * `2`: Send a verification message through the user's mail.
+  - `1`: Send a verification message through the user's mobile.
+  - `2`: Send a verification message through the user's mail.
 
 ## Attributes Reference
 

@@ -63,7 +63,7 @@ resource "alicloud_ens_image" "default" {
 
 The following arguments are supported:
 
-* `delete_after_image_upload` - (Optional, String) Specifies whether to automatically release the instance after the image is packaged and uploaded. Only image builders are supported. Default value: `false`. Valid values:
+* `delete_after_image_upload` - (Optional, String) Specifies whether to automatically release the instance after the image is packaged and uploaded. Only image builders are supported. Defaults to `false`. Valid values:
   - `true`: When the instance is released, the image is released together with the instance.
   - `false`: When the instance is released, the image is retained and is not released together with the instance.
   Empty means false by default.

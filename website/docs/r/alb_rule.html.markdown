@@ -178,11 +178,11 @@ The following arguments are supported:
 
 * `listener_id` - (Required, ForceNew, String) The ID of the listener to which the forwarding rule belongs.
 * `rule_name` - (Required, String) The name of the forwarding rule. The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). The name must start with a letter.
-* `priority` - (Required, Int) The priority of the rule. Valid values: `1` to `10000`. A smaller value indicates a higher priority.
+* `priority` - (Optional, Computed, Int) The priority of the rule. Valid values: `1` to `10000`. A smaller value indicates a higher priority. If you do not specify this parameter, the next available priority of the listener is automatically allocated: the maximum priority of the listener's existing rules (of both directions) plus `1` (`1` when the listener has no rule).
 
-  -> **NOTE:** The priority of each rule within the same listener must be unique.
+  -> **NOTE:** The priority of each rule within the same listener must be unique, regardless of the rule's `direction`: the automatic allocation scans the rules of the listener in both the `Request` and `Response` direction (`ListRules` returns only the `Request` direction by default, so the provider queries each direction separately and takes the overall maximum), not only those of the new rule's direction. Once allocated, the priority is kept in the state: updating the rule without specifying `priority` does not change or drift it, and you can still set an explicit new value. Recreating the rule (for example when `listener_id` changes) without `priority` allocates a fresh `max + 1` on the new listener instead of carrying the old value over. The automatic allocation always appends: it is computed as `max + 1` of the rules that remain, so it only reuses a freed value when the deleted rule held the listener's current maximum priority — a hole left in the middle of the range is never filled — and an error is returned when the listener already has a rule with priority `10000` — in that case specify an explicit `priority`. When a single `apply` creates several rules on the same listener without `priority`, the parallel creations may compute the same value; the conflicting rule then re-reads the listener and retries with a fresh `max + 1`, so the creations still end up with distinct priorities. Under sustained concurrent writes it is still safer to specify explicit priorities.
 
-* `direction` - (Optional, ForceNew, Computed, String, Available since v1.205.0) The direction to which the forwarding rule is applied. Default value: `Request`. Valid values:
+* `direction` - (Optional, ForceNew, Computed, String, Available since v1.205.0) The direction to which the forwarding rule is applied. Defaults to `Request`. Valid values:
   - `Request`: The forwarding rule is applied to the client requests received by ALB.
   - `Response`: The forwarding rule is applied to the responses returned by backend servers.
 * `dry_run` - (Optional, Bool) Specifies whether to precheck this request.
@@ -243,7 +243,7 @@ The forward_group_config supports the following:
 The server_group_tuples supports the following:
 
 * `server_group_id` - (Optional, Computed, String) The ID of the destination server group to which requests are forwarded.
-* `weight` - (Optional, Int, Available since v1.162.0) The Weight of server group. Default value: `100`. Valid values: `0` to `100`.
+* `weight` - (Optional, Int, Available since v1.162.0) The Weight of server group. Defaults to `100`. Valid values: `0` to `100`.
 
   -> **NOTE:** `weight` is required when the number of `server_group_tuples` is greater than 2. From version 1.264.0, `weight` can be set to `0`.
 
@@ -254,7 +254,7 @@ The server_group_tuples supports the following:
 The server_group_sticky_session supports the following:
 
 * `enabled` - (Optional, Computed, Bool, Available since v1.179.0) Whether to enable session persistence.
-* `timeout` - (Optional, Computed, Int, Available since v1.179.0) The timeout period. Unit: seconds. Valid values: `1` to `86400`. Default value: `1000`.
+* `timeout` - (Optional, Computed, Int, Available since v1.179.0) The timeout period. Unit: seconds. Defaults to `1000`. Valid values: `1` to `86400`.
 
 ---
 
@@ -267,14 +267,14 @@ The insert_header_config supports the following:
   -> **NOTE:** The header name cannot be set to the following fields (case insensitive): slb-id, slb-ip, x-forwarded-for, x-forwarded-proto, x-forwarded-eip, x-forwarded-port, x-forwarded-client-srcport, connection, upgrade, content-length, transfer-encoding, keep-alive, te, host, cookie, remoteip, authority, and x-forwarded-host.
 
 * `value` - (Optional, String) The content of the inserted header field. Valid values:
-  * If the `value_type` is set to `SystemDefined`, the following values are used:
-    - `ClientSrcPort`: the port of the client.
-    - `ClientSrcIp`: the IP address of the client.
-    - `Protocol`: the protocol used by client requests (HTTP or HTTPS).
-    - `SLBId`: the ID of the ALB instance.
-    - `SLBPort`: the listener port of the ALB instance.
-  * If the `value_type` is set to `UserDefined`, the `value` must be 1 to 128 characters in length, and can contain lowercase letters, printable characters whose ASCII value is ch >= 32 && ch < 127, and wildcards such as asterisks (*) and question marks (?). The header value cannot start or end with a space.
-  * If the `value_type` is set to `ReferenceHeader`, the `value` must be 1 to 128 characters in length, and can contain lowercase letters, digits, underscores (_), and hyphens (-).
+  - If the `value_type` is set to `SystemDefined`, the following values are used:
+    * `ClientSrcPort`: the port of the client.
+    * `ClientSrcIp`: the IP address of the client.
+    * `Protocol`: the protocol used by client requests (HTTP or HTTPS).
+    * `SLBId`: the ID of the ALB instance.
+    * `SLBPort`: the listener port of the ALB instance.
+  - If the `value_type` is set to `UserDefined`, the `value` must be 1 to 128 characters in length, and can contain lowercase letters, printable characters whose ASCII value is ch >= 32 && ch < 127, and wildcards such as asterisks (*) and question marks (?). The header value cannot start or end with a space.
+  - If the `value_type` is set to `ReferenceHeader`, the `value` must be 1 to 128 characters in length, and can contain lowercase letters, digits, underscores (_), and hyphens (-).
 * `value_type` - (Optional, String) The value type of the inserted header field. Valid values:
   - `UserDefined`: a custom value
   - `ReferenceHeader`: uses a field of the user request header.
@@ -287,8 +287,8 @@ The insert_header_config supports the following:
 The remove_header_config supports the following:
 
 * `key` - (Optional, String) The name of the removed header field. It can be 1 to 40 characters in length and supports upper and lower case letters a to z, numbers, underscores (_), and dashes (-). Header field names cannot be used repeatedly in RemoveHeader.
-  * Request Direction: The header name cannot be set to the following fields (case insensitive):slb-id, slb-ip, x-forwarded-for, x-forwarded-proto, x-forwarded-eip, x-forwarded-port, x-forwarded-client-srcport, connection, upgrade, content-length, transfer-encoding, keep-alive, te, host, cookie, remoteip, authority, and x-forwarded-host.
-  * Response Direction: The header name cannot be set to the following fields (case insensitive):connection, upgrade, content-length, transfer-encoding.
+  - Request Direction: The header name cannot be set to the following fields (case insensitive):slb-id, slb-ip, x-forwarded-for, x-forwarded-proto, x-forwarded-eip, x-forwarded-port, x-forwarded-client-srcport, connection, upgrade, content-length, transfer-encoding, keep-alive, te, host, cookie, remoteip, authority, and x-forwarded-host.
+  - Response Direction: The header name cannot be set to the following fields (case insensitive):connection, upgrade, content-length, transfer-encoding.
 
 ---
 
@@ -296,15 +296,15 @@ The remove_header_config supports the following:
 
 The redirect_config supports the following:
 
-* `host` - (Optional, String) The host name of the destination to which requests are directed. The host name must meet the following rules:  The host name must be 3 to 128 characters in length, and can contain letters, digits, hyphens (-), periods (.), asterisks (*), and question marks (?). The host name must contain at least one period (.), and cannot start or end with a period (.). The rightmost domain label can contain only letters, asterisks (*) and question marks (?) and cannot contain digits or hyphens (-). Other domain labels cannot start or end with a hyphen (-). You can include asterisks (*) and question marks (?) anywhere in a domain label. Default value: `${host}`. You cannot use this value with other characters at the same time.
+* `host` - (Optional, String) The host name of the destination to which requests are directed. The host name must meet the following rules:  The host name must be 3 to 128 characters in length, and can contain letters, digits, hyphens (-), periods (.), asterisks (*), and question marks (?). The host name must contain at least one period (.), and cannot start or end with a period (.). The rightmost domain label can contain only letters, asterisks (*) and question marks (?) and cannot contain digits or hyphens (-). Other domain labels cannot start or end with a hyphen (-). You can include asterisks (*) and question marks (?) anywhere in a domain label. Defaults to `${host}`. You cannot use this value with other characters at the same time.
 * `http_code` - (Optional, String) The redirect method. Valid values: `301`, `302`, `303`, `307`, and `308`.
-* `path` - (Optional, String) The path of the destination to which requests are directed. The path must be `1` to `128` characters in length, and start with a forward slash (/). The path can contain letters, digits, asterisks (*), question marks (?) and the following special characters: `$ - _ . + / & ~ @ :`. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ”. The path is case-sensitive. Default value: `${path}`. You can also reference `${host}`, `${protocol}`, and `${port}`. Each variable can appear at most once. You can use the preceding variables at the same time, or use them with a valid string.
-* `port` - (Optional, String) The port of the destination to which requests are redirected. Valid values: `1` to `63335`. Default value: `${port}`. You cannot use this value together with other characters at the same time.
-* `protocol` - (Optional, String) The protocol of the requests to be redirected. Valid values: `${protocol}`, `HTTP`, `HTTPS`. Default value: `${protocol}`. You cannot use this value together with other characters at the same time.
+* `path` - (Optional, String) The path of the destination to which requests are directed. The path must be `1` to `128` characters in length, and start with a forward slash (/). The path can contain letters, digits, asterisks (*), question marks (?) and the following special characters: `$ - _ . + / & ~ @ :`. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ”. The path is case-sensitive. Defaults to `${path}`. You can also reference `${host}`, `${protocol}`, and `${port}`. Each variable can appear at most once. You can use the preceding variables at the same time, or use them with a valid string.
+* `port` - (Optional, String) The port of the destination to which requests are redirected. Defaults to `${port}`. Valid values: `1` to `63335`. You cannot use this value together with other characters at the same time.
+* `protocol` - (Optional, String) The protocol of the requests to be redirected. Defaults to `${protocol}`. Valid values: `${protocol}`, `HTTP`, `HTTPS`. You cannot use this value together with other characters at the same time.
 
   -> **NOTE:** HTTPS listeners can redirect only HTTPS requests.
 
-* `query` - (Optional, String) The query string of the request to be redirected. The query string must be `1` to `128` characters in length, can contain letters and printable characters. It cannot contain the following special characters: # [ ] { } \ | < > &. Default value: `${query}`. You can also reference `${host}`, `${protocol}`, and `${port}`. Each variable can appear at most once. You can use the preceding variables at the same time, or use them together with a valid string.
+* `query` - (Optional, String) The query string of the request to be redirected. The query string must be `1` to `128` characters in length, can contain letters and printable characters. It cannot contain the following special characters: # [ ] { } \ | < > &. Defaults to `${query}`. You can also reference `${host}`, `${protocol}`, and `${port}`. Each variable can appear at most once. You can use the preceding variables at the same time, or use them together with a valid string.
 
 ---
 
@@ -312,9 +312,9 @@ The redirect_config supports the following:
 
 The rewrite_config supports the following:
 
-* `host` - (Optional, String) The host name of the destination to which requests are redirected within ALB. The host name must be 3 to 128 characters in length, and can contain letters, digits, hyphens (-), periods (.), asterisks (*), and question marks (?). The host name must contain at least one period (.), and cannot start or end with a period (.). The rightmost domain label can contain only letters, asterisks (*) and question marks (?) and cannot contain digits or hyphens (-). Other domain labels cannot start or end with a hyphen (-). You can include asterisks (*) and question marks (?) anywhere in a domain label. Default value: `${host}`. You cannot use this value with other characters at the same time.
-* `path` - (Optional, String) The path to which requests are to be redirected within ALB. The path must be 1 to 128 characters in length, and start with a forward slash (/). The path can contain letters, digits, asterisks (*), question marks (?)and the following special characters: `$ - _ . + / & ~ @ :`. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ”. The path is case-sensitive. Default value: `${path}`. This value can be used only once. You can use it with a valid string.
-* `query` - (Optional, String) The query string of the request to be redirected within ALB. The query string must be 1 to 128 characters in length, can contain letters and printable characters. It cannot contain the following special characters: # [ ] { } \ | < > &. Default value: `${query}`. This value can be used only once. You can use it with a valid string.
+* `host` - (Optional, String) The host name of the destination to which requests are redirected within ALB. The host name must be 3 to 128 characters in length, and can contain letters, digits, hyphens (-), periods (.), asterisks (*), and question marks (?). The host name must contain at least one period (.), and cannot start or end with a period (.). The rightmost domain label can contain only letters, asterisks (*) and question marks (?) and cannot contain digits or hyphens (-). Other domain labels cannot start or end with a hyphen (-). You can include asterisks (*) and question marks (?) anywhere in a domain label. Defaults to `${host}`. You cannot use this value with other characters at the same time.
+* `path` - (Optional, String) The path to which requests are to be redirected within ALB. The path must be 1 to 128 characters in length, and start with a forward slash (/). The path can contain letters, digits, asterisks (*), question marks (?)and the following special characters: `$ - _ . + / & ~ @ :`. It cannot contain the following special characters: " % # ; ! ( ) [ ] ^ , ”. The path is case-sensitive. Defaults to `${path}`. This value can be used only once. You can use it with a valid string.
+* `query` - (Optional, String) The query string of the request to be redirected within ALB. The query string must be 1 to 128 characters in length, can contain letters and printable characters. It cannot contain the following special characters: # [ ] { } \ | < > &. Defaults to `${query}`. This value can be used only once. You can use it with a valid string.
 
 ---
 

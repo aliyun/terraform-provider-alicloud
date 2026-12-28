@@ -2180,6 +2180,67 @@ func TestAccAliCloudKVStoreRedisInstance_prePaidDestroyError(t *testing.T) {
 	})
 }
 
+// Destroying a PrePaid instance with force_delete = true converts it to PostPaid
+// and then deletes it for real, instead of returning an error.
+func TestAccAliCloudKVStoreRedisInstance_prePaidForceDelete(t *testing.T) {
+	var v r_kvstore.DBInstanceAttribute
+	resourceId := "alicloud_kvstore_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeKvstoreInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccKvstoreRedisInstancePrePaidForceDelete%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"instance_class":   "redis.shard.with.proxy.small.ce",
+					"db_instance_name": name,
+					"instance_type":    "Redis",
+					"engine_version":   "6.0",
+					"shard_count":      "2",
+					"payment_type":     "PrePaid",
+					"period":           "1",
+					"force_delete":     "false",
+					"zone_id":          "${data.alicloud_kvstore_zones.default.zones.0.id}",
+					"vswitch_id":       "${data.alicloud_vswitches.default.ids.0}",
+					"timeouts": []map[string]interface{}{
+						{
+							"update": "1h",
+							"delete": "1h",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type": "PrePaid",
+						"force_delete": "false",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"force_delete": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force_delete": "true",
+					}),
+				),
+			},
+		},
+	})
+}
+
 // engine_version 4.0 has been offline from July 31, 2025
 func SkipTestAccAliCloudKVStoreRedisInstance_prepaid(t *testing.T) {
 	var v r_kvstore.DBInstanceAttribute

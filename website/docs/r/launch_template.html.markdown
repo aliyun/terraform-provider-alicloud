@@ -110,13 +110,13 @@ The following arguments are supported:
 * `description` - (Optional, String) Description of instance launch template version 1. It can be [2, 256] characters in length. It cannot start with "http://" or "https://". The default value is null.
 * `host_name` - (Optional, String) Instance host name. It cannot start or end with a period (.) or a hyphen (-) and it cannot have two or more consecutive periods (.) or hyphens (-). For Windows: The host name can be [2, 15] characters in length. It can contain A-Z, a-z, numbers, periods (.), and hyphens (-). It cannot only contain numbers. For other operating systems: The host name can be [2, 64] characters in length. It can be segments separated by periods (.). It can contain A-Z, a-z, numbers, and hyphens (-).
 * `image_id` - (Optional, String) Image ID.
-* `image_owner_alias` - (Optional, String) The image owner alias. Valid values: `system`, `self`, `others`, `marketplace`. Default Value: `""`.
+* `image_owner_alias` - (Optional, String) The image owner alias. Defaults to `""`. Valid values: `system`, `self`, `others`, `marketplace`.
 * `instance_name` - (Optional, String) The name of the instance. The name is a string of 2 to 128 characters. It must begin with an English or a Chinese character. It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).
 * `instance_charge_type` - (Optional, String) Billing methods. Optional values:
   - `PrePaid`: Monthly, or annual subscription. Make sure that your registered credit card is invalid or you have insufficient balance in your PayPal account. Otherwise, InvalidPayMethod error may occur.
-  - PostPaid: Pay-As-You-Go.
+  - `PostPaid`: Pay-As-You-Go.
 
-    Default value: `PostPaid`.
+    Defaults to `PostPaid`.
 * `instance_type` - (Optional, String) Instance type. For more information, refer to `data.alicloud_instance_types` to query the available instance types.
 * `auto_release_time` - (Optional, String) Instance auto release time. The time is presented using the ISO8601 standard and in UTC time. The format is YYYY-MM-DDTHH:MM:SSZ.
 * `auto_renew` - (Optional, ForceNew, Computed, Bool) Whether to enable auto-renewal for the instance.
@@ -169,10 +169,10 @@ The following arguments are supported:
 * `template_resource_group_id` - (Optional, ForceNew, String) The ID of the resource group for the launch template.
 * `default_version_number` - (Optional, Computed, Int) The version number of the default launch template version. It conflicts with `update_default_version_number`.
 * `update_default_version_number` - (Optional, Bool) Whether to update the default version of the launch template to the latest version automatically. It conflicts with `default_version_number`.
-* `system_disk` - (Optional, Computed) The system disk. See [`system_disk`](#system_disk) below.
-* `network_interfaces` - (Optional) The list of network interfaces created with instance. See [`network_interfaces`](#network_interfaces) below.
-* `data_disks` - (Optional) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
-* `image_options` - (Optional, Computed) The options of images. See [`image_options`](#image_options) below.
+* `system_disk` - (Optional, Computed, List) The system disk. See [`system_disk`](#system_disk) below.
+* `network_interfaces` - (Optional, List) The list of network interfaces created with instance. See [`network_interfaces`](#network_interfaces) below.
+* `data_disks` - (Optional, List) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
+* `image_options` - (Optional, Computed, List) The options of images. See [`image_options`](#image_options) below.
 
 ---
 

@@ -57,10 +57,10 @@ The following arguments are supported:
 * `status` - (Optional, String, Available since v1.109.0) The status of the Resolve record. Valid values:
   - `ENABLE`: Enable resolution.
   - `DISABLE`: Pause parsing.
-* `search_mode` - (Optional, String, Available since v1.109.0) The search mode. Default value: `EXACT`. Valid values:
+* `search_mode` - (Optional, String, Available since v1.109.0) The search mode. Defaults to `EXACT`. Valid values:
   - `LIKE`: Fuzzy search.
   - `EXACT`: Exact search.
-* `lang` - (Optional, String, Available since v1.109.0) The language of the response. Default value: `en`. Valid values: `en`, `zh`.
+* `lang` - (Optional, String, Available since v1.109.0) The language of the response. Defaults to `en`. Valid values: `en`, `zh`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

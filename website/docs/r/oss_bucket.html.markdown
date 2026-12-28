@@ -745,22 +745,22 @@ The following arguments are supported:
 
 * `bucket` - (Optional, ForceNew, Computed, String) The name of the bucket. If omitted, Terraform will assign a random and unique name.
 * `acl` - (Optional, Computed, Deprecated since 1.220.0, String) The [canned ACL](https://www.alibabacloud.com/help/doc-detail/31898.htm) to apply. Can be "private", "public-read" and "public-read-write". This property has been deprecated since 1.220.0, please use the resource `alicloud_oss_bucket_acl` instead. Valid values: `private`, `public-read`, `public-read-write`.
-* `cors_rule` - (Optional) A rule of  [Cross-Origin Resource Sharing](https://www.alibabacloud.com/help/doc-detail/31903.htm). The items of core rule are no more than 10 for every OSS bucket. See [`cors_rule`](#cors_rule) below.
-* `website` - (Optional) A website configuration. See [`website`](#website) below.
-* `logging` - (Optional) A Settings of [bucket logging](https://www.alibabacloud.com/help/doc-detail/31900.htm). See [`logging`](#logging) below.
+* `cors_rule` - (Optional, List) A rule of  [Cross-Origin Resource Sharing](https://www.alibabacloud.com/help/doc-detail/31903.htm). The items of core rule are no more than 10 for every OSS bucket. See [`cors_rule`](#cors_rule) below.
+* `website` - (Optional, List) A website configuration. See [`website`](#website) below.
+* `logging` - (Optional, List) A Settings of [bucket logging](https://www.alibabacloud.com/help/doc-detail/31900.htm). See [`logging`](#logging) below.
 * `logging_isenable` - (Optional, Deprecated from 1.37.0., Bool) The flag of using logging enable container. Defaults true.
-* `referer_config` - (Optional) The configuration of [referer](https://www.alibabacloud.com/help/doc-detail/31901.htm). See [`referer_config`](#referer_config) below.
-* `lifecycle_rule` - (Optional) A configuration of [object lifecycle management](https://www.alibabacloud.com/help/doc-detail/31904.htm). See [`lifecycle_rule`](#lifecycle_rule) below.
+* `referer_config` - (Optional, List) The configuration of [referer](https://www.alibabacloud.com/help/doc-detail/31901.htm). See [`referer_config`](#referer_config) below.
+* `lifecycle_rule` - (Optional, List) A configuration of [object lifecycle management](https://www.alibabacloud.com/help/doc-detail/31904.htm). See [`lifecycle_rule`](#lifecycle_rule) below.
 * `policy` - (Optional, String, Available since 1.41.0) Json format text of bucket policy [bucket policy management](https://www.alibabacloud.com/help/doc-detail/100680.htm).
 * `storage_class` - (Optional, ForceNew, String) The [storage class](https://www.alibabacloud.com/help/doc-detail/51374.htm) to apply. Can be "Standard", "IA", "Archive", "ColdArchive" and "DeepColdArchive". Defaults to `Standard`. "ColdArchive" is available since 1.203.0. "DeepColdArchive" is available since 1.209.0.
 * `redundancy_type` - (Optional, ForceNew, String, Available since 1.91.0) The [redundancy type](https://www.alibabacloud.com/help/doc-detail/90589.htm) to enable. Can be "LRS", and "ZRS". Defaults to `LRS`.
-* `server_side_encryption_rule` - (Optional, Available since 1.45.0) A configuration of server-side encryption. See [`server_side_encryption_rule`](#server_side_encryption_rule) below.
+* `server_side_encryption_rule` - (Optional, List, Available since 1.45.0) A configuration of server-side encryption. See [`server_side_encryption_rule`](#server_side_encryption_rule) below.
 * `tags` - (Optional, Map, Available since 1.45.0) A mapping of tags to assign to the bucket. The items are no more than 10 for a bucket.
-* `versioning` - (Optional, Available since 1.45.0) A state of versioning. See [`versioning`](#versioning) below.
+* `versioning` - (Optional, List, Available since 1.45.0) A state of versioning. See [`versioning`](#versioning) below.
 * `force_destroy` - (Optional, Bool, Available since 1.45.0) A boolean that indicates all objects should be deleted from the bucket so that the bucket can be destroyed without error. These objects are not recoverable. Defaults to `false`.
-* `transfer_acceleration` - (Optional, Available since 1.123.1) A transfer acceleration status of a bucket. See [`transfer_acceleration`](#transfer_acceleration) below.
-* `lifecycle_rule_allow_same_action_overlap` - (Optional, Bool, Available since 1.208.1) A boolean that indicates lifecycle rules allow prefix overlap. Default Value: `false`.
-* `access_monitor` - (Optional, Computed, Available since 1.208.1) A access monitor status of a bucket. See [`access_monitor`](#access_monitor) below.
+* `transfer_acceleration` - (Optional, List, Available since 1.123.1) A transfer acceleration status of a bucket. See [`transfer_acceleration`](#transfer_acceleration) below.
+* `lifecycle_rule_allow_same_action_overlap` - (Optional, Bool, Available since 1.208.1) A boolean that indicates lifecycle rules allow prefix overlap. Defaults to `false`.
+* `access_monitor` - (Optional, Computed, List, Available since 1.208.1) A access monitor status of a bucket. See [`access_monitor`](#access_monitor) below.
 * `resource_group_id` - (Optional, Computed, String, Available since 1.219.0) The ID of the resource group to which the bucket belongs.
 
 ---
@@ -811,13 +811,13 @@ The lifecycle_rule configuration block supports the following:
 * `id` - (Optional, Computed, String) Unique identifier for the rule. If omitted, OSS bucket will assign a unique name.
 * `prefix` - (Optional, String, Available since v1.90.0) Object key prefix identifying one or more objects to which the rule applies. Default value is null, the rule applies to all objects in a bucket.
 * `enabled` - (Required, Type: bool, Bool) Specifies lifecycle rule status.
-* `expiration` - (Optional, Type: set) Specifies a period in the object's expire. See [`expiration`](#lifecycle_rule-expiration) below.
-* `transitions` - (Optional, Type: set, Available since 1.62.1) Specifies the time when an object is converted to the IA or archive storage class during a valid life cycle. See [`transitions`](#lifecycle_rule-transitions) below.
-* `abort_multipart_upload` - (Optional, Type: set, Available since 1.121.2) Specifies the number of days after initiating a multipart upload when the multipart upload must be completed. See [`abort_multipart_upload`](#lifecycle_rule-abort_multipart_upload) below.
-* `noncurrent_version_expiration` - (Optional, Type: set, Available since 1.121.2) Specifies when noncurrent object versions expire. See [`noncurrent_version_expiration`](#lifecycle_rule-noncurrent_version_expiration) below.
-* `noncurrent_version_transition` - (Optional, Type: set, Available since 1.121.2) Specifies when noncurrent object versions transitions. See [`noncurrent_version_transition`](#lifecycle_rule-noncurrent_version_transition) below.
+* `expiration` - (Optional, List) Specifies a period in the object's expire. See [`expiration`](#lifecycle_rule-expiration) below.
+* `transitions` - (Optional, List, Available since 1.62.1) Specifies the time when an object is converted to the IA or archive storage class during a valid life cycle. See [`transitions`](#lifecycle_rule-transitions) below.
+* `abort_multipart_upload` - (Optional, List, Available since 1.121.2) Specifies the number of days after initiating a multipart upload when the multipart upload must be completed. See [`abort_multipart_upload`](#lifecycle_rule-abort_multipart_upload) below.
+* `noncurrent_version_expiration` - (Optional, List, Available since 1.121.2) Specifies when noncurrent object versions expire. See [`noncurrent_version_expiration`](#lifecycle_rule-noncurrent_version_expiration) below.
+* `noncurrent_version_transition` - (Optional, List, Available since 1.121.2) Specifies when noncurrent object versions transitions. See [`noncurrent_version_transition`](#lifecycle_rule-noncurrent_version_transition) below.
 * `tags` - (Optional, Map, Available since 1.209.0) Key-value map of resource tags. All of these tags must exist in the object's tag set in order for the rule to apply.
-* `filter` - (Optional, Available since 1.209.1) Configuration block used to identify objects that a Lifecycle rule applies to. See [`filter`](#lifecycle_rule-filter) below.
+* `filter` - (Optional, List, Available since 1.209.1) Configuration block used to identify objects that a Lifecycle rule applies to. See [`filter`](#lifecycle_rule-filter) below.
 
 `NOTE`: At least one of expiration, transitions, abort_multipart_upload, noncurrent_version_expiration and noncurrent_version_transition should be configured.
 
@@ -842,7 +842,7 @@ The transitions configuration block supports the following:
 
 * `created_before_date` - (Optional, String) Specifies the time before which the rules take effect. The date must conform to the ISO8601 format and always be UTC 00:00. For example: 2002-10-11T00:00:00.000Z indicates that objects updated before 2002-10-11T00:00:00.000Z are deleted or converted to another storage class, and objects updated after this time (including this time) are not deleted or converted.
 * `days` - (Optional, Type: int, Int) Specifies the number of days after object creation when the specific rule action takes effect.
-* `storage_class` - (Required, String) Specifies the storage class that objects that conform to the rule are converted into. The storage class of the objects in a bucket of the IA storage class can be converted into Archive but cannot be converted into Standard. Values: `IA`, `Archive`, `ColdArchive`, `DeepColdArchive`. ColdArchive is available since 1.203.0. DeepColdArchive is available since 1.209.0.
+* `storage_class` - (Required, String) Specifies the storage class that objects that conform to the rule are converted into. The storage class of the objects in a bucket of the IA storage class can be converted into Archive but cannot be converted into Standard. Valid values: `IA`, `Archive`, `ColdArchive`, `DeepColdArchive`. ColdArchive is available since 1.203.0. DeepColdArchive is available since 1.209.0.
 * `is_access_time` - (Optional, Type: bool, Bool, Available since 1.208.1) Specifies whether the lifecycle rule applies to objects based on their last access time. If set to `true`, the rule applies to objects based on their last access time; if set to `false`, the rule applies to objects based on their last modified time. If configure the rule based on the last access time, please enable `access_monitor` first.
 * `return_to_std_when_visit` - (Optional, Type: bool, Bool, Available since 1.208.1) Specifies whether to convert the storage class of non-Standard objects back to Standard after the objects are accessed. It takes effect only when the IsAccessTime parameter is set to true. If set to `true`, converts the storage class of the objects to Standard; if set to `false`, does not convert the storage class of the objects to Standard. When `is_access_time` is set to `true` and `return_to_std_when_visit` is set to `true`, `storage_class` must be set to `IA`; otherwise OSS rejects the request with a 400 error (error code `0014-00000053`).
 `NOTE`: One and only one of "created_before_date" and "days" can be specified in one transition configuration. When `is_access_time` is set to `true` and `return_to_std_when_visit` is set to `true`, `storage_class` can only be set to `IA`; otherwise the request fails with a 400 error and the error code `0014-00000053`. If `is_access_time` is not set to `true`, the provider does not send `return_to_std_when_visit` in the request, and this parameter takes no effect without an error. Before you configure a rule based on the last access time, `access_monitor` must be enabled on the bucket; otherwise the request fails with a 400 MalformedXML error. For more information, see [OSS error code 0014-00000053](https://help.aliyun.com/zh/oss/user-guide/0014-00000053).
@@ -895,7 +895,7 @@ The filter configuration block supports the following:
 The not configuration block supports the following:
 
 * `prefix` - (Optional, String) The prefix in the names of the objects to which the lifecycle rule does not apply.
-* `tag` - (Optional) The tag of the objects to which the lifecycle rule does not apply. See [`tag`](#lifecycle_rule-filter-not-tag) below.
+* `tag` - (Optional, List) The tag of the objects to which the lifecycle rule does not apply. See [`tag`](#lifecycle_rule-filter-not-tag) below.
 
 ---
 

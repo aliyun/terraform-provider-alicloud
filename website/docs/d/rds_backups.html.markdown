@@ -54,8 +54,8 @@ The backups supports the following attributes:
 * `backup_end_time` - (String) BackupEndTime.
 * `backup_id` - (String) BackupId.
 * `backup_initiator` - (String) The initiator of the backup task. Value:
-  * **System**: automatically initiated by the System
-  * **User**: manually initiated by the User.
+  - `System`: automatically initiated by the System
+  - `User`: manually initiated by the User.
 * `backup_intranet_download_url` - (String) The backup intranet download url.
 * `backup_method` - (String) BackupMethod.
 * `backup_mode` - (String) BackupMode.
@@ -67,8 +67,8 @@ The backups supports the following attributes:
   -> **NOTE:** only MySQL 5.6 returns this parameter, and other versions return 0.
 * `copy_only_backup` - (String) The backup mode is divided into the normal backup mode (full and incremental recovery is supported) and the replication-only mode (full recovery is supported only).
 
-  * **0**: General Backup Mode
-  * **1**: Copy only mode
+  - `0`: General Backup Mode
+  - `1`: Copy only mode
 
   -> **NOTE:** Only SQL Server returns this parameter. Valid values:
 * `db_instance_id` - (String) The db instance id.
@@ -76,27 +76,27 @@ The backups supports the following attributes:
 * `host_instance_id` - (String) HostInstanceID.
 * `id` - (String) The ID of the Backup.
 * `is_avail` - (Int) Whether the backup set is available, the value is:
-  * **0**: Not available
-  * **1**: Available.
+  - `0`: Not available
+  - `1`: Available.
 * `meta_status` - (String) The backup set status of the database table.
 
-  * **OK**: normal.
-  * **LARGE**: There are too many tables that cannot be used for database and table recovery.
-  * **EMPTY**: The backup set that failed to be backed up.
+  - `OK`: normal.
+  - `LARGE`: There are too many tables that cannot be used for database and table recovery.
+  - `EMPTY`: The backup set that failed to be backed up.
 
   -> **NOTE:** an empty string indicates that the backup set for database table recovery is not enabled. Valid values:
 * `backup_status` - (String) Backup task status.
 
-  * **NoStart**: Not started
-  * **Checking**: check the backup
-  * **Preparing**: Prepare a backup
-  * **Waiting**: Waiting for backup
-  * **Uploading**: Upload backup
-  * **Finished**: Complete backup
-  * **Failed**: backup Failed
+  - `NoStart`: Not started
+  - `Checking`: check the backup
+  - `Preparing`: Prepare a backup
+  - `Waiting`: Waiting for backup
+  - `Uploading`: Upload backup
+  - `Finished`: Complete backup
+  - `Failed`: backup Failed
 
   -> **NOTE:** This parameter will only be returned when a task is executed. Value:
 * `storage_class` - (String) The storage medium for the backup set. Valid values:
-  * **0**: Regular storage
-  * **1**: Archive storage.
+  - `0`: Regular storage
+  - `1`: Archive storage.
 * `store_status` - (String) StoreStatus.

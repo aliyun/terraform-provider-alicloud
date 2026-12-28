@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -159,10 +160,14 @@ func ResourceDisk() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			// Optional+Computed: omitting storage_cluster_id keeps the current
+			// placement (no implicit migrate-out); an explicit value, including
+			// "" to return to the public cloud cluster, drives ModifyDiskDeployment
+			// in place for ordinary disks. Agentic DiskPool changes still replace.
 			"storage_cluster_id": {
 				Type:          schema.TypeString,
 				Optional:      true,
-				ForceNew:      true,
+				Computed:      true,
 				ConflictsWith: []string{"storage_set_id", "storage_set_partition_number"},
 			},
 			"storage_set_id": {
@@ -266,30 +271,58 @@ func resourceDiskCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, m
 		if err := validateAgenticDiskPlan(diff); err != nil {
 			return err
 		}
+		if diff.Id() != "" && diff.HasChange("storage_cluster_id") {
+			if err := diff.ForceNew("storage_cluster_id"); err != nil {
+				return err
+			}
+		}
 	}
 	// CreateDisk rejects storage_cluster_id together with instance_id
 	// (InvalidStorageClusterId.ConflictWithInstanceId). Both arguments are read
 	// from the raw configuration only: instance_id written into the state by
-	// alicloud_ecs_disk_attachment must not be mistaken for a conflict. For an
-	// existing disk with one argument still unknown at plan time the conflict is
-	// rejected early as well, because a replacement would destroy the old disk
-	// before the Create call fails.
+	// alicloud_ecs_disk_attachment must not be mistaken for a conflict. The
+	// conflict only applies when CreateDisk will run (create or replacement):
+	// an existing ordinary disk may keep instance_id configured while changing
+	// storage_cluster_id, because that update migrates in place.
 	raw := diff.GetRawConfig()
 	cluster, clusterPresent, clusterKnown := diskRawConfigString(raw, "storage_cluster_id")
 	instance, instancePresent, instanceKnown := diskRawConfigString(raw, "instance_id")
-	if clusterPresent && instancePresent {
+	if clusterPresent && instancePresent && (diff.Id() == "" || diskPlanReplacesDisk(diff)) {
 		if clusterKnown && instanceKnown {
 			if cluster != "" && instance != "" {
-				return fmt.Errorf("invalid combination of arguments: \"storage_cluster_id\" and \"instance_id\" are mutually exclusive (CreateDisk rejects them with InvalidStorageClusterId.ConflictWithInstanceId); create the disk in the disk pool first and attach it with alicloud_ecs_disk_attachment instead")
+				return fmt.Errorf("invalid combination of arguments: \"storage_cluster_id\" and \"instance_id\" are mutually exclusive (CreateDisk rejects them with InvalidStorageClusterId.ConflictWithInstanceId); create the disk without instance_id and attach it with alicloud_ecs_disk_attachment instead")
 			}
 		} else if diff.Id() != "" {
 			if (clusterKnown && cluster != "") || (instanceKnown && instance != "") || (!clusterKnown && !instanceKnown) {
-				return fmt.Errorf("invalid combination of arguments: \"storage_cluster_id\" and \"instance_id\" are mutually exclusive and at least one of them is still unknown at plan time (CreateDisk rejects them with InvalidStorageClusterId.ConflictWithInstanceId); remove one of them, or apply the resources it depends on first and plan again, before the existing disk is replaced")
+				return fmt.Errorf("invalid combination of arguments: \"storage_cluster_id\" and \"instance_id\" are mutually exclusive and at least one of them is still unknown at plan time (CreateDisk rejects them with InvalidStorageClusterId.ConflictWithInstanceId); remove one of them, or apply the resources it depends on first and plan again, because the replacement would destroy the existing disk before CreateDisk runs")
+			}
+		}
+	}
+	// An explicit empty storage_cluster_id must reach Update to migrate an
+	// ordinary disk back to the public cloud cluster. SDKv2 treats an empty
+	// string on a Computed attribute as "unset" and drops the diff, so keep the
+	// explicit empty value for an existing disk that currently tracks a cluster.
+	if diff.Id() != "" && clusterPresent && clusterKnown && cluster == "" {
+		if oldCluster, _ := diff.GetChange("storage_cluster_id"); fmt.Sprint(oldCluster) != "" && fmt.Sprint(oldCluster) != "<nil>" {
+			if err := diff.SetNew("storage_cluster_id", ""); err != nil {
+				return err
 			}
 		}
 	}
 	if diff.Id() == "" {
 		return nil
+	}
+	// Only pay-as-you-go disks can be migrated by ModifyDiskDeployment. A disk
+	// that remains Subscription cannot change its placement: reject at plan
+	// time and point to an explicit billing conversion first.
+	if diff.HasChange("storage_cluster_id") && categoryKnown && category != "cloud_agentic_disk" && diff.NewValueKnown("payment_type") {
+		oldCategory, newCategory := diff.GetChange("category")
+		if fmt.Sprint(oldCategory) != "cloud_agentic_disk" && fmt.Sprint(newCategory) != "cloud_agentic_disk" {
+			oldPayment, _ := diff.GetChange("payment_type")
+			if fmt.Sprint(diff.Get("payment_type")) == "Subscription" && fmt.Sprint(oldPayment) == "Subscription" {
+				return fmt.Errorf("storage_cluster_id cannot be changed while payment_type is %q: only pay-as-you-go disks can be migrated; convert the disk to PayAsYouGo first and apply the placement change separately", "Subscription")
+			}
+		}
 	}
 	oldRaw, newRaw := diff.GetChange("category")
 	oldCategory, _ := oldRaw.(string)
@@ -311,6 +344,43 @@ func resourceDiskCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, m
 		}
 	}
 	return nil
+}
+
+func diskUnfinishedOrderError(err error) bool {
+	for err != nil {
+		if complexError, ok := err.(*errs.ComplexError); ok && complexError.Cause != nil {
+			err = complexError.Cause
+			continue
+		}
+		sdkError, ok := err.(*tea.SDKError)
+		return ok && tea.StringValue(sdkError.Code) == "OperationDenied.UnfinishedOrder"
+	}
+	return false
+}
+
+// diskDeploymentFirst reports whether the placement migration must run before
+// the billing conversion within one apply: only pay-as-you-go disks can be
+// migrated, so converting PayAsYouGo to Subscription migrates first, while
+// converting Subscription to PayAsYouGo converts billing first.
+func diskDeploymentFirst(oldPayment, newPayment string, chargeTypeChange, deploymentChange bool) bool {
+	return deploymentChange && chargeTypeChange && newPayment == "Subscription" && oldPayment == "PayAsYouGo"
+}
+
+// diskPlanReplacesDisk reports whether the planned diff replaces the existing
+// disk, which means CreateDisk will run for the new disk.
+func diskPlanReplacesDisk(diff *schema.ResourceDiff) bool {
+	for _, key := range []string{"encrypted", "kms_key_id", "multi_attach", "snapshot_id", "storage_set_id", "storage_set_partition_number", "zone_id", "availability_zone"} {
+		if diff.HasChange(key) {
+			return true
+		}
+	}
+	if diff.HasChange("category") {
+		oldRaw, newRaw := diff.GetChange("category")
+		if fmt.Sprint(oldRaw) == "cloud_agentic_disk" || fmt.Sprint(newRaw) == "cloud_agentic_disk" {
+			return true
+		}
+	}
+	return false
 }
 
 // validateAgenticDiskPlan enforces the cloud_agentic_disk contract at plan time
@@ -349,10 +419,8 @@ func validateAgenticDiskPlan(diff *schema.ResourceDiff) error {
 	if performanceLevel, present, known := diskRawConfigString(raw, "performance_level"); present && known && performanceLevel != "" {
 		return fmt.Errorf("performance_level is not supported when category is %q: it is only valid for cloud_essd disks", "cloud_agentic_disk")
 	}
-	if diff.NewValueKnown("storage_cluster_id") {
-		if storageClusterID, _ := diff.Get("storage_cluster_id").(string); storageClusterID == "" {
-			return fmt.Errorf("storage_cluster_id is required when category is %q: an Agentic Disk must be created in an Agentic DiskPool", "cloud_agentic_disk")
-		}
+	if storageClusterID, present, known := diskRawConfigString(raw, "storage_cluster_id"); !present || (known && storageClusterID == "") {
+		return fmt.Errorf("storage_cluster_id is required when category is %q: an Agentic Disk must be created in an Agentic DiskPool", "cloud_agentic_disk")
 	}
 	if diff.NewValueKnown("provisioned_iops") {
 		if v, ok := diff.Get("provisioned_iops").(int); ok && v != 0 {
@@ -417,6 +485,9 @@ func validateAgenticDiskUpdate(d *schema.ResourceData) error {
 	}
 	if d.HasChange("category") {
 		return fmt.Errorf("category change to or from %q must replace the disk and cannot be applied in place", "cloud_agentic_disk")
+	}
+	if d.HasChange("storage_cluster_id") {
+		return fmt.Errorf("storage_cluster_id cannot be changed in place when category is %q: an Agentic Disk must be replaced in its Agentic DiskPool", "cloud_agentic_disk")
 	}
 	if paymentType := diskResolvedString(d, "payment_type"); paymentType == "Subscription" {
 		return fmt.Errorf("payment_type %q is not supported when category is %q: Agentic Disks only support pay-as-you-go billing", "Subscription", "cloud_agentic_disk")
@@ -559,23 +630,13 @@ func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	service := NewService(client)
 
-	// Capture the pre-read state before any d.Set(...) call below overwrites
-	// the Computed fields. storage_cluster_id is Optional+ForceNew and not
-	// Computed: disks managed by older providers never tracked it, so a legacy
-	// disk that happens to live in a dedicated block storage cluster (DBSC)
-	// must not pick up the server-side StorageClusterId on read — that would
-	// surface as a spurious "storage_cluster_id: "" -> dbsc-xxx forces
-	// replacement" plan right after upgrading the provider. isFreshImport
-	// detects a first Read with an otherwise empty state (terraform import),
-	// where full backfill is expected. Computed fields without a schema
-	// Default (status/create_time/region_id) are the reliable empty-state
-	// signal; category has a Default and cannot be used.
-	priorStorageClusterID := d.Get("storage_cluster_id").(string)
-	isFreshImport := !d.IsNewResource() &&
-		d.Get("status").(string) == "" &&
-		d.Get("create_time").(string) == "" &&
-		d.Get("region_id").(string) == ""
-
+	// storage_cluster_id is Optional+Computed: omitting it from the config keeps
+	// the refreshed state value (no implicit migrate-in/migrate-out), so a Read
+	// can always backfill the placement reported by DescribeDisks. This makes
+	// placement drift visible for legacy disks whose state never tracked the
+	// field and lets an explicit storage_cluster_id = "" plan an in-place
+	// migrate-out. Missing or null responses keep the known state; an explicit
+	// empty response clears a stale placement.
 	objectRaw, err := service.DescribeDisk(d.Id())
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
@@ -648,15 +709,8 @@ func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
 		d.Set("status", objectRaw["Status"])
 	}
 	if storageClusterID, present := objectRaw["StorageClusterId"]; present && storageClusterID != nil {
-		// Backfill only when the field is already tracked in state (so drift
-		// detection and the ForceNew removal behavior keep working for users
-		// who manage it), when this is a fresh import, or when the server
-		// reports an empty value. A legacy upgraded disk whose state never
-		// managed storage_cluster_id is left untouched to avoid an unplanned
-		// ForceNew replacement.
-		if priorStorageClusterID != "" || isFreshImport || fmt.Sprint(storageClusterID) == "" {
-			d.Set("storage_cluster_id", storageClusterID)
-		}
+		// Missing or null values keep the known state unchanged.
+		d.Set("storage_cluster_id", storageClusterID)
 	}
 	if objectRaw["StorageSetId"] != nil {
 		d.Set("storage_set_id", objectRaw["StorageSetId"])
@@ -679,6 +733,19 @@ func resourceDiskUpdate(d *schema.ResourceData, meta interface{}) error {
 	if err := validateAgenticDiskUpdate(d); err != nil {
 		return err
 	}
+	// ModifyDiskDeployment only accepts pay-as-you-go disks. When the same
+	// apply also changes payment_type, run the placement change while the disk
+	// is still pay-as-you-go: migrate first when converting to Subscription,
+	// and after the conversion when converting to PayAsYouGo. A disk that
+	// stays Subscription cannot be migrated; reject before any write RPC.
+	oldPayment, _ := d.GetChange("payment_type")
+	newPayment := fmt.Sprint(d.Get("payment_type"))
+	chargeTypeChange := !d.IsNewResource() && d.HasChange("payment_type")
+	deploymentChange := !d.IsNewResource() && d.HasChange("storage_cluster_id")
+	if deploymentChange && newPayment == "Subscription" && !(chargeTypeChange && fmt.Sprint(oldPayment) == "PayAsYouGo") {
+		return fmt.Errorf("storage_cluster_id cannot be changed while payment_type is %q: only pay-as-you-go disks can be migrated; convert the disk to PayAsYouGo first and apply the placement change separately", "Subscription")
+	}
+	instanceId := d.Get("instance_id").(string)
 	client := meta.(*tfclient.AliyunClient)
 	service := NewService(client)
 	var request map[string]interface{}
@@ -706,6 +773,12 @@ func resourceDiskUpdate(d *schema.ResourceData, meta interface{}) error {
 	objectRaw, err := service.DescribeDisk(d.Id())
 	if err != nil {
 		return errs.WrapError(err)
+	}
+	if v, present := objectRaw["InstanceId"]; present && v != nil {
+		instanceId = fmt.Sprint(v)
+	}
+	if chargeTypeChange && instanceId == "" {
+		return fmt.Errorf("instance_id is required when changing payment_type: ModifyDiskChargeType requires the ID of the instance to which the disk is attached")
 	}
 	if fmt.Sprint(objectRaw["DeleteWithInstance"]) != fmt.Sprint(d.Get("delete_with_instance")) {
 		update = true
@@ -863,8 +936,8 @@ func resourceDiskUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	if update {
-		if _, ok := d.GetOkExists("dry_run"); ok {
-			request["DryRun"] = d.Get("dry_run")
+		if v, ok := d.GetOk("dry_run"); ok {
+			request["DryRun"] = v
 		}
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -946,40 +1019,107 @@ func resourceDiskUpdate(d *schema.ResourceData, meta interface{}) error {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
-	update = false
-	action = "ModifyDiskChargeType"
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["DiskIds"] = convert.ConvertListToJsonString([]interface{}{d.Id()})
-	request["RegionId"] = client.RegionId
-	request["ClientToken"] = helper.BuildClientToken(action)
-	request["AutoPay"] = true
-	request["InstanceId"] = d.Get("instance_id")
-	if !d.IsNewResource() && d.HasChange("payment_type") {
-		update = true
-		request["DiskChargeType"] = convertDiskPaymentTypeRequest(d.Get("payment_type").(string))
-	}
-	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
+	billingDeploymentDeadline := time.Now().Add(d.Timeout(schema.TimeoutUpdate))
+	runChargeType := func() error {
+		if !chargeTypeChange {
 			return nil
+		}
+		action := "ModifyDiskChargeType"
+		request := map[string]interface{}{}
+		query := map[string]interface{}{}
+		request["DiskIds"] = convert.ConvertListToJsonString([]interface{}{d.Id()})
+		request["RegionId"] = client.RegionId
+		request["ClientToken"] = helper.BuildClientToken(action)
+		request["AutoPay"] = true
+		request["InstanceId"] = instanceId
+		request["DiskChargeType"] = convertDiskPaymentTypeRequest(d.Get("payment_type").(string))
+		remaining := time.Until(billingDeploymentDeadline)
+		if remaining <= 0 {
+			return context.DeadlineExceeded
+		}
+		response, err := helper.RetryWithPolicy(context.Background(), remaining, helper.DefaultWritePolicy().WithExtraCodes("LastOrderProcessing", "OrderCreationFailed").WithExtraRetryable(diskUnfinishedOrderError), func() (map[string]interface{}, error) {
+			return client.RpcPost("Ecs", "2014-05-26", action, query, request, false)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := helper.BuildStateConf([]string{}, []string{fmt.Sprint(request["DiskChargeType"])}, d.Timeout(schema.TimeoutUpdate), 1*time.Second, service.DiskStateRefreshFunc(d.Id(), "DiskChargeType", []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{fmt.Sprint(request["DiskChargeType"])}, time.Until(billingDeploymentDeadline), 1*time.Second, service.DiskStateRefreshFunc(d.Id(), "DiskChargeType", []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		}
+		return nil
+	}
+
+	runDeployment := func() error {
+		if !deploymentChange {
+			return nil
+		}
+		action := "ModifyDiskDeployment"
+		request := map[string]interface{}{}
+		query := map[string]interface{}{}
+		request["DiskId"] = d.Id()
+		request["RegionId"] = client.RegionId
+		// An empty StorageClusterId migrates the disk from a dedicated block
+		// storage cluster back to the public cloud block storage cluster.
+		targetCluster := d.Get("storage_cluster_id").(string)
+		request["StorageClusterId"] = targetCluster
+		if v, ok := d.GetOk("dry_run"); ok {
+			request["DryRun"] = v
+		}
+		// ModifyDiskDeployment has no ClientToken, so only pre-execution
+		// throttling and the transient DiskCreatingSnapshot conflict are
+		// retried. Quota/state errors (DiskLimitExceeded, IncorrectDiskStatus)
+		// surface immediately instead of retrying for the whole update timeout.
+		remaining := time.Until(billingDeploymentDeadline)
+		if remaining <= 0 {
+			return context.DeadlineExceeded
+		}
+		response, err := helper.RetryWithPolicy(context.Background(), remaining, helper.NonIdempotentWritePolicy().WithExtraCodes("DiskCreatingSnapshot"), func() (map[string]interface{}, error) {
+			return client.RpcPost("Ecs", "2014-05-26", action, query, request, false)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		taskId := ""
+		if v, ok := response["TaskId"]; ok && v != nil {
+			taskId = fmt.Sprint(v)
+		}
+		if taskId == "" || taskId == "<nil>" {
+			// No TaskId returned: wait until the reported placement matches the
+			// requested cluster instead of accepting the pre-deployment state.
+			stateConf := helper.BuildStateConf([]string{}, []string{"done"}, time.Until(billingDeploymentDeadline), 1*time.Second, func() (interface{}, string, error) {
+				objectRaw, err := service.DescribeDisk(d.Id())
+				return diskPlacementRefresh(objectRaw, err, targetCluster)
+			})
+			if _, err := stateConf.WaitForState(); err != nil {
+				return errs.WrapErrorf(err, "Resource %s: waiting for %s without TaskId failed", d.Id(), action)
+			}
+		} else {
+			stateConf := helper.BuildStateConf([]string{}, []string{"Finished"}, time.Until(billingDeploymentDeadline), 1*time.Second, service.AsyncTaskStateRefreshFunc(taskId, []string{"Failed"}, time.Until(billingDeploymentDeadline)))
+			if _, err := stateConf.WaitForState(); err != nil {
+				return errs.WrapErrorf(err, "Resource %s: waiting for %s task %s failed", d.Id(), action, taskId)
+			}
+		}
+		return nil
+	}
+
+	deploymentFirst := diskDeploymentFirst(fmt.Sprint(oldPayment), newPayment, chargeTypeChange, deploymentChange)
+	if deploymentFirst {
+		if err := runDeployment(); err != nil {
+			return err
+		}
+		if err := runChargeType(); err != nil {
+			return err
+		}
+	} else {
+		if err := runChargeType(); err != nil {
+			return err
+		}
+		if err := runDeployment(); err != nil {
+			return err
 		}
 	}
 
@@ -1351,4 +1491,25 @@ func diskCategoryTransitionRefresh(objectRaw map[string]interface{}, err error, 
 		return nil, "", errs.WrapError(err)
 	}
 	return objectRaw, diskCategoryTransitionState(fmt.Sprint(objectRaw["Status"]), fmt.Sprint(objectRaw["Category"]), targetCategory), nil
+}
+
+// diskPlacementRefresh waits for a ModifyDiskDeployment without a TaskId: it
+// reports "done" only once DescribeDisks reports the requested placement (an
+// explicit empty StorageClusterId for migrate-out). Temporary NotFound responses
+// surface as an untyped nil so StateChangeConf keeps polling.
+func diskPlacementRefresh(objectRaw map[string]interface{}, err error, targetCluster string) (interface{}, string, error) {
+	if err != nil {
+		if errs.NotFoundError(err) {
+			return nil, "", nil
+		}
+		return nil, "", errs.WrapError(err)
+	}
+	actual := ""
+	if v, ok := objectRaw["StorageClusterId"]; ok && v != nil {
+		actual = fmt.Sprint(v)
+	}
+	if actual == targetCluster {
+		return objectRaw, "done", nil
+	}
+	return objectRaw, fmt.Sprint(objectRaw["Status"]), nil
 }

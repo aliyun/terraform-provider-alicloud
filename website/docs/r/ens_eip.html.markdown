@@ -48,7 +48,7 @@ resource "alicloud_ens_eip" "default" {
 
 The following arguments are supported:
 
-* `bandwidth` - (Optional, Computed, Int) The maximum bandwidth of the EIP. Default value: `5`. Valid values: `5` to `10000`. Unit: Mbit/s.
+* `bandwidth` - (Optional, Computed, Int) The maximum bandwidth of the EIP. Defaults to `5`. Valid values: `5` to `10000`. Unit: Mbit/s.
 * `description` - (Optional, String) The description of the EIP.
 * `eip_name` - (Optional, String) The name of the EIP.
 * `ens_region_id` - (Required, ForceNew, String) Ens node ID.

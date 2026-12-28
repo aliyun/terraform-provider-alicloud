@@ -239,8 +239,8 @@ The following arguments are supported:
 * `cross_account_user_id` - (Optional, ForceNew, Int, Available since v1.230.0) Valid only when CrossAccountType = CROSS_ACCOUNT, indicating the ID of the actual account to which the data source belongs.
 * `data_source_id` - (Optional, ForceNew, Computed, String) The data source ID. When `source_type` is `CPFS`, the value is a CPFS for Lingjun file system ID, for example a `bmcpfs-*` ID.
 * `disabled` - (Optional, Bool) Whether the policy is effective for the data source.
-  - true: Pause
-  - false: not paused
+  - `true`: Pause
+  - `false`: not paused
 * `exclude` - (Optional, String) This parameter is supported when `source_type` is `ECS_FILE`, `File`, `NAS` or `CPFS`. Indicates a file type that does not need to be backed up. All files of this type are not backed up. A maximum of 255 characters is supported. For `CPFS`, use a JSON array string such as `["*.log"]`.
 * `include` - (Optional, String) This parameter is supported when `source_type` is `ECS_FILE`, `File`, `NAS` or `CPFS`. Indicates the file types to be backed up, and all files of these types are backed up. A maximum of 255 characters is supported. For `CPFS`, use a JSON array string such as `["*.txt"]`.
 * `policy_binding_description` - (Optional, String) Resource Description

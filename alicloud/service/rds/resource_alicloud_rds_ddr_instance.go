@@ -1,6 +1,7 @@
 package rds
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
@@ -65,6 +66,11 @@ func resourceAlicloudRdsDdrInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"PayAsYouGo", "Subscription"}, false),
 				Required:     true,
+			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'Subscription' instance. When set to true, the instance is converted to 'PayAsYouGo' before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a Subscription instance.",
 			},
 			"period": {
 				Type:             schema.TypeInt,
@@ -303,9 +309,14 @@ func resourceAlicloudRdsDdrInstance() *schema.Resource {
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"Enabled"}, false),
 				Optional:     true,
+				Computed:     true,
 				ForceNew:     true,
 			},
 			"ssl_status": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"db_time_zone": {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
@@ -1532,7 +1543,7 @@ func resourceAlicloudRdsDdrInstanceRead(d *schema.ResourceData, meta interface{}
 	if err != nil && !errs.IsExpectedErrors(err, errs.DBInstanceTDEErrors) {
 		return errs.WrapError(err)
 	}
-	d.Set("tde_Status", tdeInfo["TDEStatus"])
+	d.Set("tde_status", tdeInfo["TDEStatus"])
 
 	res, err := rdsService.DescribeHASwitchConfig(d.Id())
 	if err != nil {
@@ -1566,7 +1577,12 @@ func resourceAlicloudRdsDdrInstanceDelete(d *schema.ResourceData, meta interface
 		return errs.WrapError(err)
 	}
 	if PayType(instance["PayType"].(string)) == Prepaid {
-		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply) or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		if !d.Get("force_delete").(bool) {
+			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please convert it to 'PayAsYouGo' (set payment_type = \"PayAsYouGo\" and re-apply), set 'force_delete' to true to convert it to 'PayAsYouGo' before deletion, or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		}
+		if err := transformRdsDdrInstancePayTypeForDelete(d, meta); err != nil {
+			return errs.WrapError(err)
+		}
 	}
 	action := "DeleteDBInstance"
 	request := map[string]interface{}{
@@ -1595,6 +1611,50 @@ func resourceAlicloudRdsDdrInstanceDelete(d *schema.ResourceData, meta interface
 
 	stateConf := helper.BuildStateConf([]string{"Processing", "Pending", "NoStart", "Failed", "Default"}, []string{}, d.Timeout(schema.TimeoutDelete), 30*time.Second, rdsService.RdsTaskStateRefreshFunc(d.Id(), "DeleteDBInstance"))
 	if _, err = stateConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	return nil
+}
+
+// transformRdsDdrInstancePayTypeForDelete converts a 'Subscription' instance to
+// 'PayAsYouGo' so that the subsequent DeleteDBInstance can actually release it.
+func transformRdsDdrInstancePayTypeForDelete(d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*client.AliyunClient)
+	rdsService := RdsService{client}
+	action := "TransformDBInstancePayType"
+	request := map[string]interface{}{
+		"RegionId":     client.RegionId,
+		"DBInstanceId": d.Id(),
+		"PayType":      Postpaid,
+		"SourceIp":     client.SourceIp,
+	}
+	_, err := helper.RetryWithPolicy(context.Background(), client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		return response, nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	// wait instance status change from Creating to running
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutDelete), 3*time.Minute, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	// The billing method conversion is order-driven: DescribeDBInstanceAttribute may keep
+	// reporting the previous PayType until the conversion order takes effect, so also wait
+	// until it actually flips to Postpaid before deleting the instance.
+	payTypeConf := helper.BuildStateConf([]string{}, []string{string(Postpaid)}, d.Timeout(schema.TimeoutDelete), 30*time.Second, func() (interface{}, string, error) {
+		instance, err := rdsService.DescribeDBInstance(d.Id())
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		return instance, fmt.Sprint(instance["PayType"]), nil
+	})
+	if _, err := payTypeConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil

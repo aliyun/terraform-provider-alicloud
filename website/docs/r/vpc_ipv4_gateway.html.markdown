@@ -54,7 +54,7 @@ resource "alicloud_vpc_ipv4_gateway" "default" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Value:-**true**: The check request is sent without creating an IPv4 Gateway. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.-**false** (default): Sends a normal request, returns an HTTP 2xx status code and directly creates an IPv4 Gateway.
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Defaults to `false`. Valid values: `true`: The check request is sent without creating an IPv4 Gateway. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned. `false`: Sends a normal request, returns an HTTP 2xx status code and directly creates an IPv4 Gateway.
 * `enabled` - (Optional, Computed, Bool, Available since v1.193.1) Whether the IPv4 gateway is active or not. Valid values are `true` and `false`.
 * `internet_mode` - (Optional, String, Available since v1.249.0) The public network traffic mode of the VPC after the IPv4 Gateway is deleted:
   - `public`: Public network direct access

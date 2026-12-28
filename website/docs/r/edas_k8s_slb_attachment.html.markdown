@@ -113,7 +113,7 @@ resource "alicloud_edas_k8s_slb_attachment" "default" {
 The following arguments are supported:
 
 * `app_id` - (Required, ForceNew, String) The ID of the EDAS k8s application to which you want to bind SLB instances.
-* `slb_configs` - (Optional, Computed) The configurations of SLB attachment, which is supported for multiple configurations. See [`slb_configs`](#slb_configs) below.
+* `slb_configs` - (Optional, Computed, List) The configurations of SLB attachment, which is supported for multiple configurations. See [`slb_configs`](#slb_configs) below.
 
 ---
 
@@ -124,7 +124,7 @@ The following arguments are supported:
 * `scheduler` - (Required, String) The scheduler policy of SLB configuration, values can be `rr`(round-robin) or `wrr`(weighted round-robin). Valid values: `rr`, `wrr`.
 * `specification` - (Optional, String) The instance specification of SLB, values can be found in [SLB instance specifications](https://www.alibabacloud.com/help/en/server-load-balancer/latest/createloadbalancer-2#t4182.html), empty for `slb.s1.small`.
 * `slb_id` - (Optional, Computed, String) The ID of your SLB instance, if value is empty which means EDAS will purchase an SLB instance with `specification` field.
-* `port_mappings` - (Required) The port configuration for SLB instance, which is supported for multiple configurations. See [`port_mappings`](#slb_configs-port_mappings) below.
+* `port_mappings` - (Required, List) The port configuration for SLB instance, which is supported for multiple configurations. See [`port_mappings`](#slb_configs-port_mappings) below.
 
 ---
 
@@ -132,7 +132,7 @@ The following arguments are supported:
 
 * `cert_id` - (Optional, String) The ID of your tls certification, this is used for `HTTPS` protocol only.
 * `loadbalancer_protocol` - (Required, String) The protocol of SLB instance configuration, values can be `TCP`, `HTTP` or `HTTPS`. Valid values: `TCP`, `HTTP`, `HTTPS`.
-* `service_port` - (Required) The backend k8s service configuration for SLB instance, which is supported for multiple configurations. See [`service_port`](#slb_configs-port_mappings-service_port) below.
+* `service_port` - (Required, List) The backend k8s service configuration for SLB instance, which is supported for multiple configurations. See [`service_port`](#slb_configs-port_mappings-service_port) below.
 
 ---
 

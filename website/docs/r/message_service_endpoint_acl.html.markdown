@@ -52,7 +52,7 @@ The following arguments are supported:
 * `cidr` - (Required, ForceNew, String) The CIDR block.
 
   -> **NOTE:** To ensure business stability, the system is configured by default with a CIDR (0.0.0.0/0) that allows access from all source addresses. If you need to remove this default configuration, you can do so by importing and deleting the CIDR using Terraform, or by manually deleting it in the console.
-* `endpoint_type` - (Required, ForceNew, String) Access point type. Value:
+* `endpoint_type` - (Required, ForceNew, String) Access point type. Valid values:
   - `public`: indicates a public access point. (Currently only public is supported)
 
 ## Attributes Reference

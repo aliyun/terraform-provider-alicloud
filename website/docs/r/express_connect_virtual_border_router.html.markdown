@@ -77,8 +77,8 @@ Valid values: `3` to `10`.
   - `false`: closed.
 * `local_gateway_ip` - (Required, String) The IPv4 address on the Alibaba Cloud side of the VBR instance.
 * `local_ipv6_gateway_ip` - (Optional, String) The IPv6 address on the Alibaba Cloud side of the VBR instance.
-* `min_rx_interval` - (Optional, Computed, Int) Configure the receiving interval of BFD packets. Values: **200 to 1000**, in ms.
-* `min_tx_interval` - (Optional, Computed, Int) Configure the sending interval of BFD packets. Value: **200~1000**, unit: ms.
+* `min_rx_interval` - (Optional, Computed, Int) Configure the receiving interval of BFD packets. Valid values: `200 to 1000`, in ms.
+* `min_tx_interval` - (Optional, Computed, Int) Configure the sending interval of BFD packets. Valid values: `200~1000`, unit: ms.
 * `mtu` - (Optional, Computed, Int, Available since v1.263.0) Maximum transmission unit
 * `peer_gateway_ip` - (Required, String) The IPv4 address of the client side of the VBR instance.
 * `peer_ipv6_gateway_ip` - (Optional, String) The IPv6 address of the client side of the VBR instance.

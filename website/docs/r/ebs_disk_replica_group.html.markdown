@@ -62,17 +62,17 @@ The following arguments are supported:
 * `destination_region_id` - (Required, ForceNew, String) The ID of the region to which the disaster recovery site belongs.
 * `destination_zone_id` - (Required, ForceNew, String) The ID of the zone to which the disaster recovery site belongs.
 * `disk_replica_group_name` - (Optional, Computed, String, Available since v1.245.0) Consistent replication group name.
-* `enable_rtc` - (Optional, Computed, Bool) Whether to enable replication time control. Default value: `false`.
+* `enable_rtc` - (Optional, Computed, Bool) Whether to enable replication time control. Defaults to `false`.
 * `one_shot` - (Optional, Bool, Available since v1.245.0) Whether to synchronize immediately. Value range:
-  - true: Start data synchronization immediately.
-  - false: Data Synchronization starts after the RPO time period.
+  - `true`: Start data synchronization immediately.
+  - `false`: Data Synchronization starts after the RPO time period.
 
-Default value: `false`.
+Defaults to `false`.
 
 * `pair_ids` - (Optional, Set, Available since v1.245.0) List of replication pair IDs contained in a consistent replication group.
 * `rpo` - (Optional, Computed, Int) The RPO value set by the consistency group in seconds. Currently only 900 seconds are supported.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.245.0) resource group ID of enterprise
-* `reverse_replicate` - (Optional, Bool, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Valid values: `true` and `false`. Default value: `true`.
+* `reverse_replicate` - (Optional, Bool, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Defaults to `true`. Valid values: `true` and `false`.
 * `source_region_id` - (Required, ForceNew, String) The ID of the region to which the production site belongs.
 * `source_zone_id` - (Required, ForceNew, String) The ID of the zone to which the production site belongs.
 * `status` - (Optional, Computed, String) The status of the consistent replication group. Possible values:

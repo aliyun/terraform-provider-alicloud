@@ -62,8 +62,8 @@ The following arguments are supported:
 * `vault_id` - (Required, ForceNew, String) The ID of Backup vault.
 * `retention` - (Required, String) Backup retention days, the minimum is 1.
 * `schedule` - (Required, String) Backup strategy. Optional format: `I|{startTime}|{interval}`. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task has not completed yet, the next backup task will not be triggered.
-  * `startTime` Backup start time, UNIX time seconds.
-  * `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
+  - `startTime` Backup start time, UNIX time seconds.
+  - `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
 * `disabled` - (Optional, Computed, Bool) Whether to disable the backup task. Valid values: `true`, `false`.
 * `backup_type` - (Required, ForceNew, String) Backup type. Valid values: `COMPLETE`.
 * `file_system_id` - (Required, ForceNew, String) The File System ID of Nas.

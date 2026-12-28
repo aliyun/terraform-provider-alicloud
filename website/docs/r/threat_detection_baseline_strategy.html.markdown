@@ -43,21 +43,21 @@ resource "alicloud_threat_detection_baseline_strategy" "default" {
 The following arguments are supported:
 
 * `baseline_strategy_name` - (Required, ForceNew, String) Policy name.
-* `custom_type` - (Required, String) The type of policy. Value:
-  * `common`: standard policy
-  * `custom`: custom policy
+* `custom_type` - (Required, String) The type of policy. Valid values:
+  - `common`: standard policy
+  - `custom`: custom policy
 * `cycle_days` - (Required, Int) The detection period of the policy.
-* `cycle_start_time` - (Optional, Computed, Int) The detection period of the policy. Value:
-  * **0**: 0:00~06:00
-  * **6**: 6:00~12:00
-  * **12**: 12:00~18:00
-  * **18**: 18:00~24:00
+* `cycle_start_time` - (Optional, Computed, Int) The detection period of the policy. Valid values:
+  - `0`: 0:00~06:00
+  - `6`: 6:00~12:00
+  - `12`: 12:00~18:00
+  - `18`: 18:00~24:00
 * `end_time` - (Required, String) The baseline check policy execution end time.
 * `risk_sub_type_name` - (Required, String) Detection item subtype.
 * `start_time` - (Required, String) The baseline check policy start time.
-* `target_type` - (Required, String) The method of adding assets that take effect from the policy. Value:
-  * `groupId`: Added by asset group.
-  * `uuid`: Add by single asset.
+* `target_type` - (Required, String) The method of adding assets that take effect from the policy. Valid values:
+  - `groupId`: Added by asset group.
+  - `uuid`: Add by single asset.
 
 ## Attributes Reference
 

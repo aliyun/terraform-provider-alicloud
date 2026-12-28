@@ -13,7 +13,7 @@ Provides a network acl attachment resource to associate network acls to vswitche
 -> **DEPRECATED:**  This resource  has been deprecated from version `1.124.0`. Replace by `resources` with the resource [alicloud_network_acl](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/network_acl).
 Note that because this resource conflicts with the `resources` attribute of `alicloud_network_acl`, this resource can no be used.
 
--> **WARNING:** Do not mix the use of this deprecated resource with the `resources` field in the `alicloud_network_acl` resource to bind VSW (Virtual Switch) to the same ACL. Using both methods simultaneously can cause conflicts and result in repeated apply operations that toggle between binding and unbinding VSWs. This resource is deprecated and should be replaced with the `resources` field in `alicloud_network_acl`.
+~> **WARNING:** Do not mix the use of this deprecated resource with the `resources` field in the `alicloud_network_acl` resource to bind VSW (Virtual Switch) to the same ACL. Using both methods simultaneously can cause conflicts and result in repeated apply operations that toggle between binding and unbinding VSWs. This resource is deprecated and should be replaced with the `resources` field in `alicloud_network_acl`.
 
 -> **NOTE:** Available since v1.44.0.
 
@@ -71,7 +71,7 @@ resource "alicloud_network_acl_attachment" "default" {
 The following arguments are supported:
 
 * `network_acl_id` - (Required, ForceNew, String) The id of the network acl, the field can't be changed.
-* `resources` - (Required) List of the resources associated with the network acl. See [`resources`](#resources) below.
+* `resources` - (Required, List) List of the resources associated with the network acl. See [`resources`](#resources) below.
 
 ---
 

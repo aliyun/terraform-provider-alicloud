@@ -44,6 +44,7 @@ resource "alicloud_dbfs_auto_snap_shot_policy" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `policy_name` - (Required, String) Automatic snapshot policy name
 * `repeat_weekdays` - (Required, List) A collection of automatic snapshots performed on several days of the week. Value range: 1~7, for example, `1` means Monday.
 * `retention_days` - (Required, Int) Automatic snapshot retention days.
@@ -52,6 +53,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The `key` of the resource supplied above.
 * `applied_dbfs_number` - (Int) The number of database file systems set by the automatic snapshot policy.
 * `create_time` - (String) The creation time of the resource
@@ -63,6 +65,7 @@ The following attributes are exported:
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Auto Snap Shot Policy.
 * `delete` - (Defaults to 5 mins) Used when delete the Auto Snap Shot Policy.
 * `update` - (Defaults to 5 mins) Used when update the Auto Snap Shot Policy.

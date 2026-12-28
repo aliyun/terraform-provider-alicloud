@@ -72,8 +72,8 @@ The following arguments are supported:
   - `false`: Do not delete.
 * `description` - (Optional, String) Application Description
 * `enable_log` - (Optional, Bool) Whether to enable the log.
-  - true: On
-  - false: Close
+  - `true`: On
+  - `false`: Close
 * `group_id` - (Required, ForceNew, String) Application ID
 * `max_concurrency` - (Optional, Int) The maximum number of instances running at the same time. The default value is 1, that is, the last trigger is not completed, and the next trigger will not be performed even at the running time.
 * `max_jobs` - (Optional, ForceNew, Computed, Int) Application Grouping Configurable Maximum Number of Tasks

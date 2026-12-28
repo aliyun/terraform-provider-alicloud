@@ -57,6 +57,7 @@ The following attributes are exported:
 ### `owner`
 
 The `owner` element supports the following:
+
 * `user_id` - (Computed, String) The owner's user UID, as returned in `UserId`.
 * `user_name` - (Computed, String) The user name of the owner.
 * `user_kp` - (Computed, String) The owner's user UID, as returned in `UserKp`.
@@ -66,6 +67,7 @@ The `owner` element supports the following:
 ### `conditions`
 
 The `conditions` element supports the following:
+
 * `type` - (Computed, String) The type of the stage. Valid values: `CREATING`, `WORKSPACE_CREATED`, `MEMBERS_ADDED`, `ENABLED`.
 * `code` - (Computed, Int) The stage return code. `200` means the stage succeeded.
 * `message` - (Computed, String) The error message of the stage. The value is empty when the return code is `200`.
@@ -73,6 +75,7 @@ The `conditions` element supports the following:
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions. Values use the Go duration syntax, for example `10m` or `1h`; an operation that is not set uses the default shown below:
+
 * `create` - (String, Defaults to `20 mins`) Used when create the Default Workspace.
 
 ## Import

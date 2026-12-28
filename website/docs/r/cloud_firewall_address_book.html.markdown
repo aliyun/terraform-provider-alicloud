@@ -50,7 +50,7 @@ The following arguments are supported:
   -> **NOTE:** From version 1.213.1, `group_type` can be set to `ipv6`, `domain`, `port`. From version 1.286.0, `group_type` can be set to `asset`, `assetIpv6`.
 * `description` - (Required, String) The description of the Address Book.
 * `auto_add_tag_ecs` - (Optional, Int) Whether you want to automatically add new matching tags of the ECS IP address to the Address Book. Valid values: `0`, `1`.
-* `tag_relation` - (Optional, Computed, String) The logical relation among the ECS tags that to be matched. Default value: `and`. Valid values:
+* `tag_relation` - (Optional, Computed, String) The logical relation among the ECS tags that to be matched. Defaults to `and`. Valid values:
   - `and`: Only the public IP addresses of ECS instances that match all the specified tags can be added to the Address Book.
   - `or`: The public IP addresses of ECS instances that match one of the specified tags can be added to the Address Book.
 * `lang` - (Optional, String) The language of the content within the request and response. Valid values: `zh`, `en`.

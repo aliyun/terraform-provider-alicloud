@@ -111,11 +111,11 @@ The following arguments are supported:
 * `metric` - (Required, ForceNew, String) The name of the metric, such as `CPUUtilization` and `networkin_rate`. For more information, see [Metrics Reference](https://www.alibabacloud.com/help/doc-detail/28619.htm).
 * `contact_groups` - (Required, List) List contact groups of the alarm rule, which must have been created on the console.
 * `metric_dimensions` - (Optional, Computed, String, Available since v1.173.0) Map of the resources associated with the alarm rule, such as "instanceId", "device" and "port". Each key's value is a string, and it uses comma to split multiple items. For more information, see [Metrics Reference](https://www.alibabacloud.com/help/doc-detail/28619.htm). This parameter conflicts with `dimensions`.
-* `effective_interval` - (Optional, String, Available since v1.50.0) The interval of effecting alarm rule. It format as "hh:mm-hh:mm", like "0:00-4:00". Default value: `00:00-23:59`. This parameter conflicts with `start_time`, `end_time`.
-* `period` - (Optional, Int) The statistical period of the metric. Unit: seconds. Default value: `300`.
-* `silence_time` - (Optional, Int) Notification silence period in the alarm state, in seconds. Default value: `86400`. Valid value range: [300, 86400].
+* `effective_interval` - (Optional, String, Available since v1.50.0) The interval of effecting alarm rule. It format as "hh:mm-hh:mm", like "0:00-4:00". Defaults to `00:00-23:59`. This parameter conflicts with `start_time`, `end_time`.
+* `period` - (Optional, Int) The statistical period of the metric. Unit: seconds. Defaults to `300`.
+* `silence_time` - (Optional, Int) Notification silence period in the alarm state, in seconds. Defaults to `86400`. Valid value range: [300, 86400].
 * `webhook`- (Optional, String, Available since v1.46.0) The webhook that should be called when the alarm is triggered. Currently, only http protocol is supported. Default is empty string.
-* `enabled` - (Optional, Bool) Whether to enable alarm rule. Default value: `true`.
+* `enabled` - (Optional, Bool) Whether to enable alarm rule. Defaults to `true`.
 * `escalations_critical` - (Optional, Computed, Set, Available since v1.94.0) A configuration of critical alarm. See [`escalations_critical`](#escalations_critical) below.
 * `escalations_info` - (Optional, Computed, Set, Available since v1.94.0) A configuration of critical info. See [`escalations_info`](#escalations_info) below.
 * `escalations_warn` - (Optional, Computed, Set, Available since v1.94.0) A configuration of critical warn. See [`escalations_warn`](#escalations_warn) below.
@@ -137,12 +137,12 @@ The following arguments are supported:
 
 The escalations_critical supports the following:
 
-* `comparison_operator` - (Optional, String) Critical level alarm comparison operator. Default value: `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `comparison_operator` - (Optional, String) Critical level alarm comparison operator. Defaults to `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
-* `statistics` - (Optional, String) Critical level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs). Default Value: `Average`.
+* `statistics` - (Optional, String) Critical level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs). Defaults to `Average`.
 * `threshold` - (Optional, String) Critical level alarm threshold value, which must be a numeric value currently.
-* `times` - (Optional, Int) Critical level alarm retry times. Default value: `3`.
+* `times` - (Optional, Int) Critical level alarm retry times. Defaults to `3`.
 
 ---
 
@@ -150,12 +150,12 @@ The escalations_critical supports the following:
 
 The escalations_info supports the following:
 
-* `comparison_operator` - (Optional, String) Info level alarm comparison operator. Default value: `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `comparison_operator` - (Optional, String) Info level alarm comparison operator. Defaults to `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional, String) Info level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs).
 * `threshold` - (Optional, String) Info level alarm threshold value, which must be a numeric value currently.
-* `times` - (Optional, Int) Info level alarm retry times. Default value: `3`.
+* `times` - (Optional, Int) Info level alarm retry times. Defaults to `3`.
 
 ---
 
@@ -163,12 +163,12 @@ The escalations_info supports the following:
 
 The escalations_warn supports the following:
 
-* `comparison_operator` - (Optional, String) Warn level alarm comparison operator. Default value: `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
+* `comparison_operator` - (Optional, String) Warn level alarm comparison operator. Defaults to `>`. Valid values: `>`, `>=`, `<`, `<=`, `!=`, `==`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, `LessThanLastPeriod`.
 
   -> **NOTE:** From version 1.231.0, `comparison_operator` can be set to `==`.
 * `statistics` - (Optional, String) Warn level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs).
 * `threshold` - (Optional, String) Warn level alarm threshold value, which must be a numeric value currently.
-* `times` - (Optional, Int) Warn level alarm retry times. Default value: `3`.
+* `times` - (Optional, Int) Warn level alarm retry times. Defaults to `3`.
 
 ---
 
@@ -193,7 +193,7 @@ The targets supports the following:
 * `json_params` - (Optional, String) The parameters of the alert callback. The parameters are in the JSON format.
 * `level` - (Optional, String) The level of the alert. Valid values: `Critical`, `Warn`, `Info`.
 * `arn` - (Optional, String) The Alibaba Cloud Resource Name (ARN) of the resource. Simple Message Queue (formerly MNS) (SMQ), Auto Scaling, Simple Log Service, and Function Compute are supported:
-  - SMQ: `acs:mns:{regionId}:{userId}:/{Resource type}/{Resource name}/message`. {regionId}: the region ID of the SMQ queue or topic. {userId}: the ID of the Alibaba Cloud account that owns the resource. {Resource type}: the type of the resource for which alerts are triggered. Valid values: `queues` and `topics`. {Resource name}: the resource name. If the resource type is queues, the resource name is the queue name. If the resource type is topics, the resource name is the topic name.
+  - `SMQ`: `acs:mns:{regionId}:{userId}:/{Resource type}/{Resource name}/message`. {regionId}: the region ID of the SMQ queue or topic. {userId}: the ID of the Alibaba Cloud account that owns the resource. {Resource type}: the type of the resource for which alerts are triggered. Valid values: `queues` and `topics`. {Resource name}: the resource name. If the resource type is queues, the resource name is the queue name. If the resource type is topics, the resource name is the topic name.
   - Auto Scaling: `acs:ess:{regionId}:{userId}:scalingGroupId/{Scaling group ID}:scalingRuleId/{Scaling rule ID}`
   - Simple Log Service: `acs:log:{regionId}:{userId}:project/{Project name}/logstore/{Logstore name}`
   - Function Compute: `acs:fc:{regionId}:{userId}:services/{Service name}/functions/{Function name}`

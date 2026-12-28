@@ -93,7 +93,7 @@ The following arguments are supported:
 * `vpc_id` - (Optional, String, Available since v1.224.0) The ID of the VPC.
 * `transit_router_id` - (Optional, String) The ID of the transit router.
 * `transit_router_attachment_id` - (Optional, String, Available since v1.224.0) The ID of the Transit Router VPC Attachment.
-* `status` - (Optional, String) The status of the Transit Router VPC Attachment. Valid Values: `Attached`, `Attaching`, `Detaching`.
+* `status` - (Optional, String) The status of the Transit Router VPC Attachment. Valid values: `Attached`, `Attaching`, `Detaching`.
 * `order_type` - (Optional, String, Available since v2.7.0) The entity that pays the fees of the network instance. Valid values: `PayByCenOwner`, `PayByResourceOwner`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

@@ -84,14 +84,14 @@ The following arguments are supported:
 
 * `allocation_id` - (Required, ForceNew, String) The first ID of the resource
 * `instance_id` - (Required, ForceNew, String) Instance ID
-* `instance_type` - (Optional, ForceNew, Computed, String) The type of the EIP instance. Value:
+* `instance_type` - (Optional, ForceNew, Computed, String) The type of the EIP instance. Defaults to `EnsInstance`. Valid values:
   - `Nat`:NAT gateway.
   - `SlbInstance`: Server Load Balancer (ELB).
   - `NetworkInterface`: Secondary ENI.
-  - `EnsInstance` (default): The ENS instance.
-* `standby` - (Optional, ForceNew, Bool) Indicates whether the EIP is a backup EIP. Value:
-  - true: Spare.
-  - false: not standby.
+  - `EnsInstance`: The ENS instance.
+* `standby` - (Optional, ForceNew, Bool) Indicates whether the EIP is a backup EIP. Valid values:
+  - `true`: Spare.
+  - `false`: not standby.
 
 ## Attributes Reference
 

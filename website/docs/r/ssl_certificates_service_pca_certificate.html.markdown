@@ -91,7 +91,7 @@ For country codes, see the **International Codes** section in [Managing Company 
 
   -> **NOTE:**  We recommend setting it to 5–10 years.
 
-* `certificate_type` - (Optional, ForceNew, Computed, String, Available since v1.269.0) The type of the CA certificate. Default value: `ROOT`. Valid values:
+* `certificate_type` - (Optional, ForceNew, Computed, String, Available since v1.269.0) The type of the CA certificate. Defaults to `ROOT`. Valid values:
   - `ROOT`: A root CA certificate.
   - `SUB_ROOT`: A subordinate CA certificate.
 

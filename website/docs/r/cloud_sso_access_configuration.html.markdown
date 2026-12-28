@@ -72,7 +72,7 @@ The following arguments are supported:
 * `relay_state` - (Optional, String) The RelayState of the Access Configuration, Cloud SSO users use this access configuration to access the RD account, the initial access page address. Must be the Alibaba Cloud console page, the default is the console home page.
 * `description` - (Optional, String) The description of the access configuration. The description can be up to `1024` characters in length.
 * `permission_policies` - (Optional, Set) The Policy List. See [`permission_policies`](#permission_policies) below.
-* `force_remove_permission_policies` - (Optional, Bool) This parameter is used to force deletion `permission_policies`. Valid Value: `true`, `false`.
+* `force_remove_permission_policies` - (Optional, Bool) This parameter is used to force deletion `permission_policies`. Valid values: `true`, `false`.
 
   -> **NOTE:** The `permission_policies` will be removed automatically when the resource is deleted, please operate with caution. If there are left more permission policies in the access configuration, please remove them before deleting the access configuration.
 

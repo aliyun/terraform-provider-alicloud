@@ -104,9 +104,9 @@ The following arguments are supported:
 * `vswitch_id` - (Required, ForceNew, String)The ID of the vSwitch that is associated with the specified VPC.
 * `db_proxy_connection_prefix` - (Optional, Computed, String) The new prefix of the proxy endpoint. Enter a prefix.
 * `db_proxy_connect_string_port` - (Optional, Computed, Int) The port number that is associated with the proxy endpoint.
-* `db_proxy_instance_type` - (Optional, Computed, String, Available since v1.230.0) The database proxy type. Valid values:
+* `db_proxy_instance_type` - (Optional, Computed, String, Available since v1.230.0) The database proxy type. Defaults to `exclusive`. Valid values:
   - `common`: universal proxy.
-  - `exclusive`: Exclusive proxy (default).
+  - `exclusive`: Exclusive proxy.
 * `effective_time` - (Optional, Computed, String) When modifying the number of proxy instances,The time when you want to apply the new database proxy settings.Valid values:
   - `Immediate`: ApsaraDB RDS immediately applies the new settings.
   - `MaintainTime`: ApsaraDB RDS applies the new settings during the maintenance window that you specified. For more information, see Modify the maintenance window.
@@ -120,12 +120,12 @@ The following arguments are supported:
   -> **NOTE:** Note If the instance runs PostgreSQL, you can enable only the read/write splitting feature, which is specified by ReadWriteSpliting.
 
 * `db_proxy_features` - (Optional, Computed, String) The features that you want to enable for the proxy endpoint. If you specify more than one feature, separate the features with semicolons (;). Format: Feature 1:Status;Feature 2:Status;.... Do not add a semicolon (;) at the end of the last value. Valid feature values:
-  - ReadWriteSpliting: read/write splitting.
-  - ConnectionPersist: connection pooling.
-  - TransactionReadSqlRouteOptimizeStatus: transaction splitting.
+  - `ReadWriteSpliting`: read/write splitting.
+  - `ConnectionPersist`: connection pooling.
+  - `TransactionReadSqlRouteOptimizeStatus`: transaction splitting.
     Valid status values:
-    - 1: enabled.
-    - 0: disabled.
+    * `1`: enabled.
+    * `0`: disabled.
 
   -> **NOTE:** Note You must specify this parameter only when the read/write splitting feature is enabled.
 
@@ -135,10 +135,10 @@ The following arguments are supported:
 
   -> **NOTE:** Note If you set the ReadOnlyInstanceDistributionType parameter to Custom, you must specify the ReadOnlyInstanceWeight parameter.
 
-* `read_only_instance_weight` - (Optional, Computed) A list of the read weights of the instance and its read-only instances.  It contains two sub-fields(`instance_id` and weight). Read weights increase in increments of 100, and the maximum read weight is 10000. See [`read_only_instance_weight`](#read_only_instance_weight) below.
+* `read_only_instance_weight` - (Optional, Computed, List) A list of the read weights of the instance and its read-only instances.  It contains two sub-fields(`instance_id` and weight). Read weights increase in increments of 100, and the maximum read weight is 10000. See [`read_only_instance_weight`](#read_only_instance_weight) below.
 * `db_proxy_endpoint_read_write_mode` - (Optional, Computed, String) The read and write attributes of the proxy terminal. Valid values:
-  - ReadWrite: The proxy terminal connects to the primary instance and can receive both read and write requests.
-  - ReadOnly: The proxy terminal does not connect to the primary instance and can receive only read requests. This is the default value.
+  - `ReadWrite`: The proxy terminal connects to the primary instance and can receive both read and write requests.
+  - `ReadOnly`: The proxy terminal does not connect to the primary instance and can receive only read requests. This is the default value.
 
   -> **NOTE:** Note This setting causes your instance to restart. Proceed with caution.
 

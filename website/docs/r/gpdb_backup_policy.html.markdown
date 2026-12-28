@@ -97,13 +97,13 @@ Terraform cannot destroy resource `alicloud_gpdb_backup_policy`. Terraform will 
 
 The following arguments are supported:
 
-* `backup_retention_period` - (Optional, Computed, Int) Data backup retention days. Valid values: `1` to `7`. Default value: `7`.
+* `backup_retention_period` - (Optional, Computed, Int) Data backup retention days. Defaults to `7`. Valid values: `1` to `7`.
 * `db_instance_id` - (Required, ForceNew, String) The instance ID.
 
   -> **NOTE:**  You can call the [DescribeDBInstances](~~ 86911 ~~) operation to view the details of all AnalyticDB PostgreSQL instances in the target region, including the instance ID.
 * `enable_recovery_point` - (Optional, Computed, Bool) Whether to enable automatic recovery points. Value Description:
-  - **true**: enabled.
-  - **false**: Closed.
+  - `true`: enabled.
+  - `false`: Closed.
 * `preferred_backup_period` - (Required, String) Data backup cycle. Separate multiple values with commas (,). Supported values:
   - `Monday`: Monday.
   - `Tuesday`: Tuesday.

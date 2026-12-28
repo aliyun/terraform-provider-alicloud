@@ -117,18 +117,18 @@ resource "alicloud_bailian_model_permission" "closed" {
 
 The following arguments are supported:
 
-* `workspace_id` - (Required, ForceNew) The workspace id. Model permissions are scoped per workspace. Changing this creates a new resource.
-* `access_all_entities` - (Optional) One-shot bulk-action trigger: `OPEN` grants all models, `CLOSE` revokes every model not granted by a `models` entry, `KEEP` keeps per-model grants (default). `CLOSE` is a default deny, not a revoke-all: the `models` entries are still applied alongside it, so a listed model keeps the actions set to `true` — `CLOSE` with `models` expresses authorizing exactly the listed grants (see the note under "Revoke unlisted models"). To revoke every model permission, destroy the resource: delete issues the bulk `CLOSE` action alone and clears all grants. ListModelPermissions does not return this value, so it is preserved from configuration across refresh; set it then change or remove it to perform the action again. When omitted, no bulk action is sent (KEEP). `models` always keeps exactly the configured entries in every mode — models granted out of band or by the bulk `OPEN` action never enter the list (see the note under "Grant all models").
+* `workspace_id` - (Required, ForceNew, String) The workspace id. Model permissions are scoped per workspace. Changing this creates a new resource.
+* `access_all_entities` - (Optional, String) One-shot bulk-action trigger: `OPEN` grants all models, `CLOSE` revokes every model not granted by a `models` entry, `KEEP` keeps per-model grants. Defaults to `KEEP`. `CLOSE` is a default deny, not a revoke-all: the `models` entries are still applied alongside it, so a listed model keeps the actions set to `true` — `CLOSE` with `models` expresses authorizing exactly the listed grants (see the note under "Revoke unlisted models"). To revoke every model permission, destroy the resource: delete issues the bulk `CLOSE` action alone and clears all grants. ListModelPermissions does not return this value, so it is preserved from configuration across refresh; set it then change or remove it to perform the action again. When omitted, no bulk action is sent (KEEP). `models` always keeps exactly the configured entries in every mode — models granted out of band or by the bulk `OPEN` action never enter the list (see the note under "Grant all models").
 * `models` - (Required, List) The per-model permission list. Each element has the fields below. An explicitly empty list is rejected at plan time: the flat form encoding drops empty entries (indistinguishable from omitting them), so an empty list cannot be expressed on the wire. An entry with every action `false` expresses an explicitly revoked model; entries are applied alongside `access_all_entities`, so with `CLOSE` the listed grants are kept and every other model is revoked. To revoke every model permission, destroy the resource. The list always mirrors exactly the configured entries: a model granted out of band never enters `models` and never drifts the state — add an entry for it to manage it, or revoke it with an all-false entry or a `CLOSE` apply. See [`models`](#models) below.
 
 ### `models`
 
 ListModelPermissions (`authorizationScope=AUTHORIZED`) only returns models with at least one granted action, so an entry whose permissions are all `false` is read back as all-false rather than dropped — an all-false entry in the configuration converges instead of drifting on every plan.
 
-* `model` - (Required) The model identifier.
-* `inference` - (Required) Whether inference is allowed.
-* `fine_tune` - (Required) Whether fine-tuning is allowed.
-* `deploy` - (Required) Whether deployment is allowed.
+* `model` - (Required, String) The model identifier.
+* `inference` - (Required, Bool) Whether inference is allowed.
+* `fine_tune` - (Required, Bool) Whether fine-tuning is allowed.
+* `deploy` - (Required, Bool) Whether deployment is allowed.
 
 ## Attributes Reference
 

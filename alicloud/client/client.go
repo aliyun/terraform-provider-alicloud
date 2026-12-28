@@ -4206,11 +4206,14 @@ func (client *AliyunClient) RoaWithContext(ctx context.Context, method string, a
 	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
 	endpoint, err := client.loadApiEndpointWithContext(ctx, apiProductCode)
 	if err != nil {
-		return nil, err
+		// Endpoint resolution happens before the target request is built, so a
+		// failure here (including a context cancellation during discovery) is a
+		// preflight failure that cannot have sent the request.
+		return nil, newRoaPreflightError(err)
 	}
 	credential, err := client.config.Credential.GetCredential()
 	if err != nil || credential == nil {
-		return nil, fmt.Errorf("get credential failed. Error: %#v", err)
+		return nil, newRoaPreflightError(fmt.Errorf("get credential failed. Error: %#v", err))
 	}
 
 	signed := tea.NewRequest()
@@ -4285,12 +4288,12 @@ func (client *AliyunClient) RoaWithContext(ctx context.Context, method string, a
 	}
 	useProxy, proxyURL, noProxyHost, proxyErr := client.resolveTeaProxy(endpoint)
 	if proxyErr != nil {
-		return nil, proxyErr
+		return nil, newRoaPreflightError(proxyErr)
 	}
 	if useProxy {
 		parsedProxy, parseErr := url.Parse(proxyURL)
 		if parseErr != nil {
-			return nil, parseErr
+			return nil, newRoaPreflightError(parseErr)
 		}
 		if parsedProxy.User != nil {
 			proxyWithCredentials := *parsedProxy
@@ -4473,6 +4476,31 @@ type RoaTransportError struct{ Err error }
 
 func (e *RoaTransportError) Error() string { return fmt.Sprintf("ROA transport failed: %v", e.Err) }
 func (e *RoaTransportError) Unwrap() error { return e.Err }
+
+// RoaPreflightError marks a failure while preparing a ROA request, before any
+// HTTP exchange was attempted: endpoint resolution, credential lookup or proxy
+// setup. Unlike RoaRequestConfigError, which callers also
+// use to carry a context error from an in-flight exchange aborted after the
+// request was sent, this type always proves the target request was not sent.
+type RoaPreflightError struct{ Err error }
+
+func (e *RoaPreflightError) Error() string {
+	return fmt.Sprintf("ROA request preflight failed: %v", e.Err)
+}
+func (e *RoaPreflightError) Unwrap() error { return e.Err }
+
+// newRoaPreflightError wraps a preflight failure in RoaPreflightError without
+// double-wrapping an error that already carries the type.
+func newRoaPreflightError(err error) error {
+	if err == nil {
+		return nil
+	}
+	var preflightErr *RoaPreflightError
+	if errors.As(err, &preflightErr) {
+		return err
+	}
+	return &RoaPreflightError{Err: err}
+}
 
 // RoaRequestConfigError marks a failure before any HTTP request was sent.
 type RoaRequestConfigError struct{ Err error }

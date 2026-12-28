@@ -122,17 +122,17 @@ resource "alicloud_privatelink_vpc_endpoint_connection" "example" {
 The following arguments are supported:
 
 * `bandwidth` - (Optional, Computed, Int) The bandwidth of the endpoint connection. Unit: Mbit/s. Valid values vary based on the service resource type:
-  - NLB: `100` to `50000`.
-  - ALB: `100` to `25000`.
-  - CLB: `100` to `10240`; default `3072`.
-  - GWLB: `100` to `25000`.
+  - `NLB`: `100` to `50000`.
+  - `ALB`: `100` to `25000`.
+  - `CLB`: `100` to `10240`; default `3072`.
+  - `GWLB`: `100` to `25000`.
 * `traffic_control_mode` - (Optional, Computed, String) The traffic control mode of the endpoint connection. Valid values: `Scalability` and `BandwidthLimit`. When the value is `BandwidthLimit`, the `bandwidth` parameter takes effect and specifies the bandwidth upper limit. When the value is `Scalability`, the bandwidth is auto-elastic and the `bandwidth` parameter is ignored.
   - When the service resource is NLB, `traffic_control_mode` defaults to `Scalability`. You can set it to `BandwidthLimit` and modify `bandwidth` to provide a bandwidth limit.
   - When the service resource is CLB, only `BandwidthLimit` is supported, which provides a default rate limit for each endpoint.
   - When the service resource is GWLB, only `Scalability` is supported.
-* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Defaults to `false`. Valid values:
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the DryRunOperation error code is returned.
-  - **false (default)**: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
+  - `false`: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
 * `endpoint_id` - (Required, ForceNew, String) The endpoint ID.
 * `service_id` - (Required, ForceNew, String) The endpoint service ID.
 

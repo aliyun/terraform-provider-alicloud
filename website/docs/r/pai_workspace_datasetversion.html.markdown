@@ -11,6 +11,7 @@ description: |-
 Provides a PAI Workspace Datasetversion resource.
 
 For information about PAI Workspace Dataset Version and how to use it, see [What is Dataset Version](https://next.api.alibabacloud.com/document/AIWorkSpace/2021-02-04/CreateDatasetVersion).
+
 -> **NOTE:** Available since v1.236.0.
 
 ## Example Usage
@@ -97,7 +98,7 @@ The following arguments are supported:
   - `ITAG`: A dataset generated from iTAG annotation results.
   - `USER`: A user-registered dataset.
 
-  Default value: `USER`.
+  Defaults to `USER`.
 * `uri` - (Required, ForceNew, String) The Uri configuration sample is as follows:
   - The data source type is OSS:'oss:// bucket.endpoint/object'
   - The data source type is NAS:

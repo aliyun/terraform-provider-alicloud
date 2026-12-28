@@ -80,7 +80,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by mobile phone name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `zone_id` - (Optional, String) The zone ID of the ECP instance.
-* `enable_details` - (Optional, Bool) Specifies whether to fetch the VNC login address of the instance. Default value: `false`.
+* `enable_details` - (Optional, Bool) Specifies whether to fetch the VNC login address of the instance. Defaults to `false`.
 
 ## Attributes Reference
 

@@ -88,7 +88,7 @@ The following arguments are supported:
 * `engine_version` - (Required, String) Database version. Value options can refer to the latest docs [CreateDBInstance](https://www.alibabacloud.com/help/en/doc-detail/61884.htm) `EngineVersion`.
 
   -> **NOTE:** From version 1.225.1, `engine_version` can be modified.
-* `storage_engine` - (Optional, ForceNew, Computed, String) The storage engine of the instance. Default value: `WiredTiger`. Valid values: `WiredTiger`, `RocksDB`.
+* `storage_engine` - (Optional, ForceNew, Computed, String) The storage engine of the instance. Defaults to `WiredTiger`. Valid values: `WiredTiger`, `RocksDB`.
 * `storage_type` - (Optional, Computed, String, Available since v1.225.1) The storage type of the instance. Valid values: `cloud_essd1`, `cloud_essd2`, `cloud_essd3`, `cloud_auto`, `local_ssd`.
 
   -> **NOTE:** From version 1.229.0, `storage_type` can be modified. However, `storage_type` can only be modified to `cloud_auto`.
@@ -109,10 +109,10 @@ The following arguments are supported:
 * `security_group_id` - (Optional, Computed, String, Available since v1.76.0) The Security Group ID of ECS.
 * `network_type` - (Optional, ForceNew, Computed, String, Available since v1.161.0) The network type of the instance. Valid values:`Classic` or `VPC`.
 * `name` - (Optional, String) The name of DB instance. It must be 2 to 256 characters in length.
-* `instance_charge_type` - (Optional, Computed, String) The billing method of the instance. Default value: `PostPaid`. Valid values: `PrePaid`, `PostPaid`.
+* `instance_charge_type` - (Optional, Computed, String) The billing method of the instance. Defaults to `PostPaid`. Valid values: `PrePaid`, `PostPaid`.
 
   -> **NOTE:** It can be modified from `PostPaid` to `PrePaid` after version v1.141.0.
-* `period` - (Optional, Computed, Int) The duration that you will buy DB instance (in month). It is valid when `instance_charge_type` is `PrePaid`. Default value: `1`. Valid values: `1~9`, 12, 24, 36.
+* `period` - (Optional, Computed, Int) The duration that you will buy DB instance (in month). It is valid when `instance_charge_type` is `PrePaid`. Defaults to `1`. Valid values: `1~9`, 12, 24, 36.
 * `security_ip_list` - (Optional, Computed, Set) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]). System default to `["127.0.0.1"]`.
 * `security_ip_groups` - (Optional, Set) The list of named security IP groups. Each element represents a separate IP whitelist group managed independently from `security_ip_list` (which manages the `default` group). See [`security_ip_groups`](#security_ip_groups) below.
 * `account_password` - (Optional, Sensitive, String) Password of the root account. It is a string of 6 to 32 characters and is composed of letters, numbers, and underlines.
@@ -120,10 +120,10 @@ The following arguments are supported:
 * `account_password_wo_version` - (Optional, Int, Available since v2.2.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `account_password_wo` changes. This parameter must be specified together with `account_password_wo`.
 * `kms_encrypted_password` - (Optional, String, Available since v1.57.1) An KMS encrypts password used to a instance. If the `account_password` is filled in, this field will be ignored.
 * `kms_encryption_context` - (Optional, MapString, Available since v1.57.1) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating instance with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
-* `encrypted` - (Optional, ForceNew, Bool, Available since v1.260.0) Whether to enable cloud disk encryption. Default value: `false`. Valid values: `true`, `false`.
+* `encrypted` - (Optional, ForceNew, Bool, Available since v1.260.0) Whether to enable cloud disk encryption. Defaults to `false`. Valid values: `true`, `false`.
 * `cloud_disk_encryption_key` - (Optional, ForceNew, String, Available since v1.260.0) The ID of the encryption key.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.161.0) The ID of the Resource Group.
-* `auto_renew` - (Optional, Bool, Available since v1.141.0) Auto renew for prepaid. Default value: `false`. Valid values: `true`, `false`.
+* `auto_renew` - (Optional, Bool, Available since v1.141.0) Auto renew for prepaid. Defaults to `false`. Valid values: `true`, `false`.
 * `auto_renew_duration` - (Optional, Computed, Int, Available since v1.271.0) The auto-renewal period. Unit: months. Valid values: `1` to `12`.
 
   -> **NOTE:** If `auto_renew` is set to `true`, `auto_renew_duration` must be set.
@@ -143,7 +143,7 @@ The following arguments are supported:
 * `log_backup_retention_period` - (Optional, Computed, Int, Available since v1.259.0) The number of days for which log backups are retained. Valid values: `7` to `730`.
 
   -> **NOTE:** `log_backup_retention_period` is valid only when `enable_backup_log` is set to `1`.
-* `snapshot_backup_type` - (Optional, Computed, String, Available since v1.253.0) The snapshot backup type. Default value: `Standard`. Valid values:
+* `snapshot_backup_type` - (Optional, Computed, String, Available since v1.253.0) The snapshot backup type. Defaults to `Standard`. Valid values:
   - `Standard`: Standard backup.
   - `Flash`: Single-digit second backup.
 * `backup_interval` - (Optional, Computed, String, Available since v1.253.0) The frequency at which high-frequency backups are created. Valid values: `-1`, `15`, `30`, `60`, `120`, `180`, `240`, `360`, `480`, `720`.
@@ -173,7 +173,7 @@ The following arguments are supported:
 * `shard_list` - (Required, Set) The Shard nodes of the instance. The shard-node count can be purchased is in range of [2, 32]. See [`shard_list`](#shard_list) below.
 * `config_server_list` - (Optional, ForceNew, Computed, Set, Available since v1.223.0) The ConfigServer nodes of the instance. See [`config_server_list`](#config_server_list) below.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
-* `order_type` - (Optional, String, Available since v1.134.0) The type of configuration changes performed. Default value: `DOWNGRADE`. Valid values:
+* `order_type` - (Optional, String, Available since v1.134.0) The type of configuration changes performed. Defaults to `DOWNGRADE`. Valid values:
   - `UPGRADE`: The specifications are upgraded.
   - `DOWNGRADE`: The specifications are downgraded.
 
@@ -216,7 +216,7 @@ The shard_list supports the following:
 * `node_storage` - (Required, Int) The storage space of the shard node.
   - Custom storage space; value range: [10, 1,000]
   - 10-GB increments. Unit: GB.
-* `readonly_replicas` - (Optional, Computed, Int, Available since v1.126.0) The number of read-only nodes in shard node Default value: `0`. Valid values: `0` to `5`.
+* `readonly_replicas` - (Optional, Computed, Int, Available since v1.126.0) The number of read-only nodes in shard node. Defaults to `0`. Valid values: `0` to `5`.
 
 ---
 

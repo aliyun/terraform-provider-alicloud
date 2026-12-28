@@ -84,7 +84,7 @@ The entity_group supports the following:
   - `acs.asi.cluster`: ACS cluster.
 * `cluster_id` - (Optional, ForceNew, String) The ID of the cluster to integrate.
 * `entity_user_id` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The UID of the Alibaba Cloud account that owns the cluster. Specify it when the cluster belongs to another account, for example `data.alicloud_account.default.id` for a cluster in the current account.
-* `disable_policy_share` - (Optional, Bool, ForceNew, Available since v2.1.0) Specifies whether to disable unique policy binding. Default Value: `false`. Valid values: `true`, `false`.
+* `disable_policy_share` - (Optional, Bool, ForceNew, Available since v2.1.0) Specifies whether to disable unique policy binding. Defaults to `false`. Valid values: `true`, `false`.
 * `cluster_namespace` - (Optional, ForceNew, String, Available since v2.1.0) The namespace in which the add-on (probe) is deployed in the cluster, for example `arms-prom`.
 
   -> **NOTE:** If `disable_policy_share` is set to `true`, you can create multiple policies for a container cluster, and `cluster_namespace` is required.

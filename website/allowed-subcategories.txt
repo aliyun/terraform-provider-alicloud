@@ -68,6 +68,7 @@ E-MapReduce (EMR)
 ECS
 EDAS
 Eflo
+Egress Proxy Gateway (EPG)
 EIP Bandwidth Plan (CBWP)
 Elastic Accelerated Computing Instances (EAIS)
 Elastic Block Storage (EBS)
@@ -119,6 +120,8 @@ Operation Orchestration Service (OOS)
 OSS
 PAI
 PAI Flow
+PAI LLMTrace
+PAI Studio
 PAI Workspace
 PolarDB
 PolarDB-X

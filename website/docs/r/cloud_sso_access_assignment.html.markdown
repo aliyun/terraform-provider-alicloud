@@ -90,7 +90,7 @@ The following arguments are supported:
 * `principal_type` - (Required, ForceNew, String) The type of the CloudSSO identity. Valid values: `User`, `Group`.
 * `target_id` - (Required, ForceNew, String) The ID of the task object.
 * `target_type` - (Required, ForceNew, String) The type of the task object. Valid values: `RD-Account`.
-* `deprovision_strategy` - (Optional, String) Specifies whether to de-provision the access configuration when you remove the access permissions from the CloudSSO identity. Valid values: `DeprovisionForLastAccessAssignmentOnAccount` and `None`. Default Value: `DeprovisionForLastAccessAssignmentOnAccount`.
+* `deprovision_strategy` - (Optional, String) Specifies whether to de-provision the access configuration when you remove the access permissions from the CloudSSO identity. Defaults to `DeprovisionForLastAccessAssignmentOnAccount`. Valid values: `DeprovisionForLastAccessAssignmentOnAccount` and `None`.
 
   -> **NOTE:** When `deprovision_strategy` is `DeprovisionForLastAccessAssignmentOnAccount`, and the access assignment to be deleted is the last access assignment for the same account and the same AC, this option is used for the undeployment operation.
 

@@ -1,8 +1,11 @@
 package vpc
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
@@ -40,6 +43,12 @@ func ResourceAliCloudVpcRouteTargetGroup() *schema.Resource {
 			"create_time": {
 				Type:     schema.TypeString,
 				Computed: true,
+			},
+			"ip_version": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validators.StringInSlice([]string{"IPv4", "DualStack"}, false),
 			},
 			"resource_group_id": {
 				Type:     schema.TypeString,
@@ -97,7 +106,93 @@ func ResourceAliCloudVpcRouteTargetGroup() *schema.Resource {
 	}
 }
 
+// Joining the in-flight RPC prevents a late Create success from losing its ID.
+const vpcRouteTargetGroupLateResponseGrace = 30 * time.Second
+
+var vpcRouteTargetGroupRetryExecutor = helper.RetryWithPolicy[map[string]interface{}]
+
+type vpcRouteTargetGroupAttempt struct {
+	done chan struct{}
+	resp map[string]interface{}
+	err  error
+}
+
+func joinVpcRouteTargetGroupAttempts(attempts []*vpcRouteTargetGroupAttempt, grace time.Duration) (map[string]interface{}, error) {
+	var lastErr error
+	timer := time.NewTimer(grace)
+	defer timer.Stop()
+	for _, attempt := range attempts {
+		select {
+		case <-attempt.done:
+			if attempt.err == nil {
+				return attempt.resp, nil
+			}
+			lastErr = attempt.err
+		case <-timer.C:
+			for _, pending := range attempts {
+				select {
+				case <-pending.done:
+					if pending.err == nil {
+						return pending.resp, nil
+					}
+					lastErr = pending.err
+				default:
+				}
+			}
+			if lastErr == nil {
+				lastErr = context.DeadlineExceeded
+			}
+			return nil, lastErr
+		}
+	}
+	if lastErr == nil {
+		lastErr = context.DeadlineExceeded
+	}
+	return nil, lastErr
+}
+
+func vpcRouteTargetGroupRetryWithLateResponseGrace(ctx context.Context, timeout, grace time.Duration, policy helper.RetryPolicy, call func(context.Context) (map[string]interface{}, error)) (map[string]interface{}, error) {
+	var (
+		mu       sync.Mutex
+		attempts []*vpcRouteTargetGroupAttempt
+	)
+	transportCtx, transportCancel := context.WithTimeout(context.Background(), timeout+grace)
+	defer transportCancel()
+	trackedCall := func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		attempt := &vpcRouteTargetGroupAttempt{done: make(chan struct{})}
+		mu.Lock()
+		attempts = append(attempts, attempt)
+		mu.Unlock()
+		resp, err := call(transportCtx)
+		mu.Lock()
+		attempt.resp, attempt.err = resp, err
+		close(attempt.done)
+		mu.Unlock()
+		return resp, err
+	}
+	response, err := vpcRouteTargetGroupRetryExecutor(ctx, timeout, policy, trackedCall)
+	if err == nil || !errors.Is(err, context.DeadlineExceeded) {
+		return response, err
+	}
+	mu.Lock()
+	originalAttempts := append([]*vpcRouteTargetGroupAttempt(nil), attempts...)
+	mu.Unlock()
+	if result, joinErr := joinVpcRouteTargetGroupAttempts(originalAttempts, grace); joinErr == nil {
+		return result, nil
+	}
+	return response, err
+}
+
 func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta interface{}) error {
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutCreate))
+	defer cancel()
+	return resourceAliCloudVpcRouteTargetGroupCreateWithContext(opCtx, d, meta)
+}
+
+func resourceAliCloudVpcRouteTargetGroupCreateWithContext(opCtx context.Context, d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
 
@@ -108,7 +203,6 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 	var err error
 	request = make(map[string]interface{})
 	request["RegionId"] = client.RegionId
-	request["ClientToken"] = helper.BuildClientToken(action)
 
 	if v, ok := d.GetOk("route_target_group_name"); ok {
 		request["RouteTargetGroupName"] = v
@@ -137,24 +231,21 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 	if v, ok := d.GetOk("route_target_group_description"); ok {
 		request["RouteTargetGroupDescription"] = v
 	}
+	// IpVersion defaults to IPv4 server-side (hasServerDefaultValue); only send
+	// it when the user explicitly set it, mirroring the other GetOk-gated
+	// optional create params.
+	if v, ok := d.GetOk("ip_version"); ok {
+		request["IpVersion"] = v
+	}
 	request["VpcId"] = d.Get("vpc_id")
 	request["ConfigMode"] = d.Get("config_mode")
-	wait := helper.IncrementalWait(5*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-		if err != nil {
-			// ResourceNotFound.GatewayLoadBalancerEndpoint is retryable: the
-			// referenced GWLB endpoint may be Active in the Privatelink service
-			// but not yet propagated to the VPC RouteTargetGroup backend's
-			// endpoint registry (cross-service eventual consistency). Retry to
-			// give the backend time to register the freshly-created endpoint.
-			if errs.IsExpectedErrors(err, []string{"TaskConflict", "ResourceNotFound.GatewayLoadBalancerEndpoint"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	request["ClientToken"] = helper.BuildClientToken(action)
+	deadline, _ := opCtx.Deadline()
+	response, err = vpcRouteTargetGroupRetryWithLateResponseGrace(opCtx, client.GetRetryTimeout(time.Until(deadline)), vpcRouteTargetGroupLateResponseGrace, helper.DefaultWritePolicy().WithExtraCodes("TaskConflict", "ResourceNotFound.GatewayLoadBalancerEndpoint", "IncorrectStatus.Ipv6Address"), func(ctx context.Context) (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		return client.RpcPostWithContext(ctx, "Vpc", "2016-04-28", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 
@@ -164,9 +255,21 @@ func resourceAliCloudVpcRouteTargetGroupCreate(d *schema.ResourceData, meta inte
 
 	d.SetId(fmt.Sprint(response["RouteTargetGroupId"]))
 
+	waitCtx := opCtx
+	waitDeadline := deadline
+	if opCtx.Err() != nil {
+		if d.HasChange("tags") {
+			return fmt.Errorf("CreateRouteTargetGroup succeeded with ID %s after the operation deadline, but applying tags remains pending", d.Id())
+		}
+		var recoveryCancel context.CancelFunc
+		waitCtx, recoveryCancel = context.WithTimeout(context.Background(), vpcRouteTargetGroupLateResponseGrace)
+		defer recoveryCancel()
+		waitDeadline = time.Now().Add(vpcRouteTargetGroupLateResponseGrace)
+	}
+
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := helper.BuildStateConf([]string{}, []string{"Available", "Switched", "Unavailable", "Abnormal"}, d.Timeout(schema.TimeoutCreate), 10*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "Status", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	stateConf := helper.BuildStateConf([]string{}, []string{"Available", "Switched", "Unavailable", "Abnormal"}, time.Until(waitDeadline), 10*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "Status", []string{}))
+	if _, err := stateConf.WaitForStateContext(waitCtx); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
@@ -203,6 +306,7 @@ func resourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta interf
 
 	d.Set("config_mode", objectRaw["ConfigMode"])
 	d.Set("create_time", objectRaw["CreateTime"])
+	d.Set("ip_version", objectRaw["IpVersion"])
 	d.Set("resource_group_id", objectRaw["ResourceGroupId"])
 	d.Set("route_target_group_description", objectRaw["RouteTargetGroupDescription"])
 	d.Set("route_target_group_name", objectRaw["RouteTargetGroupName"])
@@ -246,6 +350,12 @@ func resourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta interf
 }
 
 func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta interface{}) error {
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer cancel()
+	return resourceAliCloudVpcRouteTargetGroupUpdateWithContext(opCtx, d, meta)
+}
+
+func resourceAliCloudVpcRouteTargetGroupUpdateWithContext(opCtx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -290,31 +400,37 @@ func resourceAliCloudVpcRouteTargetGroupUpdate(d *schema.ResourceData, meta inte
 		request["RouteTargetGroupDescription"] = d.Get("route_target_group_description")
 	}
 
+	if d.HasChange("ip_version") {
+		update = true
+		request["IpVersion"] = d.Get("ip_version")
+	}
+
 	if update {
-		wait := helper.IncrementalWait(5*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-			if err != nil {
-				// ResourceNotFound.GatewayLoadBalancerEndpoint is retryable on
-				// Update for the same cross-service propagation reason as Create
-				// (see CreateRouteTargetGroup): a referenced GWLB endpoint may be
-				// Active in Privatelink but not yet registered in the RouteTargetGroup
-				// backend. Retry to let the backend catch up.
-				if errs.IsExpectedErrors(err, []string{"TaskConflict", "ResourceNotFound.GatewayLoadBalancerEndpoint"}) || helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		deadline, _ := opCtx.Deadline()
+		response, err = vpcRouteTargetGroupRetryWithLateResponseGrace(opCtx, client.GetRetryTimeout(time.Until(deadline)), vpcRouteTargetGroupLateResponseGrace, helper.DefaultWritePolicy().WithExtraCodes("TaskConflict", "ResourceNotFound.GatewayLoadBalancerEndpoint", "IncorrectStatus.Ipv6Address", "IncorrectStatus.RouteEntry", "IncorrectStatus.RouteTargetGroup"), func(ctx context.Context) (map[string]interface{}, error) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
 			}
-			return nil
+			return client.RpcPostWithContext(ctx, "Vpc", "2016-04-28", action, query, request)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
+		waitCtx := opCtx
+		waitDeadline := deadline
+		if opCtx.Err() != nil {
+			if d.HasChange("resource_group_id") || d.HasChange("tags") {
+				return fmt.Errorf("UpdateRouteTargetGroup succeeded for %s after the operation deadline, but resource group or tag updates remain pending", d.Id())
+			}
+			var recoveryCancel context.CancelFunc
+			waitCtx, recoveryCancel = context.WithTimeout(context.Background(), vpcRouteTargetGroupLateResponseGrace)
+			defer recoveryCancel()
+			waitDeadline = time.Now().Add(vpcRouteTargetGroupLateResponseGrace)
+		}
 		vpcServiceV2 := VpcServiceV2{client}
-		stateConf := helper.BuildStateConf([]string{}, []string{"Available", "Switched", "Unavailable", "Abnormal"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "Status", []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		stateConf := helper.BuildStateConf([]string{}, []string{"Available", "Switched", "Unavailable", "Abnormal"}, time.Until(waitDeadline), 5*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "Status", []string{}))
+		if _, err := stateConf.WaitForStateContext(waitCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
@@ -375,17 +491,14 @@ func resourceAliCloudVpcRouteTargetGroupDelete(d *schema.ResourceData, meta inte
 		request = tags.ExpandTagsToMap(request, tagsMap)
 	}
 
-	wait := helper.IncrementalWait(5*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"TaskConflict"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutDelete))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+	response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy().WithExtraCodes("TaskConflict", "IncorrectStatus.RouteTargetGroup"), func() (map[string]interface{}, error) {
+		if err := opCtx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		return client.RpcPost("Vpc", "2016-04-28", action, query, request, false)
 	})
 	logs.AddDebug(action, response, request)
 
@@ -397,8 +510,8 @@ func resourceAliCloudVpcRouteTargetGroupDelete(d *schema.ResourceData, meta inte
 	}
 
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := helper.BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "$.RouteTargetGroupId", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	stateConf := helper.BuildStateConf([]string{}, []string{""}, time.Until(deadline), 5*time.Second, vpcServiceV2.VpcRouteTargetGroupStateRefreshFunc(d.Id(), "$.RouteTargetGroupId", []string{}))
+	if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 

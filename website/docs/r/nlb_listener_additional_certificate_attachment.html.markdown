@@ -204,10 +204,10 @@ resource "alicloud_nlb_listener_additional_certificate_attachment" "default" {
 The following arguments are supported:
 
 * `certificate_id` - (Required, ForceNew, String) The ID of additional certificates.
-* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run, without performing the actual request. Defaults to `false`. Valid values:
 
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
-  - `false`(default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
+  - `false`: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
 * `listener_id` - (Required, ForceNew, String) The listener ID. You must specify the ID of a listener that uses SSL over TCP.
 
 ## Attributes Reference

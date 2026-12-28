@@ -147,17 +147,17 @@ output "alicloud_wafv3_defense_rule_example_id" {
 
 The following arguments are supported:
 
-* `defense_type` - (Optional, String) The protection rule type. Value:
-  - `template` (default): indicates the template protection rule.
+* `defense_type` - (Optional, String) The protection rule type. Defaults to `template`. Valid values:
+  - `template`: indicates the template protection rule.
   - `resource`: indicates the rule of the protected object dimension.
 * `instance_id` - (Required, String) The ID of the Web Application Firewall (WAF) instance.
 * `query` - (Optional, String) The query condition is converted into a string in JSON format constructed with a series of parameters.
 
   -> **NOTE:**  The results of the protection rules vary according to different query conditions. For more information, see **Query parameter description**.
 
-* `rule_type` - (Optional, String) The protection rule type. Value:
+* `rule_type` - (Optional, String) The protection rule type. Defaults to `defense`. Valid values:
   - `whitelist`: whitelist rules
-  - `defense` (default): protection rules
+  - `defense`: protection rules
 * `ids` - (Optional, Computed, List) A list of Defense Rule IDs. The value is formulated as `<instance_id>:<defense_type>:<rule_id>`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` to call the per-rule `DescribeDefenseRule` API and fetch the full `config` block for each rule.
