@@ -1,6 +1,7 @@
 package nas
 
 import (
+	"context"
 	"os"
 	"reflect"
 	"strconv"
@@ -397,6 +398,53 @@ func TestUnitAliCloudNasFileSystemAgenticStorageType(t *testing.T) {
 	}
 	_, validationErrors := storageTypeValidate("unknown", "storage_type")
 	assert.NotEmpty(t, validationErrors)
+}
+
+// TestUnitAliCloudNasFileSystemCapacityDriftForCapacityType verifies capacity
+// drift is suppressed only for Capacity storage type.
+func TestUnitAliCloudNasFileSystemCapacityDriftForCapacityType(t *testing.T) {
+	resourceSchema := resourceAliCloudNasFileSystem()
+	if resourceSchema.CustomizeDiff == nil {
+		t.Fatal("alicloud_nas_file_system must define CustomizeDiff for capacity drift")
+	}
+	state := &terraform.InstanceState{
+		ID: "fs-test",
+		Attributes: map[string]string{
+			"id":               "fs-test",
+			"protocol_type":    "NFS",
+			"storage_type":     "Capacity",
+			"file_system_type": "standard",
+			"capacity":         "10485760",
+			"zone_id":          "zone-test",
+		},
+	}
+	diff, err := resourceSchema.Diff(context.Background(), state, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"protocol_type":    "NFS",
+		"storage_type":     "Capacity",
+		"file_system_type": "standard",
+		"capacity":         5,
+	}), nil)
+	if err != nil {
+		t.Fatalf("Diff failed: %v", err)
+	}
+	if attr, ok := diff.Attributes["capacity"]; ok && attr.New != "" && attr.New != "10485760" {
+		t.Fatalf("capacity diff must be suppressed for Capacity storage type, got %#v", attr)
+	}
+
+	state.Attributes["storage_type"] = "Performance"
+	diff, err = resourceSchema.Diff(context.Background(), state, terraform.NewResourceConfigRaw(map[string]interface{}{
+		"protocol_type":    "NFS",
+		"storage_type":     "Performance",
+		"file_system_type": "standard",
+		"capacity":         5,
+	}), nil)
+	if err != nil {
+		t.Fatalf("Diff failed: %v", err)
+	}
+	attr, ok := diff.Attributes["capacity"]
+	if !ok || attr.New != "5" {
+		t.Fatalf("capacity diff must remain for Performance storage type, got %#v", diff.Attributes["capacity"])
+	}
 }
 
 // Case create_cpfs_file_system 12182
