@@ -267,6 +267,11 @@ func DataSourceAdbDbClusterLakeVersionsRead(d *schema.ResourceData, meta interfa
 		if err != nil {
 			return errs.WrapError(err)
 		}
+		// DescribeDBClusters does not return VSwitchId; fill it from the
+		// per-cluster details response like engine_version.
+		if v, ok := object["VSwitchId"]; ok {
+			mapping["vswitch_id"] = v
+		}
 		mapping["engine_version"] = object["EngineVersion"]
 		s = append(s, mapping)
 	}

@@ -73,8 +73,9 @@ func resourceAlicloudRosStack() *schema.Resource {
 							Optional: true,
 						},
 						"parameter_value": {
-							Type:     schema.TypeString,
-							Required: true,
+							Type:      schema.TypeString,
+							Required:  true,
+							Sensitive: true,
 						},
 					},
 				},

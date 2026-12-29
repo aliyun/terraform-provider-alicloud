@@ -2862,3 +2862,193 @@ func TestUnitNlbServerGroupReadServersNotFound(t *testing.T) {
 		})
 	}
 }
+
+func testNlbServerGroupHealthCheckEntry(values map[string]cty.Value) cty.Value {
+	attrs := map[string]cty.Value{}
+	for name, attrType := range testNlbServerGroupRawType().AttributeTypes()["health_check"].ElementType().AttributeTypes() {
+		attrs[name] = cty.NullVal(attrType)
+	}
+	for name, value := range values {
+		attrs[name] = value
+	}
+	return cty.ObjectVal(attrs)
+}
+
+func TestUnitNlbServerGroupHealthCheckEnabledCreateRequests(t *testing.T) {
+	r := ResourceServerGroup()
+	testCases := []struct {
+		name              string
+		rawEnabled        cty.Value
+		configHealthCheck []interface{}
+		wantSent          bool
+		wantValue         bool
+	}{
+		{
+			name:              "UnsetOmittedFromCreateRequest",
+			rawEnabled:        cty.NullVal(cty.Bool),
+			configHealthCheck: []interface{}{map[string]interface{}{"health_check_type": "TCP"}},
+			wantSent:          false,
+		},
+		{
+			name:              "ExplicitFalseSentInCreateRequest",
+			rawEnabled:        cty.False,
+			configHealthCheck: []interface{}{map[string]interface{}{"health_check_type": "TCP", "health_check_enabled": false}},
+			wantSent:          true,
+			wantValue:         false,
+		},
+		{
+			name:              "ExplicitTrueSentInCreateRequest",
+			rawEnabled:        cty.True,
+			configHealthCheck: []interface{}{map[string]interface{}{"health_check_type": "TCP", "health_check_enabled": true}},
+			wantSent:          true,
+			wantValue:         true,
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := testNlbServerGroupRawConfig(map[string]cty.Value{
+				"health_check": cty.ListVal([]cty.Value{
+					testNlbServerGroupHealthCheckEntry(map[string]cty.Value{
+						"health_check_type":    cty.StringVal("TCP"),
+						"health_check_enabled": tc.rawEnabled,
+					}),
+				}),
+			})
+			config := terraform.NewResourceConfigRaw(map[string]interface{}{
+				"server_group_name": "tf-unit",
+				"vpc_id":            "vpc-unit",
+				"server_group_type": "Instance",
+				"health_check":      tc.configHealthCheck,
+			})
+			diff, err := r.Diff(context.Background(), nil, config, nil)
+			if err != nil {
+				t.Fatalf("diff: %v", err)
+			}
+			if diff == nil {
+				t.Fatal("expected a create diff")
+			}
+			diff.RawConfig = raw
+
+			var createRequest map[string]interface{}
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, request map[string]interface{}, _ bool) (map[string]interface{}, error) {
+				switch action {
+				case "CreateServerGroup":
+					createRequest = request
+					return map[string]interface{}{"ServerGroupId": "sgp-unit"}, nil
+				case "ListServerGroups":
+					return map[string]interface{}{
+						"ServerGroups": []interface{}{
+							map[string]interface{}{
+								"ServerGroupId":     "sgp-unit",
+								"ServerGroupName":   "tf-unit",
+								"ServerGroupType":   "Instance",
+								"ServerGroupStatus": "Available",
+								"VpcId":             "vpc-unit",
+								"Protocol":          "TCP",
+							},
+						},
+					}, nil
+				case "ListServerGroupServers":
+					return map[string]interface{}{"Servers": []interface{}{}, "TotalCount": 0}, nil
+				}
+				return map[string]interface{}{}, nil
+			})
+			defer patches.Reset()
+
+			nextState, diags := r.Apply(context.Background(), nil, diff, &tfclient.AliyunClient{RegionId: "cn-hangzhou"})
+			if diags.HasError() {
+				t.Fatalf("apply: %v", diags)
+			}
+			if nextState == nil || nextState.ID != "sgp-unit" {
+				t.Fatalf("apply state = %#v, want sgp-unit", nextState)
+			}
+			if createRequest == nil {
+				t.Fatal("CreateServerGroup request was not captured")
+			}
+			healthCheckConfig, ok := createRequest["HealthCheckConfig"].(map[string]interface{})
+			if !ok {
+				t.Fatalf("HealthCheckConfig = %#v, want a map", createRequest["HealthCheckConfig"])
+			}
+			if healthCheckConfig["HealthCheckType"] != "TCP" {
+				t.Fatalf("HealthCheckType = %#v, want TCP", healthCheckConfig["HealthCheckType"])
+			}
+			sent, present := healthCheckConfig["HealthCheckEnabled"]
+			if !tc.wantSent {
+				if present {
+					t.Fatalf("HealthCheckEnabled must be omitted when unset, got %#v", sent)
+				}
+				return
+			}
+			if !present {
+				t.Fatal("HealthCheckEnabled must be sent when explicitly configured")
+			}
+			if value, ok := sent.(bool); !ok || value != tc.wantValue {
+				t.Fatalf("HealthCheckEnabled = %#v, want %v", sent, tc.wantValue)
+			}
+		})
+	}
+}
+
+func TestUnitNlbServerGroupHealthCheckEnabledReadDefault(t *testing.T) {
+	testCases := []struct {
+		name        string
+		healthCheck map[string]interface{}
+		wantEnabled bool
+	}{
+		{
+			name:        "OmittedFallsBackToTrue",
+			healthCheck: map[string]interface{}{"HealthCheckType": "TCP"},
+			wantEnabled: true,
+		},
+		{
+			name:        "ExplicitFalsePreserved",
+			healthCheck: map[string]interface{}{"HealthCheckType": "TCP", "HealthCheckEnabled": false},
+			wantEnabled: false,
+		},
+		{
+			name:        "ExplicitTruePreserved",
+			healthCheck: map[string]interface{}{"HealthCheckType": "TCP", "HealthCheckEnabled": true},
+			wantEnabled: true,
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+				switch action {
+				case "ListServerGroups":
+					return map[string]interface{}{
+						"ServerGroups": []interface{}{
+							map[string]interface{}{
+								"ServerGroupId":     "sgp-unit",
+								"ServerGroupName":   "tf-unit",
+								"ServerGroupType":   "Instance",
+								"ServerGroupStatus": "Available",
+								"VpcId":             "vpc-unit",
+								"Protocol":          "TCP",
+								"HealthCheck":       tc.healthCheck,
+							},
+						},
+					}, nil
+				case "ListServerGroupServers":
+					return map[string]interface{}{"Servers": []interface{}{}, "TotalCount": 0}, nil
+				}
+				return nil, fmt.Errorf("unexpected action %s", action)
+			})
+			defer patches.Reset()
+			d, err := schema.InternalMap(ResourceServerGroup().Schema).Data(nil, nil)
+			if err != nil {
+				t.Fatalf("resource data: %s", err)
+			}
+			d.SetId("sgp-unit")
+			if err := resourceServerGroupRead(d, &tfclient.AliyunClient{RegionId: "cn-hangzhou"}); err != nil {
+				t.Fatalf("read: %s", err)
+			}
+			if got := d.Get("health_check.#"); got != 1 {
+				t.Fatalf("health_check.# = %v, want 1", got)
+			}
+			if got := d.Get("health_check.0.health_check_enabled"); got != tc.wantEnabled {
+				t.Fatalf("health_check.0.health_check_enabled = %v, want %v", got, tc.wantEnabled)
+			}
+		})
+	}
+}

@@ -63,6 +63,7 @@ resource "alicloud_mongodb_backup" "default" {
 }
 
 data "alicloud_mongodb_backups" "default" {
+  backup_id      = alicloud_mongodb_backup.default.backup_id
   ids            = [alicloud_mongodb_backup.default.id]
   db_instance_id = alicloud_mongodb_instance.default.id
 }

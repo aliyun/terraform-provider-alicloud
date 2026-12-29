@@ -432,6 +432,27 @@ func TestUnitAlicloudROSStack(t *testing.T) {
 
 }
 
+func TestUnitAlicloudROSStackParameterValueSensitive(t *testing.T) {
+	resourceSchema := unitTestProviderResources()["alicloud_ros_stack"]
+	parametersSchema, ok := resourceSchema.Schema["parameters"].Elem.(*schema.Resource)
+	if !ok {
+		t.Fatal("parameters is not a nested resource")
+	}
+	parameterValueSchema := parametersSchema.Schema["parameter_value"]
+	if !parameterValueSchema.Sensitive {
+		t.Error("parameters.parameter_value must be Sensitive so plan and show hide the value")
+	}
+	if parameterValueSchema.Type != schema.TypeString {
+		t.Errorf("parameters.parameter_value must stay TypeString, got %v", parameterValueSchema.Type)
+	}
+	if !parameterValueSchema.Required {
+		t.Error("parameters.parameter_value must stay Required")
+	}
+	if parametersSchema.Schema["parameter_key"].Sensitive {
+		t.Error("parameters.parameter_key must stay readable")
+	}
+}
+
 // unitTestRosStackClient builds a client that signs with fake credentials and
 // routes ROS traffic to a local test server, so the update regression can
 // observe the request the provider actually puts on the wire.

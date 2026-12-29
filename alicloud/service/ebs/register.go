@@ -20,6 +20,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_ebs_disk_pools",
 				Factory:  NewDiskPoolsDataSource,
 			},
+			{
+				TypeName: "alicloud_ebs_list_replica_edge_supported",
+				Factory:  NewListReplicaEdgeSupportedDataSource,
+			},
 		},
 		SDKResources: []conns.SDKResource{
 			{

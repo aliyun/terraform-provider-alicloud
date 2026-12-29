@@ -41,6 +41,10 @@ func ResourceDisk() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"auto_snapshot_policy_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"bursting_enabled": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -100,9 +104,21 @@ func ResourceDisk() *schema.Resource {
 				Optional: true,
 				Default:  false,
 			},
+			"image_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"instance_id": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
+			},
+			"iops": {
+				Type:     schema.TypeInt,
+				Computed: true,
+			},
+			"iops_write": {
+				Type:     schema.TypeInt,
 				Computed: true,
 			},
 			"kms_key_id": {
@@ -155,6 +171,10 @@ func ResourceDisk() *schema.Resource {
 				Optional: true,
 				Computed: true,
 				ForceNew: true,
+			},
+			"source_disk_id": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"status": {
 				Type:     schema.TypeString,
@@ -647,6 +667,11 @@ func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
 		return errs.WrapError(err)
 	}
 
+	if objectRaw["AutoSnapshotPolicyId"] != nil {
+		d.Set("auto_snapshot_policy_id", objectRaw["AutoSnapshotPolicyId"])
+	} else {
+		d.Set("auto_snapshot_policy_id", "")
+	}
 	if objectRaw["BurstingEnabled"] != nil {
 		d.Set("bursting_enabled", objectRaw["BurstingEnabled"])
 	}
@@ -675,8 +700,23 @@ func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
 	if objectRaw["Encrypted"] != nil {
 		d.Set("encrypted", objectRaw["Encrypted"])
 	}
+	if objectRaw["ImageId"] != nil {
+		d.Set("image_id", objectRaw["ImageId"])
+	} else {
+		d.Set("image_id", "")
+	}
 	if objectRaw["InstanceId"] != nil {
 		d.Set("instance_id", objectRaw["InstanceId"])
+	}
+	if objectRaw["IOPS"] != nil {
+		d.Set("iops", objectRaw["IOPS"])
+	} else {
+		d.Set("iops", 0)
+	}
+	if objectRaw["IOPSWrite"] != nil {
+		d.Set("iops_write", objectRaw["IOPSWrite"])
+	} else {
+		d.Set("iops_write", 0)
 	}
 	if objectRaw["KMSKeyId"] != nil {
 		d.Set("kms_key_id", objectRaw["KMSKeyId"])
@@ -701,6 +741,11 @@ func resourceDiskRead(d *schema.ResourceData, meta interface{}) error {
 	}
 	if objectRaw["Size"] != nil {
 		d.Set("size", objectRaw["Size"])
+	}
+	if objectRaw["SourceDiskId"] != nil {
+		d.Set("source_disk_id", objectRaw["SourceDiskId"])
+	} else {
+		d.Set("source_disk_id", "")
 	}
 	if objectRaw["SourceSnapshotId"] != nil {
 		d.Set("snapshot_id", objectRaw["SourceSnapshotId"])

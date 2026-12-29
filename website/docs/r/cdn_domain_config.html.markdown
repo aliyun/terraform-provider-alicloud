@@ -74,6 +74,8 @@ The `function_args` block supports the following:
 * `arg_name` - (Required, String) The name of arg.
 * `arg_value` - (Required, String) The value of arg.
 
+  -> **NOTE:** The API does not return domain config args whose value is an empty string. An `arg_value` set to `""` is sent with every create and update but cannot be read back from the API, so it is kept in the state across refreshes and does not cause a permanent diff on every plan. If the state loses it (after an import or an out-of-band change), the next apply re-sends it once and the state is stable again.
+
 ## Attributes Reference
 
 The following attributes are exported:

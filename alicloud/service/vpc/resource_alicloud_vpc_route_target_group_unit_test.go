@@ -92,7 +92,7 @@ func TestUnitAliCloudVpcRouteTargetGroupCompletedAttemptsKeepDeadline(t *testing
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	calls := 0
-	_, err := vpcRouteTargetGroupRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
+	_, err := vpcRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
 		calls++
 		return nil, &tea.SDKError{StatusCode: tea.Int(503), Code: tea.String("ServiceUnavailable"), Message: tea.String("temporary infrastructure failure")}
 	})
@@ -108,7 +108,7 @@ func TestUnitAliCloudVpcRouteTargetGroupDeadlineBeforeFirstCall(t *testing.T) {
 	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
 	defer cancel()
 	calls := 0
-	_, err := vpcRouteTargetGroupRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
+	_, err := vpcRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
 		calls++
 		return map[string]interface{}{"RouteTargetGroupId": "rtg-unexpected"}, nil
 	})
@@ -121,14 +121,14 @@ func TestUnitAliCloudVpcRouteTargetGroupDeadlineBeforeFirstCall(t *testing.T) {
 }
 
 func TestUnitAliCloudVpcRouteTargetGroupCompletedLateSuccessIsJoined(t *testing.T) {
-	originalExecutor := vpcRouteTargetGroupRetryExecutor
-	defer func() { vpcRouteTargetGroupRetryExecutor = originalExecutor }()
+	originalExecutor := vpcLateResponseRetryExecutor
+	defer func() { vpcLateResponseRetryExecutor = originalExecutor }()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	callEntered := make(chan struct{})
 	callReturned := make(chan struct{})
 	calls := 0
-	vpcRouteTargetGroupRetryExecutor = func(callCtx context.Context, _ time.Duration, _ helper.RetryPolicy, call func() (map[string]interface{}, error)) (map[string]interface{}, error) {
+	vpcLateResponseRetryExecutor = func(callCtx context.Context, _ time.Duration, _ helper.RetryPolicy, call func() (map[string]interface{}, error)) (map[string]interface{}, error) {
 		var response map[string]interface{}
 		var callErr error
 		go func() {
@@ -143,7 +143,7 @@ func TestUnitAliCloudVpcRouteTargetGroupCompletedLateSuccessIsJoined(t *testing.
 		}
 		return response, callCtx.Err()
 	}
-	response, err := vpcRouteTargetGroupRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
+	response, err := vpcRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
 		calls++
 		close(callEntered)
 		time.Sleep(30 * time.Millisecond)
@@ -161,7 +161,7 @@ func TestUnitAliCloudVpcRouteTargetGroupLateCreateResponse(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	calls := 0
-	response, err := vpcRouteTargetGroupRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
+	response, err := vpcRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
 		calls++
 		time.Sleep(50 * time.Millisecond)
 		return map[string]interface{}{"RouteTargetGroupId": "rtg-late-success"}, nil
@@ -178,7 +178,7 @@ func TestUnitAliCloudVpcRouteTargetGroupLateUpdateResponse(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	calls := 0
-	response, err := vpcRouteTargetGroupRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
+	response, err := vpcRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 200*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
 		calls++
 		time.Sleep(50 * time.Millisecond)
 		return map[string]interface{}{"Success": true}, nil
@@ -440,7 +440,7 @@ func TestUnitAliCloudVpcRouteTargetGroupGraceExpiryKeepsDeadline(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	calls := 0
-	_, err := vpcRouteTargetGroupRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 20*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
+	_, err := vpcRetryWithLateResponseGrace(ctx, 20*time.Millisecond, 20*time.Millisecond, helper.DefaultWritePolicy(), func(context.Context) (map[string]interface{}, error) {
 		calls++
 		time.Sleep(100 * time.Millisecond)
 		return map[string]interface{}{"RouteTargetGroupId": "rtg-too-late"}, nil
@@ -450,6 +450,350 @@ func TestUnitAliCloudVpcRouteTargetGroupGraceExpiryKeepsDeadline(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Fatalf("got %d calls, want no replay after the join grace", calls)
+	}
+}
+
+type vpcRouteTargetGroupRecorder struct {
+	mu       sync.Mutex
+	actions  []string
+	canceled bool
+}
+
+func (r *vpcRouteTargetGroupRecorder) add(action string) {
+	r.mu.Lock()
+	r.actions = append(r.actions, action)
+	r.mu.Unlock()
+}
+
+func (r *vpcRouteTargetGroupRecorder) snapshot() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]string(nil), r.actions...)
+}
+
+func (r *vpcRouteTargetGroupRecorder) markCanceled() {
+	r.mu.Lock()
+	r.canceled = true
+	r.mu.Unlock()
+}
+
+func (r *vpcRouteTargetGroupRecorder) wasCanceled() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.canceled
+}
+
+func writeVpcRouteTargetGroupJSON(w http.ResponseWriter, body map[string]interface{}) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(body)
+}
+
+func waitForVpcRouteTargetGroupRequestCancel(r *http.Request, max time.Duration) bool {
+	select {
+	case <-r.Context().Done():
+		return true
+	case <-time.After(max):
+		return false
+	}
+}
+
+func vpcRouteTargetGroupAvailableResponse(id string) map[string]interface{} {
+	return map[string]interface{}{
+		"RouteTargetGroupId": id, "ConfigMode": "Active-Standby", "CreateTime": "fixture-time",
+		"IpVersion": "DualStack", "ResourceGroupId": "rg-a", "RouteTargetGroupDescription": "after",
+		"RouteTargetGroupName": "after", "Status": "Available", "VpcId": "vpc-a", "RouteTargetMemberList": []interface{}{
+			map[string]interface{}{"MemberId": "gwlbep-a", "MemberType": "GatewayLoadBalancerEndpoint", "Weight": 100},
+		},
+	}
+}
+
+func TestUnitAliCloudVpcRouteTargetGroupUpdateTailWritesShareOperationBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		config     map[string]interface{}
+		blocked    string
+		notBlocked string
+	}{
+		{name: "resource group", config: map[string]interface{}{"resource_group_id": "rg-after"}, blocked: "MoveResourceGroup", notBlocked: "TagResources"},
+		{name: "tags", config: map[string]interface{}{"tags": map[string]interface{}{"pending": "true"}}, blocked: "TagResources"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 7200*time.Millisecond)
+			defer cancel()
+			recorder := &vpcRouteTargetGroupRecorder{}
+			tailDone := make(chan struct{})
+			var tailDoneOnce sync.Once
+			client := newVpcRouteTargetGroupTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Error(err)
+					return
+				}
+				action := r.Form.Get("Action")
+				recorder.add(action)
+				switch action {
+				case "UpdateRouteTargetGroup":
+					time.Sleep(time.Second)
+					writeVpcRouteTargetGroupJSON(w, map[string]interface{}{"Success": true})
+				case "GetRouteTargetGroup":
+					writeVpcRouteTargetGroupJSON(w, vpcRouteTargetGroupAvailableResponse("rtg-a"))
+				case tc.blocked:
+					canceled := waitForVpcRouteTargetGroupRequestCancel(r, 3*time.Second)
+					if canceled {
+						recorder.markCanceled()
+					} else {
+						writeVpcRouteTargetGroupJSON(w, map[string]interface{}{"Success": true})
+					}
+					tailDoneOnce.Do(func() { close(tailDone) })
+				case "ListTagResources":
+					writeVpcRouteTargetGroupJSON(w, map[string]interface{}{"TagResources": map[string]interface{}{"TagResource": []interface{}{}}})
+				default:
+					t.Errorf("unexpected action %s", action)
+				}
+			})
+			config := map[string]interface{}{
+				"config_mode": "Active-Standby", "vpc_id": "vpc-a", "ip_version": "DualStack",
+				"route_target_group_name": "after", "route_target_member_list": []interface{}{},
+			}
+			for key, value := range tc.config {
+				config[key] = value
+			}
+			d := schema.TestResourceDataRaw(t, ResourceAliCloudVpcRouteTargetGroup().Schema, config)
+			d.SetId("rtg-a")
+			start := time.Now()
+			err := resourceAliCloudVpcRouteTargetGroupUpdateWithContext(ctx, d, client)
+			elapsed := time.Since(start)
+			if err == nil {
+				t.Fatal("tail write that outlived the operation budget was reported as complete")
+			}
+			select {
+			case <-tailDone:
+			case <-time.After(2 * time.Second):
+				t.Fatalf("%s did not return after the operation deadline", tc.blocked)
+			}
+			if !recorder.wasCanceled() {
+				t.Fatalf("%s was not canceled by the operation deadline; actions=%v elapsed=%s", tc.blocked, recorder.snapshot(), elapsed)
+			}
+			if elapsed > 9*time.Second {
+				t.Fatalf("update took %s; pending writes must reuse the original operation budget", elapsed)
+			}
+			actions := recorder.snapshot()
+			for i, action := range actions {
+				if action == tc.notBlocked {
+					t.Fatalf("%s started despite %s staying pending; actions=%v", action, tc.blocked, actions)
+				}
+				if action == tc.blocked && i != len(actions)-1 {
+					t.Fatalf("actions continued after the canceled tail write: %v", actions)
+				}
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudVpcRouteTargetGroupLateCreateRecoveryReadIsBounded(t *testing.T) {
+	originalGrace := vpcRouteTargetGroupRecoveryGrace
+	vpcRouteTargetGroupRecoveryGrace = 10500 * time.Millisecond
+	defer func() { vpcRouteTargetGroupRecoveryGrace = originalGrace }()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	recorder := &vpcRouteTargetGroupRecorder{}
+	handlerDone := make(chan struct{})
+	var handlerDoneOnce sync.Once
+	client := newVpcRouteTargetGroupTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+			return
+		}
+		action := r.Form.Get("Action")
+		recorder.add(action)
+		switch action {
+		case "CreateRouteTargetGroup":
+			time.Sleep(50 * time.Millisecond)
+			writeVpcRouteTargetGroupJSON(w, map[string]interface{}{"RouteTargetGroupId": "rtg-late-http"})
+		case "GetRouteTargetGroup":
+			if waitForVpcRouteTargetGroupRequestCancel(r, 3*time.Second) {
+				recorder.markCanceled()
+			} else {
+				writeVpcRouteTargetGroupJSON(w, vpcRouteTargetGroupAvailableResponse("rtg-late-http"))
+			}
+			handlerDoneOnce.Do(func() { close(handlerDone) })
+		case "ListTagResources":
+			writeVpcRouteTargetGroupJSON(w, map[string]interface{}{"TagResources": map[string]interface{}{"TagResource": []interface{}{}}})
+		default:
+			t.Errorf("unexpected action %s", action)
+		}
+	})
+	d := testVpcRouteTargetGroupResourceData(t)
+	d.MarkNewResource()
+	start := time.Now()
+	err := resourceAliCloudVpcRouteTargetGroupCreateWithContext(ctx, d, client)
+	elapsed := time.Since(start)
+	if err == nil {
+		t.Fatal("recovery read that exceeded the recovery grace was reported as complete")
+	}
+	if d.Id() != "rtg-late-http" {
+		t.Fatalf("created ID was lost during recovery read cancellation: %q", d.Id())
+	}
+	select {
+	case <-handlerDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("recovery Get did not return after context cancellation")
+	}
+	if !recorder.wasCanceled() {
+		t.Fatalf("recovery Get was not canceled by the recovery grace; actions=%v elapsed=%s", recorder.snapshot(), elapsed)
+	}
+	if elapsed > 12*time.Second {
+		t.Fatalf("late Create took %s; recovery read must stay inside the recovery grace", elapsed)
+	}
+}
+
+func TestUnitAliCloudVpcRouteTargetGroupLateUpdateRecoveryReadIsBounded(t *testing.T) {
+	originalGrace := vpcRouteTargetGroupRecoveryGrace
+	vpcRouteTargetGroupRecoveryGrace = 5800 * time.Millisecond
+	defer func() { vpcRouteTargetGroupRecoveryGrace = originalGrace }()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	recorder := &vpcRouteTargetGroupRecorder{}
+	handlerDone := make(chan struct{})
+	var handlerDoneOnce sync.Once
+	client := newVpcRouteTargetGroupTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+			return
+		}
+		action := r.Form.Get("Action")
+		recorder.add(action)
+		switch action {
+		case "UpdateRouteTargetGroup":
+			time.Sleep(50 * time.Millisecond)
+			writeVpcRouteTargetGroupJSON(w, map[string]interface{}{"Success": true})
+		case "GetRouteTargetGroup":
+			writeVpcRouteTargetGroupJSON(w, vpcRouteTargetGroupAvailableResponse("rtg-late-http"))
+		case "ListTagResources":
+			if waitForVpcRouteTargetGroupRequestCancel(r, 3*time.Second) {
+				recorder.markCanceled()
+			} else {
+				writeVpcRouteTargetGroupJSON(w, map[string]interface{}{"TagResources": map[string]interface{}{"TagResource": []interface{}{}}})
+			}
+			handlerDoneOnce.Do(func() { close(handlerDone) })
+		default:
+			t.Errorf("unexpected action %s", action)
+		}
+	})
+	d := testVpcRouteTargetGroupResourceData(t)
+	d.SetId("rtg-late-http")
+	start := time.Now()
+	err := resourceAliCloudVpcRouteTargetGroupUpdateWithContext(ctx, d, client)
+	elapsed := time.Since(start)
+	if err == nil {
+		t.Fatal("final read that exceeded the recovery grace was reported as complete")
+	}
+	if d.Id() != "rtg-late-http" {
+		t.Fatalf("resource ID was lost during recovery read cancellation: %q", d.Id())
+	}
+	select {
+	case <-handlerDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("recovery tag read did not return after context cancellation")
+	}
+	if !recorder.wasCanceled() {
+		t.Fatalf("recovery tag read was not canceled by the recovery grace; actions=%v elapsed=%s", recorder.snapshot(), elapsed)
+	}
+	if elapsed > 8*time.Second {
+		t.Fatalf("late Update took %s; final read must stay inside the recovery grace", elapsed)
+	}
+}
+
+func TestUnitAliCloudVpcRouteTargetGroupDeleteInFlightRequestIsBounded(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+	recorder := &vpcRouteTargetGroupRecorder{}
+	handlerDone := make(chan struct{})
+	client := newVpcRouteTargetGroupTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+			return
+		}
+		action := r.Form.Get("Action")
+		recorder.add(action)
+		if action != "DeleteRouteTargetGroup" {
+			t.Errorf("unexpected action %s", action)
+			return
+		}
+		if waitForVpcRouteTargetGroupRequestCancel(r, 3*time.Second) {
+			recorder.markCanceled()
+		} else {
+			writeVpcRouteTargetGroupJSON(w, map[string]interface{}{"Success": true})
+		}
+		close(handlerDone)
+	})
+	d := testVpcRouteTargetGroupResourceData(t)
+	d.SetId("rtg-a")
+	start := time.Now()
+	err := resourceAliCloudVpcRouteTargetGroupDeleteWithContext(ctx, d, client)
+	elapsed := time.Since(start)
+	if err == nil {
+		t.Fatal("in-flight Delete that exceeded the operation deadline was reported as complete")
+	}
+	if d.Id() != "rtg-a" {
+		t.Fatalf("resource ID was lost during Delete cancellation: %q", d.Id())
+	}
+	select {
+	case <-handlerDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("in-flight Delete request did not observe cancellation")
+	}
+	if !recorder.wasCanceled() {
+		t.Fatalf("in-flight Delete request was not canceled by the operation deadline; elapsed=%s", elapsed)
+	}
+	if elapsed > 2*time.Second {
+		t.Fatalf("Delete took %s; the in-flight request must stay inside the operation budget", elapsed)
+	}
+	actions := recorder.snapshot()
+	if len(actions) != 1 || actions[0] != "DeleteRouteTargetGroup" {
+		t.Fatalf("got actions %v; no follow-up call is allowed after a canceled Delete", actions)
+	}
+}
+
+func TestUnitAliCloudVpcRouteTargetGroupListTagResourcesPaginates(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	recorder := &vpcRouteTargetGroupRecorder{}
+	client := newVpcRouteTargetGroupTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+			return
+		}
+		recorder.add(r.Form.Get("NextToken"))
+		switch r.Form.Get("NextToken") {
+		case "":
+			writeVpcRouteTargetGroupJSON(w, map[string]interface{}{
+				"TagResources": map[string]interface{}{"TagResource": []interface{}{
+					map[string]interface{}{"TagKey": "k1", "TagValue": "v1"},
+				}},
+				"NextToken": "page-2",
+			})
+		case "page-2":
+			writeVpcRouteTargetGroupJSON(w, map[string]interface{}{
+				"TagResources": map[string]interface{}{"TagResource": []interface{}{
+					map[string]interface{}{"TagKey": "k2", "TagValue": "v2"},
+				}},
+				"NextToken": "",
+			})
+		default:
+			t.Errorf("unexpected NextToken %q", r.Form.Get("NextToken"))
+		}
+	})
+	service := VpcServiceV2{client: client}
+	tags, err := service.ListTagResourcesWithContext(ctx, "rtg-a", "ROUTETARGETGROUP")
+	if err != nil {
+		t.Fatalf("ListTagResourcesWithContext failed: %v", err)
+	}
+	tagList, ok := tags.([]interface{})
+	if !ok || len(tagList) != 2 {
+		t.Fatalf("got %d tags (%T), want both paginated tags", len(tagList), tags)
+	}
+	if actions := recorder.snapshot(); len(actions) != 2 || actions[0] != "" || actions[1] != "page-2" {
+		t.Fatalf("got NextToken sequence %v, want two pages ending on the empty NextToken", actions)
 	}
 }
 

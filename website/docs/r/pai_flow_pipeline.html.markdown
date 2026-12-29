@@ -44,8 +44,8 @@ resource "random_integer" "default" {
 resource "alicloud_pai_workspace_workspace" "defaultWjQD1e" {
   description    = var.name
   display_name   = var.name
-  workspace_name = var.name
-  env_types      = ["dev"]
+  workspace_name = "${var.name}_${random_integer.default.result}"
+  env_types      = ["prod"]
 }
 
 resource "alicloud_pai_flow_pipeline" "default" {
@@ -57,7 +57,6 @@ metadata:
   version: "v1"
   identifier: "my_pipeline"
   name: "source-transform"
-  uuid: "terraformuuid${random_integer.default.result}"
   annotations: {}
   labels: {}
 spec:
@@ -152,7 +151,7 @@ EOF
 
 The following arguments are supported:
 
-* `manifest` - (Required, String) The pipeline definition. For more information, see the [sample pipeline definition](https://www.alibabacloud.com/help/en/pai/developer-reference/api-paiflow-2021-02-02-createpipeline).
+* `manifest` - (Required, String) The pipeline definition. The PAIFlow service manages the top-level `metadata.uuid` by injecting and refreshing it: differences in that top-level field are ignored during planning, and a top-level `metadata.uuid` supplied in the configuration is removed before the manifest is submitted to the service. The manifest returned by the service, including its server-managed top-level `metadata.uuid`, is stored in the state. Nested `metadata.uuid` values under `spec.pipelines` are part of the pipeline definition and are compared normally. For more information, see the [sample pipeline definition](https://www.alibabacloud.com/help/en/pai/developer-reference/api-paiflow-2021-02-02-createpipeline).
 * `workspace_id` - (Required, ForceNew, String) The ID of the workspace.
 
 ## Attributes Reference

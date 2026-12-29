@@ -37,17 +37,12 @@ resource "alicloud_privatelink_vpc_endpoint_service" "example" {
   auto_accept_connection = false
 }
 
-resource "alicloud_ram_user" "example" {
-  name         = var.name
-  display_name = "user_display_name"
-  mobile       = "86-18688888888"
-  email        = "hello.uuu@aaa.com"
-  comments     = "yoyoyo"
+data "alicloud_account" "current" {
 }
 
 resource "alicloud_privatelink_vpc_endpoint_service_user" "example" {
   service_id = alicloud_privatelink_vpc_endpoint_service.example.id
-  user_id    = alicloud_ram_user.example.id
+  user_id    = data.alicloud_account.current.id
 }
 ```
 
@@ -76,10 +71,10 @@ The following arguments are supported:
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the DryRunOperation error code is returned.
   - `false`: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
 * `service_id` - (Required, ForceNew, String) The endpoint service ID.
-* `user_arn` - (Optional, Computed, String, Available since v1.232.0) The whitelist in the format of ARN. Use `*` to add every Alibaba Cloud account. You must specify one of `user_id` and `user_arn`.
-* `user_id` - (Optional, Computed, ForceNew, String) The ID of the Alibaba Cloud account in the whitelist of the endpoint service. You must specify one of `user_id` and `user_arn`.
+* `user_arn` - (Optional, Computed, String, Available since v1.232.0) The whitelist in the format of ARN. Valid values are `*` and `acs:ram:*:<account_id>:*`. A plain account ID is normalized to the canonical ARN form. You must specify one of `user_id` and `user_arn`; when both are configured, they must identify the same account.
+* `user_id` - (Optional, Computed, ForceNew, String) The ID of the Alibaba Cloud account or RAM user in the whitelist of the endpoint service. You must specify one of `user_id` and `user_arn`.
 
-  -> **NOTE:** Account-level ARNs such as `acs:ram:*:<account_id>:*` are normalized by the service into `user_id` entries: `user_id` is backfilled after creation and the two forms whitelist the same account. Pure ARN entries such as `*` have no `user_id`, which stays empty. Changing `user_arn` replaces the whitelist entry: the old entry is removed and the new one is added in the same update. Removing `user_arn` from the configuration does not remove the member: the attribute is Optional + Computed, so clearing it produces no diff and the entry is kept as-is.
+  -> **NOTE:** A UID-only configuration or two-segment import ID never derives `user_arn`, including when the UID belongs to a RAM user. An explicit ARN configuration or three-segment import ID retains the canonical `user_arn` and derives `user_id` from its account segment. `*` only sets `user_arn` and leaves `user_id` empty. Changing `user_arn` removes the old entry and adds the new one in the same update; the request uses only the identity stored in the resource ID and never sends a conflicting identity pair.
 
 ## Attributes Reference
 

@@ -357,8 +357,7 @@ func resourceServerGroupCreate(d *schema.ResourceData, meta interface{}) error {
 	objectDataLocalMap := make(map[string]interface{})
 
 	if v := d.Get("health_check"); !helper.IsNil(v) {
-		healthCheckEnabled1, _ := jsonpath.Get("$[0].health_check_enabled", v)
-		if healthCheckEnabled1 != nil && healthCheckEnabled1 != "" {
+		if healthCheckEnabled1, ok := serverGroupHealthCheckEnabledFromConfig(d); ok {
 			objectDataLocalMap["HealthCheckEnabled"] = healthCheckEnabled1
 		}
 		healthCheckType1, _ := jsonpath.Get("$[0].health_check_type", v)
@@ -454,6 +453,26 @@ func resourceServerGroupCreate(d *schema.ResourceData, meta interface{}) error {
 	return resourceServerGroupRead(d, meta)
 }
 
+func serverGroupHealthCheckEnabledFromConfig(d *schema.ResourceData) (bool, bool) {
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || !rawConfig.IsKnown() || rawConfig.IsNull() {
+		return false, false
+	}
+	healthCheck := rawConfig.GetAttr("health_check")
+	if !healthCheck.IsKnown() || healthCheck.IsNull() || healthCheck.LengthInt() == 0 {
+		return false, false
+	}
+	element := healthCheck.Index(cty.NumberIntVal(0))
+	if !element.IsKnown() || element.IsNull() {
+		return false, false
+	}
+	value := element.GetAttr("health_check_enabled")
+	if !value.IsKnown() || value.IsNull() {
+		return false, false
+	}
+	return value.True(), true
+}
+
 func resourceServerGroupRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	nlbServiceV2 := NewService(client)
@@ -493,7 +512,11 @@ func resourceServerGroupRead(d *schema.ResourceData, meta interface{}) error {
 		healthCheckMap["health_check_connect_port"] = healthCheckRaw["HealthCheckConnectPort"]
 		healthCheckMap["health_check_connect_timeout"] = healthCheckRaw["HealthCheckConnectTimeout"]
 		healthCheckMap["health_check_domain"] = healthCheckRaw["HealthCheckDomain"]
-		healthCheckMap["health_check_enabled"] = healthCheckRaw["HealthCheckEnabled"]
+		if healthCheckEnabled, ok := healthCheckRaw["HealthCheckEnabled"]; ok && healthCheckEnabled != nil {
+			healthCheckMap["health_check_enabled"] = healthCheckEnabled
+		} else {
+			healthCheckMap["health_check_enabled"] = true
+		}
 		healthCheckMap["health_check_exp"] = healthCheckRaw["HealthCheckExp"]
 		healthCheckMap["health_check_interval"] = healthCheckRaw["HealthCheckInterval"]
 		healthCheckMap["health_check_req"] = healthCheckRaw["HealthCheckReq"]

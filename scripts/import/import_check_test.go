@@ -16,7 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-func TestImportCapabilitiesFCExample(t *testing.T) {
+func TestUnitImportCapabilitiesFCExample(t *testing.T) {
 	dir := t.TempDir()
 	state := `{"resources":[
 {"mode":"managed","type":"alicloud_oss_bucket_object","name":"code","instances":[{"attributes":{"id":"code.zip"}}]},
@@ -73,7 +73,7 @@ func TestImportCapabilitiesFCExample(t *testing.T) {
 	}
 }
 
-func TestFrameworkAndLegacyImportSelection(t *testing.T) {
+func TestUnitFrameworkAndLegacyImportSelection(t *testing.T) {
 	dir := t.TempDir()
 	state := `{"resources":[
 {"mode":"managed","type":"alicloud_ecs_snapshot_lock","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":"lock-id"}}]},
@@ -133,7 +133,175 @@ func TestFrameworkAndLegacyImportSelection(t *testing.T) {
 	}
 }
 
-func TestImportCapabilitiesFailClosed(t *testing.T) {
+func TestUnitCompositeImportIDForStateWithoutID(t *testing.T) {
+	dir := t.TempDir()
+	state := `{"resources":[
+{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"account_name":"extensionadmin","db_instance_id":"pgm-test","db_name":"appdb","extensions":["pg_trgm","pgcrypto","pg_trgm"]}}]}
+]}`
+	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateImportConfigWithCapabilities(dir, dir, map[string]bool{"alicloud_rds_postgres_extensions": true}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `id = "pgm-test:appdb:pg_trgm,pgcrypto"`) || !strings.Contains(string(got), "to = alicloud_rds_postgres_extensions.example-import") {
+		t.Fatalf("expected synthesized composite import ID, got: %s", got)
+	}
+	if strings.Contains(string(got), "%!s(<nil>)") {
+		t.Fatalf("nil import ID leaked into import config: %s", got)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "import-capabilities.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report ImportCapabilityReport
+	if err := json.Unmarshal(raw, &report); err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Selected) != 1 || report.Selected[0] != "alicloud_rds_postgres_extensions.example-import" || len(report.Skipped) != 0 {
+		t.Fatalf("unexpected capability report: %+v", report)
+	}
+	after, err := os.ReadFile(filepath.Join(dir, "terraform.tfstate"))
+	if err != nil || string(after) != state {
+		t.Fatal("import selection changed cleanup state")
+	}
+}
+
+func TestUnitRealRegistrationSynthesizesCompositeImportID(t *testing.T) {
+	dir := t.TempDir()
+	state := `{"resources":[
+{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"account_name":"extensionadmin","db_instance_id":"pgm-test","db_name":"appdb","extensions":["pgcrypto"]}}]}
+]}`
+	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
+		t.Fatal(err)
+	}
+	oldDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(filepath.Join("..", "..")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(oldDir) })
+	if err := generateImportConfig(dir, filepath.Join("website", "docs", "r")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `id = "pgm-test:appdb:pgcrypto"`) {
+		t.Fatalf("expected composite import ID from real registration, got: %s", got)
+	}
+}
+
+func TestUnitImportIDFailClosed(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		capabilities map[string]bool
+		state        string
+		want         string
+	}{
+		{
+			name:         "no id and no composite rule",
+			capabilities: map[string]bool{"alicloud_unmapped_framework": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_unmapped_framework","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"db_name":"appdb"}}]}]}`,
+			want:         "no id attribute and no composite import ID rule is registered",
+		},
+		{
+			name:         "null id without composite rule",
+			capabilities: map[string]bool{"alicloud_unmapped_framework": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_unmapped_framework","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":null}}]}]}`,
+			want:         "no id attribute and no composite import ID rule is registered",
+		},
+		{
+			name:         "empty id",
+			capabilities: map[string]bool{"alicloud_test": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_test","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":""}}]}]}`,
+			want:         "state attribute id is not a valid import ID",
+		},
+		{
+			name:         "non-string id",
+			capabilities: map[string]bool{"alicloud_test": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_test","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":123}}]}]}`,
+			want:         "state attribute id is not a valid import ID",
+		},
+		{
+			name:         "missing attributes",
+			capabilities: map[string]bool{"alicloud_test": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_test","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{}]}]}`,
+			want:         "state instance has no attributes",
+		},
+		{
+			name:         "composite missing db_name",
+			capabilities: map[string]bool{"alicloud_rds_postgres_extensions": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"db_instance_id":"pgm-test","extensions":["pgcrypto"]}}]}]}`,
+			want:         "state attribute db_name is missing or empty",
+		},
+		{
+			name:         "composite missing extensions",
+			capabilities: map[string]bool{"alicloud_rds_postgres_extensions": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"db_instance_id":"pgm-test","db_name":"appdb","extensions":[]}}]}]}`,
+			want:         "state attribute extensions is missing or empty",
+		},
+		{
+			name:         "composite extension contains colon",
+			capabilities: map[string]bool{"alicloud_rds_postgres_extensions": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"db_instance_id":"pgm-test","db_name":"appdb","extensions":["bad:name"]}}]}]}`,
+			want:         "cannot be represented in a composite import ID",
+		},
+		{
+			name:         "composite instance id contains comma",
+			capabilities: map[string]bool{"alicloud_rds_postgres_extensions": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"db_instance_id":"pgm,test","db_name":"appdb","extensions":["pgcrypto"]}}]}]}`,
+			want:         "cannot be represented in a composite import ID",
+		},
+		{
+			name:         "composite extension contains quote",
+			capabilities: map[string]bool{"alicloud_rds_postgres_extensions": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"db_instance_id":"pgm-test","db_name":"appdb","extensions":["bad\"name"]}}]}]}`,
+			want:         "cannot be represented in a composite import ID",
+		},
+		{
+			name:         "composite db name contains backslash",
+			capabilities: map[string]bool{"alicloud_rds_postgres_extensions": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"db_instance_id":"pgm-test","db_name":"app\\db","extensions":["pgcrypto"]}}]}]}`,
+			want:         "cannot be represented in a composite import ID",
+		},
+		{
+			name:         "composite extension contains interpolation",
+			capabilities: map[string]bool{"alicloud_rds_postgres_extensions": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"db_instance_id":"pgm-test","db_name":"appdb","extensions":["bad${name}"]}}]}]}`,
+			want:         "cannot be represented in a composite import ID",
+		},
+		{
+			name:         "composite db name contains control character",
+			capabilities: map[string]bool{"alicloud_rds_postgres_extensions": true},
+			state:        `{"resources":[{"mode":"managed","type":"alicloud_rds_postgres_extensions","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"db_instance_id":"pgm-test","db_name":"app\u0001db","extensions":["pgcrypto"]}}]}]}`,
+			want:         "cannot be represented in a composite import ID",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(tc.state), 0600); err != nil {
+				t.Fatal(err)
+			}
+			err := generateImportConfigWithCapabilities(dir, dir, tc.capabilities)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("got %v, want %s", err, tc.want)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "import.tf")); !os.IsNotExist(err) {
+				t.Fatal("failure emitted import configuration")
+			}
+		})
+	}
+}
+
+func TestUnitImportCapabilitiesFailClosed(t *testing.T) {
 	for _, tc := range []struct {
 		name         string
 		capabilities map[string]bool
@@ -165,7 +333,7 @@ func TestImportCapabilitiesFailClosed(t *testing.T) {
 	}
 }
 
-func TestImportPreservesAccountAlias(t *testing.T) {
+func TestUnitImportPreservesAccountAlias(t *testing.T) {
 	dir := t.TempDir()
 	state := `{"resources":[
 {"mode":"managed","type":"alicloud_test","name":"owner","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"].owner","instances":[{"attributes":{"id":"share"}}]},
@@ -205,7 +373,7 @@ func TestImportPreservesAccountAlias(t *testing.T) {
 	}
 }
 
-func TestImportProviderReferenceRejectsUnrepresentableBindings(t *testing.T) {
+func TestUnitImportProviderReferenceRejectsUnrepresentableBindings(t *testing.T) {
 	for _, address := range []string{"", `module.child.provider["registry.terraform.io/aliyun/alicloud"].receiver`, `provider["registry.terraform.io/aliyun/alicloud"].bad.alias`, `provider["example.com/other/cloud"]`} {
 		if _, err := importProviderReference(address); err == nil {
 			t.Fatalf("accepted %q", address)
@@ -221,7 +389,7 @@ func TestImportProviderReferenceRejectsUnrepresentableBindings(t *testing.T) {
 // imported resource blocks the import blocks no longer generate
 // configuration, so the argument is rejected by the plan retry that runs
 // after import-patch (the documented-manual-import recovery).
-func TestDefaultBindingOmitsImportProviderArgument(t *testing.T) {
+func TestUnitDefaultBindingOmitsImportProviderArgument(t *testing.T) {
 	dir := t.TempDir()
 	state := `{"resources":[
 {"mode":"managed","type":"alicloud_test","name":"default","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":"root"}}]}
@@ -249,7 +417,7 @@ func TestDefaultBindingOmitsImportProviderArgument(t *testing.T) {
 	}
 }
 
-func TestParseDocumentedManualImportFields(t *testing.T) {
+func TestUnitParseDocumentedManualImportFields(t *testing.T) {
 	md := `
 # alicloud_apig_gateway
 
@@ -275,7 +443,7 @@ The following arguments are supported:
 	}
 }
 
-func TestPatchGeneratedConfigRestoresBlocksAndAttributes(t *testing.T) {
+func TestUnitPatchGeneratedConfigRestoresBlocksAndAttributes(t *testing.T) {
 	dir := t.TempDir()
 	docsDir := filepath.Join(dir, "docs")
 	if err := os.MkdirAll(docsDir, 0755); err != nil {
@@ -384,7 +552,7 @@ resource "alicloud_apig_policy" "default-import" {
 	}
 }
 
-func TestPatchGeneratedConfigIgnoresUndocumentedFields(t *testing.T) {
+func TestUnitPatchGeneratedConfigIgnoresUndocumentedFields(t *testing.T) {
 	dir := t.TempDir()
 	docsDir := filepath.Join(dir, "docs")
 	if err := os.MkdirAll(docsDir, 0755); err != nil {
@@ -416,7 +584,7 @@ func TestPatchGeneratedConfigIgnoresUndocumentedFields(t *testing.T) {
 	}
 }
 
-func TestRealDocsDeclareApigGatewayAndPolicyOverrides(t *testing.T) {
+func TestUnitRealDocsDeclareApigGatewayAndPolicyOverrides(t *testing.T) {
 	docsDir := filepath.Join("..", "..", "website", "docs", "r")
 	gw := documentedManualImportFields(docsDir, "alicloud_apig_gateway")
 	if len(gw) != 1 || gw[0] != "zone_config" {
@@ -1342,4 +1510,36 @@ func TestUnitDocsExampleRunnerImportPatchFlow(t *testing.T) {
 			t.Fatalf("patch must not run when first import plan succeeds, err=%v", err)
 		}
 	})
+}
+
+func TestUnitROSChangeSetImportGeneratedConfigException(t *testing.T) {
+	dir := t.TempDir()
+	state := `{"resources":[
+{"mode":"managed","type":"alicloud_ros_change_set","name":"example","instances":[{"attributes":{"id":"cs-id"}}]}
+]}`
+	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateImportConfigWithCapabilities(dir, dir, map[string]bool{"alicloud_ros_change_set": true}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(got), "alicloud_ros_change_set") {
+		t.Fatalf("sensitive change set must not be imported through generated config: %s", got)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "import-capabilities.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report ImportCapabilityReport
+	if err := json.Unmarshal(raw, &report); err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Skipped) != 1 || report.Skipped[0].Address != "alicloud_ros_change_set.example" ||
+		!strings.Contains(report.Skipped[0].Reason, "sensitive parameters set redacts parameter_value") {
+		t.Fatalf("unexpected import capability report: %+v", report)
+	}
 }

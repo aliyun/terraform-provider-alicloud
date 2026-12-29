@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "86ce07a9fee19a86a3ed8b52d9c4bc921711bf9e0667f3296b8473ea14ffac81",
+      "ready": true,
+      "assertions": [
+        {"id": "lifecycle", "check": "lifecycle"},
+        {"id": "import", "check": "import"},
+        {"id": "cleanup", "check": "cleanup"}
+      ]
+    }
+  ]
+}

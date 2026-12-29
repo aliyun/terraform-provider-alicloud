@@ -17,6 +17,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -573,6 +574,8 @@ func TestUnitWarehouseCreateOutcomeUnknown(t *testing.T) {
 		{name: "deadline during call", err: context.DeadlineExceeded, want: true},
 		{name: "server 5xx", err: &tea.SDKError{StatusCode: tea.Int(http.StatusBadGateway), Code: tea.String("BadGateway")}, want: true},
 		{name: "internal error code", err: &tea.SDKError{StatusCode: tea.Int(http.StatusBadRequest), Code: tea.String("InternalError")}, want: true},
+		{name: "internal error code without status", err: &tea.SDKError{Code: tea.String("InternalError")}, want: true},
+		{name: "internal error code with 5xx status", err: &tea.SDKError{StatusCode: tea.Int(http.StatusInternalServerError), Code: tea.String("InternalError")}, want: true},
 		{name: "request not sent", err: fmt.Errorf("%w: %w", client.ErrRpcRequestNotSent, context.Canceled), want: false},
 		{name: "rejected response", err: fmt.Errorf("%w: status 400", client.ErrRpcRejectedResponse), want: false},
 		{name: "business 4xx refusal", err: &tea.SDKError{StatusCode: tea.Int(http.StatusBadRequest), Code: tea.String("InvalidParameter")}, want: false},
@@ -581,6 +584,30 @@ func TestUnitWarehouseCreateOutcomeUnknown(t *testing.T) {
 	for _, tc := range cases {
 		if got := warehouseCreateOutcomeUnknown(tc.err); got != tc.want {
 			t.Fatalf("%s: warehouseCreateOutcomeUnknown() = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestUnitWarehouseCreatePolicyRetryClassification(t *testing.T) {
+	t.Parallel()
+	policy := warehouseCreatePolicy()
+	if policy.MaxServer5xxRetries != 0 || policy.MaxTransientInfraRetries != 0 {
+		t.Fatalf("warehouseCreatePolicy must not replay ambiguous writes: server5xx=%d transientInfra=%d", policy.MaxServer5xxRetries, policy.MaxTransientInfraRetries)
+	}
+	cases := []struct {
+		name string
+		err  error
+		want helper.RetryErrorClass
+	}{
+		{name: "internal error code", err: &tea.SDKError{StatusCode: tea.Int(http.StatusBadRequest), Code: tea.String("InternalError")}, want: helper.RetryClassServer5xx},
+		{name: "business refusal", err: &tea.SDKError{StatusCode: tea.Int(http.StatusBadRequest), Code: tea.String("InvalidParameter")}, want: helper.RetryClassNonRetryable},
+		{name: "flow control", err: &tea.SDKError{StatusCode: tea.Int(http.StatusBadRequest), Code: tea.String("FlowControlError")}, want: helper.RetryClassCustom},
+		{name: "too many requests", err: &tea.SDKError{StatusCode: tea.Int(http.StatusBadRequest), Code: tea.String("RequestsTooMany")}, want: helper.RetryClassCustom},
+		{name: "system upgrading", err: &tea.SDKError{StatusCode: tea.Int(http.StatusBadRequest), Code: tea.String("OperationDenied.SystemUpgrading")}, want: helper.RetryClassCustom},
+	}
+	for _, tc := range cases {
+		if got := helper.ClassifyRetryError(tc.err, policy.ExtraRetryable); got != tc.want {
+			t.Fatalf("%s: ClassifyRetryError() = %v, want %v", tc.name, got, tc.want)
 		}
 	}
 }
@@ -798,6 +825,106 @@ func TestUnitWarehouseCreateUncertainDoesNotAdoptExistingWarehouse(t *testing.T)
 				t.Fatal("expected a ListWarehouse candidate lookup for import guidance")
 			}
 		})
+	}
+}
+
+func TestUnitWarehouseCreateInternalErrorNotReplayed(t *testing.T) {
+	const name = "tfaccwarehouse12345"
+	const existingId = "cas-wh-preexisting"
+	var createCalls int32
+	aliClient := warehouseUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch action := r.FormValue("Action"); action {
+		case "CreateWarehouse":
+			atomic.AddInt32(&createCalls, 1)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			fmt.Fprint(w, `{"Code":"InternalError","Message":"internal error","RequestId":"req-create-400"}`)
+		case "ListWarehouse":
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprintf(w, `{"TotalCount":1,"MaxResults":20,"RequestId":"req-list","Data":[{"WarehouseInstanceId":%q,"WarehouseName":%q,"WarehouseType":"uploadedCertificate"}]}`, existingId, name)
+		default:
+			t.Errorf("unexpected action %q", action)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+	r := warehouseUnitResource(t, aliClient)
+	resourceSchema, objType := warehouseUnitSchemaAndType(t, r)
+	planValue := warehouseUnitValue(objType, map[string]tftypes.Value{
+		"id":                    tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		"warehouse_instance_id": tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		"name":                  tftypes.NewValue(tftypes.String, name),
+		"type":                  tftypes.NewValue(tftypes.String, "uploadedCertificate"),
+		"timeouts":              warehouseUnitTimeoutsValue(t, objType),
+	})
+	req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+	r.Create(context.Background(), req, resp)
+
+	if got := atomic.LoadInt32(&createCalls); got != 1 {
+		t.Fatalf("CreateWarehouse calls = %d, want 1", got)
+	}
+	if !resp.Diagnostics.HasError() {
+		t.Fatal("Create must fail when the CreateWarehouse outcome is unknown")
+	}
+	if got := resp.State.Raw.String(); got != planValue.String() {
+		t.Fatalf("Create mutated state after an unknown outcome: %s, want it untouched", got)
+	}
+	if strings.Contains(resp.State.Raw.String(), existingId) {
+		t.Fatalf("Create recorded the pre-existing warehouse %q in state", existingId)
+	}
+	diag := resp.Diagnostics.Errors()[0]
+	if !strings.Contains(diag.Summary(), "CreateWarehouse outcome is unknown") {
+		t.Fatalf("diagnostic summary %q must report the unknown CreateWarehouse outcome", diag.Summary())
+	}
+	if !strings.Contains(diag.Detail(), "terraform import") || !strings.Contains(diag.Detail(), existingId) {
+		t.Fatalf("diagnostic detail %q must point at the existing warehouse for an intentional import", diag.Detail())
+	}
+}
+
+func TestUnitWarehouseCreateBusinessRefusalNotRetried(t *testing.T) {
+	const name = "tfaccwarehouse12345"
+	var createCalls int32
+	aliClient := warehouseUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if action := r.FormValue("Action"); action != "CreateWarehouse" {
+			t.Errorf("unexpected action %q", action)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		atomic.AddInt32(&createCalls, 1)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, `{"Code":"InvalidParameter","Message":"invalid warehouse name","RequestId":"req-create-400"}`)
+	})
+	r := warehouseUnitResource(t, aliClient)
+	resourceSchema, objType := warehouseUnitSchemaAndType(t, r)
+	planValue := warehouseUnitValue(objType, map[string]tftypes.Value{
+		"id":                    tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		"warehouse_instance_id": tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		"name":                  tftypes.NewValue(tftypes.String, name),
+		"type":                  tftypes.NewValue(tftypes.String, "uploadedCertificate"),
+		"timeouts":              warehouseUnitTimeoutsValue(t, objType),
+	})
+	req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+	r.Create(context.Background(), req, resp)
+
+	if got := atomic.LoadInt32(&createCalls); got != 1 {
+		t.Fatalf("CreateWarehouse calls = %d, want 1", got)
+	}
+	if !resp.Diagnostics.HasError() {
+		t.Fatal("Create must fail on a business refusal")
+	}
+	if got := resp.State.Raw.String(); got != planValue.String() {
+		t.Fatalf("Create mutated state after a business refusal: %s, want it untouched", got)
+	}
+	diag := resp.Diagnostics.Errors()[0]
+	if strings.Contains(diag.Summary(), "outcome is unknown") || strings.Contains(diag.Detail(), "outcome is unknown") {
+		t.Fatalf("a business refusal must stay a definite failure: %s: %s", diag.Summary(), diag.Detail())
+	}
+	if !strings.Contains(diag.Summary(), "calling CreateWarehouse") {
+		t.Fatalf("diagnostic summary %q must report the failed CreateWarehouse call", diag.Summary())
 	}
 }
 

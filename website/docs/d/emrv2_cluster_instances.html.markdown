@@ -42,13 +42,13 @@ resource "alicloud_ecs_key_pair" "default" {
 }
 
 resource "alicloud_security_group" "default" {
-  name   = "TF_SECURITY_GROUP"
-  vpc_id = alicloud_vpc.default.id
+  security_group_name = "TF_SECURITY_GROUP"
+  vpc_id              = alicloud_vpc.default.id
 }
 
 resource "alicloud_ram_role" "default" {
-  name     = "emrtf"
-  document = <<EOF
+  role_name                   = "emrtf"
+  assume_role_policy_document = <<EOF
     {
         "Statement": [
         {
@@ -64,7 +64,7 @@ resource "alicloud_ram_role" "default" {
         ],
         "Version": "1"
     }
-    EOF
+EOF
 
   description = "this is a role test."
   force       = true
@@ -97,7 +97,7 @@ resource "alicloud_emrv2_cluster" "default" {
   }
 
   node_attributes {
-    ram_role          = alicloud_ram_role.default.name
+    ram_role          = alicloud_ram_role.default.role_name
     security_group_id = alicloud_security_group.default.id
     vpc_id            = alicloud_vpc.default.id
     zone_id           = data.alicloud_zones.default.zones.0.id
@@ -155,12 +155,15 @@ resource "alicloud_emrv2_cluster" "default" {
   resource_group_id = data.alicloud_resource_manager_resource_groups.default.ids.0
 }
 
-data "alicloud_emrv2_cluster_instances" "ids" {}
+data "alicloud_emrv2_cluster_instances" "ids" {
+  cluster_id = alicloud_emrv2_cluster.default.id
+}
 output "emrv2_cluster_instances_id_1" {
   value = data.alicloud_emrv2_cluster_instances.ids.instances.0.instance_id
 }
 
 data "alicloud_emrv2_cluster_instances" "nodeGroupNames" {
+  cluster_id       = alicloud_emrv2_cluster.default.id
   node_group_names = ["emr-core"]
 }
 output "emrv2_cluster_instances_id_2" {
@@ -176,7 +179,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Cluster IDs.
 * `cluster_id` - (Optional, Computed, String) The emr cluster ID.
 * `node_group_ids` - (Optional, List) The cluster node group ids.
-* `node_group_names` - (Optional, List) The cluster node group names.
+* `node_group_names` - (Optional, List) The cluster node group names. Names are matched against running node groups across all result pages. When any name matches, the matched node groups replace any configured `node_group_ids`; when none matches, configured `node_group_ids` are kept, and without `node_group_ids` an empty result is returned.
 * `instance_states` - (Optional, List) The cluster ecs instance states.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

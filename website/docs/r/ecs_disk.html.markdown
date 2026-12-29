@@ -202,8 +202,13 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Disk.
+* `auto_snapshot_policy_id` - (String, Available since v2.9.0) The ID of the automatic snapshot policy applied to the disk. If multiple automatic snapshot policies are applied to the disk, only one of them is returned. This `DescribeDisks` response field is planned for deprecation; use the `DescribeAutoSnapshotPolicyAssociations` API to query all automatic snapshot policies applied to the disk.
 * `create_time` - (String, Available since v1.237.0) The time when the disk was created.
+* `image_id` - (String, Available since v2.9.0) The ID of the image used to create the disk. This attribute is returned only for disks that are created from an image, and is empty if the image has been deleted.
+* `iops` - (Int, Available since v2.9.0) The maximum number of read/write operations per second (IOPS) that the disk supports.
+* `iops_write` - (Int, Available since v2.9.0) The maximum number of write operations per second that the disk supports. This attribute is populated only when the API reports write IOPS for the disk; otherwise it remains `0`.
 * `region_id` - (String, Available since v1.237.0) The ID of the region to which the disk belongs.
+* `source_disk_id` - (String, Available since v2.9.0) The ID of the source disk. This attribute is returned only for disks that are created from a source disk.
 * `status` - (String) The status of the disk.
 
 ## Timeouts

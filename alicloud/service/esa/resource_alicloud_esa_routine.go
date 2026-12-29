@@ -57,10 +57,12 @@ func resourceAliCloudEsaRoutine() *schema.Resource {
 			"code_description": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
 			},
 			"deploy_env": {
 				Type:         schema.TypeString,
 				Optional:     true,
+				Computed:     true,
 				ValidateFunc: validators.StringInSlice([]string{"staging", "production"}, false),
 			},
 			"latest_code_version": {
@@ -148,17 +150,37 @@ func resourceAliCloudEsaRoutineRead(d *schema.ResourceData, meta interface{}) er
 
 	d.Set("name", d.Id())
 
-	// Refresh the latest committed code version (best-effort).
-	if version, err := esaServiceV2.DescribeEsaRoutineLatestCodeVersion(d.Id()); err == nil && version != "" {
-		d.Set("latest_code_version", version)
+	latest, err := esaServiceV2.DescribeEsaRoutineLatestCodeVersion(d.Id())
+	if err != nil {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
+			log.Printf("[DEBUG] Resource alicloud_esa_routine DescribeEsaRoutineLatestCodeVersion Failed!!! %s", err)
+			d.SetId("")
+			return nil
+		}
+		return errs.WrapError(err)
+	}
+	if latest != nil {
+		if v, ok := latest["CodeVersion"]; ok && v != nil {
+			if version := fmt.Sprint(v); version != "" {
+				d.Set("latest_code_version", version)
+			}
+		}
+		codeDescription, _ := latest["CodeDescription"].(string)
+		deployEnv, _ := latest["DeployEnv"].(string)
+		d.Set("code_description", codeDescription)
+		d.Set("deploy_env", deployEnv)
 	}
 
 	return nil
 }
 
 func resourceAliCloudEsaRoutineUpdate(d *schema.ResourceData, meta interface{}) error {
+	code, _ := d.Get("code").(string)
+	if d.HasChanges("code_description", "deploy_env") && code == "" {
+		return errs.WrapError(fmt.Errorf("code_description and deploy_env can only be updated together with code"))
+	}
 	if d.HasChange("code") || d.HasChange("code_description") || d.HasChange("deploy_env") {
-		if code := d.Get("code").(string); code != "" {
+		if code != "" {
 			if err := esaRoutineUploadAndCommit(d, meta, code); err != nil {
 				return errs.WrapError(err)
 			}

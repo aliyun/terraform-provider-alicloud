@@ -99,9 +99,10 @@ func dataSourceAlicloudApigatewayAppsRead(d *schema.ResourceData, meta interface
 		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 		response, _ := raw.(*cloudapi.DescribeAppAttributesResponse)
 
-		apps = append(apps, response.Apps.AppAttribute...)
+		pageApps := response.Apps.AppAttribute
+		apps = append(apps, pageApps...)
 
-		if len(apps) < helper.PageSizeLarge {
+		if len(pageApps) < helper.PageSizeLarge {
 			break
 		}
 

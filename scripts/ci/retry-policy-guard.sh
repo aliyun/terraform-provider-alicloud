@@ -26,6 +26,22 @@ die() {
 	exit 2
 }
 
+temp_py_out=""
+temp_changes_file=""
+cleanup_temp_files() {
+	[[ -z "$temp_py_out" ]] || rm -f "$temp_py_out"
+	[[ -z "$temp_changes_file" ]] || rm -f "$temp_changes_file"
+	temp_py_out=""
+	temp_changes_file=""
+}
+on_signal() {
+	cleanup_temp_files
+	exit "$1"
+}
+trap cleanup_temp_files EXIT
+trap 'on_signal 130' INT
+trap 'on_signal 143' TERM
+
 resolve_commit() {
 	local name="$1"
 	local value="$2"
@@ -87,7 +103,8 @@ check_file() {
 	[[ -f "$file" ]] || return 0
 
 	local changes_file
-	changes_file="$(mktemp)"
+	changes_file="$(mktemp)" || die "failed to create temporary file for diff lines"
+	temp_changes_file="$changes_file"
 	git -c core.quotePath=false diff --unified=0 "$diff_base" "$diff_head" -- "$old_file" "$file" |
 		awk -v target="b/$file" '
 			/^diff --git / { in_target = 0; n = 0; next }
@@ -109,6 +126,7 @@ check_file() {
 			/^\+/ && in_target && n { printf "%d %s\n", n, substr($0, 2); n++ }' >"$changes_file"
 	if [[ ! -s "$changes_file" ]]; then
 		rm -f "$changes_file"
+		temp_changes_file=""
 		return 0
 	fi
 
@@ -166,7 +184,8 @@ check_file() {
 	#       must guard against pre-cancelled contexts (ctx.Err()/ctx.Done() before or
 	#       inside the closure, or a *WithContext transport call).
 	local py_out py_lineno py_msg
-	py_out="$(mktemp)"
+	py_out="$(mktemp)" || die "failed to create temporary file for python output"
+	temp_py_out="$py_out"
 	python3 - "$file" "$changes_file" >"$py_out" <<'PY'
 import re
 import sys
@@ -713,6 +732,8 @@ PY
 		done <"$py_out"
 	fi
 	rm -f "$py_out" "$changes_file"
+	temp_py_out=""
+	temp_changes_file=""
 }
 
 changed_files="$(git diff --name-status --diff-filter=MAR "$diff_base" "$diff_head")"

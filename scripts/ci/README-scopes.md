@@ -102,6 +102,24 @@ leaves every member unset and the plan fails the "must be specified" validation
 before a zero-mutation comparison is even possible. The resource ACC import
 tests list the same fields in `ImportStateVerifyIgnore`; examples embedding an
 account still verify the import of their remaining supported resources.
+The ROS change set (`alicloud_ros_change_set`) joins the generated-config
+exception list because its stack `parameters` are read as a sensitive set:
+`-generate-config-out` redacts the required `parameter_value` inside generated
+`parameters` blocks, so `import-plan` fails required-argument validation before
+a zero-mutation comparison can run. Its apply and destroy phases remain
+required, and examples embedding a change set still verify the import of their
+remaining supported resources.
+Framework resources whose schema has no top-level `id` attribute do not carry
+one in Terraform state. Instead of reading a missing `id`, the selector
+reconstructs their documented composite import ID from the state instance
+through an explicit per-type rule and logs `[import-id] <address>` when it
+does so. `alicloud_rds_postgres_extensions` uses its documented
+`<db_instance_id>:<db_name>:<extension>[,<extension>...]` format with the
+sorted, deduplicated `extensions` set from state. A resource without `id`,
+without a registered composite-ID rule, or with an attribute that cannot be
+represented in its import ID (including characters that would break the
+generated quoted HCL string or trigger interpolation) still fails closed instead
+of emitting an invalid import block.
 Run `go test ./scripts/import` to check this selection against actual registration
 and verify that missing/documented import capabilities cannot silently pass.
 

@@ -18,6 +18,8 @@ For information about PAI Service and how to use it, see [What is Service](https
 
 -> **NOTE:** Available since v1.238.0.
 
+-> **NOTE:** EAS mirrors `tags` into `service_config.labels` when the service is read back. The provider tracks whether `labels` are treated as explicitly configured in `service_config_labels_origin` and ignores `labels` that match the state `tags` (allowing ignored system labels) in the `service_config` diff only when the origin is `derived`. Configurations that omit `labels` therefore converge after `tags` updates, while explicitly configured `labels` keep their own add, change and remove plans. State imported or written by an earlier provider version without an origin is resolved from the remote result: state without `labels` becomes `derived`, while state with `labels` is treated as `configured`; if the configuration omits `labels`, that state keeps a visible diff until the first apply records the origin.
+
 ## Example Usage
 
 Basic Usage
@@ -83,6 +85,7 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `create_time` - (String) Creation time of the service
 * `region_id` - (String) The region ID of the resource
+* `service_config_labels_origin` - (String, Available since v2.9.0) Whether `labels` in `service_config` are treated as explicitly configured or derived from `tags`. Valid values: `configured` and `derived`.
 * `service_uid` - (String, Available since v2.1.0) Unique Service ID
 
 ## Timeouts

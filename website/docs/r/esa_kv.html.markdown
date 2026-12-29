@@ -27,7 +27,7 @@ Basic Usage
 ```terraform
 resource "alicloud_esa_kv_namespace" "default" {
   description  = "this is a example namespace."
-  kv_namespace = "namespace1"
+  kv_namespace = "esa_kv_example_ns"
 }
 
 resource "alicloud_esa_kv" "default" {
@@ -46,13 +46,13 @@ resource "alicloud_esa_kv" "default" {
 
 The following arguments are supported:
 
-* `expiration` - (Optional, Int) The content of the key, which can be up to 2 MB (2 × 1000 × 1000). If the content is larger than 2 MB, call [PutKvWithHighCapacity](https://www.alibabacloud.com/help/en/doc-detail/2850486.html).
-* `expiration_ttl` - (Optional, Int) The time when the key-value pair expires, which cannot be earlier than the current time. The value is a timestamp in seconds. If you specify both Expiration and ExpirationTtl, only ExpirationTtl takes effect.
-* `isbase` - (Optional, Bool) The relative expiration time. Unit: seconds. If you specify both Expiration and ExpirationTtl, only ExpirationTtl takes effect.
+* `expiration` - (Optional, Int) The time when the key-value pair expires, specified as a timestamp in seconds. The time cannot be earlier than the current time. If you specify both `expiration` and `expiration_ttl`, only `expiration_ttl` takes effect.
+* `expiration_ttl` - (Optional, Int) The relative expiration time of the key-value pair. Unit: seconds. If you specify both `expiration` and `expiration_ttl`, only `expiration_ttl` takes effect.
+* `isbase` - (Optional, Bool) Specifies whether `value` is Base64 encoded. Set this parameter to `true` when you store binary values, and Base64-encode `value`.
 * `key` - (Required, ForceNew, String) kv
 * `namespace` - (Required, ForceNew, String) The name specified when calling [CreatevNamespace](https://help.aliyun.com/document_detail/2850317.html).
-* `url` - (Optional, String) The key name. The name can be up to 512 characters in length and cannot contain spaces or backslashes (\\).
-* `value` - (Optional, Computed, String) The content of the key. If the content has more than 256 characters in length, the system displays the first 100 and the last 100 characters, and omits the middle part.
+* `url` - (Optional, String) The publicly accessible HTTP(S) URL of a JSON file that contains the key-value pair to store. Use this argument instead of `value` when the content exceeds 2 MB. Do not specify both `value` and `url`; if both are specified, the resource fails to create. When you specify `url`, the resource writes the data by calling [PutKvWithHighCapacity](https://www.alibabacloud.com/help/en/doc-detail/2850486.html), and the server downloads the file from the URL. In this mode, `expiration`, `expiration_ttl`, and `isbase` do not take effect. The JSON file must contain the `Namespace`, `Key`, and `Value` fields, for example, `{"Namespace":"<namespace>","Key":"<key>","Value":"<value>"}`.
+* `value` - (Optional, Computed, Sensitive, String) The content of the key. This field is marked as sensitive and its value is masked in debug logs. If the content has more than 256 characters in length, the system displays the first 100 and the last 100 characters, and omits the middle part.
 
 ## Attributes Reference
 

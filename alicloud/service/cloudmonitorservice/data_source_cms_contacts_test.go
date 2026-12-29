@@ -40,6 +40,7 @@ func TestAccAliCloudCmsContacts_basic(t *testing.T) {
 	phone := fmt.Sprintf("138%08d", rand)
 	groupId := fmt.Sprintf("tf-testacc-no-such-group-%d", rand)
 	workspace := fmt.Sprintf("tf-testacc-no-such-workspace-%d", rand)
+	missingContactId := fmt.Sprintf("tf-testacc-no-such-contact-%d", rand)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -72,6 +73,31 @@ func TestAccAliCloudCmsContacts_basic(t *testing.T) {
 					resource.TestCheckResourceAttr(cmsContactsDataSourceId, "ids.#", "1"),
 					resource.TestCheckResourceAttr(cmsContactsDataSourceId, "contacts.#", "1"),
 					resource.TestCheckResourceAttr(cmsContactsDataSourceId, "contacts.0.name", name),
+				),
+			},
+			{
+				// A configured ids list is preserved verbatim, including a
+				// missing id and a duplicate, while contacts carries only the
+				// matched contact.
+				Config: testAccCmsContactsFilteredConfig(name, email, phone, fmt.Sprintf("  ids = [alicloud_cms_contact.default.contact_id, %q, alicloud_cms_contact.default.contact_id]\n", missingContactId)),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(cmsContactsDataSourceId, "ids.#", "3"),
+					resource.TestCheckResourceAttrPair(cmsContactsDataSourceId, "ids.0", "alicloud_cms_contact.default", "contact_id"),
+					resource.TestCheckResourceAttr(cmsContactsDataSourceId, "ids.1", missingContactId),
+					resource.TestCheckResourceAttrPair(cmsContactsDataSourceId, "ids.2", "alicloud_cms_contact.default", "contact_id"),
+					resource.TestCheckResourceAttr(cmsContactsDataSourceId, "contacts.#", "1"),
+					resource.TestCheckResourceAttrPair(cmsContactsDataSourceId, "contacts.0.contact_id", "alicloud_cms_contact.default", "contact_id"),
+				),
+			},
+			{
+				// A filter that excludes the configured contact narrows
+				// contacts to empty without shrinking the configured ids.
+				Config: testAccCmsContactsFilteredConfig(name, email, phone, fmt.Sprintf("  ids = [alicloud_cms_contact.default.contact_id, %q]\n  name = %q\n", missingContactId, fmt.Sprintf("tf-testacc-no-such-name-%d", rand))),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(cmsContactsDataSourceId, "ids.#", "2"),
+					resource.TestCheckResourceAttrPair(cmsContactsDataSourceId, "ids.0", "alicloud_cms_contact.default", "contact_id"),
+					resource.TestCheckResourceAttr(cmsContactsDataSourceId, "ids.1", missingContactId),
+					resource.TestCheckResourceAttr(cmsContactsDataSourceId, "contacts.#", "0"),
 				),
 			},
 			{
@@ -545,6 +571,40 @@ func cmsContactsStateListCount(t *testing.T, state tfsdk.State, name string) int
 	return len(list.Elements())
 }
 
+// cmsContactsStringListValue builds a tftypes list of strings for a config
+// override, so a scenario can configure ids with the exact order and
+// duplicates the data source consistency contract preserves.
+func cmsContactsStringListValue(values ...string) tftypes.Value {
+	elements := make([]tftypes.Value, 0, len(values))
+	for _, value := range values {
+		elements = append(elements, tftypes.NewValue(tftypes.String, value))
+	}
+	return tftypes.NewValue(tftypes.List{ElementType: tftypes.String}, elements)
+}
+
+// cmsContactsStateStringList reads a list-of-strings attribute from the read
+// state in order, so a scenario can assert the configured ids are preserved
+// verbatim: order, duplicates and ids that matched no contact included.
+func cmsContactsStateStringList(t *testing.T, state tfsdk.State, name string) []string {
+	t.Helper()
+	var list types.List
+	if diags := state.GetAttribute(context.Background(), path.Root(name), &list); diags.HasError() {
+		t.Fatalf("reading state attribute %q: %v", name, diags)
+	}
+	if list.IsNull() || list.IsUnknown() {
+		return nil
+	}
+	values := make([]string, 0, len(list.Elements()))
+	for _, element := range list.Elements() {
+		value, ok := element.(types.String)
+		if !ok {
+			t.Fatalf("state attribute %q holds element %T, want types.String", name, element)
+		}
+		values = append(values, value.ValueString())
+	}
+	return values
+}
+
 // TestUnitCmsContactsReadEmptyIdsSkipsListing pins the empty-ids
 // short-circuit: an explicitly empty ids list can only produce an empty
 // result, so the read must not page ListContacts at all.
@@ -555,7 +615,7 @@ func TestUnitCmsContactsReadEmptyIdsSkipsListing(t *testing.T) {
 	})
 	harness := newCmsContactsHarness(t, client)
 	resp := harness.read(t, map[string]tftypes.Value{
-		"ids": tftypes.NewValue(tftypes.List{ElementType: tftypes.String}, []tftypes.Value{}),
+		"ids": cmsContactsStringListValue(),
 	})
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("reading the data source: %v", resp.Diagnostics)
@@ -563,11 +623,197 @@ func TestUnitCmsContactsReadEmptyIdsSkipsListing(t *testing.T) {
 	if count := cmsContactsStateListCount(t, resp.State, "ids"); count != 0 {
 		t.Fatalf("ids has %d entries, want 0", count)
 	}
+	var ids types.List
+	if diags := resp.State.GetAttribute(context.Background(), path.Root("ids"), &ids); diags.HasError() {
+		t.Fatalf("reading state attribute ids: %v", diags)
+	}
+	if ids.IsNull() {
+		t.Fatalf("state ids is null for an explicitly configured empty list, want an empty list")
+	}
 	if count := cmsContactsStateListCount(t, resp.State, "contacts"); count != 0 {
 		t.Fatalf("contacts has %d entries, want 0", count)
 	}
 	if count := log.countSuffix("/contact"); count != 0 {
 		t.Fatalf("ListContacts was called %d times for an empty ids list, want 0", count)
+	}
+}
+
+// TestUnitCmsContactsReadPreservesConfiguredIds pins the data source
+// consistency contract: a configured ids list is preserved verbatim in the
+// returned state (including a missing id and duplicates, in configured
+// order), while the contacts list carries only the intersection of the
+// configured ids and the listing result.
+func TestUnitCmsContactsReadPreservesConfiguredIds(t *testing.T) {
+	client, log := cmsContactsTestClient(t, func(path string, index int) map[string]interface{} {
+		if !strings.HasSuffix(path, "/contact") {
+			t.Errorf("unexpected request to %s", path)
+			return map[string]interface{}{}
+		}
+		return map[string]interface{}{"contacts": []interface{}{
+			map[string]interface{}{"contactId": "contact-exists", "name": "exists"},
+			map[string]interface{}{"contactId": "contact-unlisted", "name": "unlisted"},
+		}}
+	})
+	harness := newCmsContactsHarness(t, client)
+	configured := []string{"contact-missing", "contact-exists", "contact-missing"}
+	resp := harness.read(t, map[string]tftypes.Value{
+		"ids": cmsContactsStringListValue(configured...),
+	})
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("reading the data source: %v", resp.Diagnostics)
+	}
+	ids := cmsContactsStateStringList(t, resp.State, "ids")
+	if len(ids) != len(configured) {
+		t.Fatalf("state ids = %v, want the configured list %v verbatim", ids, configured)
+	}
+	for i, want := range configured {
+		if ids[i] != want {
+			t.Fatalf("state ids[%d] = %q, want the configured value %q (state ids = %v)", i, ids[i], want, ids)
+		}
+	}
+	if count := cmsContactsStateListCount(t, resp.State, "contacts"); count != 1 {
+		t.Fatalf("contacts has %d entries, want the intersection size 1", count)
+	}
+	if got := log.firstQueryValue("/contact", "contactIds"); got != fmt.Sprintf("[%q,%q,%q]", configured[0], configured[1], configured[2]) {
+		t.Fatalf("ListContacts was sent contactIds=%s, want the configured ids %v", got, configured)
+	}
+}
+
+// TestUnitCmsContactsReadPreservesConfiguredIdsOrder pins the ordering part
+// of the contract when the server returns the matched contacts in a different
+// order than configured: state ids keeps the configured order, while the
+// contacts list reports the intersection in server order.
+func TestUnitCmsContactsReadPreservesConfiguredIdsOrder(t *testing.T) {
+	client, _ := cmsContactsTestClient(t, func(path string, index int) map[string]interface{} {
+		if !strings.HasSuffix(path, "/contact") {
+			t.Errorf("unexpected request to %s", path)
+			return map[string]interface{}{}
+		}
+		return map[string]interface{}{"contacts": []interface{}{
+			map[string]interface{}{"contactId": "contact-a", "name": "a"},
+			map[string]interface{}{"contactId": "contact-b", "name": "b"},
+		}}
+	})
+	harness := newCmsContactsHarness(t, client)
+	configured := []string{"contact-b", "contact-a"}
+	resp := harness.read(t, map[string]tftypes.Value{
+		"ids": cmsContactsStringListValue(configured...),
+	})
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("reading the data source: %v", resp.Diagnostics)
+	}
+	ids := cmsContactsStateStringList(t, resp.State, "ids")
+	if len(ids) != len(configured) || ids[0] != "contact-b" || ids[1] != "contact-a" {
+		t.Fatalf("state ids = %v, want the configured order %v", ids, configured)
+	}
+	var contacts types.List
+	if diags := resp.State.GetAttribute(context.Background(), path.Root("contacts"), &contacts); diags.HasError() {
+		t.Fatalf("reading state attribute contacts: %v", diags)
+	}
+	if len(contacts.Elements()) != 2 {
+		t.Fatalf("contacts has %d entries, want 2", len(contacts.Elements()))
+	}
+	for i, want := range []string{"contact-a", "contact-b"} {
+		element, ok := contacts.Elements()[i].(types.Object)
+		if !ok {
+			t.Fatalf("contacts[%d] is %T, want types.Object", i, contacts.Elements()[i])
+		}
+		if id, ok := element.Attributes()["contact_id"].(types.String); !ok || id.ValueString() != want {
+			t.Fatalf("contacts[%d].contact_id = %v, want %q", i, element.Attributes()["contact_id"], want)
+		}
+	}
+}
+
+// TestUnitCmsContactsReadPreservesConfiguredIdsWhenOtherFilterExcludes pins
+// the configured ids against the other local filters: a filter that excludes
+// the only configured contact narrows contacts to empty, but state ids keeps
+// the configured list instead of shrinking with the intersection.
+func TestUnitCmsContactsReadPreservesConfiguredIdsWhenOtherFilterExcludes(t *testing.T) {
+	client, log := cmsContactsTestClient(t, func(path string, index int) map[string]interface{} {
+		if !strings.HasSuffix(path, "/contact") {
+			t.Errorf("unexpected request to %s", path)
+			return map[string]interface{}{}
+		}
+		return map[string]interface{}{"contacts": []interface{}{
+			map[string]interface{}{"contactId": "contact-001", "name": "ops-oncall"},
+		}}
+	})
+	harness := newCmsContactsHarness(t, client)
+	resp := harness.read(t, map[string]tftypes.Value{
+		"ids":  cmsContactsStringListValue("contact-001"),
+		"name": tftypes.NewValue(tftypes.String, "no-such-name"),
+	})
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("reading the data source: %v", resp.Diagnostics)
+	}
+	ids := cmsContactsStateStringList(t, resp.State, "ids")
+	if len(ids) != 1 || ids[0] != "contact-001" {
+		t.Fatalf("state ids = %v, want the configured list [contact-001] even though the name filter excluded it", ids)
+	}
+	if count := cmsContactsStateListCount(t, resp.State, "contacts"); count != 0 {
+		t.Fatalf("contacts has %d entries, want 0 after the name filter excluded the contact", count)
+	}
+	if got := log.firstQueryValue("/contact", "name"); got != "no-such-name" {
+		t.Fatalf("ListContacts was sent name=%q, want no-such-name", got)
+	}
+}
+
+// TestUnitCmsContactsReadPreservesConfiguredIdsWithUnmatchedGroup pins the
+// configured ids against a group_id that matches no group: the listing is
+// skipped and contacts is empty, but state ids keeps the configured list
+// instead of collapsing to an empty list.
+func TestUnitCmsContactsReadPreservesConfiguredIdsWithUnmatchedGroup(t *testing.T) {
+	client, log := cmsContactsTestClient(t, func(path string, index int) map[string]interface{} {
+		if strings.HasSuffix(path, "/contactGroups") {
+			return map[string]interface{}{"contactGroups": []interface{}{}}
+		}
+		t.Errorf("unexpected request to %s: an unmatched group_id must not trigger a listing", path)
+		return map[string]interface{}{}
+	})
+	harness := newCmsContactsHarness(t, client)
+	resp := harness.read(t, map[string]tftypes.Value{
+		"ids":      cmsContactsStringListValue("contact-001"),
+		"group_id": tftypes.NewValue(tftypes.String, "group-missing"),
+	})
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("reading the data source: %v", resp.Diagnostics)
+	}
+	ids := cmsContactsStateStringList(t, resp.State, "ids")
+	if len(ids) != 1 || ids[0] != "contact-001" {
+		t.Fatalf("state ids = %v, want the configured list [contact-001] for an unmatched group", ids)
+	}
+	if count := cmsContactsStateListCount(t, resp.State, "contacts"); count != 0 {
+		t.Fatalf("contacts has %d entries, want 0 for an unmatched group", count)
+	}
+	if count := log.countSuffix("/contact"); count != 0 {
+		t.Fatalf("ListContacts was called %d times for an unmatched group, want 0", count)
+	}
+}
+
+// TestUnitCmsContactsReadComputesIdsWhenNotConfigured is the other half of
+// the contract: when ids is omitted, the computed output lists the matched
+// contact ids in listing order.
+func TestUnitCmsContactsReadComputesIdsWhenNotConfigured(t *testing.T) {
+	client, _ := cmsContactsTestClient(t, func(path string, index int) map[string]interface{} {
+		if !strings.HasSuffix(path, "/contact") {
+			t.Errorf("unexpected request to %s", path)
+			return map[string]interface{}{}
+		}
+		return map[string]interface{}{"contacts": []interface{}{
+			map[string]interface{}{"contactId": "contact-a", "name": "ops-a"},
+			map[string]interface{}{"contactId": "contact-b", "name": "ops-b"},
+		}}
+	})
+	harness := newCmsContactsHarness(t, client)
+	resp := harness.read(t, map[string]tftypes.Value{
+		"name": tftypes.NewValue(tftypes.String, "ops"),
+	})
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("reading the data source: %v", resp.Diagnostics)
+	}
+	ids := cmsContactsStateStringList(t, resp.State, "ids")
+	if len(ids) != 2 || ids[0] != "contact-a" || ids[1] != "contact-b" {
+		t.Fatalf("state ids = %v, want the computed matched id list [contact-a contact-b]", ids)
 	}
 }
 

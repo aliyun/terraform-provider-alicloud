@@ -15,6 +15,41 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
+// bastionhostUserStatus collapses the UserState array returned by GetUser into
+// the user-controllable lock state: "Frozen" when the frozen flag is present,
+// "Normal" otherwise (not frozen means unlocked). The remaining UserState
+// flags (RemoteDNChanged, Expired, RemoteDeleted, Inactive, PasswordExpired,
+// RemoteFrozen) are server-managed: they describe transient conditions
+// maintained by the bastion host itself (AD/LDAP DN changes, expiry, remote
+// removal) and cannot be cleared through LockUsers/UnlockUsers, so they are
+// never written to the state and can neither raise a permanent diff nor
+// trigger the lock/unlock actions. The result is therefore always one of the
+// values accepted by the status ValidateFunc.
+func bastionhostUserStatus(src interface{}) string {
+	list, ok := src.([]interface{})
+	if !ok {
+		return "Normal"
+	}
+	for _, v := range list {
+		if fmt.Sprint(v) == "Frozen" {
+			return "Frozen"
+		}
+	}
+	return "Normal"
+}
+
+// bastionhostUserStatusDiffSuppress keeps legacy configurations that still
+// pin the server-managed "RemoteDNChanged" value drift-free: it is not a
+// user-controllable desired state (the state only ever holds the collapsed
+// lock state "Frozen"/"Normal" and it maps to no LockUsers/UnlockUsers
+// action), so the direction where the configured value is "RemoteDNChanged"
+// is never a change to apply. Directions that leave "RemoteDNChanged" (for
+// example a legacy state value being switched to Normal) keep their diff so
+// the lock/unlock control still applies.
+func bastionhostUserStatusDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	return new == "RemoteDNChanged"
+}
+
 func ResourceUser() *schema.Resource {
 	return &schema.Resource{
 		Create: resourceUserCreate,
@@ -75,10 +110,16 @@ func ResourceUser() *schema.Resource {
 				ForceNew: true,
 			},
 			"status": {
-				Type:         schema.TypeString,
-				Optional:     true,
-				Computed:     true,
-				ValidateFunc: validation.StringInSlice([]string{"Frozen", "Normal", "RemoteDNChanged"}, false),
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				// "RemoteDNChanged" stays accepted only for backward
+				// compatibility with existing configurations (R-COMPAT-01:
+				// the accepted value domain is never narrowed); it is a
+				// deprecated, server-managed state that takes no effect and
+				// is suppressed at plan time via DiffSuppressFunc.
+				ValidateFunc:     validation.StringInSlice([]string{"Frozen", "Normal", "RemoteDNChanged"}, false),
+				DiffSuppressFunc: bastionhostUserStatusDiffSuppress,
 			},
 			"user_id": {
 				Type:     schema.TypeString,
@@ -177,7 +218,7 @@ func resourceUserRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("mobile_country_code", object["MobileCountryCode"])
 	d.Set("source", object["Source"])
 	d.Set("source_user_id", object["SourceUserId"])
-	d.Set("status", convert.ConvertArrayToString(object["UserState"], ""))
+	d.Set("status", bastionhostUserStatus(object["UserState"]))
 	d.Set("user_name", object["UserName"])
 	return nil
 }
@@ -265,7 +306,11 @@ func resourceUserUpdate(d *schema.ResourceData, meta interface{}) error {
 			return errs.WrapError(err)
 		}
 		target := d.Get("status").(string)
-		if convert.ConvertArrayToString(object["UserState"], "") != target {
+		// Only Frozen/Normal map to the user-controllable LockUsers/UnlockUsers
+		// actions. The collapsed remote state never holds a server-managed
+		// flag, so a user synced from AD/LDAP with e.g. RemoteDNChanged does
+		// not trigger UnlockUsers.
+		if current := bastionhostUserStatus(object["UserState"]); current != target && (target == "Frozen" || target == "Normal") {
 			if target == "Frozen" {
 				request := map[string]interface{}{
 					"InstanceId": parts[0],

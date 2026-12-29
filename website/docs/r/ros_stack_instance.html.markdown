@@ -32,8 +32,6 @@ variable "name" {
 data "alicloud_account" "this" {
 }
 
-data "alicloud_ros_regions" "default" {}
-
 resource "alicloud_ros_stack_group" "default" {
   stack_group_name = var.name
   template_body    = "{\"ROSTemplateFormatVersion\":\"2015-09-01\", \"Parameters\": {\"VpcName\": {\"Type\": \"String\"},\"InstanceType\": {\"Type\": \"String\"}}}"
@@ -51,7 +49,7 @@ resource "alicloud_ros_stack_group" "default" {
 resource "alicloud_ros_stack_instance" "example" {
   stack_group_name          = alicloud_ros_stack_group.default.stack_group_name
   stack_instance_account_id = data.alicloud_account.this.id
-  stack_instance_region_id  = data.alicloud_ros_regions.default.regions.0.region_id
+  stack_instance_region_id  = "cn-hangzhou"
   operation_preferences     = "{\"FailureToleranceCount\": 1, \"MaxConcurrentCount\": 2}"
   timeout_in_minutes        = "60"
   operation_description     = "tf-example"
@@ -68,7 +66,9 @@ resource "alicloud_ros_stack_instance" "example" {
 
 The following arguments are supported:
 
-* `operation_description` - (Optional, String) The operation description.
+* `operation_description` - (Optional, String) The operation description. The description must be 1 to 256 characters in length.
+
+  -> **NOTE:** The value of `operation_description` is only sent to ROS when the stack instance is created or updated. ROS does not return this field when you query a stack instance, so the provider cannot read it back: the value in the Terraform state always comes from the configuration, and it is not populated when the resource is imported.
 * `operation_preferences` - (Optional, String) The operation preferences. The operation settings. The following fields are supported:
   - `FailureToleranceCount` The maximum number of stack group operation failures that can occur. In a stack group operation, if the total number of failures does not exceed the FailureToleranceCount value, the operation succeeds. Otherwise, the operation fails. If the FailureToleranceCount parameter is not specified, the default value 0 is used. You cannot specify both FailureToleranceCount and FailureTolerancePercentage. Valid values: `0` to `20`.
   - `FailureTolerancePercentage`: The percentage of stack group operation failures that can occur. In a stack group operation, if the percentage of failures does not exceed the FailureTolerancePercentage value, the operation succeeds. Otherwise, the operation fails. You cannot specify both FailureToleranceCount and FailureTolerancePercentage. Valid values: `0` to `100`.

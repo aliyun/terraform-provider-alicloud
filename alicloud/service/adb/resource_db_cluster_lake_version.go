@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -30,7 +31,16 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(50 * time.Minute),
 			Update: schema.DefaultTimeout(72 * time.Minute),
-			Delete: schema.DefaultTimeout(5 * time.Minute),
+			// The force-delete path converts a 'Subscription' cluster to
+			// 'PayAsYouGo' before deleting it. The conversion is order-driven
+			// and a freshly purchased subscription order is rejected with
+			// ModifyPayTypeFailed until the order settles (observed: rejected
+			// at ~7 minutes of cluster age and accepted at ~39 minutes), and
+			// the subsequent DeleteDBCluster itself retries transitional
+			// states for tens of minutes. 5 minutes could not cover either,
+			// so the default matches the delete budget of the standard
+			// alicloud_adb_db_cluster family semantics.
+			Delete: schema.DefaultTimeout(90 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
 			"db_cluster_version": {
@@ -77,7 +87,6 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 			"product_form": {
 				Type:     schema.TypeString,
 				Optional: true,
-				ForceNew: true,
 				Computed: true,
 			},
 			"product_version": {
@@ -87,14 +96,16 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 				Computed: true,
 			},
 			"compute_resource": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: adbDbClusterLakeVersionConvertedResourceDiffSuppress,
 			},
 			"storage_resource": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: adbDbClusterLakeVersionConvertedResourceDiffSuppress,
 			},
 			"reserved_node_size": {
 				Type:     schema.TypeString,
@@ -102,6 +113,16 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 				Computed: true,
 			},
 			"reserved_node_count": {
+				Type:     schema.TypeInt,
+				Optional: true,
+				Computed: true,
+			},
+			"routing_controller_node_size": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
+			"routing_controller_node_count_paid": {
 				Type:     schema.TypeInt,
 				Optional: true,
 				Computed: true,
@@ -124,6 +145,15 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 			"enable_ssl": {
 				Type:     schema.TypeBool,
 				Optional: true,
+				Computed: true,
+			},
+			"ssl_connection_string": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"ssl_expire_time": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"db_cluster_description": {
 				Type:     schema.TypeString,
@@ -206,7 +236,46 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 				Computed: true,
 			},
 		},
+
+		CustomizeDiff: func(ctx context.Context, diff *schema.ResourceDiff, v interface{}) error {
+			if diff.HasChange("product_form") {
+				old, new := diff.GetChange("product_form")
+				// Only the forward conversion (LegacyForm -> IntegrationForm)
+				// has a server-side in-place path via ModifyDBCluster with
+				// ProductVersion=enterprise_version. The reverse conversion
+				// (IntegrationForm -> LegacyForm) is rejected by the real
+				// service with 400 NoNeedToScale — ModifyDBCluster has no
+				// in-place downgrade — so it keeps the historical replacement
+				// behavior: force a new resource instead of an unsupported
+				// in-place call that can never succeed.
+				if fmt.Sprint(old) == "IntegrationForm" && fmt.Sprint(new) == "LegacyForm" {
+					if err := diff.ForceNew("product_form"); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		},
 	}
+}
+
+// adbDbClusterLakeVersionConvertedResourceDiffSuppress suppresses the
+// config-vs-state drift of compute_resource/storage_resource once the cluster
+// runs the IntegrationForm (enterprise) shape. The in-place LegacyForm ->
+// IntegrationForm conversion reshapes the cluster footprint server-side (a
+// LegacyForm cluster created with 32ACU compute / 0ACU storage came back as
+// 0ACU compute / 24ACU reserved-node storage), and the real service rejects a
+// ModifyDBCluster that carries those LegacyForm values on the converted shape
+// with 400 NoNeedToScale.
+// Without suppression, a config that still carries the LegacyForm values
+// would show a permanent 0ACU -> 32ACU drift on every plan and every apply
+// would re-send the rejected scale. On the LegacyForm shape the two fields
+// keep their normal scaling diff.
+func adbDbClusterLakeVersionConvertedResourceDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if d == nil {
+		return false
+	}
+	return fmt.Sprint(d.Get("product_form")) == "IntegrationForm"
 }
 
 func ResourceAdbDbClusterLakeVersionCreate(d *schema.ResourceData, meta interface{}) error {
@@ -253,6 +322,19 @@ func ResourceAdbDbClusterLakeVersionCreate(d *schema.ResourceData, meta interfac
 
 	if v, ok := d.GetOkExists("reserved_node_count"); ok {
 		request["ReservedNodeCount"] = v
+	}
+
+	// The RC (routing controller) pair is required together for new RC
+	// purchases: CreateDBCluster rejects a request that carries one but not
+	// the other with InvalidParameter.RoutingControllerNodeSize /
+	// RoutingControllerNodeCountPaid. Each is sent only when set so the
+	// pair stays consistent with the config.
+	if v, ok := d.GetOk("routing_controller_node_size"); ok {
+		request["RoutingControllerNodeSize"] = v
+	}
+
+	if v, ok := d.GetOkExists("routing_controller_node_count_paid"); ok {
+		request["RoutingControllerNodeCountPaid"] = v
 	}
 
 	if v, ok := d.GetOkExists("disk_encryption"); ok {
@@ -362,6 +444,8 @@ func ResourceAdbDbClusterLakeVersionRead(d *schema.ResourceData, meta interface{
 	d.Set("product_version", object["ProductVersion"])
 	d.Set("reserved_node_size", object["ReservedNodeSize"])
 	d.Set("reserved_node_count", object["ReservedNodeCount"])
+	d.Set("routing_controller_node_size", object["RoutingControllerNodeSize"])
+	d.Set("routing_controller_node_count_paid", object["RoutingControllerNodeCountPaid"])
 	d.Set("disk_encryption", object["DiskEncryption"])
 	d.Set("kms_id", object["KmsId"])
 	d.Set("db_cluster_description", object["DBClusterDescription"])
@@ -378,19 +462,46 @@ func ResourceAdbDbClusterLakeVersionRead(d *schema.ResourceData, meta interface{
 	d.Set("expire_time", object["ExpireTime"])
 	d.Set("status", object["DBClusterStatus"])
 
+	// The whitelist and SSL queries below are auxiliary reads on the same
+	// cluster the main query above already confirmed. When the cluster is
+	// gone between the two calls (or a stale ID reaches Read outside
+	// creation), their InvalidDBClusterId.NotFound must converge the same
+	// way as the main query — clean the state instead of erroring — so a
+	// refresh does not keep a removed cluster alive in the state. Only the
+	// Read right after Create still propagates the error: a just-created
+	// cluster failing an auxiliary query is a real create/read defect,
+	// not a deleted cluster.
 	SecurityIPsObject, err := adbService.DescribeClusterAccessWhiteList(d.Id())
 	if err != nil {
+		if !d.IsNewResource() && errs.NotFoundError(err) {
+			log.Printf("[DEBUG] Resource alicloud_adb_db_cluster_lake_version adbService.DescribeClusterAccessWhiteList Failed!!! %s", err)
+			d.SetId("")
+			return nil
+		}
 		return errs.WrapError(err)
 	}
 
 	d.Set("security_ips", SecurityIPsObject["SecurityIPList"])
 
+	// Propagate other SSL auxiliary query failures instead of swallowing
+	// them: silently ignoring errors would leave enable_ssl/
+	// ssl_connection_string/ssl_expire_time stale or empty (e.g. empty
+	// after import) while Read still reports success. DescribeDBClusterSSL
+	// succeeds with SSLEnabled=false for clusters with SSL disabled, so a
+	// non-NotFound failure here is a real read error, not a "no SSL"
+	// signal.
 	sslObject, err := adbService.DescribeAdbDbClusterLakeVersionDBClusterSSL(d.Id())
 	if err != nil {
-		log.Printf("[WARN] Resource alicloud_adb_db_cluster_lake_version DescribeAdbDbClusterLakeVersionDBClusterSSL Failed!!! %s", err)
-	} else {
-		d.Set("enable_ssl", sslObject["SSLEnabled"])
+		if !d.IsNewResource() && errs.NotFoundError(err) {
+			log.Printf("[DEBUG] Resource alicloud_adb_db_cluster_lake_version adbService.DescribeAdbDbClusterLakeVersionDBClusterSSL Failed!!! %s", err)
+			d.SetId("")
+			return nil
+		}
+		return errs.WrapError(err)
 	}
+	d.Set("enable_ssl", sslObject["SSLEnabled"])
+	d.Set("ssl_connection_string", sslObject["ConnectionString"])
+	d.Set("ssl_expire_time", sslObject["ExpireTime"])
 
 	return nil
 }
@@ -408,21 +519,45 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 		"DBClusterId": d.Id(),
 	}
 
-	if !d.IsNewResource() && d.HasChange("compute_resource") {
+	// A product_form conversion must send the conversion parameter set —
+	// ProductForm + the derived ProductVersion + ReservedNodeSize/Count —
+	// and must never carry the LegacyForm compute/storage values: the
+	// conversion reshapes the cluster footprint server-side, and the real
+	// service rejects a ModifyDBCluster conversion request that carries
+	// those LegacyForm values with 400 NoNeedToScale. For ordinary modifications the
+	// unchanged ComputeResource/StorageResource state values ride along with
+	// the GetOk attachments below. A compute/storage change simultaneous
+	// with the conversion is not sent either: the post-conversion Read
+	// backfills the converted footprint and the IntegrationForm diff
+	// suppression keeps it from re-drifting. Send the reserved-node pair
+	// unconditionally on a conversion (see the guard below).
+	formConversion := !d.IsNewResource() && d.HasChange("product_form")
+
+	computeChanged := !d.IsNewResource() && d.HasChange("compute_resource")
+	if computeChanged {
 		update = true
 	}
-	if v, ok := d.GetOk("compute_resource"); ok {
+	if v, ok := d.GetOk("compute_resource"); ok && !formConversion {
 		request["ComputeResource"] = v
 	}
 
-	if !d.IsNewResource() && d.HasChange("storage_resource") {
+	storageChanged := !d.IsNewResource() && d.HasChange("storage_resource")
+	if storageChanged {
 		update = true
 	}
-	if v, ok := d.GetOk("storage_resource"); ok {
+	if v, ok := d.GetOk("storage_resource"); ok && !formConversion {
 		request["StorageResource"] = v
 	}
 
-	if !d.IsNewResource() && d.HasChange("reserved_node_size") {
+	// Reserved-node parameters must accompany a form conversion even when
+	// their values equal the read-back state: ModifyDBCluster rejects the
+	// conversion with the same InvalidParameter.ReservedNodeSize/
+	// ReservedNodeCount 400 whenever they are absent, and both fields are
+	// Optional+Computed (Read backfills the cluster's reserved-node values),
+	// so a HasChange guard alone omits the pair exactly when the config
+	// repeats the cluster's values. Required conversion parameters must not
+	// depend on a diff.
+	if !d.IsNewResource() && (d.HasChange("reserved_node_size") || formConversion) {
 		update = true
 
 		if v, ok := d.GetOk("reserved_node_size"); ok {
@@ -430,7 +565,7 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 		}
 	}
 
-	if !d.IsNewResource() && d.HasChange("reserved_node_count") {
+	if !d.IsNewResource() && (d.HasChange("reserved_node_count") || formConversion) {
 		update = true
 
 		if v, ok := d.GetOkExists("reserved_node_count"); ok {
@@ -438,19 +573,66 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 		}
 	}
 
+	// RC (routing controller) scaling: ModifyDBCluster accepts the pair the
+	// same way as CreateDBCluster — one without the other is rejected with
+	// InvalidParameter.RoutingControllerNodeSize/CountPaid — so both fields
+	// ride along on an update triggered by either one changing.
+	rcChanged := !d.IsNewResource() && (d.HasChange("routing_controller_node_size") || d.HasChange("routing_controller_node_count_paid"))
+	if rcChanged {
+		update = true
+
+		if v, ok := d.GetOk("routing_controller_node_size"); ok {
+			request["RoutingControllerNodeSize"] = v
+		}
+
+		if v, ok := d.GetOkExists("routing_controller_node_count_paid"); ok {
+			request["RoutingControllerNodeCountPaid"] = v
+		}
+	}
+
+	if !d.IsNewResource() && d.HasChange("product_form") {
+		update = true
+
+		if v, ok := d.GetOk("product_form"); ok {
+			request["ProductForm"] = v
+			// An in-place conversion to IntegrationForm must also send the
+			// companion ProductVersion=enterprise_version: ModifyDBCluster
+			// documents that converting LegacyForm to IntegrationForm
+			// enterprise edition in place takes ProductVersion=enterprise_version
+			// together with ProductForm, ReservedNodeSize and ReservedNodeCount,
+			// and rejects the request without it with
+			// InvalidParameter.ReservedNodeSize/ReservedNodeCount, as observed
+			// in real ACC runs. This ModifyDBCluster-only value differs from
+			// the CreateDBCluster ProductVersion enum (EnterpriseVersion).
+			// The reverse conversion (IntegrationForm -> LegacyForm) never
+			// reaches Update: CustomizeDiff forces a replacement for it, since
+			// the real service rejects an in-place downgrade with 400
+			// NoNeedToScale.
+			if v.(string) == "IntegrationForm" {
+				request["ProductVersion"] = "enterprise_version"
+			}
+		}
+	}
+
 	if update {
 		action := "ModifyDBCluster"
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
-			response, err = client.RpcPost("adb", "2021-12-01", action, nil, request, true)
-			if err != nil {
-				if errs.IsExpectedErrors(err, []string{"OperationDenied.OrderProcessing"}) || helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		// ACS.Cluster.InvalidWorkerState and ACS.Cluster.InvalidState are
+		// contract-declared transient codes returned while the cluster or
+		// its worker nodes are still in a transitional state
+		// (ClassChanging/Creating/Deleting) — the very states that
+		// compute_resource, reserved-node, routing-controller scaling and
+		// product_form conversion updates enter most easily. They are
+		// retried within the update budget via the write policy's extra
+		// codes — the same pair DeleteDBCluster already retries on —
+		// instead of failing the apply on the first 400. SDK auto-retry
+		// stays off; the write policy owns the throttling, transient-infra
+		// and 5xx classes the legacy NeedRetry predicate used to cover.
+		response, err = helper.RetryWithPolicy(context.Background(), client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), helper.DefaultWritePolicy().WithExtraCodes(
+			"OperationDenied.OrderProcessing",
+			"ACS.Cluster.InvalidWorkerState",
+			"ACS.Cluster.InvalidState",
+		), func() (map[string]interface{}, error) {
+			return client.RpcPost("adb", "2021-12-01", action, nil, request, false)
 		})
 		logs.AddDebug(action, response, request)
 
@@ -511,7 +693,14 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 
 	if d.HasChange("enable_ssl") {
 		update = true
-
+		// ModifyDBClusterSSL accepts exactly one of SSLEnabled (the
+		// operation command) and EnableSSL (the boolean flag); sending
+		// both is rejected with InvalidParameter.SSLEnabled ("specify
+		// exactly one of SSLEnabled and EnableSSL"), as observed in
+		// real ACC runs. The boolean EnableSSL path is what the resource
+		// manages; certificate renewal (SSLEnabled=Update) is a
+		// repeatable operation and lives in the dedicated
+		// alicloud_adb_db_cluster_lake_version_ssl_certificate_renew Action.
 		if v, ok := d.GetOkExists("enable_ssl"); ok {
 			modifyDBClusterSSLReq["EnableSSL"] = v
 		}
@@ -542,7 +731,19 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
-		sslEnabledStateConf := helper.BuildStateConf([]string{}, []string{fmt.Sprint(modifyDBClusterSSLReq["EnableSSL"])}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, adbService.AdbDbClusterLakeVersionDBClusterSSLStateRefreshFunc(d, []string{}))
+		// Determine the target SSL state for state refresh. Only the
+		// EnableSSL boolean reaches here; renewal (SSLEnabled=Update)
+		// does not flip the flag and is driven by the dedicated Action.
+		// "provisioning" is a pending state returned by the SSL state
+		// refresh when SSLEnabled is true but ConnectionString has not
+		// been provisioned yet. Listing it as Pending keeps the state
+		// refresh polling until the SSL certificate is fully configured.
+		// The waiter also tolerates the previous boolean state for the
+		// direction of the change: the first read after ModifyDBClusterSSL
+		// may still report the pre-modification value before the server
+		// flips the flag (see sslWaiterPendingStates).
+		sslTarget := fmt.Sprint(modifyDBClusterSSLReq["EnableSSL"])
+		sslEnabledStateConf := helper.BuildStateConf(sslWaiterPendingStates(sslTarget), []string{sslTarget}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, adbService.AdbDbClusterLakeVersionDBClusterSSLStateRefreshFunc(d, []string{}))
 		if _, err := sslEnabledStateConf.WaitForState(); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
@@ -652,17 +853,14 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 
 	if update {
 		action := "ModifyDBClusterPayType"
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
-			response, err = client.RpcPost("adb", "2019-03-15", action, nil, modifyDBClusterPayTypeReq, true)
-			if err != nil {
-				if errs.IsExpectedErrors(err, []string{"OperationDenied.DBClusterStatus"}) || helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		// ModifyPayTypeFailed is a transient order-system failure observed
+		// on first attempts in real ACC runs — the same request succeeds
+		// when retried directly. OperationDenied.DBClusterStatus covers
+		// clusters still in a transitional state. Both are retried within
+		// the update timeout via the write policy's extra codes, the same
+		// way DeleteDBCluster retries on ACS.Cluster.InvalidState.
+		response, err = helper.RetryWithPolicy(context.Background(), client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), helper.DefaultWritePolicy().WithExtraCodes("ModifyPayTypeFailed", "OperationDenied.DBClusterStatus"), func() (map[string]interface{}, error) {
+			return client.RpcPost("adb", "2019-03-15", action, nil, modifyDBClusterPayTypeReq, false)
 		})
 		logs.AddDebug(action, response, modifyDBClusterPayTypeReq)
 
@@ -725,7 +923,16 @@ func ResourceAdbDbClusterLakeVersionDelete(d *schema.ResourceData, meta interfac
 
 	runtime := util.RuntimeOptions{}
 	runtime.SetAutoretry(true)
-	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), helper.DefaultWritePolicy().WithExtraCodes("ACS.Cluster.InvalidState"), func() (map[string]interface{}, error) {
+	// ACS.Cluster.InvalidState and ACS.Cluster.InvalidWorkerState are
+	// returned while the cluster is in a transitional state that does not
+	// support deletion yet — observed on a Running cluster right after a
+	// product_form conversion (InvalidState) and on a cluster with worker
+	// nodes still in a transitional state (InvalidWorkerState, rejected
+	// repeatedly for ~13 minutes before the delete succeeded). Both are
+	// retried within the delete timeout via the write policy's extra codes,
+	// the same way the standard alicloud_adb_db_cluster delete retries on
+	// IncorrectDBInstanceState.
+	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), helper.DefaultWritePolicy().WithExtraCodes("ACS.Cluster.InvalidState", "ACS.Cluster.InvalidWorkerState"), func() (map[string]interface{}, error) {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
@@ -737,18 +944,40 @@ func ResourceAdbDbClusterLakeVersionDelete(d *schema.ResourceData, meta interfac
 		return response, nil
 	})
 
-	adbService := AdbService{client}
-	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, adbService.AdbDbClusterLakeVersionStateRefreshFunc(d, []string{}))
-	if _, prepaid := ctx.Deadline(); prepaid {
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"InvalidDBCluster.NotFound"}) || errs.NotFoundError(err) {
+	// If DeleteDBCluster returned an error, check for NotFound before
+	// running WaitForState. InvalidDBClusterId.NotFound means the cluster
+	// is already gone — return nil promptly without a meaningless wait.
+	// InvalidDBCluster.NotFound is preserved for backward compatibility.
+	// Other errors (permission, throttling, etc.) are propagated
+	// transparently without an unnecessary state wait.
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"InvalidDBCluster.NotFound", "InvalidDBClusterId.NotFound"}) {
+			return nil
+		}
+		// A bare 404 is not proof the cluster is gone: endpoint-, route- or
+		// billing-layer 404s (e.g. BillingRouteMissing, observed on a still
+		// Running cluster) also satisfy errs.NotFoundError. Confirm through
+		// Describe first and converge to a successful destroy only when the
+		// cluster is verifiably absent; otherwise the original error
+		// propagates so a still-alive cluster is never silently dropped
+		// from the state.
+		if errs.NotFoundError(err) {
+			adbService := AdbService{client}
+			if _, describeErr := adbService.DescribeAdbDbClusterLakeVersion(d.Id()); describeErr != nil && errs.NotFoundError(describeErr) {
 				return nil
-			}
-			if ctx.Err() != nil {
-				return errs.WrapErrorf(err, "failed to delete the cluster within the delete budget after converting it to 'PayAsYouGo' (%v); please run 'terraform destroy' again", ctx.Err())
 			}
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
+		if _, prepaid := ctx.Deadline(); prepaid && ctx.Err() != nil {
+			return errs.WrapErrorf(err, "failed to delete the cluster within the delete budget after converting it to 'PayAsYouGo' (%v); please run 'terraform destroy' again", ctx.Err())
+		}
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	// DeleteDBCluster succeeded; wait for the cluster to be fully deleted.
+	adbService := AdbService{client}
+	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutUpdate), 5*time.Minute, adbService.AdbDbClusterLakeVersionStateRefreshFunc(d, []string{}))
+	if _, prepaid := ctx.Deadline(); prepaid {
 		// Only the force-delete path uses the remaining delete budget, avoiding the legacy five-minute initial delay exhausting the default budget.
 		stateConf.Timeout = d.Timeout(schema.TimeoutDelete)
 		stateConf.Delay = 5 * time.Second
@@ -757,12 +986,6 @@ func ResourceAdbDbClusterLakeVersionDelete(d *schema.ResourceData, meta interfac
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
-	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"InvalidDBCluster.NotFound"}) || errs.NotFoundError(err) {
-			return nil
-		}
-		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
-	}
 	return nil
 }
 
@@ -779,19 +1002,41 @@ func transformAdbDbClusterLakeVersionPayTypeForDelete(ctx context.Context, d *sc
 		"DbClusterId": d.Id(),
 		"PayType":     convertAdbDbClusterLakeVersionPaymentTypeRequest("PayAsYouGo"),
 	}
-	policy := helper.DefaultWritePolicy().WithExtraCodes("OperationDenied.DBClusterStatus")
+	// ModifyPayTypeFailed ("Failed to modify order type") is returned while the
+	// subscription order of a freshly created cluster has not settled yet: the
+	// conversion of a ~7-minute-old order was rejected with that code while the same request
+	// succeeded on the same cluster at ~39 minutes of age. Retrying within the
+	// delete budget rides out the settle window instead of failing the destroy.
+	// OperationDenied.OrderProcessing is the sibling transient code the standard
+	// alicloud_adb_db_cluster pay-type modification already retries on.
+	policy := helper.DefaultWritePolicy().WithExtraCodes("OperationDenied.DBClusterStatus", "OperationDenied.OrderProcessing", "ModifyPayTypeFailed")
+	// When the delete budget expires mid-retry, RetryWithPolicy surfaces the
+	// bare context deadline. Surface the last observed rejection instead so
+	// the destroy failure still tells the user why the conversion never
+	// succeeded (e.g. ModifyPayTypeFailed on an unsettled order). The retry
+	// closure runs on its own goroutine inside helper.RetryWithPolicy, and
+	// when the budget expires mid-RPC that goroutine is abandoned without a
+	// happens-before edge to this function's read — the store and the load
+	// below must therefore be synchronized.
+	var lastConversionErr atomic.Pointer[error]
 	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), policy, func() (map[string]interface{}, error) {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
 		response, err := client.RpcPost("adb", "2019-03-15", action, nil, request, false)
 		if err != nil {
+			lastConversionErr.Store(&err)
 			return nil, err
 		}
 		logs.AddDebug(action, response, request)
 		return response, nil
 	})
 	if err != nil {
+		if ctx.Err() != nil {
+			if last := lastConversionErr.Load(); last != nil {
+				err = *last
+			}
+		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	refreshForDelete := func(field string) retry.StateRefreshFunc {

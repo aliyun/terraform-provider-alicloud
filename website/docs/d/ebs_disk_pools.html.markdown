@@ -48,7 +48,7 @@ The following attributes are exported:
   - `capacity_gb` - The capacity of the DiskPool in GB.
   - `type` - The type of the DiskPool.
   - `disk_pool_name` - The name of the DiskPool.
-  - `enable_auto_expand` - Whether automatic capacity expansion is enabled.
-  - `expand_target_threshold` - The target usage threshold used by automatic capacity expansion, read back from the `AutoResizePolicy` of the DiskPool.
-  - `expand_trigger_free_threshold` - The free-space threshold that triggers automatic capacity expansion, read back from the `AutoResizePolicy` of the DiskPool.
+  - `enable_auto_expand` - Whether automatic capacity expansion is enabled. Defaults to `false` when not set (the service default).
+  - `expand_target_threshold` - The capacity expansion step ratio used by automatic capacity expansion: the expanded capacity equals the DiskPool total capacity multiplied by this ratio. Valid values: `0.1` to `1`; the service default is `0.1`. Read back from the `AutoResizePolicy` of the DiskPool.
+  - `expand_trigger_free_threshold` - The free-capacity trigger ratio for automatic capacity expansion: expansion is triggered when the remaining capacity percentage is less than or equal to this value. Valid values: `0.1` to `0.5`; the service default is `0.4`. Read back from the `AutoResizePolicy` of the DiskPool.
   - `status` - The status of the DiskPool.

@@ -17,6 +17,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func ResourceMseCluster() *schema.Resource {
@@ -56,7 +57,7 @@ func ResourceMseCluster() *schema.Resource {
 			"cluster_specification": {
 				Type:         schema.TypeString,
 				Required:     true,
-				ValidateFunc: validators.StringInSlice([]string{"MSE_SC_1_2_60_c", "MSE_SC_2_4_60_c", "MSE_SC_4_8_60_c", "MSE_SC_8_16_60_c", "MSE_SC_16_32_60_c", "MSE_SC_1_2_200_c", "MSE_SC_2_4_200_c", "MSE_SC_4_8_200_c", "MSE_SC_8_16_200_c", "MSE_SC_16_32_200_c", "MSE_SC_SERVERLESS"}, false),
+				ValidateFunc: validation.StringIsNotEmpty,
 			},
 			"cluster_type": {
 				Type:         schema.TypeString,
@@ -133,7 +134,7 @@ func ResourceMseCluster() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
-				ValidateFunc: validators.StringInSlice([]string{"mse_dev", "mse_basic", "mse_pro", "mse_serverless"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"mse_dev", "mse_basic", "mse_pro", "mse_serverless", "mse_platinum"}, false),
 			},
 			"vpc_id": {
 				Type:     schema.TypeString,

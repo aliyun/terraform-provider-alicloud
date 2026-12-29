@@ -390,6 +390,14 @@ func (s *Service) NlbSecurityPolicyStateRefreshFunc(id string, field string, fai
 
 // SetResourceTags <<< Encapsulated tag function for Nlb.
 func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) error {
+	return s.setResourceTags(context.Background(), d, resourceType, false)
+}
+
+func (s *Service) SetResourceTagsWithContext(ctx context.Context, d *schema.ResourceData, resourceType string) error {
+	return s.setResourceTags(ctx, d, resourceType, true)
+}
+
+func (s *Service) setResourceTags(ctx context.Context, d *schema.ResourceData, resourceType string, useOperationContext bool) error {
 	if d.HasChange("tags") {
 		var action string
 		var err error
@@ -397,6 +405,31 @@ func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) e
 		var request map[string]interface{}
 		var response map[string]interface{}
 		query := make(map[string]interface{})
+		write := func(action string, query, request map[string]interface{}) error {
+			if useOperationContext {
+				deadline, _ := ctx.Deadline()
+				response, err = retryNlbListenerWriteAndJoin(ctx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy(), func(callCtx context.Context) (map[string]interface{}, error) {
+					if err := callCtx.Err(); err != nil {
+						return nil, err
+					}
+					return client.RpcPostWithContext(callCtx, "Nlb", "2022-04-30", action, query, request)
+				})
+				return err
+			}
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError { // retry-guard:ignore preserved legacy path for existing non-Listener callers
+				response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true) // retry-guard:ignore preserved legacy transport for existing non-Listener callers
+				if err != nil {
+					if helper.NeedRetry(err) { // retry-guard:ignore preserved legacy predicate for existing non-Listener callers
+						wait()
+						return retry.RetryableError(err)
+					}
+					return retry.NonRetryableError(err)
+				}
+				return nil
+			})
+			return err
+		}
 
 		added, removed := tags.ParsingTags(d)
 		removedTagKeys := make([]string, 0)
@@ -417,18 +450,7 @@ func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) e
 			}
 
 			request["ResourceType"] = resourceType
-			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-				if err != nil {
-					if helper.NeedRetry(err) {
-						wait()
-						return retry.RetryableError(err)
-					}
-					return retry.NonRetryableError(err)
-				}
-				return nil
-			})
+			err = write(action, query, request)
 			logs.AddDebug(action, response, request)
 			if err != nil {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
@@ -451,18 +473,7 @@ func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) e
 			}
 
 			request["ResourceType"] = resourceType
-			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-				if err != nil {
-					if helper.NeedRetry(err) {
-						wait()
-						return retry.RetryableError(err)
-					}
-					return retry.NonRetryableError(err)
-				}
-				return nil
-			})
+			err = write(action, query, request)
 			logs.AddDebug(action, response, request)
 			if err != nil {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
@@ -792,30 +803,37 @@ func (s *Service) NlbServerGroupServerAttachmentStateRefreshFunc(id string, fiel
 // DescribeNlbListener <<< Encapsulated get interface for Nlb Listener.
 
 func (s *Service) DescribeNlbListener(id string) (object map[string]interface{}, err error) {
+	return s.DescribeNlbListenerWithContext(context.Background(), id)
+}
+
+func nlbListenerReadAttemptRequest(base map[string]interface{}) map[string]interface{} {
+	request := make(map[string]interface{}, len(base)+1)
+	for key, value := range base {
+		request[key] = value
+	}
+	return request
+}
+
+func (s *Service) DescribeNlbListenerWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["ListenerId"] = id
-	request["RegionId"] = client.RegionId
+	request := map[string]interface{}{
+		"ListenerId":  id,
+		"RegionId":    client.RegionId,
+		"ClientToken": helper.BuildClientToken("GetListenerAttribute"),
+	}
+	query := make(map[string]interface{})
 	action := "GetListenerAttribute"
-	request["ClientToken"] = helper.BuildClientToken(action)
-
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-		request["ClientToken"] = helper.BuildClientToken(action)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	timeout := time.Minute
+	if deadline, ok := ctx.Deadline(); ok {
+		timeout = time.Until(deadline)
+	}
+	response, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(timeout), helper.DefaultReadPolicy().WithExtraCodes("SystemBusy"), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		attemptRequest := nlbListenerReadAttemptRequest(request)
+		attemptRequest["ClientToken"] = helper.BuildClientToken(action)
+		return client.RpcPostWithContext(ctx, "Nlb", "2022-04-30", action, query, attemptRequest)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -829,11 +847,15 @@ func (s *Service) DescribeNlbListener(id string) (object map[string]interface{},
 }
 
 func (s *Service) NlbListenerStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
+	return s.NlbListenerStateRefreshFuncWithContext(context.Background(), id, field, failStates)
+}
+
+func (s *Service) NlbListenerStateRefreshFuncWithContext(ctx context.Context, id string, field string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeNlbListener(id)
+		object, err := s.DescribeNlbListenerWithContext(ctx, id)
 		if err != nil {
 			if errs.NotFoundError(err) {
-				return object, "", nil
+				return nil, "", nil
 			}
 			return nil, "", errs.WrapError(err)
 		}
@@ -1025,6 +1047,46 @@ func (s *Service) DescribeAsyncGetJobStatus(d *schema.ResourceData, res map[stri
 	}
 
 	return response, nil
+}
+
+func (s *Service) DescribeAsyncGetJobStatusWithContext(ctx context.Context, timeout time.Duration, res map[string]interface{}) (map[string]interface{}, error) {
+	jobId, err := jsonpath.Get("$.JobId", res)
+	if err != nil || jobId == nil || fmt.Sprint(jobId) == "" {
+		return nil, errs.WrapError(fmt.Errorf("GetJobStatus requires a non-empty JobId"))
+	}
+	request := map[string]interface{}{
+		"ClientToken": helper.BuildClientToken("GetJobStatus"),
+		"JobId":       jobId,
+	}
+	response, err := helper.RetryWithPolicy(ctx, s.client.GetRetryTimeout(timeout), helper.DefaultReadPolicy().WithExtraCodes("SystemBusy"), func() (map[string]interface{}, error) {
+		return s.client.RpcPostWithContext(ctx, "Nlb", "2022-04-30", "GetJobStatus", nil, request)
+	})
+	logs.AddDebug("GetJobStatus", response, request)
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return response, ctxErr
+		}
+		return response, errs.WrapErrorf(err, errs.DefaultErrorMsg, jobId, "GetJobStatus", errs.AlibabaCloudSdkGoERROR)
+	}
+	return response, nil
+}
+
+func (s *Service) NlbListenerJobStatusRefreshFunc(ctx context.Context, timeout time.Duration, res map[string]interface{}) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeAsyncGetJobStatusWithContext(ctx, timeout, res)
+		if err != nil {
+			return object, "", err
+		}
+		status, err := jsonpath.Get("$.Status", object)
+		if err != nil {
+			return object, "", err
+		}
+		currentStatus := fmt.Sprint(status)
+		if currentStatus == "Failed" {
+			return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
+		}
+		return object, currentStatus, nil
+	}
 }
 
 // DescribeAsyncGetJobStatus >>> Encapsulated.

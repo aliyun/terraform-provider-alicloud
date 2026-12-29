@@ -540,15 +540,14 @@ func (s *MongodbServiceV2) DescribeMongodbBackup(id string) (object map[string]i
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
-	parts := strings.Split(id, ":")
-	if len(parts) != 2 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
+	dbInstanceID, backupID, err := parseMongodbBackupID(id)
+	if err != nil {
 		return nil, err
 	}
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
-	request["BackupId"] = parts[1]
-	request["DBInstanceId"] = parts[0]
+	request["BackupId"] = backupID
+	request["DBInstanceId"] = dbInstanceID
 	request["RegionId"] = client.RegionId
 	action := "DescribeBackups"
 
@@ -593,7 +592,7 @@ func (s *MongodbServiceV2) MongodbBackupStateRefreshFuncWithApi(id string, field
 	return func() (interface{}, string, error) {
 		object, err := call(id)
 		if err != nil {
-			if errs.NotFoundError(err) {
+			if isMongodbBackupNotFound(err) {
 				return object, "", nil
 			}
 			return nil, "", errs.WrapError(err)
@@ -603,7 +602,7 @@ func (s *MongodbServiceV2) MongodbBackupStateRefreshFuncWithApi(id string, field
 
 		if strings.HasPrefix(field, "#") {
 			v, _ := jsonpath.Get(strings.TrimPrefix(field, "#"), object)
-			if v != nil {
+			if checksetValueReady(v) {
 				currentStatus = "#CHECKSET"
 			}
 		}
@@ -621,16 +620,17 @@ func (s *MongodbServiceV2) DescribeAsyncMongodbBackupStateRefreshFunc(d *schema.
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeAsyncDescribeBackups(d, res)
 		if err != nil {
-			if errs.NotFoundError(err) {
+			if isMongodbBackupNotFound(err) {
 				return object, "", nil
 			}
+			return nil, "", errs.WrapError(err)
 		}
 		v, err := jsonpath.Get(field, object)
 		currentStatus := fmt.Sprint(v)
 
 		if strings.HasPrefix(field, "#") {
 			v, _ := jsonpath.Get(strings.TrimPrefix(field, "#"), object)
-			if v != nil {
+			if checksetValueReady(v) {
 				currentStatus = "#CHECKSET"
 			}
 		}
@@ -644,6 +644,54 @@ func (s *MongodbServiceV2) DescribeAsyncMongodbBackupStateRefreshFunc(d *schema.
 			}
 		}
 		return object, currentStatus, nil
+	}
+}
+
+func checksetValueReady(v interface{}) bool {
+	if values, ok := v.([]interface{}); ok {
+		for _, value := range values {
+			if value != nil && fmt.Sprint(value) != "" {
+				return true
+			}
+		}
+		return false
+	}
+	return v != nil
+}
+
+func createdMongodbBackup(object map[string]interface{}, backupJobID string) (map[string]interface{}, bool) {
+	raw, _ := jsonpath.Get("$.Backups.Backup[*]", object)
+	items, _ := raw.([]interface{})
+	for _, item := range items {
+		backup, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		backupID := backup["BackupId"]
+		if backupID == nil || fmt.Sprint(backupID) == "" {
+			continue
+		}
+		if backupJobID != "" && fmt.Sprint(backup["BackupJobId"]) != backupJobID {
+			continue
+		}
+		return backup, true
+	}
+	return nil, false
+}
+
+func (s *MongodbServiceV2) DescribeAsyncCreatedMongodbBackupStateRefreshFunc(d *schema.ResourceData, res map[string]interface{}, backupJobID string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeAsyncDescribeBackups(d, res)
+		if err != nil {
+			if isMongodbBackupNotFound(err) {
+				return object, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		if _, ok := createdMongodbBackup(object, backupJobID); ok {
+			return object, "#CHECKSET", nil
+		}
+		return object, "", nil
 	}
 }
 

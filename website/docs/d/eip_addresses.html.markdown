@@ -22,8 +22,8 @@ data "alicloud_eip_addresses" "example" {
   name_regex = "the_resource_name"
 }
 
-output "first_eip_address_id" {
-  value = data.alicloud_eip_addresses.example.addresses.0.id
+output "eip_address_ids" {
+  value = data.alicloud_eip_addresses.example.addresses[*].id
 }
 ```
 

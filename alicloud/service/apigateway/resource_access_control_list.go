@@ -2,6 +2,7 @@
 package apigateway
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"regexp"
@@ -38,7 +39,6 @@ func ResourceAccessControlList() *schema.Resource {
 			"access_control_list_name": {
 				Type:         schema.TypeString,
 				Required:     true,
-				ForceNew:     true,
 				ValidateFunc: validators.StringMatch(regexp.MustCompile("^[\u4E00-\u9FA5A-Za-z0-9_-]+$"), "Access control list name"),
 			},
 			"acl_entrys": {
@@ -151,6 +151,21 @@ func ResourceAccessControlListUpdate(d *schema.ResourceData, meta interface{}) e
 	var response map[string]interface{}
 	var query map[string]interface{}
 	var err error
+	if !d.IsNewResource() && d.HasChange("access_control_list_name") {
+		action := "SetAccessControlListAttribute"
+		request = make(map[string]interface{})
+		request["AclId"] = d.Id()
+		request["AclName"] = d.Get("access_control_list_name")
+		opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+		defer cancel()
+		response, err = helper.RetryWithPolicy(opCtx, 0, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(opCtx, "CloudAPI", "2016-07-14", action, nil, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
 	if d.HasChange("acl_entrys") {
 		oldEntry, newEntry := d.GetChange("acl_entrys")
 		oldEntrySet := oldEntry.(*schema.Set)

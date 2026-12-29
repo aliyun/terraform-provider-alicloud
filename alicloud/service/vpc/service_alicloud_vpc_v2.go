@@ -3,8 +3,11 @@ package vpc
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/netip"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -20,6 +23,100 @@ import (
 
 type VpcServiceV2 struct {
 	client *tfclient.AliyunClient
+}
+
+const vpcLateResponseGrace = 30 * time.Second
+
+var vpcLateResponseRetryExecutor = helper.RetryWithPolicy[map[string]interface{}]
+
+type vpcLateResponseAttempt struct {
+	done chan struct{}
+	resp map[string]interface{}
+	err  error
+}
+
+func joinVpcLateResponseAttempts(attempts []*vpcLateResponseAttempt, grace time.Duration) (map[string]interface{}, error) {
+	var lastErr error
+	timer := time.NewTimer(grace)
+	defer timer.Stop()
+	for _, attempt := range attempts {
+		select {
+		case <-attempt.done:
+			if attempt.err == nil {
+				return attempt.resp, nil
+			}
+			lastErr = attempt.err
+		case <-timer.C:
+			for _, pending := range attempts {
+				select {
+				case <-pending.done:
+					if pending.err == nil {
+						return pending.resp, nil
+					}
+					lastErr = pending.err
+				default:
+				}
+			}
+			if lastErr == nil {
+				lastErr = context.DeadlineExceeded
+			}
+			return nil, lastErr
+		}
+	}
+	if lastErr == nil {
+		lastErr = context.DeadlineExceeded
+	}
+	return nil, lastErr
+}
+
+func vpcRetryWithLateResponseGrace(ctx context.Context, timeout, grace time.Duration, policy helper.RetryPolicy, call func(context.Context) (map[string]interface{}, error)) (map[string]interface{}, error) {
+	var (
+		mu       sync.Mutex
+		attempts []*vpcLateResponseAttempt
+	)
+	effectiveTimeout := timeout
+	deadline, ok := ctx.Deadline()
+	if ok {
+		remaining := time.Until(deadline)
+		if remaining < 0 {
+			remaining = 0
+		}
+		if timeout <= 0 || remaining < timeout {
+			effectiveTimeout = remaining
+		}
+	}
+	transportCtx := context.Background()
+	var transportCancel context.CancelFunc = func() {}
+	if hasBudget := timeout > 0 || ok; hasBudget {
+		transportCtx, transportCancel = context.WithTimeout(context.Background(), effectiveTimeout+grace)
+	}
+	defer transportCancel()
+	trackedCall := func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		attempt := &vpcLateResponseAttempt{done: make(chan struct{})}
+		mu.Lock()
+		attempts = append(attempts, attempt)
+		mu.Unlock()
+		resp, err := call(transportCtx)
+		mu.Lock()
+		attempt.resp, attempt.err = resp, err
+		close(attempt.done)
+		mu.Unlock()
+		return resp, err
+	}
+	response, err := vpcLateResponseRetryExecutor(ctx, effectiveTimeout, policy, trackedCall)
+	if err == nil || !errors.Is(err, context.DeadlineExceeded) {
+		return response, err
+	}
+	mu.Lock()
+	originalAttempts := append([]*vpcLateResponseAttempt(nil), attempts...)
+	mu.Unlock()
+	if result, joinErr := joinVpcLateResponseAttempts(originalAttempts, grace); joinErr == nil {
+		return result, nil
+	}
+	return response, err
 }
 
 // NewVpcServiceV2 is the exported constructor for VpcServiceV2, see NewVpcService.
@@ -2411,62 +2508,94 @@ func (s *VpcServiceV2) VpcIpv6AddressStateRefreshFuncWithApi(id string, field st
 
 // DescribeVpcRouteEntry <<< Encapsulated get interface for Vpc RouteEntry.
 
+func vpcRouteEntryCanonicalDestinationCidr(value string) string {
+	prefix, err := netip.ParsePrefix(value)
+	if err != nil {
+		return value
+	}
+	return prefix.String()
+}
+
+func vpcRouteEntryDestinationCidrEqual(left, right string) bool {
+	if left == right {
+		return true
+	}
+	leftPrefix, leftErr := netip.ParsePrefix(left)
+	rightPrefix, rightErr := netip.ParsePrefix(right)
+	return leftErr == nil && rightErr == nil && leftPrefix == rightPrefix
+}
+
 func (s *VpcServiceV2) DescribeVpcRouteEntry(id string) (object map[string]interface{}, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	return s.DescribeVpcRouteEntryWithContext(ctx, id)
+}
+
+func (s *VpcServiceV2) DescribeVpcRouteEntryWithContext(opCtx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
-	parts := strings.Split(id, ":")
+	parts := strings.SplitN(id, ":", 2)
 	if len(parts) != 2 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
+		return object, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
 	}
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["DestinationCidrBlock"] = parts[1]
 	request["RouteTableId"] = parts[0]
 	request["RegionId"] = client.RegionId
+	request["MaxResult"] = helper.PageSizeLarge
 	action := "DescribeRouteEntryList"
+	deadline, _ := opCtx.Deadline()
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+	for {
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
 			}
-			return retry.NonRetryableError(err)
+			return client.RpcPost("Vpc", "2016-04-28", action, query, request, false)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"InvalidRouteTable.NotFound"}) {
+				return object, errs.WrapErrorf(errs.NotFoundErr("RouteEntry", id), errs.NotFoundMsg, response)
+			}
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil
-	})
-	logs.AddDebug(action, response, request)
-	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"InvalidRouteTable.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("RouteEntry", id), errs.NotFoundMsg, response)
+
+		v, err := jsonpath.Get("$.RouteEntrys.RouteEntry[*]", response)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouteEntrys.RouteEntry[*]", response)
 		}
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		for _, entry := range v.([]interface{}) {
+			item := entry.(map[string]interface{})
+			if fmt.Sprint(item["RouteTableId"]) == parts[0] && vpcRouteEntryDestinationCidrEqual(fmt.Sprint(item["DestinationCidrBlock"]), parts[1]) {
+				return item, nil
+			}
+		}
+		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
+			request["NextToken"] = nextToken
+			continue
+		}
+		break
 	}
-
-	v, err := jsonpath.Get("$.RouteEntrys.RouteEntry[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouteEntrys.RouteEntry[*]", response)
-	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("RouteEntry", id), errs.NotFoundMsg, response)
-	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("RouteEntry", id), errs.NotFoundMsg, response)
 }
 func (s *VpcServiceV2) DescribeRouteEntryListVpcPublishedRouteEntries(id string) (object map[string]interface{}, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	return s.DescribeRouteEntryListVpcPublishedRouteEntriesWithContext(ctx, id)
+}
+
+func (s *VpcServiceV2) DescribeRouteEntryListVpcPublishedRouteEntriesWithContext(opCtx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
-	parts := strings.Split(id, ":")
+	parts := strings.SplitN(id, ":", 2)
 	if len(parts) != 2 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
+		return object, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
 	}
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
@@ -2474,41 +2603,56 @@ func (s *VpcServiceV2) DescribeRouteEntryListVpcPublishedRouteEntries(id string)
 	request["RouteTableId"] = parts[0]
 	request["RegionId"] = client.RegionId
 	request["TargetType"] = "ECR"
+	request["MaxResults"] = helper.PageSizeLarge
 	action := "ListVpcPublishedRouteEntries"
+	deadline, _ := opCtx.Deadline()
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+	for {
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
 			}
-			return retry.NonRetryableError(err)
+			return client.RpcPost("Vpc", "2016-04-28", action, query, request, false)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil
-	})
-	logs.AddDebug(action, response, request)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-	}
 
-	v, err := jsonpath.Get("$.RouteEntries[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouteEntries[*]", response)
+		v, err := jsonpath.Get("$.RouteEntries[*]", response)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouteEntries[*]", response)
+		}
+		for _, entry := range v.([]interface{}) {
+			item := entry.(map[string]interface{})
+			if fmt.Sprint(item["RouteTableId"]) == parts[0] && vpcRouteEntryDestinationCidrEqual(fmt.Sprint(item["DestinationCidrBlock"]), parts[1]) {
+				return item, nil
+			}
+		}
+		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
+			request["NextToken"] = nextToken
+			continue
+		}
+		break
 	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("RouteEntry", id), errs.NotFoundMsg, response)
-	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("RouteEntry", id), errs.NotFoundMsg, response)
 }
 
 func (s *VpcServiceV2) VpcRouteEntryStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
+	return s.vpcRouteEntryStateRefreshFunc(field, failStates, func() (map[string]interface{}, error) {
+		return s.DescribeVpcRouteEntry(id)
+	})
+}
+
+func (s *VpcServiceV2) VpcRouteEntryStateRefreshFuncWithContext(ctx context.Context, id string, field string, failStates []string) retry.StateRefreshFunc {
+	return s.vpcRouteEntryStateRefreshFunc(field, failStates, func() (map[string]interface{}, error) {
+		return s.DescribeVpcRouteEntryWithContext(ctx, id)
+	})
+}
+
+func (s *VpcServiceV2) vpcRouteEntryStateRefreshFunc(field string, failStates []string, describe func() (map[string]interface{}, error)) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeVpcRouteEntry(id)
+		object, err := describe()
 		if err != nil {
 			if errs.NotFoundError(err) {
 				return nil, "", nil

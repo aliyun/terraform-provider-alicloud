@@ -262,11 +262,19 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		resp, _ := jsonpath.Get("$.RouteTargetGroups[*]", response)
-
-		result, _ := resp.([]interface{})
+		routeTargetGroupsRaw, ok := response["RouteTargetGroups"]
+		if !ok {
+			return errs.WrapErrorf(errs.Error("RouteTargetGroups is missing from the %s response", action), errs.FailedGetAttributeMsg, action, "$.RouteTargetGroups", response)
+		}
+		result, ok := routeTargetGroupsRaw.([]interface{})
+		if !ok {
+			return errs.WrapErrorf(errs.Error("unexpected %T for RouteTargetGroups in the %s response, expected an array", routeTargetGroupsRaw, action), errs.FailedGetAttributeMsg, action, "$.RouteTargetGroups", response)
+		}
 		for _, v := range result {
-			item := v.(map[string]interface{})
+			item, ok := v.(map[string]interface{})
+			if !ok {
+				return errs.WrapErrorf(errs.Error("unexpected %T for a RouteTargetGroups element in the %s response, expected an object", v, action), errs.FailedGetAttributeMsg, action, "$.RouteTargetGroups", response)
+			}
 			if nameRegex != nil && !nameRegex.MatchString(fmt.Sprint(item["RouteTargetGroupName"])) {
 				continue
 			}
@@ -278,11 +286,18 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 			objects = append(objects, item)
 		}
 
-		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
-			request["NextToken"] = nextToken
-		} else {
+		nextTokenRaw, ok := response["NextToken"]
+		if !ok {
 			break
 		}
+		nextToken, ok := nextTokenRaw.(string)
+		if !ok {
+			return errs.WrapErrorf(errs.Error("unexpected %T for NextToken in the %s response, expected a string", nextTokenRaw, action), errs.FailedGetAttributeMsg, action, "$.NextToken", response)
+		}
+		if nextToken == "" {
+			break
+		}
+		request["NextToken"] = nextToken
 	}
 
 	ids := make([]string, 0)

@@ -23,6 +23,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -297,8 +298,70 @@ func TestAccAliCloudCmsMonitorGroup_ByResourceGroupId(t *testing.T) {
 					}),
 				),
 			},
+			{
+				// resource_group_id and resource_group_name are create-only and declared
+				// ForceNew: ModifyMonitorGroup has no parameter to move a monitor group to
+				// another resource group, so changing them forces a replacement instead of
+				// failing at apply time.
+				Config: testAccConfig(map[string]interface{}{
+					"contact_groups":      []string{"${alicloud_cms_alarm_contact_group.default.alarm_contact_group_name}"},
+					"resource_group_id":   "${alicloud_resource_manager_resource_group.default2.id}",
+					"resource_group_name": "${alicloud_resource_manager_resource_group.default2.resource_group_name}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"contact_groups.#":    "1",
+						"resource_group_id":   acctest.CHECKSET,
+						"resource_group_name": name + "2",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default2", "id"),
+					testAccCheckCmsMonitorGroupResourceGroup(resourceId, "alicloud_resource_manager_resource_group.default2"),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"contact_groups":      []string{"${alicloud_cms_alarm_contact_group.default.alarm_contact_group_name}"},
+					"resource_group_id":   "${alicloud_resource_manager_resource_group.default.id}",
+					"resource_group_name": "${alicloud_resource_manager_resource_group.default.resource_group_name}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"contact_groups.#":    "1",
+						"resource_group_id":   acctest.CHECKSET,
+						"resource_group_name": name,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default", "id"),
+					testAccCheckCmsMonitorGroupResourceGroup(resourceId, "alicloud_resource_manager_resource_group.default"),
+				),
+			},
+			// Note: removing the resource group fields from the configuration is
+			// a no-op: the SDK cannot detect removal of optional non-computed
+			// attributes, so the monitor group stays in its resource group.
 		},
 	})
+}
+
+func testAccCheckCmsMonitorGroupResourceGroup(resourceId, resourceGroupResourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource not found in state: %s", resourceId)
+		}
+		resourceGroup, ok := s.RootModule().Resources[resourceGroupResourceId]
+		if !ok {
+			return fmt.Errorf("resource group not found in state: %s", resourceGroupResourceId)
+		}
+
+		cmsService := cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+		object, err := cmsService.DescribeCmsMonitorGroup(rs.Primary.ID)
+		if err != nil {
+			return fmt.Errorf("describing %s: %w", resourceId, err)
+		}
+		if actual := fmt.Sprint(object["ResourceGroupId"]); actual != resourceGroup.Primary.ID {
+			return fmt.Errorf("expected cloud resource group %s for %s, got %s", resourceGroup.Primary.ID, rs.Primary.ID, actual)
+		}
+		return nil
+	}
 }
 
 var AlicloudCmsMonitorGroupMap = map[string]string{}
@@ -336,6 +399,11 @@ resource "alicloud_cms_alarm_contact_group" "default1" {
 resource "alicloud_resource_manager_resource_group" "default" {
 	resource_group_name = var.name
 	display_name        = var.name
+}
+
+resource "alicloud_resource_manager_resource_group" "default2" {
+	resource_group_name = "${var.name}2"
+	display_name        = "${var.name}2"
 }
 `, name)
 }

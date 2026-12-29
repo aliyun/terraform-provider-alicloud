@@ -33,9 +33,11 @@ func ServicePackage() conns.ServicePackage {
 		// they live alongside the SDKv2 resources in the same ServicePackage and fwadapt adapts
 		// them into the provider.
 		Resources: []conns.Resource{
+			{TypeName: "alicloud_kvstore_parameter_group", Factory: NewParameterGroupResource},
 			{TypeName: "alicloud_redis_tair_ai_gateway_instance", Factory: NewRedisTairAIGatewayInstanceResource},
 		},
 		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_kvstore_parameter_groups", Factory: NewParameterGroupsDataSource},
 			{TypeName: "alicloud_redis_tair_ai_gateway_instances", Factory: NewRedisTairAIGatewayInstancesDataSource},
 		},
 	}

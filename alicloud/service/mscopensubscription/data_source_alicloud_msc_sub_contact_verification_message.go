@@ -14,7 +14,8 @@ import (
 
 func DataSourceContactVerificationMessage() *schema.Resource {
 	return &schema.Resource{
-		Read: dataSourceContactVerificationMessageRead,
+		Read:               dataSourceContactVerificationMessageRead,
+		DeprecationMessage: "This data source has been deprecated since v2.9.0 and will be removed in the next major version. It sends the verification message during read, which is also evaluated by `terraform plan`; use the 'alicloud_msc_sub_contact_verification_message' action (Terraform >= 1.14) to send the message, and 'data.alicloud_msc_sub_contacts' to check the verification status instead.",
 		Schema: map[string]*schema.Schema{
 			"contact_id": {
 				Type:     schema.TypeString,
@@ -60,6 +61,11 @@ func dataSourceContactVerificationMessageRead(d *schema.ResourceData, meta inter
 		d.SetId("SendMscSubContactVerificationMessage")
 		d.Set("status", "Failed")
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_msc_sub_contact_verification_message", action, errs.AlibabaCloudSdkGoERROR)
+	}
+	if businessErr := sendVerificationMessageBusinessError(action, response); businessErr != nil {
+		d.SetId("SendMscSubContactVerificationMessage")
+		d.Set("status", "Failed")
+		return errs.WrapErrorf(businessErr, errs.DefaultErrorMsg, "alicloud_msc_sub_contact_verification_message", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId("SendMscSubContactVerificationMessage")

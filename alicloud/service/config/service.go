@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -890,6 +891,40 @@ func (s *ConfigServiceV2) DescribeConfigAggregator(id string) (object map[string
 			return retry.NonRetryableError(err)
 		}
 		return nil
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"Invalid.AggregatorId.Value"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("Aggregator", id), errs.NotFoundMsg, response)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	v, err := jsonpath.Get("$.Aggregator", response)
+	if err != nil {
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Aggregator", response)
+	}
+
+	return v.(map[string]interface{}), nil
+}
+
+// DescribeConfigAggregatorWithContext reads an aggregator through the caller's
+// operation context, so the final read of Update shares the same deadline and
+// max_retry_timeout budget as the write calls instead of starting a separate
+// legacy retry loop with SDK auto-retry enabled.
+func (s *ConfigServiceV2) DescribeConfigAggregatorWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	request := map[string]interface{}{"AggregatorId": id}
+	query := make(map[string]interface{})
+	action := "GetAggregator"
+
+	deadline, _ := ctx.Deadline()
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return object, errs.WrapErrorf(context.DeadlineExceeded, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	response, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(remaining), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContextUseNumber(ctx, "Config", "2020-09-07", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {

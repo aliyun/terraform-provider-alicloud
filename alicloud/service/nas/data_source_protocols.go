@@ -90,8 +90,14 @@ func dataSourceAlicloudNasProtocolsRead(d *schema.ResourceData, meta interface{}
 	var ids []string
 	for _, val := range nasProtocol {
 		for _, protocol := range val {
-			s = append(s, strings.ToUpper(protocol.(string)))
-			ids = append(ids, protocol.(string))
+			protocolName := protocol.(string)
+			// alicloud_nas_file_system.protocol_type accepts "NFS", "SMB" and lowercase "cpfs" only.
+			if strings.EqualFold(protocolName, "cpfs") {
+				s = append(s, "cpfs")
+			} else {
+				s = append(s, strings.ToUpper(protocolName))
+			}
+			ids = append(ids, protocolName)
 		}
 	}
 	d.SetId(helper.DataResourceIdHash(ids))

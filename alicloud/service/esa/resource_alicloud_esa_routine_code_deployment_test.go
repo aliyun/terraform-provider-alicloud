@@ -1,5 +1,7 @@
 package esa_test
 
+// collection-order: bypass code_versions -- pre-existing stock TypeList unchanged by this change; the Create retry fix does not touch the attribute or its Read order, and the existing acceptance case deploys a single code version so it does not construct a two-member reorder
+
 import (
 	"fmt"
 	"testing"

@@ -207,11 +207,9 @@ func dataSourceEcsActivationsRead(d *schema.ResourceData, meta interface{}) erro
 	if err := d.Set("activations", s); err != nil {
 		return errs.WrapError(err)
 	}
-	total_countVal, err := convert.FormatInt(response["TotalCount"])
-	if err != nil {
-		return err
-	}
-	if err := d.Set("total_count", total_countVal); err != nil {
+	// total_count is the number of activations returned by this query after the
+	// client-side ids filter and pagination.
+	if err := d.Set("total_count", len(s)); err != nil {
 		return errs.WrapError(err)
 	}
 	if output, ok := d.GetOk("output_file"); ok && output.(string) != "" {

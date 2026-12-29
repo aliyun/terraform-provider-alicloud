@@ -21,12 +21,17 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/threatdetection"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
+	providerschema "github.com/hashicorp/terraform-plugin-framework/provider/schema"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -554,6 +559,142 @@ func TestUnitUnknownThreatDetectStrategySchemaEnum(t *testing.T) {
 		if !rejected(value) {
 			t.Fatalf("%q must be rejected", value)
 		}
+	}
+}
+
+func TestUnitUnknownThreatDetectStrategySchemaNonEmpty(t *testing.T) {
+	r := threatdetection.NewUnknownThreatDetectStrategyResource()
+	resourceSchema, _ := unknownThreatDetectStrategySchemaAndType(t, r)
+	validValues := map[string]string{
+		"name":                 "test-strategy",
+		"asset_selection_type": "UNKNOWN_THREAT_DETECT_CONFIG_test",
+	}
+	for name, valid := range validValues {
+		attribute, ok := resourceSchema.Attributes[name].(fwschema.StringAttribute)
+		if !ok {
+			t.Fatalf("%s attribute is %T, want schema.StringAttribute", name, resourceSchema.Attributes[name])
+		}
+		rejected := func(value string) bool {
+			var resp validator.StringResponse
+			for _, v := range attribute.Validators {
+				v.ValidateString(context.Background(), validator.StringRequest{
+					Path:        path.Root(name),
+					ConfigValue: types.StringValue(value),
+				}, &resp)
+			}
+			return resp.Diagnostics.HasError()
+		}
+		if !rejected("") {
+			t.Fatalf("%s empty string must be rejected", name)
+		}
+		if rejected(valid) {
+			t.Fatalf("%s=%q must be accepted", name, valid)
+		}
+	}
+}
+
+type unknownThreatDetectStrategyProtocolProvider struct {
+	client *tfclient.AliyunClient
+}
+
+func (p *unknownThreatDetectStrategyProtocolProvider) Metadata(_ context.Context, _ fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
+	resp.TypeName = "alicloud"
+}
+
+func (p *unknownThreatDetectStrategyProtocolProvider) Schema(_ context.Context, _ fwprovider.SchemaRequest, resp *fwprovider.SchemaResponse) {
+	resp.Schema = providerschema.Schema{Attributes: map[string]providerschema.Attribute{
+		"region": providerschema.StringAttribute{Optional: true},
+	}}
+}
+
+func (p *unknownThreatDetectStrategyProtocolProvider) Configure(_ context.Context, _ fwprovider.ConfigureRequest, resp *fwprovider.ConfigureResponse) {
+	resp.ResourceData = p.client
+	resp.DataSourceData = p.client
+}
+
+func (p *unknownThreatDetectStrategyProtocolProvider) Resources(context.Context) []func() fwresource.Resource {
+	return []func() fwresource.Resource{threatdetection.NewUnknownThreatDetectStrategyResource}
+}
+
+func (p *unknownThreatDetectStrategyProtocolProvider) DataSources(context.Context) []func() fwdatasource.DataSource {
+	return nil
+}
+
+func TestUnitUnknownThreatDetectStrategyValidateResourceConfig(t *testing.T) {
+	apiClient, recorder := unknownThreatDetectStrategyTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		return http.StatusOK, map[string]interface{}{"RequestId": "unexpected"}
+	})
+	server := providerserver.NewProtocol5(&unknownThreatDetectStrategyProtocolProvider{client: apiClient})()
+	providerType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{"region": tftypes.String}}
+	providerConfig, err := tfprotov5.NewDynamicValue(providerType, tftypes.NewValue(providerType, map[string]tftypes.Value{
+		"region": tftypes.NewValue(tftypes.String, "cn-hangzhou"),
+	}))
+	if err != nil {
+		t.Fatalf("encoding provider configuration: %v", err)
+	}
+	configureResp, err := server.ConfigureProvider(context.Background(), &tfprotov5.ConfigureProviderRequest{Config: &providerConfig})
+	if err != nil {
+		t.Fatalf("ConfigureProvider: %v", err)
+	}
+	for _, diagnostic := range configureResp.Diagnostics {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			t.Fatalf("ConfigureProvider: %s: %s", diagnostic.Summary, diagnostic.Detail)
+		}
+	}
+
+	r := threatdetection.NewUnknownThreatDetectStrategyResource()
+	_, objType := unknownThreatDetectStrategySchemaAndType(t, r)
+	config := func(overrides map[string]tftypes.Value) *tfprotov5.DynamicValue {
+		values := map[string]tftypes.Value{
+			"id":                       tftypes.NewValue(tftypes.String, nil),
+			"name":                     tftypes.NewValue(tftypes.String, "test-strategy"),
+			"asset_selection_type":     tftypes.NewValue(tftypes.String, "UNKNOWN_THREAT_DETECT_CONFIG_test"),
+			"study_mode":               tftypes.NewValue(tftypes.String, "hash"),
+			"duration_days_after_init": tftypes.NewValue(tftypes.Number, int64(7)),
+			"duration_days_after_stop": tftypes.NewValue(tftypes.Number, int64(7)),
+			"machine_count":            tftypes.NewValue(tftypes.Number, nil),
+			"timeouts":                 unknownThreatDetectStrategyRawTimeouts(t, objType, nil),
+		}
+		for name, value := range overrides {
+			values[name] = value
+		}
+		encoded, err := tfprotov5.NewDynamicValue(objType, tftypes.NewValue(objType, values))
+		if err != nil {
+			t.Fatalf("encoding resource configuration: %v", err)
+		}
+		return &encoded
+	}
+
+	cases := map[string]struct {
+		overrides map[string]tftypes.Value
+		wantError bool
+	}{
+		"valid":               {},
+		"emptyName":           {overrides: map[string]tftypes.Value{"name": tftypes.NewValue(tftypes.String, "")}, wantError: true},
+		"emptyAssetSelection": {overrides: map[string]tftypes.Value{"asset_selection_type": tftypes.NewValue(tftypes.String, "")}, wantError: true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			resp, err := server.ValidateResourceTypeConfig(context.Background(), &tfprotov5.ValidateResourceTypeConfigRequest{
+				TypeName: "alicloud_threat_detection_unknown_threat_detect_strategy",
+				Config:   config(c.overrides),
+			})
+			if err != nil {
+				t.Fatalf("ValidateResourceTypeConfig: %v", err)
+			}
+			hasError := false
+			for _, diagnostic := range resp.Diagnostics {
+				if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+					hasError = true
+				}
+			}
+			if hasError != c.wantError {
+				t.Fatalf("ValidateResourceTypeConfig(%s) error = %t, want %t: %v", name, hasError, c.wantError, resp.Diagnostics)
+			}
+		})
+	}
+	if actions := recorder.actionList(); len(actions) != 0 {
+		t.Fatalf("validate-phase rejection must not send API requests, got %v", actions)
 	}
 }
 
@@ -1587,6 +1728,122 @@ func TestUnitUnknownThreatDetectStrategyDelete(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestUnitUnknownThreatDetectStrategyDeleteWaitsForAbsence(t *testing.T) {
+	present := func() (int, interface{}) {
+		return http.StatusOK, unknownThreatDetectStrategyStrategyResponse(float64(42), "test-strategy", "UNKNOWN_THREAT_DETECT_CONFIG_test", nil)
+	}
+
+	t.Run("presentPollsUntilTimeout", func(t *testing.T) {
+		apiClient, recorder := unknownThreatDetectStrategyTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DeleteUnknownThreatDetectStrategy":
+				return http.StatusOK, map[string]interface{}{"RequestId": "ok"}
+			case "ListUnknownThreatDetectStrategy":
+				return present()
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+
+		err := threatdetection.NewService(apiClient).DeleteUnknownThreatDetectStrategyContext(ctx, "42")
+
+		if err == nil {
+			t.Fatal("a strategy that stays listable must not be reported as deleted")
+		}
+		if got := len(recorder.formsByAction("DeleteUnknownThreatDetectStrategy")); got != 1 {
+			t.Fatalf("expected one Delete call, got %d", got)
+		}
+		if got := len(recorder.formsByAction("ListUnknownThreatDetectStrategy")); got < 2 {
+			t.Fatalf("the waiter must keep polling while the strategy is present, got %d List calls", got)
+		}
+	})
+
+	t.Run("presentThenAbsentSucceeds", func(t *testing.T) {
+		var mu sync.Mutex
+		listCalls := 0
+		apiClient, recorder := unknownThreatDetectStrategyTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DeleteUnknownThreatDetectStrategy":
+				return http.StatusOK, map[string]interface{}{"RequestId": "ok"}
+			case "ListUnknownThreatDetectStrategy":
+				mu.Lock()
+				listCalls++
+				call := listCalls
+				mu.Unlock()
+				if call == 1 {
+					return present()
+				}
+				return http.StatusOK, map[string]interface{}{"Data": []interface{}{}, "PageInfo": map[string]interface{}{"TotalCount": 0}}
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+
+		if err := threatdetection.NewService(apiClient).DeleteUnknownThreatDetectStrategyContext(ctx, "42"); err != nil {
+			t.Fatalf("Delete must succeed after the strategy disappears: %v", err)
+		}
+		if got := len(recorder.formsByAction("ListUnknownThreatDetectStrategy")); got != 2 {
+			t.Fatalf("expected one present poll followed by one absent poll, got %d List calls", got)
+		}
+	})
+
+	t.Run("describeErrorFails", func(t *testing.T) {
+		apiClient, recorder := unknownThreatDetectStrategyTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DeleteUnknownThreatDetectStrategy":
+				return http.StatusOK, map[string]interface{}{"RequestId": "ok"}
+			case "ListUnknownThreatDetectStrategy":
+				return http.StatusForbidden, map[string]interface{}{"Code": "APINotAuthorize", "Message": "denied"}
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		err := threatdetection.NewService(apiClient).DeleteUnknownThreatDetectStrategyContext(ctx, "42")
+
+		if err == nil {
+			t.Fatal("a non-NotFound describe failure must fail the delete")
+		}
+		if got := len(recorder.formsByAction("ListUnknownThreatDetectStrategy")); got != 1 {
+			t.Fatalf("a describe error must not be retried as present, got %d List calls", got)
+		}
+	})
+}
+
+func TestUnitUnknownThreatDetectStrategyDeleteKeepsStateWhilePresent(t *testing.T) {
+	apiClient, _ := unknownThreatDetectStrategyTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		switch action {
+		case "DeleteUnknownThreatDetectStrategy":
+			return http.StatusOK, map[string]interface{}{"RequestId": "ok"}
+		case "ListUnknownThreatDetectStrategy":
+			return http.StatusOK, unknownThreatDetectStrategyStrategyResponse(float64(42), "test-strategy", "UNKNOWN_THREAT_DETECT_CONFIG_test", nil)
+		}
+		return http.StatusOK, map[string]interface{}{}
+	})
+	r := newUnknownThreatDetectStrategyUnitResource(t, apiClient)
+	resourceSchema, objType := unknownThreatDetectStrategySchemaAndType(t, r)
+	stateValue := unknownThreatDetectStrategyValue(objType, map[string]tftypes.Value{
+		"id": tftypes.NewValue(tftypes.String, "42"),
+		"timeouts": unknownThreatDetectStrategyRawTimeouts(t, objType, map[string]tftypes.Value{
+			"delete": tftypes.NewValue(tftypes.String, "2s"),
+		}),
+	})
+	req := fwresource.DeleteRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Delete(context.Background(), req, resp)
+
+	if !resp.Diagnostics.HasError() {
+		t.Fatal("a strategy that stays listable must not be reported as deleted")
+	}
+	if !resp.State.Raw.Equal(stateValue) {
+		t.Fatal("a failed delete must keep the resource in state")
 	}
 }
 

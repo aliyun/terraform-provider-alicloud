@@ -148,7 +148,7 @@ func resourceAlicloudMseEngineNamespaceRead(d *schema.ResourceData, meta interfa
 	}
 	object, err := mseService.DescribeMseEngineNamespace(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && errs.NotFoundError(err) {
+		if !d.IsNewResource() && errs.IsProviderNotFound(err) {
 			log.Printf("[DEBUG] Resource alicloud_mse_engine_namespace mseService.DescribeMseEngineNamespace Failed!!! %s", err)
 			d.SetId("")
 			return nil
@@ -157,11 +157,6 @@ func resourceAlicloudMseEngineNamespaceRead(d *schema.ResourceData, meta interfa
 	}
 	clusterObject, err := mseService.DescribeMseCluster(parts[0])
 	if err != nil {
-		if !d.IsNewResource() && errs.NotFoundError(err) {
-			log.Printf("[DEBUG] Resource alicloud_mse_engine_namespace mseService.DescribeMseCluster Failed!!! %s", err)
-			d.SetId("")
-			return nil
-		}
 		return errs.WrapError(err)
 	}
 	d.Set("namespace_id", object["Namespace"])

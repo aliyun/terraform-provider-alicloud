@@ -16,6 +16,7 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_pai_workspace_default_workspace", Factory: NewDefaultWorkspaceResource},
 			{TypeName: "alicloud_pai_workspace_resource", Factory: NewPaiWorkspaceResourceResource},
 			{TypeName: "alicloud_pai_workspace_permission", Factory: NewPermissionResource},
+			{TypeName: "alicloud_pai_workspace_image", Factory: NewImageResource},
 		},
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_pai_workspace_workspace", Factory: ResourcePaiWorkspaceWorkspace},

@@ -148,7 +148,7 @@ func resourceAlicloudRosStackInstances() *schema.Resource {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Default:      60,
-				ValidateFunc: validation.IntBetween(1, 1440),
+				ValidateFunc: validation.IntBetween(10, 1440),
 				Description:  "The amount of time that can elapse before the stack operation status is set to TIMED_OUT.",
 			},
 			"operation_description": {

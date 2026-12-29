@@ -920,7 +920,19 @@ func (s *ServiceV2) EcsElasticityAssuranceStateRefreshFuncWithContext(ctx contex
 
 // DescribeEcsAutoSnapshotPolicyAttachment <<< Encapsulated get interface for Ecs AutoSnapshotPolicyAttachment.
 
-func (s *ServiceV2) DescribeEcsAutoSnapshotPolicyAttachment(id string) (object map[string]interface{}, err error) {
+func (s *ServiceV2) DescribeEcsAutoSnapshotPolicyAttachment(id string) (map[string]interface{}, error) {
+	// The dedicated API is paginated, so the whole collection Read shares a
+	// single deadline. Building the retry budget inside the page loop would
+	// restart a fresh one-minute window per page and let a throttled later page
+	// extend the total far beyond one read's budget.
+	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Minute)
+	defer cancel()
+	return s.describeEcsAutoSnapshotPolicyAttachment(ctx, id)
+}
+
+var ecsAutoSnapshotPolicyAttachmentReadPolicy = helper.DefaultReadPolicy
+
+func (s *ServiceV2) describeEcsAutoSnapshotPolicyAttachment(ctx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -930,47 +942,89 @@ func (s *ServiceV2) DescribeEcsAutoSnapshotPolicyAttachment(id string) (object m
 		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
 		return nil, err
 	}
+	// The dedicated DescribeAutoSnapshotPolicyAssociations API replaces the
+	// previous DescribeDisks-based lookup. AutoSnapshotPolicyId and DiskId are
+	// mutually exclusive request filters, so the policy is queried and the
+	// matching DiskId is selected from the paginated association list.
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["AutoSnapshotPolicyId"] = parts[0]
-	request["DiskIds"] = convert.ConvertListToJsonString([]interface{}{parts[1]})
 	request["RegionId"] = client.RegionId
-	action := "DescribeDisks"
+	request["MaxResults"] = "100"
+	action := "DescribeAutoSnapshotPolicyAssociations"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Ecs", "2014-05-26", action, query, request, true)
-
+	policy := ecsAutoSnapshotPolicyAttachmentReadPolicy()
+	readDeadline, _ := ctx.Deadline()
+	// Malformed entries are skipped for target lookup but forbid a final NotFound.
+	malformedAssociation := false
+	for {
+		response, err = helper.RetryWithPolicy(ctx, client.GetRetryTimeout(time.Until(readDeadline)), policy, func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(ctx, "Ecs", "2014-05-26", action, query, request)
+		})
+		logs.AddDebug(action, response, request)
 		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+			if ecsAutoSnapshotPolicyAttachmentHasErrorCode(err, "InvalidAutoSnapshotPolicyId.NotFound", "InvalidDiskId.NotFound") {
+				return object, errs.WrapErrorf(errs.NotFoundErr("AutoSnapshotPolicyAttachment", id), errs.NotFoundMsg, response)
 			}
-			return retry.NonRetryableError(err)
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil
-	})
-	logs.AddDebug(action, response, request)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-	}
 
-	v, err := jsonpath.Get("$.Disks.Disk[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Disks.Disk[*]", response)
-	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("AutoSnapshotPolicyAttachment", id), errs.NotFoundMsg, response)
-	}
-
-	result, _ := v.([]interface{})
-	for _, v := range result {
-		item := v.(map[string]interface{})
-		if fmt.Sprint(item["DiskId"]) != parts[1] {
-			continue
+		associations, ok := response["AutoSnapshotPolicyAssociations"].(map[string]interface{})
+		if !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("AutoSnapshotPolicyAssociations is missing or has an invalid shape"), errs.FailedGetAttributeMsg, id, "$.AutoSnapshotPolicyAssociations", response)
 		}
-		return item, nil
+		result, ok := associations["AutoSnapshotPolicyAssociation"].([]interface{})
+		if !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("AutoSnapshotPolicyAssociation is missing or has an invalid shape"), errs.FailedGetAttributeMsg, id, "$.AutoSnapshotPolicyAssociations.AutoSnapshotPolicyAssociation[*]", response)
+		}
+		for _, item := range result {
+			att, ok := item.(map[string]interface{})
+			if !ok {
+				malformedAssociation = true
+				continue
+			}
+			rawDiskID, ok := att["DiskId"]
+			if !ok || rawDiskID == nil {
+				malformedAssociation = true
+				continue
+			}
+			diskID, ok := rawDiskID.(string)
+			if !ok || diskID == "" {
+				malformedAssociation = true
+				continue
+			}
+			rawPolicyID, hasPolicyID := att["AutoSnapshotPolicyId"]
+			if !hasPolicyID || rawPolicyID == nil || rawPolicyID == "" {
+				if diskID != parts[1] {
+					malformedAssociation = true
+					continue
+				}
+				att["AutoSnapshotPolicyId"] = parts[0]
+			} else {
+				policyID, ok := rawPolicyID.(string)
+				if !ok || policyID == "" || policyID != parts[0] {
+					malformedAssociation = true
+					continue
+				}
+			}
+			if diskID != parts[1] {
+				continue
+			}
+			att["DiskId"] = parts[1]
+			// RegionId is a request-only field on this API; populate it from
+			// the queried region so the Read can refresh the computed region_id.
+			att["RegionId"] = client.RegionId
+			return att, nil
+		}
+
+		nextToken, ok := response["NextToken"]
+		if !ok || nextToken == nil || fmt.Sprint(nextToken) == "" {
+			break
+		}
+		request["NextToken"] = nextToken
+	}
+	if malformedAssociation {
+		return object, errs.WrapErrorf(fmt.Errorf("association response contains malformed items"), errs.FailedGetAttributeMsg, id, "$.AutoSnapshotPolicyAssociations.AutoSnapshotPolicyAssociation[*]", response)
 	}
 	return object, errs.WrapErrorf(errs.NotFoundErr("AutoSnapshotPolicyAttachment", id), errs.NotFoundMsg, response)
 }
@@ -983,7 +1037,7 @@ func (s *ServiceV2) EcsAutoSnapshotPolicyAttachmentStateRefreshFuncWithApi(id st
 	return func() (interface{}, string, error) {
 		object, err := call(id)
 		if err != nil {
-			if errs.NotFoundError(err) {
+			if ecsAutoSnapshotPolicyAttachmentIsNotFound(err) {
 				return object, "", nil
 			}
 			return nil, "", errs.WrapError(err)

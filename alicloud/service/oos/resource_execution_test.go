@@ -4,9 +4,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,8 +19,10 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -242,6 +248,48 @@ func TestAccAliCloudOOSExecution_timerTrigger(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudOOSExecution_highRiskWaiting(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_oos_execution.default"
+	ra := acctest.ResourceAttrInit(resourceId, OosExecutionMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return oos.NewOosService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeOosExecution")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccOosExecutionHighRisk%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, OosExecutionHighRiskWaitingDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"template_name": "${alicloud_oos_template.default.template_name}",
+					"safety_check":  "ConfirmEveryHighRiskAction",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"template_name": acctest.CHECKSET,
+						"mode":          "Automatic",
+						"safety_check":  "ConfirmEveryHighRiskAction",
+						"status":        "Waiting",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 var OosExecutionMap = map[string]string{
 	"create_date": acctest.CHECKSET,
 	"executed_by": acctest.CHECKSET,
@@ -355,6 +403,30 @@ func OosExecutionTimerTriggerDependence(name string) string {
 		  version_name = "test"
 		}
 	`, name, name)
+}
+
+func OosExecutionHighRiskWaitingDependence(name string) string {
+	return fmt.Sprintf(`
+		resource "alicloud_oos_template" "default" {
+		  content= <<EOF
+		  {
+			"FormatVersion": "OOS-2019-06-01",
+			"Description": "High risk confirmation waiting test",
+			"Tasks": [
+			  {
+				"Name": "stopInstance",
+				"Action": "ACS::ECS::StopInstance",
+				"Properties": {
+				  "instanceId": "i-notexist12345"
+				}
+			  }
+			]
+		  }
+		  EOF
+		  template_name = "%s"
+		  version_name = "test"
+		}
+	`, name)
 }
 
 func TestUnitAlicloudOOSExecution(t *testing.T) {
@@ -719,4 +791,96 @@ func TestUnitAlicloudOOSExecution(t *testing.T) {
 		patcheDorequest.Reset()
 		assert.NotNil(t, err)
 	})
+}
+
+func TestUnitAlicloudOOSExecutionWaiting(t *testing.T) {
+	p := acctest.Provider.ResourcesMap
+	var current atomic.Value
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Form.Get("Action") {
+		case "StartExecution":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId": "test",
+				"Execution": map[string]interface{}{"ExecutionId": "exec-unit-waiting"},
+			})
+		case "ListExecutions":
+			_ = json.NewEncoder(w).Encode(current.Load())
+		default:
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "InvalidAction", "Message": r.Form.Get("Action")})
+		}
+	}))
+	t.Cleanup(server.Close)
+	client := oosHermeticUnitClient(t, server.URL)
+
+	cases := []struct {
+		name     string
+		category string
+		mode     string
+		status   string
+	}{
+		{"ApprovalWaiting", "Other", "Automatic", "Waiting"},
+		{"DebugWaiting", "Other", "Debug", "Waiting"},
+		{"TriggerWaiting", "TimerTrigger", "Automatic", "Waiting"},
+		{"Success", "Other", "Automatic", "Success"},
+		{"Failed", "Other", "Automatic", "Failed"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			current.Store(map[string]interface{}{
+				"RequestId": "test",
+				"Executions": []interface{}{
+					map[string]interface{}{
+						"ExecutionId":     "exec-unit-waiting",
+						"Status":          tc.status,
+						"Category":        tc.category,
+						"Mode":            tc.mode,
+						"TemplateName":    "template_name",
+						"TemplateVersion": "v1",
+						"Parameters":      map[string]interface{}{"Status": "Running"},
+					},
+				},
+			})
+			d, _ := schema.InternalMap(p["alicloud_oos_execution"].Schema).Data(nil, nil)
+			d.MarkNewResource()
+			for key, value := range map[string]interface{}{
+				"parameters":    "{\"Status\":\"Running\"}",
+				"template_name": "template_name",
+				"mode":          tc.mode,
+			} {
+				assert.Nil(t, d.Set(key, value))
+			}
+			err := oos.ResourceAlicloudOosExecutionCreate(d, client)
+			assert.Nil(t, err)
+			assert.Equal(t, "exec-unit-waiting", d.Id())
+			assert.Equal(t, tc.status, d.Get("status"))
+		})
+	}
+}
+
+func oosHermeticUnitClient(t *testing.T, serverURL string) *tfclient.AliyunClient {
+	t.Helper()
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := strings.TrimPrefix(serverURL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	endpoints := new(sync.Map)
+	endpoints.Store("oos", endpoint)
+	client, err := tfclient.NewClient(&config.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client
 }

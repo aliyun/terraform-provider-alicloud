@@ -64,11 +64,17 @@ func (r *unknownThreatDetectStrategyResource) Schema(ctx context.Context, req re
 			},
 			"name": schema.StringAttribute{
 				Required: true,
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
+				},
 			},
 			"asset_selection_type": schema.StringAttribute{
 				Required: true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
+				},
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
 				},
 			},
 			"study_mode": schema.StringAttribute{
@@ -200,7 +206,6 @@ func (r *unknownThreatDetectStrategyResource) Update(ctx context.Context, req re
 		)
 		return
 	}
-
 	request := map[string]interface{}{
 		"Id":   id,
 		"Name": plan.Name.ValueString(),

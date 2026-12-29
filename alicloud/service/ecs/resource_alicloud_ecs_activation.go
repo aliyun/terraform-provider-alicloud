@@ -46,7 +46,7 @@ func resourceEcsActivation() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				ForceNew:     true,
-				ValidateFunc: validation.All(validation.StringMatch(regexp.MustCompile(`^[a-zA-Z][A-Za-z0-9.:_-]{1,49}$`), "The name must be `1` to `50` characters in length and can contain digits, periods (.), colons (:), underscores (_), and hyphens (-)."), validation.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It must cannot start with `https://`, `https://`")),
+				ValidateFunc: validation.All(validation.StringMatch(regexp.MustCompile(`^[a-zA-Z][A-Za-z0-9.:_-]{1,49}$`), "The name must be `2` to `50` characters in length and can contain digits, periods (.), colons (:), underscores (_), and hyphens (-)."), validation.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It must cannot start with `https://`, `https://`")),
 			},
 			"ip_address_range": {
 				Type:     schema.TypeString,

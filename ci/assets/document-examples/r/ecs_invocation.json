@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "937ad43ec76ab25c5fe43476e00a736a406ae2a85d3531c8619cdc594270db27",
+      "ready": true,
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\n\nvariable \"name\" {\n  default = \"tf-example\"\n}\n\ndata \"alicloud_zones\" \"default\" {\n  available_disk_category     = \"cloud_efficiency\"\n  available_resource_creation = \"VSwitch\"\n}\ndata \"alicloud_instance_types\" \"default\" {\n  availability_zone    = data.alicloud_zones.default.zones.0.id\n  cpu_core_count       = 2\n  memory_size          = 8\n  instance_type_family = \"ecs.g6\"\n}\ndata \"alicloud_images\" \"default\" {\n  name_regex  = \"^ubuntu_18.*64\"\n  most_recent = true\n  owners      = \"system\"\n}\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = var.name\n  cidr_block = \"172.16.0.0/16\"\n}\nresource \"alicloud_vswitch\" \"default\" {\n  vpc_id       = alicloud_vpc.default.id\n  cidr_block   = \"172.16.0.0/24\"\n  zone_id      = data.alicloud_zones.default.zones.0.id\n  vswitch_name = var.name\n}\nresource \"alicloud_security_group\" \"default\" {\n  security_group_name = var.name\n  vpc_id              = alicloud_vpc.default.id\n}\nresource \"alicloud_security_group_rule\" \"default\" {\n  type              = \"ingress\"\n  ip_protocol       = \"tcp\"\n  nic_type          = \"intranet\"\n  policy            = \"accept\"\n  port_range        = \"22/22\"\n  priority          = 1\n  security_group_id = alicloud_security_group.default.id\n  cidr_ip           = \"172.16.0.0/24\"\n}\n\nresource \"alicloud_instance\" \"default\" {\n  vswitch_id                 = alicloud_vswitch.default.id\n  image_id                   = data.alicloud_images.default.images.0.id\n  instance_type              = data.alicloud_instance_types.default.instance_types.0.id\n  system_disk_category       = \"cloud_efficiency\"\n  internet_charge_type       = \"PayByTraffic\"\n  internet_max_bandwidth_out = 5\n  security_groups            = [\"${alicloud_security_group.default.id}\"]\n  instance_name              = var.name\n}\n\nresource \"alicloud_ecs_command\" \"default\" {\n  name             = var.name\n  command_content  = \"ZWNobyBoZWxsbyx7e25hbWV9fQ==\"\n  description      = \"For Terraform Test\"\n  type             = \"RunShellScript\"\n  working_dir      = \"/root\"\n  enable_parameter = true\n}\n\nresource \"alicloud_ecs_invocation\" \"default\" {\n  command_id  = alicloud_ecs_command.default.id\n  instance_id = [alicloud_instance.default.id]\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

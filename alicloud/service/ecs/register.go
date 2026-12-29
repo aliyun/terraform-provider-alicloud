@@ -13,6 +13,7 @@ func ServicePackage() conns.ServicePackage {
 		Category: "ECS",
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_ecs_diagnostic_report", Factory: NewDiagnosticReportResource},
+			{TypeName: "alicloud_ecs_instance_public_ip_to_eip", Factory: NewInstancePublicIpToEipResource},
 			{TypeName: "alicloud_ecs_plan_maintenance_window", Factory: NewPlanMaintenanceWindowResource},
 			{TypeName: "alicloud_ecs_service_settings", Factory: NewServiceSettingsResource},
 			{TypeName: "alicloud_ecs_snapshot_lock", Factory: NewSnapshotLockResource},
@@ -114,6 +115,9 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_security_groups", Factory: dataSourceSecurityGroups},
 			{TypeName: "alicloud_snapshots", Factory: dataSourceAliCloudEcsSnapshots},
 			{TypeName: "alicloud_zones", Factory: dataSourceZones},
+		},
+		Actions: []conns.Action{
+			{TypeName: "alicloud_ecs_system_event_modify_attribute", Factory: NewSystemEventModifyAttributeAction},
 		},
 	}
 }

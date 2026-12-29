@@ -25,13 +25,16 @@ Basic Usage
 </div></div>
 
 ```terraform
-variable "name" {
-  default = "terraform-example"
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
 }
 
-resource "random_integer" "default" {
-  min = 10000000
-  max = 99999999
+variable "name" {
+  default = "terraform-example"
 }
 
 resource "alicloud_cr_ee_instance" "example" {
@@ -40,12 +43,12 @@ resource "alicloud_cr_ee_instance" "example" {
   renew_period   = 0
   renewal_status = "ManualRenewal"
   instance_type  = "Advanced"
-  instance_name  = "${var.name}-${random_integer.default.result}"
+  instance_name  = var.name
 }
 
 resource "alicloud_cr_chart_namespace" "example" {
-  instance_id    = alicloud_cr_ee_instance.example.id
-  namespace_name = "${var.name}-${random_integer.default.result}"
+  instance_id          = alicloud_cr_ee_instance.example.id
+  chart_namespace_name = var.name
 }
 ```
 
@@ -58,15 +61,21 @@ The following arguments are supported:
 * `auto_create_repo` - (Optional, Computed, Bool) Specifies whether to automatically create repositories in the namespace. Valid values:
   - `true` - automatically creates repositories in the namespace.
   - `false` - does not automatically create repositories in the namespace.
-* `default_repo_type` - (Optional, Computed, String) DefaultRepoType. Valid values: `PRIVATE`, `PUBLIC`.
+
+  If omitted, the service determines the default value. Removing this argument from an existing configuration retains the current remote value. To change that value, explicitly set `true` or `false`.
+* `chart_namespace_name` - (Optional, Computed, ForceNew, String, Available since v2.9.0) The name of the namespace that you want to create. Exactly one of `chart_namespace_name` and `namespace_name` must be specified. Changing this parameter forces a new resource to be created.
+* `default_repo_type` - (Optional, Computed, String) The default type of the repository. Valid values:
+  - `PUBLIC` - a public repository.
+  - `PRIVATE` - a private repository.
 * `instance_id` - (Required, ForceNew, String) The ID of the Container Registry instance.
-* `namespace_name` - (Required, ForceNew, String) The name of the namespace that you want to create.
+* `namespace_name` - (Optional, Computed, ForceNew, String, Deprecated since v2.9.0) The name of the namespace that you want to create. This argument is deprecated since version 2.9.0; use `chart_namespace_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Chart Namespace. The value formats as `<instance_id>:<namespace_name>`.
+* `resource_group_id` - (String, Available since v2.9.0) The ID of the resource group.
 
 ## Import
 

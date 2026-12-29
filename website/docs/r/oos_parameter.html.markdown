@@ -69,7 +69,7 @@ In this example, `value` is the comma-separated string `cn-hangzhou,cn-beijing` 
 
 The following arguments are supported:
 
-* `constraints` - (Optional, ForceNew, String) The constraints of the common parameter, as a JSON-encoded string object (for example, use `jsonencode({...})` in HCL). By default, this parameter is null. Valid values:
+* `constraints` - (Optional, Computed, ForceNew, String) The constraints of the common parameter, as a JSON-encoded string object (for example, use `jsonencode({...})` in HCL). If omitted, the value returned by the service is used: a parameter created without `constraints` has no constraints, while a parameter imported with constraints, or with `constraints` removed from the configuration, keeps its existing `constraints`. Changing this argument forces a new resource to be created. Valid values:
   - `AllowedValues`: The value that is allowed for the common parameter. It must be an array string.
   - `AllowedPattern`: The pattern that is allowed for the common parameter. It must be a regular expression.
   - `MinLength`: The minimum length of the common parameter.

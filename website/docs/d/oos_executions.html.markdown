@@ -24,7 +24,7 @@ data "alicloud_oos_executions" "example" {
 }
 
 output "first_execution_id" {
-  value = data.alicloud_oos_executions.example.executions.0.id
+  value = try(data.alicloud_oos_executions.example.executions.0.id, null)
 }
 ```
 

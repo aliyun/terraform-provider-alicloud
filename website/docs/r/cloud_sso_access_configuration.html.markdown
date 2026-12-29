@@ -14,6 +14,8 @@ For information about Cloud SSO Access Configuration and how to use it, see [Wha
 
 -> **NOTE:** Available since v1.145.0.
 
+-> **NOTE:** A CloudSSO management account can have only one directory. If your account already has a directory, set the `directory_id` variable to that directory ID so the example reuses it instead of creating a new directory.
+
 ## Example Usage
 
 Basic Usage
@@ -29,20 +31,37 @@ variable "name" {
   default = "terraform-example"
 }
 
+variable "directory_id" {
+  description = "The ID of an existing CloudSSO directory to reuse. Leave empty to create a new directory."
+  default     = ""
+}
+
 provider "alicloud" {
   region = "cn-shanghai"
 }
 
-data "alicloud_cloud_sso_directories" "default" {
+resource "random_integer" "default" {
+  count = var.directory_id == "" ? 1 : 0
+  min   = 10000
+  max   = 99999
+}
+
+resource "alicloud_cloud_sso_directory" "default" {
+  count          = var.directory_id == "" ? 1 : 0
+  directory_name = "${var.name}-${random_integer.default[0].result}"
+}
+
+locals {
+  directory_id = var.directory_id != "" ? var.directory_id : one(alicloud_cloud_sso_directory.default[*].id)
 }
 
 resource "alicloud_cloud_sso_access_configuration" "default" {
-  directory_id              = data.alicloud_cloud_sso_directories.default.directories.0.id
+  directory_id              = local.directory_id
   access_configuration_name = var.name
   permission_policies {
     permission_policy_type     = "Inline"
     permission_policy_name     = var.name
-    permission_policy_document = <<EOF
+    permission_policy_document = <<-EOF
     {
         "Statement":[
       {

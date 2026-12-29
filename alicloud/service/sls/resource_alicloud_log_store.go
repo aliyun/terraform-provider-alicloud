@@ -51,7 +51,7 @@ func resourceAliCloudSlsLogStore() *schema.Resource {
 			if err != nil {
 				return err
 			}
-			if _, configured := d.GetOk("resource_group_id"); configured && d.NewValueKnown("resource_group_id") && d.Get("telemetry_type") == "Metrics" {
+			if logStoreResourceGroupConfigured(d.GetRawConfig()) && d.Get("telemetry_type") == "Metrics" {
 				return fmt.Errorf("resource_group_id is not supported with telemetry_type = Metrics")
 			}
 			if err := validateLogStoreClientIPHeaders(headers, d.Get("telemetry_type") == "Metrics", !d.NewValueKnown("append_meta") || d.Get("append_meta").(bool)); err != nil {
@@ -60,10 +60,17 @@ func resourceAliCloudSlsLogStore() *schema.Resource {
 			if !d.NewValueKnown("client_ip_headers") {
 				return d.SetNewComputed("client_ip_headers_managed")
 			}
-			_, legacyConfigured := d.GetOk("client_ip_headers")
-			managed := headers != nil || (plan.IsNull() && legacyConfigured)
-			// SDKv2 treats a null list and an empty list as equivalent. Track
-			// management in the plan so an explicit empty list is actionable.
+			managed := headers != nil
+			if rawConfig := d.GetRawConfig(); rawConfig.IsNull() || !rawConfig.IsKnown() {
+				_, legacyConfigured := d.GetOk("client_ip_headers")
+				managed = headers != nil || (plan.IsNull() && legacyConfigured)
+			} else if configuredHeaders, err := logStoreClientIPHeaders(rawConfig); err != nil {
+				return err
+			} else {
+				// SDKv2 treats a null list and an empty list as equivalent, so
+				// presence is decided from the raw config.
+				managed = configuredHeaders != nil
+			}
 			if managed || d.Get("client_ip_headers_managed").(bool) {
 				return d.SetNew("client_ip_headers_managed", managed)
 			}
@@ -525,6 +532,14 @@ func logStoreEnableModify(config cty.Value) (bool, bool) {
 	return value.True(), true
 }
 
+func logStoreResourceGroupConfigured(config cty.Value) bool {
+	if config.IsNull() || !config.IsKnown() || !config.Type().IsObjectType() || !config.Type().HasAttribute("resource_group_id") {
+		return false
+	}
+	value := config.GetAttr("resource_group_id")
+	return !value.IsNull() && value.IsKnown() && value.AsString() != ""
+}
+
 func logStoreClientIPHeaders(object cty.Value) ([]string, error) {
 	const name = "client_ip_headers"
 	if object.IsNull() || !object.IsKnown() || !object.Type().IsObjectType() || !object.Type().HasAttribute(name) {
@@ -580,7 +595,7 @@ func resourceAliCloudSlsLogStoreCreate(d *schema.ResourceData, meta interface{})
 		if _, managed := d.GetOk("multimodal_status"); managed {
 			return fmt.Errorf("multimodal_status is not supported with telemetry_type = Metrics")
 		}
-		if _, ok := d.GetOk("resource_group_id"); ok {
+		if logStoreResourceGroupConfigured(d.GetRawConfig()) {
 			return fmt.Errorf("resource_group_id is not supported with telemetry_type = Metrics")
 		}
 		client := meta.(*client.AliyunClient)
@@ -916,7 +931,10 @@ func resourceAliCloudSlsLogStoreRead(d *schema.ResourceData, meta interface{}) e
 	d.Set("shards", shardList)
 
 	if !d.Get("client_ip_headers_managed").(bool) || d.Get("telemetry_type") == "Metrics" {
-		return d.Set("client_ip_headers", nil)
+		if _, tracked := d.GetOk("client_ip_headers"); tracked {
+			return d.Set("client_ip_headers", nil)
+		}
+		return nil
 	}
 	tracked := d.Get("client_ip_headers").([]interface{})
 	result, err := logStoreHeaderConfig(client, parts[0], parts[1], "GET", "GetLogStoreConfig", nil, time.Minute)

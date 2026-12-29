@@ -1062,3 +1062,107 @@ func TestUnitAliCloudNatGatewayNatIp(t *testing.T) {
 		assert.NotNil(t, err)
 	})
 }
+
+// TestUnitAliCloudNatGatewayNatIpUpdateRetryPolicy covers the Update retry policy
+// regressions hermetically: Update (ModifyNatIpAttribute) must retry the same
+// transient NAT concurrency errors as Create/Delete (OperationConflict,
+// IncorrectStatus.NatGateway) within the update timeout, and keep failing fast
+// on terminal errors. Unlike TestUnitAliCloudNatGatewayNatIp, whose
+// sweep.SharedClientForRegion guard skips the whole function without
+// ALICLOUD_ACCESS_KEY, this test builds a region-only AliyunClient and serves
+// every RPC from a gomonkey patch, so the assertions always run in CI.
+func TestUnitAliCloudNatGatewayNatIpUpdateRetryPolicy(t *testing.T) {
+	p := acctest.Provider.ResourcesMap
+	d, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, nil)
+	assert.Nil(t, d.Set("nat_ip", "nat_ip"))
+	assert.Nil(t, d.Set("nat_ip_cidr", "nat_ip_cidr"))
+	assert.Nil(t, d.Set("nat_gateway_id", "MockNatGatewayId"))
+	assert.Nil(t, d.Set("nat_ip_description", "nat_ip_description"))
+	assert.Nil(t, d.Set("nat_ip_name", "nat_ip_name"))
+	assert.Nil(t, d.Set("dry_run", false))
+	d.SetId(fmt.Sprint(d.Get("nat_gateway_id"), ":", "MockNatIpId"))
+	rawClient := &tfclient.AliyunClient{RegionId: "cn-beijing"}
+
+	updateDiff := func() *terraform.InstanceDiff {
+		diff := terraform.NewInstanceDiff()
+		for _, key := range []string{"nat_ip_description", "nat_ip_name", "dry_run"} {
+			switch p["alicloud_vpc_nat_ip"].Schema[key].Type {
+			case schema.TypeString:
+				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: d.Get(key).(string), New: d.Get(key).(string) + "_update"}
+			case schema.TypeBool:
+				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: strconv.FormatBool(d.Get(key).(bool)), New: strconv.FormatBool(true)}
+			}
+		}
+		return diff
+	}
+	listNatIpsResponse := map[string]interface{}{
+		"NatIps": []interface{}{
+			map[string]interface{}{
+				"NatGatewayId":     "MockNatGatewayId",
+				"NatIp":            "nat_ip",
+				"NatIpId":          "MockNatIpId",
+				"NatIpCidr":        "nat_ip_cidr",
+				"NatIpDescription": "nat_ip_description",
+				"NatIpStatus":      "Available",
+				"NatIpName":        "nat_ip_name",
+			},
+		},
+	}
+	failedResponse := func(errorCode string) (map[string]interface{}, error) {
+		return nil, &tea.SDKError{
+			Code:       tea.String(errorCode),
+			Data:       tea.String(errorCode),
+			Message:    tea.String(errorCode),
+			StatusCode: tea.Int(400),
+		}
+	}
+	modifyNormalResponse := map[string]interface{}{}
+
+	t.Run("TransientErrorRetry", func(t *testing.T) {
+		resourceData1, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, updateDiff())
+		resourceData1.SetId(d.Id())
+		modifyCalls := 0
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			switch apiName {
+			case "ModifyNatIpAttribute":
+				modifyCalls++
+				if modifyCalls == 1 {
+					return failedResponse("OperationConflict")
+				}
+				if modifyCalls == 2 {
+					return failedResponse("IncorrectStatus.NatGateway")
+				}
+				return modifyNormalResponse, nil
+			case "ListNatIps":
+				return listNatIpsResponse, nil
+			default:
+				return nil, fmt.Errorf("unexpected api %s", apiName)
+			}
+		})
+		err := p["alicloud_vpc_nat_ip"].Update(resourceData1, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		assert.Equal(t, 3, modifyCalls)
+	})
+
+	t.Run("TerminalErrorFailFast", func(t *testing.T) {
+		resourceData1, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, updateDiff())
+		resourceData1.SetId(d.Id())
+		modifyCalls := 0
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			switch apiName {
+			case "ModifyNatIpAttribute":
+				modifyCalls++
+				return failedResponse("ResourceNotFound.NatIp")
+			case "ListNatIps":
+				return listNatIpsResponse, nil
+			default:
+				return nil, fmt.Errorf("unexpected api %s", apiName)
+			}
+		})
+		err := p["alicloud_vpc_nat_ip"].Update(resourceData1, rawClient)
+		patches.Reset()
+		assert.NotNil(t, err)
+		assert.Equal(t, 1, modifyCalls)
+	})
+}

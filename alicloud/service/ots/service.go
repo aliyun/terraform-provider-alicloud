@@ -216,6 +216,7 @@ func (s *Service) ListOtsInstance(maxResults int) (allInstanceNames []string, er
 	request := make(map[string]*string)
 	request["RegionId"] = helper.StringPointer(s.client.RegionId)
 	request["MaxResults"] = helper.StringPointer(strconv.Itoa(maxResults))
+	seenTokens := make(map[string]struct{})
 
 	for {
 		resp, err := OtsRestApiGetWithRetry(s.client, "tablestore", "2020-12-09", actionPath, request)
@@ -242,20 +243,19 @@ func (s *Service) ListOtsInstance(maxResults int) (allInstanceNames []string, er
 			return allInstanceNames, errs.WrapErrorf(err, errs.DefaultErrorMsg, "instance:*", actionPath, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		if instances == nil || len(instances) < 1 {
-			break
-		}
-
 		for _, instance := range instances {
 			allInstanceNames = append(allInstanceNames, instance.InstanceName)
 		}
 
-		nextToken, _ := resp["NextToken"].(string)
-		if len(instances) < maxResults || nextToken == "" {
+		nextToken, _ := respBody["NextToken"].(string)
+		if nextToken == "" {
 			break
-		} else {
-			request["NextToken"] = &nextToken
 		}
+		if _, seen := seenTokens[nextToken]; seen {
+			return allInstanceNames, errs.WrapErrorf(errors.New("repeated NextToken in listinstances response"), errs.DefaultErrorMsg, "alicloud_ots_instances", actionPath, errs.AlibabaCloudSdkGoERROR)
+		}
+		seenTokens[nextToken] = struct{}{}
+		request["NextToken"] = &nextToken
 	}
 	return allInstanceNames, nil
 }

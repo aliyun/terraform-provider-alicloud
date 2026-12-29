@@ -241,6 +241,49 @@ func (s *Service) DiskAvailable(zone map[string]interface{}, diskCategory DiskCa
 	return tferrs.WrapError(tferrs.Error("%s is not available in %s zone of %s region", diskCategory, zone["ZoneId"], s.client.Region))
 }
 
+// ModifyInstanceSecurityGroups replaces the whole security group set of the
+// instance in one atomic ModifyInstanceAttribute call. Unlike the legacy
+// JoinSecurityGroups/LeaveSecurityGroups incremental updates, the whole-set
+// replacement also supports switching the instance between normal and
+// enterprise security groups, and the instance never stays in a half-updated
+// group set when the target list changes. It is only used for VPC instances:
+// ModifyInstanceAttribute rejects classic-network instances
+// (InvalidNetworkType.NotSupported), which keep the legacy incremental path.
+func (s *Service) ModifyInstanceSecurityGroups(instanceId string, securityGroupIds []string, timeout time.Duration) error {
+	if len(securityGroupIds) == 0 {
+		return tferrs.WrapError(tferrs.Error("the instance %s must join at least one security group", instanceId))
+	}
+	if timeout <= 0 {
+		// RetryWithPolicy only derives a deadline context for timeout > 0,
+		// while DefaultWritePolicy retries throttling errors without bound;
+		// a zero timeout (nil timeouts config or an explicit zero) would
+		// therefore retry forever. Fall back to a bounded budget.
+		timeout = 5 * time.Minute
+	}
+	action := "ModifyInstanceAttribute"
+	request := map[string]interface{}{
+		"RegionId":         s.client.RegionId,
+		"InstanceId":       instanceId,
+		"SecurityGroupIds": securityGroupIds,
+	}
+	// autoRetry=false keeps helper.RetryWithPolicy the single retry owner. The
+	// write is idempotent (it resets the whole security group set to the same
+	// target list), so DefaultWritePolicy applies: unbounded throttling retries,
+	// transient infra errors up to 3, generic 500s at most 1. Instance-status
+	// conflicts (IncorrectInstanceStatus, InvalidOperation.InvalidEcsState) are
+	// contract rejections, not transient failures, so they surface immediately
+	// instead of being retried without a bound.
+	response, err := helper.RetryWithPolicy(context.Background(), timeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return s.client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceId, action, tferrs.AlibabaCloudSdkGoERROR)
+	}
+
+	return nil
+}
+
 func (s *Service) JoinSecurityGroups(instanceId string, securityGroupIds []string) error {
 	request := ecs.CreateJoinSecurityGroupRequest()
 	request.InstanceId = instanceId
@@ -248,7 +291,10 @@ func (s *Service) JoinSecurityGroups(instanceId string, securityGroupIds []strin
 	for _, sid := range securityGroupIds {
 		request.SecurityGroupId = sid
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateJoinSecurityGroupResponse())
-		if err != nil && tferrs.IsExpectedErrors(err, []string{"InvalidInstanceId.AlreadyExists"}) {
+		// InvalidInstanceId.AlreadyExists means the instance already joined
+		// this group, which is the desired end state; any other error is a
+		// real failure and must abort the apply instead of being swallowed.
+		if err != nil && !tferrs.IsExpectedErrors(err, []string{"InvalidInstanceId.AlreadyExists"}) {
 			return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceId, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		}
 		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
@@ -264,7 +310,11 @@ func (s *Service) LeaveSecurityGroups(instanceId string, securityGroupIds []stri
 	for _, sid := range securityGroupIds {
 		request.SecurityGroupId = sid
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateLeaveSecurityGroupResponse())
-		if err != nil && tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+		// InvalidSecurityGroupId.NotFound means the group is already gone,
+		// which is the desired end state; any other error (e.g. leaving the
+		// last group, InvalidOperation.AtLeastInOneGroup) is a real failure
+		// and must abort the apply instead of being swallowed.
+		if err != nil && !tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
 			return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceId, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		}
 		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)

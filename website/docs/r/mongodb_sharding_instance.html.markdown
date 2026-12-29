@@ -14,7 +14,7 @@ You can see detail product introduction [MongoDB documentation](https://www.alib
 
 -> **NOTE:** Available since v1.40.0.
 
--> **NOTE:** Destroying a `PrePaid` instance fails with an error since v2.1.0. To destroy it, unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
+-> **NOTE:** Destroying a `PrePaid` instance fails with an error since v2.1.0. To destroy it, set `force_delete = true` to convert it automatically to `PostPaid` before deletion (available since v2.9.0), or unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
 
 -> **NOTE:**  The following regions don't support create Classic network MongoDB Sharding Instance.
 [`cn-zhangjiakou`,`cn-huhehaote`,`ap-southeast-3`,`ap-southeast-5`,`me-east-1`,`ap-northeast-1`,`eu-west-1`]
@@ -112,6 +112,7 @@ The following arguments are supported:
 * `instance_charge_type` - (Optional, Computed, String) The billing method of the instance. Defaults to `PostPaid`. Valid values: `PrePaid`, `PostPaid`.
 
   -> **NOTE:** It can be modified from `PostPaid` to `PrePaid` after version v1.141.0.
+* `force_delete` - (Optional, Bool, Available since v2.9.0) Used to forcibly delete a `PrePaid` instance. When set to `true`, the instance is converted to `PostPaid` before deletion, which settles the remaining subscription period. Defaults to `false`.
 * `period` - (Optional, Computed, Int) The duration that you will buy DB instance (in month). It is valid when `instance_charge_type` is `PrePaid`. Defaults to `1`. Valid values: `1~9`, 12, 24, 36.
 * `security_ip_list` - (Optional, Computed, Set) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]). System default to `["127.0.0.1"]`.
 * `security_ip_groups` - (Optional, Set) The list of named security IP groups. Each element represents a separate IP whitelist group managed independently from `security_ip_list` (which manages the `default` group). See [`security_ip_groups`](#security_ip_groups) below.

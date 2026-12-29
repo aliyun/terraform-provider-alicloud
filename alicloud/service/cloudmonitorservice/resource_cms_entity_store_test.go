@@ -44,11 +44,8 @@ import (
 
 const cmsEntityStoreResourceId = "alicloud_cms_entity_store.default"
 
-// TestAccAliCloudCmsEntityStore_basic covers the create, read, import,
-// timeouts-only update and replacement lifecycles of a CMS 2.0 entity store.
-// The workspace name is the only configurable cloud attribute, so basic and
-// complete share this function; the local timeouts block additionally verifies
-// explicit configuration, removal and state preservation.
+// TestAccAliCloudCmsEntityStore_basic covers the default create, read, import,
+// timeouts-only update and workspace replacement lifecycles.
 func TestAccAliCloudCmsEntityStore_basic(t *testing.T) {
 	// The provider's debug channel records the ROA action path and the masked
 	// GetEntityStore response, proving the workspace identity and regionId wire mapping.
@@ -139,6 +136,67 @@ func TestAccAliCloudCmsEntityStore_basic(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudCmsEntityStore_complete(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfacc-cms-entity-store-complete-%d", rand)
+	replacedName := fmt.Sprintf("%s-replaced", name)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckCmsEntityStoreDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccCmsEntityStoreConfigWithDryRun(name, true),
+				ExpectError: regexp.MustCompile("DryRunOperation"),
+			},
+			{
+				Config: testAccCmsEntityStoreConfigWithDryRun(name, false),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(cmsEntityStoreResourceId, "id", name),
+					resource.TestCheckResourceAttr(cmsEntityStoreResourceId, "workspace_name", name),
+					resource.TestCheckResourceAttr(cmsEntityStoreResourceId, "dry_run", "false"),
+					resource.TestCheckResourceAttrSet(cmsEntityStoreResourceId, "region_id"),
+				),
+			},
+			{
+				ResourceName:            cmsEntityStoreResourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config:      testAccCmsEntityStoreConfigWithDryRun(name, true),
+				ExpectError: regexp.MustCompile("existing managed entity store"),
+			},
+			{
+				Config:      testAccCmsEntityStoreConfigWithDryRun(replacedName, true),
+				ExpectError: regexp.MustCompile("existing managed entity store"),
+			},
+			{
+				Config:      testAccCmsEntityStoreConfigWithUnknownDryRun(replacedName),
+				ExpectError: regexp.MustCompile("dry_run must be known before updating or replacing an existing entity store"),
+			},
+			{
+				Config: testAccCmsEntityStoreConfigWithDryRun(name, false),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(cmsEntityStoreResourceId, "id", name),
+					resource.TestCheckResourceAttr(cmsEntityStoreResourceId, "dry_run", "false"),
+				),
+			},
+			{
+				ResourceName:            cmsEntityStoreResourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+		},
+	})
+}
+
 func testAccCheckCmsEntityStoreDestroy(s *terraform.State) error {
 	client := acctest.Provider.Meta().(*client.AliyunClient)
 	service := cloudmonitorservice.NewCmsServiceV2(client)
@@ -166,6 +224,31 @@ func testAccCmsEntityStoreConfig(name string) string {
 }
 
 func testAccCmsEntityStoreConfigWithTimeouts(name, createTimeout, deleteTimeout string) string {
+	return testAccCmsEntityStoreConfigWithOptions(name, createTimeout, deleteTimeout, "")
+}
+
+func testAccCmsEntityStoreConfigWithDryRun(name string, dryRun bool) string {
+	return testAccCmsEntityStoreConfigWithDryRunExpression(name, fmt.Sprintf("%t", dryRun))
+}
+
+func testAccCmsEntityStoreConfigWithDryRunExpression(name, expression string) string {
+	return testAccCmsEntityStoreConfigWithOptions(name, "", "", expression)
+}
+
+func testAccCmsEntityStoreConfigWithUnknownDryRun(name string) string {
+	return testAccCmsEntityStoreConfigWithDryRunExpression(name, `alicloud_cms_workspace.dry_run_trigger.region_id != ""`) + fmt.Sprintf(`
+resource "alicloud_cms_workspace" "dry_run_trigger" {
+  workspace_name = "%s-trigger"
+  sls_project    = alicloud_log_project.default.project_name
+}
+`, name)
+}
+
+func testAccCmsEntityStoreConfigWithOptions(name, createTimeout, deleteTimeout, dryRunExpression string) string {
+	dryRunBlock := ""
+	if dryRunExpression != "" {
+		dryRunBlock = fmt.Sprintf("  dry_run = %s\n", dryRunExpression)
+	}
 	timeoutsBlock := ""
 	if createTimeout != "" || deleteTimeout != "" {
 		timeoutsBlock = fmt.Sprintf(`
@@ -196,8 +279,9 @@ resource "alicloud_cms_workspace" "default" {
 resource "alicloud_cms_entity_store" "default" {
   workspace_name = alicloud_cms_workspace.default.workspace_name
 %s
+%s
 }
-`, name, timeoutsBlock)
+`, name, dryRunBlock, timeoutsBlock)
 }
 
 // The unit scenarios below drive the resource through its public entry
@@ -230,6 +314,7 @@ type cmsEntityStoreUnitModel struct {
 	Id            types.String   `tfsdk:"id"`
 	WorkspaceName types.String   `tfsdk:"workspace_name"`
 	RegionId      types.String   `tfsdk:"region_id"`
+	DryRun        types.Bool     `tfsdk:"dry_run"`
 	Timeouts      timeouts.Value `tfsdk:"timeouts"`
 }
 
@@ -314,11 +399,22 @@ func (h *cmsEntityStoreHarness) create(ctx context.Context, workspace string) *f
 
 func (h *cmsEntityStoreHarness) createWithTimeouts(ctx context.Context, workspace string, configuredTimeouts timeouts.Value) *frameworkresource.CreateResponse {
 	h.t.Helper()
+	return h.createWithConfig(ctx, workspace, configuredTimeouts, types.BoolNull())
+}
+
+func (h *cmsEntityStoreHarness) createWithDryRun(ctx context.Context, workspace string, dryRun types.Bool) *frameworkresource.CreateResponse {
+	h.t.Helper()
+	return h.createWithConfig(ctx, workspace, cmsEntityStoreUnitNullTimeouts(), dryRun)
+}
+
+func (h *cmsEntityStoreHarness) createWithConfig(ctx context.Context, workspace string, configuredTimeouts timeouts.Value, dryRun types.Bool) *frameworkresource.CreateResponse {
+	h.t.Helper()
 	plan := tfsdk.Plan{Schema: h.schema}
 	if diags := plan.Set(ctx, cmsEntityStoreUnitModel{
 		Id:            types.StringNull(),
 		WorkspaceName: types.StringValue(workspace),
 		RegionId:      types.StringUnknown(),
+		DryRun:        dryRun,
 		Timeouts:      configuredTimeouts,
 	}); diags.HasError() {
 		h.t.Fatalf("building the create plan: %v", diags)
@@ -341,6 +437,29 @@ func (h *cmsEntityStoreHarness) read(ctx context.Context, source any, state tfsd
 	cmsEntityStoreInitializePrivate(&resp)
 	cmsEntityStoreCopyPrivate(source, &resp)
 	h.resource.Read(ctx, req, &resp)
+	return &resp
+}
+
+func (h *cmsEntityStoreHarness) updateWithDryRun(ctx context.Context, workspace string, planDryRun, stateDryRun types.Bool) *frameworkresource.UpdateResponse {
+	h.t.Helper()
+	state := h.stateWithDryRun(ctx, workspace, "cn-hangzhou", stateDryRun)
+	plan := tfsdk.Plan{Schema: h.schema}
+	if diags := plan.Set(ctx, cmsEntityStoreUnitModel{
+		Id:            types.StringValue(workspace),
+		WorkspaceName: types.StringValue(workspace),
+		RegionId:      types.StringValue("cn-hangzhou"),
+		DryRun:        planDryRun,
+		Timeouts:      cmsEntityStoreUnitNullTimeouts(),
+	}); diags.HasError() {
+		h.t.Fatalf("building the update plan: %v", diags)
+	}
+	req := frameworkresource.UpdateRequest{State: state, Plan: plan}
+	cmsEntityStoreInitializePrivate(&req)
+	resp := frameworkresource.UpdateResponse{State: state}
+	cmsEntityStoreInitializePrivate(&resp)
+	h.resource.(interface {
+		Update(context.Context, frameworkresource.UpdateRequest, *frameworkresource.UpdateResponse)
+	}).Update(ctx, req, &resp)
 	return &resp
 }
 
@@ -373,11 +492,17 @@ func cmsEntityStoreUnitConfiguredTimeouts(createTimeout, deleteTimeout string) t
 
 func (h *cmsEntityStoreHarness) stateWithWorkspace(ctx context.Context, workspace, region string) tfsdk.State {
 	h.t.Helper()
+	return h.stateWithDryRun(ctx, workspace, region, types.BoolNull())
+}
+
+func (h *cmsEntityStoreHarness) stateWithDryRun(ctx context.Context, workspace, region string, dryRun types.Bool) tfsdk.State {
+	h.t.Helper()
 	state := tfsdk.State{Schema: h.schema}
 	if diags := state.Set(ctx, cmsEntityStoreUnitModel{
 		Id:            types.StringValue(workspace),
 		WorkspaceName: types.StringValue(workspace),
 		RegionId:      types.StringValue(region),
+		DryRun:        dryRun,
 		Timeouts:      cmsEntityStoreUnitNullTimeouts(),
 	}); diags.HasError() {
 		h.t.Fatalf("building the state: %v", diags)
@@ -410,6 +535,291 @@ func cmsEntityStoreDiagnosticsContainWarning(diags diag.Diagnostics, want string
 }
 
 const cmsEntityStoreUnconfirmedInitialMarker = "2"
+
+func TestUnitAliCloudCmsEntityStoreDryRunCreate(t *testing.T) {
+	tests := []struct {
+		name             string
+		dryRun           types.Bool
+		wantQuery        string
+		wantQueryPresent bool
+		wantPrecheck     bool
+	}{
+		{name: "omitted", dryRun: types.BoolNull()},
+		{name: "false", dryRun: types.BoolValue(false), wantQuery: "false", wantQueryPresent: true},
+		{name: "true", dryRun: types.BoolValue(true), wantQuery: "true", wantQueryPresent: true, wantPrecheck: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var postCalls, getCalls atomic.Int32
+			api := &cmsEntityStoreFakeAPI{handler: func(method string, w http.ResponseWriter, r *http.Request) {
+				switch method {
+				case http.MethodPost:
+					postCalls.Add(1)
+					query := r.URL.Query()
+					if got := query.Has("dryRun"); got != tc.wantQueryPresent {
+						t.Errorf("dryRun query presence = %t, want %t", got, tc.wantQueryPresent)
+					}
+					if got := query.Get("dryRun"); got != tc.wantQuery {
+						t.Errorf("dryRun query = %q, want %q", got, tc.wantQuery)
+					}
+					if tc.wantPrecheck {
+						writeCmsEntityStoreJSON(w, http.StatusBadRequest, map[string]interface{}{
+							"Code":      "DryRunOperation",
+							"Message":   "Request validation has been passed with DryRun flag set.",
+							"RequestId": "req-unit-dry-run",
+						})
+						return
+					}
+					writeCmsEntityStoreJSON(w, http.StatusOK, map[string]interface{}{"workspaceName": cmsEntityStoreUnitWorkspace})
+				case http.MethodGet:
+					getCalls.Add(1)
+					writeCmsEntityStoreJSON(w, http.StatusOK, map[string]interface{}{
+						"workspaceName": cmsEntityStoreUnitWorkspace,
+						"regionId":      "cn-hangzhou",
+					})
+				default:
+					w.WriteHeader(http.StatusMethodNotAllowed)
+				}
+			}}
+			h := newCmsEntityStoreHarness(t, api)
+			ctx := context.Background()
+			createResp := h.createWithDryRun(ctx, cmsEntityStoreUnitWorkspace, tc.dryRun)
+			if tc.wantPrecheck {
+				if !createResp.Diagnostics.HasError() || !cmsEntityStoreDiagnosticsContainError(createResp.Diagnostics, "DryRunOperation") {
+					t.Fatalf("dry-run precheck must return DryRunOperation: %v", createResp.Diagnostics)
+				}
+				if !createResp.State.Raw.IsNull() {
+					t.Fatalf("dry-run precheck must not persist state: %#v", createResp.State.Raw)
+				}
+				if getCalls.Load() != 0 {
+					t.Fatalf("dry-run precheck must not start a read-back, got %d reads", getCalls.Load())
+				}
+			} else {
+				if createResp.Diagnostics.HasError() {
+					t.Fatalf("creating with dry_run %s: %v", tc.name, createResp.Diagnostics)
+				}
+				var state cmsEntityStoreUnitModel
+				if diags := createResp.State.Get(ctx, &state); diags.HasError() {
+					t.Fatalf("reading the created state: %v", diags)
+				}
+				if !state.DryRun.Equal(tc.dryRun) {
+					t.Fatalf("created dry_run = %s, want %s", state.DryRun.String(), tc.dryRun.String())
+				}
+			}
+			if postCalls.Load() != 1 {
+				t.Fatalf("CreateEntityStore calls = %d, want 1", postCalls.Load())
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudCmsEntityStoreDryRunRead(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		dryRun types.Bool
+	}{
+		{name: "imported", dryRun: types.BoolNull()},
+		{name: "configured_false", dryRun: types.BoolValue(false)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			api := &cmsEntityStoreFakeAPI{handler: func(method string, w http.ResponseWriter, r *http.Request) {
+				writeCmsEntityStoreJSON(w, http.StatusOK, map[string]interface{}{
+					"workspaceName": cmsEntityStoreUnitWorkspace,
+					"regionId":      "cn-hangzhou",
+				})
+			}}
+			h := newCmsEntityStoreHarness(t, api)
+			ctx := context.Background()
+			readResp := h.read(ctx, nil, h.stateWithDryRun(ctx, cmsEntityStoreUnitWorkspace, "cn-hangzhou", tc.dryRun))
+			if readResp.Diagnostics.HasError() {
+				t.Fatalf("refreshing dry_run %s: %v", tc.name, readResp.Diagnostics)
+			}
+			var state cmsEntityStoreUnitModel
+			if diags := readResp.State.Get(ctx, &state); diags.HasError() {
+				t.Fatalf("reading the refreshed state: %v", diags)
+			}
+			if !state.DryRun.Equal(tc.dryRun) {
+				t.Fatalf("refreshed dry_run = %s, want %s", state.DryRun.String(), tc.dryRun.String())
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudCmsEntityStoreDryRunFailuresDoNotPersistIdentity(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		status          int
+		closeConnection bool
+		wantError       string
+	}{
+		{name: "internal_error", status: http.StatusInternalServerError},
+		{name: "post_send_transport_failure", closeConnection: true},
+		{name: "unexpected_success", status: http.StatusOK, wantError: "unexpected success"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var postCalls, getCalls atomic.Int32
+			api := &cmsEntityStoreFakeAPI{handler: func(method string, w http.ResponseWriter, r *http.Request) {
+				if method == http.MethodGet {
+					getCalls.Add(1)
+					writeCmsEntityStoreJSON(w, http.StatusOK, map[string]interface{}{"workspaceName": cmsEntityStoreUnitWorkspace})
+					return
+				}
+				postCalls.Add(1)
+				if tc.closeConnection {
+					hijacker, ok := w.(http.Hijacker)
+					if !ok {
+						t.Error("the dry-run test server does not support hijacking")
+						return
+					}
+					conn, _, err := hijacker.Hijack()
+					if err != nil {
+						t.Errorf("hijacking the dry-run response: %s", err)
+						return
+					}
+					_ = conn.Close()
+					return
+				}
+				body := map[string]interface{}{"workspaceName": cmsEntityStoreUnitWorkspace}
+				if tc.status != http.StatusOK {
+					body["Code"] = "InternalError"
+					body["Message"] = "synthetic dry-run result"
+				}
+				writeCmsEntityStoreJSON(w, tc.status, body)
+			}}
+			h := newCmsEntityStoreHarness(t, api)
+			createResp := h.createWithDryRun(context.Background(), cmsEntityStoreUnitWorkspace, types.BoolValue(true))
+			if !createResp.Diagnostics.HasError() {
+				t.Fatal("a failed or unexpected dry-run result must fail Create")
+			}
+			if tc.wantError != "" && !cmsEntityStoreDiagnosticsContainError(createResp.Diagnostics, tc.wantError) {
+				t.Fatalf("dry-run error must contain %q: %v", tc.wantError, createResp.Diagnostics)
+			}
+			if !createResp.State.Raw.IsNull() {
+				t.Fatalf("dry-run must never retain an identity: %#v", createResp.State.Raw)
+			}
+			if postCalls.Load() != 1 || getCalls.Load() != 0 {
+				t.Fatalf("dry-run calls = POST %d, GET %d; want 1, 0", postCalls.Load(), getCalls.Load())
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudCmsEntityStoreDryRunModifyPlan(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		planWorkspace string
+		stateExists   bool
+		dryRun        types.Bool
+		wantError     bool
+	}{
+		{name: "initial_create", planWorkspace: cmsEntityStoreUnitWorkspace, dryRun: types.BoolValue(true)},
+		{name: "initial_create_unknown", planWorkspace: cmsEntityStoreUnitWorkspace, dryRun: types.BoolUnknown()},
+		{name: "existing_update", planWorkspace: cmsEntityStoreUnitWorkspace, stateExists: true, dryRun: types.BoolValue(true), wantError: true},
+		{name: "existing_update_unknown", planWorkspace: cmsEntityStoreUnitWorkspace, stateExists: true, dryRun: types.BoolUnknown(), wantError: true},
+		{name: "workspace_replacement", planWorkspace: "tfacc-cms-entity-store-replacement", stateExists: true, dryRun: types.BoolValue(true), wantError: true},
+		{name: "workspace_replacement_unknown", planWorkspace: "tfacc-cms-entity-store-replacement", stateExists: true, dryRun: types.BoolUnknown(), wantError: true},
+		{name: "normal_replacement", planWorkspace: "tfacc-cms-entity-store-replacement", stateExists: true, dryRun: types.BoolValue(false)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
+			api := &cmsEntityStoreFakeAPI{handler: func(method string, w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				writeCmsEntityStoreJSON(w, http.StatusOK, map[string]interface{}{})
+			}}
+			h := newCmsEntityStoreHarness(t, api)
+			ctx := context.Background()
+			state := tfsdk.State{Schema: h.schema}
+			if tc.stateExists {
+				state = h.stateWithDryRun(ctx, cmsEntityStoreUnitWorkspace, "cn-hangzhou", types.BoolValue(false))
+			}
+			plan := tfsdk.Plan{Schema: h.schema}
+			if diags := plan.Set(ctx, cmsEntityStoreUnitModel{
+				Id:            types.StringValue(tc.planWorkspace),
+				WorkspaceName: types.StringValue(tc.planWorkspace),
+				RegionId:      types.StringValue("cn-hangzhou"),
+				DryRun:        tc.dryRun,
+				Timeouts:      cmsEntityStoreUnitNullTimeouts(),
+			}); diags.HasError() {
+				t.Fatalf("building the plan: %v", diags)
+			}
+			resp := frameworkresource.ModifyPlanResponse{}
+			h.resource.(frameworkresource.ResourceWithModifyPlan).ModifyPlan(ctx, frameworkresource.ModifyPlanRequest{Plan: plan, State: state}, &resp)
+			if got := resp.Diagnostics.HasError(); got != tc.wantError {
+				t.Fatalf("ModifyPlan error = %t, want %t: %v", got, tc.wantError, resp.Diagnostics)
+			}
+			if calls.Load() != 0 {
+				t.Fatalf("ModifyPlan must not call the service, got %d calls", calls.Load())
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudCmsEntityStoreDryRunExistingRejectsWithoutMutation(t *testing.T) {
+	var calls atomic.Int32
+	api := &cmsEntityStoreFakeAPI{handler: func(method string, w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		writeCmsEntityStoreJSON(w, http.StatusOK, map[string]interface{}{"workspaceName": cmsEntityStoreUnitWorkspace})
+	}}
+	h := newCmsEntityStoreHarness(t, api)
+	ctx := context.Background()
+	updateResp := h.updateWithDryRun(ctx, cmsEntityStoreUnitWorkspace, types.BoolValue(true), types.BoolValue(false))
+	if !updateResp.Diagnostics.HasError() || !cmsEntityStoreDiagnosticsContainError(updateResp.Diagnostics, "existing managed entity store") {
+		t.Fatalf("applying dry_run=true to an existing store must fail safely: %v", updateResp.Diagnostics)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("the rejected transition must not call Create, Read or Delete, got %d calls", calls.Load())
+	}
+	var state cmsEntityStoreUnitModel
+	if diags := updateResp.State.Get(ctx, &state); diags.HasError() {
+		t.Fatalf("reading the preserved state: %v", diags)
+	}
+	if state.Id.ValueString() != cmsEntityStoreUnitWorkspace || !state.DryRun.Equal(types.BoolValue(false)) {
+		t.Fatalf("the rejected transition must preserve the existing state: %#v", state)
+	}
+}
+
+func TestUnitAliCloudCmsEntityStoreDryRunLocalTransitions(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		planValue  types.Bool
+		stateValue types.Bool
+	}{
+		{name: "configure_false", planValue: types.BoolValue(false), stateValue: types.BoolNull()},
+		{name: "omit", planValue: types.BoolNull(), stateValue: types.BoolValue(false)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var postCalls, deleteCalls atomic.Int32
+			api := &cmsEntityStoreFakeAPI{handler: func(method string, w http.ResponseWriter, r *http.Request) {
+				switch method {
+				case http.MethodPost:
+					postCalls.Add(1)
+				case http.MethodDelete:
+					deleteCalls.Add(1)
+				}
+				writeCmsEntityStoreJSON(w, http.StatusOK, map[string]interface{}{
+					"workspaceName": cmsEntityStoreUnitWorkspace,
+					"regionId":      "cn-hangzhou",
+				})
+			}}
+			h := newCmsEntityStoreHarness(t, api)
+			ctx := context.Background()
+			updateResp := h.updateWithDryRun(ctx, cmsEntityStoreUnitWorkspace, tc.planValue, tc.stateValue)
+			if updateResp.Diagnostics.HasError() {
+				t.Fatalf("updating the local dry-run setting: %v", updateResp.Diagnostics)
+			}
+			var state cmsEntityStoreUnitModel
+			if diags := updateResp.State.Get(ctx, &state); diags.HasError() {
+				t.Fatalf("reading the updated state: %v", diags)
+			}
+			if !state.DryRun.Equal(tc.planValue) {
+				t.Fatalf("updated dry_run = %s, want %s", state.DryRun.String(), tc.planValue.String())
+			}
+			if postCalls.Load() != 0 || deleteCalls.Load() != 0 {
+				t.Fatalf("local dry-run transitions must not mutate the service: POST %d, DELETE %d", postCalls.Load(), deleteCalls.Load())
+			}
+		})
+	}
+}
 
 func TestUnitAliCloudCmsEntityStoreConfiguredOperationTimeouts(t *testing.T) {
 	for _, operation := range []string{http.MethodPost, http.MethodDelete} {

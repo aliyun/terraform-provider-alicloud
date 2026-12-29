@@ -12,7 +12,7 @@ The `alicloud_realtime_compute_vvp_namespaces` data source provides a collection
 
 For information about the API and its fields, see [DescribeNamespaces](https://next.api.alibabacloud.com/document/foasconsole/2021-10-28/DescribeNamespaces).
 
--> **NOTE:** Available since v2.5.0.
+-> **NOTE:** Available since v2.9.0.
 
 -> **NOTE:** The data source reads every page returned by `DescribeNamespaces` before applying `name_regex`, so the result is complete regardless of how many namespaces the workspace holds.
 

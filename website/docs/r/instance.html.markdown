@@ -57,11 +57,6 @@ resource "alicloud_security_group" "group" {
   vpc_id              = alicloud_vpc.vpc.id
 }
 
-data "alicloud_kms_keys" "key" {
-  filters        = "[{\"Key\":\"KeyState\",\"Values\":[\"Enabled\"]},{\"Key\":\"KeySpec\",\"Values\":[\"Aliyun_AES_256\"]},{\"Key\":\"KeyUsage\",\"Values\":[\"ENCRYPT/DECRYPT\"]},{\"Key\":\"CreatorType\",\"Values\":[\"User\"]}]"
-  enable_details = false
-}
-
 data "alicloud_zones" "default" {
   available_disk_category     = "cloud_essd"
   available_resource_creation = "VSwitch"
@@ -100,7 +95,6 @@ resource "alicloud_instance" "instance" {
     category    = "cloud_essd"
     description = "disk2"
     encrypted   = true
-    kms_key_id  = data.alicloud_kms_keys.key.ids.0
   }
 }
 ```
@@ -131,6 +125,8 @@ The following arguments are supported:
 * `security_groups` - (Optional, Computed, Set) A list of security group ids to associate with.
 
   -> **NOTE:** If you do not use `launch_template_id` or `launch_template_name` to specify a launch template, you must specify `security_groups`.
+
+  -> **NOTE:** Updating `security_groups` replaces the whole security group set in one atomic operation, which also supports switching the instance between normal and enterprise security groups. The security groups must belong to the same VPC as the instance, and the list cannot contain both normal and enterprise security groups at the same time. When `vswitch_id` is changed in the same update, the atomic replacement is applied after the instance has been moved to the new vswitch. Classic-network instances (created without a `vswitch_id`) keep the legacy incremental security group updates instead, and enterprise security groups cannot be attached to them.
 
 * `availability_zone` - (Optional, ForceNew, Computed, String) The Zone to start the instance in. It is ignored and will be computed when set `vswitch_id`.
 * `instance_name` - (Optional, Computed, String) The name of the ECS. This `instance_name` can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin with a hyphen, and must not begin with http:// or https://.

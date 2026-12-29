@@ -172,6 +172,11 @@ func TestAccAliCloudCDNDomainConfig_filetype_based_ttl_set_new_twin(t *testing.T
 }
 
 func TestAccAliCloudCDNDomainConfig_ip_allow_list(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -225,6 +230,11 @@ func TestAccAliCloudCDNDomainConfig_ip_allow_list(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_referer_white_list(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -278,6 +288,11 @@ func TestAccAliCloudCDNDomainConfig_referer_white_list(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_referer_black_list(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -392,6 +407,11 @@ func TestAccAliCloudCDNDomainConfig_filetype_based_ttl_set(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_oss_auth(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -447,6 +467,11 @@ func TestAccAliCloudCDNDomainConfig_oss_auth(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_ip_black_list(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -500,6 +525,11 @@ func TestAccAliCloudCDNDomainConfig_ip_black_list(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_ip_white_list(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -610,6 +640,11 @@ func TestAccAliCloudCDNDomainConfig_error_page(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_set_req_host_header(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -663,6 +698,11 @@ func TestAccAliCloudCDNDomainConfig_set_req_host_header(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_set_hashkey_args(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -710,6 +750,99 @@ func TestAccAliCloudCDNDomainConfig_set_hashkey_args(t *testing.T) {
 				ResourceName:      resourceId,
 				ImportState:       true,
 				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// TestAccAliCloudCDNDomainConfig_set_hashkey_args_empty_arg_value covers the case
+// where a function_args entry has an empty arg_value. DescribeCdnDomainConfigs
+// omits such args from the response, so the read keeps them in the state from
+// the current set (the written set after Create/Update, the state on a plain
+// refresh). Without that retention every default plan refreshes the entry out
+// of the state and triggers an in-place update that never converges.
+// See https://github.com/aliyun/terraform-provider-alicloud/issues/4357
+func TestAccAliCloudCDNDomainConfig_set_hashkey_args_empty_arg_value(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
+	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
+
+	resourceId := "alicloud_cdn_domain_config.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudCDNDomainConfigMap0)
+
+	serviceFunc := func() interface{} {
+		return cdn.NewCdnService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
+
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testacc%s%d.alicloud-provider.cn", defaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCDNDomainConfigBasicDependence0)
+	emptyArgValueConfig := func(disable string) string {
+		return testAccConfig(map[string]interface{}{
+			"domain_name":   "${alicloud_cdn_domain_new.default.domain_name}",
+			"function_name": "set_hashkey_args",
+			"function_args": []map[string]interface{}{
+				{
+					"arg_name":  "disable",
+					"arg_value": disable,
+				},
+				{
+					"arg_name":  "hashkey_args",
+					"arg_value": "",
+				},
+			},
+		})
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		// module name
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: emptyArgValueConfig("on"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"domain_name":     name,
+						"function_name":   "set_hashkey_args",
+						"function_args.#": "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "function_args.*", map[string]string{"arg_name": "disable", "arg_value": "on"}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "function_args.*", map[string]string{"arg_name": "hashkey_args", "arg_value": ""}),
+				),
+			},
+			{
+				Config:             emptyArgValueConfig("on"),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				// A real arg change must still update and must carry the
+				// empty-value arg in the full function_args set it sends.
+				Config: emptyArgValueConfig("off"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"domain_name":     name,
+						"function_name":   "set_hashkey_args",
+						"function_args.#": "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "function_args.*", map[string]string{"arg_name": "disable", "arg_value": "off"}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "function_args.*", map[string]string{"arg_name": "hashkey_args", "arg_value": ""}),
+				),
+			},
+			{
+				Config:             emptyArgValueConfig("off"),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
 			},
 		},
 	})
@@ -773,6 +906,11 @@ func TestAccAliCloudCDNDomainConfig_aliauth(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_set_resp_header(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -989,6 +1127,11 @@ func TestAccAliCloudCDNDomainConfig_https_option(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_l2_oss_key(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -1290,6 +1433,11 @@ func TestAccAliCloudCDNDomainConfig_tmd_signature(t *testing.T) {
 //}
 
 func TestAccAliCloudCDNDomainConfig_set_req_header(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -1347,6 +1495,11 @@ func TestAccAliCloudCDNDomainConfig_set_req_header(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_range(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -1453,6 +1606,11 @@ func TestAccAliCloudCDNDomainConfig_video_seek(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_https_tls_version(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -1624,6 +1782,11 @@ func TestAccAliCloudCDNDomainConfig_filetype_force_ttl_code(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_path_force_ttl_code(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"
@@ -1734,6 +1897,11 @@ func TestAccAliCloudCDNDomainConfig_gzip(t *testing.T) {
 }
 
 func TestAccAliCloudCDNDomainConfig_tesla(t *testing.T) {
+	// The fixture registers a domain under alicloud-provider.cn, and a domestic
+	// account cannot pass that root domain's ownership verification
+	// (DomainOwnerVerifyFail at AddCdnDomain), so the case runs on the
+	// international site and skips where no international credentials exist.
+	acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
 	var v *alicdn.DomainConfigInDescribeCdnDomainConfigs
 
 	resourceId := "alicloud_cdn_domain_config.default"

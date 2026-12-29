@@ -432,6 +432,166 @@ func TestAccAliCloudROSTemplate_complete_rotate_strategy_version_limit(t *testin
 	})
 }
 
+func TestAccAliCloudROSTemplate_complete_resource_group_and_validation(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ros_template.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRosTemplateMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ros.NewRosService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeRosTemplate")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sAlicloudRosTemplateGovernance%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRosTemplateGovernanceDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"template_name":      name,
+					"template_body":      `{\"ROSTemplateFormatVersion\":\"2015-09-01\",\"Parameters\":{\"VpcName\":{\"Type\":\"String\"}}}`,
+					"description":        "test for ros template governance",
+					"resource_group_id":  "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
+					"validation_options": []string{"BasicValidation"},
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "ROS",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"template_name":        name,
+						"template_body":        acctest.CHECKSET,
+						"description":          "test for ros template governance",
+						"validation_options.#": "1",
+						"validation_options.0": "BasicValidation",
+						"tags.%":               "2",
+						"tags.Created":         "TF",
+						"tags.For":             "ROS",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "data.alicloud_resource_manager_resource_groups.default", "ids.0"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"template_url", "template_body", "validation_options"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"template_body":     `{\"ROSTemplateFormatVersion\":\"2015-09-01\",\"Parameters\":{\"VpcName\":{\"Type\":\"String\"},\"InstanceType\":{\"Type\":\"String\"}}}`,
+					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"template_body":        acctest.CHECKSET,
+						"validation_options.#": "1",
+						"validation_options.0": "BasicValidation",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "data.alicloud_resource_manager_resource_groups.default", "ids.1"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"template_url", "template_body", "validation_options"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": acctest.REMOVEKEY,
+				}),
+				Check: resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "data.alicloud_resource_manager_resource_groups.default", "ids.1"),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"template_url", "template_body", "validation_options"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "test for ros template governance without resource group",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": "test for ros template governance without resource group",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "data.alicloud_resource_manager_resource_groups.default", "ids.1"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"template_url", "template_body", "validation_options"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
+				}),
+				Check: resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "data.alicloud_resource_manager_resource_groups.default", "ids.0"),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"template_url", "template_body", "validation_options"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"validation_options": acctest.REMOVEKEY,
+				}),
+				Check: testAccCheck(map[string]string{
+					"validation_options.#": "0",
+					"validation_options.0": acctest.REMOVEKEY,
+				}),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"template_url", "template_body", "validation_options"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"validation_options": []string{"BasicValidation"},
+					"description":        "test for ros template governance update",
+				}),
+				Check: testAccCheck(map[string]string{
+					"validation_options.#": "1",
+					"validation_options.0": "BasicValidation",
+					"description":          "test for ros template governance update",
+				}),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"template_url", "template_body", "validation_options"},
+			},
+		},
+	})
+}
+
+func AlicloudRosTemplateGovernanceDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_resource_manager_resource_groups" "default" {
+  status = "OK"
+}
+`, name)
+}
+
 // testAccCheckRosTemplatePumpVersions pumps unique template bodies through
 // UpdateTemplate until the template reaches its version quota, which surfaces
 // as the same RequestLimitExceeded error customers hit on real templates, and

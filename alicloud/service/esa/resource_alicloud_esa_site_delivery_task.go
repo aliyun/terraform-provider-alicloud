@@ -3,11 +3,18 @@
 // Hand-maintained differences from the generator output. The generator has not absorbed them yet;
 // keep them when this file is regenerated:
 //  1. Get, List, status switch, update and delete use RetryWithPolicy with SDK auto-retry disabled;
-//     the exact transient 400 InternalError is added within bounded budgets. Create neither replays nor claims
+//     the exact transient 400 InternalError ("please try again later") is promoted to the custom class,
+//     which is bounded only by the operation timeout, except that Get caps its custom phase at two
+//     attempts. A plain 400 InternalError not matched by the higher-priority non-retryable,
+//     throttling or transient-infrastructure checks follows the shared server_5xx budget (2 read
+//     retries, 1 write retry). GetSiteDeliveryTask therefore costs 3 attempts for a plain 400
+//     InternalError (for example "task not found") and 4 for a persistent transient hint
+//     (2 custom attempts plus 2 server_5xx retries). Create neither replays nor claims
 //     an uncertain result: the API has no idempotency token and a same-name List entry cannot prove
 //     ownership, so the error is preserved with manual inspect/import recovery guidance. Read removes
 //     state on confirmed NotFound, or after complete List absence following other Get failures.
-//     Other 4xx stay non-retryable.
+//     4xx outside the shared throttling, transient-infrastructure and server_5xx/InternalError
+//     retry classes stay non-retryable.
 //  2. http_delivery header_param/query_param values are sent as {"<key>":{"StaticValue":"<value>"}}.
 //  3. status is restricted to online/offline before any Create request. Create finishes with Read
 //     and only an explicit status=offline switches the task; Update switches status only on a real
@@ -1035,9 +1042,13 @@ func siteDeliveryTaskWriteWithBudget(timeout time.Duration, write func() error) 
 	return helper.Retry(context.Background(), timeout, policy, write)
 }
 
-// siteDeliveryTaskWriteRetryable adds only the service's transient backend failure (InternalError
-// plus the "please try again later" hint) to the standard write policy. Other 4xx remain terminal.
-// Create does not use this predicate because an unknown result cannot prove same-name ownership.
+// siteDeliveryTaskWriteRetryable promotes only the service's transient backend failure (400
+// InternalError plus the "please try again later" hint) to the custom class on the standard write
+// policy. A plain 400 InternalError not matched by the higher-priority non-retryable,
+// throttling or transient-infrastructure checks follows the shared server_5xx write budget (1 retry);
+// 4xx outside the shared throttling, transient-infrastructure and server_5xx/InternalError retry
+// classes remain terminal. Create does not use this predicate because an unknown result cannot
+// prove same-name ownership.
 func siteDeliveryTaskWriteRetryable(err error) bool {
 	return siteDeliveryTaskTransientInternalError(err)
 }

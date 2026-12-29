@@ -20,8 +20,30 @@ func ServicePackage() conns.ServicePackage {
 		},
 		Resources: []conns.Resource{
 			{
+				TypeName: "alicloud_live_live_a_i_subtitle",
+				Factory:  NewLiveAISubtitleResource,
+			},
+			{
+				TypeName: "alicloud_live_live_a_i_studio",
+				Factory:  NewLiveAIStudioResource,
+			},
+			{
 				TypeName: "alicloud_live_private_line",
 				Factory:  NewLivePrivateLineResource,
+			},
+			{
+				TypeName: "alicloud_live_playlist",
+				Factory:  NewLivePlaylistResource,
+			},
+			{
+				TypeName: "alicloud_live_record_notify_config",
+				Factory:  NewLiveRecordNotifyConfigResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_live_playlist",
+				Factory:  NewLivePlaylistDataSource,
 			},
 		},
 	}

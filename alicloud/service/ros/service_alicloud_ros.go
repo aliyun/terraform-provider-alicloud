@@ -1,6 +1,7 @@
 package ros
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -20,6 +21,10 @@ type RosService struct {
 
 func NewRosService(client *tfclient.AliyunClient) *RosService {
 	return &RosService{client: client}
+}
+
+var rosTemplateRpcPostWithContext = func(ctx context.Context, client *tfclient.AliyunClient, action string, request map[string]interface{}) (map[string]interface{}, error) {
+	return client.RpcPostWithContext(ctx, "ROS", "2019-09-10", action, nil, request)
 }
 
 func (s *RosService) DescribeRosChangeSet(id string) (object map[string]interface{}, err error) {
@@ -66,6 +71,59 @@ func (s *RosService) RosChangeSetStateRefreshFunc(id string, failStates []string
 			}
 		}
 		return object, object["Status"].(string), nil
+	}
+}
+
+func (s *RosService) DescribeRosChangeSetWithContext(ctx context.Context, id string) (map[string]interface{}, error) {
+	action := "GetChangeSet"
+	request := map[string]interface{}{
+		"RegionId":     s.client.RegionId,
+		"ChangeSetId":  id,
+		"ShowTemplate": true,
+	}
+	response, err := helper.RetryWithPolicy(ctx, 0, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
+		}
+		return s.client.RpcPostWithContext(ctx, "ROS", "2019-09-10", action, nil, request)
+	})
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, errs.WrapErrorf(ctxErr, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if errs.IsExpectedErrors(err, []string{"ChangeSetNotFound"}) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("RosChangeSet", id), errs.NotFoundMsg, errs.ProviderERROR)
+		}
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	logs.AddDebug(action, response, request)
+	v, err := jsonpath.Get("$", response)
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
+	}
+	object, ok := v.(map[string]interface{})
+	if !ok {
+		return nil, errs.WrapErrorf(fmt.Errorf("unexpected GetChangeSet response type %T", v), errs.FailedGetAttributeMsg, id, "$", response)
+	}
+	return object, nil
+}
+
+func (s *RosService) RosChangeSetStateRefreshFuncWithContext(ctx context.Context, id string, failStates []string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeRosChangeSetWithContext(ctx, id)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		status, _ := object["Status"].(string)
+		for _, failState := range failStates {
+			if status == failState {
+				return object, status, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, status))
+			}
+		}
+		return object, status, nil
 	}
 }
 
@@ -127,6 +185,39 @@ func (s *RosService) RosStackStateRefreshFunc(id string, failStates []string) re
 	}
 }
 
+func (s *RosService) DescribeRosStackWithContext(ctx context.Context, id string) (map[string]interface{}, error) {
+	action := "GetStack"
+	request := map[string]interface{}{
+		"RegionId": s.client.RegionId,
+		"StackId":  id,
+	}
+	response, err := helper.RetryWithPolicy(ctx, 0, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
+		}
+		return s.client.RpcPostWithContext(ctx, "ROS", "2019-09-10", action, nil, request)
+	})
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, errs.WrapErrorf(ctxErr, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if errs.IsExpectedErrors(err, []string{"StackNotFound"}) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("RosStack", id), errs.NotFoundMsg, errs.ProviderERROR)
+		}
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	logs.AddDebug(action, response, request)
+	v, err := jsonpath.Get("$", response)
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
+	}
+	object, ok := v.(map[string]interface{})
+	if !ok {
+		return nil, errs.WrapErrorf(fmt.Errorf("unexpected GetStack response type %T", v), errs.FailedGetAttributeMsg, id, "$", response)
+	}
+	return object, nil
+}
+
 func (s *RosService) GetStackPolicy(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
@@ -167,7 +258,7 @@ func (s *RosService) ListTagResources(id string, resourceType string) (object in
 	for {
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-			response, err := client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
+			response, err := rosTemplateRpcPostWithContext(context.Background(), client, action, request)
 			if err != nil {
 				if errs.IsExpectedErrors(err, []string{errs.Throttling}) {
 					wait()
@@ -220,7 +311,7 @@ func (s *RosService) SetResourceTags(d *schema.ResourceData, resourceType string
 			}
 			wait := helper.IncrementalWait(2*time.Second, 1*time.Second)
 			err := retry.Retry(10*time.Minute, func() *retry.RetryError {
-				response, err := client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
+				response, err := rosTemplateRpcPostWithContext(context.Background(), client, action, request)
 				if err != nil {
 					if helper.NeedRetry(err) {
 						wait()
@@ -252,7 +343,7 @@ func (s *RosService) SetResourceTags(d *schema.ResourceData, resourceType string
 
 			wait := helper.IncrementalWait(2*time.Second, 1*time.Second)
 			err := retry.Retry(10*time.Minute, func() *retry.RetryError {
-				response, err := client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
+				response, err := rosTemplateRpcPostWithContext(context.Background(), client, action, request)
 				if err != nil {
 					if helper.NeedRetry(err) {
 						wait()

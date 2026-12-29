@@ -3292,6 +3292,45 @@ var ErrRpcRejectedResponse = errors.New("rpc request was rejected")
 // ErrRpcRequestNotSent proves that the lifecycle context ended before transport began.
 var ErrRpcRequestNotSent = errors.New("rpc request was not sent")
 
+// RpcWriteOutcomeUnknown distinguishes a completed RPC result from an outcome
+// that remains unknown. Explicit rejections and deterministic business errors
+// stay definite even when the operation deadline expires before classification.
+func RpcWriteOutcomeUnknown(ctx context.Context, err error, deterministicCodes ...string) bool {
+	if err == nil || rpcErrorIs(err, ErrRpcRequestNotSent) || rpcErrorIs(err, ErrRpcRejectedResponse) {
+		return false
+	}
+	if errs.IsExpectedErrors(err, deterministicCodes) {
+		return false
+	}
+	if rpcErrorIs(err, ErrUnreadableResponse) ||
+		rpcErrorIs(err, context.DeadlineExceeded) ||
+		rpcErrorIs(err, context.Canceled) || ctx.Err() != nil {
+		return true
+	}
+	switch helper.ClassifyRetryError(err, nil) {
+	case helper.RetryClassTransientInfra, helper.RetryClassServer5xx:
+		return true
+	default:
+		return false
+	}
+}
+
+// rpcErrorIs also follows errs.ComplexError, which predates Go error unwrapping
+// and otherwise hides the fixed client sentinel from errors.Is.
+func rpcErrorIs(err, target error) bool {
+	for err != nil {
+		if errors.Is(err, target) {
+			return true
+		}
+		complexErr, ok := err.(*errs.ComplexError)
+		if !ok {
+			return false
+		}
+		err = complexErr.Cause
+	}
+	return false
+}
+
 // redactedError keeps the original error chain (cancellation, timeouts and
 // retry classification) while exposing a message with signed URLs stripped.
 type redactedError struct {
@@ -3657,10 +3696,11 @@ func rpcBusinessString(values ...interface{}) string {
 // undecodableRpcResponseError classifies a response whose body could not be
 // read or decoded. A 3xx status is an explicit rejection because a signed
 // request is never followed, and a 4xx status is an explicit rejection because
-// the service refused the request; in both cases the outcome is known. Any
-// other status (2xx or 5xx) leaves the outcome unknown and is reported as
-// ErrUnreadableResponse together with its HTTP status, so a write can be
-// reconciled and a read can retry a transient 5xx.
+// the service refused the request; in both cases the outcome is known. HTTP 408
+// is the exception: the request may already have executed before the response
+// was lost, so it keeps its status as an unknown outcome (like 2xx/5xx) so the
+// request is neither reported as a definite rejection nor stripped of the 408
+// classification that opt-in retry policies and write recovery logic use.
 //
 // A bare status is never mapped to a business "NotFound" code, 404 included. An
 // HTML gateway page or a proxy response can carry a 404 without addressing the
@@ -3676,6 +3716,12 @@ func undecodableRpcResponseError(response *tea.Response, cause error) error {
 		// The signed request is never followed, so an unreadable redirect is still
 		// a non success receipt and not an unknown outcome.
 		return fmt.Errorf("%w: status %d: a signed rpc request is not followed across a redirect: %v", ErrRpcRejectedResponse, status, sanitizeRpcError(cause))
+	}
+	if status == http.StatusRequestTimeout {
+		return &UnreadableResponseError{
+			StatusCode: status,
+			Cause:      fmt.Errorf("%w: status %d: %v", ErrUnreadableResponse, status, sanitizeRpcError(cause)),
+		}
 	}
 	if status >= 400 && status < 500 {
 		return fmt.Errorf("%w: status %d: %v", ErrRpcRejectedResponse, status, sanitizeRpcError(cause))
@@ -3944,9 +3990,14 @@ func (client *AliyunClient) RpcGetWithContext(ctx context.Context, apiProductCod
 	return client.rpcRequestWithContext(ctx, "GET", apiProductCode, apiVersion, apiName, query, body)
 }
 
-// RpcGetWithContextUseNumber preserves JSON numbers as json.Number instead of
-// converting them to float64. Callers must handle json.Number explicitly.
+// RpcGetWithContextUseNumber invokes an RPC GET request with the caller's lifecycle context,
+// preserving JSON numbers as json.Number instead of converting them to float64. Callers must
+// handle json.Number explicitly. A nil context is rejected instead of being replaced with a
+// background context, so this entry never sends a request without a caller lifecycle.
 func (client *AliyunClient) RpcGetWithContextUseNumber(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("%w: nil context", ErrRpcRequestNotSent)
+	}
 	return client.rpcRequestWithContextNumber(ctx, "GET", apiProductCode, apiVersion, apiName, query, body, true, "")
 }
 
@@ -4532,6 +4583,9 @@ func (e *RoaResponseDecodeError) HTTPStatusCode() int { return e.StatusCode }
 // roaFirstNonEmpty returns the first value that renders as a non-empty string.
 func roaFirstNonEmpty(values ...interface{}) string {
 	for _, value := range values {
+		if value == nil {
+			continue
+		}
 		if rendered := tea.ToString(value); rendered != "" {
 			return rendered
 		}

@@ -17,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
 const (
@@ -30,6 +31,13 @@ const (
 	// so the same budget also bounds the convergence poll.
 	cloudResourceDefaultTimeout     = 5 * time.Minute
 	cloudResourceDeletePollInterval = 5 * time.Second
+	// The convergence wait must time out before the Delete operation context:
+	// the SDK starts its timeout when the wait begins, so sharing the exact
+	// deadline lets the context expire first and hides the TimeoutError.
+	cloudResourceDeleteWaitMargin = time.Second
+	// DeleteCloudResource can succeed just as the wait budget ends; the final
+	// read-back has its own bound and follows only parent cancellation.
+	cloudResourceDeleteFinalReadTimeout = 30 * time.Second
 )
 
 var (
@@ -498,24 +506,15 @@ func (r *cloudResourceResource) Delete(ctx context.Context, req resource.DeleteR
 	}
 
 	// A successful response is not proof that the center is disabled. The
-	// read-back is the outcome: when the center is still enabled the delete
-	// fails without dropping the state entry, so the next run can retry.
-	deleted, waitErr := cloudResourceWaitForDeleted(opCtx, r.Meta(), time.Until(deadline))
-	if waitErr != nil {
+	// read-back is the outcome: when the center still exists the delete fails
+	// without dropping the state entry, so the next run can retry.
+	if waitErr := cloudResourceWaitForDeleted(ctx, opCtx, r.Meta(), time.Until(deadline)); waitErr != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: reading back the cloud resource center", cloudResourceTypeName),
-			errs.WrapErrorf(waitErr, errs.DefaultErrorMsg, id, cloudResourcePath, errs.AlibabaCloudSdkGoERROR).Error(),
+			errs.WrapErrorf(waitErr, errs.DefaultErrorMsg, id, cloudResourcePath, errs.AlibabaCloudSdkGoERROR).Error()+
+				"\nThe state entry was kept so the delete can be retried; verify that the provider region is the activation region.",
 		)
 		return
-	}
-	if !deleted {
-		if logs.DebugOn() {
-			logs.AddDebug("DeleteCloudResource: the cloud resource center is still enabled after the request", nil)
-		}
-		resp.Diagnostics.AddError(
-			fmt.Sprintf("Deleting %s: the cloud resource center is still enabled", cloudResourceTypeName),
-			fmt.Sprintf("DeleteCloudResource was accepted but GetCloudResource still reports the cloud resource center of %s as existing. The state entry was kept so the delete can be retried; verify that the provider region is the activation region.", id),
-		)
 	}
 }
 
@@ -555,9 +554,21 @@ func (r *cloudResourceResource) cloudResourceRecordedRegionMismatchMessage(recor
 
 // cloudResourceWaitForDeleted uses the remaining Delete budget to wait for
 // GetCloudResource to report NotFound. Persistent existence keeps the state.
-func cloudResourceWaitForDeleted(ctx context.Context, client *tfclient.AliyunClient, timeout time.Duration) (bool, error) {
-	stateConf := helper.BuildStateConf([]string{"Deleting"}, []string{}, timeout, cloudResourceDeletePollInterval, func() (interface{}, string, error) {
-		_, found, err := cloudResourceGet(ctx, client)
+func cloudResourceWaitForDeleted(ctx, opCtx context.Context, client *tfclient.AliyunClient, timeout time.Duration) error {
+	waitTimeout := timeout - cloudResourceDeleteWaitMargin
+	if waitTimeout <= cloudResourceDeleteWaitMargin {
+		// A wait window within the margin cannot fit a useful SDK poll, so read
+		// back once instead of letting the waiter skip the read.
+		return cloudResourceFinalReadBack(ctx, client, timeout)
+	}
+	// The SDK waits Delay before its first read-back; keep at least half of the
+	// wait window for that read-back so it can finish before the timeout.
+	delay := cloudResourceDeletePollInterval
+	if delay > waitTimeout/2 {
+		delay = waitTimeout / 2
+	}
+	stateConf := helper.BuildStateConf([]string{"Deleting"}, []string{}, waitTimeout, delay, func() (interface{}, string, error) {
+		_, found, err := cloudResourceGet(opCtx, client)
 		if err != nil {
 			return nil, "", err
 		}
@@ -566,13 +577,29 @@ func cloudResourceWaitForDeleted(ctx context.Context, client *tfclient.AliyunCli
 		}
 		return struct{}{}, "Deleting", nil
 	})
-	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
-		if ctx.Err() != nil {
-			return false, nil
+	_, err := stateConf.WaitForStateContext(opCtx)
+	if err != nil && ctx.Err() == nil {
+		timeoutErr, isTimeout := err.(*retry.TimeoutError)
+		if (isTimeout && timeoutErr.LastState == "") || err == context.DeadlineExceeded || err == context.Canceled {
+			// The wait context or timer ended before a read completed; confirm
+			// the outcome with the single bounded final read-back.
+			return cloudResourceFinalReadBack(ctx, client, timeout)
 		}
-		return false, err
 	}
-	return true, nil
+	return err
+}
+
+func cloudResourceFinalReadBack(ctx context.Context, client *tfclient.AliyunClient, timeout time.Duration) error {
+	readCtx, cancel := context.WithTimeout(ctx, cloudResourceDeleteFinalReadTimeout)
+	defer cancel()
+	_, found, err := cloudResourceGet(readCtx, client)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return nil
+	}
+	return &retry.TimeoutError{LastState: "Deleting", Timeout: timeout}
 }
 
 // cloudResourceGet reads the cloud resource center of the provider region. The

@@ -2,7 +2,10 @@
 package apig_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"testing"
 
@@ -30,6 +33,26 @@ func TestAccAliCloudApigPolicy_basic13010(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tfaccapig%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigPolicyBasicDependence13010)
+	workingDir := t.TempDir()
+	policyId := ""
+	policyDeleted := false
+	// The persisted import below removes the policy from the state before
+	// importing, and the teardown step at the end deletes it through the v1
+	// DetachAndDeletePolicy API on purpose: the imported state carries no
+	// attach fields, so a state-driven destroy picks the standalone v2 delete,
+	// which the service answers with 409 Conflict.PolicyAttachmentExist while
+	// the mount of the create-and-attach creation still exists. When a step
+	// fails before that teardown ran, the policy is managed by no usable
+	// state any more and the regular destroy either skips it or fails on the
+	// same 409: delete it directly in that case so the test does not leak it.
+	t.Cleanup(func() {
+		if policyId == "" || policyDeleted {
+			return
+		}
+		if err := testAccDeleteApigAttachedPolicy(policyId, acctest.Provider.Meta()); err != nil {
+			t.Errorf("delete APIG Policy %s after test failure: %s", policyId, err)
+		}
+	})
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
@@ -37,6 +60,7 @@ func TestAccAliCloudApigPolicy_basic13010(t *testing.T) {
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
+		WorkingDir:        workingDir,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -78,6 +102,91 @@ func TestAccAliCloudApigPolicy_basic13010(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"attach_resource_ids", "attach_resource_type", "environment_id", "gateway_id"},
+				// ImportStatePersist keeps the state the import generated as
+				// the state the next step starts from. Without it the testing
+				// framework discards the imported state at the end of the step
+				// (terraform-plugin-testing v1.16.0 semantics), and the
+				// post-import update below would run against the pre-import
+				// state, where the attach fields are still populated and the
+				// v1 update path keeps being exercised.
+				ImportStatePersist: true,
+				// The persisted import runs `terraform import` in the test
+				// case working directory, whose state still manages the
+				// policy created by the steps above; the CLI refuses to
+				// import an address the state already manages. Remove the
+				// state entry first: the ID callback runs after the framework
+				// captured the state the ImportStateVerify above compares
+				// against, and before the CLI import, so freeing the address
+				// here keeps the verification meaningful.
+				ImportStateIdFunc: func(state *terraform.State) (string, error) {
+					resourceState, ok := state.RootModule().Resources[resourceId]
+					if !ok || resourceState.Primary == nil || resourceState.Primary.ID == "" {
+						return "", fmt.Errorf("APIG Policy %s is missing from the pre-import state", resourceId)
+					}
+					policyId = resourceState.Primary.ID
+					if err := testAccRemoveApigPolicyFromState(workingDir); err != nil {
+						return "", err
+					}
+					return policyId, nil
+				},
+			},
+			// Post-import update regression (GitHub issue 11628): the import
+			// above persisted the imported state, which carries no attach
+			// fields — GetPolicy returns the policy itself only — while the
+			// configuration still declares them. Listing the ForceNew attach
+			// fields in lifecycle.ignore_changes keeps the plan an in-place
+			// update, and the update then goes through the v2 UpdatePolicy
+			// API (name and config only) instead of sending a v1 update with
+			// an empty attachResourceType, which the service rejects with 400
+			// "attachResourceType is invalid". The attach fields must stay
+			// absent from the state after the apply: ignore_changes pins them
+			// to the prior (null) values and the read does not return them.
+			{
+				Config: testAccApigPolicyPostImportUpdateConfig(name),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"attach_resource_ids.#": acctest.NOSET,
+						"policy_config":         acctest.CHECKSET,
+						"environment_id":        acctest.NOSET,
+						"policy_class_name":     "RateLimit",
+						"policy_name":           name + "_imported",
+						"gateway_id":            acctest.NOSET,
+						"attach_resource_type":  acctest.NOSET,
+					}),
+				),
+			},
+			// The post-import update state must round-trip through the import
+			// again: the state carries only what GetPolicy returns, so the
+			// attach fields stay absent and the name and config verify without
+			// an ignore list.
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			// Teardown: the imported state carries no attach fields, so the
+			// state-driven destroy would pick the standalone v2 delete and
+			// fail with 409 Conflict.PolicyAttachmentExist while the mount of
+			// the create-and-attach creation still exists. Delete the policy
+			// through the v1 DetachAndDeletePolicy API — the family the
+			// pre-import state recorded — and drop it from the state, so the
+			// destroy tears the dependency chain down and the policy leaves
+			// the way the pre-import state would have removed it.
+			{
+				Config: testAccApigPolicyPostImportUpdateConfig(name),
+				// Dropping the policy from the state below makes the post-apply
+				// non-refresh plan of the step report a create for it, so the
+				// framework's empty-plan assertion is waived for this teardown.
+				ExpectNonEmptyPlan: true,
+				Check: resource.ComposeTestCheckFunc(
+					func(*terraform.State) error {
+						if err := testAccDeleteApigAttachedPolicy(policyId, acctest.Provider.Meta()); err != nil {
+							return err
+						}
+						policyDeleted = true
+						return testAccRemoveApigPolicyFromState(workingDir)
+					},
+				),
 			},
 		},
 	})
@@ -164,6 +273,141 @@ resource "alicloud_apig_route" "policy_route" {
 
 
 `, name)
+}
+
+// testAccApigPolicyPostImportUpdateConfig reproduces the GitHub issue 11628
+// flow: the policy was created in the create-and-attach mode and imported
+// with ImportStatePersist, so the state carries no attach fields while the
+// configuration still declares them. Listing the ForceNew attach fields in
+// lifecycle.ignore_changes keeps the plan an in-place update, and the changed
+// policy_config and policy_name must apply through the v2 UpdatePolicy API
+// (name and config only) instead of failing with 400 "attachResourceType is
+// invalid". The lifecycle block is written as raw HCL because the acctest
+// config builder cannot emit one.
+func testAccApigPolicyPostImportUpdateConfig(name string) string {
+	return fmt.Sprintf(`
+%s
+resource "alicloud_apig_policy" "default" {
+  policy_name       = "%s_imported"
+  policy_class_name = "RateLimit"
+  policy_config     = "{\"unit\":\"Hour\",\"limit\":10000,\"responseStatusCode\":429}"
+
+  lifecycle {
+    ignore_changes = [gateway_id, environment_id, attach_resource_type, attach_resource_ids]
+  }
+
+  gateway_id           = alicloud_apig_gateway.policy_gateway.id
+  environment_id       = alicloud_apig_gateway.policy_gateway.environments.0.environment_id
+  attach_resource_type = "GatewayRoute"
+  attach_resource_ids  = [alicloud_apig_route.policy_route.route_id]
+}
+`, AlicloudApigPolicyBasicDependence13010(name), name)
+}
+
+// testAccDeleteApigAttachedPolicy deletes the policy through the v1
+// DetachAndDeletePolicy API. The delete request body is empty and only the
+// API family differs between the modes, so the ResourceData carries just the
+// attach fields that make policyAttachMode true; their values are never sent.
+func testAccDeleteApigAttachedPolicy(policyId string, meta interface{}) error {
+	policyResource := apig.ResourcePolicy()
+	policyData := policyResource.Data(nil)
+	policyData.SetId(policyId)
+	if err := policyData.Set("attach_resource_type", "GatewayRoute"); err != nil {
+		return err
+	}
+	if err := policyData.Set("attach_resource_ids", []interface{}{policyId}); err != nil {
+		return err
+	}
+	return policyResource.Delete(policyData, meta)
+}
+
+// testAccRemoveApigPolicyFromState removes the alicloud_apig_policy.default
+// entry from the test case working directory state file. The persistent steps
+// of a test case all share one work* directory under the TestCase WorkingDir,
+// and the steps before the persisted import left the policy in that state;
+// `terraform import` refuses an address the state already manages, so the
+// entry must go before the import can take the address over.
+func testAccRemoveApigPolicyFromState(workingDir string) error {
+	statePaths, err := filepath.Glob(filepath.Join(workingDir, "work*", "terraform.tfstate"))
+	if err != nil {
+		return fmt.Errorf("locate APIG Policy test state: %w", err)
+	}
+	if len(statePaths) != 1 {
+		return fmt.Errorf("expected one APIG Policy test state, got %d", len(statePaths))
+	}
+	statePath := statePaths[0]
+	stateBytes, err := os.ReadFile(statePath)
+	if err != nil {
+		return fmt.Errorf("read APIG Policy test state: %w", err)
+	}
+
+	var state map[string]json.RawMessage
+	if err := json.Unmarshal(stateBytes, &state); err != nil {
+		return fmt.Errorf("decode APIG Policy test state: %w", err)
+	}
+	var resources []json.RawMessage
+	if err := json.Unmarshal(state["resources"], &resources); err != nil {
+		return fmt.Errorf("decode APIG Policy test state resources: %w", err)
+	}
+
+	remaining := make([]json.RawMessage, 0, len(resources))
+	removed := 0
+	for _, rawResource := range resources {
+		var resource struct {
+			Mode string `json:"mode"`
+			Type string `json:"type"`
+			Name string `json:"name"`
+		}
+		if err := json.Unmarshal(rawResource, &resource); err != nil {
+			return fmt.Errorf("decode APIG Policy test state resource: %w", err)
+		}
+		if resource.Mode == "managed" && resource.Type == "alicloud_apig_policy" && resource.Name == "default" {
+			removed++
+			continue
+		}
+		remaining = append(remaining, rawResource)
+	}
+	if removed != 1 {
+		return fmt.Errorf("expected one alicloud_apig_policy.default state entry, got %d", removed)
+	}
+
+	state["resources"], err = json.Marshal(remaining)
+	if err != nil {
+		return fmt.Errorf("encode APIG Policy test state resources: %w", err)
+	}
+	updatedState, err := json.Marshal(state)
+	if err != nil {
+		return fmt.Errorf("encode APIG Policy test state: %w", err)
+	}
+	return testAccReplaceApigPolicyState(statePath, updatedState)
+}
+
+// testAccReplaceApigPolicyState writes the updated state file in place,
+// preserving the original file mode (same replacement the SLB Rule
+// persisted-import test performs).
+func testAccReplaceApigPolicyState(statePath string, updatedState []byte) error {
+	stateInfo, err := os.Stat(statePath)
+	if err != nil {
+		return fmt.Errorf("stat APIG Policy test state: %w", err)
+	}
+	temporaryState, err := os.CreateTemp(filepath.Dir(statePath), ".terraform.tfstate-")
+	if err != nil {
+		return fmt.Errorf("create temporary APIG Policy test state: %w", err)
+	}
+	temporaryStatePath := temporaryState.Name()
+	defer os.Remove(temporaryStatePath)
+	if _, err := temporaryState.Write(updatedState); err != nil {
+		temporaryState.Close()
+		return fmt.Errorf("write temporary APIG Policy test state: %w", err)
+	}
+	if err := temporaryState.Chmod(stateInfo.Mode().Perm()); err != nil {
+		temporaryState.Close()
+		return fmt.Errorf("set temporary APIG Policy test state permissions: %w", err)
+	}
+	if err := temporaryState.Close(); err != nil {
+		return fmt.Errorf("close temporary APIG Policy test state: %w", err)
+	}
+	return os.Rename(temporaryStatePath, statePath)
 }
 
 // Case test-policy-service 9256

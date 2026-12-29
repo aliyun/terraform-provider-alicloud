@@ -52,11 +52,11 @@ The following arguments are supported:
 * `description` - (Optional, ForceNew, String) The description of the change set. The description can be up to 1,024 bytes in length.
 * `disable_rollback` - (Optional, ForceNew, Bool) Specifies whether to disable rollback on stack creation failure. Defaults to `false`. Valid values:  `true`: disables rollback on stack creation failure. false: enables rollback on stack creation failure. Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
 * `notification_urls` - (Optional, ForceNew, Set) The notification urls.
-* `parameters` - (Optional, ForceNew, Computed, List) Parameters. See [`parameters`](#parameters) below.
+* `parameters` - (Optional, ForceNew, Computed, Set) Parameters. See [`parameters`](#parameters) below. **Note: The parameter is immutable after resource creation; changing it forces a new resource.**
 * `ram_role_name` - (Optional, ForceNew, String) The ram role name.
 * `replacement_option` - (Optional, ForceNew, String) Specifies whether to allow replacement updates. Defaults to `Disabled`. Valid values: `Enabled`: allows replacement updates. `Disabled`: disallows replacement updates. Note Modification updates take precedence over replacement updates. This parameter takes effect only when ChangeSetType is set to UPDATE.
 * `stack_id` - (Optional, ForceNew, Computed, String) The ID of the stack for which you want to create the change set. ROS generates the change set by comparing the stack information with the information that you submit, such as a modified template or different inputs.
-* `stack_name` - (Optional, ForceNew, String) The name of the stack for which you want to create the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a letter.  Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
+* `stack_name` - (Optional, ForceNew, Computed, String) The name of the stack for which you want to create the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a letter.  Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
 * `stack_policy_body` - (Optional, ForceNew, String) The stack policy body, as a JSON string of 1 to 16,384 bytes. The policy contains a `Statement` array whose elements support `Effect` (for example `Allow`), `Action` (for example `Update:*`), `Resource` (logical resource IDs or `*`) and `Principal` (for example `*`). For example: `{"Statement":[{"Effect":"Allow","Action":"Update:*","Principal":"*","Resource":"*"}]}`.
 * `stack_policy_during_update_body` - (Optional, ForceNew, String) The temporary stack policy that overrides the current stack policy during a stack update, as a JSON string of 1 to 16,384 bytes. It uses the same `Statement` structure as `stack_policy_body`, with `Effect`, `Action`, `Resource` and `Principal` fields. This parameter takes effect only when the change set type is `UPDATE`. For example: `{"Statement":[{"Effect":"Allow","Action":"Update:*","Principal":"*","Resource":"*"}]}`.
 * `stack_policy_during_update_url` - (Optional, ForceNew, String) The stack policy during update url.
@@ -73,7 +73,7 @@ The following arguments are supported:
 The parameters supports the following:
 
 * `parameter_key` - (Required, String) The parameter key.
-* `parameter_value` - (Required, String) The parameter value.
+* `parameter_value` - (Required, Sensitive, String) The parameter value. This field is sensitive and is masked in debug logs.
 
 ## Attributes Reference
 

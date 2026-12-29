@@ -66,6 +66,7 @@ const (
 var (
 	_ resource.Resource                = (*entityStoreResource)(nil)
 	_ resource.ResourceWithImportState = (*entityStoreResource)(nil)
+	_ resource.ResourceWithModifyPlan  = (*entityStoreResource)(nil)
 )
 
 func NewEntityStoreResource() resource.Resource {
@@ -80,6 +81,7 @@ type entityStoreResourceModel struct {
 	Id            types.String   `tfsdk:"id"`
 	WorkspaceName types.String   `tfsdk:"workspace_name"`
 	RegionId      types.String   `tfsdk:"region_id"`
+	DryRun        types.Bool     `tfsdk:"dry_run"`
 	Timeouts      timeouts.Value `tfsdk:"timeouts"`
 }
 
@@ -115,8 +117,39 @@ func (r *entityStoreResource) Schema(ctx context.Context, req resource.SchemaReq
 				Computed:    true,
 				Description: "The region ID of the entity store, as reported by the API.",
 			},
+			"dry_run": schema.BoolAttribute{
+				Optional:    true,
+				Description: "Whether to only pre-check the initial create request. When true, CreateEntityStore performs validation without creating the entity store and returns DryRunOperation, so Terraform does not persist the resource. Applying true to an existing managed entity store returns an error without changing or deleting it. When false or omitted, the entity store is created normally.",
+			},
 		},
 	}
+}
+
+func (r *entityStoreResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
+		return
+	}
+	var plan entityStoreResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if plan.DryRun.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("dry_run"),
+			"dry_run must be known before updating or replacing an existing entity store",
+			"A value that is unknown during planning may resolve to true during apply. The plan is rejected before any replacement can delete the existing entity store; use a value known during planning or apply its dependencies first.",
+		)
+		return
+	}
+	if !plan.DryRun.ValueBool() {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(
+		path.Root("dry_run"),
+		"dry_run = true is only valid for an initial create",
+		"A dry-run precheck cannot update or replace an existing managed entity store. The plan is rejected before the existing entity store is changed or deleted.",
+	)
 }
 
 func (r *entityStoreResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -135,6 +168,10 @@ func (r *entityStoreResource) Create(ctx context.Context, req resource.CreateReq
 	workspaceName := plan.WorkspaceName.ValueString()
 	action := entityStoreAction(workspaceName)
 	service := CmsServiceV2{client: r.Meta()}
+	var query map[string]*string
+	if !plan.DryRun.IsNull() {
+		query = map[string]*string{"dryRun": tea.String(strconv.FormatBool(plan.DryRun.ValueBool()))}
+	}
 
 	// One lifecycle budget governs the whole create: the write and the bounded
 	// read-back share the deadline derived here, and the operation context is
@@ -172,7 +209,7 @@ func (r *entityStoreResource) Create(ctx context.Context, req resource.CreateReq
 			done := make(chan struct{})
 			createInFlightDone = done
 			createMu.Unlock()
-			attemptResponse, callErr := service.roaEntityStore(opCtx, http.MethodPost, action, nil, map[string]interface{}{})
+			attemptResponse, callErr := service.roaEntityStore(opCtx, http.MethodPost, action, query, map[string]interface{}{})
 			createMu.Lock()
 			createSettled++
 			createLastErr = callErr
@@ -228,7 +265,7 @@ func (r *entityStoreResource) Create(ctx context.Context, req resource.CreateReq
 		}
 		if err != nil {
 			logs.AddDebug(action, response, nil)
-			if unknown {
+			if unknown && !plan.DryRun.ValueBool() {
 				// The workspace name is the deterministic identity of the singleton, and
 				// an unknown write outcome may still have created the entity store. Keep
 				// the identity with the unconfirmed read-back marker so a refresh can
@@ -252,6 +289,13 @@ func (r *entityStoreResource) Create(ctx context.Context, req resource.CreateReq
 		}
 	}
 	logs.AddDebug(action, response, nil)
+	if plan.DryRun.ValueBool() {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: dry-run precheck returned an unexpected success", entityStoreTypeName),
+			"CreateEntityStore returned a successful response without DryRunOperation. The response is not treated as proof of a created entity store, and no identity or read-back state is persisted.",
+		)
+		return
+	}
 	readBackTimeout := time.Until(deadline)
 	if readBackTimeout > entityStoreReadBackTimeout {
 		readBackTimeout = entityStoreReadBackTimeout
@@ -296,7 +340,7 @@ func (r *entityStoreResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 
-	model := entityStoreStateFromObject(workspaceName, object, plan.Timeouts)
+	model := entityStoreStateFromObject(workspaceName, object, plan.Timeouts, plan.DryRun)
 	if reported, ok := entityStoreReportedNameMismatch(object, workspaceName); ok {
 		resp.Diagnostics.AddWarning(
 			"GetEntityStore reports a different workspace name",
@@ -365,7 +409,7 @@ func (r *entityStoreResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
-	model := entityStoreStateFromObject(workspaceName, object, state.Timeouts)
+	model := entityStoreStateFromObject(workspaceName, object, state.Timeouts, state.DryRun)
 	if reported, ok := entityStoreReportedNameMismatch(object, workspaceName); ok {
 		resp.Diagnostics.AddWarning(
 			"GetEntityStore reports a different workspace name",
@@ -376,13 +420,21 @@ func (r *entityStoreResource) Read(ctx context.Context, req resource.ReadRequest
 	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
-// Update handles local-only timeout changes and re-reads the singleton so the
-// applied state contains known remote values rather than unknown planned values.
+// Update handles local-only timeout and dry-run setting changes and re-reads
+// the singleton so the applied state contains known remote values.
 func (r *entityStoreResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan, state entityStoreResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if plan.DryRun.ValueBool() && !plan.DryRun.Equal(state.DryRun) {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: dry_run = true is only valid for an initial create", entityStoreTypeName),
+			"A dry-run precheck cannot be applied to an existing managed entity store. The existing entity store has not been changed or deleted.",
+		)
 		return
 	}
 
@@ -411,6 +463,7 @@ func (r *entityStoreResource) Update(ctx context.Context, req resource.UpdateReq
 				// the same absence answer twice, while persisting the local-only change.
 				state.Id = types.StringValue(workspaceName)
 				state.WorkspaceName = types.StringValue(workspaceName)
+				state.DryRun = plan.DryRun
 				state.Timeouts = plan.Timeouts
 				resp.Diagnostics.AddWarning(
 					fmt.Sprintf("Updating %s: entity store visibility is still unconfirmed", entityStoreTypeName),
@@ -432,7 +485,7 @@ func (r *entityStoreResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
-	model := entityStoreStateFromObject(workspaceName, object, plan.Timeouts)
+	model := entityStoreStateFromObject(workspaceName, object, plan.Timeouts, plan.DryRun)
 	resp.Diagnostics.Append(resp.Private.SetKey(ctx, entityStoreReadBackUnconfirmedKey, nil)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
@@ -485,11 +538,12 @@ func entityStoreAction(workspaceName string) string {
 // ID and workspace_name: the response echoes it, and adopting a differing echo
 // would break the documented id == workspace_name invariant and could make the
 // applied value differ from the planned one.
-func entityStoreStateFromObject(workspaceName string, object map[string]interface{}, configuredTimeouts timeouts.Value) entityStoreResourceModel {
+func entityStoreStateFromObject(workspaceName string, object map[string]interface{}, configuredTimeouts timeouts.Value, configuredDryRun types.Bool) entityStoreResourceModel {
 	model := entityStoreResourceModel{
 		Id:            types.StringValue(workspaceName),
 		WorkspaceName: types.StringValue(workspaceName),
 		RegionId:      types.StringNull(),
+		DryRun:        configuredDryRun,
 		Timeouts:      configuredTimeouts,
 	}
 	if regionId, ok := object["regionId"].(string); ok && regionId != "" {

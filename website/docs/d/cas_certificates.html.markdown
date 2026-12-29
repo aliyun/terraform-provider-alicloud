@@ -20,8 +20,8 @@ data "alicloud_cas_certificates" "certs" {
   output_file = "${path.module}/cas_certificates.json"
 }
 
-output "cert" {
-  value = "${data.alicloud_cas_certificates.certs.certificates.0.id}"
+output "cert_ids" {
+  value = data.alicloud_cas_certificates.certs.ids
 }
 ```
 

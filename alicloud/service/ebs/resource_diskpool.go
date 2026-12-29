@@ -87,13 +87,13 @@ func (r *diskPoolResource) Schema(ctx context.Context, req resource.SchemaReques
 			"region_id": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The region ID of the DiskPool. It must match the region configured on the provider; a mismatch is rejected because the requests are signed and routed for the provider region. If not set, the region configured on the provider is used.",
+				Description: "The region ID of the DiskPool. It must match the region configured on the provider; a mismatch is rejected because the requests are signed and routed for the provider region. If omitted at creation, the region configured on the provider is used. Removing it from the configuration of an existing DiskPool keeps the current state value; changing it forces replacement.",
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(1),
 				},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
 					stringplanmodifier.UseStateForUnknown(),
+					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"zone_id": schema.StringAttribute{
@@ -117,40 +117,40 @@ func (r *diskPoolResource) Schema(ctx context.Context, req resource.SchemaReques
 			"disk_pool_name": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The name of the DiskPool. It is accepted only at creation and cannot be changed in place.",
+				Description: "The name of the DiskPool. It is accepted only at creation and cannot be changed in place. If omitted at creation, the service assigns a name. Removing it from the configuration of an existing DiskPool keeps the current remote name; setting a different value forces replacement.",
 				Validators: []validator.String{
 					stringvalidator.RegexMatches(regexp.MustCompile(`^([^\x00-\xff]|[\w.,;/@\n-])+$`), "must only contain Chinese characters, letters, digits and the characters `_ . , ; / @ -`"),
 				},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
 					stringplanmodifier.UseStateForUnknown(),
+					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"enable_auto_expand": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "Whether automatic capacity expansion is enabled. It is accepted only at creation and cannot be changed in place.",
+				Description: "Whether automatic capacity expansion is enabled. Defaults to `false` when not set (the service default). It is accepted only at creation and cannot be changed in place. Removing it from the configuration of an existing DiskPool keeps the current remote value; setting a different value forces replacement.",
 				PlanModifiers: []planmodifier.Bool{
-					boolplanmodifier.RequiresReplace(),
 					boolplanmodifier.UseStateForUnknown(),
+					boolplanmodifier.RequiresReplace(),
 				},
 			},
 			"expand_target_threshold": schema.Float64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The target usage threshold used by automatic capacity expansion. It is accepted only at creation and cannot be changed in place. The value is read back from the AutoResizePolicy of the DiskPool because the GetDiskPool API does not return it as a top-level field.",
+				Description: "The capacity expansion step ratio used by automatic capacity expansion: the expanded capacity equals the DiskPool total capacity multiplied by this ratio. Valid values: `0.1` to `1`. Defaults to `0.1` when not set (the service default). It is accepted only at creation and cannot be changed in place. Removing it from the configuration of an existing DiskPool keeps the current remote value; setting a different value forces replacement. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field.",
 				PlanModifiers: []planmodifier.Float64{
-					float64planmodifier.RequiresReplace(),
 					float64planmodifier.UseStateForUnknown(),
+					float64planmodifier.RequiresReplace(),
 				},
 			},
 			"expand_trigger_free_threshold": schema.Float64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The free-space threshold that triggers automatic capacity expansion. It is accepted only at creation and cannot be changed in place. The value is read back from the AutoResizePolicy of the DiskPool because the GetDiskPool API does not return it as a top-level field.",
+				Description: "The free-capacity trigger ratio for automatic capacity expansion: expansion is triggered when the remaining capacity percentage is less than or equal to this value. Valid values: `0.1` to `0.5`. Defaults to `0.4` when not set (the service default). It is accepted only at creation and cannot be changed in place. Removing it from the configuration of an existing DiskPool keeps the current remote value; setting a different value forces replacement. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field.",
 				PlanModifiers: []planmodifier.Float64{
-					float64planmodifier.RequiresReplace(),
 					float64planmodifier.UseStateForUnknown(),
+					float64planmodifier.RequiresReplace(),
 				},
 			},
 			"status": schema.StringAttribute{
@@ -240,15 +240,14 @@ func (r *diskPoolResource) Create(ctx context.Context, req resource.CreateReques
 		request["ExpandTriggerFreeThreshold"] = plan.ExpandTriggerFreeThreshold.ValueFloat64()
 	}
 
-	// The write call and the status wait share one user-configured operation
-	// budget: the deadline bounds both the CreateDiskPool retry — the write
-	// policy's custom-class retry of OperationDenied.InvalidStatus is
-	// otherwise unbounded within the timeout it is passed — and the waiter,
-	// so one create cannot consume about twice the configured timeout (AI
-	// review 269591774).
-	waitCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	// The write call, the status wait and the final read share one
+	// user-configured operation budget so the whole create stays within the
+	// deadline the user configured; the write retry window follows the
+	// provider max_retry_timeout override when set.
+	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
 	defer cancel()
-	response, err := NewEbsService(r.Meta()).CreateDiskPool(waitCtx, request, operationTimeout)
+	deadline, _ := opCtx.Deadline()
+	response, err := NewEbsService(r.Meta()).CreateDiskPool(opCtx, request, r.Meta().GetRetryTimeout(time.Until(deadline)))
 	if err != nil {
 		resp.State.RemoveResource(ctx)
 		resp.Diagnostics.AddError(
@@ -293,9 +292,9 @@ func (r *diskPoolResource) Create(ctx context.Context, req resource.CreateReques
 	// Deleted terminal status — so a create that raced a delete settles fast
 	// instead of polling until the timeout (AI review 269582251, 269591771,
 	// formal review F-12).
-	stateConf := helper.BuildStateConf([]string{}, []string{diskPoolStatusRunning}, operationTimeout, 10*time.Second,
-		NewEbsService(r.Meta()).DiskPoolStateRefreshFunc(waitCtx, diskPoolId, regionId, diskPoolWaiterFailStatuses()))
-	if _, err := stateConf.WaitForStateContext(waitCtx); err != nil {
+	stateConf := helper.BuildStateConf([]string{}, []string{diskPoolStatusRunning}, time.Until(deadline), 10*time.Second,
+		NewEbsService(r.Meta()).DiskPoolStateRefreshFunc(opCtx, diskPoolId, regionId, diskPoolWaiterFailStatuses()))
+	if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 		persistDiskPoolCreateFallback(ctx, resp, plan, identity)
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: waiting for status %s", diskPoolTypeName, diskPoolStatusRunning),
@@ -304,7 +303,7 @@ func (r *diskPoolResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	object, err := NewEbsService(r.Meta()).DescribeDiskPool(ctx, diskPoolId, regionId)
+	object, err := NewEbsService(r.Meta()).DescribeDiskPool(opCtx, diskPoolId, regionId)
 	if err != nil {
 		persistDiskPoolCreateFallback(ctx, resp, plan, identity)
 		resp.Diagnostics.AddError(
@@ -407,6 +406,9 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 		persistDiskPoolUpdateFallback(ctx, resp, state)
 		return
 	}
+	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
 
 	id := state.Id.ValueString()
 	if configured := diskPoolStringValue(state.RegionId); configured != "" && configured != r.Meta().RegionId {
@@ -459,14 +461,6 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 			"ClientToken": helper.BuildClientToken("UpdateDiskPool"),
 		}
 
-		// The write call and the capacity wait share one user-configured
-		// operation budget, like Create and Delete do: the deadline bounds the
-		// UpdateDiskPool retry (the write policy's custom-class retry is
-		// otherwise unbounded within the timeout it is passed) as well as the
-		// waiter (AI review 269591774).
-		waitCtx, cancel := context.WithTimeout(ctx, operationTimeout)
-		defer cancel()
-
 		// Determine resize direction from live remote capacity: the
 		// post-update auto-expand guard can keep state.CapacityGb lower than
 		// the remote capacity, so raising capacity_gb above state while still
@@ -474,7 +468,7 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 		// Fail explicitly if the pre-update read fails or returns an invalid
 		// CapacityGb. Falling back to expansion semantics could cause the
 		// provider to report success before a shrink has finished.
-		currentObject, err := NewEbsService(r.Meta()).DescribeDiskPool(waitCtx, id, regionId)
+		currentObject, err := NewEbsService(r.Meta()).DescribeDiskPool(opCtx, id, regionId)
 		if err != nil {
 			persistDiskPoolUpdateFallback(ctx, resp, state)
 			resp.Diagnostics.AddError(
@@ -503,7 +497,7 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 		}
 		isShrink := plan.CapacityGb.ValueInt64() < remoteCap
 
-		if _, err := NewEbsService(r.Meta()).UpdateDiskPool(waitCtx, request, operationTimeout); err != nil {
+		if _, err := NewEbsService(r.Meta()).UpdateDiskPool(opCtx, request, r.Meta().GetRetryTimeout(time.Until(deadline))); err != nil {
 			persistDiskPoolUpdateFallback(ctx, resp, state)
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Updating %s: calling UpdateDiskPool", diskPoolTypeName),
@@ -521,9 +515,9 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 		// resolving a status that is both pending and target (formal review
 		// F-01, AI review 269464800). The fail states cover both delete
 		// outcomes, like the create waiter (AI review 269591771).
-		stateConf := helper.BuildStateConf([]string{diskPoolUpdatePendingCapacity, diskPoolStatusCreating}, []string{diskPoolStatusRunning}, operationTimeout, 10*time.Second,
-			NewEbsService(r.Meta()).DiskPoolUpdateStateRefreshFunc(waitCtx, id, regionId, plan.CapacityGb.ValueInt64(), isShrink, diskPoolWaiterFailStatuses()))
-		if _, err := stateConf.WaitForStateContext(waitCtx); err != nil {
+		stateConf := helper.BuildStateConf([]string{diskPoolUpdatePendingCapacity, diskPoolStatusCreating}, []string{diskPoolStatusRunning}, time.Until(deadline), 10*time.Second,
+			NewEbsService(r.Meta()).DiskPoolUpdateStateRefreshFunc(opCtx, id, regionId, plan.CapacityGb.ValueInt64(), isShrink, diskPoolWaiterFailStatuses()))
+		if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 			persistDiskPoolUpdateFallback(ctx, resp, state)
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Updating %s: waiting for status %s with capacity %d", diskPoolTypeName, diskPoolStatusRunning, plan.CapacityGb.ValueInt64()),
@@ -533,7 +527,7 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 		}
 	}
 
-	object, err := NewEbsService(r.Meta()).DescribeDiskPool(ctx, id, regionId)
+	object, err := NewEbsService(r.Meta()).DescribeDiskPool(opCtx, id, regionId)
 	if err != nil {
 		persistDiskPoolUpdateFallback(ctx, resp, state)
 		resp.Diagnostics.AddError(
@@ -591,15 +585,12 @@ func (r *diskPoolResource) Delete(ctx context.Context, req resource.DeleteReques
 		return
 	}
 
-	// The delete call and the wait share one user-configured delete budget:
-	// the deadline bounds both the DeleteDiskPool retry — the write policy's
-	// custom-class retry of OperationDenied.InvalidStatus is otherwise
-	// unbounded within the timeout it is passed — and the waiter, so one
-	// destroy cannot consume about twice the configured timeout (AI review
-	// 269591774, 269464809).
-	waitCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	// The delete call and the wait share one user-configured delete budget so
+	// the whole destroy stays within the deadline the user configured.
+	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
 	defer cancel()
-	if err := NewEbsService(r.Meta()).DeleteDiskPool(waitCtx, id, regionId, operationTimeout); err != nil {
+	deadline, _ := opCtx.Deadline()
+	if err := NewEbsService(r.Meta()).DeleteDiskPool(opCtx, id, regionId, r.Meta().GetRetryTimeout(time.Until(deadline))); err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: calling DeleteDiskPool", diskPoolTypeName),
 			errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "DeleteDiskPool", errs.AlibabaCloudSdkGoERROR).Error(),
@@ -617,9 +608,9 @@ func (r *diskPoolResource) Delete(ctx context.Context, req resource.DeleteReques
 	// waiting for the delete to take effect instead of aborting with an SDK
 	// UnexpectedStateError; the timeout backstop still bounds the wait (AI
 	// review 269582251, formal review F-12).
-	stateConf := helper.BuildStateConf([]string{}, []string{diskPoolDeletedWaiterStatus}, operationTimeout, 10*time.Second,
-		NewEbsService(r.Meta()).DiskPoolDeleteStateRefreshFunc(waitCtx, id, regionId))
-	if _, err := stateConf.WaitForStateContext(waitCtx); err != nil {
+	stateConf := helper.BuildStateConf([]string{}, []string{diskPoolDeletedWaiterStatus}, time.Until(deadline), 10*time.Second,
+		NewEbsService(r.Meta()).DiskPoolDeleteStateRefreshFunc(opCtx, id, regionId))
+	if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: waiting for the DiskPool to be gone", diskPoolTypeName),
 			errs.WrapErrorf(err, errs.IdMsg, id).Error(),
