@@ -353,18 +353,20 @@ func resourceAliCloudCmsAddonReleaseCreate(d *schema.ResourceData, meta interfac
 	releasereleaseNameVar, _ := jsonpath.Get("$.release.releaseName", response)
 	d.SetId(fmt.Sprintf("%v:%v", releaseenvironmentIdVar, releasereleaseNameVar))
 
-	cmsServiceV2 := CmsServiceV2{client}
-	stateConf := &retry.StateChangeConf{
-		Pending:      []string{""},
-		Target:       []string{"True"},
-		Refresh:      cmsServiceV2.CmsAddonReleaseInstallStateRefreshFunc(d.Id()),
-		Timeout:      d.Timeout(schema.TimeoutCreate),
-		Delay:        5 * time.Second,
-		PollInterval: 5 * time.Second,
-		MinTimeout:   3 * time.Second,
-	}
-	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	if !d.Get("dry_run").(bool) {
+		cmsServiceV2 := CmsServiceV2{client}
+		stateConf := &retry.StateChangeConf{
+			Pending:      []string{""},
+			Target:       []string{"True"},
+			Refresh:      cmsServiceV2.CmsAddonReleaseInstallStateRefreshFunc(d.Id()),
+			Timeout:      d.Timeout(schema.TimeoutCreate),
+			Delay:        5 * time.Second,
+			PollInterval: 5 * time.Second,
+			MinTimeout:   3 * time.Second,
+		}
+		if _, err := stateConf.WaitForState(); err != nil {
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		}
 	}
 
 	return resourceAliCloudCmsAddonReleaseRead(d, meta)
@@ -639,18 +641,20 @@ func resourceAliCloudCmsAddonReleaseUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		cmsServiceV2 := CmsServiceV2{client}
-		stateConf := &retry.StateChangeConf{
-			Pending:      []string{""},
-			Target:       []string{"True"},
-			Refresh:      cmsServiceV2.CmsAddonReleaseInstallStateRefreshFunc(d.Id()),
-			Timeout:      d.Timeout(schema.TimeoutUpdate),
-			Delay:        5 * time.Second,
-			PollInterval: 5 * time.Second,
-			MinTimeout:   3 * time.Second,
-		}
-		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		if !d.Get("dry_run").(bool) {
+			cmsServiceV2 := CmsServiceV2{client}
+			stateConf := &retry.StateChangeConf{
+				Pending:      []string{""},
+				Target:       []string{"True"},
+				Refresh:      cmsServiceV2.CmsAddonReleaseInstallStateRefreshFunc(d.Id()),
+				Timeout:      d.Timeout(schema.TimeoutUpdate),
+				Delay:        5 * time.Second,
+				PollInterval: 5 * time.Second,
+				MinTimeout:   3 * time.Second,
+			}
+			if _, err := stateConf.WaitForState(); err != nil {
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+			}
 		}
 	}
 

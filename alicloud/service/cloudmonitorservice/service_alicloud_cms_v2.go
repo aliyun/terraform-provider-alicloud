@@ -490,7 +490,7 @@ func (s *CmsServiceV2) CmsAddonReleaseInstallStateRefreshFuncWithApi(id string, 
 		}
 
 		if failedType != "" {
-			action := strings.ToLower(failedType)
+			var action string
 			switch failedType {
 			case "Loaded":
 				action = "load"

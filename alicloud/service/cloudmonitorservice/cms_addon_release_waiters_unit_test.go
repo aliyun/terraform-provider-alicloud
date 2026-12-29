@@ -93,7 +93,7 @@ func TestUnitCmsAddonReleaseInstallStateRefreshFunc(t *testing.T) {
 		}
 	}
 
-	t.Run("installed true succeeds", func(t *testing.T) {
+	t.Run("loaded installed and ready true succeeds", func(t *testing.T) {
 		refresh := callReturning(release([]interface{}{
 			map[string]interface{}{"type": "Loaded", "status": "True", "message": "The addon loaded successfully"},
 			map[string]interface{}{"type": "Installed", "status": "True", "message": "ready without the metric checking"},

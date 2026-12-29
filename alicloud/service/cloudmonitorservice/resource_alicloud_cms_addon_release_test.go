@@ -166,7 +166,7 @@ func TestAccAliCloudCmsAddonRelease_basic8556(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"dry_run", "conditions"},
+				ImportStateVerifyIgnore: []string{"dry_run"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -194,7 +194,7 @@ func TestAccAliCloudCmsAddonRelease_basic8556(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"dry_run", "conditions"},
+				ImportStateVerifyIgnore: []string{"dry_run"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -222,13 +222,13 @@ func TestAccAliCloudCmsAddonRelease_basic8556(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"dry_run", "conditions"},
+				ImportStateVerifyIgnore: []string{"dry_run"},
 			},
 			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"dry_run", "conditions"},
+				ImportStateVerifyIgnore: []string{"dry_run"},
 			},
 		},
 	})
@@ -332,7 +332,7 @@ func TestAccAliCloudCmsAddonRelease_basic8556_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"dry_run", "conditions"},
+				ImportStateVerifyIgnore: []string{"dry_run"},
 			},
 		},
 	})
