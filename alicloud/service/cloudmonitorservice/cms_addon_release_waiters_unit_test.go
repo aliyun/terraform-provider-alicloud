@@ -70,10 +70,46 @@ func TestUnitCmsAddonReleaseInstallStateRefreshFunc(t *testing.T) {
 		})
 	}
 
+	expectPending := func(t *testing.T, refresh retry.StateRefreshFunc) {
+		t.Helper()
+		_, status, err := refresh()
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if status != "" {
+			t.Fatalf("status = %q, want empty pending state", status)
+		}
+	}
+	expectError := func(t *testing.T, refresh retry.StateRefreshFunc, fragments ...string) {
+		t.Helper()
+		_, status, err := refresh()
+		if err == nil {
+			t.Fatalf("expected an error, got status %q", status)
+		}
+		for _, fragment := range fragments {
+			if !strings.Contains(err.Error(), fragment) {
+				t.Fatalf("error %q does not contain %q", err.Error(), fragment)
+			}
+		}
+	}
+
 	t.Run("installed true succeeds", func(t *testing.T) {
 		refresh := callReturning(release([]interface{}{
 			map[string]interface{}{"type": "Loaded", "status": "True", "message": "The addon loaded successfully"},
 			map[string]interface{}{"type": "Installed", "status": "True", "message": "ready without the metric checking"},
+			map[string]interface{}{"type": "Ready", "status": "True", "message": "ready"},
+		}))
+		_, status, err := refresh()
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if status != "True" {
+			t.Fatalf("status = %q, want True", status)
+		}
+	})
+
+	t.Run("ready true succeeds", func(t *testing.T) {
+		refresh := callReturning(release([]interface{}{
 			map[string]interface{}{"type": "Ready", "status": "True", "message": "ready"},
 		}))
 		_, status, err := refresh()
@@ -91,16 +127,7 @@ func TestUnitCmsAddonReleaseInstallStateRefreshFunc(t *testing.T) {
 			map[string]interface{}{"type": "Loaded", "status": "True", "message": "The addon loaded successfully"},
 			map[string]interface{}{"type": "Installed", "status": "False", "message": message},
 		}))
-		_, _, err := refresh()
-		if err == nil {
-			t.Fatal("expected an error for Installed=False, got nil")
-		}
-		if !strings.Contains(err.Error(), message) {
-			t.Fatalf("error %q does not contain the condition message %q", err.Error(), message)
-		}
-		if !strings.Contains(err.Error(), "RequestID: 01A2A226-2B9D-3472-BD0E-24729A0BE5CF") {
-			t.Fatalf("error %q does not contain the RequestID", err.Error())
-		}
+		expectError(t, refresh, "Installed", message, "RequestID: 01A2A226-2B9D-3472-BD0E-24729A0BE5CF")
 	})
 
 	t.Run("loaded false returns message", func(t *testing.T) {
@@ -108,49 +135,97 @@ func TestUnitCmsAddonReleaseInstallStateRefreshFunc(t *testing.T) {
 		refresh := callReturning(release([]interface{}{
 			map[string]interface{}{"type": "Loaded", "status": "False", "message": message},
 		}))
-		_, _, err := refresh()
-		if err == nil {
-			t.Fatal("expected an error for Loaded=False, got nil")
-		}
-		if !strings.Contains(err.Error(), message) {
-			t.Fatalf("error %q does not contain the condition message %q", err.Error(), message)
-		}
+		expectError(t, refresh, "Loaded", message)
+	})
+
+	t.Run("ready false returns message", func(t *testing.T) {
+		message := "readiness check failed, RequestID: 22222222-3333-4444-5555-666666666666"
+		refresh := callReturning(release([]interface{}{
+			map[string]interface{}{"type": "Loaded", "status": "True", "message": "The addon loaded successfully"},
+			map[string]interface{}{"type": "Installed", "status": "True", "message": "installed"},
+			map[string]interface{}{"type": "Ready", "status": "False", "message": message},
+		}))
+		expectError(t, refresh, "Ready", message)
+	})
+
+	t.Run("installed true with ready false returns error", func(t *testing.T) {
+		message := "readiness check failed"
+		refresh := callReturning(release([]interface{}{
+			map[string]interface{}{"type": "Installed", "status": "True", "message": "installed"},
+			map[string]interface{}{"type": "Ready", "status": "False", "message": message},
+		}))
+		expectError(t, refresh, "Ready", message)
+	})
+
+	t.Run("loaded false after ready true returns error", func(t *testing.T) {
+		message := "load failed after ready"
+		refresh := callReturning(release([]interface{}{
+			map[string]interface{}{"type": "Installed", "status": "True", "message": "installed"},
+			map[string]interface{}{"type": "Ready", "status": "True", "message": "ready"},
+			map[string]interface{}{"type": "Loaded", "status": "False", "message": message},
+		}))
+		expectError(t, refresh, "Loaded", message)
 	})
 
 	t.Run("missing conditions is pending", func(t *testing.T) {
-		refresh := callReturning(release(nil))
-		_, status, err := refresh()
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if status != "" {
-			t.Fatalf("status = %q, want empty pending state", status)
-		}
+		expectPending(t, callReturning(release(nil)))
 	})
 
 	t.Run("empty conditions is pending", func(t *testing.T) {
-		refresh := callReturning(release([]interface{}{}))
-		_, status, err := refresh()
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if status != "" {
-			t.Fatalf("status = %q, want empty pending state", status)
-		}
+		expectPending(t, callReturning(release([]interface{}{})))
 	})
 
 	t.Run("missing installed condition is pending", func(t *testing.T) {
-		refresh := callReturning(release([]interface{}{
+		expectPending(t, callReturning(release([]interface{}{
 			map[string]interface{}{"type": "Loaded", "status": "True", "message": "The addon loaded successfully"},
-			map[string]interface{}{"type": "Ready", "status": "False", "message": "waiting"},
-		}))
-		_, status, err := refresh()
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if status != "" {
-			t.Fatalf("status = %q, want empty pending state", status)
-		}
+		})))
+	})
+
+	t.Run("installed true with ready unknown is pending", func(t *testing.T) {
+		expectPending(t, callReturning(release([]interface{}{
+			map[string]interface{}{"type": "Loaded", "status": "True", "message": "The addon loaded successfully"},
+			map[string]interface{}{"type": "Installed", "status": "True", "message": "installed"},
+			map[string]interface{}{"type": "Ready", "status": "Unknown", "message": "checking"},
+		})))
+	})
+
+	t.Run("installed true with ready absent is pending", func(t *testing.T) {
+		expectPending(t, callReturning(release([]interface{}{
+			map[string]interface{}{"type": "Loaded", "status": "True", "message": "The addon loaded successfully"},
+			map[string]interface{}{"type": "Installed", "status": "True", "message": "installed"},
+		})))
+	})
+
+	t.Run("ready true with uninstalled unknown is pending", func(t *testing.T) {
+		expectPending(t, callReturning(release([]interface{}{
+			map[string]interface{}{"type": "Loaded", "status": "True", "message": "The addon loaded successfully"},
+			map[string]interface{}{"type": "Installed", "status": "True", "message": "installed"},
+			map[string]interface{}{"type": "Ready", "status": "True", "message": "ready"},
+			map[string]interface{}{"type": "UnInstalled", "status": "Unknown", "message": "uninstalling"},
+		})))
+	})
+
+	t.Run("uninstalled false returns error", func(t *testing.T) {
+		message := "uninstall failed, RequestID: 33333333-4444-5555-6666-777777777777"
+		expectError(t, callReturning(release([]interface{}{
+			map[string]interface{}{"type": "UnInstalled", "status": "False", "message": message},
+		})), "UnInstalled", message)
+	})
+
+	t.Run("uninstalled unknown is pending", func(t *testing.T) {
+		expectPending(t, callReturning(release([]interface{}{
+			map[string]interface{}{"type": "Loaded", "status": "True", "message": "The addon loaded successfully"},
+			map[string]interface{}{"type": "Installed", "status": "True", "message": "installed"},
+			map[string]interface{}{"type": "UnInstalled", "status": "Unknown", "message": "uninstalling"},
+		})))
+	})
+
+	t.Run("uninstalled true returns error", func(t *testing.T) {
+		message := "uninstalled"
+		expectError(t, callReturning(release([]interface{}{
+			map[string]interface{}{"type": "Ready", "status": "True", "message": "ready"},
+			map[string]interface{}{"type": "UnInstalled", "status": "True", "message": message},
+		})), "UnInstalled", message)
 	})
 }
 

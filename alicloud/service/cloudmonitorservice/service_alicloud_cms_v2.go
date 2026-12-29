@@ -440,11 +440,12 @@ func (s *CmsServiceV2) CmsAddonReleaseStateRefreshFuncWithApi(id string, field s
 }
 
 // CmsAddonReleaseInstallStateRefreshFunc waits for the addon release installation result.
-// It inspects the release conditions returned by DescribeCmsAddonRelease:
-//   - conditions[type=Installed].status == "True"  -> target state "True"
-//   - conditions[type=Installed].status == "False" -> error carrying the condition message (including RequestID)
-//   - conditions[type=Loaded].status == "False"    -> error carrying the condition message (including RequestID)
-//   - Installed condition missing or non-terminal  -> pending state ""
+// It inspects all release conditions returned by DescribeCmsAddonRelease, independent of order:
+//   - any of Loaded/Installed/Ready with status == "False" -> error carrying the condition type and message (including RequestID)
+//   - UnInstalled condition present: status "True" -> error (release is uninstalled), status "False" -> error (uninstall failed with message),
+//     status "Unknown" -> pending state "" (uninstall in progress, never an install success)
+//   - conditions[type=Ready].status == "True" (no failure and no UnInstalled) -> target state "True"
+//   - anything else -> pending state "" (still installing or conditions not reported yet)
 func (s *CmsServiceV2) CmsAddonReleaseInstallStateRefreshFunc(id string) retry.StateRefreshFunc {
 	return s.CmsAddonReleaseInstallStateRefreshFuncWithApi(id, s.DescribeCmsAddonRelease)
 }
@@ -459,6 +460,11 @@ func (s *CmsServiceV2) CmsAddonReleaseInstallStateRefreshFuncWithApi(id string, 
 			return nil, "", errs.WrapError(err)
 		}
 		conditions, _ := object["conditions"].([]interface{})
+
+		var failedType, failedMessage string
+		unInstalledPresent := false
+		unInstalledStatus, unInstalledMessage := "", ""
+		readyTrue := false
 		for _, raw := range conditions {
 			condition, ok := raw.(map[string]interface{})
 			if !ok {
@@ -468,18 +474,48 @@ func (s *CmsServiceV2) CmsAddonReleaseInstallStateRefreshFuncWithApi(id string, 
 			status := fmt.Sprint(condition["status"])
 			message, _ := condition["message"].(string)
 			switch conditionType {
-			case "Loaded":
-				if status == "False" {
-					return object, "", errs.WrapErrorf(errs.Error(errs.FailedToReachTargetStatus, "Loaded=False"), "alicloud_cms_addon_release %s failed to load: %s", id, message)
+			case "Loaded", "Installed", "Ready":
+				if status == "False" && failedType == "" {
+					failedType = conditionType
+					failedMessage = message
 				}
-			case "Installed":
-				if status == "True" {
-					return object, "True", nil
+				if conditionType == "Ready" && status == "True" {
+					readyTrue = true
 				}
-				if status == "False" {
-					return object, "", errs.WrapErrorf(errs.Error(errs.FailedToReachTargetStatus, "Installed=False"), "alicloud_cms_addon_release %s failed to install: %s", id, message)
-				}
+			case "UnInstalled":
+				unInstalledPresent = true
+				unInstalledStatus = status
+				unInstalledMessage = message
 			}
+		}
+
+		if failedType != "" {
+			action := strings.ToLower(failedType)
+			switch failedType {
+			case "Loaded":
+				action = "load"
+			case "Installed":
+				action = "install"
+			case "Ready":
+				action = "become ready"
+			}
+			return object, "", errs.WrapErrorf(errs.Error(errs.FailedToReachTargetStatus, failedType+"=False"), "alicloud_cms_addon_release %s failed to %s (%s=False): %s", id, action, failedType, failedMessage)
+		}
+
+		if unInstalledPresent {
+			switch unInstalledStatus {
+			case "True":
+				return object, "", errs.WrapErrorf(errs.Error(errs.FailedToReachTargetStatus, "UnInstalled=True"), "alicloud_cms_addon_release %s is uninstalled: %s", id, unInstalledMessage)
+			case "False":
+				return object, "", errs.WrapErrorf(errs.Error(errs.FailedToReachTargetStatus, "UnInstalled=False"), "alicloud_cms_addon_release %s failed to uninstall: %s", id, unInstalledMessage)
+			default:
+				// UnInstalled=Unknown means uninstall is in progress; keep polling and never report success.
+				return object, "", nil
+			}
+		}
+
+		if readyTrue {
+			return object, "True", nil
 		}
 		return object, "", nil
 	}
