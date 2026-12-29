@@ -1610,3 +1610,31 @@ func TestUnitApigGatewayUpdateFeatureRequest(t *testing.T) {
 		})
 	}
 }
+
+// The gateway Read back-fills the vswitch block from the API response even when
+// the configuration never sends one (zone_config.select_option = "Manual").
+// Without Computed, that back-fill makes every subsequent plan remove the block,
+// and because the block is ForceNew the gateway is replaced again and again.
+func TestUnitApigGatewayVSwitchBlockComputed(t *testing.T) {
+	vswitch, ok := apig.ResourceGateway().Schema["vswitch"]
+	if !ok {
+		t.Fatal("alicloud_apig_gateway schema is missing the vswitch block")
+	}
+	if !vswitch.Optional {
+		t.Error("vswitch block must stay Optional")
+	}
+	if !vswitch.Computed {
+		t.Error("vswitch block must be Computed: Read back-fills it from the API, so a Manual-mode gateway would otherwise be force-replaced on every plan")
+	}
+	if !vswitch.ForceNew {
+		t.Error("vswitch block must stay ForceNew: the gateway API has no topology update, so a real vswitch change has to replace the gateway")
+	}
+
+	zones, ok := apig.ResourceGateway().Schema["zones"]
+	if !ok {
+		t.Fatal("alicloud_apig_gateway schema is missing the zones block")
+	}
+	if !zones.Optional || !zones.Computed || !zones.ForceNew {
+		t.Errorf("zones block = Optional:%t Computed:%t ForceNew:%t, want the sibling Optional+Computed+ForceNew shape", zones.Optional, zones.Computed, zones.ForceNew)
+	}
+}

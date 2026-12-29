@@ -244,6 +244,7 @@ func ResourceGateway() *schema.Resource {
 			"vswitch": {
 				Type:     schema.TypeList,
 				Optional: true,
+				Computed: true,
 				ForceNew: true,
 				MaxItems: 1,
 				Elem: &schema.Resource{
