@@ -52,6 +52,47 @@ func FormatInt(src interface{}) (int, error) {
 	}
 }
 
+// FormatInt64 is FormatInt without the platform-int narrowing. Id-sized
+// numbers (certificate, order ids) exceed 32-bit int on the official 386/arm
+// release targets, so any value that ends up in an id must render through
+// int64; use FormatInt only when the value is known to be small.
+func FormatInt64(src interface{}) (int64, error) {
+	if src == nil {
+		return 0, nil
+	}
+	attrType := reflect.TypeOf(src)
+	switch attrType.String() {
+	case "float64":
+		return int64(src.(float64)), nil
+	case "float32":
+		return int64(src.(float32)), nil
+	case "int64":
+		return src.(int64), nil
+	case "int32":
+		return int64(src.(int32)), nil
+	case "int":
+		return int64(src.(int)), nil
+	case "string":
+		vv := fmt.Sprint(src)
+		if vv == "" {
+			return 0, nil
+		}
+		v, err := strconv.ParseInt(vv, 10, 64)
+		if err != nil {
+			return 0, errs.Error("Converting %s value %q to int64 got an error: %#v", attrType.String(), vv, err)
+		}
+		return v, nil
+	case "json.Number":
+		v, err := strconv.ParseInt(src.(json.Number).String(), 10, 64)
+		if err != nil {
+			return 0, errs.Error("Converting %s value %s to int64 got an error: %#v", attrType.String(), src.(json.Number).String(), err)
+		}
+		return v, nil
+	default:
+		return 0, errs.Error("Not support type %s", attrType.String())
+	}
+}
+
 func FormatBool(src interface{}) (bool, error) {
 	if src == nil {
 		return false, nil

@@ -35,6 +35,7 @@ resource "alicloud_pvtz_zone_record" "foo" {
   type    = "CNAME"
   value   = "bbb.test.com"
   ttl     = 60
+  line    = "default"
 }
 
 ```
@@ -70,12 +71,13 @@ The following arguments are supported:
 
 * `zone_id` - (Required, ForceNew, String) The name of the Private Zone Record.
 * `lang` - (Optional, String, Available since v1.109.0) User language.
+* `line` - (Optional, Computed, String, Available since v2.9.0) The resolution line of the Private Zone Record. When a record is created without this argument the service assigns `default`, which answers queries that do not match another line; for an existing or imported record with a non-default line, omitting the argument keeps the value returned by the service and plans no change. Non-default lines are supported only for an acceleration zone (`dns_group = "FAST_ZONE"` on `alicloud_pvtz_zone`): for a custom line, set this argument to the `line_id` of an `alicloud_pvtz_custom_line` resource; Alibaba Cloud lines use their line code. Changing this argument updates the record in place. Every call to `UpdateZoneRecord` sends the record's current `line` (including updates that change only `ttl`), so the record stays on its current line.
 * `resource_record` - (Optional, Deprecated since v1.109.0, String) The resource record of the Private Zone Record. This parameter conflicts with `rr`.
 * `rr` - (Optional, Computed, String) The rr of the Private Zone Record. This parameter conflicts with `resource_record`.
 * `type` - (Required, String) The type of the Private Zone Record. Valid values: `A`, `AAAA`, `CNAME`, `MX`, `PTR`, `SRV`, `TXT`.
 * `value` - (Required, String) The value of the Private Zone Record.
 * `ttl` - (Optional, Int) The ttl of the Private Zone Record. Default to `60`.
-* `priority` - (Optional, Int) The priority of the Private Zone Record. At present, only can "MX" record support it. Valid values: `1-99`. Default to `1`.
+* `priority` - (Optional, Int) The priority of the Private Zone Record. At present, only can "MX" record support it. Valid values: `0-99`; the service requires `1-99` for `MX` records and returns `0` for other record types. Default to `1`.
 * `remark` - (Optional, String, Available since v1.103.2) The remark of the Private Zone Record.
 * `status` - (Optional, String, Available since v1.109.0) Resolve record status. Defaults to `ENABLE`. Supported values:
   - `ENABLE`: enable resolution.

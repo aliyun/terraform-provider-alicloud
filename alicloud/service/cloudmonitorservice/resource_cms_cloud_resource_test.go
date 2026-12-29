@@ -784,6 +784,211 @@ func TestUnitCmsCloudResourceDeletePersistentThroughCore(t *testing.T) {
 	}
 }
 
+// ci:terraform-cli
+func TestUnitCmsCloudResourceDeleteShortBudgetThroughCore(t *testing.T) {
+	mock := &cmsCloudResourceCoreMock{}
+	client := newCmsCloudResourceMockClient(t, cmsCloudResourceUnitRegion, mock.handle(t, cmsCloudResourceUnitRegion))
+	mock.client = client
+	config := testUnitCmsCloudResourceConfig("4s")
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV5ProviderFactories: cmsCloudResourceCoreProviderFactories(t, client),
+		Steps: []resource.TestStep{
+			{Config: config},
+			{
+				Config:  config,
+				Destroy: true,
+			},
+		},
+	})
+	deleteCalls, deleteRegions, object := mock.deleteSnapshot()
+	if deleteCalls != 1 {
+		t.Fatalf("DeleteCloudResource calls = %d, want 1", deleteCalls)
+	}
+	if len(deleteRegions) != 1 || deleteRegions[0] != cmsCloudResourceUnitRegion {
+		t.Fatalf("DeleteCloudResource provider regions = %v, want [%s]", deleteRegions, cmsCloudResourceUnitRegion)
+	}
+	if mock.getCallsAfterDeleteSnapshot() < 1 {
+		t.Fatal("GetCloudResource was not called to read back the center inside the short delete budget")
+	}
+	if object != nil {
+		t.Fatalf("the destroy did not remove the mock center: %v", object)
+	}
+}
+
+// ci:terraform-cli
+func TestUnitCmsCloudResourceDeleteWithinWaitMarginThroughCore(t *testing.T) {
+	for _, persistent := range []bool{false, true} {
+		name := "removed"
+		if persistent {
+			name = "persistent"
+		}
+		t.Run(name, func(t *testing.T) {
+			mock := &cmsCloudResourceCoreMock{}
+			if persistent {
+				mock.acceptedDeletesWithoutEffect = 1
+			}
+			client := newCmsCloudResourceMockClient(t, cmsCloudResourceUnitRegion, mock.handle(t, cmsCloudResourceUnitRegion))
+			mock.client = client
+			config := testUnitCmsCloudResourceConfig("1s")
+			destroyStep := resource.TestStep{
+				Config:  config,
+				Destroy: true,
+			}
+			if persistent {
+				destroyStep.ExpectError = regexp.MustCompile(`timeout while waiting for resource to be gone`)
+			}
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV5ProviderFactories: cmsCloudResourceCoreProviderFactories(t, client),
+				Steps: []resource.TestStep{
+					{Config: config},
+					destroyStep,
+				},
+			})
+			deleteCalls, deleteRegions, object := mock.deleteSnapshot()
+			wantDeletes := 1
+			wantReads := 1
+			if persistent {
+				wantDeletes = 2
+				wantReads = 2
+			}
+			if deleteCalls != wantDeletes {
+				t.Fatalf("DeleteCloudResource calls = %d, want %d", deleteCalls, wantDeletes)
+			}
+			if len(deleteRegions) != wantDeletes {
+				t.Fatalf("DeleteCloudResource providers = %v, want %d calls in %q", deleteRegions, wantDeletes, cmsCloudResourceUnitRegion)
+			}
+			for _, region := range deleteRegions {
+				if region != cmsCloudResourceUnitRegion {
+					t.Fatalf("DeleteCloudResource used provider region %q, want %q", region, cmsCloudResourceUnitRegion)
+				}
+			}
+			if got := mock.getCallsAfterDeleteSnapshot(); got < wantReads {
+				t.Fatalf("GetCloudResource calls after DeleteCloudResource = %d, want at least %d", got, wantReads)
+			}
+			if object != nil {
+				t.Fatalf("the destroy did not remove the mock center: %v", object)
+			}
+		})
+	}
+}
+
+// ci:terraform-cli
+func TestUnitCmsCloudResourceDeleteFinalReadAfterBudgetExpiryThroughCore(t *testing.T) {
+	for _, persistent := range []bool{false, true} {
+		name := "removed"
+		if persistent {
+			name = "persistent"
+		}
+		t.Run(name, func(t *testing.T) {
+			mock := &cmsCloudResourceCoreMock{
+				deleteDelay:   1200 * time.Millisecond,
+				readBackDelay: 1000 * time.Millisecond,
+			}
+			if persistent {
+				mock.acceptedDeletesWithoutEffect = 1
+			}
+			client := newCmsCloudResourceMockClient(t, cmsCloudResourceUnitRegion, mock.handle(t, cmsCloudResourceUnitRegion))
+			mock.client = client
+			config := testUnitCmsCloudResourceConfig("2s")
+			destroyStep := resource.TestStep{
+				Config:  config,
+				Destroy: true,
+			}
+			if persistent {
+				destroyStep.ExpectError = regexp.MustCompile(`timeout while waiting for resource to be gone`)
+			}
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV5ProviderFactories: cmsCloudResourceCoreProviderFactories(t, client),
+				Steps: []resource.TestStep{
+					{Config: config},
+					destroyStep,
+				},
+			})
+			deleteCalls, deleteRegions, object := mock.deleteSnapshot()
+			wantDeletes := 1
+			wantReads := 1
+			if persistent {
+				wantDeletes = 2
+				wantReads = 2
+			}
+			if deleteCalls != wantDeletes {
+				t.Fatalf("DeleteCloudResource calls = %d, want %d", deleteCalls, wantDeletes)
+			}
+			if len(deleteRegions) != wantDeletes {
+				t.Fatalf("DeleteCloudResource providers = %v, want %d calls in %q", deleteRegions, wantDeletes, cmsCloudResourceUnitRegion)
+			}
+			for _, region := range deleteRegions {
+				if region != cmsCloudResourceUnitRegion {
+					t.Fatalf("DeleteCloudResource used provider region %q, want %q", region, cmsCloudResourceUnitRegion)
+				}
+			}
+			if got := mock.getCallsAfterDeleteSnapshot(); got < wantReads {
+				t.Fatalf("GetCloudResource calls after DeleteCloudResource = %d, want at least %d", got, wantReads)
+			}
+			if object != nil {
+				t.Fatalf("the destroy did not remove the mock center: %v", object)
+			}
+		})
+	}
+}
+
+// ci:terraform-cli
+func TestUnitCmsCloudResourceDeleteTinyWaitBudgetThroughCore(t *testing.T) {
+	for _, persistent := range []bool{false, true} {
+		name := "removed"
+		if persistent {
+			name = "persistent"
+		}
+		t.Run(name, func(t *testing.T) {
+			mock := &cmsCloudResourceCoreMock{readBackDelay: 1500 * time.Millisecond}
+			if persistent {
+				mock.acceptedDeletesWithoutEffect = 1
+			}
+			client := newCmsCloudResourceMockClient(t, cmsCloudResourceUnitRegion, mock.handle(t, cmsCloudResourceUnitRegion))
+			mock.client = client
+			config := testUnitCmsCloudResourceConfig("1200ms")
+			destroyStep := resource.TestStep{
+				Config:  config,
+				Destroy: true,
+			}
+			if persistent {
+				destroyStep.ExpectError = regexp.MustCompile(`timeout while waiting for resource to be gone`)
+			}
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV5ProviderFactories: cmsCloudResourceCoreProviderFactories(t, client),
+				Steps: []resource.TestStep{
+					{Config: config},
+					destroyStep,
+				},
+			})
+			deleteCalls, deleteRegions, object := mock.deleteSnapshot()
+			wantDeletes := 1
+			wantReads := 1
+			if persistent {
+				wantDeletes = 2
+				wantReads = 2
+			}
+			if deleteCalls != wantDeletes {
+				t.Fatalf("DeleteCloudResource calls = %d, want %d", deleteCalls, wantDeletes)
+			}
+			if len(deleteRegions) != wantDeletes {
+				t.Fatalf("DeleteCloudResource providers = %v, want %d calls in %q", deleteRegions, wantDeletes, cmsCloudResourceUnitRegion)
+			}
+			for _, region := range deleteRegions {
+				if region != cmsCloudResourceUnitRegion {
+					t.Fatalf("DeleteCloudResource used provider region %q, want %q", region, cmsCloudResourceUnitRegion)
+				}
+			}
+			if got := mock.getCallsAfterDeleteSnapshot(); got < wantReads {
+				t.Fatalf("GetCloudResource calls after DeleteCloudResource = %d, want at least %d", got, wantReads)
+			}
+			if object != nil {
+				t.Fatalf("the destroy did not remove the mock center: %v", object)
+			}
+		})
+	}
+}
+
 func TestUnitCmsCloudResourceRestoreForeignBaseline(t *testing.T) {
 	for _, movedToTestRegion := range []bool{false, true} {
 		name := "failure_before_create"
@@ -957,6 +1162,9 @@ type cmsCloudResourceCoreMock struct {
 	getCallsAfterDelete          int
 	deleteCalls                  int
 	deleteProviderRegions        []string
+	deleteDelay                  time.Duration
+	readBackDelay                time.Duration
+	readBackDelayPending         bool
 }
 
 func (m *cmsCloudResourceCoreMock) handle(t *testing.T, writeRegion string) http.HandlerFunc {
@@ -973,6 +1181,10 @@ func (m *cmsCloudResourceCoreMock) handle(t *testing.T, writeRegion string) http
 			if m.deleteCalls > 0 {
 				m.getCallsAfterDelete++
 			}
+			if m.readBackDelayPending {
+				m.readBackDelayPending = false
+				time.Sleep(m.readBackDelay)
+			}
 			if m.object == nil {
 				cmsCloudResourceWriteJSON(t, w, http.StatusNotFound, map[string]interface{}{
 					"code": "CloudResourceNotExist", "message": "CloudResourceNotExist",
@@ -987,12 +1199,16 @@ func (m *cmsCloudResourceCoreMock) handle(t *testing.T, writeRegion string) http
 			}
 			cmsCloudResourceWriteJSON(t, w, http.StatusOK, m.object)
 		case http.MethodDelete:
+			time.Sleep(m.deleteDelay)
 			m.deleteCalls++
 			if m.client != nil {
 				m.deleteProviderRegions = append(m.deleteProviderRegions, m.client.RegionId)
 			}
 			if m.deleteCalls > m.acceptedDeletesWithoutEffect {
 				m.object = nil
+			}
+			if m.readBackDelay > 0 {
+				m.readBackDelayPending = true
 			}
 			cmsCloudResourceWriteJSON(t, w, http.StatusOK, map[string]interface{}{})
 		default:

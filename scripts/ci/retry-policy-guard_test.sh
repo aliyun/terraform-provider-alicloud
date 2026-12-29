@@ -32,13 +32,65 @@ commit_file() {
 	git -C "$repository" commit -q -m "$subject"
 }
 
+commit_worktree_file() {
+	local repository="$1"
+	local path="$2"
+	local subject="$3"
+	git -C "$repository" add "$path"
+	git -C "$repository" commit -q -m "$subject"
+}
+
+write_large_go_file() {
+	local repository="$1"
+	local path="$2"
+	local padding_lines="$3"
+	local extra="$4"
+	local padding i
+
+	padding="$(printf '%0400d' 0 | tr '0' 'x')"
+	mkdir -p "$(dirname "$repository/$path")"
+	{
+		printf 'package adb\n\nfunc large() {\n'
+		for ((i = 1; i <= padding_lines; i++)); do
+			printf '\t// %s %07d\n' "$padding" "$i"
+		done
+		printf '\t_ = client.RpcPost("adb", "2021-12-01", "Get", nil, req, false)\n'
+		[[ -z "$extra" ]] || printf '%s\n' "$extra"
+		printf '}\n'
+	} >"$repository/$path"
+}
+
 run_guard() {
 	local repository="$1"
 	local base="$2"
 	local head="$3"
-	guard_output="$(cd "$repository" &&
-		DIFF_BASE="$base" DIFF_HEAD="$head" bash "$guard" 2>&1)" || return $?
+	local guard_tmp="${4:-}"
+	if [[ -n "$guard_tmp" ]]; then
+		guard_output="$(cd "$repository" &&
+			TMPDIR="$guard_tmp" DIFF_BASE="$base" DIFF_HEAD="$head" bash "$guard" 2>&1)" || return $?
+	else
+		guard_output="$(cd "$repository" &&
+			DIFF_BASE="$base" DIFF_HEAD="$head" bash "$guard" 2>&1)" || return $?
+	fi
 	return 0
+}
+
+run_guard_with_env() {
+	local repository="$1"
+	local base="$2"
+	local head="$3"
+	local guard_tmp="$4"
+	local path_prefix="$5"
+	guard_output="$(cd "$repository" &&
+		PATH="$path_prefix:$PATH" TMPDIR="$guard_tmp" DIFF_BASE="$base" DIFF_HEAD="$head" bash "$guard" 2>&1)" || return $?
+	return 0
+}
+
+assert_guard_tmp_empty() {
+	local guard_tmp="$1"
+	if [[ -n "$(ls -A "$guard_tmp")" ]]; then
+		die "guard leaked temporary files: $(ls -A "$guard_tmp")"
+	fi
 }
 
 run_guard_github_actions() {
@@ -336,6 +388,251 @@ test_ignored_retry_loop_is_accepted() {
 $guard_output"
 }
 
+test_large_added_text_with_violation_is_rejected() {
+	local repository="$1/large-reject"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	local padding_lines=700
+	write_large_go_file "$repository" alicloud/service/adb/resource_large.go "$padding_lines" \
+		$'\t_ = retry.Retry(time.Minute, func() *retry.RetryError {'
+	commit_worktree_file "$repository" alicloud/service/adb/resource_large.go "head large violation"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	[[ "$(wc -c <"$repository/alicloud/service/adb/resource_large.go")" -gt 262144 ]] ||
+		die "large fixture must exceed 256KiB"
+
+	local guard_tmp="$repository/guard-tmp"
+	mkdir -p "$guard_tmp"
+	local status=0
+	run_guard "$repository" "$base" "$head" "$guard_tmp" || status=$?
+	if [[ "$guard_output" == *"Argument list too long"* ]]; then
+		die "large diff must not fail with Argument list too long
+$guard_output"
+	fi
+	[[ "$status" -eq 1 ]] ||
+		die "large diff with a legacy retry loop should exit 1, got $status
+$guard_output"
+	assert_output_contains "resource_large.go:$((padding_lines + 5)): legacy retry loop: retry.Retry(...)"
+	assert_guard_tmp_empty "$guard_tmp"
+}
+
+test_large_added_text_compliant_is_accepted() {
+	local repository="$1/large-accept"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	write_large_go_file "$repository" alicloud/service/adb/resource_large_ok.go 700 ""
+	commit_worktree_file "$repository" alicloud/service/adb/resource_large_ok.go "head large compliant"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	[[ "$(wc -c <"$repository/alicloud/service/adb/resource_large_ok.go")" -gt 262144 ]] ||
+		die "large fixture must exceed 256KiB"
+
+	local guard_tmp="$repository/guard-tmp"
+	mkdir -p "$guard_tmp"
+	local status=0
+	run_guard "$repository" "$base" "$head" "$guard_tmp" || status=$?
+	if [[ "$guard_output" == *"Argument list too long"* ]]; then
+		die "large diff must not fail with Argument list too long
+$guard_output"
+	fi
+	[[ "$status" -eq 0 ]] ||
+		die "large compliant diff should be accepted, got $status
+$guard_output"
+	assert_output_contains "no legacy or double-retry usage found"
+	assert_guard_tmp_empty "$guard_tmp"
+}
+
+test_large_added_text_ignore_and_mixed_files() {
+	local repository="$1/large-ignore-mixed"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	write_large_go_file "$repository" alicloud/service/adb/resource_large_ignored.go 700 \
+		$'\t_ = retry.Retry(time.Minute, func() *retry.RetryError { // retry-guard:ignore mechanical move of a legacy state wait'
+	commit_worktree_file "$repository" alicloud/service/adb/resource_large_ignored.go "head large ignored"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	local guard_tmp="$repository/guard-tmp"
+	mkdir -p "$guard_tmp"
+	run_guard "$repository" "$base" "$head" "$guard_tmp" ||
+		die "audited ignore in large text should be accepted
+$guard_output"
+	assert_guard_tmp_empty "$guard_tmp"
+
+	commit_file "$repository" alicloud/service/adb/resource_small.go \
+		$'package adb\n\nfunc small() {\n\t_ = helper.NeedRetry(err)\n}' "small violation"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	local status=0
+	run_guard "$repository" "$base" "$head" "$guard_tmp" || status=$?
+	[[ "$status" -eq 1 ]] ||
+		die "mixed large/small diff should exit 1, got $status
+$guard_output"
+	assert_output_contains "resource_small.go:4: deprecated retry predicate: helper.NeedRetry(...)"
+	if [[ "$guard_output" == *"resource_large_ignored.go"* ]]; then
+		die "ignored large line must not be reported
+$guard_output"
+	fi
+	assert_guard_tmp_empty "$guard_tmp"
+}
+
+test_invalid_range_and_empty_added_lines_exit_codes() {
+	local repository="$1/exit-codes"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb' "deletion only"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	local guard_tmp="$repository/guard-tmp"
+	mkdir -p "$guard_tmp"
+	run_guard "$repository" "$base" "$head" "$guard_tmp" ||
+		die "diff with no added lines should be accepted
+$guard_output"
+	assert_guard_tmp_empty "$guard_tmp"
+
+	local status=0
+	run_guard "$repository" "not-a-sha" "$head" "$guard_tmp" || status=$?
+	[[ "$status" -eq 2 ]] ||
+		die "invalid DIFF_BASE should exit 2, got $status
+$guard_output"
+	assert_guard_tmp_empty "$guard_tmp"
+
+	status=0
+	run_guard "$repository" "$base" "not-a-sha" "$guard_tmp" || status=$?
+	[[ "$status" -eq 2 ]] ||
+		die "invalid DIFF_HEAD should exit 2, got $status
+$guard_output"
+	assert_guard_tmp_empty "$guard_tmp"
+}
+
+test_second_mktemp_failure_cleans_first_temp_file() {
+	local repository="$1/second-mktemp-failure"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/resource_new.go \
+		$'package adb\n\nfunc create() {\n\t_ = helper.NeedRetry(err)\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	local real_mktemp
+	real_mktemp="$(command -v mktemp)"
+	local shim_dir="$repository/shim-bin"
+	local count_file="$repository/mktemp-calls"
+	mkdir -p "$shim_dir"
+	cat >"$shim_dir/mktemp" <<SH
+#!/usr/bin/env bash
+count_file="$count_file"
+n=0
+if [[ -f "\$count_file" ]]; then
+	n="\$(cat "\$count_file")"
+fi
+n=\$((n + 1))
+printf '%s' "\$n" >"\$count_file"
+if [[ "\$n" -ge 2 ]]; then
+	echo "mktemp: forced failure for test" >&2
+	exit 1
+fi
+exec "$real_mktemp" "\$@"
+SH
+	chmod +x "$shim_dir/mktemp"
+
+	local guard_tmp="$repository/guard-tmp"
+	mkdir -p "$guard_tmp"
+	local status=0
+	run_guard_with_env "$repository" "$base" "$head" "$guard_tmp" "$shim_dir" || status=$?
+	[[ "$status" -ne 0 ]] ||
+		die "second mktemp failure should fail closed with a non-zero status
+$guard_output"
+	assert_output_contains "failed to create temporary file for python output"
+	[[ -f "$count_file" ]] && [[ "$(cat "$count_file")" -ge 2 ]] ||
+		die "guard did not reach the second mktemp call"
+	assert_guard_tmp_empty "$guard_tmp"
+}
+
+test_python_failure_cleans_temp_files_via_trap() {
+	local repository="$1/python-failure"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/resource_new.go \
+		$'package adb\n\nfunc existing() {\n\t_ = helper.NeedRetry(err)\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	local shim_dir="$repository/shim-bin"
+	mkdir -p "$shim_dir"
+	cat >"$shim_dir/python3" <<'SH'
+#!/usr/bin/env bash
+echo "python3: forced failure for test" >&2
+exit 7
+SH
+	chmod +x "$shim_dir/python3"
+
+	local guard_tmp="$repository/guard-tmp"
+	mkdir -p "$guard_tmp"
+	local status=0
+	run_guard_with_env "$repository" "$base" "$head" "$guard_tmp" "$shim_dir" || status=$?
+	[[ "$status" -eq 7 ]] ||
+		die "forced python3 failure should propagate exit 7, got $status
+$guard_output"
+	assert_guard_tmp_empty "$guard_tmp"
+}
+
+test_signal_cleanup_removes_temp_files() {
+	local repository="$1/signal-cleanup"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/resource_new.go \
+		$'package adb\n\nfunc existing() {\n\t_ = helper.NeedRetry(err)\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	local shim_dir="$repository/shim-bin"
+	local signal
+	for signal in TERM INT; do
+		mkdir -p "$shim_dir"
+		cat >"$shim_dir/python3" <<SH
+#!/usr/bin/env bash
+kill -$signal "\$PPID"
+exit 143
+SH
+		chmod +x "$shim_dir/python3"
+
+		local guard_tmp="$repository/guard-tmp-$signal"
+		mkdir -p "$guard_tmp"
+		local status=0
+		run_guard_with_env "$repository" "$base" "$head" "$guard_tmp" "$shim_dir" || status=$?
+		[[ "$status" -ne 0 ]] ||
+			die "guard terminated by SIG$signal should exit non-zero
+$guard_output"
+		assert_guard_tmp_empty "$guard_tmp"
+	done
+}
+
 test_retry_changes() {
 	local repository="$1/changes" path=alicloud/service/adb/service.go base head
 	setup_repo "$repository"
@@ -466,6 +763,13 @@ test_untouched_legacy_retry_loop_is_accepted "$tmp_dir"
 test_multiline_rpc_auto_retry_is_rejected "$tmp_dir"
 test_multiline_rpc_no_retry_is_accepted "$tmp_dir"
 test_ignored_retry_loop_is_accepted "$tmp_dir"
+test_large_added_text_with_violation_is_rejected "$tmp_dir"
+test_large_added_text_compliant_is_accepted "$tmp_dir"
+test_large_added_text_ignore_and_mixed_files "$tmp_dir"
+test_invalid_range_and_empty_added_lines_exit_codes "$tmp_dir"
+test_second_mktemp_failure_cleans_first_temp_file "$tmp_dir"
+test_python_failure_cleans_temp_files_via_trap "$tmp_dir"
+test_signal_cleanup_removes_temp_files "$tmp_dir"
 test_retry_changes "$tmp_dir"
 test_policy_limits "$tmp_dir"
 test_retry_guard_edge_cases "$tmp_dir"

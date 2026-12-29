@@ -5,12 +5,15 @@ import (
 )
 
 // ServicePackage registers the PAI service resources relocated from the root
-// alicloud package. The factories stay package-private; ServicePackage is in
-// the same package and may call them directly.
+// alicloud package. ServicePackage is in the same package and references the
+// package-private SDKv2 factory and the exported Framework resource factory directly.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:     "PAI",
 		Category: "PAI",
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_pai_resource_log", Factory: NewResourceLogResource},
+		},
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_pai_service", Factory: resourceAliCloudPaiService},
 		},

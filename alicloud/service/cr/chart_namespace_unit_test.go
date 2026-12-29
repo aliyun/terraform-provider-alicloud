@@ -1,19 +1,29 @@
 package cr
 
 import (
+	"context"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"reflect"
 	"strconv"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/credentials-go/credentials"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/assert"
@@ -307,4 +317,232 @@ func TestUnitAlicloudCRChartNamespace(t *testing.T) {
 		patcheDorequest.Reset()
 		assert.NotNil(t, err)
 	})
+}
+
+func TestUnitAlicloudCRChartNamespaceAutoCreateRepoRawConfig(t *testing.T) {
+	objectType := cty.Object(map[string]cty.Type{"auto_create_repo": cty.Bool})
+	testCases := []struct {
+		name        string
+		raw         cty.Value
+		wantValue   bool
+		wantPresent bool
+	}{
+		{"nil config", cty.NilVal, false, false},
+		{"null object", cty.NullVal(objectType), false, false},
+		{"unknown object", cty.UnknownVal(objectType), false, false},
+		{"non-object", cty.StringVal("auto_create_repo"), false, false},
+		{"missing attribute", cty.ObjectVal(map[string]cty.Value{"instance_id": cty.StringVal("cri-unit")}), false, false},
+		{"null attribute", cty.ObjectVal(map[string]cty.Value{"auto_create_repo": cty.NullVal(cty.Bool)}), false, false},
+		{"unknown attribute", cty.ObjectVal(map[string]cty.Value{"auto_create_repo": cty.UnknownVal(cty.Bool)}), false, false},
+		{"non-bool attribute", cty.ObjectVal(map[string]cty.Value{"auto_create_repo": cty.StringVal("true")}), false, false},
+		{"explicit false", cty.ObjectVal(map[string]cty.Value{"auto_create_repo": cty.BoolVal(false)}), false, true},
+		{"explicit true", cty.ObjectVal(map[string]cty.Value{"auto_create_repo": cty.BoolVal(true)}), true, true},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			value, present := chartNamespaceAutoCreateRepoRawConfig(tc.raw)
+			if value != tc.wantValue || present != tc.wantPresent {
+				t.Fatalf("chartNamespaceAutoCreateRepoRawConfig() = (%v, %v), want (%v, %v)", value, present, tc.wantValue, tc.wantPresent)
+			}
+		})
+	}
+}
+
+func TestUnitAlicloudCRChartNamespaceAutoCreateRepoRequest(t *testing.T) {
+	r := unitTestProvider().ResourcesMap["alicloud_cr_chart_namespace"]
+	ctx := context.Background()
+	priorState := func(autoCreate bool, defaultRepoType string) *terraform.InstanceState {
+		return &terraform.InstanceState{
+			ID: "cri-unit:tf-unit",
+			Attributes: map[string]string{
+				"instance_id":          "cri-unit",
+				"chart_namespace_name": "tf-unit",
+				"namespace_name":       "tf-unit",
+				"auto_create_repo":     strconv.FormatBool(autoCreate),
+				"default_repo_type":    defaultRepoType,
+				"resource_group_id":    "rg-unit",
+			},
+		}
+	}
+	testCases := []struct {
+		name               string
+		prior              *terraform.InstanceState
+		config             map[string]interface{}
+		action             string
+		responseAutoCreate bool
+		wantPresent        bool
+		wantValue          bool
+	}{
+		{
+			name:               "create without auto_create_repo omits the field",
+			config:             map[string]interface{}{"instance_id": "cri-unit", "chart_namespace_name": "tf-unit"},
+			action:             "CreateChartNamespace",
+			responseAutoCreate: false,
+		},
+		{
+			name:               "create with explicit false sends false",
+			config:             map[string]interface{}{"instance_id": "cri-unit", "chart_namespace_name": "tf-unit", "auto_create_repo": false},
+			action:             "CreateChartNamespace",
+			responseAutoCreate: true,
+			wantPresent:        true,
+			wantValue:          false,
+		},
+		{
+			name:               "create with explicit true sends true",
+			config:             map[string]interface{}{"instance_id": "cri-unit", "chart_namespace_name": "tf-unit", "auto_create_repo": true},
+			action:             "CreateChartNamespace",
+			responseAutoCreate: false,
+			wantPresent:        true,
+			wantValue:          true,
+		},
+		{
+			name:               "update changing auto_create_repo to true sends true",
+			prior:              priorState(false, "PRIVATE"),
+			config:             map[string]interface{}{"instance_id": "cri-unit", "chart_namespace_name": "tf-unit", "auto_create_repo": true},
+			action:             "UpdateChartNamespace",
+			responseAutoCreate: false,
+			wantPresent:        true,
+			wantValue:          true,
+		},
+		{
+			name:               "update changing auto_create_repo to false sends false",
+			prior:              priorState(true, "PRIVATE"),
+			config:             map[string]interface{}{"instance_id": "cri-unit", "chart_namespace_name": "tf-unit", "auto_create_repo": false},
+			action:             "UpdateChartNamespace",
+			responseAutoCreate: true,
+			wantPresent:        true,
+			wantValue:          false,
+		},
+		{
+			name:               "update changing only default_repo_type omits auto_create_repo",
+			prior:              priorState(true, "PRIVATE"),
+			config:             map[string]interface{}{"instance_id": "cri-unit", "chart_namespace_name": "tf-unit", "auto_create_repo": true, "default_repo_type": "PUBLIC"},
+			action:             "UpdateChartNamespace",
+			responseAutoCreate: true,
+		},
+		{
+			name:               "update removing auto_create_repo while changing default_repo_type omits auto_create_repo",
+			prior:              priorState(true, "PRIVATE"),
+			config:             map[string]interface{}{"instance_id": "cri-unit", "chart_namespace_name": "tf-unit", "default_repo_type": "PUBLIC"},
+			action:             "UpdateChartNamespace",
+			responseAutoCreate: true,
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			providerClient, captured := chartNamespaceUnitHTTPClient(t, tc.responseAutoCreate)
+			raw, resourceConfig := chartNamespaceUnitRawConfig(r, tc.config)
+			diff, err := r.Diff(ctx, tc.prior, resourceConfig, nil)
+			if err != nil {
+				t.Fatalf("plan through the public resource entry failed: %s", err)
+			}
+			if diff == nil {
+				t.Fatal("expected a non-empty diff")
+			}
+			diff.RawConfig = raw
+			state, diags := r.Apply(ctx, tc.prior, diff, providerClient)
+			if diags.HasError() {
+				t.Fatalf("apply through the fixture failed: %+v", diags)
+			}
+			if state == nil {
+				t.Fatal("apply returned no state")
+			}
+
+			params := captured(tc.action)
+			if params == nil {
+				t.Fatalf("the fixture did not capture a %s request", tc.action)
+			}
+			if got := params.Get("InstanceId"); got != "cri-unit" {
+				t.Fatalf("captured InstanceId = %q, want %q", got, "cri-unit")
+			}
+			if got := params.Get("NamespaceName"); got != "tf-unit" {
+				t.Fatalf("captured NamespaceName = %q, want %q", got, "tf-unit")
+			}
+			values, present := params["AutoCreateRepo"]
+			if present != tc.wantPresent {
+				t.Fatalf("AutoCreateRepo present = %v, want %v (captured params: %v)", present, tc.wantPresent, params)
+			}
+			if tc.wantPresent {
+				want := strconv.FormatBool(tc.wantValue)
+				if got := values[0]; got != want {
+					t.Fatalf("AutoCreateRepo = %q, want %q", got, want)
+				}
+			}
+		})
+	}
+}
+
+func chartNamespaceUnitRawConfig(r *schema.Resource, config map[string]interface{}) (cty.Value, *terraform.ResourceConfig) {
+	block := r.CoreConfigSchema()
+	attrs := map[string]cty.Value{}
+	for name, attrType := range block.ImpliedType().AttributeTypes() {
+		attrs[name] = cty.NullVal(attrType)
+	}
+	for name, value := range config {
+		switch v := value.(type) {
+		case string:
+			attrs[name] = cty.StringVal(v)
+		case bool:
+			attrs[name] = cty.BoolVal(v)
+		default:
+			panic(fmt.Sprintf("unsupported config value type for %s: %T", name, value))
+		}
+	}
+	raw := cty.ObjectVal(attrs)
+	return raw, terraform.NewResourceConfigShimmed(raw, block)
+}
+
+func chartNamespaceUnitHTTPClient(t *testing.T, responseAutoCreateRepo bool) (*tfclient.AliyunClient, func(string) url.Values) {
+	t.Helper()
+	var mu sync.Mutex
+	captured := map[string]url.Values{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		params, err := url.ParseQuery(r.URL.RawQuery + "&" + string(body))
+		if err != nil {
+			t.Errorf("parse request form: %s", err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch params.Get("Action") {
+		case "CreateChartNamespace", "UpdateChartNamespace":
+			mu.Lock()
+			if _, ok := captured[params.Get("Action")]; !ok {
+				captured[params.Get("Action")] = params
+			}
+			mu.Unlock()
+			_, _ = w.Write([]byte(`{"RequestId":"fixture"}`))
+		case "GetChartNamespace":
+			_, _ = fmt.Fprintf(w, `{"RequestId":"fixture","InstanceId":"cri-unit","NamespaceName":"tf-unit","AutoCreateRepo":%t,"DefaultRepoType":"PRIVATE","ResourceGroupId":"rg-unit","NamespaceStatus":"NORMAL"}`, responseAutoCreateRepo)
+		default:
+			_, _ = w.Write([]byte(`{"RequestId":"fixture"}`))
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").
+		SetAccessKeyId("test-key").
+		SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints := new(sync.Map)
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	cfg := &tfconfig.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		AccountId: "1234567890123456", RegionId: "cn-hangzhou", AccountType: "Domestic",
+		Protocol: "http", Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	}
+	providerClient, err := tfclient.NewClient(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints.Store("cr", endpoint)
+	return providerClient, func(action string) url.Values {
+		mu.Lock()
+		defer mu.Unlock()
+		return captured[action]
+	}
 }

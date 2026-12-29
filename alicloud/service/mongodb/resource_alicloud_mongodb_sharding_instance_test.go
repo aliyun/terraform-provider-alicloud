@@ -1402,6 +1402,81 @@ func AliCloudMongoDBShardingInstanceBasicDependence1(name string) string {
 `, name, mongodbTestZonePrimary())
 }
 
+var mongodbShardingInstanceForceDeleteMap = map[string]string{
+	"instance_charge_type": "PrePaid",
+}
+
+// TestAccAliCloudMongoDBShardingInstance_prePaidForceDelete verifies that a PrePaid
+// sharding instance is converted to PostPaid during destroy when force_delete is
+// enabled, and that the final destroy releases the instance for real.
+func TestAccAliCloudMongoDBShardingInstance_prePaidForceDelete(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_mongodb_sharding_instance.default"
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
+	serverFunc := func() interface{} {
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	ra := acctest.ResourceAttrInit(resourceId, mongodbShardingInstanceForceDeleteMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBShardingInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tf-testAccMongoDBShardingInstanceForceDelete%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBShardingInstanceBasicDependence1)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"engine_version":       "4.2",
+					"vswitch_id":           "${alicloud_vswitch.default.id}",
+					"instance_charge_type": "PrePaid",
+					"period":               "1",
+					"force_delete":         "false",
+					"mongo_list": []map[string]interface{}{
+						{
+							"node_class": "dds.mongos.mid",
+						},
+						{
+							"node_class": "dds.mongos.mid",
+						},
+					},
+					"shard_list": []map[string]interface{}{
+						{
+							"node_class":   "dds.shard.mid",
+							"node_storage": "10",
+						},
+						{
+							"node_class":   "dds.shard.standard",
+							"node_storage": "10",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force_delete": "false",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"force_delete": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force_delete": "true",
+					}),
+				),
+			},
+		},
+	})
+}
+
 // TestAccAliCloudMongoDBShardingInstance_mongoListReorder exercises a convergent
 // reorder of the multi-member TypeList mongo_list: apply the original member
 // order, then apply a permutation of the same members and require the

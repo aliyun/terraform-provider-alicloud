@@ -235,6 +235,118 @@ func TestUnitSLSShardingPolicyFailsReplacementPlan(t *testing.T) {
 	}
 }
 
+func TestUnitAliCloudLogStoreResourceGroupMetricsPlan(t *testing.T) {
+	const name = "alicloud_log_store"
+	r := slsSDKResource(t, name)
+	ctx := context.Background()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch req.Method + " " + req.URL.Path {
+		case "GET /logstores/test-store":
+			fmt.Fprint(w, `{"logstoreName":"test-store","ttl":30,"shardCount":2,"resourceGroupId":"rg-default"}`)
+		case "GET /logstores/test-store/meteringmode":
+			fmt.Fprint(w, `{"meteringMode":"ChargeByFunction"}`)
+		case "GET /logstores/test-store/shards":
+			fmt.Fprint(w, `[]`)
+		default:
+			t.Errorf("unexpected request %s %s", req.Method, req.URL.Path)
+			http.NotFound(w, req)
+		}
+	}))
+	defer server.Close()
+	provider := &schema.Provider{ResourcesMap: map[string]*schema.Resource{name: r}}
+	provider.SetMeta(newSLSMockClient(t, server.URL))
+	protocol := schema.NewGRPCProviderServer(provider)
+	typ := r.CoreConfigSchema().ImpliedType()
+	pack := func(v cty.Value) *tfprotov5.DynamicValue {
+		data, err := msgpack.Marshal(v, typ)
+		require.NoError(t, err)
+		return &tfprotov5.DynamicValue{MsgPack: data}
+	}
+	errorDiags := func(ds []*tfprotov5.Diagnostic) []string {
+		var messages []string
+		for _, d := range ds {
+			if d.Severity == tfprotov5.DiagnosticSeverityError {
+				message := d.Summary
+				if d.Detail != "" {
+					message += ": " + d.Detail
+				}
+				messages = append(messages, message)
+			}
+		}
+		return messages
+	}
+	imported, err := protocol.ImportResourceState(ctx, &tfprotov5.ImportResourceStateRequest{TypeName: name, ID: "test-project:test-store"})
+	require.NoError(t, err)
+	require.Empty(t, errorDiags(imported.Diagnostics))
+	require.Len(t, imported.ImportedResources, 1)
+	read, err := protocol.ReadResource(ctx, &tfprotov5.ReadResourceRequest{TypeName: name, CurrentState: imported.ImportedResources[0].State})
+	require.NoError(t, err)
+	require.Empty(t, errorDiags(read.Diagnostics))
+	prior, err := msgpack.Unmarshal(read.NewState.MsgPack, typ)
+	require.NoError(t, err)
+	require.Equal(t, "rg-default", prior.GetAttr("resource_group_id").AsString())
+	base, err := ctyjson.Unmarshal([]byte(`{"project_name":"test-project","logstore_name":"test-store","shard_count":2,"retention_period":30}`), typ)
+	require.NoError(t, err)
+	config := func(overrides map[string]cty.Value) cty.Value {
+		attrs := base.AsValueMap()
+		for key, value := range overrides {
+			attrs[key] = value
+		}
+		return cty.ObjectVal(attrs)
+	}
+	proposed := func(cfg cty.Value) cty.Value {
+		attrs := cfg.AsValueMap()
+		for key, attrSchema := range r.Schema {
+			value, ok := attrs[key]
+			if (!ok || value.IsNull()) && attrSchema.Computed {
+				attrs[key] = prior.GetAttr(key)
+			}
+		}
+		return cty.ObjectVal(attrs)
+	}
+	plan := func(cfg cty.Value) *tfprotov5.PlanResourceChangeResponse {
+		resp, err := protocol.PlanResourceChange(ctx, &tfprotov5.PlanResourceChangeRequest{TypeName: name, Config: pack(cfg), ProposedNewState: pack(proposed(cfg)), PriorState: read.NewState})
+		require.NoError(t, err)
+		return resp
+	}
+
+	t.Run("backfilled_resource_group_without_config_allows_metrics_replace", func(t *testing.T) {
+		resp := plan(config(map[string]cty.Value{"telemetry_type": cty.StringVal("Metrics")}))
+		require.Empty(t, errorDiags(resp.Diagnostics))
+		require.Contains(t, resp.RequiresReplace, tftypes.NewAttributePath().WithAttributeName("telemetry_type"))
+		require.NotContains(t, resp.RequiresReplace, tftypes.NewAttributePath().WithAttributeName("resource_group_id"))
+		planned, err := msgpack.Unmarshal(resp.PlannedState.MsgPack, typ)
+		require.NoError(t, err)
+		require.Equal(t, "rg-default", planned.GetAttr("resource_group_id").AsString())
+	})
+	t.Run("empty_resource_group_config_allows_metrics_replace", func(t *testing.T) {
+		resp := plan(config(map[string]cty.Value{"telemetry_type": cty.StringVal("Metrics"), "resource_group_id": cty.StringVal("")}))
+		require.Empty(t, errorDiags(resp.Diagnostics))
+	})
+	for _, group := range []string{"rg-default", "rg-explicit"} {
+		t.Run("explicit_"+group+"_with_metrics_is_rejected", func(t *testing.T) {
+			resp := plan(config(map[string]cty.Value{"telemetry_type": cty.StringVal("Metrics"), "resource_group_id": cty.StringVal(group)}))
+			require.Contains(t, errorDiags(resp.Diagnostics), "resource_group_id is not supported with telemetry_type = Metrics")
+		})
+	}
+	t.Run("explicit_resource_group_without_metrics_requires_replace", func(t *testing.T) {
+		resp := plan(config(map[string]cty.Value{"resource_group_id": cty.StringVal("rg-explicit")}))
+		require.Empty(t, errorDiags(resp.Diagnostics))
+		require.Contains(t, resp.RequiresReplace, tftypes.NewAttributePath().WithAttributeName("resource_group_id"))
+	})
+	t.Run("create_rejects_explicit_resource_group_with_metrics", func(t *testing.T) {
+		attrs := map[string]interface{}{"project_name": "test-project", "logstore_name": "test-store", "shard_count": 1, "retention_period": 30, "telemetry_type": "Metrics", "resource_group_id": "rg-explicit"}
+		diff, err := r.Diff(ctx, nil, sdkterraform.NewResourceConfigRaw(attrs), nil)
+		require.NoError(t, err)
+		require.NotNil(t, diff)
+		diff.RawConfig = cty.ObjectVal(map[string]cty.Value{"telemetry_type": cty.StringVal("Metrics"), "resource_group_id": cty.StringVal("rg-explicit")})
+		_, diags := r.Apply(ctx, nil, diff, nil)
+		require.True(t, diags.HasError())
+		require.Contains(t, diags[0].Summary, "resource_group_id is not supported with telemetry_type = Metrics")
+	})
+}
+
 func TestUnitAliCloudLogStoreHeadersPlanLifecycle(t *testing.T) {
 	const name = "alicloud_log_store"
 	r := slsSDKResource(t, name)
@@ -396,6 +508,14 @@ func TestUnitAliCloudLogStoreHeadersPlanLifecycle(t *testing.T) {
 	}
 	empty := cty.ListValEmpty(cty.String)
 	null := cty.NullVal(empty.Type())
+	importedHeaders := unpack(state).GetAttr("client_ip_headers")
+	require.True(t, importedHeaders.IsNull(), "unset client_ip_headers must stay null in imported state")
+	unsetAttrs := base.AsValueMap()
+	unsetAttrs["client_ip_headers"] = importedHeaders
+	unsetConfig := cty.ObjectVal(unsetAttrs)
+	require.True(t, unpack(state).RawEquals(unpack(plan(unsetConfig, proposed(unsetConfig, nil)).PlannedState)), "unset client_ip_headers after import must not plan a change")
+	normalizedEmpty := proposed(unsetConfig, map[string]cty.Value{"client_ip_headers": empty})
+	require.True(t, unpack(state).RawEquals(unpack(plan(unsetConfig, normalizedEmpty).PlannedState)), "unset client_ip_headers must stay unmanaged even when the plan value is an empty list")
 	config := configWith(empty, 30, nil)
 	p := plan(config, proposed(config, nil))
 	require.False(t, unpack(state).RawEquals(unpack(p.PlannedState)), "explicit [] after import must plan a change")

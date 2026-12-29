@@ -1199,6 +1199,191 @@ func testAccCheckECSInstanceSecurityGroupMembers(instanceResource, sgResource st
 	}
 }
 
+func TestAccAliCloudECSInstanceSecurityGroupTypeSwap(t *testing.T) {
+	var v ecs.Instance
+	resourceId := "alicloud_instance.default"
+	ra := resourceAttrInit(resourceId, map[string]string{
+		"image_id":          CHECKSET,
+		"instance_type":     CHECKSET,
+		"vswitch_id":        CHECKSET,
+		"status":            "Running",
+		"security_groups.#": "1",
+	})
+	serviceFunc := func() interface{} {
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := resourceCheckInit(resourceId, &v, serviceFunc)
+	rac := resourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(1000, 9999)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	name := fmt.Sprintf("tf-testAcc%sEcsInstanceConfigSgTypeSwap%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceInstanceSecurityGroupTypeSwapDependence)
+	// role_name is a deprecated Optional+Computed attribute populated only by
+	// the import-time Read (the RAM role query is gated on !IsNewResource), so
+	// imported state carries an empty string while post-apply state lacks the
+	// key entirely; existing import tests avoid the asymmetry by configuring a
+	// role or using classic-network instances. The ignore list stays inline so
+	// the testing_coverage_rate_check parser keeps reading it.
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"image_id":             "${data.alicloud_images.default.images.0.id}",
+					"security_groups":      []string{"${alicloud_security_group.default.0.id}"},
+					"instance_type":        "${data.alicloud_instance_types.default.instance_types.0.id}",
+					"availability_zone":    "${data.alicloud_instance_types.default.instance_types.0.availability_zones.0}",
+					"system_disk_category": "cloud_efficiency",
+					"instance_name":        "${var.name}",
+					"vswitch_id":           "${alicloud_vswitch.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_name":     name,
+						"security_groups.#": "1",
+					}),
+					testAccCheckECSInstanceSecurityGroupMembers(resourceId, "alicloud_security_group.default", []int{0}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run", "role_name"},
+			},
+			{
+				// Swap the whole security group set from a normal security
+				// group to an enterprise one in a single atomic update.
+				Config: testAccConfig(map[string]interface{}{
+					"security_groups": []string{"${alicloud_security_group.enterprise.0.id}"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_groups.#": "1",
+					}),
+					testAccCheckECSInstanceSecurityGroupMembers(resourceId, "alicloud_security_group.enterprise", []int{0}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run", "role_name"},
+			},
+			{
+				// Swap back from the enterprise security group to the normal
+				// one in a single atomic update.
+				Config: testAccConfig(map[string]interface{}{
+					"security_groups": []string{"${alicloud_security_group.default.0.id}"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_groups.#": "1",
+					}),
+					testAccCheckECSInstanceSecurityGroupMembers(resourceId, "alicloud_security_group.default", []int{0}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run", "role_name"},
+			},
+			{
+				// A combined vswitch_id change with a cross-type swap: the atomic
+				// whole-set replacement is deferred until after the vswitch
+				// migration (ModifyInstanceVpcAttribute) succeeded. The legacy
+				// incremental path cannot switch between normal and enterprise
+				// security groups, so the deferred replacement is what keeps the
+				// cloud state converged with the Terraform state here.
+				Config: testAccConfig(map[string]interface{}{
+					"vswitch_id":      "${alicloud_vswitch.secondary.id}",
+					"security_groups": []string{"${alicloud_security_group.enterprise.0.id}"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_groups.#": "1",
+					}),
+					testAccCheckECSInstanceSecurityGroupMembers(resourceId, "alicloud_security_group.enterprise", []int{0}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run", "role_name"},
+			},
+			{
+				// The atomic whole-set replacement is rejected server-side when
+				// the target list mixes normal and enterprise security groups
+				// (EnterpriseGroupLimited.MutliGroupType), leaving the instance
+				// with its previous, unchanged group set.
+				Config: testAccConfig(map[string]interface{}{
+					"security_groups": []string{
+						"${alicloud_security_group.default.0.id}",
+						"${alicloud_security_group.enterprise.0.id}",
+					},
+				}),
+				ExpectError: regexp.MustCompile(`MutliGroupType`),
+			},
+		},
+	})
+}
+
+func resourceInstanceSecurityGroupTypeSwapDependence(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+  		default = "%s"
+	}
+
+	data "alicloud_images" "default" {
+  		name_regex = "^ubuntu_18.*64"
+  		owners     = "system"
+	}
+
+	data "alicloud_instance_types" "default" {
+  		image_id = data.alicloud_images.default.images.0.id
+	}
+
+	resource "alicloud_vpc" "default" {
+  		cidr_block = "192.168.0.0/16"
+  		vpc_name   = var.name
+	}
+
+	resource "alicloud_vswitch" "default" {
+  		vpc_id       = alicloud_vpc.default.id
+  		cidr_block   = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 2)
+  		zone_id      = data.alicloud_instance_types.default.instance_types.0.availability_zones.0
+  		vswitch_name = var.name
+	}
+
+	resource "alicloud_vswitch" "secondary" {
+  		vpc_id       = alicloud_vpc.default.id
+  		cidr_block   = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 3)
+  		zone_id      = data.alicloud_instance_types.default.instance_types.0.availability_zones.0
+  		vswitch_name = "${var.name}-b"
+	}
+
+	resource "alicloud_security_group" "default" {
+  		count  = 1
+  		name   = var.name
+  		vpc_id = alicloud_vpc.default.id
+	}
+
+	resource "alicloud_security_group" "enterprise" {
+  		count               = 1
+  		name                = var.name
+  		vpc_id              = alicloud_vpc.default.id
+  		security_group_type = "enterprise"
+	}
+`, name)
+}
+
 func TestAccAliCloudECSInstancePrepaid(t *testing.T) {
 	var v ecs.Instance
 	resourceId := "alicloud_instance.default"

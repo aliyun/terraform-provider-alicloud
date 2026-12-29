@@ -36,9 +36,12 @@ resource "alicloud_alb_acl" "default" {
 }
 
 resource "alicloud_alb_acl_entry_attachment" "default" {
-  acl_id      = alicloud_alb_acl.default.id
-  entry       = "168.10.10.0/24"
-  description = var.name
+  acl_id = alicloud_alb_acl.default.id
+
+  entries {
+    entry       = "168.10.10.0/24"
+    description = var.name
+  }
 }
 ```
 

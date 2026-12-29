@@ -161,7 +161,9 @@ The log_config supports the following:
 The log_config-sls supports the following:
 
 * `enable` - (Optional, Computed, Bool) Whether to enable Simple Log Service for the gateway. If omitted, the current setting on the gateway is preserved instead of being planned back to `false`.
-* `project_name` - (Optional, String, Available since v2.5.0) The name of an existing SLS project. It takes effect together with `enable`: when `enable` is `true`, the gateway writes its logs to this project. When `enable` is `false`, the project name is kept in the gateway configuration but logging stays disabled. If omitted, the SLS project currently configured on the gateway is preserved instead of being planned back to empty. Changing or explicitly removing this value updates the log configuration of the gateway in place.
+* `project_name` - (Optional, String, Available since v2.5.0) The name of an existing SLS project. When `enable` is `true`, the gateway delivers access logs to this project. When `enable` is `false`, the project name is retained but delivery stays disabled. If omitted, the configured project is preserved. Set `project_name` to `""` to use the default managed project when enabled or clear the project when disabled.
+
+  -> **NOTE:** `log_config.sls` manages the gateway's `log-config` feature, which delivers access logs to the `apig-access-log` Logstore in the target project. It does not manage `log-request-response`. Switching projects while delivery is enabled briefly disables delivery before re-enabling it in the new project. When upgrading from a provider version that manages `log-request-response` instead of `log-config`, the first plan may disable existing access log delivery if `log_config` is absent from the Terraform configuration. Review the plan and explicitly declare `log_config` to preserve delivery.
 
 ---
 

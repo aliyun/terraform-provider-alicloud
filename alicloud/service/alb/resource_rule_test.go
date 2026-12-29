@@ -8,9 +8,13 @@ package alb_test
 import (
 	"context"
 	"fmt"
+	"log"
+	"net/http"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -92,7 +96,15 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 						"rule_actions.#":    "1",
 						"rule_conditions.#": "1",
 					}),
+					checkAlbRuleActionIdentity(resourceId,
+						albRuleActionExpectation{actionType: "ForwardGroup", order: "9", groupBlock: "forward_group_config", serverGroupAddr: "alicloud_alb_server_group.default"},
+					),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				// A rule must end with one terminal action (ForwardGroup, Redirect
@@ -142,7 +154,16 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 						"rule_name":      name + "Update",
 						"rule_actions.#": "2",
 					}),
+					checkAlbRuleActionIdentity(resourceId,
+						albRuleActionExpectation{actionType: "TrafficMirror", order: "1", groupBlock: "traffic_mirror_config", serverGroupAddr: "alicloud_alb_server_group.mirror"},
+						albRuleActionExpectation{actionType: "ForwardGroup", order: "9", groupBlock: "forward_group_config", serverGroupAddr: "alicloud_alb_server_group.default"},
+					),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -153,6 +174,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 						"priority": "7",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -180,6 +206,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"rule_actions": []map[string]interface{}{
 						{
@@ -200,6 +231,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 						"rule_actions.#": "1",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -235,7 +271,16 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 					testAccCheck(map[string]string{
 						"rule_actions.#": "2",
 					}),
+					checkAlbRuleActionIdentity(resourceId,
+						albRuleActionExpectation{actionType: "InsertHeader", order: "3"},
+						albRuleActionExpectation{actionType: "ForwardGroup", order: "9", groupBlock: "forward_group_config", serverGroupAddr: "alicloud_alb_server_group.default"},
+					),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -269,7 +314,16 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 					testAccCheck(map[string]string{
 						"rule_actions.#": "2",
 					}),
+					checkAlbRuleActionIdentity(resourceId,
+						albRuleActionExpectation{actionType: "RemoveHeader", order: "3"},
+						albRuleActionExpectation{actionType: "ForwardGroup", order: "9", groupBlock: "forward_group_config", serverGroupAddr: "alicloud_alb_server_group.default"},
+					),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -305,7 +359,16 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 					testAccCheck(map[string]string{
 						"rule_actions.#": "2",
 					}),
+					checkAlbRuleActionIdentity(resourceId,
+						albRuleActionExpectation{actionType: "Rewrite", order: "5"},
+						albRuleActionExpectation{actionType: "ForwardGroup", order: "9", groupBlock: "forward_group_config", serverGroupAddr: "alicloud_alb_server_group.default"},
+					),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -353,7 +416,17 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 					testAccCheck(map[string]string{
 						"rule_actions.#": "3",
 					}),
+					checkAlbRuleActionIdentity(resourceId,
+						albRuleActionExpectation{actionType: "TrafficLimit", order: "1"},
+						albRuleActionExpectation{actionType: "Redirect", order: "2"},
+						albRuleActionExpectation{actionType: "ForwardGroup", order: "9", groupBlock: "forward_group_config", serverGroupAddr: "alicloud_alb_server_group.default"},
+					),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -392,7 +465,16 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 					testAccCheck(map[string]string{
 						"rule_actions.#": "2",
 					}),
+					checkAlbRuleActionIdentity(resourceId,
+						albRuleActionExpectation{actionType: "Cors", order: "1"},
+						albRuleActionExpectation{actionType: "ForwardGroup", order: "2", groupBlock: "forward_group_config", serverGroupAddr: "alicloud_alb_server_group.default"},
+					),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -419,6 +501,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"rule_conditions": []map[string]interface{}{
 						{
@@ -436,6 +523,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 						"rule_conditions.#": "1",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -458,6 +550,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"rule_conditions": []map[string]interface{}{
 						{
@@ -475,6 +572,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 						"rule_conditions.#": "1",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -496,6 +598,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"rule_conditions": []map[string]interface{}{
 						{
@@ -513,6 +620,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 						"rule_conditions.#": "1",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -537,6 +649,11 @@ func TestAccAliCloudALBRule_basic0(t *testing.T) {
 						"rule_conditions.#": "1",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -975,6 +1092,114 @@ func checkAlbRuleRemoveHeaderKey(resourceID, expected string) resource.TestCheck
 			return fmt.Errorf("%s: remove_header_config keys expected [%s], got %v", resourceID, expected, got)
 		}
 
+		return nil
+	}
+}
+
+func resolveAlbServerGroupID(s *terraform.State, address string) (string, error) {
+	rs, ok := s.RootModule().Resources[address]
+	if !ok {
+		return "", fmt.Errorf("server group not found in state: %s", address)
+	}
+	if rs.Primary.ID == "" {
+		return "", fmt.Errorf("server group %s has an empty ID", address)
+	}
+	return rs.Primary.ID, nil
+}
+
+type albRuleActionExpectation struct {
+	actionType      string
+	order           string
+	groupBlock      string
+	serverGroupAddr string
+}
+
+func checkAlbRuleActionIdentity(resourceID string, expectations ...albRuleActionExpectation) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceID]
+		if !ok {
+			return fmt.Errorf("not found: %s", resourceID)
+		}
+		log.Printf("[INFO] checkAlbRuleActionIdentity: resource=%s id=%s", resourceID, rs.Primary.ID)
+		type actionInstance struct {
+			actionType string
+			order      string
+			groupBlock string
+			groupIDs   []string
+		}
+		instances := make(map[string]*actionInstance)
+		for key, value := range rs.Primary.Attributes {
+			if !strings.HasPrefix(key, "rule_actions.") {
+				continue
+			}
+			hash, tail, ok := strings.Cut(strings.TrimPrefix(key, "rule_actions."), ".")
+			if !ok {
+				continue
+			}
+			instance, ok := instances[hash]
+			if !ok {
+				instance = &actionInstance{}
+				instances[hash] = instance
+			}
+			switch {
+			case tail == "type":
+				instance.actionType = value
+			case tail == "order":
+				instance.order = value
+			case strings.HasPrefix(tail, "forward_group_config.") && strings.HasSuffix(tail, ".server_group_id"):
+				instance.groupBlock = "forward_group_config"
+				instance.groupIDs = append(instance.groupIDs, value)
+			case strings.HasPrefix(tail, "traffic_mirror_config.") && strings.HasSuffix(tail, ".server_group_id"):
+				instance.groupBlock = "traffic_mirror_config"
+				instance.groupIDs = append(instance.groupIDs, value)
+			}
+		}
+		if len(instances) != len(expectations) {
+			return fmt.Errorf("%s: expected %d rule_actions, got %d", resourceID, len(expectations), len(instances))
+		}
+		matched := make(map[string]bool, len(instances))
+		for _, expectation := range expectations {
+			expectedGroup := ""
+			if expectation.serverGroupAddr != "" {
+				id, err := resolveAlbServerGroupID(s, expectation.serverGroupAddr)
+				if err != nil {
+					return err
+				}
+				expectedGroup = id
+			}
+			log.Printf("[INFO] checkAlbRuleActionIdentity: expect type=%s order=%s block=%s group=%s", expectation.actionType, expectation.order, expectation.groupBlock, expectedGroup)
+			found := ""
+			for hash, instance := range instances {
+				if matched[hash] || instance.actionType != expectation.actionType || instance.order != expectation.order || instance.groupBlock != expectation.groupBlock {
+					continue
+				}
+				if expectation.groupBlock == "" {
+					found = hash
+					break
+				}
+				if len(instance.groupIDs) != 1 {
+					continue
+				}
+				if expectedGroup != "" && instance.groupIDs[0] != expectedGroup {
+					continue
+				}
+				found = hash
+				break
+			}
+			if found != "" {
+				instance := instances[found]
+				log.Printf("[INFO] checkAlbRuleActionIdentity: matched type=%s order=%s block=%s groups=%v", instance.actionType, instance.order, instance.groupBlock, instance.groupIDs)
+			}
+			if found == "" {
+				actual := make([]string, 0, len(instances))
+				for hash, instance := range instances {
+					actual = append(actual, fmt.Sprintf("%s{type:%q order:%q block:%q groups:%v}", hash, instance.actionType, instance.order, instance.groupBlock, instance.groupIDs))
+				}
+				sort.Strings(actual)
+				return fmt.Errorf("%s: no rule action matched type=%q order=%q block=%q group=%q; actual=%v", resourceID, expectation.actionType, expectation.order, expectation.groupBlock, expectedGroup, actual)
+			}
+			matched[found] = true
+		}
 		return nil
 	}
 }
@@ -2106,61 +2331,66 @@ func AliCloudALBRuleBasicDependenceStickySession(name string) string {
 
 // TestUnitAliCloudAlbRuleDeleteRetryPolicy checks Delete (DeleteRule) retries
 // the transient -22031 VipConfigStatusNotSupport code within the delete
-// timeout and fails fast on terminal errors. RpcPost is patched, so this runs
-// in CI without cloud credentials.
+// timeout and fails fast on terminal errors. The API is served by a local
+// HTTP endpoint, so this runs in CI without cloud credentials or gomonkey.
 func TestUnitAliCloudAlbRuleDeleteRetryPolicy(t *testing.T) {
-	p := map[string]*schema.Resource{
-		"alicloud_alb_rule": alb.ResourceRule(),
+	resourceSchema := alb.ResourceRule()
+	errorBody := func(code string) string {
+		return `{"Code":"` + code + `","Message":"` + code + `","RequestId":"unit-test"}`
 	}
-	rawClient := &client.AliyunClient{RegionId: "cn-hangzhou"}
-	deleteNormalResponse := map[string]interface{}{}
-	failedResponse := func(errorCode string) (map[string]interface{}, error) {
-		return nil, &tea.SDKError{
-			Code:       tea.String(errorCode),
-			Data:       tea.String(errorCode),
-			Message:    tea.String(errorCode),
-			StatusCode: tea.Int(400),
-		}
-	}
-
 	t.Run("TransientErrorRetry", func(t *testing.T) {
-		d, _ := schema.InternalMap(p["alicloud_alb_rule"].Schema).Data(nil, nil)
-		d.SetId("MockRuleId")
+		var mu sync.Mutex
 		deleteCalls := 0
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost", func(_ *client.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
-			switch apiName {
-			case "DeleteRule":
-				deleteCalls++
-				if deleteCalls == 1 {
-					return failedResponse("-22031")
-				}
-				return deleteNormalResponse, nil
-			default:
-				return nil, fmt.Errorf("unexpected api %s", apiName)
+		endpoint := startAlbUnitTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+			if err := r.ParseForm(); err != nil {
+				t.Errorf("parsing request form: %v", err)
+				return
 			}
+			if action := r.Form.Get("Action"); action != "DeleteRule" {
+				writeAlbUnitJSON(w, http.StatusBadRequest, errorBody("UnexpectedAction"))
+				return
+			}
+			mu.Lock()
+			deleteCalls++
+			call := deleteCalls
+			mu.Unlock()
+			if call == 1 {
+				writeAlbUnitJSON(w, http.StatusBadRequest, errorBody("-22031"))
+				return
+			}
+			writeAlbUnitJSON(w, http.StatusOK, `{}`)
 		})
-		defer patches.Reset()
-		err := p["alicloud_alb_rule"].Delete(d, rawClient)
+		d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)
+		d.SetId("MockRuleId")
+		err := resourceSchema.Delete(d, newAlbUnitTestClient(t, endpoint))
 		assert.Nil(t, err)
+		mu.Lock()
+		defer mu.Unlock()
 		assert.Equal(t, 2, deleteCalls)
 	})
-
 	t.Run("TerminalErrorFailFast", func(t *testing.T) {
-		d, _ := schema.InternalMap(p["alicloud_alb_rule"].Schema).Data(nil, nil)
-		d.SetId("MockRuleId")
+		var mu sync.Mutex
 		deleteCalls := 0
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.AliyunClient{}), "RpcPost", func(_ *client.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
-			switch apiName {
-			case "DeleteRule":
-				deleteCalls++
-				return failedResponse("InvalidParameter")
-			default:
-				return nil, fmt.Errorf("unexpected api %s", apiName)
+		endpoint := startAlbUnitTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+			if err := r.ParseForm(); err != nil {
+				t.Errorf("parsing request form: %v", err)
+				return
 			}
+			if action := r.Form.Get("Action"); action != "DeleteRule" {
+				writeAlbUnitJSON(w, http.StatusBadRequest, errorBody("UnexpectedAction"))
+				return
+			}
+			mu.Lock()
+			deleteCalls++
+			mu.Unlock()
+			writeAlbUnitJSON(w, http.StatusBadRequest, errorBody("InvalidParameter"))
 		})
-		defer patches.Reset()
-		err := p["alicloud_alb_rule"].Delete(d, rawClient)
+		d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)
+		d.SetId("MockRuleId")
+		err := resourceSchema.Delete(d, newAlbUnitTestClient(t, endpoint))
 		assert.NotNil(t, err)
+		mu.Lock()
+		defer mu.Unlock()
 		assert.Equal(t, 1, deleteCalls)
 	})
 }

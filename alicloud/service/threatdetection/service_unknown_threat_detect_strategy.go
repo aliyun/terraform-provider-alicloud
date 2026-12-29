@@ -435,8 +435,8 @@ func unknownThreatDetectStrategyConnectionNotEstablished(err error) bool {
 }
 
 func (s *Service) waitUnknownThreatDetectStrategyVisible(ctx context.Context, deadline time.Time, id string) (map[string]interface{}, error) {
-	var visible map[string]interface{}
-	stateConf := helper.BuildStateConf([]string{"pending"}, []string{"visible"}, time.Until(deadline), unknownThreatDetectStrategyVisibilityInterval, func() (interface{}, string, error) {
+	budget := time.Until(deadline)
+	stateConf := helper.BuildStateConf([]string{"pending"}, []string{"visible"}, budget, unknownThreatDetectStrategyVisibilityInterval, func() (interface{}, string, error) {
 		object, err := s.DescribeUnknownThreatDetectStrategyContext(ctx, id)
 		if err != nil {
 			if errs.IsProviderNotFound(err) {
@@ -444,11 +444,30 @@ func (s *Service) waitUnknownThreatDetectStrategyVisible(ctx context.Context, de
 			}
 			return nil, "", err
 		}
-		visible = object
 		return object, "visible", nil
 	})
-	_, err := stateConf.WaitForStateContext(ctx)
-	return visible, err
+	stateConf.PollInterval = unknownThreatDetectStrategyVisibilityInterval
+	stateConf.NotFoundChecks = unknownThreatDetectStrategyVisibilityNotFoundChecks(budget, unknownThreatDetectStrategyVisibilityInterval)
+	result, err := stateConf.WaitForStateContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	visible, _ := result.(map[string]interface{})
+	return visible, nil
+}
+
+// unknownThreatDetectStrategyVisibilityNotFoundChecks scales the SDK not-found
+// allowance to the whole create budget so the waiter cannot stop at the SDK
+// default of 20 checks before the configured timeout.
+func unknownThreatDetectStrategyVisibilityNotFoundChecks(budget, interval time.Duration) int {
+	if interval <= 0 {
+		return 21
+	}
+	checks := int(budget/interval) + 2
+	if checks < 21 {
+		checks = 21
+	}
+	return checks
 }
 
 func unknownThreatDetectStrategyIntValue(raw interface{}) (int64, bool) {
@@ -499,15 +518,15 @@ func (s *Service) DeleteUnknownThreatDetectStrategyContext(ctx context.Context, 
 }
 
 func (s *Service) waitUnknownThreatDetectStrategyDeleted(ctx context.Context, deadline time.Time, id string) error {
-	stateConf := helper.BuildStateConf([]string{"present"}, []string{}, time.Until(deadline), unknownThreatDetectStrategyVisibilityInterval, func() (interface{}, string, error) {
+	stateConf := helper.BuildStateConf([]string{"present"}, []string{"deleted"}, time.Until(deadline), unknownThreatDetectStrategyVisibilityInterval, func() (interface{}, string, error) {
 		_, err := s.DescribeUnknownThreatDetectStrategyContext(ctx, id)
 		if err != nil {
 			if errs.IsProviderNotFound(err) {
-				return nil, "", nil
+				return "deleted", "deleted", nil
 			}
 			return nil, "", err
 		}
-		return nil, "present", nil
+		return "present", "present", nil
 	})
 	_, err := stateConf.WaitForStateContext(ctx)
 	return err

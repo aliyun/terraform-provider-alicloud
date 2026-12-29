@@ -3,6 +3,7 @@ package privatelink
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -333,7 +334,17 @@ func (s *PrivateLinkServiceV2) listVpcEndpointServiceUserByUserId(id, serviceId,
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	query["ServiceId"] = serviceId
-	query["UserId"] = userId
+	// The request UserId may carry leading zeros (a legacy or hand-written
+	// resource id); the service and the Users view entries spell it in
+	// canonical decimal, so the query and the per-entry comparison both use
+	// the canonical form. A non-numeric request never matches and stays
+	// NotFound, the same as before.
+	queryUserId := userId
+	if uid, ok := privateLinkEndpointServiceUserUid(userId); ok {
+		queryUserId = strconv.FormatInt(uid, 10)
+	}
+	query["UserId"] = queryUserId
+	query["UserListType"] = "Users"
 	query["RegionId"] = client.RegionId
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -357,21 +368,32 @@ func (s *PrivateLinkServiceV2) listVpcEndpointServiceUserByUserId(id, serviceId,
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	v, err := jsonpath.Get("$.Users[*]", response)
-	if err != nil {
+	rawUsers, exists := response["Users"]
+	if !exists {
 		return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceUser", id), errs.NotFoundMsg, response)
 	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceUser", id), errs.NotFoundMsg, response)
+	users, ok := rawUsers.([]interface{})
+	if !ok {
+		return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned Users as %T, want an array", rawUsers))
 	}
-
-	currentStatus := v.([]interface{})[0].(map[string]interface{})["UserId"]
-	if currentStatus == nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceUser", id), errs.NotFoundMsg, response)
+	for _, raw := range users {
+		item, ok := raw.(map[string]interface{})
+		if !ok {
+			return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned a Users entry as %T, want an object", raw))
+		}
+		value, exists := item["UserId"]
+		if !exists || value == nil {
+			return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned a Users entry without UserId"))
+		}
+		currentId, ok := privateLinkEndpointServiceUserUid(value)
+		if !ok {
+			return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned an invalid UserId %v", value))
+		}
+		if strconv.FormatInt(currentId, 10) == queryUserId {
+			return item, nil
+		}
 	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceUser", id), errs.NotFoundMsg, response)
 }
 
 func (s *PrivateLinkServiceV2) listVpcEndpointServiceUserByUserARN(id, serviceId, userArn string) (object map[string]interface{}, err error) {
@@ -379,15 +401,22 @@ func (s *PrivateLinkServiceV2) listVpcEndpointServiceUserByUserARN(id, serviceId
 	var response map[string]interface{}
 	action := "ListVpcEndpointServiceUsers"
 	request := make(map[string]interface{})
-	// The UserARN filter only takes effect with UserListType=UserARNs and
-	// works as a point query; entries are still matched exactly to be safe.
+	// A requested user_arn the normalizer cannot interpret (the raw third
+	// segment of a legacy id) is queried as-is, the same fallback the remove
+	// request uses; the service and the per-entry comparison decide whether
+	// the entry exists, instead of the provider failing the refresh locally.
+	normalizedArn := userArn
+	if n, normalizeErr := privateLinkEndpointServiceUserNormalizeArn(userArn); normalizeErr == nil {
+		normalizedArn = n
+	}
 	query := map[string]interface{}{
 		"ServiceId":    serviceId,
 		"RegionId":     client.RegionId,
 		"UserListType": "UserARNs",
-		"UserARN":      userArn,
+		"UserARN":      normalizedArn,
 		"MaxResults":   helper.PageSizeLarge,
 	}
+	seenTokens := map[string]bool{}
 
 	for {
 		response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy(),
@@ -402,20 +431,58 @@ func (s *PrivateLinkServiceV2) listVpcEndpointServiceUserByUserARN(id, serviceId
 			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		v, err := jsonpath.Get("$.UserARNs[*]", response)
-		if err != nil {
+		rawArns, exists := response["UserARNs"]
+		if !exists {
 			return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceUser", id), errs.NotFoundMsg, response)
 		}
-		for _, raw := range v.([]interface{}) {
-			if item, ok := raw.(map[string]interface{}); ok && fmt.Sprint(item["UserARN"]) == userArn {
+		arns, ok := rawArns.([]interface{})
+		if !ok {
+			return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned UserARNs as %T, want an array", rawArns))
+		}
+		for _, raw := range arns {
+			item, ok := raw.(map[string]interface{})
+			if !ok {
+				return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned a UserARNs entry as %T, want an object", raw))
+			}
+			value, exists := item["UserARN"]
+			if !exists || value == nil {
+				return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned a UserARNs entry without UserARN"))
+			}
+			valueArn, ok := value.(string)
+			if !ok {
+				return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned UserARN as %T, want a string", value))
+			}
+			currentArn, normalizeErr := privateLinkEndpointServiceUserNormalizeArn(valueArn)
+			if normalizeErr != nil {
+				// An ARN-shaped value the normalizer rejects (a grammar the
+				// provider does not know yet) still matches the target
+				// verbatim; only values without the acs: prefix are treated
+				// as malformed and fail the page.
+				if !strings.HasPrefix(valueArn, "acs:") {
+					return object, errs.WrapError(normalizeErr)
+				}
+				if valueArn == normalizedArn {
+					return item, nil
+				}
+				continue
+			}
+			if currentArn == normalizedArn {
 				return item, nil
 			}
 		}
-		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
-			query["NextToken"] = nextToken
-		} else {
+		nextTokenRaw, exists := response["NextToken"]
+		if !exists || nextTokenRaw == nil || nextTokenRaw == "" {
 			break
 		}
+		nextToken, ok := nextTokenRaw.(string)
+		if !ok {
+			return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned NextToken as %T, want a string", nextTokenRaw))
+		}
+		if seenTokens[nextToken] {
+			return object, errs.WrapError(fmt.Errorf("ListVpcEndpointServiceUsers returned repeated NextToken %q", nextToken))
+		}
+		seenTokens[nextToken] = true
+		query["NextToken"] = nextToken
 	}
 
 	return object, errs.WrapErrorf(errs.NotFoundErr("VpcEndpointServiceUser", id), errs.NotFoundWithResponse, response)

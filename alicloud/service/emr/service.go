@@ -1,6 +1,7 @@
 package emr
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"time"
@@ -184,6 +185,47 @@ func (s *Service) ListEmrV2NodeGroups(clusterId string, nodeGroupIds []string) (
 		object = v.([]interface{})
 	}
 	return object, nil
+}
+
+func (s *Service) ListEmrV2NodeGroupsAll(ctx context.Context, clusterId string) ([]interface{}, error) {
+	client := s.client
+	action := "ListNodeGroups"
+	object := make([]interface{}, 0)
+	request := map[string]interface{}{
+		"RegionId":        client.RegionId,
+		"ClusterId":       clusterId,
+		"NodeGroupStates": []string{"RUNNING"},
+		"MaxResults":      helper.PageSizeXLarge,
+	}
+	followedTokens := map[string]struct{}{}
+	for {
+		if err := ctx.Err(); err != nil {
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, clusterId, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		response, err := helper.RetryWithPolicy(ctx, 5*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContextUseNumber(ctx, "Emr", "2021-03-20", action, nil, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, clusterId, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		v, err := jsonpath.Get("$.NodeGroups", response)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, clusterId, "$.NodeGroups", response)
+		}
+		if v != nil {
+			object = append(object, v.([]interface{})...)
+		}
+		nextToken, _ := response["NextToken"].(string)
+		if nextToken == "" {
+			return object, nil
+		}
+		if _, seen := followedTokens[nextToken]; seen {
+			return object, errs.WrapErrorf(errs.Error("ListNodeGroups repeated NextToken %q", nextToken), errs.DefaultErrorMsg, clusterId, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		followedTokens[nextToken] = struct{}{}
+		request["NextToken"] = nextToken
+	}
 }
 
 func (s *Service) DataSourceDescribeEmrCluster(id string) (object map[string]interface{}, err error) {

@@ -204,6 +204,25 @@ func TestUnitDecodeRpcResponse(t *testing.T) {
 		}
 	})
 
+	// HTTP 408 means the request may already have executed before the response
+	// was lost, so an undecodable 408 must keep the status as an unknown outcome
+	// rather than being flattened into an explicit rejection.
+	t.Run("bad body on a 408 response keeps the timeout as an unknown outcome", func(t *testing.T) {
+		for _, body := range []string{"", "<html>Gateway Timeout</html>", `{"Code":`} {
+			_, err := decodeRpcResponse(newResponse(408, body))
+			if errors.Is(err, ErrRpcRejectedResponse) {
+				t.Fatalf("an undecodable 408 with body %q must not be a definite rejection: %v", body, err)
+			}
+			if !errors.Is(err, ErrUnreadableResponse) {
+				t.Fatalf("an undecodable 408 with body %q must keep the unknown outcome: %v", body, err)
+			}
+			var statusErr interface{ HTTPStatusCode() int }
+			if !errors.As(err, &statusErr) || statusErr.HTTPStatusCode() != 408 {
+				t.Fatalf("the 408 status was lost: %v", err)
+			}
+		}
+	})
+
 	// A decodable 4xx body that carries no business code must report an empty
 	// code, not the stringified missing value: callers classify the error by the
 	// code, and "<nil>" would look like a real one.
@@ -642,5 +661,39 @@ func TestUnitLegacyRpcErrorKeepsSdkType(t *testing.T) {
 			}
 			tc.check(t, err)
 		})
+	}
+}
+
+func TestUnitLiveRecordNotifyConfigDefiniteAddErrorAfterDeadline(t *testing.T) {
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancel()
+	<-ctx.Done()
+	if !errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		t.Fatalf("context error = %v, want deadline exceeded", ctx.Err())
+	}
+
+	addErr := errs.WrapErrorf(
+		&tea.SDKError{
+			Code:       tea.String("InvalidNotifyUrl.Malformed"),
+			StatusCode: tea.Int(http.StatusBadRequest),
+			Message:    tea.String("invalid URL"),
+		},
+		errs.DefaultErrorMsg,
+		"alicloud_live_record_notify_config",
+		"AddLiveRecordNotifyConfig",
+		errs.AlibabaCloudSdkGoERROR,
+	)
+	if RpcWriteOutcomeUnknown(ctx, addErr,
+		"InvalidNotifyUrl.Malformed",
+		"InvalidNotifyUrl.Unsafe",
+		"InvalidOnDemandUrl.Malformed",
+		"InvalidOnDemandUrl.Unsafe",
+		"InvalidDomain.NotFound",
+		"InvalidConfig.NotFound",
+		"Forbidden",
+		"InvalidParameter",
+		"MissingParameter",
+	) {
+		t.Fatal("a decoded terminal Add rejection must remain definite after the operation deadline")
 	}
 }

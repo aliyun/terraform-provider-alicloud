@@ -4,22 +4,18 @@ package alb_test
 
 import (
 	"fmt"
-	"os"
-	"reflect"
+	"net/http"
+	"net/http/httptest"
 	"strconv"
+	"strings"
+	"sync"
 	"testing"
 
-	"github.com/agiledragon/gomonkey/v2"
-	"github.com/alibabacloud-go/tea-rpc/client"
-	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/alibabacloud-go/tea/tea"
+	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -522,334 +518,308 @@ func AliCloudAlbHealthCheckTemplateBasicDependence0(name string) string {
 `, name)
 }
 
+// startAlbUnitTestServer starts a plain-HTTP ALB endpoint for local unit tests
+// and clears proxy variables so the transport reaches it directly.
+func startAlbUnitTestServer(t *testing.T, handler http.HandlerFunc) string {
+	t.Helper()
+	for _, proxy := range []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"} {
+		t.Setenv(proxy, "")
+	}
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	return endpoint
+}
+
+// newAlbUnitTestClient builds a client that talks to the scripted local
+// endpoint with static test credentials. A non-empty AccountType keeps
+// endpoint resolution local.
+func newAlbUnitTestClient(t *testing.T, endpoint string) *tfclient.AliyunClient {
+	t.Helper()
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints := new(sync.Map)
+	conf := &config.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "Normal", Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	}
+	httpClient, err := tfclient.NewClient(conf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if endpoint != "" {
+		endpoints.Store("alb", endpoint)
+	}
+	return httpClient
+}
+
+func writeAlbUnitJSON(w http.ResponseWriter, status int, body string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(body))
+}
+
+func countAlbUnitAction(actions []string, action string) int {
+	count := 0
+	for _, recorded := range actions {
+		if recorded == action {
+			count++
+		}
+	}
+	return count
+}
+
 func TestUnitAliCloudAlbHealthCheckTemplate(t *testing.T) {
 	p := map[string]*schema.Resource{
 		"alicloud_alb_health_check_template": alb.ResourceHealthCheckTemplate(),
 	}
 	resourceSchema := p["alicloud_alb_health_check_template"]
-	d, _ := schema.InternalMap(p["alicloud_alb_health_check_template"].Schema).Data(nil, nil)
-	dCreate, _ := schema.InternalMap(p["alicloud_alb_health_check_template"].Schema).Data(nil, nil)
-	dCreate.MarkNewResource()
-	for key, value := range map[string]interface{}{
-		"health_check_template_name": "health_check_template_name",
-		"health_check_protocol":      "HTTP",
-		"dry_run":                    false,
-		"health_check_codes":         []string{"http_3xx", "http_4xx"},
-		"health_check_connect_port":  8080,
-		"health_check_host":          "www.test.com",
-		"health_check_http_version":  "HTTP1.0",
-		"health_check_interval":      2,
-		"health_check_method":        "GET",
-		"health_check_path":          "/test",
-		"health_check_timeout":       50,
-		"healthy_threshold":          5,
-		"unhealthy_threshold":        5,
-	} {
-		err := dCreate.Set(key, value)
-		assert.Nil(t, err)
-		err = d.Set(key, value)
-		assert.Nil(t, err)
+	newData := func(newResource bool) *schema.ResourceData {
+		d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)
+		if newResource {
+			d.MarkNewResource()
+		}
+		for key, value := range map[string]interface{}{
+			"health_check_template_name": "health_check_template_name",
+			"health_check_protocol":      "HTTP",
+			"dry_run":                    false,
+			"health_check_codes":         []string{"http_3xx", "http_4xx"},
+			"health_check_connect_port":  8080,
+			"health_check_host":          "www.test.com",
+			"health_check_http_version":  "HTTP1.0",
+			"health_check_interval":      2,
+			"health_check_method":        "GET",
+			"health_check_path":          "/test",
+			"health_check_timeout":       50,
+			"healthy_threshold":          5,
+			"unhealthy_threshold":        5,
+		} {
+			if err := d.Set(key, value); err != nil {
+				t.Fatalf("setting %s: %v", key, err)
+			}
+		}
+		return d
 	}
-	region := os.Getenv("ALICLOUD_REGION")
-	rawClient, err := sweep.SharedClientForRegion(region)
-	if err != nil {
-		t.Skipf("Skipping the test case with err: %s", err)
-		t.Skipped()
+	updateData := func(t *testing.T) *schema.ResourceData {
+		t.Helper()
+		base := newData(false)
+		diff := terraform.NewInstanceDiff()
+		for _, key := range []string{"health_check_codes", "health_check_connect_port", "health_check_host", "health_check_http_version", "health_check_interval", "health_check_method", "health_check_path", "health_check_protocol", "health_check_template_name", "health_check_timeout", "healthy_threshold", "unhealthy_threshold", "dry_run"} {
+			switch resourceSchema.Schema[key].Type {
+			case schema.TypeString:
+				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: base.Get(key).(string), New: base.Get(key).(string) + "_update"}
+			case schema.TypeBool:
+				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: strconv.FormatBool(base.Get(key).(bool)), New: strconv.FormatBool(true)}
+			case schema.TypeInt:
+				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: strconv.Itoa(base.Get(key).(int)), New: strconv.Itoa(3)}
+			case schema.TypeList:
+				diff.Attributes[key+".#"] = &terraform.ResourceAttrDiff{Old: "0", New: "2"}
+				diff.Attributes[key+".0"] = &terraform.ResourceAttrDiff{Old: "", New: "http_3xx"}
+				diff.Attributes[key+".1"] = &terraform.ResourceAttrDiff{Old: "", New: "http_4xx"}
+			}
+		}
+		resourceData1, err := schema.InternalMap(resourceSchema.Schema).Data(nil, diff)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resourceData1.SetId("MockHealthCheckTemplateId")
+		return resourceData1
 	}
-	rawClient = rawClient.(*tfclient.AliyunClient)
-	ReadMockResponse := map[string]interface{}{
-		"HealthCheckTemplateId":   "MockHealthCheckTemplateId",
-		"HealthCheckCodes":        "health_check_codes",
-		"HealthCheckConnectPort":  8080,
-		"HealthCheckInterval":     2,
-		"HealthCheckProtocol":     "HTTP",
-		"HealthCheckMethod":       "GET",
-		"HealthCheckPath":         "/test",
-		"HealthCheckHost":         "www.test.com",
-		"HealthCheckHttpVersion":  "HTTP1.0",
-		"HealthCheckTemplateName": "health_check_template_name",
-		"HealthCheckTimeout":      50,
-		"HealthyThreshold":        5,
-		"UnhealthyThreshold":      5,
+	deleteData := func() *schema.ResourceData {
+		d := newData(false)
+		d.SetId("MockHealthCheckTemplateId")
+		return d
+	}
+	readData := func() *schema.ResourceData {
+		d := newData(false)
+		d.SetId("MockHealthCheckTemplateId")
+		return d
+	}
+	readResponse := `{"HealthCheckTemplateId":"MockHealthCheckTemplateId","HealthCheckCodes":["http_3xx","http_4xx"],"HealthCheckConnectPort":8080,"HealthCheckInterval":2,"HealthCheckProtocol":"HTTP","HealthCheckMethod":"GET","HealthCheckPath":"/test","HealthCheckHost":"www.test.com","HealthCheckHttpVersion":"HTTP1.0","HealthCheckTemplateName":"health_check_template_name","HealthCheckTimeout":50,"HealthyThreshold":5,"UnhealthyThreshold":5,"ResourceGroupId":"rg-test"}`
+	const createResponse = `{"HealthCheckTemplateId":"MockHealthCheckTemplateId"}`
+	const emptyResponse = `{}`
+	errorBody := func(code string) string {
+		return `{"Code":"` + code + `","Message":"` + code + `","RequestId":"unit-test"}`
+	}
+	scripted := func(t *testing.T, answer func(action string, attempt int) (int, string)) (*tfclient.AliyunClient, func() []string) {
+		t.Helper()
+		var mu sync.Mutex
+		var actions []string
+		attempts := map[string]int{}
+		endpoint := startAlbUnitTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+			if err := r.ParseForm(); err != nil {
+				t.Errorf("parsing request form: %v", err)
+				return
+			}
+			action := r.Form.Get("Action")
+			mu.Lock()
+			actions = append(actions, action)
+			attempts[action]++
+			attempt := attempts[action]
+			mu.Unlock()
+			status, body := answer(action, attempt)
+			writeAlbUnitJSON(w, status, body)
+		})
+		return newAlbUnitTestClient(t, endpoint), func() []string {
+			mu.Lock()
+			defer mu.Unlock()
+			return append([]string(nil), actions...)
+		}
 	}
 
-	responseMock := map[string]func(errorCode string) (map[string]interface{}, error){
-		"RetryError": func(errorCode string) (map[string]interface{}, error) {
-			return nil, &tea.SDKError{
-				Code:       helper.String(errorCode),
-				Data:       helper.String(errorCode),
-				Message:    helper.String(errorCode),
-				StatusCode: tea.Int(400),
-			}
-		},
-		"NotFoundError": func(errorCode string) (map[string]interface{}, error) {
-			return nil, errs.GetNotFoundErrorFromString(errs.GetNotFoundMessage("alicloud_alb_health_check_template", "MockHealthCheckTemplateId"))
-		},
-		"NoRetryError": func(errorCode string) (map[string]interface{}, error) {
-			return nil, &tea.SDKError{
-				Code:       helper.String(errorCode),
-				Data:       helper.String(errorCode),
-				Message:    helper.String(errorCode),
-				StatusCode: tea.Int(400),
-			}
-		},
-		"CreateNormal": func(errorCode string) (map[string]interface{}, error) {
-			result := ReadMockResponse
-			result["HealthCheckTemplateId"] = "MockHealthCheckTemplateId"
-			return result, nil
-		},
-		"UpdateNormal": func(errorCode string) (map[string]interface{}, error) {
-			result := ReadMockResponse
-			return result, nil
-		},
-		"DeleteNormal": func(errorCode string) (map[string]interface{}, error) {
-			result := ReadMockResponse
-			return result, nil
-		},
-		"ReadNormal": func(errorCode string) (map[string]interface{}, error) {
-			result := ReadMockResponse
-			return result, nil
-		},
-	}
 	// Create
 	t.Run("CreateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlbClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
-			return nil, &tea.SDKError{
-				Code:       helper.String("loadEndpoint error"),
-				Data:       helper.String("loadEndpoint error"),
-				Message:    helper.String("loadEndpoint error"),
-				StatusCode: tea.Int(400),
-			}
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			return http.StatusBadRequest, errorBody("loadEndpoint error")
 		})
-		err := resourceSchema.Create(d, rawClient)
-		patches.Reset()
+		err := resourceSchema.Create(newData(true), client)
 		assert.NotNil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "CreateHealthCheckTemplate"))
 	})
 	t.Run("CreateAbnormal", func(t *testing.T) {
-		retryFlag := true
-		noRetryFlag := true
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if retryFlag {
-				retryFlag = false
-				return responseMock["RetryError"]("IdempotenceProcessing")
-			} else if noRetryFlag {
-				noRetryFlag = false
-				return responseMock["NoRetryError"]("NonRetryableError")
+		client, actions := scripted(t, func(action string, attempt int) (int, string) {
+			if action == "CreateHealthCheckTemplate" && attempt == 1 {
+				return http.StatusBadRequest, errorBody("IdempotenceProcessing")
 			}
-			return responseMock["CreateNormal"]("")
+			return http.StatusBadRequest, errorBody("NonRetryableError")
 		})
-		err := resourceSchema.Create(d, rawClient)
-		patches.Reset()
+		err := resourceSchema.Create(newData(true), client)
 		assert.NotNil(t, err)
+		assert.Equal(t, 2, countAlbUnitAction(actions(), "CreateHealthCheckTemplate"))
 	})
 	t.Run("CreateNormal", func(t *testing.T) {
-		retryFlag := false
-		noRetryFlag := false
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if retryFlag {
-				retryFlag = false
-				return responseMock["RetryError"]("Throttling")
-			} else if noRetryFlag {
-				noRetryFlag = false
-				return responseMock["NoRetryError"]("NonRetryableError")
+		d := newData(true)
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			switch action {
+			case "CreateHealthCheckTemplate":
+				return http.StatusOK, createResponse
+			case "GetHealthCheckTemplateAttribute":
+				return http.StatusOK, readResponse
 			}
-			return responseMock["CreateNormal"]("")
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
 		})
-		err := resourceSchema.Create(dCreate, rawClient)
-		patches.Reset()
+		err := resourceSchema.Create(d, client)
 		assert.Nil(t, err)
+		assert.Equal(t, "MockHealthCheckTemplateId", d.Id())
+		assert.Equal(t, "www.test.com", d.Get("health_check_host"))
+		assert.Equal(t, "health_check_template_name", d.Get("health_check_template_name"))
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "CreateHealthCheckTemplate"))
 	})
 
-	// Set ID for Update and Delete Method
-	d.SetId("MockHealthCheckTemplateId")
 	// Update
 	t.Run("UpdateClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlbClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
-			return nil, &tea.SDKError{
-				Code:       helper.String("loadEndpoint error"),
-				Data:       helper.String("loadEndpoint error"),
-				Message:    helper.String("loadEndpoint error"),
-				StatusCode: tea.Int(400),
-			}
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			return http.StatusBadRequest, errorBody("loadEndpoint error")
 		})
-
-		err := resourceSchema.Update(d, rawClient)
-		patches.Reset()
+		err := resourceSchema.Update(updateData(t), client)
 		assert.NotNil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "UpdateHealthCheckTemplateAttribute"))
 	})
-
 	t.Run("UpdateHealthCheckTemplateAttributeAbnormal", func(t *testing.T) {
-		diff := terraform.NewInstanceDiff()
-		for _, key := range []string{"health_check_codes", "health_check_connect_port", "health_check_host", "health_check_http_version", "health_check_interval", "health_check_method", "health_check_path", "health_check_protocol", "health_check_template_name", "health_check_timeout", "healthy_threshold", "unhealthy_threshold", "dry_run"} {
-			switch p["alicloud_alb_health_check_template"].Schema[key].Type {
-			case schema.TypeString:
-				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: d.Get(key).(string), New: d.Get(key).(string) + "_update"}
-			case schema.TypeBool:
-				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: strconv.FormatBool(d.Get(key).(bool)), New: strconv.FormatBool(true)}
-			case schema.TypeInt:
-				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: strconv.Itoa(d.Get(key).(int)), New: strconv.Itoa(3)}
-			case schema.TypeMap:
-				diff.Attributes["tags.%"] = &terraform.ResourceAttrDiff{Old: "0", New: "2"}
-				diff.Attributes["tags.For"] = &terraform.ResourceAttrDiff{Old: "", New: "Test"}
-				diff.Attributes["tags.Created"] = &terraform.ResourceAttrDiff{Old: "", New: "TF"}
-			case schema.TypeList:
-				diff.Attributes["health_check_codes.#"] = &terraform.ResourceAttrDiff{Old: "0", New: "2"}
-				diff.Attributes["health_check_codes.0"] = &terraform.ResourceAttrDiff{Old: "", New: "http_3xx"}
-				diff.Attributes["health_check_codes.1"] = &terraform.ResourceAttrDiff{Old: "", New: "http_4xx"}
+		client, actions := scripted(t, func(action string, attempt int) (int, string) {
+			if action == "UpdateHealthCheckTemplateAttribute" && attempt == 1 {
+				return http.StatusBadRequest, errorBody("IdempotenceProcessing")
 			}
-		}
-		resourceData1, _ := schema.InternalMap(p["alicloud_alb_health_check_template"].Schema).Data(nil, diff)
-		resourceData1.SetId(d.Id())
-		retryFlag := true
-		noRetryFlag := true
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if retryFlag {
-				retryFlag = false
-				return responseMock["RetryError"]("IdempotenceProcessing")
-			} else if noRetryFlag {
-				noRetryFlag = false
-				return responseMock["NoRetryError"]("NonRetryableError")
-			}
-			return responseMock["UpdateNormal"]("")
+			return http.StatusBadRequest, errorBody("NonRetryableError")
 		})
-		err := resourceSchema.Update(resourceData1, rawClient)
-		patches.Reset()
+		err := resourceSchema.Update(updateData(t), client)
 		assert.NotNil(t, err)
+		assert.Equal(t, 2, countAlbUnitAction(actions(), "UpdateHealthCheckTemplateAttribute"))
 	})
-
 	t.Run("UpdateHealthCheckTemplateAttributeNormal", func(t *testing.T) {
-		diff := terraform.NewInstanceDiff()
-		for _, key := range []string{"health_check_codes", "health_check_connect_port", "health_check_host", "health_check_http_version", "health_check_interval", "health_check_method", "health_check_path", "health_check_protocol", "health_check_template_name", "health_check_timeout", "healthy_threshold", "unhealthy_threshold", "dry_run"} {
-			switch p["alicloud_alb_health_check_template"].Schema[key].Type {
-			case schema.TypeString:
-				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: d.Get(key).(string), New: d.Get(key).(string) + "_update"}
-			case schema.TypeBool:
-				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: strconv.FormatBool(d.Get(key).(bool)), New: strconv.FormatBool(true)}
-			case schema.TypeInt:
-				diff.Attributes[key] = &terraform.ResourceAttrDiff{Old: strconv.Itoa(d.Get(key).(int)), New: strconv.Itoa(3)}
-			case schema.TypeMap:
-				diff.Attributes["tags.%"] = &terraform.ResourceAttrDiff{Old: "0", New: "2"}
-				diff.Attributes["tags.For"] = &terraform.ResourceAttrDiff{Old: "", New: "Test"}
-				diff.Attributes["tags.Created"] = &terraform.ResourceAttrDiff{Old: "", New: "TF"}
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			switch action {
+			case "UpdateHealthCheckTemplateAttribute":
+				return http.StatusOK, emptyResponse
+			case "GetHealthCheckTemplateAttribute":
+				return http.StatusOK, readResponse
 			}
-
-		}
-		resourceData1, _ := schema.InternalMap(p["alicloud_alb_health_check_template"].Schema).Data(nil, diff)
-		resourceData1.SetId(d.Id())
-		retryFlag := false
-		noRetryFlag := false
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if retryFlag {
-				retryFlag = false
-				return responseMock["RetryError"]("Throttling")
-			} else if noRetryFlag {
-				noRetryFlag = false
-				return responseMock["NoRetryError"]("NonRetryableError")
-			}
-			return responseMock["UpdateNormal"]("")
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
 		})
-		err := resourceSchema.Update(resourceData1, rawClient)
-		patches.Reset()
+		err := resourceSchema.Update(updateData(t), client)
 		assert.Nil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "UpdateHealthCheckTemplateAttribute"))
 	})
 
 	// Delete
 	t.Run("DeleteClientAbnormal", func(t *testing.T) {
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlbClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
-			return nil, &tea.SDKError{
-				Code:       helper.String("loadEndpoint error"),
-				Data:       helper.String("loadEndpoint error"),
-				Message:    helper.String("loadEndpoint error"),
-				StatusCode: tea.Int(400),
-			}
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			return http.StatusBadRequest, errorBody("loadEndpoint error")
 		})
-		err := resourceSchema.Delete(d, rawClient)
-		patches.Reset()
+		err := resourceSchema.Delete(deleteData(), client)
 		assert.NotNil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "DeleteHealthCheckTemplates"))
 	})
 	t.Run("DeleteMockAbnormal", func(t *testing.T) {
-		retryFlag := true
-		noRetryFlag := true
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if retryFlag {
-				retryFlag = false
-				return responseMock["RetryError"]("IdempotenceProcessing")
-			} else if noRetryFlag {
-				noRetryFlag = false
-				return responseMock["NoRetryError"]("NonRetryableError")
+		client, actions := scripted(t, func(action string, attempt int) (int, string) {
+			if action == "DeleteHealthCheckTemplates" && attempt == 1 {
+				return http.StatusBadRequest, errorBody("IdempotenceProcessing")
 			}
-			return responseMock["DeleteNormal"]("")
+			return http.StatusBadRequest, errorBody("NonRetryableError")
 		})
-		err := resourceSchema.Delete(d, rawClient)
-		patches.Reset()
+		err := resourceSchema.Delete(deleteData(), client)
 		assert.NotNil(t, err)
+		assert.Equal(t, 2, countAlbUnitAction(actions(), "DeleteHealthCheckTemplates"))
 	})
 	t.Run("DeleteMockNormal", func(t *testing.T) {
-		retryFlag := false
-		noRetryFlag := false
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if retryFlag {
-				retryFlag = false
-				return responseMock["RetryError"]("Throttling")
-			} else if noRetryFlag {
-				noRetryFlag = false
-				return responseMock["NoRetryError"]("NonRetryableError")
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			if action == "DeleteHealthCheckTemplates" {
+				return http.StatusOK, emptyResponse
 			}
-			return responseMock["DeleteNormal"]("")
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
 		})
-		err := resourceSchema.Delete(d, rawClient)
-		patches.Reset()
+		err := resourceSchema.Delete(deleteData(), client)
 		assert.Nil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "DeleteHealthCheckTemplates"))
 	})
-
 	t.Run("DeleteNonRetryableError", func(t *testing.T) {
-		retryFlag := false
-		noRetryFlag := true
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if retryFlag {
-				return responseMock["RetryError"]("Throttling")
-			} else if noRetryFlag {
-				noRetryFlag = false
-				return responseMock["NoRetryError"]("NonRetryableError")
-			}
-			return responseMock["DeleteNormal"]("")
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			return http.StatusBadRequest, errorBody("NonRetryableError")
 		})
-		err := resourceSchema.Delete(d, rawClient)
-		patches.Reset()
+		err := resourceSchema.Delete(deleteData(), client)
 		assert.NotNil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "DeleteHealthCheckTemplates"))
 	})
 
-	//Read
+	// Read
 	t.Run("ReadDescribeAlbHealthCheckTemplateNotFound", func(t *testing.T) {
-		patcheDorequest := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			NotFoundFlag := true
-			noRetryFlag := false
-			if NotFoundFlag {
-				return responseMock["NotFoundError"]("ResourceNotfound")
-			} else if noRetryFlag {
-				return responseMock["NoRetryError"]("NoRetryError")
+		d := readData()
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			if action == "GetHealthCheckTemplateAttribute" {
+				return http.StatusNotFound, errorBody("ResourceNotFound.HealthCheckTemplate")
 			}
-			return responseMock["ReadNormal"]("")
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
 		})
-		err := resourceSchema.Read(d, rawClient)
-		patcheDorequest.Reset()
+		err := resourceSchema.Read(d, client)
 		assert.Nil(t, err)
+		assert.Equal(t, "", d.Id())
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "GetHealthCheckTemplateAttribute"))
 	})
-
 	t.Run("ReadDescribeAlbHealthCheckTemplateAbnormal", func(t *testing.T) {
-		patcheDorequest := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			retryFlag := false
-			noRetryFlag := true
-			if retryFlag {
-				return responseMock["RetryError"]("Throttling")
-			} else if noRetryFlag {
-				return responseMock["NoRetryError"]("NonRetryableError")
-			}
-			return responseMock["ReadNormal"]("")
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			return http.StatusBadRequest, errorBody("NonRetryableError")
 		})
-		err := resourceSchema.Read(d, rawClient)
-		patcheDorequest.Reset()
+		err := resourceSchema.Read(readData(), client)
 		assert.NotNil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "GetHealthCheckTemplateAttribute"))
+	})
+	t.Run("ReadDescribeAlbHealthCheckTemplateNormal", func(t *testing.T) {
+		d := readData()
+		client, actions := scripted(t, func(action string, _ int) (int, string) {
+			if action == "GetHealthCheckTemplateAttribute" {
+				return http.StatusOK, readResponse
+			}
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
+		})
+		err := resourceSchema.Read(d, client)
+		assert.Nil(t, err)
+		assert.Equal(t, "www.test.com", d.Get("health_check_host"))
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "GetHealthCheckTemplateAttribute"))
 	})
 }
 

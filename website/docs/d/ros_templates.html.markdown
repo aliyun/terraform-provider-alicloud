@@ -17,13 +17,21 @@ This data source provides the Ros Templates of the current Alibaba Cloud user.
 Basic Usage
 
 ```terraform
+resource "alicloud_ros_template" "example" {
+  template_name = "tf-example-ros-templates"
+  template_body = <<-EOF
+    {
+      "ROSTemplateFormatVersion": "2015-09-01"
+    }
+    EOF
+}
+
 data "alicloud_ros_templates" "example" {
-  ids        = ["example_value"]
-  name_regex = "the_resource_name"
+  ids = [alicloud_ros_template.example.id]
 }
 
 output "first_ros_template_id" {
-  value = data.alicloud_ros_templates.example.templates.0.id
+  value = try(data.alicloud_ros_templates.example.templates[0].id, null)
 }
 ```
 

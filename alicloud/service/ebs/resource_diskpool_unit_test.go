@@ -2,21 +2,27 @@ package ebs
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea/tea"
+	credentials "github.com/aliyun/credentials-go/credentials"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/stretchr/testify/assert"
@@ -513,4 +519,486 @@ func TestUnitDiskPoolUpdateFailsWhenPreUpdateDescribeFails(t *testing.T) {
 			assert.Equal(t, int64(10240), model.CapacityGb.ValueInt64())
 		})
 	}
+}
+
+func TestUnitDiskPoolStateNormalizesUnknownPriorToNull(t *testing.T) {
+	object := map[string]interface{}{
+		"DiskPoolId": "dp-unit-test",
+		"RegionId":   "cn-hangzhou",
+		"ZoneId":     "cn-hangzhou-f",
+		"CapacityGb": 10240,
+		"Type":       "Standard",
+		"Status":     diskPoolStatusRunning,
+	}
+	prior := diskPoolResourceModel{
+		RegionId:                   types.StringUnknown(),
+		DiskPoolName:               types.StringUnknown(),
+		EnableAutoExpand:           types.BoolUnknown(),
+		ExpandTargetThreshold:      types.Float64Unknown(),
+		ExpandTriggerFreeThreshold: types.Float64Unknown(),
+	}
+	model, err := diskPoolState(object, prior, "dp-unit-test", "cn-hangzhou")
+	assert.NoError(t, err)
+	assert.Equal(t, types.StringNull(), model.DiskPoolName)
+	assert.Equal(t, types.BoolNull(), model.EnableAutoExpand)
+	assert.Equal(t, types.Float64Null(), model.ExpandTargetThreshold)
+	assert.Equal(t, types.Float64Null(), model.ExpandTriggerFreeThreshold)
+}
+
+func TestUnitDiskPoolStateReportsParseErrors(t *testing.T) {
+	cases := []struct {
+		name   string
+		object map[string]interface{}
+	}{
+		{
+			name:   "EnableAutoExpand of an unexpected type",
+			object: map[string]interface{}{"DiskPoolId": "dp-unit-test", "Status": diskPoolStatusRunning, "EnableAutoExpand": 42},
+		},
+		{
+			name:   "ExpandTargetThreshold of an unexpected type",
+			object: map[string]interface{}{"DiskPoolId": "dp-unit-test", "Status": diskPoolStatusRunning, "ExpandTargetThreshold": true},
+		},
+		{
+			name:   "ExpandTriggerFreeThreshold of an unparseable string",
+			object: map[string]interface{}{"DiskPoolId": "dp-unit-test", "Status": diskPoolStatusRunning, "ExpandTriggerFreeThreshold": "not-a-float"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			prior := diskPoolResourceModel{}
+			_, err := diskPoolState(c.object, prior, "dp-unit-test", "cn-hangzhou")
+			assert.Error(t, err)
+		})
+	}
+}
+
+func TestUnitDiskPoolStateReadsThresholdsFromAutoResizePolicy(t *testing.T) {
+	object := map[string]interface{}{
+		"DiskPoolId":       "dp-unit-test",
+		"RegionId":         "cn-hangzhou",
+		"ZoneId":           "cn-hangzhou-f",
+		"CapacityGb":       10240,
+		"Type":             "Standard",
+		"Status":           diskPoolStatusRunning,
+		"AutoResizePolicy": `{"enableAutoExpand":true,"enableAutoShrink":false,"expandTargetThreshold":0.2,"expandTriggerFreeThreshold":0.1}`,
+	}
+	prior := diskPoolResourceModel{}
+	model, err := diskPoolState(object, prior, "dp-unit-test", "cn-hangzhou")
+	assert.NoError(t, err)
+	assert.Equal(t, types.BoolValue(true), model.EnableAutoExpand)
+	assert.Equal(t, types.Float64Value(0.2), model.ExpandTargetThreshold)
+	assert.Equal(t, types.Float64Value(0.1), model.ExpandTriggerFreeThreshold)
+
+	disabled := map[string]interface{}{
+		"DiskPoolId":       "dp-unit-test",
+		"RegionId":         "cn-hangzhou",
+		"ZoneId":           "cn-hangzhou-f",
+		"CapacityGb":       10240,
+		"Type":             "Standard",
+		"Status":           diskPoolStatusRunning,
+		"EnableAutoExpand": false,
+		"AutoResizePolicy": `{"enableAutoExpand":false,"enableAutoShrink":false}`,
+	}
+	model, err = diskPoolState(disabled, prior, "dp-unit-test", "cn-hangzhou")
+	assert.NoError(t, err)
+	assert.Equal(t, types.BoolValue(false), model.EnableAutoExpand)
+	assert.Equal(t, types.Float64Null(), model.ExpandTargetThreshold)
+	assert.Equal(t, types.Float64Null(), model.ExpandTriggerFreeThreshold)
+
+	withTopLevel := map[string]interface{}{
+		"DiskPoolId":            "dp-unit-test",
+		"RegionId":              "cn-hangzhou",
+		"ZoneId":                "cn-hangzhou-f",
+		"CapacityGb":            10240,
+		"Type":                  "Standard",
+		"Status":                diskPoolStatusRunning,
+		"ExpandTargetThreshold": 0.9,
+		"AutoResizePolicy":      `{"enableAutoExpand":true,"expandTargetThreshold":0.2,"expandTriggerFreeThreshold":0.15}`,
+	}
+	model, err = diskPoolState(withTopLevel, prior, "dp-unit-test", "cn-hangzhou")
+	assert.NoError(t, err)
+	assert.Equal(t, types.Float64Value(0.9), model.ExpandTargetThreshold)
+	assert.Equal(t, types.Float64Value(0.15), model.ExpandTriggerFreeThreshold)
+}
+
+func TestUnitDiskPoolStateReportsAutoResizePolicyParseErrors(t *testing.T) {
+	cases := []struct {
+		name   string
+		object map[string]interface{}
+	}{
+		{
+			name:   "AutoResizePolicy of an unexpected type",
+			object: map[string]interface{}{"DiskPoolId": "dp-unit-test", "Status": diskPoolStatusRunning, "AutoResizePolicy": 42},
+		},
+		{
+			name:   "AutoResizePolicy of malformed JSON",
+			object: map[string]interface{}{"DiskPoolId": "dp-unit-test", "Status": diskPoolStatusRunning, "AutoResizePolicy": "not-json"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			prior := diskPoolResourceModel{}
+			_, err := diskPoolState(c.object, prior, "dp-unit-test", "cn-hangzhou")
+			assert.Error(t, err)
+		})
+	}
+}
+
+func TestUnitDiskPoolScalarParsers(t *testing.T) {
+	_, err := diskPoolFloat64(true)
+	assert.Error(t, err)
+
+	f, err := diskPoolFloat64(json.Number("0.5"))
+	assert.NoError(t, err)
+	assert.Equal(t, 0.5, f)
+
+	_, err = diskPoolBool(42)
+	assert.Error(t, err)
+
+	b, err := diskPoolBool("true")
+	assert.NoError(t, err)
+	assert.True(t, b)
+
+	_, err = diskPoolBool("not-a-bool")
+	assert.Error(t, err)
+}
+
+func TestUnitDiskPoolKnownModel(t *testing.T) {
+	plan := diskPoolResourceModel{
+		Id:                         types.StringUnknown(),
+		Timeouts:                   timeouts.Value{},
+		DiskPoolId:                 types.StringUnknown(),
+		RegionId:                   types.StringUnknown(),
+		ZoneId:                     types.StringValue("cn-hangzhou-f"),
+		CapacityGb:                 types.Int64Value(10240),
+		Type:                       types.StringValue("Standard"),
+		DiskPoolName:               types.StringUnknown(),
+		EnableAutoExpand:           types.BoolValue(true),
+		ExpandTargetThreshold:      types.Float64Unknown(),
+		ExpandTriggerFreeThreshold: types.Float64Unknown(),
+		Status:                     types.StringUnknown(),
+	}
+	identity := diskPoolResourceModel{
+		Id:         types.StringValue("dp-unit-test"),
+		DiskPoolId: types.StringValue("dp-unit-test"),
+		RegionId:   types.StringValue("cn-hangzhou"),
+	}
+
+	model := diskPoolKnownModel(plan, identity)
+
+	assert.Equal(t, types.StringValue("cn-hangzhou-f"), model.ZoneId)
+	assert.Equal(t, types.Int64Value(10240), model.CapacityGb)
+	assert.Equal(t, types.StringValue("Standard"), model.Type)
+	assert.Equal(t, types.BoolValue(true), model.EnableAutoExpand)
+
+	assert.Equal(t, types.StringValue("dp-unit-test"), model.Id)
+	assert.Equal(t, types.StringValue("dp-unit-test"), model.DiskPoolId)
+	assert.Equal(t, types.StringValue("cn-hangzhou"), model.RegionId)
+
+	assert.Equal(t, types.StringNull(), model.DiskPoolName)
+	assert.Equal(t, types.Float64Null(), model.ExpandTargetThreshold)
+	assert.Equal(t, types.Float64Null(), model.ExpandTriggerFreeThreshold)
+	assert.Equal(t, types.StringNull(), model.Status)
+}
+
+func TestUnitDiskPoolReadGoneStatus(t *testing.T) {
+	assert.True(t, diskPoolReadGoneStatus(diskPoolStatusDeleting))
+	assert.True(t, diskPoolReadGoneStatus(diskPoolDeletedWaiterStatus))
+	assert.False(t, diskPoolReadGoneStatus(diskPoolStatusCreating))
+	assert.False(t, diskPoolReadGoneStatus(diskPoolStatusRunning))
+	assert.False(t, diskPoolReadGoneStatus(""))
+	assert.False(t, diskPoolReadGoneStatus("Provisioning"))
+}
+
+func TestUnitDiskPoolCreateUsesOperationContextForAllRequests(t *testing.T) {
+	ctx := context.Background()
+	r := diskPoolUnitTestResource(t, ctx)
+	resourceSchema, objType := diskPoolUnitTestSchema(t, ctx, r)
+	planValue := diskPoolUnitTestModelValue(t, objType, 10240, nil)
+
+	var getDeadlines []time.Time
+	missingDeadline := false
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPostWithContext",
+		func(_ *tfclient.AliyunClient, callCtx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+			if _, ok := callCtx.Deadline(); !ok {
+				missingDeadline = true
+			}
+			switch apiName {
+			case "CreateDiskPool":
+				return map[string]interface{}{"DiskPoolId": "dp-unit-test"}, nil
+			case "GetDiskPool":
+				deadline, _ := callCtx.Deadline()
+				getDeadlines = append(getDeadlines, deadline)
+				return map[string]interface{}{"DiskPool": map[string]interface{}{
+					"DiskPoolId": "dp-unit-test",
+					"RegionId":   "cn-hangzhou",
+					"ZoneId":     "cn-hangzhou-f",
+					"CapacityGb": int64(10240),
+					"Type":       "Standard",
+					"Status":     diskPoolStatusRunning,
+				}}, nil
+			default:
+				return nil, fmt.Errorf("unexpected action %q", apiName)
+			}
+		})
+	defer patches.Reset()
+
+	req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+	synctest.Test(t, func(t *testing.T) {
+		r.Create(ctx, req, resp)
+	})
+
+	assert.False(t, resp.Diagnostics.HasError(), "create must succeed: %s", diskPoolUnitTestDiagnosticsText(resp.Diagnostics))
+	assert.False(t, missingDeadline, "every request must carry the operation context deadline")
+	assert.Len(t, getDeadlines, 2)
+	if len(getDeadlines) == 2 {
+		assert.Equal(t, getDeadlines[0], getDeadlines[1], "the final read must share the operation context deadline")
+	}
+}
+
+func TestUnitDiskPoolUpdateUsesOperationContextForAllRequests(t *testing.T) {
+	ctx := context.Background()
+	r := diskPoolUnitTestResource(t, ctx)
+	resourceSchema, objType := diskPoolUnitTestSchema(t, ctx, r)
+	stateValue := diskPoolUnitTestModelValue(t, objType, 10240, nil)
+	planValue := diskPoolUnitTestModelValue(t, objType, 11264, nil)
+
+	var getDeadlines []time.Time
+	missingDeadline := false
+	updated := false
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPostWithContext",
+		func(_ *tfclient.AliyunClient, callCtx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+			if _, ok := callCtx.Deadline(); !ok {
+				missingDeadline = true
+			}
+			switch apiName {
+			case "UpdateDiskPool":
+				updated = true
+				return map[string]interface{}{"DiskPoolId": "dp-unit-test"}, nil
+			case "GetDiskPool":
+				deadline, _ := callCtx.Deadline()
+				getDeadlines = append(getDeadlines, deadline)
+				capacity := int64(10240)
+				if updated {
+					capacity = 11264
+				}
+				return map[string]interface{}{"DiskPool": map[string]interface{}{
+					"DiskPoolId": "dp-unit-test",
+					"RegionId":   "cn-hangzhou",
+					"ZoneId":     "cn-hangzhou-f",
+					"CapacityGb": capacity,
+					"Type":       "Standard",
+					"Status":     diskPoolStatusRunning,
+				}}, nil
+			default:
+				return nil, fmt.Errorf("unexpected action %q", apiName)
+			}
+		})
+	defer patches.Reset()
+
+	req := fwresource.UpdateRequest{
+		Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+		State: tfsdk.State{Schema: resourceSchema, Raw: stateValue},
+	}
+	resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	synctest.Test(t, func(t *testing.T) {
+		r.Update(ctx, req, resp)
+	})
+
+	assert.False(t, resp.Diagnostics.HasError(), "update must succeed: %s", diskPoolUnitTestDiagnosticsText(resp.Diagnostics))
+	assert.False(t, missingDeadline, "every request must carry the operation context deadline")
+	assert.True(t, updated, "UpdateDiskPool must be called")
+	assert.Len(t, getDeadlines, 3)
+	if len(getDeadlines) == 3 {
+		assert.Equal(t, getDeadlines[0], getDeadlines[1], "the wait refresh must share the operation context deadline")
+		assert.Equal(t, getDeadlines[0], getDeadlines[2], "the final read must share the operation context deadline")
+	}
+}
+
+func diskPoolUnitTestResourceWithRetryTimeout(t *testing.T, ctx context.Context, maxRetryTimeoutSeconds int) *diskPoolResource {
+	t.Helper()
+	cred, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatalf("building test credential: %v", err)
+	}
+	cfg := &config.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: cred,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		Endpoints: new(sync.Map), SignVersion: new(sync.Map),
+		SkipRegionValidation: true, MaxRetryTimeout: maxRetryTimeoutSeconds,
+	}
+	client, err := tfclient.NewClient(cfg)
+	if err != nil {
+		t.Fatalf("building test client: %v", err)
+	}
+	r := &diskPoolResource{}
+	configureResp := &fwresource.ConfigureResponse{}
+	r.ResourceBase.Configure(ctx, fwresource.ConfigureRequest{ProviderData: client}, configureResp)
+	if configureResp.Diagnostics.HasError() {
+		t.Fatalf("configuring the resource meta: %v", configureResp.Diagnostics)
+	}
+	return r
+}
+
+func TestUnitDiskPoolWritesUseGetRetryTimeout(t *testing.T) {
+	cases := []struct {
+		name string
+		run  func(t *testing.T, ctx context.Context, r *diskPoolResource, resourceSchema schema.Schema, objType tftypes.Object)
+	}{
+		{
+			name: "CreateDiskPool",
+			run: func(t *testing.T, ctx context.Context, r *diskPoolResource, resourceSchema schema.Schema, objType tftypes.Object) {
+				planValue := diskPoolUnitTestModelValue(t, objType, 10240, nil)
+				req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+				resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+				r.Create(ctx, req, resp)
+				assert.True(t, resp.Diagnostics.HasError())
+				assert.Contains(t, diskPoolUnitTestDiagnosticsText(resp.Diagnostics), "calling CreateDiskPool")
+			},
+		},
+		{
+			name: "UpdateDiskPool",
+			run: func(t *testing.T, ctx context.Context, r *diskPoolResource, resourceSchema schema.Schema, objType tftypes.Object) {
+				stateValue := diskPoolUnitTestModelValue(t, objType, 10240, nil)
+				planValue := diskPoolUnitTestModelValue(t, objType, 11264, nil)
+				req := fwresource.UpdateRequest{
+					Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+					State: tfsdk.State{Schema: resourceSchema, Raw: stateValue},
+				}
+				resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+				r.Update(ctx, req, resp)
+				assert.True(t, resp.Diagnostics.HasError())
+				assert.Contains(t, diskPoolUnitTestDiagnosticsText(resp.Diagnostics), "calling UpdateDiskPool")
+			},
+		},
+		{
+			name: "DeleteDiskPool",
+			run: func(t *testing.T, ctx context.Context, r *diskPoolResource, resourceSchema schema.Schema, objType tftypes.Object) {
+				stateValue := diskPoolUnitTestModelValue(t, objType, 10240, nil)
+				req := fwresource.DeleteRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+				resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+				r.Delete(ctx, req, resp)
+				assert.True(t, resp.Diagnostics.HasError())
+				assert.Contains(t, diskPoolUnitTestDiagnosticsText(resp.Diagnostics), "calling DeleteDiskPool")
+			},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			ctx := context.Background()
+			r := diskPoolUnitTestResourceWithRetryTimeout(t, ctx, 12)
+			resourceSchema, objType := diskPoolUnitTestSchema(t, ctx, r)
+
+			calls := 0
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPostWithContext",
+				func(_ *tfclient.AliyunClient, _ context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+					calls++
+					if apiName == "GetDiskPool" {
+						return map[string]interface{}{"DiskPool": map[string]interface{}{
+							"DiskPoolId": "dp-unit-test",
+							"RegionId":   "cn-hangzhou",
+							"ZoneId":     "cn-hangzhou-f",
+							"CapacityGb": int64(10240),
+							"Type":       "Standard",
+							"Status":     diskPoolStatusRunning,
+						}}, nil
+					}
+					return nil, &tea.SDKError{
+						Code:       tea.String("LastTokenProcessing"),
+						Message:    tea.String("The last token request is processing"),
+						StatusCode: tea.Int(403),
+					}
+				})
+			defer patches.Reset()
+
+			var elapsed time.Duration
+			synctest.Test(t, func(t *testing.T) {
+				start := time.Now()
+				c.run(t, ctx, r, resourceSchema, objType)
+				elapsed = time.Since(start)
+			})
+
+			assert.GreaterOrEqual(t, calls, 2, "the retryable error must be retried within the retry timeout")
+			assert.GreaterOrEqual(t, elapsed, 10*time.Second)
+			assert.LessOrEqual(t, elapsed, 15*time.Second, "the configured max_retry_timeout must bound the write retry window")
+		})
+	}
+}
+
+func TestUnitDiskPoolWriteKeepsOperationDeadlineWithLongRetryTimeout(t *testing.T) {
+	ctx := context.Background()
+	r := diskPoolUnitTestResourceWithRetryTimeout(t, ctx, 3600)
+	resourceSchema, objType := diskPoolUnitTestSchema(t, ctx, r)
+	planValue := diskPoolUnitTestModelValue(t, objType, 10240, map[string]string{"create": "15s"})
+
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPostWithContext",
+		func(_ *tfclient.AliyunClient, _ context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+			calls++
+			return nil, &tea.SDKError{
+				Code:       tea.String("LastTokenProcessing"),
+				Message:    tea.String("The last token request is processing"),
+				StatusCode: tea.Int(403),
+			}
+		})
+	defer patches.Reset()
+
+	req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+	var elapsed time.Duration
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		r.Create(ctx, req, resp)
+		elapsed = time.Since(start)
+	})
+
+	assert.True(t, resp.Diagnostics.HasError())
+	assert.Contains(t, diskPoolUnitTestDiagnosticsText(resp.Diagnostics), "calling CreateDiskPool")
+	assert.GreaterOrEqual(t, calls, 2)
+	assert.GreaterOrEqual(t, elapsed, 14*time.Second, "the operation deadline must bound the write retry window")
+	assert.LessOrEqual(t, elapsed, 17*time.Second)
+}
+
+func TestUnitDiskPoolCreateWriteStopsWhenParentContextCanceled(t *testing.T) {
+	baseCtx := context.Background()
+	r := diskPoolUnitTestResourceWithRetryTimeout(t, baseCtx, 3600)
+	resourceSchema, objType := diskPoolUnitTestSchema(t, baseCtx, r)
+	planValue := diskPoolUnitTestModelValue(t, objType, 10240, nil)
+	parentCtx, cancel := context.WithCancel(baseCtx)
+	defer cancel()
+
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPostWithContext",
+		func(_ *tfclient.AliyunClient, _ context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+			calls++
+			return nil, &tea.SDKError{
+				Code:       tea.String("LastTokenProcessing"),
+				Message:    tea.String("The last token request is processing"),
+				StatusCode: tea.Int(403),
+			}
+		})
+	defer patches.Reset()
+
+	req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+	var elapsed time.Duration
+	synctest.Test(t, func(t *testing.T) {
+		go func() {
+			time.Sleep(2 * time.Second)
+			cancel()
+		}()
+		start := time.Now()
+		r.Create(parentCtx, req, resp)
+		elapsed = time.Since(start)
+	})
+
+	assert.True(t, resp.Diagnostics.HasError())
+	assert.Contains(t, diskPoolUnitTestDiagnosticsText(resp.Diagnostics), "calling CreateDiskPool")
+	assert.GreaterOrEqual(t, calls, 1)
+	assert.GreaterOrEqual(t, elapsed, 1500*time.Millisecond)
+	assert.LessOrEqual(t, elapsed, 3*time.Second)
 }

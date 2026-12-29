@@ -1,7 +1,10 @@
 package mse
 
 import (
+	stderrors "errors"
 	"fmt"
+	"regexp"
+	"strings"
 	"time"
 
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
@@ -11,6 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -24,6 +28,17 @@ func NewService(client *tfclient.AliyunClient) *Service {
 	return &Service{client: client}
 }
 
+func mseClusterAbsent(err error) bool {
+	if errs.IsTypedNotFound(err) && !errs.IsResponseCodeNotFound(err) {
+		return true
+	}
+	var sdkErr *tea.SDKError
+	if stderrors.As(err, &sdkErr) {
+		return tea.StringValue(sdkErr.Code) == "mse-200-021"
+	}
+	return errs.IsExpectedErrors(err, []string{"mse-200-021"})
+}
+
 func (s *Service) DescribeMseCluster(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
@@ -35,7 +50,7 @@ func (s *Service) DescribeMseCluster(id string) (object map[string]interface{}, 
 	request["ClientToken"] = helper.BuildClientToken("QueryClusterDetail")
 	response, err = client.RpcPost("mse", "2019-05-31", action, nil, request, true)
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"mse-200-021"}) {
+		if mseClusterAbsent(err) {
 			err = errs.WrapErrorf(errs.NotFoundErr("MseCluster", id), errs.NotFoundMsg, errs.ProviderERROR)
 			return object, err
 		}
@@ -366,6 +381,24 @@ func (s *Service) DescribeMseNacosConfig(id string) (object map[string]interface
 	return object, nil
 }
 
+var mseEngineNamespaceTargetAbsentMessage = regexp.MustCompile(`^(?:code: 400, )?Parameter error:目标不存在(?: request id: [0-9A-Za-z-]+)?$`)
+
+// A deleted instance answers ListEngineNamespaces with HTTP 400
+// InvalidParameter and the exact "Parameter error:目标不存在" message. Only
+// that typed response, with the observed code/status and message shape, counts
+// as absence; other InvalidParameter, 4xx and 5xx payloads stay plain errors so
+// a live namespace is never dropped from state.
+func mseEngineNamespaceTargetAbsent(err error) bool {
+	var sdkErr *tea.SDKError
+	if !stderrors.As(err, &sdkErr) {
+		return false
+	}
+	if tea.IntValue(sdkErr.StatusCode) != 400 || tea.StringValue(sdkErr.Code) != "InvalidParameter" {
+		return false
+	}
+	return mseEngineNamespaceTargetAbsentMessage.MatchString(strings.TrimSpace(tea.StringValue(sdkErr.Message)))
+}
+
 func (s *Service) DescribeMseEngineNamespace(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
@@ -378,7 +411,6 @@ func (s *Service) DescribeMseEngineNamespace(id string) (object map[string]inter
 	request := map[string]interface{}{
 		"InstanceId": parts[0],
 	}
-	idExist := false
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcGet("mse", "2019-05-31", action, request, nil)
@@ -392,36 +424,33 @@ func (s *Service) DescribeMseEngineNamespace(id string) (object map[string]inter
 		return nil
 	})
 	logs.AddDebug(action, response, request)
-	// There is an API bug while query an Instance deleted.
-	if errs.IsExpectedErrors(err, []string{"InternalError"}) {
-		return object, errs.WrapErrorf(errs.NotFoundErr("MSE:EngineNamespace", id), errs.NotFoundMsg, errs.ProviderERROR)
-	}
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"InvalidParameter"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("MSE cluster", parts[0]), errs.NotFoundMsg, "")
+		if mseEngineNamespaceTargetAbsent(err) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("MSE:EngineNamespace", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	if fmt.Sprint(response["Success"]) == "false" {
-		return object, errs.WrapErrorf(errs.NotFoundErr("MSE:EngineNamespace", id), errs.NotFoundMsg, errs.ProviderERROR)
+		return object, errs.WrapError(fmt.Errorf("%s failed, response: %v", action, response))
 	}
 	v, err := jsonpath.Get("$.Data", response)
 	if err != nil {
 		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Data", response)
 	}
-	if len(v.([]interface{})) < 1 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("MSE", id), errs.NotFoundWithResponse, response)
+	items, ok := v.([]interface{})
+	if !ok {
+		return object, errs.WrapErrorf(fmt.Errorf("%s returned unexpected Data type %T", action, v), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	for _, v := range v.([]interface{}) {
-		if fmt.Sprint(v.(map[string]interface{})["Namespace"]) == parts[1] {
-			idExist = true
-			return v.(map[string]interface{}), nil
+	for _, item := range items {
+		entry, ok := item.(map[string]interface{})
+		if !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("%s returned unexpected Data item type %T", action, item), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if fmt.Sprint(entry["Namespace"]) == parts[1] {
+			return entry, nil
 		}
 	}
-	if !idExist {
-		return object, errs.WrapErrorf(errs.NotFoundErr("MSE", id), errs.NotFoundWithResponse, response)
-	}
-	return object, nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("MSE", id), errs.NotFoundWithResponse, response)
 }
 
 // DescribeVswitch is a local copy of root VpcService.DescribeVswitch, inlined

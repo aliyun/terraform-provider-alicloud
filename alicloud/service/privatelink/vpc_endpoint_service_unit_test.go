@@ -369,7 +369,7 @@ func TestUnitVpcEndpointServiceResourceReadZoneNormalization(t *testing.T) {
 	d, _ := schema.InternalMap(p["alicloud_privatelink_vpc_endpoint_service"].Schema).Data(nil, nil)
 	d.SetId("eps-test-zone-norm")
 
-	// The Read path derives a Privatelink client from a *connectivity.AliyunClient,
+	// The Read path derives a Privatelink client from a *client.AliyunClient,
 	// but no real cloud credentials are exercised here: DoRequest is patched below
 	// so every RpcPost returns the mock and no live API call is made. Inject dummy
 	// credentials via t.Setenv (restored automatically when the test ends) so the

@@ -399,15 +399,17 @@ func (d *diskPoolsDataSource) pageDiskPools(ctx context.Context, baseRequest map
 					// The page repeats the previous page's first DiskPool. When
 					// the collected rows already cover the reported TotalCount,
 					// this is the server clamping the out-of-range PageNumber to
-					// the last page and repeating it: every row on the page was
-					// already collected, so the page is discarded and the loop
-					// ends instead of looping to the page cap (QA V-13). Without
-					// that confirmation — TotalCount unreported, or the rows
-					// still short of it — the repeat may equally be a server
-					// that ignored PageNumber or shifted its pages mid-scan, and
-					// stopping there would silently drop rows, so it is an
-					// error instead of a silent break (AI review 269582255).
+					// the last page and repeating it; the page is only discarded
+					// after every row on it is confirmed already collected — a
+					// repeated last page carrying a new id is an incomplete
+					// result, not a clamp. Without that confirmation — TotalCount
+					// unreported, or the rows still short of it — the repeat may
+					// equally be a server that ignored PageNumber or shifted its
+					// pages mid-scan, so it is an error instead of a silent break.
 					if totalCountKnown && int64(len(items)) >= totalCount {
+						if err := diskPoolClampedPageCollected(pageItems, seen, pageNumber); err != nil {
+							return nil, err
+						}
 						break
 					}
 					return nil, fmt.Errorf("%s returned the same first DiskPool %q on pages %d and %d before the collected %d rows covered the reported TotalCount (known: %v, value: %d), so the result was not returned because it would be incomplete", diskPoolsDataSourceAction, firstId, pageNumber-1, pageNumber, len(items), totalCountKnown, totalCount)
@@ -461,6 +463,27 @@ func (d *diskPoolsDataSource) pageDiskPools(ctx context.Context, baseRequest map
 		return nil, fmt.Errorf("%s stopped paging after %d DiskPools while TotalCount reported %d, so the result was not returned because it would be incomplete", diskPoolsDataSourceAction, len(items), totalCount)
 	}
 	return items, nil
+}
+
+// diskPoolClampedPageCollected confirms every row of a repeated last page was
+// already collected before the page is discarded; a row with a new or
+// unreadable id means the repeated page is not a clamp and the result would be
+// incomplete.
+func diskPoolClampedPageCollected(pageItems []interface{}, seen map[string]struct{}, pageNumber int) error {
+	for _, raw := range pageItems {
+		item, ok := raw.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected %s element type %T in $.DiskPools on the clamped repeat of page %d", diskPoolsDataSourceAction, raw, pageNumber)
+		}
+		diskPoolId, ok := diskPoolStringFrom(item, "DiskPoolId")
+		if !ok {
+			return fmt.Errorf("unexpected %s element without a non-empty string DiskPoolId in $.DiskPools on the clamped repeat of page %d", diskPoolsDataSourceAction, pageNumber)
+		}
+		if _, collected := seen[diskPoolId]; !collected {
+			return fmt.Errorf("%s returned DiskPool %q on the clamped repeat of page %d that was not collected before, so the result was not returned because it would be incomplete", diskPoolsDataSourceAction, diskPoolId, pageNumber)
+		}
+	}
+	return nil
 }
 
 // diskPoolItemFromObject maps one ListDiskPools row. Fields that are present

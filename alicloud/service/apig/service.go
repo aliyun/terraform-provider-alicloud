@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -849,6 +850,14 @@ func (s *Service) ApigApiAttachmentStateRefreshFunc(id string, field string, fai
 // DescribeApigRoute <<< Encapsulated get interface for Apig Route.
 
 func (s *Service) DescribeApigRoute(id string) (object map[string]interface{}, err error) {
+	return s.describeApigRoute(context.Background(), id, 1*time.Minute)
+}
+
+func (s *Service) describeApigRoute(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
+	opCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -865,36 +874,102 @@ func (s *Service) DescribeApigRoute(id string) (object map[string]interface{}, e
 
 	action := fmt.Sprintf("/v1/http-apis/%s/routes/%s", httpApiId, routeId)
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RoaGet("APIG", "2024-03-27", action, query, nil, nil)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RoaWithContext(opCtx, "GET", "APIG", "2024-03-27", action, query, nil, nil)
 	})
 	logs.AddDebug(action, response, request)
-	if response == nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Route", id), errs.NotFoundMsg, response)
+	object, err = routeDescribeResult(id, action, response, err)
+	if err != nil && IsParentApiMissing(err) && s.routeParentApiMissing(opCtx, httpApiId, time.Until(deadline)) {
+		return nil, errs.WrapErrorf(errs.NotFoundErr("Route", id), errs.NotFoundMsg, response)
 	}
+	return object, err
+}
+
+func (s *Service) routeParentApiMissing(ctx context.Context, httpApiId string, timeout time.Duration) bool {
+	if httpApiId == "" {
+		return false
+	}
+	action := fmt.Sprintf("/v1/http-apis/%s", httpApiId)
+	response, err := helper.RetryWithPolicy(ctx, s.client.GetRetryTimeout(timeout), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return s.client.RoaWithContext(ctx, "GET", "APIG", "2024-03-27", action, map[string]*string{}, nil, nil)
+	})
+	logs.AddDebug(action, response, map[string]interface{}{})
+	return IsParentApiMissing(err)
+}
+
+// routeDescribeResult classifies one DescribeApigRoute ROA result. The
+// original error is kept before the empty-response check so a (nil, err) ROA
+// result is never collapsed into NotFound; only an exact NotFound.RouteNotFound
+// code maps to NotFound. A 404 DatabaseError.RecordNotFound stays an ordinary
+// error here; DescribeApigRoute corroborates it with the parent HTTP API lookup
+// before treating the route as gone. Missing, null, empty or non-object $.data
+// payloads return a diagnosable error instead of panicking on a type assertion.
+func routeDescribeResult(id, action string, response map[string]interface{}, err error) (map[string]interface{}, error) {
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"NotFound.RouteNotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("Route", id), errs.NotFoundMsg, response)
+		if routeIsRouteNotFound(err) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("Route", id), errs.NotFoundMsg, response)
 		}
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	if response == nil {
+		return nil, errs.WrapErrorf(fmt.Errorf("empty response body"), errs.FailedGetAttributeMsg, id, "$.data", response)
 	}
 
 	v, err := jsonpath.Get("$.data", response)
 	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.data", response)
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.data", response)
 	}
+	if v == nil {
+		return nil, errs.WrapErrorf(fmt.Errorf("missing or null $.data"), errs.FailedGetAttributeMsg, id, "$.data", response)
+	}
+	object, ok := v.(map[string]interface{})
+	if !ok {
+		return nil, errs.WrapErrorf(fmt.Errorf("unexpected $.data type %T", v), errs.FailedGetAttributeMsg, id, "$.data", response)
+	}
+	if len(object) == 0 {
+		return nil, errs.WrapErrorf(fmt.Errorf("empty $.data object"), errs.FailedGetAttributeMsg, id, "$.data", response)
+	}
+	return object, nil
+}
 
-	return v.(map[string]interface{}), nil
+// routeSDKErrorCode returns the exact tea.SDKError Code carried by err.
+// The generic errs.IsExpectedErrors also accepts code prefixes and Data
+// substrings, so route classification matches the code itself.
+func routeSDKErrorCode(err error) string {
+	for err != nil {
+		switch e := err.(type) {
+		case *tea.SDKError:
+			return tea.StringValue(e.Code)
+		case *errs.ComplexError:
+			err = e.Cause
+		default:
+			return ""
+		}
+	}
+	return ""
+}
+
+func routeIsRouteNotFound(err error) bool {
+	return routeSDKErrorCode(err) == "NotFound.RouteNotFound"
+}
+
+const parentApiMissingCode = "DatabaseError.RecordNotFound"
+
+// IsRouteGone reports whether a DescribeApigRoute error is a classified route
+// absence: the provider NotFound returned for an exact NotFound.RouteNotFound
+// response or for a DatabaseError.RecordNotFound corroborated by the missing
+// parent HTTP API, or that exact NotFound.RouteNotFound SDK code.
+func IsRouteGone(err error) bool {
+	return errs.IsProviderNotFound(err) || routeIsRouteNotFound(err)
+}
+
+// IsParentApiMissing reports whether err is the exact
+// DatabaseError.RecordNotFound response code that GetHttpApiRoute answers when
+// the parent HTTP API is missing, or that GetHttpApi answers for the missing
+// parent API itself. That code alone does not prove the route is gone; callers
+// must corroborate it with the parent HTTP API lookup.
+func IsParentApiMissing(err error) bool {
+	return routeSDKErrorCode(err) == parentApiMissingCode
 }
 
 func (s *Service) ApigRouteStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
@@ -905,7 +980,7 @@ func (s *Service) ApigRouteStateRefreshFuncWithApi(id string, field string, fail
 	return func() (interface{}, string, error) {
 		object, err := call(id)
 		if err != nil {
-			if errs.NotFoundError(err) {
+			if errs.IsProviderNotFound(err) {
 				return object, "", nil
 			}
 			return nil, "", errs.WrapError(err)
@@ -1154,19 +1229,25 @@ func (s *Service) ApigSourceStateRefreshFuncWithApi(id string, field string, fai
 	return func() (interface{}, string, error) {
 		object, err := call(id)
 		if err != nil {
-			if errs.NotFoundError(err) {
-				return object, "", nil
-			}
 			return nil, "", errs.WrapError(err)
 		}
-		v, err := jsonpath.Get(field, object)
+		getField := field
+		checkOnly := strings.HasPrefix(field, "#")
+		if checkOnly {
+			getField = strings.TrimPrefix(field, "#")
+		}
+		v, err := jsonpath.Get(getField, object)
+		if err != nil {
+			return nil, "", errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, getField, object)
+		}
 		currentStatus := fmt.Sprint(v)
 
-		if strings.HasPrefix(field, "#") {
-			v, _ := jsonpath.Get(strings.TrimPrefix(field, "#"), object)
+		if checkOnly {
 			if v != nil {
 				currentStatus = "#CHECKSET"
 			}
+		} else if v == nil {
+			return nil, "", errs.WrapErrorf(errs.Error("attribute %s is missing or null in response", field), errs.FailedGetAttributeMsg, id, field, object)
 		}
 
 		for _, failState := range failStates {

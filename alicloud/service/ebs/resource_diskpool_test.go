@@ -3,7 +3,9 @@ package ebs_test
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -17,6 +19,8 @@ import (
 )
 
 const diskPoolResourceId = "alicloud_ebs_disk_pool.default"
+
+const diskPoolDeletedStatus = "Deleted"
 
 func TestAccAliCloudEbsDiskPool_basic0(t *testing.T) {
 	var diskPoolIdBeforeUpdate string
@@ -87,6 +91,19 @@ func TestAccAliCloudEbsDiskPool_basic0(t *testing.T) {
 					assertDiskPoolIdUnchanged(&diskPoolIdBeforeUpdate),
 				),
 			},
+			{
+				ResourceName:            diskPoolResourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
+			},
+			{
+				// Shrinking below the minimum capacity the service accepts must
+				// be rejected by UpdateDiskPool; the provider keeps the prior
+				// state so the next destroy still removes the pool.
+				Config:      testAccDiskPoolShrinkBelowMinimumConfig(),
+				ExpectError: regexp.MustCompile("calling UpdateDiskPool"),
+			},
 		},
 	})
 }
@@ -148,6 +165,28 @@ func TestAccAliCloudEbsDiskPool_complete(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// The data source accepts an explicit region_id matching the
+				// provider region and backfills each pool's region_id from the
+				// request region.
+				Config: testAccDiskPoolsDataSourceByRegionIdConfig(name, 11264),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_ebs_disk_pools.default", "region_id", "cn-shanghai"),
+					resource.TestCheckResourceAttr("data.alicloud_ebs_disk_pools.default", "pools.#", "1"),
+					resource.TestCheckResourceAttr("data.alicloud_ebs_disk_pools.default", "pools.0.region_id", "cn-shanghai"),
+					resource.TestCheckResourceAttrPair("data.alicloud_ebs_disk_pools.default", "pools.0.id", diskPoolResourceId, "id"),
+				),
+			},
+			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccDiskPoolsDataSourceByNameConfig(name, 11264),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("data.alicloud_ebs_disk_pools.default", "pools.#", "1"),
@@ -155,12 +194,27 @@ func TestAccAliCloudEbsDiskPool_complete(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccDiskPoolsDataSourceByStatusConfig(name, 11264),
 				Check:  checkDiskPoolFilter("status"),
 			},
 			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccDiskPoolsDataSourceByZoneConfig(name, 11264),
 				Check:  checkDiskPoolFilter("zone_id"),
+			},
+			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				// A legal filter that matches nothing must return an empty result.
@@ -171,10 +225,29 @@ func TestAccAliCloudEbsDiskPool_complete(t *testing.T) {
 				),
 			},
 			{
-				// Changing a create-only attribute forces replacement: removing
-				// an Optional+Computed attribute from the configuration plans an
-				// unknown value, which does not trigger RequiresReplace, so the
-				// replacement is exercised through a new known name instead.
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Removing the Optional+Computed attributes keeps the remote
+				// values without replacing the pool.
+				Config: testAccDiskPoolBasicConfig(11264),
+				Check: resource.ComposeTestCheckFunc(
+					assertDiskPoolIdUnchanged(&diskPoolIdBeforeReplace),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "disk_pool_name", name),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "enable_auto_expand", "true"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "expand_target_threshold", "0.2"),
+					resource.TestCheckResourceAttr(diskPoolResourceId, "expand_trigger_free_threshold", "0.1"),
+				),
+			},
+			{
+				ResourceName:      diskPoolResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Changing a create-only attribute forces replacement.
 				Config: testAccDiskPoolCompleteConfig(name+"x", 11264, true, 0.2, 0.1),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(diskPoolResourceId, "capacity_gb", "11264"),
@@ -215,6 +288,20 @@ resource "alicloud_ebs_disk_pool" "default" {
 `, capacityGb)
 }
 
+func testAccDiskPoolShrinkBelowMinimumConfig() string {
+	return `
+resource "alicloud_ebs_disk_pool" "default" {
+  zone_id     = "cn-shanghai-f"
+  capacity_gb = 1
+  type        = "Standard"
+
+  timeouts {
+    update = "1m"
+  }
+}
+`
+}
+
 func testAccDiskPoolCompleteConfig(name string, capacityGb int, enableAutoExpand bool, targetThreshold, freeThreshold float64) string {
 	return fmt.Sprintf(`
 resource "alicloud_ebs_disk_pool" "default" {
@@ -233,6 +320,15 @@ func testAccDiskPoolsDataSourceByIdsConfig(name string, capacityGb int) string {
 	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
 data "alicloud_ebs_disk_pools" "default" {
   ids = [alicloud_ebs_disk_pool.default.id]
+}
+`
+}
+
+func testAccDiskPoolsDataSourceByRegionIdConfig(name string, capacityGb int) string {
+	return testAccDiskPoolCompleteConfig(name, capacityGb, true, 0.2, 0.1) + `
+data "alicloud_ebs_disk_pools" "default" {
+  region_id = "cn-shanghai"
+  ids       = [alicloud_ebs_disk_pool.default.id]
 }
 `
 }
@@ -349,21 +445,76 @@ func assertDiskPoolIdChanged(previous *string) resource.TestCheckFunc {
 }
 
 func testAccCheckDiskPoolDestroy(s *terraform.State) error {
-	client := acctest.Provider.Meta().(*client.AliyunClient)
+	apiClient := acctest.Provider.Meta().(*client.AliyunClient)
+	return testAccCheckDiskPoolDestroyWithDescribe(s, acctest.DefaultRegionToTest, func(id, region string) (map[string]interface{}, error) {
+		return ebs.NewEbsService(apiClient).DescribeDiskPool(context.Background(), id, region)
+	})
+}
+
+// testAccCheckDiskPoolDestroyWithDescribe matches the delete waiter: a missing
+// DiskPool or the soft-deleted Deleted terminal status counts as destroyed,
+// while any still-existing status or classification error fails.
+func testAccCheckDiskPoolDestroyWithDescribe(s *terraform.State, region string, describe func(id, region string) (map[string]interface{}, error)) error {
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_ebs_disk_pool" || rs.Primary == nil || rs.Primary.ID == "" {
 			continue
 		}
-		_, err := ebs.NewEbsService(client).DescribeDiskPool(context.Background(), rs.Primary.ID, acctest.DefaultRegionToTest)
-		if err == nil {
-			return fmt.Errorf("diskpool %s still exists", rs.Primary.ID)
+		object, err := describe(rs.Primary.ID, region)
+		if err != nil {
+			if !errs.IsProviderNotFound(err) {
+				return fmt.Errorf("describing diskpool %s failed: %s", rs.Primary.ID, err)
+			}
+			continue
 		}
-		// Only the provider's own not-found error proves the destroy: a
-		// non-resource-level HTTP 404 must fail the destroy check instead of
-		// being mistaken for a deleted DiskPool (Codex P1-1).
-		if !errs.IsProviderNotFound(err) {
-			return fmt.Errorf("describing diskpool %s failed: %s", rs.Primary.ID, err)
+		if status := fmt.Sprint(object["Status"]); status != diskPoolDeletedStatus {
+			return fmt.Errorf("diskpool %s still exists with status %q", rs.Primary.ID, status)
 		}
 	}
 	return nil
+}
+
+func TestUnitDiskPoolCheckDestroyTerminalStatus(t *testing.T) {
+	state := &terraform.State{Modules: []*terraform.ModuleState{{
+		Path: []string{"root"},
+		Resources: map[string]*terraform.ResourceState{
+			diskPoolResourceId: {
+				Type:    "alicloud_ebs_disk_pool",
+				Primary: &terraform.InstanceState{ID: "dp-unit-test"},
+			},
+		},
+	}}}
+	cases := []struct {
+		name          string
+		object        map[string]interface{}
+		describeErr   error
+		wantErrorPart string
+	}{
+		{name: "soft-deleted terminal status counts as destroyed", object: map[string]interface{}{"Status": diskPoolDeletedStatus}},
+		{name: "provider not found counts as destroyed", describeErr: errs.WrapErrorf(errs.NotFoundErr("DiskPool", "dp-unit-test"), errs.NotFoundMsg, nil)},
+		{name: "running pool still exists", object: map[string]interface{}{"Status": "Running"}, wantErrorPart: "still exists"},
+		{name: "deleting pool still exists", object: map[string]interface{}{"Status": "Deleting"}, wantErrorPart: "still exists"},
+		{name: "missing status still exists", object: map[string]interface{}{}, wantErrorPart: "still exists"},
+		{name: "unrelated describe error fails", describeErr: fmt.Errorf("gateway failed"), wantErrorPart: "describing diskpool"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var gotID, gotRegion string
+			err := testAccCheckDiskPoolDestroyWithDescribe(state, "cn-shanghai", func(id, region string) (map[string]interface{}, error) {
+				gotID, gotRegion = id, region
+				return c.object, c.describeErr
+			})
+			if gotID != "dp-unit-test" || gotRegion != "cn-shanghai" {
+				t.Fatalf("describe called with (%q, %q), want (%q, %q)", gotID, gotRegion, "dp-unit-test", "cn-shanghai")
+			}
+			if c.wantErrorPart == "" {
+				if err != nil {
+					t.Fatalf("expected destroy check to pass, got %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), c.wantErrorPart) {
+				t.Fatalf("expected error containing %q, got %v", c.wantErrorPart, err)
+			}
+		})
+	}
 }

@@ -75,7 +75,7 @@ func TestAccAliCloudAdbDbClusterLakeVersionsDataSource(t *testing.T) {
 			"versions.0.engine_version":     acctest.CHECKSET,
 			"versions.0.engine":             acctest.CHECKSET,
 			"versions.0.create_time":        acctest.CHECKSET,
-			"versions.0.expired":            "",
+			"versions.0.expired":            "false",
 			"versions.0.lock_mode":          acctest.CHECKSET,
 			"versions.0.lock_reason":        "",
 			"versions.0.port":               acctest.CHECKSET,
@@ -114,13 +114,21 @@ data "alicloud_resource_manager_resource_groups" "default" {}
 data "alicloud_adb_zones" "default" {
 }
 
-data "alicloud_vpcs" "default" {
-	name_regex = "^default-NODELETING$"
+# Same rationale as AliCloudAdbDbClusterLakeVersionBasicDependence0 in
+# resource_db_cluster_lake_version_test.go: the shared ACC accounts do not
+# always carry the conventional "default-NODELETING" VPC (e.g. ap-southeast-1
+# on the domestic slot-2 account has none), which left
+# data.alicloud_vpcs.default.ids an empty list and failed the plan before any
+# cloud call. Create a test-exclusive network instead.
+resource "alicloud_vpc" "default" {
+	vpc_name   = var.name
+	cidr_block = "172.16.0.0/16"
 }
 
-data "alicloud_vswitches" "default" {
-	vpc_id  = data.alicloud_vpcs.default.ids.0
-	zone_id = data.alicloud_adb_zones.default.ids.0
+resource "alicloud_vswitch" "default" {
+	vpc_id     = alicloud_vpc.default.id
+	cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 0)
+	zone_id    = data.alicloud_adb_zones.default.ids.0
 }
 
 resource "alicloud_adb_db_cluster_lake_version" "default" {
@@ -128,9 +136,11 @@ resource "alicloud_adb_db_cluster_lake_version" "default" {
 	db_cluster_version = "5.0"
 	payment_type = "PayAsYouGo"
 	storage_resource = "0ACU"
-	vswitch_id = data.alicloud_vswitches.default.ids.0
-	vpc_id = data.alicloud_vpcs.default.ids.0
+	vswitch_id = alicloud_vswitch.default.id
+	vpc_id = alicloud_vpc.default.id
 	zone_id = data.alicloud_adb_zones.default.ids.0
+	routing_controller_node_size = "4"
+	routing_controller_node_count_paid = 2
 }
 
 data "alicloud_adb_db_cluster_lake_versions" "default" {

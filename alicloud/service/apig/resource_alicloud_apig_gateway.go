@@ -20,8 +20,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-// gatewayLogFeatureName is the gateway feature that carries the SLS log configuration.
-const gatewayLogFeatureName = "log-request-response"
+// gatewayLogConfigFeatureName controls access log delivery; log-request-response only controls body capture.
+const gatewayLogConfigFeatureName = "log-config"
 
 func ResourceGateway() *schema.Resource {
 	return &schema.Resource{
@@ -396,9 +396,13 @@ func resourceGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 
 	if v := d.Get("log_config"); !helper.IsNil(v) {
 		sls := make(map[string]interface{})
-		enable1, _ := jsonpath.Get("$[0].sls[0].enable", d.Get("log_config"))
-		if enable1 != nil && enable1 != "" {
-			sls["enable"] = enable1
+		enable, _ := jsonpath.Get("$[0].sls[0].enable", v)
+		projectName, _ := jsonpath.Get("$[0].sls[0].project_name", v)
+		if name, _ := projectName.(string); name != "" {
+			// Bind the custom project after creation, without enabling the default project first.
+			sls["enable"] = false
+		} else if enable != nil && enable != "" {
+			sls["enable"] = enable
 		}
 
 		if len(sls) > 0 {
@@ -616,45 +620,30 @@ func resourceGatewayRead(d *schema.ResourceData, meta interface{}) error {
 		return err
 	}
 
-	featureRaw, featureErr := apigServiceV2.DescribeApigGatewayFeature(d.Id(), gatewayLogFeatureName)
+	state, featureErr := apigServiceV2.readGatewayLogConfig(d.Id())
 	if featureErr != nil {
 		if present, _, _ := gatewayLogConfigCurrentState(d); !present && errs.NotFoundError(featureErr) {
-			// A gateway that does not manage log_config keeps refreshing when the auxiliary
-			// feature API reports the gateway as absent; other errors stay visible.
+			// Keep refreshing unmanaged gateways when the auxiliary feature API reports absence.
 			log.Printf("[WARN] Resource alicloud_apig_gateway DescribeApigGatewayFeature Failed!!! %s", featureErr)
 			return nil
 		}
 		return errs.WrapError(featureErr)
 	}
-	// Always rewrite log_config so an out-of-band change is visible. An existing empty or disabled
-	// block keeps its own shape to avoid re-adding it on every plan, while a stale project is dropped.
-	projectName, enabled := "", false
-	if featureRaw != nil {
-		if raw, ok := featureRaw["projectName"]; ok {
-			value, ok := raw.(string)
-			if !ok {
-				return errs.WrapErrorf(errs.Error("gateway feature projectName is not a string"), errs.FailedGetAttributeMsg, d.Id(), gatewayLogFeatureName, featureRaw)
-			}
-			projectName = value
-		}
-		if raw, ok := featureRaw["enable"]; ok {
-			value, ok := raw.(bool)
-			if !ok {
-				return errs.WrapErrorf(errs.Error("gateway feature enable is not a bool"), errs.FailedGetAttributeMsg, d.Id(), gatewayLogFeatureName, featureRaw)
-			}
-			enabled = value
-		}
+	projectName := state.projectName
+	if state.useDefaultProject {
+		projectName = ""
 	}
 	logConfigMaps := make([]map[string]interface{}, 0)
-	if projectName != "" || enabled {
+	if projectName != "" || state.enabled {
 		slsMaps := []map[string]interface{}{
 			{
-				"enable":       enabled,
+				"enable":       state.enabled,
 				"project_name": projectName,
 			},
 		}
 		logConfigMaps = append(logConfigMaps, map[string]interface{}{"sls": slsMaps})
 	} else if present, currentProjectName, currentEnabled := gatewayLogConfigCurrentState(d); present && currentProjectName == "" && !currentEnabled {
+		// Preserve an empty or disabled block, but drop stale enabled settings to expose drift.
 		return nil
 	}
 	if err := d.Set("log_config", logConfigMaps); err != nil {
@@ -680,7 +669,66 @@ func gatewayLogConfigCurrentState(d *schema.ResourceData) (bool, string, bool) {
 	return true, projectName, enabled
 }
 
+type gatewayLogConfigState struct {
+	present              bool
+	hasEnable            bool
+	enabled              bool
+	projectName          string
+	useDefaultProject    bool
+	hasUseDefaultProject bool
+}
+
+func gatewayLogConfigFeatureState(featureRaw map[string]interface{}) (gatewayLogConfigState, error) {
+	state := gatewayLogConfigState{present: featureRaw != nil}
+	if raw, found := featureRaw["enable"]; found {
+		if state.enabled, state.hasEnable = raw.(bool); !state.hasEnable {
+			return gatewayLogConfigState{}, fmt.Errorf("gateway feature enable is not a bool")
+		}
+	}
+	if raw, found := featureRaw["projectName"]; found {
+		var ok bool
+		if state.projectName, ok = raw.(string); !ok {
+			return gatewayLogConfigState{}, fmt.Errorf("gateway feature projectName is not a string")
+		}
+	}
+	if raw, found := featureRaw["useDefaultProject"]; found {
+		if state.useDefaultProject, state.hasUseDefaultProject = raw.(bool); !state.hasUseDefaultProject {
+			return gatewayLogConfigState{}, fmt.Errorf("gateway feature useDefaultProject is not a bool")
+		}
+	}
+	return state, nil
+}
+
+func (s *Service) readGatewayLogConfig(gatewayID string) (gatewayLogConfigState, error) {
+	featureRaw, err := s.DescribeApigGatewayFeature(gatewayID, gatewayLogConfigFeatureName)
+	if err != nil {
+		return gatewayLogConfigState{}, err
+	}
+	state, err := gatewayLogConfigFeatureState(featureRaw)
+	if err != nil {
+		return state, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, gatewayID, gatewayLogConfigFeatureName, featureRaw)
+	}
+	return state, nil
+}
+
+func gatewayLogConfigConverged(state gatewayLogConfigState, enable bool, projectName string) bool {
+	if !state.present || !state.hasEnable || state.enabled != enable {
+		return false
+	}
+	if !enable {
+		return state.projectName == projectName
+	}
+	if projectName != "" {
+		return state.projectName == projectName && !state.useDefaultProject
+	}
+	return state.useDefaultProject || (!state.hasUseDefaultProject && state.projectName == "")
+}
+
 func suppressGatewayLogConfigProjectOmission(key, old, new string, d *schema.ResourceData) bool {
+	return gatewayLogConfigProjectOmitted(d)
+}
+
+func gatewayLogConfigProjectOmitted(d *schema.ResourceData) bool {
 	raw := d.GetRawConfig()
 	if raw.IsNull() || !raw.IsKnown() {
 		return false
@@ -695,6 +743,85 @@ func suppressGatewayLogConfigProjectOmission(key, old, new string, d *schema.Res
 	}
 	projectName := sls.Index(cty.NumberIntVal(0)).GetAttr("project_name")
 	return projectName.IsKnown() && projectName.IsNull()
+}
+
+func updateGatewayLogConfig(d *schema.ResourceData, service *Service) error {
+	deadline := time.Now().Add(d.Timeout(schema.TimeoutUpdate))
+	gatewayID := d.Id()
+	remainingTimeout := func() (time.Duration, error) {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return 0, fmt.Errorf("timed out updating gateway %s feature %s", gatewayID, gatewayLogConfigFeatureName)
+		}
+		return remaining, nil
+	}
+	put := func(enable bool, projectName string) error {
+		if _, err := remainingTimeout(); err != nil {
+			return err
+		}
+		value := map[string]interface{}{"enable": enable}
+		if projectName != "" {
+			value["projectName"] = projectName
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return err
+		}
+		return service.UpdateApigGatewayFeature(gatewayID, gatewayLogConfigFeatureName, string(encoded))
+	}
+	waitFor := func(target string, converged func(gatewayLogConfigState) bool) error {
+		remaining, err := remainingTimeout()
+		if err != nil {
+			return err
+		}
+		stateConf := helper.BuildStateConf([]string{"pending"}, []string{target}, remaining, 0, func() (interface{}, string, error) {
+			state, err := service.readGatewayLogConfig(gatewayID)
+			if err != nil {
+				return nil, "", err
+			}
+			if converged(state) {
+				return state, target, nil
+			}
+			return state, "pending", nil
+		})
+		if _, err := stateConf.WaitForState(); err != nil {
+			return fmt.Errorf("waiting for gateway %s feature %s: %w", gatewayID, gatewayLogConfigFeatureName, err)
+		}
+		return nil
+	}
+
+	_, projectName, enable := gatewayLogConfigCurrentState(d)
+	current, err := service.readGatewayLogConfig(gatewayID)
+	if err != nil {
+		return err
+	}
+	if projectName == "" && !current.useDefaultProject && current.projectName != "" && gatewayLogConfigProjectOmitted(d) {
+		projectName = current.projectName
+	}
+	if gatewayLogConfigConverged(current, enable, projectName) {
+		return nil
+	}
+
+	// An enabled gateway must stop delivery before it can bind to another project.
+	rebind := enable && current.enabled && ((projectName != "" && (current.projectName != projectName || current.useDefaultProject)) ||
+		(projectName == "" && !current.useDefaultProject && current.projectName != ""))
+	if rebind {
+		if err := put(false, ""); err != nil {
+			return err
+		}
+		if err := waitFor("disabled", func(state gatewayLogConfigState) bool { return state.present && state.hasEnable && !state.enabled }); err != nil {
+			return err
+		}
+	}
+	if err := put(enable, projectName); err != nil {
+		if rebind {
+			return fmt.Errorf("gateway %s access log delivery was disabled, but enabling it with target projectName=%q failed; apply again to restore delivery: %w", gatewayID, projectName, err)
+		}
+		return err
+	}
+	return waitFor(fmt.Sprintf("enable=%t, projectName=%q", enable, projectName), func(state gatewayLogConfigState) bool {
+		return gatewayLogConfigConverged(state, enable, projectName)
+	})
 }
 
 func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
@@ -780,73 +907,8 @@ func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	if d.HasChange("log_config") {
-		apigServiceV2 := NewService(client)
-		enable := false
-		projectName := ""
-		if v := d.Get("log_config"); !helper.IsNil(v) {
-			enableRaw, _ := jsonpath.Get("$[0].sls[0].enable", v)
-			enable = fmt.Sprint(enableRaw) == "true"
-			projectNameRaw, _ := jsonpath.Get("$[0].sls[0].project_name", v)
-			if projectNameRaw != nil {
-				projectName = fmt.Sprint(projectNameRaw)
-			}
-		}
-		featureAction := fmt.Sprintf("/v1/gateways/%s/gateway-features/%s", gatewayId, gatewayLogFeatureName)
-		// UpdateGatewayFeature replaces the whole value, so keep keys this resource does not manage.
-		featureValue := make(map[string]interface{})
-		currentFeature, featureErr := apigServiceV2.DescribeApigGatewayFeature(gatewayId, gatewayLogFeatureName)
-		if featureErr != nil {
-			return errs.WrapError(featureErr)
-		}
-		for k, v := range currentFeature {
-			featureValue[k] = v
-		}
-		featureValue["gatewayId"] = gatewayId
-		featureValue["enable"] = enable
-		featureValue["projectName"] = projectName
-		encodedValue, marshalErr := json.Marshal(featureValue)
-		if marshalErr != nil {
-			return marshalErr
-		}
-		if err := apigServiceV2.UpdateApigGatewayFeature(gatewayId, gatewayLogFeatureName, string(encodedValue)); err != nil {
+		if err := updateGatewayLogConfig(d, NewService(client)); err != nil {
 			return errs.WrapError(err)
-		}
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			featureRaw, err := apigServiceV2.DescribeApigGatewayFeature(gatewayId, gatewayLogFeatureName)
-			if err != nil {
-				if helper.ClassifyRetryError(err, nil) != helper.RetryClassNonRetryable {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			currentEnable := false
-			currentProjectName := ""
-			if featureRaw != nil {
-				if raw, ok := featureRaw["projectName"]; ok {
-					value, ok := raw.(string)
-					if !ok {
-						return retry.NonRetryableError(errs.WrapErrorf(errs.Error("gateway feature projectName is not a string"), errs.FailedGetAttributeMsg, gatewayId, gatewayLogFeatureName, featureRaw))
-					}
-					currentProjectName = value
-				}
-				if raw, ok := featureRaw["enable"]; ok {
-					value, ok := raw.(bool)
-					if !ok {
-						return retry.NonRetryableError(errs.WrapErrorf(errs.Error("gateway feature enable is not a bool"), errs.FailedGetAttributeMsg, gatewayId, gatewayLogFeatureName, featureRaw))
-					}
-					currentEnable = value
-				}
-			}
-			if currentEnable != enable || currentProjectName != projectName {
-				wait()
-				return retry.RetryableError(fmt.Errorf("gateway feature %s not converged: enable=%t, project_name=%q", gatewayLogFeatureName, currentEnable, currentProjectName))
-			}
-			return nil
-		})
-		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), featureAction, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
 

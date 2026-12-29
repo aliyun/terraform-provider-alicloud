@@ -44,8 +44,8 @@ resource "alicloud_threat_detection_unknown_threat_detect_strategy" "default" {
 
 The following arguments are supported:
 
-* `name` - (Required, String) The name of the strategy.
-* `asset_selection_type` - (Required, ForceNew, String) The asset selection identifier of the server scope that the strategy applies to. The value uses the `UNKNOWN_THREAT_DETECT_CONFIG_*` form and is returned by `ListUnknownThreatDetectStrategy` as `AssetSelectionType`. In the Security Center console the server scope is chosen when the Agentic-EDR strategy is created under Protection Settings > Host Protection > Intelligent Behavior Analysis. Changing this creates a new strategy.
+* `name` - (Required, String) The name of the strategy. The name must be non-empty.
+* `asset_selection_type` - (Required, ForceNew, String) The asset selection identifier of the server scope that the strategy applies to. The value must be non-empty. It uses the `UNKNOWN_THREAT_DETECT_CONFIG_*` form and is returned by `ListUnknownThreatDetectStrategy` as `AssetSelectionType`. In the Security Center console the server scope is chosen when the Agentic-EDR strategy is created under Protection Settings > Host Protection > Intelligent Behavior Analysis. Changing this creates a new strategy.
 * `study_mode` - (Required, String) The whitelist match mode. Valid values: `path` (match by process file path) and `hash` (match by the process file MD5 hash).
 * `duration_days_after_init` - (Required, Int) The number of days the model learns after it is initially established, after which the learning period ends. The Agentic-EDR guidance recommends at least 7 days, and 14 days or more for workloads with a weekly cycle.
 * `duration_days_after_stop` - (Required, Int) The number of days without a new process after which the model ends the learning phase automatically.

@@ -1,6 +1,7 @@
 package fc
 
 import (
+	"fmt"
 	"regexp"
 
 	"github.com/aliyun/fc-go-sdk"
@@ -11,6 +12,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
+
+// fcCustomDomainsMaxPages bounds the ListCustomDomains NextToken walk so a
+// non-terminating token cannot loop forever; reaching the cap returns an error
+// instead of a silently partial result.
+const fcCustomDomainsMaxPages = 1000
 
 func dataSourceAlicloudFcCustomDomains() *schema.Resource {
 	return &schema.Resource{
@@ -140,7 +146,7 @@ func dataSourceAlicloudFcCustomDomainsRead(d *schema.ResourceData, meta interfac
 	var names []string
 	var customDomainMappings []map[string]interface{}
 	nextToken := ""
-	for {
+	for page := 1; page <= fcCustomDomainsMaxPages; page++ {
 		request := fc.NewListCustomDomainsInput()
 		if nextToken != "" {
 			request.NextToken = &nextToken
@@ -161,10 +167,9 @@ func dataSourceAlicloudFcCustomDomainsRead(d *schema.ResourceData, meta interfac
 			break
 		}
 
-		if response.CustomDomains == nil || len(response.CustomDomains) < 1 {
-			break
-		}
-
+		// An empty CustomDomains page is not a pagination terminator: ListCustomDomains
+		// is token-based, so an empty page with a non-empty NextToken must still be
+		// followed until the token is empty.
 		for _, domain := range response.CustomDomains {
 			if domain == nil {
 				continue
@@ -238,6 +243,11 @@ func dataSourceAlicloudFcCustomDomainsRead(d *schema.ResourceData, meta interfac
 		}
 		if nextToken == "" {
 			break
+		}
+		if page == fcCustomDomainsMaxPages {
+			return errs.WrapErrorf(
+				fmt.Errorf("ListCustomDomains returned a non-empty NextToken for %d consecutive pages, so pagination did not terminate", fcCustomDomainsMaxPages),
+				errs.DataDefaultErrorMsg, "alicloud_fc_custom_domains", "ListCustomDomains", errs.FcGoSdk)
 		}
 	}
 

@@ -17,13 +17,21 @@ This data source provides the Ros Stacks of the current Alibaba Cloud user.
 Basic Usage
 
 ```terraform
+resource "alicloud_ros_stack" "example" {
+  stack_name    = "tf-example-ros-stacks"
+  template_body = <<-EOF
+    {
+      "ROSTemplateFormatVersion": "2015-09-01"
+    }
+    EOF
+}
+
 data "alicloud_ros_stacks" "example" {
-  ids        = ["example_value"]
-  name_regex = "the_resource_name"
+  ids = [alicloud_ros_stack.example.id]
 }
 
 output "first_ros_stack_id" {
-  value = data.alicloud_ros_stacks.example.stacks.0.id
+  value = try(data.alicloud_ros_stacks.example.stacks[0].id, null)
 }
 ```
 

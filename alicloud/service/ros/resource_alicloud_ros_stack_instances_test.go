@@ -9,6 +9,9 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ros"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -296,6 +299,144 @@ resource "alicloud_ros_stack_group" "default" {
 `, name)
 }
 
+func TestUnitRosStackInstancesDeploymentTargetsAccountLimit(t *testing.T) {
+	var target *schema.Resource
+	for _, r := range ros.ServicePackage().SDKResources {
+		if r.TypeName == "alicloud_ros_stack_instances" {
+			target = r.Factory()
+			break
+		}
+	}
+	if target == nil {
+		t.Fatal("resource alicloud_ros_stack_instances not found")
+	}
+
+	deploymentTargets, ok := target.Schema["deployment_targets"].Elem.(*schema.Resource)
+	if !ok {
+		t.Fatal("deployment_targets Elem is not a resource")
+	}
+
+	for _, tc := range []struct {
+		name string
+		got  int
+		want int
+	}{
+		{"deployment_targets.account_ids", deploymentTargets.Schema["account_ids"].MaxItems, 50},
+		{"deployment_targets.rd_folder_ids", deploymentTargets.Schema["rd_folder_ids"].MaxItems, 20},
+		{"account_ids", target.Schema["account_ids"].MaxItems, 50},
+	} {
+		if tc.got != tc.want {
+			t.Fatalf("%s MaxItems = %d, want %d", tc.name, tc.got, tc.want)
+		}
+	}
+
+	accountIDs := func(n int) []interface{} {
+		ids := make([]interface{}, n)
+		for i := range ids {
+			ids[i] = fmt.Sprintf("1000000000%06d", i)
+		}
+		return ids
+	}
+	folderIDs := func(n int) []interface{} {
+		ids := make([]interface{}, n)
+		for i := range ids {
+			ids[i] = fmt.Sprintf("fd-%06d", i)
+		}
+		return ids
+	}
+	serviceManagedConfig := func(accountCount, folderCount int) map[string]interface{} {
+		targets := map[string]interface{}{}
+		if accountCount > 0 {
+			targets["account_ids"] = accountIDs(accountCount)
+		}
+		if folderCount > 0 {
+			targets["rd_folder_ids"] = folderIDs(folderCount)
+		}
+		return map[string]interface{}{
+			"stack_group_name":   "test-stack-group",
+			"region_ids":         []interface{}{"cn-hangzhou"},
+			"deployment_targets": []interface{}{targets},
+		}
+	}
+
+	testCases := []struct {
+		name        string
+		config      map[string]interface{}
+		wantDetails []string
+	}{
+		{
+			name:   "30 service-managed account ids accepted",
+			config: serviceManagedConfig(30, 0),
+		},
+		{
+			name:   "31 service-managed account ids accepted",
+			config: serviceManagedConfig(31, 0),
+		},
+		{
+			name:   "50 service-managed account ids accepted",
+			config: serviceManagedConfig(50, 0),
+		},
+		{
+			name:   "50 service-managed account ids with 20 rd folder ids accepted",
+			config: serviceManagedConfig(50, 20),
+		},
+		{
+			name:        "51 service-managed account ids rejected",
+			config:      serviceManagedConfig(51, 0),
+			wantDetails: []string{"deployment_targets.0.account_ids supports 50 item maximum, but config has 51 declared."},
+		},
+		{
+			name:   "20 rd folder ids accepted",
+			config: serviceManagedConfig(0, 20),
+		},
+		{
+			name:        "21 rd folder ids rejected",
+			config:      serviceManagedConfig(0, 21),
+			wantDetails: []string{"deployment_targets.0.rd_folder_ids supports 20 item maximum, but config has 21 declared."},
+		},
+		{
+			name: "50 self-managed account ids accepted",
+			config: map[string]interface{}{
+				"stack_group_name": "test-stack-group",
+				"region_ids":       []interface{}{"cn-hangzhou"},
+				"account_ids":      accountIDs(50),
+			},
+		},
+		{
+			name: "51 self-managed account ids rejected",
+			config: map[string]interface{}{
+				"stack_group_name": "test-stack-group",
+				"region_ids":       []interface{}{"cn-hangzhou"},
+				"account_ids":      accountIDs(51),
+			},
+			wantDetails: []string{"Attribute account_ids supports 50 item maximum, but config has 51 declared."},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var details []string
+			for _, diagnostic := range target.Validate(sdkterraform.NewResourceConfigRaw(tc.config)) {
+				if diagnostic.Severity == diag.Error {
+					details = append(details, diagnostic.Detail)
+				}
+			}
+			if len(tc.wantDetails) == 0 {
+				if len(details) != 0 {
+					t.Fatalf("expected no validation errors, got %v", details)
+				}
+				return
+			}
+			joined := strings.Join(details, "\n")
+			for _, want := range tc.wantDetails {
+				if !strings.Contains(joined, want) {
+					t.Fatalf("expected validation error %q, got %v", want, details)
+				}
+			}
+		})
+	}
+}
+
 func TestUnitRosStackInstancesStackGroupNameValidation(t *testing.T) {
 	validateFuncs := map[string]func(interface{}, string) ([]string, []error){}
 	for _, r := range ros.ServicePackage().SDKResources {
@@ -354,5 +495,52 @@ func TestUnitRosStackInstancesStackGroupNameValidation(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestUnitRosStackInstancesTimeoutInMinutesValidation(t *testing.T) {
+	var (
+		validate func(interface{}, string) ([]string, []error)
+		def      interface{}
+	)
+	for _, r := range ros.ServicePackage().SDKResources {
+		if r.TypeName == "alicloud_ros_stack_instances" {
+			timeoutSchema := r.Factory().Schema["timeout_in_minutes"]
+			validate = timeoutSchema.ValidateFunc
+			def = timeoutSchema.Default
+			break
+		}
+	}
+	if validate == nil {
+		t.Fatal("resource alicloud_ros_stack_instances timeout_in_minutes has no ValidateFunc")
+	}
+	if def != 60 {
+		t.Fatalf("timeout_in_minutes default = %v, want 60", def)
+	}
+
+	testCases := []struct {
+		name    string
+		value   int
+		wantErr bool
+	}{
+		{"below contract minimum", 1, true},
+		{"one below contract minimum", 9, true},
+		{"contract minimum", 10, false},
+		{"default value", 60, false},
+		{"contract maximum", 1440, false},
+		{"above contract maximum", 1441, true},
+		{"zero", 0, true},
+		{"negative", -1, true},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := validate(tc.value, "timeout_in_minutes")
+			if tc.wantErr && len(errs) == 0 {
+				t.Fatalf("value %d should be rejected", tc.value)
+			}
+			if !tc.wantErr && len(errs) > 0 {
+				t.Fatalf("value %d should be accepted, got %v", tc.value, errs)
+			}
+		})
 	}
 }

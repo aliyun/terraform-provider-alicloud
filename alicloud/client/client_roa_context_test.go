@@ -275,6 +275,36 @@ func TestUnitRoaWithContextMapsServiceErrors(t *testing.T) {
 	require.NotNil(t, got)
 }
 
+func TestUnitRoaWithContextMapsErrorPayloadKeys(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		payload   string
+		wantCode  string
+		wantText  string
+		requestID string
+	}{
+		{name: "uppercase", payload: `{"Code":"InvalidParameterValue","Message":"bad workspace","RequestId":"req-1"}`, wantCode: "InvalidParameterValue", wantText: "bad workspace", requestID: "req-1"},
+		{name: "lowercase", payload: `{"code":"DatabaseError.RecordNotFound","message":"record missing","requestId":"req-2"}`, wantCode: "DatabaseError.RecordNotFound", wantText: "record missing", requestID: "req-2"},
+		{name: "null uppercase falls back", payload: `{"Code":null,"code":"NotFound.RouteNotFound","Message":null,"message":"route missing","RequestId":null,"requestId":"req-3"}`, wantCode: "NotFound.RouteNotFound", wantText: "route missing", requestID: "req-3"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := roaContextTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(tc.payload))
+			}), 0, 0)
+
+			_, err := client.RoaWithContext(context.Background(), "GET", "Cms", "2024-03-30", "/subscriptions/sub-1", nil, nil, nil)
+			var sdkErr *tea.SDKError
+			require.True(t, errors.As(err, &sdkErr), "error = %v", err)
+			require.Equal(t, tc.wantCode, tea.StringValue(sdkErr.Code))
+			require.Equal(t, http.StatusBadRequest, tea.IntValue(sdkErr.StatusCode))
+			require.Contains(t, tea.StringValue(sdkErr.Message), tc.wantText)
+			require.Contains(t, tea.StringValue(sdkErr.Message), tc.requestID)
+		})
+	}
+}
+
 // TestUnitRoaWithContextReportsDecodeFailure proves a success status with a
 // truncated body returns a plain error, which the resource classifies as an
 // unknown write outcome, instead of a successful empty result.

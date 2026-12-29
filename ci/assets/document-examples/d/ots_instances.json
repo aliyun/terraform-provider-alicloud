@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "33203ab4361359120e4b74f720673e8b75d12902f35419f099d640f6d694483d",
+      "ready": true,
+      "mainTf": "resource \"alicloud_ots_instance\" \"default\" {\n  name          = \"tf-ots-doc-ds1\"\n  description   = \"tf-ots-doc-ds1\"\n  instance_type = \"Capacity\"\n  tags = {\n    Created = \"TF\"\n    For     = \"acceptance test\"\n  }\n}\n\ndata \"alicloud_ots_instances\" \"instances_ds\" {\n  ids         = [alicloud_ots_instance.default.id]\n  output_file = \"instances.txt\"\n}\n\noutput \"first_instance_id\" {\n  value = \"${data.alicloud_ots_instances.instances_ds.instances.0.id}\"\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-2",
+      "blocks": [
+        2
+      ],
+      "originalSha256": "e966a9f849043fc704a1037aa9fcc3ad674f90af0418606c0f98065d8b07463d",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

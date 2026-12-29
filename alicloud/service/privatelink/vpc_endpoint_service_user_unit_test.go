@@ -29,7 +29,7 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUser(t *testing.T) {
 	dExisted, _ := schema.InternalMap(p["alicloud_privatelink_vpc_endpoint_service_user"].Schema).Data(nil, nil)
 	dInit.MarkNewResource()
 	attributes := map[string]interface{}{
-		"user_id":    "AddUserToVpcEndpointServiceValue",
+		"user_id":    "1234567890",
 		"service_id": "AddUserToVpcEndpointServiceValue",
 		"dry_run":    false,
 	}
@@ -52,7 +52,7 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUser(t *testing.T) {
 	ReadMockResponse := map[string]interface{}{
 		// ListVpcEndpointServiceUsers
 		"Users": []interface{}{
-			map[string]interface{}{},
+			map[string]interface{}{"UserId": 1234567890},
 		},
 	}
 	CreateMockResponse := map[string]interface{}{
@@ -135,8 +135,11 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUser(t *testing.T) {
 	}
 
 	// Update
+	// dExisted carries no pending changes, so Update returns without any
+	// API call; the update lifecycle itself is covered by
+	// TestUnitAlicloudPrivatelinkVpcEndpointServiceUserUpdateRemoveNotFound.
 	err = resourceAliCloudPrivateLinkVpcEndpointServiceUserUpdate(dExisted, rawClient)
-	assert.NotNil(t, err)
+	assert.NoError(t, err)
 
 	// Read
 	attributesDiff := map[string]interface{}{}
@@ -318,6 +321,22 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUserRawConfigValidation(t *tes
 			userId:  "1234567890",
 			userArn: "acs:ram:*:*:user/foo",
 		},
+		{
+			name:    "leading-zero arn of the same account as user_id is allowed",
+			userId:  "1234567890",
+			userArn: "acs:ram:*:01234567890:*",
+		},
+		{
+			name:    "leading-zero user_id with the arn of the same account is allowed",
+			userId:  "0123456789",
+			userArn: "acs:ram:*:123456789:*",
+		},
+		{
+			name:      "leading-zero arn of another account is still rejected",
+			userId:    "1234567890",
+			userArn:   "acs:ram:*:009876543210:*",
+			wantError: `resolves to account "9876543210", which conflicts with the explicitly configured user_id "1234567890"`,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -468,6 +487,14 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUserImportState(t *testing.T) 
 			id:   "epsrv-unit:1234567890:acs:ram:*:1234567890:*",
 		},
 		{
+			name: "leading-zero user_id segment with the decimal arn of the same account imports",
+			id:   "epsrv-unit:0123456789:acs:ram:*:123456789:*",
+		},
+		{
+			name: "raw unnormalizable arn segment imports without rewrite",
+			id:   "epsrv-unit:1234567890:alice",
+		},
+		{
 			name: "two-part id imports",
 			id:   "epsrv-unit:1234567890",
 		},
@@ -503,6 +530,180 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUserImportState(t *testing.T) 
 			if !strings.Contains(err.Error(), tc.wantError) {
 				t.Fatalf("import rejection = %q, want it to contain %q", err.Error(), tc.wantError)
 			}
+		})
+	}
+}
+
+func TestUnitPrivateLinkEndpointServiceUserUid(t *testing.T) {
+	cases := []struct {
+		name  string
+		value interface{}
+		want  int64
+		ok    bool
+	}{
+		{name: "int", value: 123, want: 123, ok: true},
+		{name: "int64 max", value: int64(9223372036854775807), want: 9223372036854775807, ok: true},
+		{name: "integral float64", value: float64(123), want: 123, ok: true},
+		{name: "fractional float64", value: 123.5, ok: false},
+		{name: "float64 overflow", value: float64(1 << 63), ok: false},
+		{name: "json number", value: json.Number("9223372036854775807"), want: 9223372036854775807, ok: true},
+		{name: "json fractional number", value: json.Number("12.5"), ok: false},
+		{name: "decimal string", value: "123", want: 123, ok: true},
+		{name: "signed string", value: "+123", ok: false},
+		{name: "negative string", value: "-123", ok: false},
+		{name: "non numeric string", value: "12a", ok: false},
+		{name: "empty string", value: "", ok: false},
+		{name: "nil", value: nil, ok: false},
+		{name: "bool", value: true, ok: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := privateLinkEndpointServiceUserUid(tc.value)
+			assert.Equal(t, tc.ok, ok)
+			if tc.ok {
+				assert.Equal(t, tc.want, got)
+			}
+		})
+	}
+}
+
+func TestUnitPrivateLinkEndpointServiceUserCreateRejectsConflictWithoutRequest(t *testing.T) {
+	d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+		"service_id": "epsrv-test",
+		"user_id":    "1234567890123456",
+		"user_arn":   "acs:ram:*:6543210987654321:*",
+	})
+	d.MarkNewResource()
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		calls++
+		return map[string]interface{}{}, nil
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserCreate(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.ErrorContains(t, err, "Mismatch.UserIdAndUserArn")
+	assert.Zero(t, calls)
+	assert.Empty(t, d.Id())
+}
+
+func TestUnitPrivateLinkEndpointServiceUserReadUidOnlyClearsResponseArn(t *testing.T) {
+	d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+		"service_id": "epsrv-test",
+		"user_id":    "1234567890123456",
+	})
+	d.SetId("epsrv-test:1234567890123456")
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		calls++
+		assert.Equal(t, "ListVpcEndpointServiceUsers", action)
+		assert.Equal(t, "Users", query["UserListType"])
+		return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+			"UserId":  json.Number("1234567890123456"),
+			"UserARN": "acs:ram:*:1234567890123456:*",
+		}}}, nil
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.NoError(t, err)
+	assert.Equal(t, 1, calls)
+	assert.Equal(t, "1234567890123456", d.Get("user_id"))
+	assert.Empty(t, d.Get("user_arn"))
+	assert.Equal(t, "epsrv-test:1234567890123456", d.Id())
+}
+
+func TestUnitPrivateLinkEndpointServiceUserLegacyEquivalentArnUpgrade(t *testing.T) {
+	const (
+		legacyId = "epsrv-test:1234567890123456"
+		userId   = "1234567890123456"
+		userArn  = "acs:ram:*:1234567890123456:*"
+	)
+	config := map[string]interface{}{
+		"service_id": "epsrv-test",
+		"user_id":    userId,
+		"user_arn":   userArn,
+	}
+	raw := serviceUserUnitRawConfig(serviceUserUnitAttr(userId), serviceUserUnitAttr(userArn))
+	state := serviceUserUnitState(t, legacyId, config, raw)
+	var actions []string
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		actions = append(actions, action)
+		assert.Equal(t, "ListVpcEndpointServiceUsers", action)
+		assert.Equal(t, "Users", query["UserListType"])
+		return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+			"UserId":  json.Number(userId),
+			"UserARN": userArn,
+		}}}, nil
+	})
+	defer patches.Reset()
+
+	for cycle := 1; cycle <= 2; cycle++ {
+		refreshState := state
+		refreshState.RawConfig = cty.NullVal(cty.EmptyObject)
+		data, err := schema.InternalMap(ResourceVpcEndpointServiceUser().Schema).Data(refreshState, nil)
+		if err != nil {
+			t.Fatalf("cycle %d: failed to build legacy state reader: %s", cycle, err)
+		}
+		if err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(data, &tfclient.AliyunClient{}); err != nil {
+			t.Fatalf("cycle %d: legacy state refresh failed: %s", cycle, err)
+		}
+		assert.Equal(t, legacyId, data.Id())
+		assert.Equal(t, userId, data.Get("user_id"))
+		assert.Equal(t, userArn, data.Get("user_arn"))
+
+		state = data.State()
+		state.RawConfig = raw
+		diff, err := ResourceVpcEndpointServiceUser().Diff(context.Background(), state, sdkterraform.NewResourceConfigRaw(config), nil)
+		if err != nil {
+			t.Fatalf("cycle %d: unchanged legacy config produced an error: %s", cycle, err)
+		}
+		if diff != nil && !diff.Empty() {
+			t.Fatalf("cycle %d: unchanged legacy config produced a diff: %#v", cycle, diff)
+		}
+	}
+	assert.Equal(t, []string{"ListVpcEndpointServiceUsers", "ListVpcEndpointServiceUsers"}, actions)
+}
+
+func TestUnitPrivateLinkEndpointServiceUserReadClassifiesResponses(t *testing.T) {
+	id := "epsrv-test:1234567890123456"
+	cases := []struct {
+		name      string
+		response  map[string]interface{}
+		notFound  bool
+		wantError bool
+	}{
+		{name: "missing list", response: map[string]interface{}{}, notFound: true},
+		{name: "empty list", response: map[string]interface{}{"Users": []interface{}{}}, notFound: true},
+		{name: "null list", response: map[string]interface{}{"Users": nil}, wantError: true},
+		{name: "non array list", response: map[string]interface{}{"Users": "bad"}, wantError: true},
+		{name: "non object entry", response: map[string]interface{}{"Users": []interface{}{"bad"}}, wantError: true},
+		{name: "missing uid", response: map[string]interface{}{"Users": []interface{}{map[string]interface{}{}}}, wantError: true},
+		{name: "null uid", response: map[string]interface{}{"Users": []interface{}{map[string]interface{}{"UserId": nil}}}, wantError: true},
+		{name: "fractional uid", response: map[string]interface{}{"Users": []interface{}{map[string]interface{}{"UserId": 123.5}}}, wantError: true},
+		{name: "overflow uid", response: map[string]interface{}{"Users": []interface{}{map[string]interface{}{"UserId": float64(1 << 63)}}}, wantError: true},
+		{name: "second exact match", response: map[string]interface{}{"Users": []interface{}{map[string]interface{}{"UserId": json.Number("1")}, map[string]interface{}{"UserId": json.Number("1234567890123456")}}}},
+		{name: "no match", response: map[string]interface{}{"Users": []interface{}{map[string]interface{}{"UserId": json.Number("1")}}}, notFound: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			service := &PrivateLinkServiceV2{client: &tfclient.AliyunClient{}}
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+				return tc.response, nil
+			})
+			object, err := service.DescribePrivateLinkVpcEndpointServiceUser(id)
+			patches.Reset()
+			if tc.wantError {
+				assert.Error(t, err)
+				assert.False(t, errs.NotFoundError(err))
+				assert.Nil(t, object)
+				return
+			}
+			if tc.notFound {
+				assert.Error(t, err)
+				assert.True(t, errs.NotFoundError(err))
+				return
+			}
+			assert.NoError(t, err)
+			assert.NotNil(t, object)
 		})
 	}
 }
@@ -658,6 +859,153 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUserDeleteNotFound(t *testing.
 	}
 }
 
+func TestUnitPrivateLinkEndpointServiceUserReadRejectsInvalidArn(t *testing.T) {
+	service := &PrivateLinkServiceV2{client: &tfclient.AliyunClient{}}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		return map[string]interface{}{"UserARNs": []interface{}{map[string]interface{}{"UserARN": "not-an-arn"}}}, nil
+	})
+	object, err := service.DescribePrivateLinkVpcEndpointServiceUser("epsrv-test::acs:ram:*:1234567890123456:*")
+	patches.Reset()
+	assert.Error(t, err)
+	assert.False(t, errs.NotFoundError(err))
+	assert.Nil(t, object)
+}
+
+func TestUnitPrivateLinkEndpointServiceUserDeleteUsesSingleIdIdentity(t *testing.T) {
+	d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+		"service_id": "epsrv-test",
+		"user_id":    "legacy-non-numeric-user",
+		"user_arn":   "not-an-arn",
+	})
+	d.SetId("epsrv-test:1234567890123456")
+	var got map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		assert.Equal(t, "RemoveUserFromVpcEndpointService", action)
+		got = body
+		return map[string]interface{}{}, nil
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserDelete(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.NoError(t, err)
+	assert.Equal(t, "1234567890123456", got["UserId"])
+	assert.NotContains(t, got, "UserARN")
+}
+
+// TestUnitPrivateLinkEndpointServiceUsersMergesViews covers the default query
+// with user_list_type unset: both whitelist views are fetched, deduplicated by
+// user_id, and the UserARNs view is authoritative for the ARN.
+func TestUnitPrivateLinkEndpointServiceUsersMergesViews(t *testing.T) {
+	d := schema.TestResourceDataRaw(t, DataSourceVpcEndpointServiceUsers().Schema, map[string]interface{}{"service_id": "epsrv-test"})
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, request map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		calls++
+		switch request["UserListType"] {
+		case "Users":
+			return map[string]interface{}{"Users": []interface{}{map[string]interface{}{"UserId": json.Number("1234567890123456")}}}, nil
+		case "UserARNs":
+			return map[string]interface{}{"UserARNs": []interface{}{map[string]interface{}{"UserARN": "acs:ram:*:1234567890123456:*"}}}, nil
+		}
+		return map[string]interface{}{}, nil
+	})
+	err := dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.NoError(t, err)
+	assert.Equal(t, 2, calls)
+	users := d.Get("users").([]interface{})
+	assert.Len(t, users, 1)
+	entry := users[0].(map[string]interface{})
+	assert.Equal(t, "epsrv-test:1234567890123456", entry["id"])
+	assert.Equal(t, "1234567890123456", entry["user_id"])
+	assert.Equal(t, "acs:ram:*:1234567890123456:*", entry["user_arn"])
+	assert.Equal(t, []interface{}{"epsrv-test:1234567890123456"}, d.Get("ids"))
+}
+
+// TestUnitPrivateLinkEndpointServiceUsersFollowsNextTokenWithoutSupplementaryKey
+// covers the merged default query: a page from the supplementary UserARNs view
+// that omits its list key must not stop pagination, or later pages of the view
+// would be silently dropped.
+func TestUnitPrivateLinkEndpointServiceUsersFollowsNextTokenWithoutSupplementaryKey(t *testing.T) {
+	d := schema.TestResourceDataRaw(t, DataSourceVpcEndpointServiceUsers().Schema, map[string]interface{}{"service_id": "epsrv-test"})
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, request map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		calls++
+		switch request["UserListType"] {
+		case "Users":
+			return map[string]interface{}{"Users": []interface{}{map[string]interface{}{"UserId": json.Number("111")}}}, nil
+		case "UserARNs":
+			if request["NextToken"] == "page-2" {
+				return map[string]interface{}{"UserARNs": []interface{}{map[string]interface{}{"UserARN": "acs:ram:*:222:*"}}}, nil
+			}
+			// The first page of the supplementary view omits UserARNs but
+			// still reports a NextToken.
+			return map[string]interface{}{"NextToken": "page-2"}, nil
+		}
+		return map[string]interface{}{}, nil
+	})
+	err := dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.NoError(t, err)
+	assert.Equal(t, 3, calls)
+	users := d.Get("users").([]interface{})
+	assert.Len(t, users, 2)
+	assert.Equal(t, "epsrv-test:111", users[0].(map[string]interface{})["id"])
+	assert.Equal(t, "epsrv-test:222", users[1].(map[string]interface{})["id"])
+	assert.Equal(t, []interface{}{"epsrv-test:111", "epsrv-test:222"}, d.Get("ids"))
+}
+
+// TestUnitPrivateLinkEndpointServiceUserReadEmptyArnSegmentUidOnly covers an
+// id whose third segment is empty (<service_id>:<user_id>:): Read must treat
+// it as the two-segment form — the same parts[2] != "" classification Delete
+// and Update use — instead of failing to normalize an ARN of "".
+func TestUnitPrivateLinkEndpointServiceUserReadEmptyArnSegmentUidOnly(t *testing.T) {
+	d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+		"service_id": "epsrv-test",
+		"user_id":    "1234567890123456",
+	})
+	d.SetId("epsrv-test:1234567890123456:")
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		calls++
+		assert.Equal(t, "ListVpcEndpointServiceUsers", action)
+		assert.Equal(t, "Users", query["UserListType"])
+		return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+			"UserId":  json.Number("1234567890123456"),
+			"UserARN": "acs:ram:*:1234567890123456:*",
+		}}}, nil
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.NoError(t, err)
+	assert.Equal(t, 1, calls)
+	assert.Equal(t, "1234567890123456", d.Get("user_id"))
+	assert.Empty(t, d.Get("user_arn"))
+	assert.Equal(t, "epsrv-test:1234567890123456:", d.Id())
+}
+
+// TestUnitPrivateLinkEndpointServiceUsersRepeatedNextTokenErrors covers a
+// server that keeps answering with the same NextToken: the paging loop must
+// fail instead of following the repeated cursor forever, so a looping server
+// is never reported as a complete user list.
+func TestUnitPrivateLinkEndpointServiceUsersRepeatedNextTokenErrors(t *testing.T) {
+	d := schema.TestResourceDataRaw(t, DataSourceVpcEndpointServiceUsers().Schema, map[string]interface{}{"service_id": "epsrv-test"})
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, request map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		calls++
+		switch request["UserListType"] {
+		case "Users":
+			return map[string]interface{}{
+				"Users":     []interface{}{map[string]interface{}{"UserId": json.Number("111")}},
+				"NextToken": "page-2",
+			}, nil
+		}
+		return map[string]interface{}{}, nil
+	})
+	err := dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.ErrorContains(t, err, "repeated NextToken")
+	assert.Equal(t, 2, calls)
+}
+
 // TestUnitAlicloudPrivatelinkVpcEndpointServiceUserUpdateRemoveNotFound covers
 // the update path that removes the old whitelist entry: an old entry (or
 // parent service) that returns EndpointServiceNotFound counts as already
@@ -713,8 +1061,14 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUserUpdateRemoveNotFound(t *te
 		if len(actions) < 2 || actions[0] != "RemoveUserFromVpcEndpointService" || actions[1] != "AddUserToVpcEndpointService" {
 			t.Fatalf("expected remove then add, got %v", actions)
 		}
-		if removeBody["ServiceId"] != "epsrv-unit" || removeBody["UserId"] != "1234567890" || removeBody["UserARN"] != oldArn {
+		// The id is authoritative for the old entry: a three-segment id removes
+		// by UserARN only, without a redundant UserId that could mismatch the
+		// account the ARN names.
+		if removeBody["ServiceId"] != "epsrv-unit" || removeBody["UserARN"] != oldArn {
 			t.Fatalf("unexpected remove request: %v", removeBody)
+		}
+		if _, hasUserId := removeBody["UserId"]; hasUserId {
+			t.Fatalf("remove request must not carry UserId alongside UserARN: %v", removeBody)
 		}
 		if addBody["ServiceId"] != "epsrv-unit" || addBody["UserARN"] != newArn {
 			t.Fatalf("unexpected add request: %v", addBody)
@@ -770,4 +1124,660 @@ func TestUnitAlicloudPrivatelinkVpcEndpointServiceUserUpdateRemoveNotFound(t *te
 			}
 		})
 	}
+}
+
+// TestUnitPrivateLinkEndpointServiceUserDeleteLegacyEmptySegmentStateArn
+// covers states created before user_arn joined the id, whose id is
+// <service_id>: with the configured value only in the user_arn attribute:
+// Delete must fall back to that value instead of sending a remove request
+// with no principal at all.
+func TestUnitPrivateLinkEndpointServiceUserDeleteLegacyEmptySegmentStateArn(t *testing.T) {
+	rawClient := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
+	cases := []struct {
+		name     string
+		stateArn string
+		wantArn  string
+	}{
+		{
+			name:     "account level arn",
+			stateArn: "acs:ram:*:1234567890123456:*",
+			wantArn:  "acs:ram:*:1234567890123456:*",
+		},
+		{
+			name:     "wildcard arn",
+			stateArn: "*",
+			wantArn:  "*",
+		},
+		{
+			name:     "bare account id is normalized",
+			stateArn: "1234567890123456",
+			wantArn:  "acs:ram:*:1234567890123456:*",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+				"service_id": "epsrv-legacy",
+				"user_arn":   tc.stateArn,
+			})
+			d.SetId("epsrv-legacy:")
+			var got map[string]interface{}
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+				assert.Equal(t, "RemoveUserFromVpcEndpointService", action)
+				got = body
+				return map[string]interface{}{}, nil
+			})
+			err := resourceAliCloudPrivateLinkVpcEndpointServiceUserDelete(d, rawClient)
+			patches.Reset()
+			assert.NoError(t, err)
+			assert.Equal(t, tc.wantArn, got["UserARN"])
+			assert.NotContains(t, got, "UserId")
+		})
+	}
+}
+
+// TestUnitPrivateLinkEndpointServiceUserDeleteLegacyEmptySegmentNoPrincipal
+// covers an id with no principal segment and no user_arn in the state: Delete
+// must fail before any request instead of sending a body the service cannot
+// resolve, so the caller keeps the state and the evidence.
+func TestUnitPrivateLinkEndpointServiceUserDeleteLegacyEmptySegmentNoPrincipal(t *testing.T) {
+	rawClient := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
+	d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+		"service_id": "epsrv-legacy",
+	})
+	d.SetId("epsrv-legacy:")
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		calls++
+		return map[string]interface{}{}, nil
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserDelete(d, rawClient)
+	patches.Reset()
+	assert.ErrorContains(t, err, "neither a user_id nor a user_arn")
+	assert.Equal(t, 0, calls)
+}
+
+// TestUnitPrivateLinkEndpointServiceUserReadLegacyEmptySegmentStateArn covers
+// Read on a pre-upgrade state whose id names no principal: the describe must
+// be derived from the state user_arn so the state keeps refreshing after the
+// upgrade instead of failing on the id grammar. The UserARNs view entries
+// carry no UserId, so the refreshed user_id must be backfilled from the
+// account uid of the state user_arn: writing it empty would break outputs
+// that depend on .user_id and ForceNew an unexpected replacement when the
+// configuration pins user_id to the account uid.
+func TestUnitPrivateLinkEndpointServiceUserReadLegacyEmptySegmentStateArn(t *testing.T) {
+	const legacyArn = "acs:ram:*:1234567890123456:*"
+	d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+		"service_id": "epsrv-legacy",
+		"user_arn":   legacyArn,
+	})
+	d.SetId("epsrv-legacy:")
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		calls++
+		assert.Equal(t, "ListVpcEndpointServiceUsers", action)
+		assert.Equal(t, "UserARNs", query["UserListType"])
+		assert.Equal(t, legacyArn, query["UserARN"])
+		return map[string]interface{}{"UserARNs": []interface{}{map[string]interface{}{"UserARN": legacyArn}}}, nil
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.NoError(t, err)
+	assert.Equal(t, 1, calls)
+	assert.Equal(t, "1234567890123456", d.Get("user_id"))
+	assert.Equal(t, legacyArn, d.Get("user_arn"))
+	assert.Equal(t, "epsrv-legacy:", d.Id())
+}
+
+// TestUnitPrivateLinkEndpointServiceUserUpdateLegacyEmptySegmentStateArn
+// covers Update on a pre-upgrade state whose id names no principal: the old
+// entry is removed by the prior user_arn from the state instead of sending an
+// empty UserId with no principal at all.
+func TestUnitPrivateLinkEndpointServiceUserUpdateLegacyEmptySegmentStateArn(t *testing.T) {
+	rawClient := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
+	const (
+		oldArn = "acs:ram:*:1234567890:*"
+		newArn = "acs:ram:*:9876543210:*"
+	)
+	var removeBody, addBody map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _, _, apiName string, _, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		switch apiName {
+		case "RemoveUserFromVpcEndpointService":
+			removeBody = body
+			return map[string]interface{}{}, nil
+		case "AddUserToVpcEndpointService":
+			addBody = body
+			return map[string]interface{}{"UserId": 9876543210}, nil
+		case "ListVpcEndpointServiceUsers":
+			return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+				"UserId":  json.Number("9876543210"),
+				"UserARN": newArn,
+			}}}, nil
+		default:
+			return nil, fmt.Errorf("unexpected API call %s", apiName)
+		}
+	})
+	data := serviceUserUnitUpdateData(t, "epsrv-legacy:", map[string]interface{}{
+		"service_id": "epsrv-legacy",
+		"user_arn":   oldArn,
+	}, map[string]interface{}{
+		"user_arn": newArn,
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserUpdate(data, rawClient)
+	patches.Reset()
+	if err != nil {
+		t.Fatalf("expected update to succeed, got %s", err)
+	}
+	if removeBody["ServiceId"] != "epsrv-legacy" || removeBody["UserARN"] != oldArn {
+		t.Fatalf("unexpected remove request: %v", removeBody)
+	}
+	if _, hasUserId := removeBody["UserId"]; hasUserId {
+		t.Fatalf("remove request must not carry UserId alongside UserARN: %v", removeBody)
+	}
+	if addBody["ServiceId"] != "epsrv-legacy" || addBody["UserARN"] != newArn {
+		t.Fatalf("unexpected add request: %v", addBody)
+	}
+	if data.Id() != "epsrv-legacy:9876543210:"+newArn {
+		t.Fatalf("unexpected id %q", data.Id())
+	}
+}
+
+// TestUnitPrivateLinkEndpointServiceUserDeleteLegacyThreeSegmentBareUid
+// covers states whose third id segment holds the bare account uid
+// (<service_id>:<uid>:<uid>): Delete sends the normalized account-level ARN
+// and no UserId, and falls back to the raw segment only when it cannot be
+// normalized so extreme old states stay destroyable.
+func TestUnitPrivateLinkEndpointServiceUserDeleteLegacyThreeSegmentBareUid(t *testing.T) {
+	rawClient := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
+	cases := []struct {
+		name    string
+		id      string
+		wantArn string
+	}{
+		{
+			name:    "bare account uid is normalized",
+			id:      "epsrv-legacy:1234567890123456:1234567890123456",
+			wantArn: "acs:ram:*:1234567890123456:*",
+		},
+		{
+			name:    "already normalized arn stays unchanged",
+			id:      "epsrv-legacy:1234567890123456:acs:ram:*:1234567890123456:*",
+			wantArn: "acs:ram:*:1234567890123456:*",
+		},
+		{
+			name:    "unrecognizable segment falls back to the raw value",
+			id:      "epsrv-legacy:1234567890123456:weird-segment",
+			wantArn: "weird-segment",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+				"service_id": "epsrv-legacy",
+			})
+			d.SetId(tc.id)
+			var got map[string]interface{}
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+				assert.Equal(t, "RemoveUserFromVpcEndpointService", action)
+				got = body
+				return map[string]interface{}{}, nil
+			})
+			err := resourceAliCloudPrivateLinkVpcEndpointServiceUserDelete(d, rawClient)
+			patches.Reset()
+			assert.NoError(t, err)
+			assert.Equal(t, tc.wantArn, got["UserARN"])
+			assert.NotContains(t, got, "UserId")
+		})
+	}
+}
+
+// TestUnitPrivateLinkEndpointServiceUserUpdateLegacyThreeSegmentBareUid
+// covers Update on a state whose third id segment holds the bare account uid:
+// the remove request carries the normalized account-level ARN and no UserId,
+// matching how the service stores the entry.
+func TestUnitPrivateLinkEndpointServiceUserUpdateLegacyThreeSegmentBareUid(t *testing.T) {
+	rawClient := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
+	const newArn = "acs:ram:*:9876543210:*"
+	var removeBody, addBody map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _, _, apiName string, _, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		switch apiName {
+		case "RemoveUserFromVpcEndpointService":
+			removeBody = body
+			return map[string]interface{}{}, nil
+		case "AddUserToVpcEndpointService":
+			addBody = body
+			return map[string]interface{}{"UserId": 9876543210}, nil
+		case "ListVpcEndpointServiceUsers":
+			return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+				"UserId":  json.Number("9876543210"),
+				"UserARN": newArn,
+			}}}, nil
+		default:
+			return nil, fmt.Errorf("unexpected API call %s", apiName)
+		}
+	})
+	data := serviceUserUnitUpdateData(t, "epsrv-legacy:1234567890:1234567890", map[string]interface{}{
+		"service_id": "epsrv-legacy",
+		"user_arn":   "1234567890",
+	}, map[string]interface{}{
+		"user_arn": newArn,
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserUpdate(data, rawClient)
+	patches.Reset()
+	if err != nil {
+		t.Fatalf("expected update to succeed, got %s", err)
+	}
+	if removeBody["ServiceId"] != "epsrv-legacy" || removeBody["UserARN"] != "acs:ram:*:1234567890:*" {
+		t.Fatalf("unexpected remove request: %v", removeBody)
+	}
+	if _, hasUserId := removeBody["UserId"]; hasUserId {
+		t.Fatalf("remove request must not carry UserId alongside UserARN: %v", removeBody)
+	}
+	if addBody["ServiceId"] != "epsrv-legacy" || addBody["UserARN"] != newArn {
+		t.Fatalf("unexpected add request: %v", addBody)
+	}
+	if data.Id() != "epsrv-legacy:9876543210:"+newArn {
+		t.Fatalf("unexpected id %q", data.Id())
+	}
+}
+
+// TestUnitPrivateLinkEndpointServiceUserReadTwoSegmentDropsDirtyStateArn
+// covers a two-segment id whose state user_arn is a dirty value left by the
+// v1.295.0 no-op update: Read drops values that fail to normalize or name
+// another account instead of failing refresh, plan and destroy, while a
+// matching account-level ARN is kept.
+func TestUnitPrivateLinkEndpointServiceUserReadTwoSegmentDropsDirtyStateArn(t *testing.T) {
+	cases := []struct {
+		name        string
+		stateArn    string
+		wantUserArn string
+	}{
+		{
+			name:        "arn of another account is dropped",
+			stateArn:    "acs:ram:*:9876543210:*",
+			wantUserArn: "",
+		},
+		{
+			name:        "unnormalizable value is dropped",
+			stateArn:    "not-an-arn",
+			wantUserArn: "",
+		},
+		{
+			name:        "matching account-level arn is kept",
+			stateArn:    "acs:ram:*:1234567890123456:*",
+			wantUserArn: "acs:ram:*:1234567890123456:*",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+				"service_id": "epsrv-test",
+				"user_id":    "1234567890123456",
+				"user_arn":   tc.stateArn,
+			})
+			d.SetId("epsrv-test:1234567890123456")
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+				assert.Equal(t, "ListVpcEndpointServiceUsers", action)
+				assert.Equal(t, "Users", query["UserListType"])
+				return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+					"UserId": json.Number("1234567890123456"),
+				}}}, nil
+			})
+			err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d, &tfclient.AliyunClient{})
+			patches.Reset()
+			assert.NoError(t, err)
+			assert.Equal(t, "1234567890123456", d.Get("user_id"))
+			assert.Equal(t, tc.wantUserArn, d.Get("user_arn"))
+		})
+	}
+}
+
+// TestUnitPrivateLinkEndpointServiceUserReadToleratesNullResponseFields
+// covers response entries carrying explicit null fields: a Users entry with
+// UserARN null must not fail the identity check, and a UserARNs entry with
+// UserId null falls back to the id segments instead of failing the refresh.
+func TestUnitPrivateLinkEndpointServiceUserReadToleratesNullResponseFields(t *testing.T) {
+	t.Run("users entry with null response arn", func(t *testing.T) {
+		const stateArn = "acs:ram:*:1234567890123456:*"
+		d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+			"service_id": "epsrv-test",
+			"user_id":    "1234567890123456",
+			"user_arn":   stateArn,
+		})
+		d.SetId("epsrv-test:1234567890123456")
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+				"UserId":  json.Number("1234567890123456"),
+				"UserARN": nil,
+			}}}, nil
+		})
+		err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d, &tfclient.AliyunClient{})
+		patches.Reset()
+		assert.NoError(t, err)
+		assert.Equal(t, "1234567890123456", d.Get("user_id"))
+		assert.Equal(t, stateArn, d.Get("user_arn"))
+	})
+	t.Run("user arns entry with null response uid", func(t *testing.T) {
+		const stateArn = "acs:ram:*:1234567890123456:*"
+		d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+			"service_id": "epsrv-legacy",
+			"user_arn":   stateArn,
+		})
+		d.SetId("epsrv-legacy:")
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			return map[string]interface{}{"UserARNs": []interface{}{map[string]interface{}{
+				"UserARN": stateArn,
+				"UserId":  nil,
+			}}}, nil
+		})
+		err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d, &tfclient.AliyunClient{})
+		patches.Reset()
+		assert.NoError(t, err)
+		assert.Equal(t, "1234567890123456", d.Get("user_id"))
+		assert.Equal(t, stateArn, d.Get("user_arn"))
+	})
+}
+
+// TestUnitPrivateLinkEndpointServiceUserByUserARNSkipsUnknownGrammarEntries
+// covers the UserARNs view paging: an ARN-shaped value the normalizer rejects
+// is skipped (or matched verbatim) instead of failing the whole page, while
+// values without the acs: prefix still fail as malformed.
+func TestUnitPrivateLinkEndpointServiceUserByUserARNSkipsUnknownGrammarEntries(t *testing.T) {
+	const targetArn = "acs:ram:*:1234567890123456:*"
+	cases := []struct {
+		name      string
+		arns      []interface{}
+		wantFound bool
+		wantError bool
+	}{
+		{
+			name: "unknown grammar entry is skipped and the target still matches",
+			arns: []interface{}{
+				map[string]interface{}{"UserARN": "acs:ram:dee:1234567890123456:role/foo"},
+				map[string]interface{}{"UserARN": targetArn},
+			},
+			wantFound: true,
+		},
+		{
+			name: "unknown grammar only ends as not found",
+			arns: []interface{}{
+				map[string]interface{}{"UserARN": "acs:ram:dee:1234567890123456:role/foo"},
+			},
+		},
+		{
+			name:      "value without the acs prefix still fails the page",
+			arns:      []interface{}{map[string]interface{}{"UserARN": "not-an-arn"}},
+			wantError: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			service := &PrivateLinkServiceV2{client: &tfclient.AliyunClient{}}
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+				return map[string]interface{}{"UserARNs": tc.arns}, nil
+			})
+			object, err := service.DescribePrivateLinkVpcEndpointServiceUser("epsrv-test::" + targetArn)
+			patches.Reset()
+			if tc.wantError {
+				assert.Error(t, err)
+				assert.False(t, errs.NotFoundError(err))
+				assert.Nil(t, object)
+				return
+			}
+			if tc.wantFound {
+				assert.NoError(t, err)
+				assert.Equal(t, targetArn, object["UserARN"])
+				return
+			}
+			assert.Error(t, err)
+			assert.True(t, errs.NotFoundError(err))
+			assert.Nil(t, object)
+		})
+	}
+}
+
+// TestUnitPrivateLinkEndpointServiceUserReadLegacyThreeSegmentRawArn covers
+// refresh of a state whose third id segment is a value the normalizer cannot
+// interpret: Read falls back to the raw segment instead of failing, resolves
+// the entry through the Users view, and skips the response-ARN identity
+// comparison it cannot perform against a raw segment.
+func TestUnitPrivateLinkEndpointServiceUserReadLegacyThreeSegmentRawArn(t *testing.T) {
+	d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+		"service_id": "epsrv-test",
+	})
+	d.SetId("epsrv-test:1234567890123456:alice")
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		calls++
+		assert.Equal(t, "ListVpcEndpointServiceUsers", action)
+		assert.Equal(t, "Users", query["UserListType"])
+		assert.Equal(t, "1234567890123456", query["UserId"])
+		return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+			"UserId":  json.Number("1234567890123456"),
+			"UserARN": "acs:ram:*:1234567890123456:*",
+		}}}, nil
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.NoError(t, err)
+	assert.Equal(t, 1, calls)
+	assert.Equal(t, "1234567890123456", d.Get("user_id"))
+	assert.Equal(t, "alice", d.Get("user_arn"))
+	assert.Equal(t, "epsrv-test:1234567890123456:alice", d.Id())
+}
+
+// TestUnitPrivateLinkEndpointServiceUserUpdateLegacyThreeSegmentRawArn
+// covers Update on a state whose third id segment is a value the normalizer
+// cannot interpret: the remove request falls back to the raw segment, the same
+// fallback Delete applies, so the membership swap keeps working.
+func TestUnitPrivateLinkEndpointServiceUserUpdateLegacyThreeSegmentRawArn(t *testing.T) {
+	rawClient := &tfclient.AliyunClient{RegionId: "cn-hangzhou"}
+	const newArn = "acs:ram:*:9876543210:*"
+	var removeBody, addBody map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _, _, apiName string, _, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		switch apiName {
+		case "RemoveUserFromVpcEndpointService":
+			removeBody = body
+			return map[string]interface{}{}, nil
+		case "AddUserToVpcEndpointService":
+			addBody = body
+			return map[string]interface{}{"UserId": 9876543210}, nil
+		case "ListVpcEndpointServiceUsers":
+			return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+				"UserId":  json.Number("9876543210"),
+				"UserARN": newArn,
+			}}}, nil
+		default:
+			return nil, fmt.Errorf("unexpected API call %s", apiName)
+		}
+	})
+	data := serviceUserUnitUpdateData(t, "epsrv-legacy:1234567890:weird-segment", map[string]interface{}{
+		"service_id": "epsrv-legacy",
+		"user_arn":   "weird-segment",
+	}, map[string]interface{}{
+		"user_arn": newArn,
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserUpdate(data, rawClient)
+	patches.Reset()
+	if err != nil {
+		t.Fatalf("expected update to succeed, got %s", err)
+	}
+	if removeBody["ServiceId"] != "epsrv-legacy" || removeBody["UserARN"] != "weird-segment" {
+		t.Fatalf("unexpected remove request: %v", removeBody)
+	}
+	if _, hasUserId := removeBody["UserId"]; hasUserId {
+		t.Fatalf("remove request must not carry UserId alongside UserARN: %v", removeBody)
+	}
+	if addBody["ServiceId"] != "epsrv-legacy" || addBody["UserARN"] != newArn {
+		t.Fatalf("unexpected add request: %v", addBody)
+	}
+	if data.Id() != "epsrv-legacy:9876543210:"+newArn {
+		t.Fatalf("unexpected id %q", data.Id())
+	}
+}
+
+// TestUnitPrivateLinkEndpointServiceUserByUserARNQueriesRawUnnormalizableArn
+// covers the UserARNs view lookup for a requested arn the normalizer cannot
+// interpret: the query is sent with the raw value instead of failing locally,
+// and an empty view ends as NotFound.
+func TestUnitPrivateLinkEndpointServiceUserByUserARNQueriesRawUnnormalizableArn(t *testing.T) {
+	service := &PrivateLinkServiceV2{client: &tfclient.AliyunClient{}}
+	var gotQuery map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		gotQuery = query
+		return map[string]interface{}{"UserARNs": []interface{}{}}, nil
+	})
+	object, err := service.DescribePrivateLinkVpcEndpointServiceUser("epsrv-test::alice")
+	patches.Reset()
+	assert.Error(t, err)
+	assert.True(t, errs.NotFoundError(err))
+	assert.Nil(t, object)
+	assert.Equal(t, "alice", gotQuery["UserARN"])
+	assert.Equal(t, "UserARNs", gotQuery["UserListType"])
+}
+
+// TestUnitPrivateLinkEndpointServiceUserByUserIdCanonicalizesLeadingZeros
+// covers a resource id whose user_id segment carries leading zeros: the Users
+// view query and the per-entry comparison use the canonical decimal form, so
+// the entry the id names is still found, and refresh heals user_id to the
+// canonical form.
+func TestUnitPrivateLinkEndpointServiceUserByUserIdCanonicalizesLeadingZeros(t *testing.T) {
+	t.Run("describe resolves the entry behind a leading-zero id", func(t *testing.T) {
+		service := &PrivateLinkServiceV2{client: &tfclient.AliyunClient{}}
+		var gotQuery map[string]interface{}
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			gotQuery = query
+			return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+				"UserId": json.Number("1357924680123456"),
+			}}}, nil
+		})
+		object, err := service.DescribePrivateLinkVpcEndpointServiceUser("epsrv-test:01357924680123456")
+		patches.Reset()
+		assert.NoError(t, err)
+		assert.NotNil(t, object)
+		assert.Equal(t, json.Number("1357924680123456"), object["UserId"])
+		assert.Equal(t, "1357924680123456", gotQuery["UserId"])
+		assert.Equal(t, "Users", gotQuery["UserListType"])
+	})
+	t.Run("read heals user_id to the canonical form", func(t *testing.T) {
+		d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+			"service_id": "epsrv-test",
+		})
+		d.SetId("epsrv-test:01357924680123456")
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, _ string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			assert.Equal(t, "1357924680123456", query["UserId"])
+			return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+				"UserId": json.Number("1357924680123456"),
+			}}}, nil
+		})
+		err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d, &tfclient.AliyunClient{})
+		patches.Reset()
+		assert.NoError(t, err)
+		assert.Equal(t, "1357924680123456", d.Get("user_id"))
+		assert.Empty(t, d.Get("user_arn"))
+		assert.Equal(t, "epsrv-test:01357924680123456", d.Id())
+	})
+}
+
+// TestUnitPrivateLinkEndpointServiceUserNormalizeArnCanonicalizesLeadingZeros
+// covers the account uid segment canonicalization: every numerically-valid
+// spelling (bare uid or account-level ARN, with or without leading zeros)
+// normalizes to the same canonical decimal ARN, so ids, state and server
+// responses become comparable by value.
+func TestUnitPrivateLinkEndpointServiceUserNormalizeArnCanonicalizesLeadingZeros(t *testing.T) {
+	cases := []struct {
+		name    string
+		userArn string
+		wantArn string
+		wantErr bool
+	}{
+		{name: "bare decimal uid", userArn: "1234567890", wantArn: "acs:ram:*:1234567890:*"},
+		{name: "bare leading-zero uid", userArn: "01234567890", wantArn: "acs:ram:*:1234567890:*"},
+		{name: "decimal account arn", userArn: "acs:ram:*:1234567890:*", wantArn: "acs:ram:*:1234567890:*"},
+		{name: "leading-zero account arn", userArn: "acs:ram:*:01234567890:*", wantArn: "acs:ram:*:1234567890:*"},
+		{name: "wildcard stays raw", userArn: "*", wantArn: "*"},
+		{name: "uninterpret value is rejected", userArn: "alice", wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gotArn, err := privateLinkEndpointServiceUserNormalizeArn(tc.userArn)
+			if tc.wantErr {
+				assert.Error(t, err)
+				return
+			}
+			assert.NoError(t, err)
+			assert.Equal(t, tc.wantArn, gotArn)
+		})
+	}
+}
+
+// TestUnitPrivateLinkEndpointServiceUserSameAccountUid covers the value-based
+// account uid comparison the identity-pair guards use: numerically equivalent
+// spellings name the same account, different numbers or non-numeric values do
+// not.
+func TestUnitPrivateLinkEndpointServiceUserSameAccountUid(t *testing.T) {
+	assert.True(t, privateLinkEndpointServiceUserSameAccountUid("1234567890", "1234567890"))
+	assert.True(t, privateLinkEndpointServiceUserSameAccountUid("1234567890", "01234567890"))
+	assert.True(t, privateLinkEndpointServiceUserSameAccountUid("01234567890", "1234567890"))
+	assert.False(t, privateLinkEndpointServiceUserSameAccountUid("1234567890", "9876543210"))
+	assert.False(t, privateLinkEndpointServiceUserSameAccountUid("1234567890", "0"))
+	assert.False(t, privateLinkEndpointServiceUserSameAccountUid("", "1234567890"))
+	assert.True(t, privateLinkEndpointServiceUserSameAccountUid("", ""))
+	assert.True(t, privateLinkEndpointServiceUserSameAccountUid("alice", "alice"))
+	assert.False(t, privateLinkEndpointServiceUserSameAccountUid("alice", "bob"))
+}
+
+// TestUnitPrivateLinkEndpointServiceUserStateFuncCanonicalizesArn covers the
+// user_arn StateFunc: a configured account spelling lands in the state in its
+// canonical decimal ARN form, while values the normalizer rejects are kept
+// raw for the apply-time grammar check.
+func TestUnitPrivateLinkEndpointServiceUserStateFuncCanonicalizesArn(t *testing.T) {
+	stateFunc := ResourceVpcEndpointServiceUser().Schema["user_arn"].StateFunc
+	assert.Equal(t, "acs:ram:*:1234567890:*", stateFunc("1234567890"))
+	assert.Equal(t, "acs:ram:*:1234567890:*", stateFunc("01234567890"))
+	assert.Equal(t, "acs:ram:*:1234567890:*", stateFunc("acs:ram:*:01234567890:*"))
+	assert.Equal(t, "*", stateFunc("*"))
+	assert.Equal(t, "alice", stateFunc("alice"))
+}
+
+// TestUnitPrivateLinkEndpointServiceUserImportStateCanonicalizesLeadingZeroArn
+// covers import of a three-part id whose trailing arn carries a leading-zero
+// account uid: the import rewrites the segment to the canonical ARN and the
+// numerically-consistent user_id segment no longer fails the import.
+func TestUnitPrivateLinkEndpointServiceUserImportStateCanonicalizesLeadingZeroArn(t *testing.T) {
+	data := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+		"service_id": "epsrv-unit",
+	})
+	data.SetId("epsrv-unit:1234567890:acs:ram:*:01234567890:*")
+	results, err := resourceAliCloudPrivateLinkVpcEndpointServiceUserImportState(data, nil)
+	assert.NoError(t, err)
+	assert.Len(t, results, 1)
+	assert.Equal(t, "epsrv-unit:1234567890:acs:ram:*:1234567890:*", results[0].Id())
+}
+
+// TestUnitPrivateLinkEndpointServiceUserReadLeadingZeroArnRefreshesCleanly
+// covers the post-apply refresh of an entry created with a leading-zero
+// account spelling: the third id segment normalizes to the canonical ARN, the
+// strict response-ARN and identity-pair checks compare by value, and the
+// refresh completes without tainting the state.
+func TestUnitPrivateLinkEndpointServiceUserReadLeadingZeroArnRefreshesCleanly(t *testing.T) {
+	d := schema.TestResourceDataRaw(t, ResourceVpcEndpointServiceUser().Schema, map[string]interface{}{
+		"service_id": "epsrv-test",
+	})
+	d.SetId("epsrv-test:1234567890:acs:ram:*:01234567890:*")
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, _ string, _ string, action string, query map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		assert.Equal(t, "ListVpcEndpointServiceUsers", action)
+		assert.Equal(t, "Users", query["UserListType"])
+		assert.Equal(t, "1234567890", query["UserId"])
+		return map[string]interface{}{"Users": []interface{}{map[string]interface{}{
+			"UserId":  json.Number("1234567890"),
+			"UserARN": "acs:ram:*:1234567890:*",
+		}}}, nil
+	})
+	err := resourceAliCloudPrivateLinkVpcEndpointServiceUserRead(d, &tfclient.AliyunClient{})
+	patches.Reset()
+	assert.NoError(t, err)
+	assert.Equal(t, "1234567890", d.Get("user_id"))
+	assert.Equal(t, "acs:ram:*:1234567890:*", d.Get("user_arn"))
+	assert.Equal(t, "epsrv-test:1234567890:acs:ram:*:01234567890:*", d.Id())
 }

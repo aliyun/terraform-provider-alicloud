@@ -1,6 +1,7 @@
 package oos
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -21,29 +22,61 @@ func NewOosService(client *tfclient.AliyunClient) *OosService {
 	return &OosService{client: client}
 }
 
+const defaultOosTemplateReadTimeout = 20 * time.Minute
+
+// DescribeOosTemplate keeps the single-argument signature expected by
+// reflective acceptance-test check helpers and applies the SDKv2 default read
+// timeout as its retry budget.
 func (s *OosService) DescribeOosTemplate(id string) (object map[string]interface{}, err error) {
-	var response map[string]interface{}
+	opCtx, cancel := context.WithTimeout(context.Background(), s.client.GetRetryTimeout(defaultOosTemplateReadTimeout))
+	defer cancel()
+	return s.DescribeOosTemplateWithContext(opCtx, id)
+}
+
+func (s *OosService) DescribeOosTemplateNoRetry(id string) (object map[string]interface{}, err error) {
 	client := s.client
 	action := "GetTemplate"
 	request := map[string]interface{}{
 		"RegionId":     s.client.RegionId,
 		"TemplateName": id,
 	}
-	response, err = client.RpcPost("oos", "2019-06-01", action, nil, request, true)
+	response, err := client.RpcPost("oos", "2019-06-01", action, nil, request, false)
+	return s.oosTemplateResponse(id, action, request, response, err)
+}
+
+func (s *OosService) DescribeOosTemplateWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	action := "GetTemplate"
+	request := map[string]interface{}{
+		"RegionId":     s.client.RegionId,
+		"TemplateName": id,
+	}
+	timeout := client.GetRetryTimeout(defaultOosTemplateReadTimeout)
+	if deadline, ok := ctx.Deadline(); ok {
+		timeout = client.GetRetryTimeout(time.Until(deadline))
+	}
+	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(ctx, "oos", "2019-06-01", action, nil, request)
+	})
+	return s.oosTemplateResponse(id, action, request, response, err)
+}
+
+func (s *OosService) oosTemplateResponse(id string, action string, request map[string]interface{}, response map[string]interface{}, err error) (map[string]interface{}, error) {
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"EntityNotExists.Template"}) {
-			err = errs.WrapErrorf(errs.NotFoundErr("OosTemplate", id), errs.NotFoundMsg, errs.ProviderERROR)
-			return object, err
+			return nil, errs.WrapErrorf(errs.NotFoundErr("OosTemplate", id), errs.NotFoundMsg, errs.ProviderERROR)
 		}
-		err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-		return object, err
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	logs.AddDebug(action, response, request)
 	v, err := jsonpath.Get("$.Template", response)
 	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Template", response)
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Template", response)
 	}
-	object = v.(map[string]interface{})
+	object := v.(map[string]interface{})
+	if content, ok := response["Content"]; ok {
+		object["Content"] = content
+	}
 	return object, nil
 }
 

@@ -71,7 +71,7 @@ The following arguments are supported:
 * `code_branch` - (Optional, String) Code repository branch.
 * `code_commit` - (Optional, String) The code CommitId.
 * `code_repo` - (Required, String) Code repository address.
-* `code_repo_access_token` - (Optional, String) The Token used to access the code repository.
+* `code_repo_access_token` - (Optional, Computed, Sensitive, String) The Token used to access the code repository. The value is masked in Terraform plan and CLI output, but it is still stored as plaintext in the Terraform state: Sensitive does not encrypt the state value, so access to state files must be protected. When this argument is omitted from the configuration or set to an empty string, the token returned by the API is preserved; setting another non-empty value updates the token in place without recreating the code source.
 * `code_repo_user_name` - (Optional, String) The user name of the code repository.
 * `description` - (Optional, String) A detailed description of the code configuration.
 * `display_name` - (Required, String) Code source configuration name.

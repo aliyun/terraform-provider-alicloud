@@ -3,14 +3,20 @@ package apig_test
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 
+	credentials "github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	apig "github.com/aliyun/terraform-provider-alicloud/alicloud/service/apig"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // Test Apig Route. >>> Resource test cases, automatically generated.
@@ -33,7 +39,7 @@ func TestAccAliCloudApigRoute_basic12909(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -291,7 +297,7 @@ func TestAccAliCloudApigRoute_basic12910(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -456,7 +462,7 @@ func TestAccAliCloudApigRoute_basic12911(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -697,7 +703,7 @@ func TestAccAliCloudApigRoute_basic12912(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -870,7 +876,7 @@ func TestAccAliCloudApigRoute_basic12913(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -1134,7 +1140,7 @@ func TestAccAliCloudApigRoute_basic12914(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -1263,7 +1269,7 @@ func TestAccAliCloudApigRoute_basic8931(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -1573,7 +1579,7 @@ func TestAccAliCloudApigRoute_basic8980(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -1846,7 +1852,7 @@ func TestAccAliCloudApigRoute_basic8981(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -2125,7 +2131,7 @@ func TestAccAliCloudApigRoute_basic9263(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -2435,7 +2441,7 @@ func TestAccAliCloudApigRoute_domainIds(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -2588,7 +2594,7 @@ func TestAccAliCloudApigRoute_memberOrder(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -2955,7 +2961,7 @@ func TestAccAliCloudApigRoute_deploy(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -3132,7 +3138,7 @@ func TestAccAliCloudApigRoute_deployWithDomainIds(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		CheckDestroy:      routeCheckDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -3242,4 +3248,145 @@ resource "alicloud_apig_route" "route_domain_provider" {
   }
 }
 `
+}
+
+func newRouteDestroyUnitClient(t *testing.T, routeStatus int, routeBody string, parentStatus int, parentBody string) *client.AliyunClient {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		status, body := routeStatus, routeBody
+		if !strings.Contains(r.URL.Path, "/routes/") {
+			status, body = parentStatus, parentBody
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	t.Setenv("no_proxy", endpoint)
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatalf("build unit credential: %s", err)
+	}
+	endpoints := new(sync.Map)
+	cfg := &config.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	}
+	aliyunClient, err := client.NewClient(cfg)
+	if err != nil {
+		t.Fatalf("build unit client: %s", err)
+	}
+	endpoints.Store("apig", endpoint)
+	return aliyunClient
+}
+
+// TestUnitApigRouteCheckDestroyAcceptsOnlyClassifiedNotFound guards the ACC
+// destroy check. After the whole test config is destroyed the parent
+// alicloud_apig_http_api is deleted together with the route, so GetHttpApiRoute
+// answers DatabaseError.RecordNotFound; the check accepts that only after the
+// parent HTTP API lookup confirms it is gone. The explicit route
+// NotFound.RouteNotFound passes on its own, while a non-missing 404, an
+// unverified RecordNotFound or a route that still exists must fail.
+func TestUnitApigRouteCheckDestroyAcceptsOnlyClassifiedNotFound(t *testing.T) {
+	const routeID = "http-api-1:route-1"
+	state := &terraform.State{Modules: []*terraform.ModuleState{{
+		Path: []string{"root"},
+		Resources: map[string]*terraform.ResourceState{
+			"alicloud_apig_route.default": {
+				Type:    "alicloud_apig_route",
+				Primary: &terraform.InstanceState{ID: routeID},
+			},
+		},
+	}}}
+	checkDestroy := func(routeStatus int, routeBody string, parentStatus int, parentBody string) error {
+		aliyunClient := newRouteDestroyUnitClient(t, routeStatus, routeBody, parentStatus, parentBody)
+		return routeCheckDestroyWith(apig.NewService(aliyunClient))(state)
+	}
+	const (
+		routeNotFoundBody = `{"code":"NotFound.RouteNotFound","message":"route not found"}`
+		routeMissingBody  = `{"code":"DatabaseError.RecordNotFound","message":"Record not found."}`
+		parentExistsBody  = `{"code":"Ok","data":{"httpApiId":"http-api-1"}}`
+	)
+
+	t.Run("classified route NotFound passes destroy check", func(t *testing.T) {
+		if err := checkDestroy(http.StatusNotFound, routeNotFoundBody, http.StatusOK, parentExistsBody); err != nil {
+			t.Fatalf("routeCheckDestroy() error = %v, want nil for classified NotFound", err)
+		}
+	})
+
+	t.Run("parent HTTP API verified gone passes destroy check", func(t *testing.T) {
+		if err := checkDestroy(http.StatusNotFound, routeMissingBody, http.StatusNotFound, routeMissingBody); err != nil {
+			t.Fatalf("routeCheckDestroy() error = %v, want nil after the parent API is verified gone", err)
+		}
+	})
+
+	t.Run("route RecordNotFound with parent API still present fails destroy check", func(t *testing.T) {
+		if err := checkDestroy(http.StatusNotFound, routeMissingBody, http.StatusOK, parentExistsBody); err == nil {
+			t.Fatalf("routeCheckDestroy() error = nil, want failure when the parent API still exists")
+		}
+	})
+
+	t.Run("route RecordNotFound with failed parent lookup fails destroy check", func(t *testing.T) {
+		if err := checkDestroy(http.StatusNotFound, routeMissingBody, http.StatusForbidden, `{"code":"AccessDenied","message":"denied"}`); err == nil {
+			t.Fatalf("routeCheckDestroy() error = nil, want failure when the parent lookup does not confirm absence")
+		}
+	})
+
+	t.Run("route RecordNotFound with parent prefix code fails destroy check", func(t *testing.T) {
+		if err := checkDestroy(http.StatusNotFound, routeMissingBody, http.StatusBadRequest, `{"code":"DatabaseError","message":"database error"}`); err == nil {
+			t.Fatalf("routeCheckDestroy() error = nil, want failure when the parent lookup only matches a prefix code")
+		}
+	})
+
+	t.Run("route RecordNotFound with parent Data match fails destroy check", func(t *testing.T) {
+		if err := checkDestroy(http.StatusNotFound, routeMissingBody, http.StatusBadRequest, `{"code":"InvalidParameter.ApiId","message":"bad api id","data":"DatabaseError.RecordNotFound"}`); err == nil {
+			t.Fatalf("routeCheckDestroy() error = nil, want failure when the parent lookup only matches response Data")
+		}
+	})
+
+	t.Run("non-missing 404 fails destroy check", func(t *testing.T) {
+		if err := checkDestroy(http.StatusNotFound, `{"code":"InvalidHttpApiId","message":"invalid http api"}`, http.StatusOK, parentExistsBody); err == nil {
+			t.Fatalf("routeCheckDestroy() error = nil, want failure for a non-missing 404")
+		}
+	})
+
+	t.Run("other 404 code fails destroy check", func(t *testing.T) {
+		if err := checkDestroy(http.StatusNotFound, `{"code":"InvalidParameter.RouteId","message":"bad route id"}`, http.StatusOK, parentExistsBody); err == nil {
+			t.Fatalf("routeCheckDestroy() error = nil, want failure for an unclassified 404")
+		}
+	})
+
+	t.Run("existing route fails destroy check", func(t *testing.T) {
+		if err := checkDestroy(http.StatusOK, `{"code":"Ok","data":{"routeId":"route-1"}}`, http.StatusOK, parentExistsBody); err == nil {
+			t.Fatalf("routeCheckDestroy() error = nil, want failure while the route still exists")
+		}
+	})
+}
+
+func routeCheckDestroy(state *terraform.State) error {
+	aliyunClient := acctest.Provider.Meta().(*client.AliyunClient)
+	return routeCheckDestroyWith(apig.NewService(aliyunClient))(state)
+}
+
+func routeCheckDestroyWith(service *apig.Service) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		for _, rs := range s.RootModule().Resources {
+			if rs.Type != "alicloud_apig_route" {
+				continue
+			}
+			_, err := service.DescribeApigRoute(rs.Primary.ID)
+			if err == nil {
+				return fmt.Errorf("the resource alicloud_apig_route %s was not destroyed", rs.Primary.ID)
+			}
+			if !apig.IsRouteGone(err) {
+				return err
+			}
+		}
+		return nil
+	}
 }

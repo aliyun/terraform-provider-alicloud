@@ -2,6 +2,7 @@ package nas_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -77,6 +78,23 @@ func TestAccAliCloudNASDataFlow_basic0(t *testing.T) {
 						"status": "Stopped",
 					}),
 				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "${var.name}_stopped_update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": name + "_stopped_update",
+						"status":      "Stopped",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -167,8 +185,7 @@ data "alicloud_nas_zones" "default" {
 }
 
 locals {
-  count_size = length(data.alicloud_nas_zones.default.zones)
-  zone_id = data.alicloud_nas_zones.default.zones[local.count_size - 1].zone_id
+  zone_id = data.alicloud_nas_zones.default.zones[0].zone_id
 }
 
 data "alicloud_vpcs" "default" {
@@ -211,4 +228,266 @@ resource "alicloud_nas_fileset" "default" {
   file_system_path = "/tf-testAcc-Path/"
 }
 `, name)
+}
+
+func TestAccAliCloudNASDataFlow_complete(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_nas_data_flow.default"
+	acctest.CheckoutSupportedRegions(t, true, config.NASCPFSSupportRegions)
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudNASDataFlowMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return nas.NewNasService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeNasDataFlow")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%snasdataflow%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudNASDataFlowBasicDependence0)
+	refreshPath := "/tf-testAcc-Path/"
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"fset_id":               "${alicloud_nas_fileset.default.fileset_id}",
+					"throughput":            "600",
+					"source_storage":        "oss://${alicloud_oss_bucket.default.bucket}",
+					"file_system_id":        "${alicloud_nas_file_system.default.id}",
+					"file_system_path":      refreshPath,
+					"auto_refresh_interval": "10",
+					"auto_refresh_policy":   "ImportChanged",
+					"auto_refresh": []map[string]interface{}{
+						{"refresh_path": refreshPath},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"file_system_path":      refreshPath,
+						"auto_refresh_interval": "10",
+						"auto_refresh_policy":   "ImportChanged",
+					}),
+					resource.TestCheckResourceAttr(resourceId, "auto_refresh.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "auto_refresh.*", map[string]string{
+						"refresh_path": refreshPath,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_refresh_policy":   "None",
+					"auto_refresh_interval": "5",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_refresh_interval": "5",
+						"auto_refresh_policy":   "None",
+					}),
+					resource.TestCheckResourceAttr(resourceId, "auto_refresh.#", "1"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status": "Stopped",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status": "Stopped",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_refresh_policy":   "ImportChanged",
+					"auto_refresh_interval": "10",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                "Stopped",
+						"auto_refresh_policy":   "ImportChanged",
+						"auto_refresh_interval": "10",
+					}),
+					resource.TestCheckResourceAttr(resourceId, "auto_refresh.#", "1"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_refresh_policy":   "None",
+					"auto_refresh_interval": "10",
+					"auto_refresh":          acctest.CLEARLIST,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                "Stopped",
+						"auto_refresh_policy":   "None",
+						"auto_refresh_interval": "10",
+					}),
+					resource.TestCheckResourceAttr(resourceId, "auto_refresh.#", "0"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_refresh_interval": "5",
+					"auto_refresh": []map[string]interface{}{
+						{"refresh_path": refreshPath},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                "Stopped",
+						"auto_refresh_interval": "5",
+					}),
+					resource.TestCheckResourceAttr(resourceId, "auto_refresh.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "auto_refresh.*", map[string]string{
+						"refresh_path": refreshPath,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"dry_run": "true",
+				}),
+				ExpectError: regexp.MustCompile(`dry_run = true is not supported`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"dry_run": "false",
+				}),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudNASDataFlow_configValidation(t *testing.T) {
+	acctest.PreCheck(t)
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: `
+resource "alicloud_nas_data_flow" "default" {
+  fset_id        = "fset-0000000000000000"
+  file_system_id = "cpfs-0000000000000000"
+  source_storage = "oss://example-bucket-example"
+  throughput     = 600
+  auto_refresh {}
+}
+`,
+				ExpectError: regexp.MustCompile(`auto_refresh.refresh_path must be set for each auto_refresh block`),
+			},
+			{
+				Config: `
+resource "alicloud_nas_data_flow" "default" {
+  fset_id             = "fset-0000000000000000"
+  file_system_id      = "cpfs-0000000000000000"
+  source_storage      = "oss://example-bucket-example"
+  throughput          = 600
+  source_storage_path = "/data/"
+}
+`,
+				ExpectError: regexp.MustCompile(`source_storage_path is only supported for CPFS for LINGJUN`),
+			},
+			{
+				Config: `
+resource "alicloud_nas_data_flow" "default" {
+  fset_id        = "fset-0000000000000000"
+  file_system_id = "cpfs-0000000000000000"
+  source_storage = "oss://example-bucket-example"
+  throughput     = 600
+  auto_refresh {
+    refresh_path = "prefix/"
+  }
+}
+`,
+				ExpectError: regexp.MustCompile(`must start and end with a slash`),
+			},
+			{
+				Config: `
+resource "alicloud_nas_data_flow" "default" {
+  fset_id               = "fset-0000000000000000"
+  file_system_id        = "cpfs-0000000000000000"
+  source_storage        = "oss://example-bucket-example"
+  throughput            = 600
+  auto_refresh_interval = 4
+}
+`,
+				ExpectError: regexp.MustCompile(`expected auto_refresh_interval to be in the range \(5 - 525600\)`),
+			},
+			{
+				Config: `
+resource "alicloud_nas_data_flow" "default" {
+  fset_id        = "fset-0000000000000000"
+  file_system_id = "bmcpfs-0000000000000000"
+  source_storage = "oss://example-bucket-example"
+  throughput     = 600
+}
+`,
+				ExpectError: regexp.MustCompile(`file_system_path is required when file_system_id is a CPFS for LINGJUN`),
+			},
+			{
+				Config: `
+resource "alicloud_nas_data_flow" "default" {
+  fset_id               = "fset-0000000000000000"
+  file_system_id        = "cpfs-0000000000000000"
+  source_storage        = "oss://example-bucket-example"
+  throughput            = 600
+  auto_refresh_interval = 5
+}
+`,
+				ExpectError: regexp.MustCompile(`auto_refresh_interval requires at least one auto_refresh directory`),
+			},
+			{
+				Config: `
+resource "alicloud_nas_data_flow" "default" {
+  fset_id             = "fset-0000000000000000"
+  file_system_id      = "cpfs-0000000000000000"
+  source_storage      = "oss://example-bucket-example"
+  throughput          = 600
+  auto_refresh_policy = "ImportChanged"
+}
+`,
+				ExpectError: regexp.MustCompile(`auto_refresh_policy requires at least one auto_refresh directory`),
+			},
+		},
+	})
 }

@@ -12,7 +12,7 @@ Provides a ESA Routine Code Deployment resource. It deploys one or two committed
 
 For information about ESA Routine Code Deployment and how to use it, see [What is Routine Code Deployment](https://next.api.alibabacloud.com/document/ESA/2024-09-10/CreateRoutineCodeDeployment).
 
--> **NOTE:** Available since v1.287.0.
+-> **NOTE:** Available since v1.288.0.
 
 -> **NOTE:** A code deployment is a rollout event bound to an environment. The Alibaba Cloud ESA API provides no operation to withdraw a deployment; a deployed version can only be replaced by a new deployment. Destroying this resource only removes it from the Terraform state and does not roll back the deployed code.
 

@@ -1,7 +1,9 @@
 package nas
 
 import (
+	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -80,9 +82,15 @@ func dataSourceAlicloudNasZonesRead(d *schema.ResourceData, meta interface{}) er
 	if err != nil {
 		return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Zones.Zone", response)
 	}
-	result, _ := resp.([]interface{})
+	result, ok := resp.([]interface{})
+	if !ok {
+		return errs.WrapErrorf(fmt.Errorf("expected $.Zones.Zone to be a list, got %T", resp), errs.FailedGetAttributeMsg, action, "$.Zones.Zone", response)
+	}
 	for _, v := range result {
-		item := v.(map[string]interface{})
+		item, ok := v.(map[string]interface{})
+		if !ok {
+			return errs.WrapErrorf(fmt.Errorf("expected $.Zones.Zone elements to be objects, got %T", v), errs.FailedGetAttributeMsg, action, "$.Zones.Zone", response)
+		}
 		objects = append(objects, item)
 	}
 	s := make([]map[string]interface{}, 0)
@@ -97,9 +105,13 @@ func dataSourceAlicloudNasZonesRead(d *schema.ResourceData, meta interface{}) er
 					if m1, ok := v.([]interface{}); ok {
 						for _, vv := range m1 {
 							if res, ok := vv.(map[string]interface{}); ok {
+								protocolType, ok := normalizeNasZoneProtocolType(res["ProtocolType"])
+								if !ok {
+									continue
+								}
 								temp1 := map[string]interface{}{
 									"storage_type":  res["StorageType"],
-									"protocol_type": res["ProtocolType"],
+									"protocol_type": protocolType,
 								}
 								InstanceTypes = append(InstanceTypes, temp1)
 							}
@@ -122,4 +134,21 @@ func dataSourceAlicloudNasZonesRead(d *schema.ResourceData, meta interface{}) er
 	}
 
 	return nil
+}
+
+func normalizeNasZoneProtocolType(raw interface{}) (string, bool) {
+	protocolType, ok := raw.(string)
+	if !ok {
+		return "", false
+	}
+	switch strings.ToLower(strings.TrimSpace(protocolType)) {
+	case "nfs":
+		return "NFS", true
+	case "smb":
+		return "SMB", true
+	case "cpfs":
+		return "cpfs", true
+	default:
+		return "", false
+	}
 }

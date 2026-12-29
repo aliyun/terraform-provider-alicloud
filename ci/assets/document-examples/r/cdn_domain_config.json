@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [1],
+      "originalSha256": "97cf053821e57626918fcdd9b79bce1c0d7058f92152541edb23638971ad3133",
+      "documentationOnly": "Registers the accelerated domain under the alicloud-provider.cn root domain, whose ownership verification (DomainOwnerVerifyFail at AddCdnDomain) the CI domestic account cannot pass, so the alicloud_cdn_domain_new dependency cannot be created for execution."
+    }
+  ]
+}

@@ -2,9 +2,12 @@
 package nlb
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -15,6 +18,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -127,6 +131,11 @@ func ResourceListener() *schema.Resource {
 							Type:     schema.TypeBool,
 							Optional: true,
 						},
+						"proxy_protocol_config_cn_id_enabled": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Computed: true,
+						},
 					},
 				},
 			},
@@ -170,11 +179,230 @@ func ResourceListener() *schema.Resource {
 	}
 }
 
+func listenerProxyProtocolConfigValue(d *schema.ResourceData, field string) (interface{}, bool, bool) {
+	path := "proxy_protocol_config.0." + field
+	raw := d.GetRawConfig()
+	if raw == cty.NilVal || !raw.IsKnown() || raw.IsNull() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute("proxy_protocol_config") {
+		return nil, false, false
+	}
+	blocks := raw.GetAttr("proxy_protocol_config")
+	if !blocks.IsKnown() || blocks.IsNull() || blocks.LengthInt() == 0 {
+		return nil, false, true
+	}
+	block := blocks.Index(cty.NumberIntVal(0))
+	if !block.IsKnown() || block.IsNull() || !block.Type().IsObjectType() || !block.Type().HasAttribute(field) {
+		return nil, false, true
+	}
+	value := block.GetAttr(field)
+	if !value.IsKnown() || value.IsNull() {
+		return nil, false, true
+	}
+	return d.Get(path), true, true
+}
+
+const listenerUpdateResultUnconfirmed = "UpdateResultUnconfirmed"
+
+func nlbListenerStableTargetStatus(status string) string {
+	if status == "Stopped" || status == "Stopping" {
+		return "Stopped"
+	}
+	return "Running"
+}
+
+func nlbListenerUpdateNumber(value interface{}, allowString bool) (float64, bool) {
+	switch v := value.(type) {
+	case int, int32, int64, float32, float64, json.Number:
+	case string:
+		if !allowString || v == "" {
+			return 0, false
+		}
+	default:
+		return 0, false
+	}
+	number, err := convert.FormatFloat64(value)
+	return number, err == nil
+}
+
+func nlbListenerUpdateStringSet(value interface{}) (map[string]int, bool) {
+	result := make(map[string]int)
+	switch values := value.(type) {
+	case []string:
+		for _, value := range values {
+			result[value]++
+		}
+		return result, true
+	case []interface{}:
+		for _, value := range values {
+			text, ok := value.(string)
+			if !ok {
+				return nil, false
+			}
+			result[text]++
+		}
+		return result, true
+	default:
+		return nil, false
+	}
+}
+
+func nlbListenerUpdateValueMatches(key string, expected, actual interface{}) bool {
+	expectedJSON, err := json.Marshal(expected)
+	if err != nil {
+		return false
+	}
+	actualJSON, err := json.Marshal(actual)
+	if err == nil && string(expectedJSON) == string(actualJSON) {
+		return true
+	}
+	if key == "CertificateIds" || key == "CaCertificateIds" {
+		expectedSet, expectedOK := nlbListenerUpdateStringSet(expected)
+		actualSet, actualOK := nlbListenerUpdateStringSet(actual)
+		if expectedOK && actualOK {
+			if len(expectedSet) != len(actualSet) {
+				return false
+			}
+			for value, count := range expectedSet {
+				if actualSet[value] != count {
+					return false
+				}
+			}
+			return true
+		}
+	}
+	expectedNumber, expectedNumeric := nlbListenerUpdateNumber(expected, false)
+	actualNumber, actualNumeric := nlbListenerUpdateNumber(actual, false)
+	if expectedNumeric {
+		actualNumber, actualNumeric = nlbListenerUpdateNumber(actual, true)
+	} else if actualNumeric {
+		expectedNumber, expectedNumeric = nlbListenerUpdateNumber(expected, true)
+	}
+	return expectedNumeric && actualNumeric && expectedNumber == actualNumber
+}
+
+func nlbListenerUpdateRequestMatches(object map[string]interface{}, request map[string]interface{}) (bool, error) {
+	for key, expected := range request {
+		switch key {
+		case "ListenerId", "RegionId", "ClientToken":
+			continue
+		}
+		if key == "ProxyProtocolV2Config" {
+			var expectedConfig map[string]interface{}
+			if err := json.Unmarshal([]byte(fmt.Sprint(expected)), &expectedConfig); err != nil {
+				return false, err
+			}
+			actualConfig, ok := object[key].(map[string]interface{})
+			if !ok {
+				return false, nil
+			}
+			for configKey, expectedValue := range expectedConfig {
+				actualValue, ok := actualConfig[configKey]
+				if !ok || !nlbListenerUpdateValueMatches(configKey, expectedValue, actualValue) {
+					return false, nil
+				}
+			}
+			continue
+		}
+		actual, ok := object[key]
+		if !ok || !nlbListenerUpdateValueMatches(key, expected, actual) {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+func nlbListenerWriteRecoveryContext() (context.Context, context.CancelFunc) {
+	// R5.7 permits one tightly scoped recovery read after an unknown write result; no new write is issued here.
+	return context.WithTimeout(context.Background(), listenerWriteJoinGrace)
+}
+
+func nlbListenerUpdateStateRefreshFunc(ctx context.Context, s *Service, id string, request map[string]interface{}) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeNlbListenerWithContext(ctx, id)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		matches, err := nlbListenerUpdateRequestMatches(object, request)
+		if err != nil {
+			return object, "", err
+		}
+		if !matches {
+			return object, listenerUpdateResultUnconfirmed, nil
+		}
+		return object, fmt.Sprint(object["ListenerStatus"]), nil
+	}
+}
+
+var listenerWriteJoinGrace = 30 * time.Second
+
+func nlbListenerWriteResultUnknown(ctx context.Context, err error) bool {
+	return client.RpcWriteOutcomeUnknown(ctx, err)
+}
+
+// Bind retry decisions to the budget and bound late-result joins like helper.RetryRpcPost.
+func retryNlbListenerWriteAndJoin(ctx context.Context, timeout time.Duration, policy helper.RetryPolicy, call func(context.Context) (map[string]interface{}, error)) (map[string]interface{}, error) {
+	retryCtx, retryCancel := context.WithTimeout(ctx, timeout)
+	defer retryCancel()
+	var (
+		mu      sync.Mutex
+		done    chan struct{}
+		outcome struct {
+			resp map[string]interface{}
+			err  error
+		}
+	)
+	trackedCall := func() (map[string]interface{}, error) {
+		attemptDone := make(chan struct{})
+		mu.Lock()
+		done = attemptDone
+		mu.Unlock()
+		if err := retryCtx.Err(); err != nil {
+			mu.Lock()
+			outcome.err = err
+			close(attemptDone)
+			mu.Unlock()
+			return nil, err
+		}
+		resp, err := call(retryCtx)
+		mu.Lock()
+		outcome.resp, outcome.err = resp, err
+		close(attemptDone)
+		mu.Unlock()
+		return resp, err
+	}
+	response, err := helper.RetryWithPolicy(retryCtx, timeout, policy, trackedCall)
+	if err == nil || (!errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, context.Canceled)) {
+		return response, err
+	}
+	mu.Lock()
+	waitDone := done
+	mu.Unlock()
+	if waitDone == nil {
+		return response, err
+	}
+	timer := time.NewTimer(listenerWriteJoinGrace)
+	defer timer.Stop()
+	select {
+	case <-waitDone:
+		mu.Lock()
+		lateResp, lateErr := outcome.resp, outcome.err
+		mu.Unlock()
+		if lateErr == nil {
+			return lateResp, nil
+		}
+	case <-timer.C:
+	}
+	return response, err
+}
+
 func resourceListenerCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
 
 	action := "CreateListener"
+	listenerCreateRetryPolicy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IncorrectStatus.loadbalancer", "Conflict.Lock")
 	var request map[string]interface{}
 	var response map[string]interface{}
 	query := make(map[string]interface{})
@@ -253,6 +481,13 @@ func resourceListenerCreate(d *schema.ResourceData, meta interface{}) error {
 		if proxyProtocolConfigPrivateLinkEpsIdEnabled != nil && proxyProtocolConfigPrivateLinkEpsIdEnabled != "" {
 			objectDataLocalMap["Ppv2PrivateLinkEpsIdEnabled"] = proxyProtocolConfigPrivateLinkEpsIdEnabled
 		}
+		cnIdValue, cnIdConfigured, rawAvailable := listenerProxyProtocolConfigValue(d, "proxy_protocol_config_cn_id_enabled")
+		if !rawAvailable {
+			cnIdValue, cnIdConfigured = d.GetOkExists("proxy_protocol_config.0.proxy_protocol_config_cn_id_enabled")
+		}
+		if cnIdConfigured {
+			objectDataLocalMap["Ppv2CnIdEnabled"] = cnIdValue
+		}
 
 		objectDataLocalMapJson, err := json.Marshal(objectDataLocalMap)
 		if err != nil {
@@ -261,29 +496,30 @@ func resourceListenerCreate(d *schema.ResourceData, meta interface{}) error {
 		request["ProxyProtocolV2Config"] = string(objectDataLocalMapJson)
 	}
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"SystemBusy"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutCreate))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+	nlbServiceV2 := NewService(client)
+	response, err = retryNlbListenerWriteAndJoin(opCtx, client.GetRetryTimeout(time.Until(deadline)), listenerCreateRetryPolicy, func(callCtx context.Context) (map[string]interface{}, error) {
+		if err := callCtx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		return client.RpcPostWithContext(callCtx, "Nlb", "2022-04-30", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 
 	if err != nil {
+		if nlbListenerWriteResultUnknown(opCtx, err) {
+			return errs.WrapErrorf(err, "CreateListener outcome is unknown after ClientToken %s; reconcile the NLB listener manually and import the confirmed ID before retrying", request["ClientToken"])
+		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_nlb_listener", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprint(response["ListenerId"]))
 
-	nlbServiceV2 := NewService(client)
-	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, nlbServiceV2.NlbListenerStateRefreshFunc(d.Id(), "ListenerStatus", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 5*time.Second, nlbServiceV2.NlbListenerStateRefreshFuncWithContext(opCtx, d.Id(), "ListenerStatus", []string{}))
+	_, err = stateConf.WaitForStateContext(opCtx)
+	if err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
@@ -291,10 +527,14 @@ func resourceListenerCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceListenerRead(d *schema.ResourceData, meta interface{}) error {
+	return resourceListenerReadWithContext(context.Background(), d, meta)
+}
+
+func resourceListenerReadWithContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	nlbServiceV2 := NewService(client)
 
-	objectRaw, err := nlbServiceV2.DescribeNlbListener(d.Id())
+	objectRaw, err := nlbServiceV2.DescribeNlbListenerWithContext(ctx, d.Id())
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_nlb_listener DescribeNlbListener Failed!!! %s", err)
@@ -389,6 +629,14 @@ func resourceListenerRead(d *schema.ResourceData, meta interface{}) error {
 		proxyProtocolConfigMap["proxy_protocol_config_private_link_ep_id_enabled"] = proxyProtocolV2Config2Raw["Ppv2PrivateLinkEpIdEnabled"]
 		proxyProtocolConfigMap["proxy_protocol_config_private_link_eps_id_enabled"] = proxyProtocolV2Config2Raw["Ppv2PrivateLinkEpsIdEnabled"]
 		proxyProtocolConfigMap["proxy_protocol_config_vpc_id_enabled"] = proxyProtocolV2Config2Raw["Ppv2VpcIdEnabled"]
+		if cnIdEnabled, ok := proxyProtocolV2Config2Raw["Ppv2CnIdEnabled"]; ok && cnIdEnabled != nil {
+			proxyProtocolConfigMap["proxy_protocol_config_cn_id_enabled"] = cnIdEnabled
+		} else if state := d.State(); state != nil {
+			const cnIdAttribute = "proxy_protocol_config.0.proxy_protocol_config_cn_id_enabled"
+			if _, ok := state.Attributes[cnIdAttribute]; ok {
+				proxyProtocolConfigMap["proxy_protocol_config_cn_id_enabled"] = d.Get(cnIdAttribute)
+			}
+		}
 
 		proxyProtocolConfigMaps = append(proxyProtocolConfigMaps, proxyProtocolConfigMap)
 	}
@@ -405,14 +653,26 @@ func resourceListenerRead(d *schema.ResourceData, meta interface{}) error {
 
 func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
 	update := false
 
+	var currentObject map[string]interface{}
+	if !d.IsNewResource() && d.HasChange("proxy_protocol_config") {
+		object, err := NewService(client).DescribeNlbListenerWithContext(opCtx, d.Id())
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		currentObject = object
+	}
+
 	if d.HasChange("status") {
 		nlbServiceV2 := NewService(client)
-		object, err := nlbServiceV2.DescribeNlbListener(d.Id())
+		object, err := nlbServiceV2.DescribeNlbListenerWithContext(opCtx, d.Id())
 		if err != nil {
 			return errs.WrapError(err)
 		}
@@ -426,25 +686,19 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 				request["ListenerId"] = d.Id()
 				request["RegionId"] = client.RegionId
 				request["ClientToken"] = helper.BuildClientToken(action)
-				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-					response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-					if err != nil {
-						if helper.NeedRetry(err) {
-							wait()
-							return retry.RetryableError(err)
-						}
-						return retry.NonRetryableError(err)
+				response, err = retryNlbListenerWriteAndJoin(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy().WithExtraCodes("IncorrectStatus.listener"), func(callCtx context.Context) (map[string]interface{}, error) {
+					if err := callCtx.Err(); err != nil {
+						return nil, err
 					}
-					return nil
+					return client.RpcPostWithContext(callCtx, "Nlb", "2022-04-30", action, query, request)
 				})
 				logs.AddDebug(action, response, request)
 				if err != nil {
 					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 				nlbServiceV2 := NewService(client)
-				stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, nlbServiceV2.NlbListenerStateRefreshFunc(d.Id(), "ListenerStatus", []string{}))
-				if _, err := stateConf.WaitForState(); err != nil {
+				stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 5*time.Second, nlbServiceV2.NlbListenerStateRefreshFuncWithContext(opCtx, d.Id(), "ListenerStatus", []string{}))
+				if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 					return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 				}
 
@@ -456,25 +710,19 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 				request["ListenerId"] = d.Id()
 				request["RegionId"] = client.RegionId
 				request["ClientToken"] = helper.BuildClientToken(action)
-				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-					response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-					if err != nil {
-						if helper.NeedRetry(err) {
-							wait()
-							return retry.RetryableError(err)
-						}
-						return retry.NonRetryableError(err)
+				response, err = retryNlbListenerWriteAndJoin(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IncorrectStatus.listener"), func(callCtx context.Context) (map[string]interface{}, error) {
+					if err := callCtx.Err(); err != nil {
+						return nil, err
 					}
-					return nil
+					return client.RpcPostWithContext(callCtx, "Nlb", "2022-04-30", action, query, request)
 				})
 				logs.AddDebug(action, response, request)
 				if err != nil {
 					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 				nlbServiceV2 := NewService(client)
-				stateConf := helper.BuildStateConf([]string{}, []string{"Stopped"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, nlbServiceV2.NlbListenerStateRefreshFunc(d.Id(), "ListenerStatus", []string{}))
-				if _, err := stateConf.WaitForState(); err != nil {
+				stateConf := helper.BuildStateConf([]string{}, []string{"Stopped"}, time.Until(deadline), 5*time.Second, nlbServiceV2.NlbListenerStateRefreshFuncWithContext(opCtx, d.Id(), "ListenerStatus", []string{}))
+				if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 					return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 				}
 
@@ -483,6 +731,7 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	action := "UpdateListenerAttribute"
+	listenerUpdateAttributeRetryPolicy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IncorrectStatus.listener")
 	var err error
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
@@ -564,58 +813,122 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 		objectDataLocalMap := make(map[string]interface{})
 
 		if v := d.Get("proxy_protocol_config"); v != nil {
-			proxyProtocolConfigVpcIdEnabled, _ := jsonpath.Get("$[0].proxy_protocol_config_vpc_id_enabled", v)
-			if proxyProtocolConfigVpcIdEnabled != nil && (d.HasChange("proxy_protocol_config.0.proxy_protocol_config_vpc_id_enabled") || proxyProtocolConfigVpcIdEnabled != "") {
-				objectDataLocalMap["Ppv2VpcIdEnabled"] = proxyProtocolConfigVpcIdEnabled
-			}
-			proxyProtocolConfigPrivateLinkEpIdEnabled, _ := jsonpath.Get("$[0].proxy_protocol_config_private_link_ep_id_enabled", v)
-			if proxyProtocolConfigPrivateLinkEpIdEnabled != nil && (d.HasChange("proxy_protocol_config.0.proxy_protocol_config_private_link_ep_id_enabled") || proxyProtocolConfigPrivateLinkEpIdEnabled != "") {
-				objectDataLocalMap["Ppv2PrivateLinkEpIdEnabled"] = proxyProtocolConfigPrivateLinkEpIdEnabled
-			}
-			proxyProtocolConfigPrivateLinkEpsIdEnabled, _ := jsonpath.Get("$[0].proxy_protocol_config_private_link_eps_id_enabled", v)
-			if proxyProtocolConfigPrivateLinkEpsIdEnabled != nil && (d.HasChange("proxy_protocol_config.0.proxy_protocol_config_private_link_eps_id_enabled") || proxyProtocolConfigPrivateLinkEpsIdEnabled != "") {
-				objectDataLocalMap["Ppv2PrivateLinkEpsIdEnabled"] = proxyProtocolConfigPrivateLinkEpsIdEnabled
+			for field, apiKey := range map[string]string{
+				"proxy_protocol_config_vpc_id_enabled":              "Ppv2VpcIdEnabled",
+				"proxy_protocol_config_private_link_ep_id_enabled":  "Ppv2PrivateLinkEpIdEnabled",
+				"proxy_protocol_config_private_link_eps_id_enabled": "Ppv2PrivateLinkEpsIdEnabled",
+				"proxy_protocol_config_cn_id_enabled":               "Ppv2CnIdEnabled",
+			} {
+				path := "proxy_protocol_config.0." + field
+				value, configured, rawAvailable := listenerProxyProtocolConfigValue(d, field)
+				if rawAvailable {
+					if configured {
+						objectDataLocalMap[apiKey] = value
+					} else if d.HasChange(path) && field != "proxy_protocol_config_private_link_ep_id_enabled" && field != "proxy_protocol_config_cn_id_enabled" {
+						objectDataLocalMap[apiKey] = d.Get(path)
+					}
+					continue
+				}
+				if field == "proxy_protocol_config_cn_id_enabled" {
+					continue
+				}
+				value, _ = jsonpath.Get("$[0]."+field, v)
+				if value != nil && d.HasChange(path) {
+					objectDataLocalMap[apiKey] = value
+				}
 			}
 
-			objectDataLocalMapJson, err := json.Marshal(objectDataLocalMap)
-			if err != nil {
-				return errs.WrapError(err)
+			if len(objectDataLocalMap) > 0 {
+				if currentConfig, ok := currentObject["ProxyProtocolV2Config"].(map[string]interface{}); ok {
+					for key, value := range currentConfig {
+						if _, configured := objectDataLocalMap[key]; !configured {
+							objectDataLocalMap[key] = value
+						}
+					}
+				}
+				if !d.HasChange("proxy_protocol_enabled") {
+					if currentParent, ok := currentObject["ProxyProtocolEnabled"]; ok {
+						request["ProxyProtocolEnabled"] = currentParent
+					}
+				}
+				objectDataLocalMapJson, err := json.Marshal(objectDataLocalMap)
+				if err != nil {
+					return errs.WrapError(err)
+				}
+				request["ProxyProtocolV2Config"] = string(objectDataLocalMapJson)
 			}
-			request["ProxyProtocolV2Config"] = string(objectDataLocalMapJson)
 		}
 	}
 
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		response, err = retryNlbListenerWriteAndJoin(opCtx, client.GetRetryTimeout(time.Until(deadline)), listenerUpdateAttributeRetryPolicy, func(callCtx context.Context) (map[string]interface{}, error) {
+			if err := callCtx.Err(); err != nil {
+				return nil, err
 			}
-			return nil
+			return client.RpcPostWithContext(callCtx, "Nlb", "2022-04-30", action, query, request)
 		})
 		logs.AddDebug(action, response, request)
+		jobNotFound := false
 		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			if nlbListenerWriteResultUnknown(opCtx, err) {
+				recoveryCtx, recoveryCancel := nlbListenerWriteRecoveryContext()
+				defer recoveryCancel()
+				nlbServiceV2 := NewService(client)
+				object, recoveryErr := nlbServiceV2.DescribeNlbListenerWithContext(recoveryCtx, d.Id())
+				if recoveryErr == nil {
+					matches, matchErr := nlbListenerUpdateRequestMatches(object, request)
+					if matchErr != nil {
+						return errs.WrapErrorf(matchErr, "UpdateListenerAttribute result reconciliation failed for %s", d.Id())
+					}
+					if matches {
+						response = object
+						jobNotFound = true
+						err = nil
+					}
+				} else {
+					log.Printf("[WARN] UpdateListenerAttribute result reconciliation for %s failed: %v", d.Id(), recoveryErr)
+				}
+			}
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
 		}
 		nlbServiceV2 := NewService(client)
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 15*time.Second, nlbServiceV2.NlbListenerStateRefreshFunc(d.Id(), "ListenerStatus", []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		if jobId := fmt.Sprint(response["JobId"]); jobId != "" && jobId != "<nil>" {
+			jobWaitTimeout := time.Until(deadline)
+			jobConf := helper.BuildStateConf([]string{}, []string{"Succeeded"}, jobWaitTimeout, 5*time.Second, nlbServiceV2.NlbListenerJobStatusRefreshFunc(opCtx, jobWaitTimeout, response))
+			jobDetail, jobErr := jobConf.WaitForStateContext(opCtx)
+			if jobErr != nil {
+				if !errs.IsExpectedErrors(jobErr, []string{"ResourceNotFound.JobId"}) {
+					return errs.WrapErrorf(jobErr, errs.IdMsg, d.Id(), jobDetail)
+				}
+				jobNotFound = true
+				log.Printf("[WARN] GetJobStatus returned ResourceNotFound.JobId for listener %s; verifying the listener status and requested attributes instead", d.Id())
+			}
+		}
+		targetStatus := nlbListenerStableTargetStatus(fmt.Sprint(d.Get("status")))
+		waitTimeout := time.Until(deadline)
+		refresh := nlbServiceV2.NlbListenerStateRefreshFuncWithContext(opCtx, d.Id(), "ListenerStatus", []string{})
+		if jobNotFound {
+			refresh = nlbListenerUpdateStateRefreshFunc(opCtx, nlbServiceV2, d.Id(), request)
+		}
+		stateConf := helper.BuildStateConf([]string{}, []string{targetStatus}, waitTimeout, 15*time.Second, refresh)
+		_, err = stateConf.WaitForStateContext(opCtx)
+		if err != nil {
+			if jobNotFound {
+				return errs.WrapErrorf(err, "Resource alicloud_nlb_listener %s update result was not confirmed", d.Id())
+			}
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
 	if d.HasChange("tags") {
 		nlbServiceV2 := NewService(client)
-		if err := nlbServiceV2.SetResourceTags(d, "listener"); err != nil {
+		if err := nlbServiceV2.SetResourceTagsWithContext(opCtx, d, "listener"); err != nil {
 			return errs.WrapError(err)
 		}
 	}
-	return resourceListenerRead(d, meta)
+	return resourceListenerReadWithContext(opCtx, d, meta)
 }
 
 func resourceListenerDelete(d *schema.ResourceData, meta interface{}) error {

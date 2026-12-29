@@ -17,8 +17,30 @@ This data source provides the Ebs Disk Replica Groups of the current Alibaba Clo
 Basic Usage
 
 ```terraform
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+data "alicloud_regions" "default" {
+  current = true
+}
+
+data "alicloud_ebs_regions" "default" {
+  region_id = data.alicloud_regions.default.regions.0.id
+}
+
+resource "alicloud_ebs_disk_replica_group" "default" {
+  source_region_id        = data.alicloud_regions.default.regions.0.id
+  source_zone_id          = data.alicloud_ebs_regions.default.regions[0].zones[0].zone_id
+  destination_region_id   = data.alicloud_regions.default.regions.0.id
+  destination_zone_id     = data.alicloud_ebs_regions.default.regions[0].zones[1].zone_id
+  disk_replica_group_name = "tf-example"
+  description             = "tf-example"
+  rpo                     = 900
+}
+
 data "alicloud_ebs_disk_replica_groups" "ids" {
-  ids = ["example_id"]
+  ids = [alicloud_ebs_disk_replica_group.default.id]
 }
 
 output "ebs_disk_replica_group_id_1" {
@@ -48,7 +70,7 @@ The groups supports the following attributes:
 * `description` - (String) The description of the consistent replication group.
 * `destination_region_id` - (String) The ID of the region to which the disaster recovery site belongs.
 * `destination_zone_id` - (String) The ID of the zone to which the disaster recovery site belongs.
-* `enable_rtc` - (Bool) Whether to enable replication time control.
+* `enable_rtc` - (Bool, Available since v2.9.0) Whether to enable replication time control.
 * `group_name` - (String) Consistent replication group name.
 * `id` - (String) The ID of the Disk Replica Group.
 * `last_recover_point` - (String) The most recent recovery point time of the replication pair-consistent group.

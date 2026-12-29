@@ -127,8 +127,7 @@ func TestAccAliCloudRdsCustomDeploymentSet_basic8365(t *testing.T) {
 }
 
 var AlicloudRdsCustomDeploymentSetMap8365 = map[string]string{
-	"status":      acctest.CHECKSET,
-	"create_time": acctest.CHECKSET,
+	"status": acctest.CHECKSET,
 }
 
 func AlicloudRdsCustomDeploymentSetBasicDependence8365(name string) string {

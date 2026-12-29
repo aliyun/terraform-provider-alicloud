@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -14,10 +15,11 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
-	esa "github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // Test ESA Routine.
@@ -33,6 +35,7 @@ func TestAccAliCloudESARoutine_basic(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tftestacc%d", rand)
+	var latestCodeVersion string
 
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudESARoutineBasicDependence)
 	resource.Test(t, resource.TestCase{
@@ -57,6 +60,8 @@ func TestAccAliCloudESARoutine_basic(t *testing.T) {
 						"name":                acctest.CHECKSET,
 						"has_assets":          "true",
 						"code":                acctest.CHECKSET,
+						"code_description":    "version 1",
+						"deploy_env":          "staging",
 						"latest_code_version": acctest.CHECKSET,
 					}),
 				),
@@ -69,15 +74,125 @@ func TestAccAliCloudESARoutine_basic(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"code":                acctest.CHECKSET,
+						"code_description":    "version 2",
 						"latest_code_version": acctest.CHECKSET,
 					}),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok || rs.Primary == nil {
+							return fmt.Errorf("resource %s not found in state", resourceId)
+						}
+						latestCodeVersion = rs.Primary.Attributes["latest_code_version"]
+						if latestCodeVersion == "" {
+							return fmt.Errorf("latest_code_version is empty after update")
+						}
+						return nil
+					},
 				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"code", "code_description", "deploy_env"},
+				Config: testAccConfig(map[string]interface{}{
+					"deploy_env": "production",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"code_description":    "version 2",
+						"deploy_env":          "production",
+						"latest_code_version": acctest.CHECKSET,
+					}),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok || rs.Primary == nil {
+							return fmt.Errorf("resource %s not found in state", resourceId)
+						}
+						got := rs.Primary.Attributes["latest_code_version"]
+						if got == "" || got == latestCodeVersion {
+							return fmt.Errorf("latest_code_version = %q, want a new version after deploy_env update (previous %s)", got, latestCodeVersion)
+						}
+						latestCodeVersion = got
+						return nil
+					},
+				),
+			},
+			{
+				ResourceName: resourceId,
+				ImportState:  true,
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					if len(states) != 1 || states[0] == nil {
+						return fmt.Errorf("expected one imported routine state, got %d", len(states))
+					}
+					attrs := states[0].Attributes
+					// Routine source content is not returned by the API, so the imported code stays empty.
+					for field, want := range map[string]string{
+						"name":                name,
+						"description":         "tf-test-routine",
+						"has_assets":          "true",
+						"code_description":    "version 2",
+						"deploy_env":          "production",
+						"latest_code_version": latestCodeVersion,
+						"code":                "",
+					} {
+						if got := attrs[field]; got != want {
+							return fmt.Errorf("imported state %s = %q, want %q", field, got, want)
+						}
+					}
+					if attrs["create_time"] == "" {
+						return fmt.Errorf("imported state create_time is empty")
+					}
+					return nil
+				},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"code": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"code":                acctest.REMOVEKEY,
+						"code_description":    "version 2",
+						"deploy_env":          "production",
+						"latest_code_version": acctest.CHECKSET,
+					}),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok || rs.Primary == nil {
+							return fmt.Errorf("resource %s not found in state", resourceId)
+						}
+						if got := rs.Primary.Attributes["latest_code_version"]; got != latestCodeVersion {
+							return fmt.Errorf("latest_code_version changed from %s to %s after import verification and re-apply", latestCodeVersion, got)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"code_description": acctest.REMOVEKEY,
+					"deploy_env":       acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"code_description":    "version 2",
+						"deploy_env":          "production",
+						"latest_code_version": acctest.CHECKSET,
+					}),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok || rs.Primary == nil {
+							return fmt.Errorf("resource %s not found in state", resourceId)
+						}
+						if got := rs.Primary.Attributes["latest_code_version"]; got != latestCodeVersion {
+							return fmt.Errorf("latest_code_version changed from %s to %s after omitting code_description and deploy_env", latestCodeVersion, got)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"deploy_env": "staging",
+				}),
+				ExpectError: regexp.MustCompile(`code_description and deploy_env can only be updated together with code`),
 			},
 		},
 	})
@@ -125,10 +240,34 @@ func TestAccAliCloudESARoutine_hasAssetsDefault(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"code", "code_description", "deploy_env"},
+				ResourceName: resourceId,
+				ImportState:  true,
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					if len(states) != 1 || states[0] == nil {
+						return fmt.Errorf("expected one imported routine state, got %d", len(states))
+					}
+					attrs := states[0].Attributes
+					// Routine source content is not returned by the API, so the imported code stays empty.
+					for field, want := range map[string]string{
+						"name":             name,
+						"description":      "tf-test-routine-default",
+						"has_assets":       "false",
+						"code_description": "",
+						"deploy_env":       "",
+						"code":             "",
+					} {
+						if got := attrs[field]; got != want {
+							return fmt.Errorf("imported state %s = %q, want %q", field, got, want)
+						}
+					}
+					if attrs["latest_code_version"] == "" {
+						return fmt.Errorf("imported state latest_code_version is empty")
+					}
+					if attrs["create_time"] == "" {
+						return fmt.Errorf("imported state create_time is empty")
+					}
+					return nil
+				},
 			},
 		},
 	})
@@ -205,6 +344,187 @@ func TestUnitEsaRoutineHasAssetsRequestMatrix(t *testing.T) {
 			}
 			if got := d.Get("has_assets").(bool); got != tc.readback {
 				t.Fatalf("state has_assets = %v, want GetRoutine readback %v", got, tc.readback)
+			}
+		})
+	}
+}
+
+func TestUnitEsaRoutineReadBackfillsLatestCodeVersionMetadata(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		versions        []interface{}
+		initDescription string
+		initDeployEnv   string
+		wantVersion     string
+		wantDescription string
+		wantDeployEnv   string
+	}{
+		{
+			name: "latest_version_metadata_backfilled",
+			versions: []interface{}{
+				map[string]interface{}{"CodeVersion": "1", "CodeDescription": "version 1", "DeployEnv": "staging"},
+			},
+			wantVersion:     "1",
+			wantDescription: "version 1",
+			wantDeployEnv:   "staging",
+		},
+		{
+			name:     "no_code_version_keeps_fields_empty",
+			versions: []interface{}{},
+		},
+		{
+			name: "latest_version_without_metadata_clears_stale_state",
+			versions: []interface{}{
+				map[string]interface{}{"CodeVersion": "3"},
+			},
+			initDescription: "stale",
+			initDeployEnv:   "production",
+			wantVersion:     "3",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			apiClient := testUnitEsaRoutineClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse RPC request: %v", err)
+					return
+				}
+				switch r.Form.Get("Action") {
+				case "GetRoutine":
+					testUnitEsaRoutineWriteJSON(t, w, http.StatusOK, map[string]interface{}{
+						"CreateTime": "2026-12-20T00:00:00Z", "Description": "unit", "HasAssets": false,
+					})
+				case "ListRoutineCodeVersions":
+					testUnitEsaRoutineWriteJSON(t, w, http.StatusOK, map[string]interface{}{"CodeVersions": tc.versions})
+				default:
+					t.Errorf("unexpected RPC action: %s", r.Form.Get("Action"))
+					testUnitEsaRoutineWriteJSON(t, w, http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedAction", "Message": "unexpected action"})
+				}
+			})
+
+			r := testUnitEsaRoutineResource(t)
+			config := map[string]interface{}{"name": "unit-routine"}
+			if tc.initDescription != "" {
+				config["code_description"] = tc.initDescription
+			}
+			if tc.initDeployEnv != "" {
+				config["deploy_env"] = tc.initDeployEnv
+			}
+			d := schema.TestResourceDataRaw(t, r.Schema, config)
+			d.SetId("unit-routine")
+			if err := r.Read(d, apiClient); err != nil {
+				t.Fatalf("Read returned error: %v", err)
+			}
+			for field, want := range map[string]string{
+				"latest_code_version": tc.wantVersion,
+				"code_description":    tc.wantDescription,
+				"deploy_env":          tc.wantDeployEnv,
+			} {
+				if got := d.Get(field).(string); got != want {
+					t.Fatalf("state %s = %q, want %q", field, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestUnitEsaRoutineReadLatestCodeVersionErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		listStatus  int
+		listBody    map[string]interface{}
+		wantErr     string
+		wantCleared bool
+	}{
+		{
+			name:        "routine_not_exist_clears_state",
+			listStatus:  http.StatusBadRequest,
+			listBody:    map[string]interface{}{"Code": "RoutineNotExist", "Message": "The routine name does not exist."},
+			wantCleared: true,
+		},
+		{
+			name:       "internal_exception_propagates",
+			listStatus: http.StatusBadRequest,
+			listBody:   map[string]interface{}{"Code": "InternalException", "Message": "mock list failure"},
+			wantErr:    "InternalException",
+		},
+		{
+			name:       "invalid_parameter_propagates",
+			listStatus: http.StatusBadRequest,
+			listBody:   map[string]interface{}{"Code": "InvalidParameter", "Message": "mock list failure"},
+			wantErr:    "InvalidParameter",
+		},
+		{
+			name:       "missing_code_versions_payload_propagates",
+			listStatus: http.StatusOK,
+			listBody:   map[string]interface{}{"TotalCount": 0},
+			wantErr:    "CodeVersions",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			apiClient := testUnitEsaRoutineClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse RPC request: %v", err)
+					return
+				}
+				switch r.Form.Get("Action") {
+				case "GetRoutine":
+					testUnitEsaRoutineWriteJSON(t, w, http.StatusOK, map[string]interface{}{
+						"CreateTime": "2026-12-20T00:00:00Z", "Description": "unit", "HasAssets": false,
+					})
+				case "ListRoutineCodeVersions":
+					testUnitEsaRoutineWriteJSON(t, w, tc.listStatus, tc.listBody)
+				default:
+					t.Errorf("unexpected RPC action: %s", r.Form.Get("Action"))
+					testUnitEsaRoutineWriteJSON(t, w, http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedAction", "Message": "unexpected action"})
+				}
+			})
+
+			r := testUnitEsaRoutineResource(t)
+			d := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{"name": "unit-routine"})
+			d.SetId("unit-routine")
+			err := r.Read(d, apiClient)
+			if tc.wantErr != "" {
+				if err == nil {
+					t.Fatalf("Read succeeded, want error containing %q", tc.wantErr)
+				}
+				if !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("Read error = %v, want containing %q", err, tc.wantErr)
+				}
+				if d.Id() != "unit-routine" {
+					t.Fatalf("Read cleared ID %q on propagated error", d.Id())
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Read returned error: %v", err)
+			}
+			if tc.wantCleared && d.Id() != "" {
+				t.Fatalf("Read kept ID %q, want cleared on absence", d.Id())
+			}
+		})
+	}
+}
+
+func TestUnitEsaRoutineUpdateRequiresCodeForMetadataChange(t *testing.T) {
+	apiClient := testUnitEsaRoutineClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse RPC request: %v", err)
+			return
+		}
+		t.Errorf("unexpected RPC action: %s", r.Form.Get("Action"))
+		testUnitEsaRoutineWriteJSON(t, w, http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedAction", "Message": "unexpected action"})
+	})
+	r := testUnitEsaRoutineResource(t)
+	for _, field := range []string{"code_description", "deploy_env"} {
+		t.Run(field, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{"name": "unit-routine", field: "production"})
+			d.SetId("unit-routine")
+			err := r.Update(d, apiClient)
+			if err == nil {
+				t.Fatalf("Update succeeded without code, want error")
+			}
+			if !strings.Contains(err.Error(), "can only be updated together with code") {
+				t.Fatalf("Update error = %v, want metadata-requires-code error", err)
 			}
 		})
 	}

@@ -29,27 +29,11 @@ variable "name" {
   default = "tf-example"
 }
 data "alicloud_resource_manager_resource_groups" "default" {}
-data "alicloud_nlb_zones" "default" {}
-resource "alicloud_vpc" "default" {
-  vpc_name   = var.name
-  cidr_block = "10.4.0.0/16"
+data "alicloud_vpcs" "default" {
+  name_regex = "^default-NODELETING$"
 }
-resource "alicloud_vswitch" "default" {
-  vswitch_name = var.name
-  cidr_block   = "10.4.0.0/24"
-  vpc_id       = alicloud_vpc.default.id
-  zone_id      = data.alicloud_nlb_zones.default.zones.0.id
-}
-resource "alicloud_vswitch" "default1" {
-  vswitch_name = var.name
-  cidr_block   = "10.4.1.0/24"
-  vpc_id       = alicloud_vpc.default.id
-  zone_id      = data.alicloud_nlb_zones.default.zones.1.id
-}
-
-resource "alicloud_security_group" "default" {
-  name   = var.name
-  vpc_id = alicloud_vpc.default.id
+data "alicloud_vswitches" "default" {
+  vpc_id = data.alicloud_vpcs.default.ids.0
 }
 
 resource "alicloud_nlb_load_balancer" "default" {
@@ -58,18 +42,17 @@ resource "alicloud_nlb_load_balancer" "default" {
   load_balancer_type = "Network"
   address_type       = "Internet"
   address_ip_version = "Ipv4"
-  vpc_id             = alicloud_vpc.default.id
+  vpc_id             = data.alicloud_vpcs.default.ids.0
   tags = {
     Created = "TF",
     For     = "example",
   }
-  zone_mappings {
-    vswitch_id = alicloud_vswitch.default.id
-    zone_id    = data.alicloud_nlb_zones.default.zones.0.id
-  }
-  zone_mappings {
-    vswitch_id = alicloud_vswitch.default1.id
-    zone_id    = data.alicloud_nlb_zones.default.zones.1.id
+  dynamic "zone_mappings" {
+    for_each = slice(data.alicloud_vswitches.default.vswitches, 0, 2)
+    content {
+      vswitch_id = zone_mappings.value.id
+      zone_id    = zone_mappings.value.zone_id
+    }
   }
 }
 
@@ -77,7 +60,7 @@ resource "alicloud_nlb_server_group" "default" {
   resource_group_id        = data.alicloud_resource_manager_resource_groups.default.ids.0
   server_group_name        = var.name
   server_group_type        = "Instance"
-  vpc_id                   = alicloud_vpc.default.id
+  vpc_id                   = data.alicloud_vpcs.default.ids.0
   scheduler                = "Wrr"
   protocol                 = "TCP"
   connection_drain_enabled = true
@@ -162,7 +145,7 @@ If you set the value to `0`, the listener listens by port range. If you set the 
 
   -> **NOTE:**  This parameter is supported only by TCP listeners and listeners that use SSL over TCP.
 
-* `proxy_protocol_config` - (Optional, Computed, List, Available since v1.243.0) The Proxy Protocol is used to carry the VpcId, PrivateLinkEpId, and PrivateLinkEpsId information to the backend server for configuration. See [`proxy_protocol_config`](#proxy_protocol_config) below.
+* `proxy_protocol_config` - (Optional, Computed, List, Available since v1.243.0) The Proxy Protocol is used to carry the VpcId, PrivateLinkEpId, PrivateLinkEpsId, and CnId information to the backend server for configuration. See [`proxy_protocol_config`](#proxy_protocol_config) below.
 * `proxy_protocol_enabled` - (Optional, Computed, Bool) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Defaults to `false`. Valid values:
   - `true`
   - `false`
@@ -195,6 +178,7 @@ The proxy_protocol_config supports the following:
 * `proxy_protocol_config_private_link_ep_id_enabled` - (Optional, Computed, Bool, Available since v1.243.0) Whether to enable carrying PrivateLinkEpId to backend servers through Proxy Protocol.
 * `proxy_protocol_config_private_link_eps_id_enabled` - (Optional, Bool, Available since v1.243.0) Whether to enable carrying PrivateLinkEpsId to backend servers through the Proxy Protocol.
 * `proxy_protocol_config_vpc_id_enabled` - (Optional, Bool, Available since v1.243.0) Whether to enable carrying VpcId to backend servers through Proxy Protocol.
+* `proxy_protocol_config_cn_id_enabled` - (Optional, Computed, Bool, Available since v2.9.0) Whether to enable carrying the client certificate Common Name (CN) to backend servers through Proxy Protocol V2. This requires a `TCPSSL` listener with mutual TLS enabled (`ca_enabled = true`) and `proxy_protocol_enabled = true`. When omitted, the current server-side value is retained; after import or refresh, the value returned by the server is used. For configuration and verification details, see [Identify clients by passing certificate CNs through NLB](https://www.alibabacloud.com/help/slb/network-load-balancer/use-cases/pass-client-certificate-cn-through-nlb-to-identify-clients).
 
 ## Attributes Reference
 

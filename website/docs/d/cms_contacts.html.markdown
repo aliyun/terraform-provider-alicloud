@@ -34,7 +34,7 @@ data "alicloud_cms_contacts" "default" {
 The following arguments are supported:
 
 * `name_regex` - (Optional, String) A regex string to filter results by contact name.
-* `ids` - (Optional, Computed, List) A list of contact IDs used to filter the results. When set, the returned list is the intersection of the configured IDs and the other filters, so an explicitly empty list yields no contacts.
+* `ids` - (Optional, Computed, List) A list of contact IDs used to filter the results. When set, the configured list is preserved as-is in the exported `ids` and only `contacts` is narrowed to the intersection of the configured IDs and the other filters, so an explicitly empty list yields no contacts. When omitted, `ids` is computed from the matched contacts.
 * `name` - (Optional, String) The name of the contact.
 * `email` - (Optional, Sensitive, String) The email address of the contact.
 * `phone` - (Optional, Sensitive, String) The phone number of the contact.
@@ -50,7 +50,7 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments above:
 
-* `ids` - (List) A list of contact IDs.
+* `ids` - (List) The configured contact IDs when `ids` is set, or the matched contact IDs when `ids` is omitted.
 * `contacts` - (Sensitive) A list of CMS 2.0 contacts. Each element contains the following attributes:
   - `contact_id` - (String) The ID of the contact.
   - `name` - (String) The name of the contact.

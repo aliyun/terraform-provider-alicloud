@@ -257,20 +257,24 @@ func TestAccAliCloudECSDisk_basic8017_twin(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"category":             "cloud_essd",
-						"delete_auto_snapshot": "true",
-						"delete_with_instance": "true",
-						"description":          name,
-						"disk_name":            name,
-						"enable_auto_snapshot": "false",
-						"payment_type":         "PayAsYouGo",
-						"resource_group_id":    CHECKSET,
-						"tags.%":               "2",
-						"tags.Created":         "TF",
-						"tags.For":             "Test",
-						"size":                 "500",
-						"snapshot_id":          CHECKSET,
-						"zone_id":              CHECKSET,
+						"category":                "cloud_essd",
+						"delete_auto_snapshot":    "true",
+						"delete_with_instance":    "true",
+						"description":             name,
+						"disk_name":               name,
+						"enable_auto_snapshot":    "false",
+						"payment_type":            "PayAsYouGo",
+						"resource_group_id":       CHECKSET,
+						"tags.%":                  "2",
+						"tags.Created":            "TF",
+						"tags.For":                "Test",
+						"size":                    "500",
+						"snapshot_id":             CHECKSET,
+						"auto_snapshot_policy_id": "",
+						"image_id":                "",
+						"iops":                    CHECKSET,
+						"source_disk_id":          "",
+						"zone_id":                 CHECKSET,
 					}),
 				),
 			},
@@ -1632,6 +1636,84 @@ func TestAccAliCloudECSDisk_forceDeleteAlias8025(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestAccAliCloudECSDisk_autoSnapshotPolicy(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ecs_disk.default"
+	ra := resourceAttrInit(resourceId, AliCloudEcsDiskMap8017)
+	rc := resourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeDisk")
+	rac := resourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1, 100)
+	name := fmt.Sprintf("tf-testacc%d", rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AliCloudEcsDiskAutoSnapshotPolicyDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"zone_id":   "${data.alicloud_zones.default.zones.0.id}",
+					"category":  "cloud_essd",
+					"size":      "20",
+					"disk_name": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"image_id":       "",
+						"iops":           CHECKSET,
+						"source_disk_id": "",
+					}),
+				),
+			},
+			{
+				RefreshState: true,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_snapshot_policy_id": CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "auto_snapshot_policy_id", "alicloud_ecs_auto_snapshot_policy.default", "id"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"advanced_features", "dry_run", "encrypt_algorithm", "force_delete", "instance_id", "type"},
+			},
+		},
+	})
+}
+
+func AliCloudEcsDiskAutoSnapshotPolicyDependence(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+		default = "%s"
+	}
+
+	data "alicloud_zones" "default" {
+		available_resource_creation = "VSwitch"
+		available_disk_category     = "cloud_essd"
+	}
+
+	resource "alicloud_ecs_auto_snapshot_policy" "default" {
+		auto_snapshot_policy_name = var.name
+		repeat_weekdays           = ["1", "2", "3"]
+		retention_days            = 1
+		time_points               = ["1", "2", "3"]
+	}
+
+	resource "alicloud_ecs_auto_snapshot_policy_attachment" "default" {
+		auto_snapshot_policy_id = alicloud_ecs_auto_snapshot_policy.default.id
+		disk_id                 = alicloud_ecs_disk.default.id
+	}
+`, name)
 }
 
 // Case cloud_agentic_disk：基于真实 alicloud_ebs_disk_pool 创建、校验并导入池内 Agentic 盘。
@@ -3971,4 +4053,73 @@ func TestUnitEcsDiskSweep(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUnitEcsDiskComputedAttributeBackfill(t *testing.T) {
+	disk := ecs.ResourceDisk()
+
+	t.Run("read backfills computed DescribeDisks fields", func(t *testing.T) {
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+			"DiskId":               unitDiskResourceId,
+			"Status":               "Available",
+			"Category":             "cloud_essd",
+			"AutoSnapshotPolicyId": "sp-unit-test",
+			"ImageId":              "m-unit-test",
+			"IOPS":                 4000,
+			"IOPSWrite":            2000,
+			"SourceDiskId":         "d-source-test",
+		}}}
+		client := newDiskTestClient(t, recorder)
+		d := schema.TestResourceDataRaw(t, disk.Schema, map[string]interface{}{})
+		d.SetId(unitDiskResourceId)
+		if err := disk.Read(d, client); err != nil {
+			t.Fatalf("read: %v", err)
+		}
+		for name, want := range map[string]interface{}{
+			"auto_snapshot_policy_id": "sp-unit-test",
+			"image_id":                "m-unit-test",
+			"iops":                    4000,
+			"iops_write":              2000,
+			"source_disk_id":          "d-source-test",
+		} {
+			if got := d.Get(name); got != want {
+				t.Fatalf("state %s = %#v, want %#v", name, got, want)
+			}
+		}
+	})
+
+	t.Run("read clears computed attributes omitted by DescribeDisks", func(t *testing.T) {
+		recorder := &diskLifecycleRecorder{t: t, describes: []map[string]interface{}{{
+			"DiskId":   unitDiskResourceId,
+			"Status":   "Available",
+			"Category": "cloud_essd",
+		}}}
+		client := newDiskTestClient(t, recorder)
+		d := schema.TestResourceDataRaw(t, disk.Schema, map[string]interface{}{})
+		d.SetId(unitDiskResourceId)
+		for name, seed := range map[string]interface{}{
+			"auto_snapshot_policy_id": "sp-stale",
+			"image_id":                "m-stale",
+			"source_disk_id":          "d-stale",
+			"iops":                    4000,
+			"iops_write":              2000,
+		} {
+			if err := d.Set(name, seed); err != nil {
+				t.Fatalf("seed %s: %v", name, err)
+			}
+		}
+		if err := disk.Read(d, client); err != nil {
+			t.Fatalf("read: %v", err)
+		}
+		for _, name := range []string{"auto_snapshot_policy_id", "image_id", "source_disk_id"} {
+			if got := d.Get(name).(string); got != "" {
+				t.Fatalf("state %s = %q, want empty string", name, got)
+			}
+		}
+		for _, name := range []string{"iops", "iops_write"} {
+			if got := d.Get(name).(int); got != 0 {
+				t.Fatalf("state %s = %d, want 0", name, got)
+			}
+		}
+	})
 }

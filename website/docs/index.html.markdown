@@ -314,6 +314,57 @@ provider "alicloud" {
 }
 ```
 
+### Terraform State Backend Credentials
+
+The `terraform { backend "oss" {} }` block that stores Terraform state in an OSS bucket is implemented by Terraform
+core, not by this provider. It resolves its own credentials when `terraform init` runs and does not inherit
+`access_key`, `secret_key`, `profile` or any other authentication setting from the `provider "alicloud"` block.
+
+When the provider is configured with a shared credentials file, the backend block can declare the same `profile` and
+read the same file. The profile is looked up in the default credentials file location; when the provider uses a
+non-default `shared_credentials_file`, the backend block must declare the same path:
+
+```terraform
+terraform {
+  backend "oss" {
+    profile                 = "customprofile"
+    shared_credentials_file = "/Users/tf_user/.aliyun/creds"
+    region                  = "cn-hangzhou"
+    bucket                  = "terraform-oss-backend-1024"
+    key                     = "prod/terraform.tfstate"
+    tablestore_endpoint     = "https://tf-oss-backend.cn-hangzhou.Tablestore.aliyuncs.com"
+    tablestore_table        = "terraform-oss-backend-1024"
+    encrypt                 = true
+  }
+}
+```
+
+When the provider is configured with static credentials, the backend block must declare its own `access_key` and
+`secret_key` (plus `security_token` for STS credentials), or the credentials must be supplied another way supported by
+the backend. Backend blocks cannot reference input variables, so pass the values directly or use
+`terraform init -backend-config="access_key=..."`:
+
+```terraform
+terraform {
+  backend "oss" {
+    region              = "cn-hangzhou"
+    bucket              = "terraform-oss-backend-1024"
+    key                 = "prod/terraform.tfstate"
+    tablestore_endpoint = "https://tf-oss-backend.cn-hangzhou.Tablestore.aliyuncs.com"
+    tablestore_table    = "terraform-oss-backend-1024"
+    encrypt             = true
+    access_key          = "<Your-Access-Key-ID>"
+    secret_key          = "<Your-Access-Key-Secret>"
+  }
+}
+```
+
+If the backend block has no credentials of its own, `terraform init` fails before the provider is ever loaded: a
+local IDE typically reports `400 Authorization header is invalid`, while Cloud Shell reports
+`403 OSS Access Key Id does not exist`. See the
+[Terraform OSS backend documentation](https://developer.hashicorp.com/terraform/language/backend/oss)
+for the full list of supported arguments and environment variables.
+
 ### Custom User-Agent Information
 
 By default, the underlying AlibabaCloud client used by the Terraform AliCloud Provider creates requests with User-Agent headers including information about Terraform and AlibabaCloud Go SDK versions.

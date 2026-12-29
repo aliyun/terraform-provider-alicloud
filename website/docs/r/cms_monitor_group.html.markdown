@@ -72,8 +72,8 @@ The following arguments are supported:
 
 * `contact_groups` - (Optional, List) A list of alarm contact group names. Required when `resource_group_id` is set. Use a list even for one group, for example `contact_groups = [alicloud_cms_alarm_contact_group.default.id]`. On `alicloud_cms_group_metric_rule`, the argument with the same name takes a string.
 * `monitor_group_name` - (Optional, Computed, String) The name of the application group.
-* `resource_group_id` - (Optional, String, Available since v1.141.0) The ID of the resource group.
-* `resource_group_name` - (Optional, String, Available since v1.141.0) The name of the resource group.
+* `resource_group_id` - (Optional, ForceNew, String, Available since v1.141.0) The ID of the resource group. This parameter can only be set when creating the monitor group, and changing it forces a new resource (the monitor group is destroyed and recreated in the new resource group). This parameter is not read back into the Terraform state, so after `terraform import` its value in the state is empty; setting it in the configuration then also forces a new resource. Removing it from the configuration has no effect on an existing monitor group (it stays in its resource group).
+* `resource_group_name` - (Optional, ForceNew, String, Available since v1.141.0) The name of the resource group. It takes effect only when `resource_group_id` is set, and the API requires it when `resource_group_id` is set. This parameter can only be set when creating the monitor group, and changing it forces a new resource. This parameter is not returned by the API, so after `terraform import` its value in the state is empty; setting it in the configuration then also forces a new resource. Removing it from the configuration has no effect on an existing monitor group.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference

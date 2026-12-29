@@ -452,6 +452,16 @@ func TestUnitClassifyRetryError(t *testing.T) {
 			want: RetryClassTransientInfra,
 		},
 		{
+			name: "coded action timeout on http 408 stays non-retryable by default",
+			err:  &tea.SDKError{StatusCode: tea.Int(408), Code: tea.String("DescribeLiveAIStudio.Timeout"), Message: tea.String("code: 408, the request timed out")},
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "coded action timeout on http 408 without status code stays non-retryable by default",
+			err:  &tea.SDKError{Code: tea.String("ModifyLiveAIStudio.Timeout"), Message: tea.String("code: 408, the request timed out")},
+			want: RetryClassNonRetryable,
+		},
+		{
 			name: "transport post failure",
 			err:  errors.New(`Post "https://adb.aliyuncs.com": dial tcp: connection reset`),
 			want: RetryClassTransientInfra,
@@ -489,6 +499,11 @@ func TestUnitClassifyRetryError(t *testing.T) {
 		{
 			name: "common HTTP 400 preserves leading message 500",
 			err:  &common.Error{StatusCode: 400, ErrorResponse: common.ErrorResponse{Code: "InternalError", Message: "code: 500, internal error"}},
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "tea HTTP 400 InternalError without a 5xx message uses server_5xx",
+			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("InternalError"), Message: tea.String("task not found")},
 			want: RetryClassServer5xx,
 		},
 		{
@@ -767,6 +782,91 @@ func TestUnitRetryWithPolicyTransientInfraAndThrottlingAndExtraCodes(t *testing.
 		}
 		if resp != "recovered" || attempts != 2 {
 			t.Fatalf("got resp=%q attempts=%d, want resp=\"recovered\" attempts=2", resp, attempts)
+		}
+	})
+}
+
+func TestUnitRetryWithPolicyActionTimeoutsUseBoundedInfraBudget(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	testCases := []struct {
+		name         string
+		code         string
+		policy       RetryPolicy
+		messageOnly  bool
+		wantAttempts int
+	}{
+		{name: "describe timeout follows the read transient-infra budget", code: "DescribeLiveAIStudio.Timeout", policy: DefaultReadPolicy().WithActionTimeoutRetries(), wantAttempts: 4},
+		{name: "modify timeout follows the write transient-infra budget", code: "ModifyLiveAIStudio.Timeout", policy: DefaultWritePolicy().WithActionTimeoutRetries(), wantAttempts: 4},
+		{name: "delete timeout follows the write transient-infra budget", code: "DeleteLiveAIStudio.Timeout", policy: DefaultWritePolicy().WithActionTimeoutRetries(), wantAttempts: 4},
+		{name: "default write policy keeps non-idempotent creates at a single attempt", code: "CreateSavedQuery.Timeout", policy: DefaultWritePolicy(), wantAttempts: 1},
+		{name: "default write policy keeps action timeouts at a single attempt without status code", code: "CreateMailAddress.Timeout", policy: DefaultWritePolicy(), messageOnly: true, wantAttempts: 1},
+		{name: "non-idempotent write policy keeps timeouts at a single attempt", code: "CreateSavedQuery.Timeout", policy: NonIdempotentWritePolicy(), wantAttempts: 1},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			timeoutErr := &tea.SDKError{
+				StatusCode: tea.Int(408),
+				Code:       tea.String(tc.code),
+				Message:    tea.String("code: 408, the request timed out"),
+			}
+			if tc.messageOnly {
+				timeoutErr.StatusCode = nil
+			}
+			attempts := 0
+			_, err := RetryWithPolicy(context.Background(), 10*time.Second, fastPolicy(tc.policy), func() (string, error) {
+				attempts++
+				return "", timeoutErr
+			})
+			if err == nil {
+				t.Fatal("expected the timeout error to be returned")
+			}
+			if attempts != tc.wantAttempts {
+				t.Fatalf("got %d attempts, want %d", attempts, tc.wantAttempts)
+			}
+		})
+	}
+}
+
+func TestUnitRetryWithPolicyUndecodable408ActionTimeouts(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	err408 := retryPolicyHTTPStatusError(408)
+	if got := ClassifyRetryError(err408, nil); got != RetryClassNonRetryable {
+		t.Fatalf("undecodable 408 classification = %s, want %s", got, RetryClassNonRetryable)
+	}
+
+	t.Run("default policy keeps undecodable 408 at a single attempt", func(t *testing.T) {
+		attempts := 0
+		_, err := RetryWithPolicy(context.Background(), 10*time.Second, fastPolicy(DefaultWritePolicy()), func() (string, error) {
+			attempts++
+			return "", err408
+		})
+		if err == nil {
+			t.Fatal("expected the 408 error to be returned")
+		}
+		if attempts != 1 {
+			t.Fatalf("got %d attempts, want 1", attempts)
+		}
+	})
+
+	t.Run("opt-in policy retries undecodable 408 within the transient budget", func(t *testing.T) {
+		attempts := 0
+		_, err := RetryWithPolicy(context.Background(), 10*time.Second, fastPolicy(DefaultReadPolicy().WithActionTimeoutRetries()), func() (string, error) {
+			attempts++
+			return "", err408
+		})
+		if err == nil {
+			t.Fatal("expected the 408 error to be returned")
+		}
+		if attempts != 4 {
+			t.Fatalf("got %d attempts, want 4", attempts)
 		}
 	})
 }

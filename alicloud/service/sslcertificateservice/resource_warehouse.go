@@ -427,9 +427,9 @@ func (r *warehouseResource) ImportState(ctx context.Context, req resource.Import
 
 // warehouseCreateOutcomeUnknown reports whether a failed CreateWarehouse attempt
 // may still have created the warehouse server-side: the API has no ClientToken,
-// so an unreadable response, a transport failure, a deadline or a 5xx answer
-// cannot prove the request was not applied. An explicit 4xx business refusal or
-// a request that was never sent stays a definite failure.
+// so an InternalError code, an unreadable response, a transport failure, a
+// deadline or a 5xx answer cannot prove the request was not applied. An explicit
+// 4xx business refusal or a request that was never sent stays a definite failure.
 func warehouseCreateOutcomeUnknown(err error) bool {
 	if err == nil {
 		return false
@@ -449,7 +449,7 @@ func warehouseCreateOutcomeUnknown(err error) bool {
 		return true
 	}
 	var sdkErr *tea.SDKError
-	if errors.As(err, &sdkErr) && tea.IntValue(sdkErr.StatusCode) >= 500 {
+	if errors.As(err, &sdkErr) && (tea.IntValue(sdkErr.StatusCode) >= 500 || tea.StringValue(sdkErr.Code) == "InternalError") {
 		return true
 	}
 	switch helper.ClassifyRetryError(err, nil) {

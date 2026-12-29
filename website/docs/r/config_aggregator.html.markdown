@@ -33,18 +33,25 @@ data "alicloud_resource_manager_accounts" "default" {
 }
 
 locals {
-  last = length(data.alicloud_resource_manager_accounts.default.accounts) - 1
+  oldest_account = [
+    for join_time in sort([for account in data.alicloud_resource_manager_accounts.default.accounts : account.join_time]) :
+    [for account in data.alicloud_resource_manager_accounts.default.accounts : account if account.join_time == join_time][0]
+  ][0]
 }
 
 resource "alicloud_config_aggregator" "default" {
   aggregator_accounts {
-    account_id   = data.alicloud_resource_manager_accounts.default.accounts[local.last].account_id
-    account_name = data.alicloud_resource_manager_accounts.default.accounts[local.last].display_name
+    account_id   = local.oldest_account.account_id
+    account_name = local.oldest_account.display_name
     account_type = "ResourceDirectory"
   }
   aggregator_name = var.name
   description     = var.name
   aggregator_type = "CUSTOM"
+  tags = {
+    Created = "TF"
+    For     = "acceptance-test"
+  }
 }
 ```
 
@@ -66,6 +73,7 @@ The following arguments are supported:
 * `folder_id` - (Optional, String, Available since v1.262.0) The ID of the attached folder. You can specify multiple folder IDs. Separate the IDs with commas (,).
 
   -> **NOTE:** If `aggregator_type` is set to `FOLDER`, `folder_id` is required.
+* `tags` - (Optional, Map, Available since v2.9.0) A mapping of tags to assign to the resource. Up to 20 tags are supported. Each tag key can be up to 128 characters in length and cannot be empty, start with `aliyun` or `acs:`, or contain `http://` or `https://`. Each tag value can be up to 128 characters in length (an empty value is allowed) and cannot start with `aliyun` or `acs:`, or contain `http://` or `https://`.
 
 ---
 

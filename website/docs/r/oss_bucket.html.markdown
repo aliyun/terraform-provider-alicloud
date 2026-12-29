@@ -98,6 +98,10 @@ terraform {
   }
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -109,7 +113,7 @@ resource "alicloud_oss_bucket" "bucket-target" {
 
 resource "alicloud_oss_bucket_acl" "bucket-target" {
   bucket = alicloud_oss_bucket.bucket-target.bucket
-  acl    = "public-read"
+  acl    = "private"
 }
 
 
@@ -175,6 +179,10 @@ terraform {
   }
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -198,14 +206,14 @@ resource "alicloud_oss_bucket" "bucket-lifecycle1" {
     enabled = true
 
     expiration {
-      date = "2018-01-12"
+      created_before_date = "2022-11-11"
     }
   }
 }
 
 resource "alicloud_oss_bucket_acl" "bucket-lifecycle1" {
   bucket = alicloud_oss_bucket.bucket-lifecycle1.bucket
-  acl    = "public-read"
+  acl    = "private"
 }
 
 
@@ -230,7 +238,7 @@ resource "alicloud_oss_bucket" "bucket-lifecycle2" {
 
 resource "alicloud_oss_bucket_acl" "bucket-lifecycle2" {
   bucket = alicloud_oss_bucket.bucket-lifecycle2.bucket
-  acl    = "public-read"
+  acl    = "private"
 }
 
 
@@ -255,7 +263,7 @@ resource "alicloud_oss_bucket" "bucket-lifecycle3" {
 
 resource "alicloud_oss_bucket_acl" "bucket-lifecycle3" {
   bucket = alicloud_oss_bucket.bucket-lifecycle3.bucket
-  acl    = "public-read"
+  acl    = "private"
 }
 
 
@@ -275,7 +283,7 @@ resource "alicloud_oss_bucket" "bucket-lifecycle4" {
 
 resource "alicloud_oss_bucket_acl" "bucket-lifecycle4" {
   bucket = alicloud_oss_bucket.bucket-lifecycle4.bucket
-  acl    = "public-read"
+  acl    = "private"
 }
 
 
@@ -536,6 +544,10 @@ terraform {
 resource "random_integer" "default" {
   max = 99999
   min = 10000
+}
+
+provider "alicloud" {
+  region = "cn-hangzhou"
 }
 
 resource "alicloud_oss_bucket" "bucket-sserule" {
@@ -950,6 +962,13 @@ The following attributes are exported:
 * `intranet_endpoint` - (String) The intranet access endpoint of the bucket.
 * `location` - (String) The location of the bucket.
 * `owner` - (String) The bucket owner.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
+* `create` - (Defaults to `3 mins`). Used when create the bucket. (Available since v2.9.0)
+* `delete` - (Defaults to `5 mins`). Used when delete the bucket, including force-destroy cleanup. (Available since v2.9.0)
 
 ## Import
 

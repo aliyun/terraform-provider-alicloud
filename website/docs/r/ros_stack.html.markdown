@@ -82,7 +82,7 @@ The following arguments are supported:
 The parameters supports the following:
 
 * `parameter_key` - (Optional, String) The parameter key.
-* `parameter_value` - (Required, String) The parameter value.
+* `parameter_value` - (Required, Sensitive, String, Available since v2.9.0) The parameter value. This field is sensitive and is masked in plan and show output.
 
 ## Attributes Reference
 

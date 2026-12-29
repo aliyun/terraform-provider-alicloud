@@ -1,6 +1,7 @@
 package vpc
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -14,7 +15,6 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/tidwall/sjson"
 )
@@ -42,6 +42,9 @@ func ResourceAliCloudVpcRouteEntry() *schema.Resource {
 				Type:     schema.TypeString,
 				Required: true,
 				ForceNew: true,
+				StateFunc: func(v interface{}) string {
+					return vpcRouteEntryCanonicalDestinationCidr(v.(string))
+				},
 			},
 			"nexthop_id": {
 				Type:     schema.TypeString,
@@ -52,7 +55,7 @@ func ResourceAliCloudVpcRouteEntry() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: validators.StringInSlice([]string{"HaVip", "RouterInterface", "NetworkInterface", "VpnGateway", "IPv6Gateway", "NatGateway", "Attachment", "VpcPeer", "Ipv4Gateway", "GatewayEndpoint", "Ecr", "GatewayLoadBalancerEndpoint", "Instance"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"HaVip", "RouterInterface", "NetworkInterface", "VpnGateway", "IPv6Gateway", "NatGateway", "Attachment", "VpcPeer", "Ipv4Gateway", "GatewayEndpoint", "Ecr", "GatewayLoadBalancerEndpoint", "Instance", "RouteTargetGroup"}, false),
 			},
 			"next_hops": {
 				Type:     schema.TypeList,
@@ -150,6 +153,12 @@ func ResourceAliCloudVpcRouteEntry() *schema.Resource {
 }
 
 func resourceAliCloudVpcRouteEntryCreate(d *schema.ResourceData, meta interface{}) error {
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutCreate))
+	defer cancel()
+	return resourceAliCloudVpcRouteEntryCreateWithContext(opCtx, d, meta)
+}
+
+func resourceAliCloudVpcRouteEntryCreateWithContext(opCtx context.Context, d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
 
@@ -193,17 +202,12 @@ func resourceAliCloudVpcRouteEntryCreate(d *schema.ResourceData, meta interface{
 	if v, ok := d.GetOk("nexthop_type"); ok {
 		request["NextHopType"] = v
 	}
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "IncorrectRouteEntryStatus", "SystemBusy", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "IncorrectStatus", "OperationFailed.DistibuteLock", "ServiceUnavailable", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectVpcStatus", "IncorrectHaVipStatus", "OperationConflict", "TaskConflict", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer", "IncorrectVSwitchStatus", "IncorrectStatus.RouterInterface", "IncorrectStatus.PrefixList"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	deadline, _ := opCtx.Deadline()
+	response, err = vpcRetryWithLateResponseGrace(opCtx, client.GetRetryTimeout(time.Until(deadline)), vpcLateResponseGrace, helper.DefaultWritePolicy().WithExtraCodes("IncorrectInstanceStatus", "IncorrectRouteEntryStatus", "SystemBusy", "ServiceUnavailable", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "IncorrectStatus", "OperationFailed.DistibuteLock", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectVpcStatus", "IncorrectHaVipStatus", "OperationConflict", "TaskConflict", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer", "IncorrectVSwitchStatus", "IncorrectStatus.RouterInterface", "IncorrectStatus.PrefixList", "IncorrectStatus.NextHop", "IncorrectStatus.RouteTargetGroup", "IncorrectStatus.CenRelation", "IncorrectStatus.PrefixListRelation", "OperationDenied.VbrAttachEcrInMiddleStatus"), func(ctx context.Context) (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		return client.RpcPostWithContext(ctx, "Vpc", "2016-04-28", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 
@@ -212,15 +216,49 @@ func resourceAliCloudVpcRouteEntryCreate(d *schema.ResourceData, meta interface{
 	}
 
 	d.SetId(fmt.Sprintf("%v:%v", request["RouteTableId"], request["DestinationCidrBlock"]))
+	waitCtx := opCtx
+	recoveryWait := false
+	if opCtx.Err() != nil {
+		if d.HasChange("route_publish_targets") {
+			return fmt.Errorf("CreateRouteEntry succeeded with ID %s after the operation deadline, but publishing remains pending", d.Id())
+		}
+		var recoveryCancel context.CancelFunc
+		waitCtx, recoveryCancel = context.WithTimeout(context.Background(), vpcLateResponseGrace)
+		recoveryWait = true
+		defer recoveryCancel()
+	}
+	waitDeadline, _ := waitCtx.Deadline()
+	vpcServiceV2 := VpcServiceV2{client}
+	stateConf := helper.BuildStateConf([]string{"Pending"}, []string{"Available"}, time.Until(waitDeadline), 5*time.Second, vpcServiceV2.VpcRouteEntryStateRefreshFuncWithContext(waitCtx, d.Id(), "Status", []string{"Modifying", "Deleting"}))
+	if _, err := stateConf.WaitForStateContext(waitCtx); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	if opCtx.Err() != nil {
+		if d.HasChange("route_publish_targets") {
+			return fmt.Errorf("CreateRouteEntry succeeded with ID %s after the operation deadline, but publishing remains pending", d.Id())
+		}
+		if !recoveryWait {
+			var recoveryCancel context.CancelFunc
+			waitCtx, recoveryCancel = context.WithTimeout(context.Background(), vpcLateResponseGrace)
+			defer recoveryCancel()
+		}
+		return resourceAliCloudVpcRouteEntryReadWithContext(waitCtx, d, meta)
+	}
 
-	return resourceAliCloudVpcRouteEntryUpdate(d, meta)
+	return resourceAliCloudVpcRouteEntryUpdateWithContext(opCtx, d, meta)
 }
 
 func resourceAliCloudVpcRouteEntryRead(d *schema.ResourceData, meta interface{}) error {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	return resourceAliCloudVpcRouteEntryReadWithContext(ctx, d, meta)
+}
+
+func resourceAliCloudVpcRouteEntryReadWithContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	vpcServiceV2 := VpcServiceV2{client}
 
-	objectRaw, err := vpcServiceV2.DescribeVpcRouteEntry(d.Id())
+	objectRaw, err := vpcServiceV2.DescribeVpcRouteEntryWithContext(ctx, d.Id())
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_vpc_route_entry DescribeVpcRouteEntry Failed!!! %s", err)
@@ -233,7 +271,7 @@ func resourceAliCloudVpcRouteEntryRead(d *schema.ResourceData, meta interface{})
 	d.Set("description", objectRaw["Description"])
 	d.Set("route_entry_name", objectRaw["RouteEntryName"])
 	d.Set("status", objectRaw["Status"])
-	d.Set("destination_cidr_block", objectRaw["DestinationCidrBlock"])
+	d.Set("destination_cidr_block", vpcRouteEntryCanonicalDestinationCidr(fmt.Sprint(objectRaw["DestinationCidrBlock"])))
 	d.Set("route_table_id", objectRaw["RouteTableId"])
 
 	nextHopsRaw, _ := jsonpath.Get("$.NextHops.NextHop[0]", objectRaw)
@@ -274,7 +312,7 @@ func resourceAliCloudVpcRouteEntryRead(d *schema.ResourceData, meta interface{})
 		return err
 	}
 
-	objectRaw, err = vpcServiceV2.DescribeRouteEntryListVpcPublishedRouteEntries(d.Id())
+	objectRaw, err = vpcServiceV2.DescribeRouteEntryListVpcPublishedRouteEntriesWithContext(ctx, d.Id())
 	if err != nil && !errs.NotFoundError(err) {
 		if !errs.IsExpectedErrors(err, []string{"ResourceNotAssociated.TargetInstance"}) {
 			return errs.WrapError(err)
@@ -307,6 +345,12 @@ func resourceAliCloudVpcRouteEntryRead(d *schema.ResourceData, meta interface{})
 }
 
 func resourceAliCloudVpcRouteEntryUpdate(d *schema.ResourceData, meta interface{}) error {
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer cancel()
+	return resourceAliCloudVpcRouteEntryUpdateWithContext(opCtx, d, meta)
+}
+
+func resourceAliCloudVpcRouteEntryUpdateWithContext(opCtx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -314,7 +358,14 @@ func resourceAliCloudVpcRouteEntryUpdate(d *schema.ResourceData, meta interface{
 	update := false
 
 	var err error
-	parts := strings.Split(d.Id(), ":")
+	deadline, _ := opCtx.Deadline()
+	// The ID is "<route_table_id>:<destination_cidr_block>"; an IPv6
+	// destination CIDR itself contains ":", so split on the first separator
+	// only (the same parsing as DescribeVpcRouteEntry).
+	parts := strings.SplitN(d.Id(), ":", 2)
+	if len(parts) != 2 {
+		return errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", d.Id(), 2, len(parts)))
+	}
 	action := "ModifyRouteEntry"
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
@@ -342,21 +393,18 @@ func resourceAliCloudVpcRouteEntryUpdate(d *schema.ResourceData, meta interface{
 	}
 
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-			if err != nil {
-				if errs.IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "IncorrectRouteEntryStatus", "SystemBusy", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "IncorrectStatus", "OperationFailed.DistibuteLock", "ServiceUnavailable", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectVpcStatus", "IncorrectHaVipStatus", "OperationConflict", "TaskConflict", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer"}) || helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		response, err = vpcRetryWithLateResponseGrace(opCtx, client.GetRetryTimeout(time.Until(deadline)), vpcLateResponseGrace, helper.DefaultWritePolicy().WithExtraCodes("IncorrectInstanceStatus", "IncorrectRouteEntryStatus", "SystemBusy", "ServiceUnavailable", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "IncorrectStatus", "OperationFailed.DistibuteLock", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectVpcStatus", "IncorrectHaVipStatus", "OperationConflict", "TaskConflict", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer", "IncorrectStatus.NextHop", "IncorrectStatus.RouteTargetGroup", "IncorrectStatus.RouteEntry", "IncorrectStatus.Vswitch", "IncorrectStatus.Vpc"), func(ctx context.Context) (map[string]interface{}, error) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
 			}
-			return nil
+			return client.RpcPostWithContext(ctx, "Vpc", "2016-04-28", action, query, request)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if opCtx.Err() != nil && d.HasChange("route_publish_targets") {
+			return fmt.Errorf("ModifyRouteEntry succeeded for %s after the operation deadline, but route publishing changes remain pending", d.Id())
 		}
 	}
 
@@ -369,7 +417,9 @@ func resourceAliCloudVpcRouteEntryUpdate(d *schema.ResourceData, meta interface{
 			routePublishTargets := removed.([]interface{})
 
 			for _, item := range routePublishTargets {
-				parts := strings.Split(d.Id(), ":")
+				// First-separator split so an IPv6 destination CIDR (which
+				// contains ":") stays intact in parts[1]; see Update above.
+				parts := strings.SplitN(d.Id(), ":", 2)
 				action := "WithdrawVpcPublishedRouteEntries"
 				request = make(map[string]interface{})
 				query = make(map[string]interface{})
@@ -389,17 +439,11 @@ func resourceAliCloudVpcRouteEntryUpdate(d *schema.ResourceData, meta interface{
 				jsonString, _ = sjson.Set(jsonString, "RouteEntries.0.DestinationCidrBlock", parts[1])
 				_ = json.Unmarshal([]byte(jsonString), &request)
 
-				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-					response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-					if err != nil {
-						if helper.NeedRetry(err) {
-							wait()
-							return retry.RetryableError(err)
-						}
-						return retry.NonRetryableError(err)
+				response, err = vpcRetryWithLateResponseGrace(opCtx, client.GetRetryTimeout(time.Until(deadline)), vpcLateResponseGrace, helper.DefaultWritePolicy().WithExtraCodes("IncorrectStatus.Vpc", "IncorrectStatus.RouteEntry", "IncorrectStatus.RouteEntryPublishStatus", "IncorrectStatus.RouteTable"), func(ctx context.Context) (map[string]interface{}, error) {
+					if err := ctx.Err(); err != nil {
+						return nil, err
 					}
-					return nil
+					return client.RpcPostWithContext(ctx, "Vpc", "2016-04-28", action, query, request)
 				})
 				logs.AddDebug(action, response, request)
 				if err != nil {
@@ -413,7 +457,9 @@ func resourceAliCloudVpcRouteEntryUpdate(d *schema.ResourceData, meta interface{
 			routePublishTargets := added.([]interface{})
 
 			for _, item := range routePublishTargets {
-				parts := strings.Split(d.Id(), ":")
+				// First-separator split so an IPv6 destination CIDR (which
+				// contains ":") stays intact in parts[1]; see Update above.
+				parts := strings.SplitN(d.Id(), ":", 2)
 				action := "PublishVpcRouteEntries"
 				request = make(map[string]interface{})
 				query = make(map[string]interface{})
@@ -433,17 +479,11 @@ func resourceAliCloudVpcRouteEntryUpdate(d *schema.ResourceData, meta interface{
 				jsonString, _ = sjson.Set(jsonString, "RouteEntries.0.DestinationCidrBlock", parts[1])
 				_ = json.Unmarshal([]byte(jsonString), &request)
 
-				wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-				err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-					response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-					if err != nil {
-						if helper.NeedRetry(err) {
-							wait()
-							return retry.RetryableError(err)
-						}
-						return retry.NonRetryableError(err)
+				response, err = vpcRetryWithLateResponseGrace(opCtx, client.GetRetryTimeout(time.Until(deadline)), vpcLateResponseGrace, helper.DefaultWritePolicy().WithExtraCodes("IncorrectStatus.Vpc", "IncorrectStatus.RouteEntry", "IncorrectStatus.RouteEntryPublishStatus", "IncorrectStatus.RouteTable"), func(ctx context.Context) (map[string]interface{}, error) {
+					if err := ctx.Err(); err != nil {
+						return nil, err
 					}
-					return nil
+					return client.RpcPostWithContext(ctx, "Vpc", "2016-04-28", action, query, request)
 				})
 				logs.AddDebug(action, response, request)
 				if err != nil {
@@ -453,13 +493,29 @@ func resourceAliCloudVpcRouteEntryUpdate(d *schema.ResourceData, meta interface{
 			}
 		}
 	}
-	return resourceAliCloudVpcRouteEntryRead(d, meta)
+	if opCtx.Err() != nil {
+		recoveryCtx, recoveryCancel := context.WithTimeout(context.Background(), vpcLateResponseGrace)
+		defer recoveryCancel()
+		return resourceAliCloudVpcRouteEntryReadWithContext(recoveryCtx, d, meta)
+	}
+	return resourceAliCloudVpcRouteEntryReadWithContext(opCtx, d, meta)
 }
 
 func resourceAliCloudVpcRouteEntryDelete(d *schema.ResourceData, meta interface{}) error {
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutDelete))
+	defer cancel()
+	return resourceAliCloudVpcRouteEntryDeleteWithContext(opCtx, d, meta)
+}
+
+func resourceAliCloudVpcRouteEntryDeleteWithContext(opCtx context.Context, d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
-	parts := strings.Split(d.Id(), ":")
+	// First-separator split so an IPv6 destination CIDR (which contains ":")
+	// stays intact in parts[1]; see Update above.
+	parts := strings.SplitN(d.Id(), ":", 2)
+	if len(parts) != 2 {
+		return errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", d.Id(), 2, len(parts)))
+	}
 	action := "DeleteRouteEntry"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -490,20 +546,12 @@ func resourceAliCloudVpcRouteEntryDelete(d *schema.ResourceData, meta interface{
 		request["NextHopList"] = nextHopListMapsArray
 	}
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-
-		if err != nil {
-			// "InternalError" from DeleteRouteEntry is a transient server-side
-			// failure and the same delete succeeds when retried.
-			if errs.IsExpectedErrors(err, []string{"IncorrectInstanceStatus", "IncorrectRouteEntryStatus", "SystemBusy", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "IncorrectStatus", "OperationFailed.DistibuteLock", "ServiceUnavailable", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectVpcStatus", "IncorrectHaVipStatus", "OperationConflict", "TaskConflict", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer", "IncorrectStatus.PrefixList", "InternalError"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	deadline, _ := opCtx.Deadline()
+	response, err = vpcRetryWithLateResponseGrace(opCtx, client.GetRetryTimeout(time.Until(deadline)), vpcLateResponseGrace, helper.DefaultWritePolicy().WithExtraCodes("IncorrectInstanceStatus", "IncorrectRouteEntryStatus", "SystemBusy", "ServiceUnavailable", "InvalidVBRStatus", "LastTokenProcessing", "IncorrectStatus.Ipv6Address", "IncorrectStatus", "OperationFailed.DistibuteLock", "IncorrectStatus.RouteTableStatus", "IncorrectStatus.MultiScopeRiRouteEntry", "IncorrectVpcStatus", "IncorrectHaVipStatus", "OperationConflict", "TaskConflict", "IncorrectStatus.Ipv4Gateway", "IncorrectStatus.VpcPeer", "IncorrectStatus.PrefixList", "IncorrcetRouteEntryStatus", "IncorrectStatus.VpcRouteEntry", "IncorrectStatus.PrefixListRelation", "OperationDenied.VbrAttachEcrInMiddleStatus"), func(ctx context.Context) (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		return client.RpcPostWithContext(ctx, "Vpc", "2016-04-28", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 
@@ -514,9 +562,17 @@ func resourceAliCloudVpcRouteEntryDelete(d *schema.ResourceData, meta interface{
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
+	waitCtx := opCtx
+	waitDeadline := deadline
+	if opCtx.Err() != nil {
+		var recoveryCancel context.CancelFunc
+		waitCtx, recoveryCancel = context.WithTimeout(context.Background(), vpcLateResponseGrace)
+		defer recoveryCancel()
+		waitDeadline = time.Now().Add(vpcLateResponseGrace)
+	}
 	vpcServiceV2 := VpcServiceV2{client}
-	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, vpcServiceV2.VpcRouteEntryStateRefreshFunc(d.Id(), "Status", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	stateConf := helper.BuildStateConf([]string{}, []string{}, time.Until(waitDeadline), 5*time.Second, vpcServiceV2.VpcRouteEntryStateRefreshFuncWithContext(waitCtx, d.Id(), "Status", []string{}))
+	if _, err := stateConf.WaitForStateContext(waitCtx); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 

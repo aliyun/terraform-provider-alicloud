@@ -7,10 +7,13 @@ package alb_test
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,6 +24,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -376,7 +380,7 @@ func TestAccAliCloudALBListener_basic0(t *testing.T) {
 	rand := tfacctest.RandInt()
 	name := fmt.Sprintf("tf-testaccalblistener%d", rand)
 	port := fmt.Sprintf("%d", tfacctest.RandIntRange(1, 1000))
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBListenerBasicDependence0)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBListenerBasic0Dependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -944,6 +948,7 @@ func TestAccAliCloudALBListener_basic3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			testAccAlbListenerCaCertificates(t, name)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1111,6 +1116,8 @@ func TestAccAliCloudALBListener_basic3(t *testing.T) {
 				ResourceName:      resourceId,
 				ImportState:       true,
 				ImportStateVerify: true,
+				// The deprecated xforwarded_for_config alias duplicates x_forwarded_for_config but is stale in the post-update state; the active x_forwarded_for_config attributes stay fully verified.
+				ImportStateVerifyIgnore: []string{"xforwarded_for_config"},
 			},
 		},
 	})
@@ -1321,18 +1328,402 @@ var AliCloudALBListenerMap0 = map[string]string{
 	"status":             acctest.CHECKSET,
 }
 
+const testAccAlbListenerCaCertificatePEM = `-----BEGIN CERTIFICATE-----
+MIIDdzCCAl+gAwIBAgIUE6uf+xFfDO3MvHwe09n6HDuUw8AwDQYJKoZIhvcNAQEL
+BQAwQzELMAkGA1UEBhMCQ04xEDAOBgNVBAoMB1RGIFRlc3QxIjAgBgNVBAMMGXRm
+LXRlc3QtYWxiLWxpc3RlbmVyLWNhLTEwHhcNMjYxMjIyMjEwMjI1WhcNMzYxMjE5
+MjEwMjI1WjBDMQswCQYDVQQGEwJDTjEQMA4GA1UECgwHVEYgVGVzdDEiMCAGA1UE
+AwwZdGYtdGVzdC1hbGItbGlzdGVuZXItY2EtMTCCASIwDQYJKoZIhvcNAQEBBQAD
+ggEPADCCAQoCggEBAMC4oGy6m//jILtuJjM0uYY9kkENLxk69DM0hL1qLxdp17aC
+QsRzHR7FV/IIGHeIzw2bhOgHabA4F+tF8unDkcyFX65PHLkO9+kxCn6Xpr2gMvAz
+Hvvt8THSE7RZg+aPYGFFr6a6TguQiMmxiyCg15r+vi9j+BFvlEuhmlR9jlvXL6l1
+fNuYu9zkottFPFAFWfxFRRNS+ZGDqkLo/J9ReSx2bKe9juPG1EjePhP7EdquzxY4
+945cRqp1yRTaVZgSgBZdpaLZczLum8Aoz3qN5UApi5W+sm1DC0ow8+X4h/WOBX/x
+HTxooYPm2D+cHn/YOOoInEZurYgsrbsHddmenvMCAwEAAaNjMGEwDwYDVR0TAQH/
+BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFP1sH4DyDcvEkzcXuhe/
+YTqUoRCFMB8GA1UdIwQYMBaAFP1sH4DyDcvEkzcXuhe/YTqUoRCFMA0GCSqGSIb3
+DQEBCwUAA4IBAQCaAC59HhMhGcnGLHnxhLrtxJMBDN4f+0eaCdR49/OHQn5Gawj7
+ljtkFZJJI3VsJNqMFzUaHJyZged4vYc1ZsT/qC5V7sUsPCryrx2mAxhxqxQAwxaB
+8pO+kjmE7IxhaV1ddce4ikhuDnxzFijaGo1urLck6EF9pkR55uLt17s7/IPejI4D
+yy+RLREuUc9DQYdqRbqIHFWJUoRl4zSGTQqlDx92vFNz46PZa3b09IuKZbcZC1uk
+gs7rbI6IWK11D9wSQkvLX9TOd++xEFMmP4fURc5AcP68NFEGXnvFg1v62hagJqSe
+nuVmu7v7k+zPRSN4Xahunx9sqSzollAH6Cts
+-----END CERTIFICATE-----
+`
+
+const testAccAlbListenerCaCertificateUpdatePEM = `-----BEGIN CERTIFICATE-----
+MIIDdzCCAl+gAwIBAgIUP27AcaMbMIQw931v6QRkgvKQg5MwDQYJKoZIhvcNAQEL
+BQAwQzELMAkGA1UEBhMCQ04xEDAOBgNVBAoMB1RGIFRlc3QxIjAgBgNVBAMMGXRm
+LXRlc3QtYWxiLWxpc3RlbmVyLWNhLTIwHhcNMjYxMjIyMjEwMjI2WhcNMzYxMjE5
+MjEwMjI2WjBDMQswCQYDVQQGEwJDTjEQMA4GA1UECgwHVEYgVGVzdDEiMCAGA1UE
+AwwZdGYtdGVzdC1hbGItbGlzdGVuZXItY2EtMjCCASIwDQYJKoZIhvcNAQEBBQAD
+ggEPADCCAQoCggEBAK458qGSd11aPIGmK+526HLZvgSdUrPhRfpoZd5W+lqgQwoo
+qICpF8oytK4LvjL5GJesjLyEjNT3HGw5D5QgVkxSoTwSvG3jMUavInLW2EBqrLKU
+oV/M/gIwEf3cqsRFjeb8w8EFEq345dvwg7dzU/7xURq0jJO1J+KFy0q7eQldjpUK
+/x0OIMdbEWOPAKtVboFr4qicPnctqcPf7kq2PKyXemETevN+hKKCqQE9QAGGKndI
+t1TtDCbkzszatSDtj4g6cr/a4TL55XnIcO4SkGucDe3CqqpKDul7XSMbqIONhbMt
++zywNNnhdPMxHe1txDdPxpXTSvO6kzh6KJ/kddMCAwEAAaNjMGEwDwYDVR0TAQH/
+BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYEFM1D3QpV3ZNLS9R4tWWq
+cIjt6RboMB8GA1UdIwQYMBaAFM1D3QpV3ZNLS9R4tWWqcIjt6RboMA0GCSqGSIb3
+DQEBCwUAA4IBAQAC5yYrPamZFN1Ej7/nJ7Jal9+/a7YwwdiAoDappqX3X5UhDly8
+67Iw365GVAI1u1MhQHByPqdUtbvMfoaJNiv0v/uxDNPsWqOp3UGh8YYQa/u7iIJq
+JtONZJJ/MiZuObNrJaqx3wVyukKlBLmcggRMY15QDEan7MnGC0c2SHRxKnfuFIGE
+Dv92i9eWhhn09U0kT+3XSJrwWOs2pnZQllbMKWhV6ECEzfEH6Yjk+/bHZGtO+KOh
+jAxspHpbsp/6niBz1zIv8Ir7jOGoQgh+6UHRJ+3aWuf5SWeNRBojrGCK/7GtX+fD
+/5ngSXPadaiOFlzWXkZA+r1ZcyVhwlxiDedX
+-----END CERTIFICATE-----
+`
+
+func testAccAlbListenerCaCertificates(t *testing.T, name string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	fixtureProvider := sdkv2.Provider()
+	raw := sdktf.NewResourceConfigRaw(map[string]interface{}{"region": os.Getenv("ALICLOUD_REGION")})
+	if diagnostics := fixtureProvider.Configure(ctx, raw); diagnostics.HasError() {
+		t.Fatalf("configuring the provider for the ALB CA fixture: %v", diagnostics)
+	}
+	cloudClient, ok := fixtureProvider.Meta().(*client.AliyunClient)
+	if !ok || cloudClient == nil {
+		t.Fatal("configuring the provider for the ALB CA fixture returned no Alibaba Cloud client")
+	}
+
+	identityValid := func(value string) bool {
+		return value != "" && value != "<nil>"
+	}
+	parseInstanceId := func(warehouse map[string]interface{}) (string, error) {
+		value, ok := warehouse["InstanceId"]
+		if !ok || value == nil {
+			return "", fmt.Errorf("missing InstanceId")
+		}
+		instanceId, ok := value.(string)
+		if !ok {
+			return "", fmt.Errorf("InstanceId has type %T instead of string", value)
+		}
+		instanceId = strings.TrimSpace(instanceId)
+		if !identityValid(instanceId) {
+			return "", fmt.Errorf("invalid InstanceId %q", instanceId)
+		}
+		return instanceId, nil
+	}
+	parseWarehouseId := func(warehouse map[string]interface{}) (string, error) {
+		value, ok := warehouse["WhId"]
+		if !ok || value == nil {
+			return "", fmt.Errorf("missing WhId")
+		}
+		var text string
+		switch typed := value.(type) {
+		case json.Number:
+			text = typed.String()
+		case string:
+			text = strings.TrimSpace(typed)
+		default:
+			return "", fmt.Errorf("WhId has type %T instead of json.Number or string", value)
+		}
+		if !identityValid(text) {
+			return "", fmt.Errorf("invalid WhId %q", text)
+		}
+		number, err := strconv.ParseInt(text, 10, 64)
+		if err != nil || number <= 0 {
+			return "", fmt.Errorf("WhId %q is not a positive int64", text)
+		}
+		return strconv.FormatInt(number, 10), nil
+	}
+
+	objectList := func(response map[string]interface{}, field string) ([]map[string]interface{}, error) {
+		value, ok := response[field]
+		if !ok || value == nil {
+			return nil, nil
+		}
+		items, ok := value.([]interface{})
+		if !ok {
+			return nil, fmt.Errorf("response field %s has type %T", field, value)
+		}
+		objects := make([]map[string]interface{}, 0, len(items))
+		for _, item := range items {
+			object, ok := item.(map[string]interface{})
+			if !ok {
+				return nil, fmt.Errorf("response field %s contains %T", field, item)
+			}
+			objects = append(objects, object)
+		}
+		return objects, nil
+	}
+	findWarehouse := func(ctx context.Context, query map[string]interface{}) (map[string]interface{}, error) {
+		query["CurrentPage"] = 1
+		query["ShowSize"] = 100
+		response, err := cloudClient.RpcPostWithContextUseNumber(ctx, "cas", "2020-04-07", "ListCertWarehouse", nil, query)
+		if err != nil {
+			return nil, err
+		}
+		warehouses, err := objectList(response, "CertWarehouseList")
+		if err != nil {
+			return nil, err
+		}
+		for _, warehouse := range warehouses {
+			if expected := fmt.Sprint(query["InstanceId"]); expected != "" && expected != "<nil>" && fmt.Sprint(warehouse["InstanceId"]) != expected {
+				continue
+			}
+			if expected := fmt.Sprint(query["Name"]); expected != "" && expected != "<nil>" && fmt.Sprint(warehouse["Name"]) != expected {
+				continue
+			}
+			return warehouse, nil
+		}
+		return nil, nil
+	}
+	listCertificates := func(ctx context.Context, warehouseId string, identifiers []string) ([]map[string]interface{}, error) {
+		query := map[string]interface{}{
+			"CurrentPage": 1,
+			"ShowSize":    100,
+		}
+		if identityValid(warehouseId) {
+			query["WarehouseId"] = warehouseId
+		}
+		if len(identifiers) > 0 {
+			query["Identifiers"] = strings.Join(identifiers, ",")
+		}
+		response, err := cloudClient.RpcPostWithContext(ctx, "cas", "2020-04-07", "ListCert", nil, query)
+		if err != nil {
+			return nil, err
+		}
+		return objectList(response, "CertList")
+	}
+
+	const (
+		identifierEnv       = "TF_VAR_ca_certificate_id"
+		identifierUpdateEnv = "TF_VAR_ca_certificate_id_update"
+	)
+	randomSuffix := make([]byte, 8)
+	if _, err := rand.Read(randomSuffix); err != nil {
+		t.Fatalf("generating CA warehouse name: %v", err)
+	}
+	warehouseName := fmt.Sprintf("%s-ca-%s", name, hex.EncodeToString(randomSuffix))
+	previousIdentifier, identifierWasSet := os.LookupEnv(identifierEnv)
+	previousIdentifierUpdate, identifierUpdateWasSet := os.LookupEnv(identifierUpdateEnv)
+	warehouseInstanceId := ""
+	warehouseId := ""
+	certificateIds := []string{}
+	createAttempted := false
+	t.Cleanup(func() {
+		var err error
+		if identifierWasSet {
+			err = os.Setenv(identifierEnv, previousIdentifier)
+		} else {
+			err = os.Unsetenv(identifierEnv)
+		}
+		if err != nil {
+			t.Errorf("restoring %s: %v", identifierEnv, err)
+		}
+		if identifierUpdateWasSet {
+			err = os.Setenv(identifierUpdateEnv, previousIdentifierUpdate)
+		} else {
+			err = os.Unsetenv(identifierUpdateEnv)
+		}
+		if err != nil {
+			t.Errorf("restoring %s: %v", identifierUpdateEnv, err)
+		}
+		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cleanupCancel()
+		if !identityValid(warehouseInstanceId) || !identityValid(warehouseId) {
+			if createAttempted {
+				warehouse, lookupErr := findWarehouse(cleanupCtx, map[string]interface{}{"Name": warehouseName})
+				if lookupErr != nil {
+					t.Errorf("reconciling CA warehouse %s by ownership name: %v", warehouseName, lookupErr)
+				} else if warehouse != nil {
+					if id, parseErr := parseInstanceId(warehouse); parseErr != nil {
+						t.Errorf("reconciling CA warehouse %s InstanceId: %v", warehouseName, parseErr)
+					} else {
+						warehouseInstanceId = id
+					}
+					if id, parseErr := parseWarehouseId(warehouse); parseErr != nil {
+						t.Errorf("reconciling CA warehouse %s WhId: %v", warehouseName, parseErr)
+					} else {
+						warehouseId = id
+					}
+				}
+			}
+		}
+		warehouseIdentityResolved := identityValid(warehouseInstanceId) && identityValid(warehouseId)
+		if !warehouseIdentityResolved {
+			t.Errorf("CA warehouse %s cleanup identity could not be resolved (instanceId=%q, whId=%q); warehouse may be retained", warehouseName, warehouseInstanceId, warehouseId)
+		}
+		listedIdentifiers := map[string]bool{}
+		inventoryClean := false
+		if warehouseIdentityResolved {
+			certificates, lookupErr := listCertificates(cleanupCtx, warehouseId, nil)
+			if lookupErr != nil {
+				t.Errorf("listing certificates in warehouse %s: %v", warehouseInstanceId, lookupErr)
+				listedIdentifiers = nil
+			} else {
+				inventoryClean = true
+				recorded := make(map[string]bool, len(certificateIds))
+				for _, identifier := range certificateIds {
+					recorded[identifier] = true
+				}
+				for _, certificate := range certificates {
+					identifier := fmt.Sprint(certificate["Identifier"])
+					if !identityValid(identifier) {
+						t.Errorf("CA warehouse %s returned a certificate without a valid Identifier; leaving the warehouse intact", warehouseInstanceId)
+						inventoryClean = false
+						continue
+					}
+					listedIdentifiers[identifier] = true
+					if !recorded[identifier] {
+						t.Errorf("CA warehouse %s contains certificate %s not created by this test execution; leaving it intact", warehouseInstanceId, identifier)
+						inventoryClean = false
+					}
+				}
+			}
+		}
+		deleteTargets := append([]string(nil), certificateIds...)
+		if listedIdentifiers != nil {
+			deleteTargets = deleteTargets[:0]
+			for _, identifier := range certificateIds {
+				if listedIdentifiers[identifier] {
+					deleteTargets = append(deleteTargets, identifier)
+				}
+			}
+		}
+		for _, identifier := range deleteTargets {
+			if _, deleteErr := cloudClient.RpcPostWithContext(cleanupCtx, "cas", "2020-04-07", "DeletePCACert", nil, map[string]interface{}{"Identifier": identifier}); deleteErr != nil {
+				t.Errorf("deleting CA certificate %s: %v", identifier, deleteErr)
+			}
+		}
+		certificatesCleared := len(certificateIds) == 0
+		if len(certificateIds) > 0 {
+			var remaining []map[string]interface{}
+			var readbackErr error
+			if warehouseIdentityResolved {
+				remaining, readbackErr = listCertificates(cleanupCtx, warehouseId, nil)
+			} else {
+				remaining, readbackErr = listCertificates(cleanupCtx, "", certificateIds)
+			}
+			if readbackErr != nil {
+				t.Errorf("reading back recorded CA certificates for warehouse %s: %v", warehouseName, readbackErr)
+			} else {
+				recorded := make(map[string]bool, len(certificateIds))
+				for _, identifier := range certificateIds {
+					recorded[identifier] = true
+				}
+				remainingRecorded := []string{}
+				for _, certificate := range remaining {
+					identifier := fmt.Sprint(certificate["Identifier"])
+					if recorded[identifier] {
+						remainingRecorded = append(remainingRecorded, identifier)
+					}
+				}
+				if len(remainingRecorded) > 0 {
+					t.Errorf("CA warehouse %s still contains recorded certificates %v", warehouseName, remainingRecorded)
+				} else {
+					certificatesCleared = true
+					t.Logf("CA warehouse %s recorded certificates removed and readback absent", warehouseName)
+				}
+			}
+		}
+		if warehouseIdentityResolved && inventoryClean && certificatesCleared {
+			if _, deleteErr := cloudClient.RpcPostWithContext(cleanupCtx, "cas", "2020-04-07", "DeleteWarehouse", nil, map[string]interface{}{"WarehouseInstanceId": warehouseInstanceId}); deleteErr != nil {
+				t.Errorf("deleting CA warehouse %s: %v", warehouseInstanceId, deleteErr)
+			}
+			warehouse, readbackErr := findWarehouse(cleanupCtx, map[string]interface{}{"InstanceId": warehouseInstanceId})
+			if readbackErr != nil {
+				t.Errorf("reading back CA warehouse %s: %v", warehouseInstanceId, readbackErr)
+			} else if warehouse != nil {
+				t.Errorf("CA warehouse %s still exists", warehouseInstanceId)
+			} else {
+				t.Logf("CA warehouse %s removed and readback absent", warehouseInstanceId)
+			}
+		} else if warehouseIdentityResolved {
+			t.Logf("CA warehouse %s retained after cleanup because ownership or certificate inventory could not be confirmed", warehouseInstanceId)
+		}
+	})
+
+	createAttempted = true
+	createResponse, createErr := cloudClient.RpcPostWithContext(ctx, "cas", "2020-04-07", "CreateWarehouse", nil, map[string]interface{}{
+		"Name": warehouseName,
+		"Type": "uploadedAuthorityCertificate",
+	})
+	if createErr == nil {
+		if value, ok := createResponse["WarehouseInstanceId"].(string); ok && identityValid(strings.TrimSpace(value)) {
+			warehouseInstanceId = strings.TrimSpace(value)
+		}
+	}
+	query := map[string]interface{}{"Name": warehouseName}
+	if identityValid(warehouseInstanceId) {
+		query = map[string]interface{}{"InstanceId": warehouseInstanceId}
+	}
+	warehouse, readbackErr := findWarehouse(ctx, query)
+	if readbackErr != nil {
+		t.Fatalf("creating CA warehouse %s (%v) and reading it back: %v", warehouseName, createErr, readbackErr)
+	}
+	if warehouse == nil {
+		t.Fatalf("CA warehouse %s was not found after CreateWarehouse: %v", warehouseName, createErr)
+	}
+	if id, err := parseInstanceId(warehouse); err != nil {
+		t.Fatalf("CA warehouse %s readback InstanceId: %v", warehouseName, err)
+	} else {
+		warehouseInstanceId = id
+	}
+	if id, err := parseWarehouseId(warehouse); err != nil {
+		t.Fatalf("CA warehouse %s readback WhId: %v", warehouseName, err)
+	} else {
+		warehouseId = id
+	}
+
+	upload := func(certPEM string, certName string) string {
+		uploadResponse, err := cloudClient.RpcPostWithContext(ctx, "cas", "2020-04-07", "UploadPCACert", nil, map[string]interface{}{
+			"WarehouseId": warehouseId,
+			"Cert":        certPEM,
+			"Name":        certName,
+		})
+		if err != nil {
+			t.Fatalf("uploading CA certificate %s to warehouse %s: %v", certName, warehouseInstanceId, err)
+		}
+		identifier := fmt.Sprint(uploadResponse["Identifier"])
+		if !identityValid(identifier) {
+			t.Fatalf("UploadPCACert in warehouse %s returned no Identifier for %s", warehouseInstanceId, certName)
+		}
+		certificateIds = append(certificateIds, identifier)
+		return identifier
+	}
+	initialIdentifier := upload(testAccAlbListenerCaCertificatePEM, name+"-initial")
+	updateIdentifier := upload(testAccAlbListenerCaCertificateUpdatePEM, name+"-update")
+	if initialIdentifier == updateIdentifier {
+		t.Fatalf("initial and update CA certificates share identifier %s", initialIdentifier)
+	}
+	if err := os.Setenv(identifierEnv, initialIdentifier); err != nil {
+		t.Fatalf("setting %s: %v", identifierEnv, err)
+	}
+	if err := os.Setenv(identifierUpdateEnv, updateIdentifier); err != nil {
+		t.Fatalf("setting %s: %v", identifierUpdateEnv, err)
+	}
+}
+
 func AliCloudALBListenerBasicDependence0(name string) string {
+	return alicloudALBListenerBasicDependence0(name, false)
+}
+
+func AliCloudALBListenerBasic0Dependence0(name string) string {
+	return alicloudALBListenerBasicDependence0(name, true)
+}
+
+func alicloudALBListenerBasicDependence0(name string, withSecurityGroup bool) string {
+	securityGroupResource := ""
+	securityGroupIds := ""
+	if withSecurityGroup {
+		securityGroupResource = "\tresource \"alicloud_security_group\" \"default\" {\n\t\tsecurity_group_name = var.name\n\t\tvpc_id              = alicloud_vpc.default.id\n\t}\n\n"
+		securityGroupIds = "\n\t\tsecurity_group_ids     = [alicloud_security_group.default.id]"
+	}
 	return fmt.Sprintf(`
 	variable "name" {
   		default = "%s"
 	}
 
 	variable "ca_certificate_id" {
-		default = "1efd3cac-e8c1-611d-b971-f96e5e432aba"
+		default = ""
 	}
 
 	variable "ca_certificate_id_update" {
-		default = "1efd3caf-3cc7-6f42-be33-29ca9cecdfd3"
+		default = ""
 	}
 
 	data "alicloud_resource_manager_resource_groups" "default" {
@@ -1360,7 +1751,7 @@ func AliCloudALBListenerBasicDependence0(name string) string {
   		vswitch_name = var.name
 	}
 
-	resource "alicloud_log_project" "default" {
+%s	resource "alicloud_log_project" "default" {
   		name        = var.name
   		description = "created by terraform"
 	}
@@ -1380,7 +1771,7 @@ func AliCloudALBListenerBasicDependence0(name string) string {
   		address_allocated_mode = "Fixed"
   		load_balancer_name     = var.name
   		load_balancer_edition  = "Standard"
-  		resource_group_id      = data.alicloud_resource_manager_resource_groups.default.groups.0.id
+		resource_group_id      = data.alicloud_resource_manager_resource_groups.default.groups.0.id%s
   		load_balancer_billing_config {
     		pay_type = "PayAsYouGo"
   		}
@@ -1568,5 +1959,5 @@ EOF
 	  }
 	}
 
-`, name, acctest.DefaultRegionToTest, acctest.DefaultRegionToTest)
+`, name, securityGroupResource, securityGroupIds, acctest.DefaultRegionToTest, acctest.DefaultRegionToTest)
 }

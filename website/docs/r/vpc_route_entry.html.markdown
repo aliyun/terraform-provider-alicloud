@@ -59,7 +59,7 @@ The following arguments are supported:
 * `description` - (Optional, String, Available since v1.231.0) Description of the route entry.
 * `destination_cidr_block` - (Required, ForceNew, String, Available since v1.245.0) The destination network segment of the routing entry.
 * `nexthop_id` - (Optional, Computed, String) The ID of the next hop instance of the custom route entry.
-* `nexthop_type` - (Optional, Computed, String) The type of the next hop of the custom route entry. Defaults to `Instance`. Valid values: `HaVip`, `RouterInterface`, `NetworkInterface`, `VpnGateway`, `IPv6Gateway`, `NatGateway`, `Attachment`, `VpcPeer`, `Ipv4Gateway`, `GatewayEndpoint`, `Ecr`, `GatewayLoadBalancerEndpoint`, `Instance`.
+* `nexthop_type` - (Optional, Computed, String) The type of the next hop of the custom route entry. Defaults to `Instance`. Valid values: `HaVip`, `RouterInterface`, `NetworkInterface`, `VpnGateway`, `IPv6Gateway`, `NatGateway`, `Attachment`, `VpcPeer`, `Ipv4Gateway`, `GatewayEndpoint`, `Ecr`, `GatewayLoadBalancerEndpoint`, `Instance`, `RouteTargetGroup`.
   - `Instance`: The ECS Instance.
   - `HaVip`: a highly available virtual IP address.
   - `RouterInterface`: indicates the router interface.
@@ -73,6 +73,7 @@ The following arguments are supported:
   - `GatewayEndpoint`: the gateway endpoint.
   - `Ecr`: Leased line gateway.
   - `GatewayLoadBalancerEndpoint`: The Gateway-based load balancing endpoint.
+  - `RouteTargetGroup`: The route target group. The route target group and the route table must belong to the same VPC. An IPv4 destination can use an `IPv4` or `DualStack` route target group; an IPv6 destination requires a `DualStack` route target group.
 * `next_hops` - (Optional, ForceNew, Computed, List, Available since v1.245.0) Next jump See [`next_hops`](#next_hops) below.
 * `route_entry_name` - (Optional, Computed, String, Available since v1.245.0) The name of the route entry.
 * `route_publish_targets` - (Optional, List, Available since v1.245.0) Route publish status and publish target type See [`route_publish_targets`](#route_publish_targets) below.

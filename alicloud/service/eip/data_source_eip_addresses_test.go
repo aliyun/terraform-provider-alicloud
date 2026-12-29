@@ -76,10 +76,9 @@ func TestAccAliCloudEIPAddressesDataSource(t *testing.T) {
 					  }`,
 		}),
 		FakeConfig: testAccCheckAlicloudEipAddressesDataSourceName(rand, map[string]string{
-			"ids": `["fake"]`,
+			"ids": `[alicloud_eip_address.default.id]`,
 			"tags": `{
 							Created = "tfTest-fake"
-							For 	= "tfTest 123"
 					  }`,
 		}),
 	}

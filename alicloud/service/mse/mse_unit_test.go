@@ -530,6 +530,11 @@ func TestUnitAlicloudMSEEngineNamespace(t *testing.T) {
 		},
 	}
 	CreateMockResponse := map[string]interface{}{}
+	ClusterMockResponse := map[string]interface{}{
+		"Data": map[string]interface{}{
+			"ClusterId": "CreateMseEngineNamespaceValue",
+		},
+	}
 	failedResponseMock := func(errorCode string) (map[string]interface{}, error) {
 		return nil, &tea.SDKError{
 			Code:       helper.String(errorCode),
@@ -539,7 +544,12 @@ func TestUnitAlicloudMSEEngineNamespace(t *testing.T) {
 		}
 	}
 	notFoundResponseMock := func(errorCode string) (map[string]interface{}, error) {
-		return nil, errs.GetNotFoundErrorFromString(errs.GetNotFoundMessage("alicloud_mse_engine_namespace", errorCode))
+		return nil, &tea.SDKError{
+			Code:       helper.String("NotFound"),
+			Data:       helper.String("InvalidParameter: " + errorCode),
+			Message:    helper.String("InvalidParameter: " + errorCode),
+			StatusCode: tea.Int(404),
+		}
 	}
 	successResponseMock := func(operationMockResponse map[string]interface{}) (map[string]interface{}, error) {
 		if len(operationMockResponse) > 0 {
@@ -576,6 +586,9 @@ func TestUnitAlicloudMSEEngineNamespace(t *testing.T) {
 					}
 					return failedResponseMock(errorCodes[retryIndex])
 				}
+			}
+			if *action == "QueryClusterDetail" {
+				return ClusterMockResponse, nil
 			}
 			return ReadMockResponse, nil
 		})
@@ -646,6 +659,9 @@ func TestUnitAlicloudMSEEngineNamespace(t *testing.T) {
 					return failedResponseMock(errorCodes[retryIndex])
 				}
 			}
+			if *action == "QueryClusterDetail" {
+				return ClusterMockResponse, nil
+			}
 			return ReadMockResponse, nil
 		})
 		err := resourceAlicloudMseEngineNamespaceUpdate(dExisted, rawClient)
@@ -690,15 +706,16 @@ func TestUnitAlicloudMSEEngineNamespace(t *testing.T) {
 					return failedResponseMock(errorCodes[retryIndex])
 				}
 			}
+			if *action == "QueryClusterDetail" {
+				return ClusterMockResponse, nil
+			}
 			return ReadMockResponse, nil
 		})
 		err := resourceAlicloudMseEngineNamespaceRead(dExisted, rawClient)
 		patches.Reset()
 		switch errorCode {
-		case "NonRetryableError":
+		case "NonRetryableError", "{}":
 			assert.NotNil(t, err)
-		case "{}":
-			assert.Nil(t, err)
 		}
 	}
 
@@ -747,6 +764,388 @@ func TestUnitAlicloudMSEEngineNamespace(t *testing.T) {
 		case "nil":
 			assert.Nil(t, err)
 		}
+	}
+}
+
+func newMseUnitTestClient(t *testing.T) *tfclient.AliyunClient {
+	t.Helper()
+	endpoints := new(sync.Map)
+	endpoints.Store("mse", "mse.cn-hangzhou.aliyuncs.com")
+	credentialConfig := new(credentials.Config).SetType("access_key").SetAccessKeyId("test-access-key").SetAccessKeySecret("test-secret-key")
+	testCredential, credErr := credentials.NewCredential(credentialConfig)
+	assert.Nil(t, credErr)
+	providerConfig := config.Config{
+		Region:               config.Region("cn-hangzhou"),
+		RegionId:             "cn-hangzhou",
+		Protocol:             "HTTPS",
+		AccessKey:            "test-access-key",
+		SecretKey:            "test-secret-key",
+		AccountType:          "Domestic",
+		SkipRegionValidation: true,
+		Endpoints:            endpoints,
+		SignVersion:          new(sync.Map),
+		Credential:           testCredential,
+	}
+	aliyunClient, err := tfclient.NewClient(&providerConfig)
+	assert.Nil(t, err)
+	return aliyunClient
+}
+
+func mseNamespaceListResponse(namespaces ...string) map[string]interface{} {
+	items := make([]interface{}, 0, len(namespaces))
+	for _, namespace := range namespaces {
+		items = append(items, map[string]interface{}{
+			"Type":              0,
+			"Quota":             10000,
+			"ConfigCount":       0,
+			"NamespaceShowName": "show-" + namespace,
+			"Namespace":         namespace,
+			"ServiceCount":      0,
+		})
+	}
+	return map[string]interface{}{
+		"Code":    "0",
+		"Success": true,
+		"Data":    items,
+	}
+}
+
+func mseStatusError(statusCode int, code, message string) error {
+	return &tea.SDKError{
+		Code:       helper.String(code),
+		Data:       helper.String(message),
+		Message:    helper.String(message),
+		StatusCode: tea.Int(statusCode),
+	}
+}
+
+func TestUnitAlicloudMSEEngineNamespaceReadErrorContract(t *testing.T) {
+	p := unitTestProviderResources()
+	const (
+		resourceId  = "mse-cn-hangzhou-1:ns-1"
+		namespaceId = "ns-1"
+		instanceId  = "mse-cn-hangzhou-1"
+	)
+
+	existingNamespaceData := func(t *testing.T) *schema.ResourceData {
+		t.Helper()
+		d, err := schema.InternalMap(p["alicloud_mse_engine_namespace"].Schema).Data(nil, nil)
+		assert.Nil(t, err)
+		d.SetId(resourceId)
+		return d
+	}
+	readWithMock := func(t *testing.T, d *schema.ResourceData, respond func(action string) (map[string]interface{}, error)) error {
+		t.Helper()
+		aliyunClient := newMseUnitTestClient(t)
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			return respond(*action)
+		})
+		defer patches.Reset()
+		return resourceAlicloudMseEngineNamespaceRead(d, aliyunClient)
+	}
+
+	t.Run("healthy refresh reads the namespace and cluster", func(t *testing.T) {
+		d := existingNamespaceData(t)
+		err := readWithMock(t, d, func(action string) (map[string]interface{}, error) {
+			switch action {
+			case "ListEngineNamespaces":
+				return mseNamespaceListResponse(namespaceId), nil
+			case "QueryClusterDetail":
+				return map[string]interface{}{
+					"Code":    "0",
+					"Success": true,
+					"Data":    map[string]interface{}{"ClusterId": "mse-cluster-1"},
+				}, nil
+			}
+			t.Fatalf("unexpected action %s", action)
+			return nil, nil
+		})
+		assert.Nil(t, err)
+		assert.Equal(t, resourceId, d.Id())
+		assert.Equal(t, namespaceId, d.Get("namespace_id"))
+		assert.Equal(t, instanceId, d.Get("instance_id"))
+		assert.Equal(t, "mse-cluster-1", d.Get("cluster_id"))
+		assert.Equal(t, "show-ns-1", d.Get("namespace_show_name"))
+	})
+
+	nonAbsenceCases := []struct {
+		name    string
+		respond func(action string) (map[string]interface{}, error)
+		want    string
+	}{
+		{
+			name: "400 InternalError",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, mseStatusError(400, "InternalError", "InternalError")
+			},
+			want: "InternalError",
+		},
+		{
+			name: "500 InternalError",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, mseStatusError(500, "InternalError", "InternalError")
+			},
+			want: "InternalError",
+		},
+		{
+			name: "400 InvalidParameter",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, mseStatusError(400, "InvalidParameter", "InvalidParameter")
+			},
+			want: "InvalidParameter",
+		},
+		{
+			name: "typed 404 NotFound is not a declared ListEngineNamespaces absence",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, mseStatusError(404, "NotFound", "InvalidParameter: engine namespace not found")
+			},
+			want: "NotFound",
+		},
+		{
+			name: "400 InvalidParameter with unrelated not-exist wording",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, mseStatusError(400, "InvalidParameter", "Parameter error: namespace group not exist")
+			},
+			want: "InvalidParameter",
+		},
+		{
+			name: "403 NoPermission with InvalidParameter and not-exist payload text",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, &tea.SDKError{
+					Code:       helper.String("NoPermission"),
+					Data:       helper.String(`{"Code":"InvalidParameter","Message":"target resource not exist"}`),
+					Message:    helper.String("NoPermission: target resource not exist"),
+					StatusCode: tea.Int(403),
+				}
+			},
+			want: "NoPermission",
+		},
+		{
+			name: "500 InternalError nested payload with InvalidParameter and target-absent text",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, &tea.SDKError{
+					Code:       helper.String("InternalError"),
+					Data:       helper.String(`{"Detail":{"Code":"InvalidParameter","Message":"Parameter error:目标不存在"}}`),
+					Message:    helper.String("InternalError: Parameter error:目标不存在"),
+					StatusCode: tea.Int(500),
+				}
+			},
+			want: "InternalError",
+		},
+		{
+			name: "400 InvalidParameter whose message embeds target-absent text",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, &tea.SDKError{
+					Code:       helper.String("InvalidParameter"),
+					Data:       helper.String(`{"Code":"InvalidParameter","Message":"Parameter error:目标不存在"}`),
+					Message:    helper.String("code: 400, Parameter error:目标不存在; role not exist"),
+					StatusCode: tea.Int(400),
+				}
+			},
+			want: "InvalidParameter",
+		},
+		{
+			name: "200 Success=false",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return map[string]interface{}{"Code": "0", "Success": false, "Message": "AccessDenied: request rejected"}, nil
+			},
+			want: "AccessDenied",
+		},
+		{
+			name: "2xx body Code 404 is not transport absence",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, &tea.SDKError{
+					Code:       helper.String("404"),
+					Data:       helper.String("InvalidParameter: not found"),
+					Message:    helper.String("InvalidParameter: not found"),
+					StatusCode: tea.Int(200),
+				}
+			},
+			want: "404",
+		},
+	}
+	for _, tc := range nonAbsenceCases {
+		t.Run("non-absence error "+tc.name+" keeps state", func(t *testing.T) {
+			d := existingNamespaceData(t)
+			err := readWithMock(t, d, tc.respond)
+			assert.NotNil(t, err)
+			assert.Equal(t, resourceId, d.Id())
+			assert.False(t, errs.IsProviderNotFound(err))
+			assert.Contains(t, err.Error(), tc.want)
+		})
+	}
+
+	absenceCases := []struct {
+		name    string
+		respond func(action string) (map[string]interface{}, error)
+	}{
+		{
+			name: "empty namespace list",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return mseNamespaceListResponse(), nil
+			},
+		},
+		{
+			name: "target namespace missing from list",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return mseNamespaceListResponse("other-namespace"), nil
+			},
+		},
+		{
+			name: "deleted-instance InvalidParameter target-absent response",
+			respond: func(action string) (map[string]interface{}, error) {
+				assert.Equal(t, "ListEngineNamespaces", action)
+				return nil, &tea.SDKError{
+					Code:       helper.String("InvalidParameter"),
+					Data:       helper.String(`{"Code":"InvalidParameter","Message":"Parameter error:目标不存在"}`),
+					Message:    helper.String("code: 400, Parameter error:目标不存在 request id: 00000000-0000-4000-8000-000000000001"),
+					StatusCode: tea.Int(400),
+				}
+			},
+		},
+	}
+	for _, tc := range absenceCases {
+		t.Run("declared absence "+tc.name+" clears state", func(t *testing.T) {
+			servicePatches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+				return tc.respond(*action)
+			})
+			_, serviceErr := NewService(newMseUnitTestClient(t)).DescribeMseEngineNamespace(resourceId)
+			servicePatches.Reset()
+			assert.NotNil(t, serviceErr)
+			assert.True(t, errs.IsProviderNotFound(serviceErr))
+
+			d := existingNamespaceData(t)
+			readErr := readWithMock(t, d, tc.respond)
+			assert.Nil(t, readErr)
+			assert.Equal(t, "", d.Id())
+		})
+	}
+
+	t.Run("malformed Data container returns error and keeps state", func(t *testing.T) {
+		d := existingNamespaceData(t)
+		err := readWithMock(t, d, func(action string) (map[string]interface{}, error) {
+			return map[string]interface{}{"Code": "0", "Success": true, "Data": "unexpected"}, nil
+		})
+		assert.NotNil(t, err)
+		assert.Equal(t, resourceId, d.Id())
+	})
+
+	clusterFailureCases := []struct {
+		name     string
+		response func() (map[string]interface{}, error)
+	}{
+		{
+			name: "400 InvalidParameter",
+			response: func() (map[string]interface{}, error) {
+				return nil, mseStatusError(400, "InvalidParameter", "InvalidParameter")
+			},
+		},
+		{
+			name: "400 mse-200-021",
+			response: func() (map[string]interface{}, error) {
+				return nil, mseStatusError(400, "mse-200-021", "mse-200-021")
+			},
+		},
+		{
+			name: "404 NotFound",
+			response: func() (map[string]interface{}, error) {
+				return nil, mseStatusError(404, "NotFound", "NotFound")
+			},
+		},
+		{
+			name: "403 NoPermission",
+			response: func() (map[string]interface{}, error) {
+				return nil, mseStatusError(403, "NoPermission", "NoPermission")
+			},
+		},
+		{
+			name: "500 InternalError",
+			response: func() (map[string]interface{}, error) {
+				return nil, mseStatusError(500, "InternalError", "InternalError")
+			},
+		},
+		{
+			name: "400 InvalidParameter whose message contains NotFound text",
+			response: func() (map[string]interface{}, error) {
+				return nil, mseStatusError(400, "InvalidParameter", "cluster NotFound but request is invalid")
+			},
+		},
+	}
+	for _, tc := range clusterFailureCases {
+		t.Run("cluster lookup failure "+tc.name+" keeps state", func(t *testing.T) {
+			d := existingNamespaceData(t)
+			err := readWithMock(t, d, func(action string) (map[string]interface{}, error) {
+				if action == "ListEngineNamespaces" {
+					return mseNamespaceListResponse(namespaceId), nil
+				}
+				assert.Equal(t, "QueryClusterDetail", action)
+				return tc.response()
+			})
+			assert.NotNil(t, err)
+			assert.Equal(t, resourceId, d.Id())
+		})
+	}
+
+	updateClusterFailureCases := []struct {
+		name     string
+		response func() (map[string]interface{}, error)
+	}{
+		{
+			name: "400 InvalidParameter",
+			response: func() (map[string]interface{}, error) {
+				return nil, mseStatusError(400, "InvalidParameter", "InvalidParameter")
+			},
+		},
+		{
+			name: "400 mse-200-021",
+			response: func() (map[string]interface{}, error) {
+				return nil, mseStatusError(400, "mse-200-021", "mse-200-021")
+			},
+		},
+		{
+			name: "404 NotFound",
+			response: func() (map[string]interface{}, error) {
+				return nil, mseStatusError(404, "NotFound", "NotFound")
+			},
+		},
+	}
+	for _, tc := range updateClusterFailureCases {
+		t.Run("update tail read keeps state when cluster lookup fails with "+tc.name, func(t *testing.T) {
+			diff := terraform.NewInstanceDiff()
+			diff.Attributes["namespace_show_name"] = &terraform.ResourceAttrDiff{Old: "show-ns-1", New: "show-ns-1-updated"}
+			d, err := schema.InternalMap(p["alicloud_mse_engine_namespace"].Schema).Data(nil, diff)
+			assert.Nil(t, err)
+			d.SetId(resourceId)
+			aliyunClient := newMseUnitTestClient(t)
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+				switch *action {
+				case "UpdateEngineNamespace":
+					return map[string]interface{}{"Code": "0", "Success": true}, nil
+				case "ListEngineNamespaces":
+					return mseNamespaceListResponse(namespaceId), nil
+				case "QueryClusterDetail":
+					return tc.response()
+				}
+				t.Fatalf("unexpected action %s", *action)
+				return nil, nil
+			})
+			defer patches.Reset()
+			err = resourceAlicloudMseEngineNamespaceUpdate(d, aliyunClient)
+			assert.NotNil(t, err)
+			assert.Equal(t, resourceId, d.Id())
+		})
 	}
 }
 

@@ -101,7 +101,7 @@ The following arguments are supported:
 
 * `operation_preferences` - (Optional, List) Configuration block defining preferences for how the operation is performed across multiple accounts and regions. See [`operation_preferences`](#operation_preferences) below.
 
-* `timeout_in_minutes` - (Optional, Int) The amount of time in minutes that can elapse before the stack operation status is set to `TIMED_OUT`. Defaults to `60`. Valid values: `1` to `1440`.
+* `timeout_in_minutes` - (Optional, Int) The amount of time in minutes that can elapse before the stack operation status is set to `TIMED_OUT`. Defaults to `60`. Valid values: `10` to `1440`.
 
 * `operation_description` - (Optional, String) Description of the stack instances operation. The description must be 1 to 256 characters in length.
 
@@ -156,7 +156,7 @@ The following attributes are exported:
 The `stack_instances` block exports the following:
 
 * `last_operation_id` - (String) The ID of the last operation performed on this stack instance.
-* `status` - (String) The status of the stack instance. Valid values: `CURRENT`, `OUTDATED`, `INOPERABLE`, `RUNNING`, `FAILED`, `SUCCEEDED`, etc.
+* `status` - (String) The status of the stack instance. Valid values: `CURRENT` or `OUTDATED`. `CURRENT` means the stack corresponding to the stack instance is up to date with the stack group. `OUTDATED` means the stack corresponding to the stack instance is not up to date with the stack group, which may be caused by: stack creation failures when CreateStackInstances is called; stack update failures or partial updates when UpdateStackInstances or UpdateStackGroup is called; or the create or update operation is not complete.
 * `stack_group_id` - (String) The ID of the stack group to which this instance belongs.
 * `stack_id` - (String) The ID of the underlying stack.
 * `drift_detection_time` - (String) The timestamp when drift detection was last performed.

@@ -37,7 +37,7 @@ import (
 // CheckDestroy verifies cleanup.
 func TestAccAliCloudADBDBClusterLakeVersion_prePaidForceDelete(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
 	resourceId := "alicloud_adb_db_cluster_lake_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterLakeVersionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -58,15 +58,17 @@ func TestAccAliCloudADBDBClusterLakeVersion_prePaidForceDelete(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"db_cluster_version": "5.0",
-					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
-					"vswitch_id":         "${data.alicloud_vswitches.default.ids.0}",
-					"zone_id":            "${data.alicloud_adb_zones.default.ids.0}",
-					"payment_type":       "Subscription",
-					"period":             "1",
-					"force_delete":       "false",
-					"compute_resource":   "16ACU",
-					"storage_resource":   "0ACU",
+					"db_cluster_version":                 "5.0",
+					"vpc_id":                             "${alicloud_vpc.default.id}",
+					"vswitch_id":                         "${alicloud_vswitch.default.id}",
+					"zone_id":                            "${data.alicloud_adb_zones.default.ids.0}",
+					"payment_type":                       "Subscription",
+					"period":                             "1",
+					"force_delete":                       "false",
+					"compute_resource":                   "16ACU",
+					"storage_resource":                   "0ACU",
+					"routing_controller_node_size":       "4",
+					"routing_controller_node_count_paid": "2",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -91,23 +93,30 @@ func TestAccAliCloudADBDBClusterLakeVersion_prePaidForceDelete(t *testing.T) {
 
 func TestUnitADBClusterForceDelete(t *testing.T) {
 	for _, tc := range []struct {
-		name             string
-		conversionStatus int
-		conversionCode   string
-		describeCode     string
-		wantError        string
-		wantDescribes    int32
-		conversionDelay  time.Duration
-		describeDelay    time.Duration
+		name               string
+		conversionStatus   int
+		conversionCode     string
+		describeCode       string
+		wantError          string
+		wantDescribes      int32
+		conversionDelay    time.Duration
+		describeDelay      time.Duration
+		deleteTimeout      time.Duration
+		conversionsAtLeast int32
 	}{
-		{"billing_not_found_existing", 404, "BillingRouteMissing", "", "BillingRouteMissing", 1, 0, 0},
-		{"billing_not_found_absent", 400, "InvalidDBCluster.NotFound", "InvalidDBCluster.NotFound", "", 1, 0, 0},
-		{"billing_not_found_business_existing", 400, "InvalidDBCluster.NotFound", "", "InvalidDBCluster.NotFound", 1, 0, 0},
-		{"billing_not_found_404_absent", 404, "BillingRouteMissing", "InvalidDBCluster.NotFound", "", 1, 0, 0},
-		{"billing_not_found_describe_denied", 404, "BillingRouteMissing", "Forbidden.RAM", "BillingRouteMissing", 1, 0, 0},
-		{"billing_other_error", 400, "NotAuthorized", "", "NotAuthorized", 0, 0, 0},
-		{"conversion_budget", 200, "", "", "", 0, 1500 * time.Millisecond, 0},
-		{"confirmation_budget", 404, "BillingRouteMissing", "", "", 1, 0, 4 * time.Second},
+		{"billing_not_found_existing", 404, "BillingRouteMissing", "", "BillingRouteMissing", 1, 0, 0, 0, 0},
+		{"billing_not_found_absent", 400, "InvalidDBCluster.NotFound", "InvalidDBCluster.NotFound", "", 1, 0, 0, 0, 0},
+		{"billing_not_found_business_existing", 400, "InvalidDBCluster.NotFound", "", "InvalidDBCluster.NotFound", 1, 0, 0, 0, 0},
+		{"billing_not_found_404_absent", 404, "BillingRouteMissing", "InvalidDBCluster.NotFound", "", 1, 0, 0, 0, 0},
+		{"billing_not_found_describe_denied", 404, "BillingRouteMissing", "Forbidden.RAM", "BillingRouteMissing", 1, 0, 0, 0, 0},
+		{"billing_other_error", 400, "NotAuthorized", "", "NotAuthorized", 0, 0, 0, 0, 0},
+		{"conversion_budget", 200, "", "", "", 0, 1500 * time.Millisecond, 0, 0, 0},
+		{"confirmation_budget", 404, "BillingRouteMissing", "", "", 1, 0, 4 * time.Second, 0, 0},
+		// A freshly purchased subscription order is rejected with
+		// ModifyPayTypeFailed until the order settles; the conversion must be
+		// retried within the delete budget instead of failing the destroy on
+		// the first rejection.
+		{"modify_pay_type_failed_retried", 400, "ModifyPayTypeFailed", "", "ModifyPayTypeFailed", 0, 0, 0, 8 * time.Second, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var conversions, describes, deletes atomic.Int32
@@ -156,7 +165,11 @@ func TestUnitADBClusterForceDelete(t *testing.T) {
 			defer server.Close()
 			client := newADBForceDeleteClient(t, server.URL)
 			res := adb.ResourceAdbDbClusterLakeVersion()
-			res.Timeouts.Delete = schema.DefaultTimeout(2 * time.Second)
+			deleteTimeout := tc.deleteTimeout
+			if deleteTimeout == 0 {
+				deleteTimeout = 2 * time.Second
+			}
+			res.Timeouts.Delete = schema.DefaultTimeout(deleteTimeout)
 			res.Timeouts.Update = schema.DefaultTimeout(2 * time.Second)
 			d := res.Data(nil)
 			d.SetId("am-force-delete")
@@ -183,7 +196,17 @@ func TestUnitADBClusterForceDelete(t *testing.T) {
 			} else if err == nil || !strings.Contains(err.Error(), tc.wantError) {
 				t.Errorf("应保留原转换错误 %q：%v", tc.wantError, err)
 			}
-			if conversions.Load() != 1 || describes.Load() != tc.wantDescribes || deletes.Load() != 0 {
+			if tc.conversionsAtLeast > 0 {
+				// The retry backoff is jittered, so only a lower bound on the
+				// attempt count is stable: ModifyPayTypeFailed must not fail
+				// the destroy on the first rejection.
+				if conversions.Load() < tc.conversionsAtLeast {
+					t.Errorf("转换应至少重试 %d 次而不是首次拒绝即失败（实际 %d 次）", tc.conversionsAtLeast, conversions.Load())
+				}
+			} else if conversions.Load() != 1 {
+				t.Errorf("convert/describe/delete = %d/%d/%d，期望 1/%d/0", conversions.Load(), describes.Load(), deletes.Load(), tc.wantDescribes)
+			}
+			if describes.Load() != tc.wantDescribes || deletes.Load() != 0 {
 				t.Errorf("convert/describe/delete = %d/%d/%d，期望 1/%d/0", conversions.Load(), describes.Load(), deletes.Load(), tc.wantDescribes)
 			}
 		})
@@ -215,7 +238,7 @@ func newADBForceDeleteClient(t *testing.T, serverURL string) *tfclient.AliyunCli
 
 func TestAccAliCloudADBDBClusterLakeVersion_basic0(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
 	resourceId := "alicloud_adb_db_cluster_lake_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterLakeVersionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -236,24 +259,28 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic0(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"db_cluster_version": "5.0",
-					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
-					"vswitch_id":         "${data.alicloud_vswitches.default.ids.0}",
-					"zone_id":            "${data.alicloud_adb_zones.default.ids.0}",
-					"payment_type":       "Subscription",
-					"period":             "1",
-					"compute_resource":   "16ACU",
-					"storage_resource":   "0ACU",
+					"db_cluster_version":                 "5.0",
+					"vpc_id":                             "${alicloud_vpc.default.id}",
+					"vswitch_id":                         "${alicloud_vswitch.default.id}",
+					"zone_id":                            "${data.alicloud_adb_zones.default.ids.0}",
+					"payment_type":                       "Subscription",
+					"period":                             "1",
+					"compute_resource":                   "16ACU",
+					"storage_resource":                   "0ACU",
+					"routing_controller_node_size":       "4",
+					"routing_controller_node_count_paid": "2",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"db_cluster_version": "5.0",
-						"vpc_id":             acctest.CHECKSET,
-						"vswitch_id":         acctest.CHECKSET,
-						"zone_id":            acctest.CHECKSET,
-						"payment_type":       "Subscription",
-						"compute_resource":   "16ACU",
-						"storage_resource":   "0ACU",
+						"db_cluster_version":                 "5.0",
+						"vpc_id":                             acctest.CHECKSET,
+						"vswitch_id":                         acctest.CHECKSET,
+						"zone_id":                            acctest.CHECKSET,
+						"payment_type":                       "Subscription",
+						"compute_resource":                   "16ACU",
+						"storage_resource":                   "0ACU",
+						"routing_controller_node_size":       "4",
+						"routing_controller_node_count_paid": "2",
 					}),
 				),
 			},
@@ -370,7 +397,10 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic0(t *testing.T) {
 
 func TestAccAliCloudADBDBClusterLakeVersion_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	// cn-hangzhou ADB lake instance creation is currently unstable (product
+	// side feedback 2026-12); cn-beijing rejects creation with
+	// InvalidParameter.RoutingControllerNodeSize, so use cn-shanghai.
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
 	resourceId := "alicloud_adb_db_cluster_lake_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterLakeVersionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -387,45 +417,63 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic0_twin(t *testing.T) {
 			acctest.PreCheckPrePaidResources(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
-		CheckDestroy:             nil,
+		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"db_cluster_version":            "5.0",
-					"vpc_id":                        "${data.alicloud_vpcs.default.ids.0}",
-					"vswitch_id":                    "${data.alicloud_vswitches.default.ids.0}",
-					"zone_id":                       "${data.alicloud_adb_zones.default.ids.0}",
-					"payment_type":                  "Subscription",
-					"secondary_vswitch_id":          "${data.alicloud_vswitches.secondary.ids.0}",
-					"secondary_zone_id":             "${data.alicloud_adb_zones.default.ids.1}",
-					"compute_resource":              "16ACU",
-					"storage_resource":              "0ACU",
-					"disk_encryption":               "true",
-					"kms_id":                        "${alicloud_kms_key.default.id}",
-					"security_ips":                  "10.23.1.0",
-					"enable_ssl":                    "true",
-					"db_cluster_description":        name,
-					"resource_group_id":             "${data.alicloud_resource_manager_resource_groups.default.groups.1.id}",
-					"period":                        "1",
-					"enable_default_resource_group": "false",
+					"db_cluster_version":                 "5.0",
+					"vpc_id":                             "${alicloud_vpc.default.id}",
+					"vswitch_id":                         "${alicloud_vswitch.default.id}",
+					"zone_id":                            "${data.alicloud_adb_zones.default.ids.0}",
+					"payment_type":                       "Subscription",
+					"secondary_vswitch_id":               "${alicloud_vswitch.secondary.id}",
+					"secondary_zone_id":                  "${data.alicloud_adb_zones.default.ids.1}",
+					"compute_resource":                   "16ACU",
+					"storage_resource":                   "0ACU",
+					"disk_encryption":                    "true",
+					"kms_id":                             "${length(data.alicloud_kms_keys.default.ids) > 0 ? data.alicloud_kms_keys.default.ids[0] : alicloud_kms_key.default[0].id}",
+					"security_ips":                       "10.23.1.0",
+					"enable_ssl":                         "true",
+					"db_cluster_description":             name,
+					"resource_group_id":                  "${data.alicloud_resource_manager_resource_groups.default.groups.1.id}",
+					"period":                             "1",
+					"enable_default_resource_group":      "false",
+					"routing_controller_node_size":       "4",
+					"routing_controller_node_count_paid": "2",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"db_cluster_version":     "5.0",
-						"vpc_id":                 acctest.CHECKSET,
-						"vswitch_id":             acctest.CHECKSET,
-						"zone_id":                acctest.CHECKSET,
-						"payment_type":           "Subscription",
-						"secondary_vswitch_id":   acctest.CHECKSET,
-						"secondary_zone_id":      acctest.CHECKSET,
-						"compute_resource":       "16ACU",
-						"storage_resource":       "0ACU",
-						"disk_encryption":        "true",
-						"kms_id":                 acctest.CHECKSET,
-						"security_ips":           "10.23.1.0",
-						"enable_ssl":             "true",
-						"db_cluster_description": name,
-						"resource_group_id":      acctest.CHECKSET,
+						"db_cluster_version":                 "5.0",
+						"vpc_id":                             acctest.CHECKSET,
+						"vswitch_id":                         acctest.CHECKSET,
+						"zone_id":                            acctest.CHECKSET,
+						"payment_type":                       "Subscription",
+						"secondary_vswitch_id":               acctest.CHECKSET,
+						"secondary_zone_id":                  acctest.CHECKSET,
+						"compute_resource":                   "16ACU",
+						"storage_resource":                   "0ACU",
+						"disk_encryption":                    "true",
+						"kms_id":                             acctest.CHECKSET,
+						"security_ips":                       "10.23.1.0",
+						"enable_ssl":                         "true",
+						"db_cluster_description":             name,
+						"resource_group_id":                  acctest.CHECKSET,
+						"routing_controller_node_size":       "4",
+						"routing_controller_node_count_paid": "2",
+					}),
+				),
+			},
+			{
+				// Convert the Subscription cluster back to PayAsYouGo before the
+				// post-test destroy, mirroring basic0: the resource Delete refuses
+				// to destroy 'Subscription' instances, which left the cluster
+				// hanging after the test.
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type": "PayAsYouGo",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type": "PayAsYouGo",
 					}),
 				),
 			},
@@ -441,7 +489,7 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic0_twin(t *testing.T) {
 
 func TestAccAliCloudADBDBClusterLakeVersion_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
 	resourceId := "alicloud_adb_db_cluster_lake_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterLakeVersionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -461,27 +509,31 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic1(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"db_cluster_version":  "5.0",
-					"vpc_id":              "${data.alicloud_vpcs.default.ids.0}",
-					"vswitch_id":          "${data.alicloud_vswitches.default.ids.0}",
-					"zone_id":             "${data.alicloud_adb_zones.default.ids.0}",
-					"payment_type":        "PayAsYouGo",
-					"product_form":        "IntegrationForm",
-					"product_version":     "EnterpriseVersion",
-					"reserved_node_size":  "8ACU",
-					"reserved_node_count": "3",
+					"db_cluster_version":                 "5.0",
+					"vpc_id":                             "${alicloud_vpc.default.id}",
+					"vswitch_id":                         "${alicloud_vswitch.default.id}",
+					"zone_id":                            "${data.alicloud_adb_zones.default.ids.0}",
+					"payment_type":                       "PayAsYouGo",
+					"product_form":                       "IntegrationForm",
+					"product_version":                    "EnterpriseVersion",
+					"reserved_node_size":                 "8ACU",
+					"reserved_node_count":                "3",
+					"routing_controller_node_size":       "4",
+					"routing_controller_node_count_paid": "2",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"db_cluster_version":  "5.0",
-						"vpc_id":              acctest.CHECKSET,
-						"vswitch_id":          acctest.CHECKSET,
-						"zone_id":             acctest.CHECKSET,
-						"payment_type":        "PayAsYouGo",
-						"product_form":        "IntegrationForm",
-						"product_version":     "EnterpriseVersion",
-						"reserved_node_size":  "8ACU",
-						"reserved_node_count": "3",
+						"db_cluster_version":                 "5.0",
+						"vpc_id":                             acctest.CHECKSET,
+						"vswitch_id":                         acctest.CHECKSET,
+						"zone_id":                            acctest.CHECKSET,
+						"payment_type":                       "PayAsYouGo",
+						"product_form":                       "IntegrationForm",
+						"product_version":                    "EnterpriseVersion",
+						"reserved_node_size":                 "8ACU",
+						"reserved_node_count":                "3",
+						"routing_controller_node_size":       "4",
+						"routing_controller_node_count_paid": "2",
 					}),
 				),
 			},
@@ -579,7 +631,10 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic1(t *testing.T) {
 
 func TestAccAliCloudADBDBClusterLakeVersion_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	// cn-hangzhou ADB lake instance creation is currently unstable (product
+	// side feedback 2026-12); cn-beijing rejects creation with
+	// InvalidParameter.RoutingControllerNodeSize, so use cn-shanghai.
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
 	resourceId := "alicloud_adb_db_cluster_lake_version.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterLakeVersionMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -599,40 +654,60 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic1_twin(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"db_cluster_version":            "5.0",
-					"vpc_id":                        "${data.alicloud_vpcs.default.ids.0}",
-					"vswitch_id":                    "${data.alicloud_vswitches.default.ids.0}",
-					"zone_id":                       "${data.alicloud_adb_zones.default.ids.0}",
-					"payment_type":                  "PayAsYouGo",
-					"product_form":                  "IntegrationForm",
-					"product_version":               "EnterpriseVersion",
-					"reserved_node_size":            "8ACU",
-					"reserved_node_count":           "3",
-					"disk_encryption":               "true",
-					"kms_id":                        "${alicloud_kms_key.default.id}",
-					"security_ips":                  "10.23.1.0",
-					"enable_ssl":                    "true",
-					"db_cluster_description":        name,
-					"resource_group_id":             "${data.alicloud_resource_manager_resource_groups.default.groups.1.id}",
-					"enable_default_resource_group": "false",
+					"db_cluster_version":                 "5.0",
+					"vpc_id":                             "${alicloud_vpc.default.id}",
+					"vswitch_id":                         "${alicloud_vswitch.default.id}",
+					"zone_id":                            "${data.alicloud_adb_zones.default.ids.0}",
+					"payment_type":                       "PayAsYouGo",
+					"product_form":                       "IntegrationForm",
+					"product_version":                    "EnterpriseVersion",
+					"reserved_node_size":                 "8ACU",
+					"reserved_node_count":                "3",
+					"disk_encryption":                    "true",
+					"kms_id":                             "${length(data.alicloud_kms_keys.default.ids) > 0 ? data.alicloud_kms_keys.default.ids[0] : alicloud_kms_key.default[0].id}",
+					"security_ips":                       "10.23.1.0",
+					"enable_ssl":                         "true",
+					"db_cluster_description":             name,
+					"resource_group_id":                  "${data.alicloud_resource_manager_resource_groups.default.groups.1.id}",
+					"enable_default_resource_group":      "false",
+					"routing_controller_node_size":       "4",
+					"routing_controller_node_count_paid": "2",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"db_cluster_version":     "5.0",
-						"vpc_id":                 acctest.CHECKSET,
-						"vswitch_id":             acctest.CHECKSET,
-						"zone_id":                acctest.CHECKSET,
-						"payment_type":           "PayAsYouGo",
-						"product_form":           "IntegrationForm",
-						"product_version":        "EnterpriseVersion",
-						"reserved_node_size":     "8ACU",
-						"reserved_node_count":    "3",
-						"disk_encryption":        "true",
-						"kms_id":                 acctest.CHECKSET,
-						"security_ips":           "10.23.1.0",
-						"enable_ssl":             "true",
-						"db_cluster_description": name,
-						"resource_group_id":      acctest.CHECKSET,
+						"db_cluster_version":                 "5.0",
+						"vpc_id":                             acctest.CHECKSET,
+						"vswitch_id":                         acctest.CHECKSET,
+						"zone_id":                            acctest.CHECKSET,
+						"payment_type":                       "PayAsYouGo",
+						"product_form":                       "IntegrationForm",
+						"product_version":                    "EnterpriseVersion",
+						"reserved_node_size":                 "8ACU",
+						"reserved_node_count":                "3",
+						"disk_encryption":                    "true",
+						"kms_id":                             acctest.CHECKSET,
+						"security_ips":                       "10.23.1.0",
+						"enable_ssl":                         "true",
+						"db_cluster_description":             name,
+						"resource_group_id":                  acctest.CHECKSET,
+						"routing_controller_node_size":       "4",
+						"routing_controller_node_count_paid": "2",
+					}),
+				),
+			},
+			{
+				// The RC pair is modifiable after creation and must be changed
+				// together: scale both the node spec and the paid node count so
+				// the modification coverage of the two Optional+Computed
+				// attributes is exercised end-to-end against ModifyDBCluster.
+				Config: testAccConfig(map[string]interface{}{
+					"routing_controller_node_size":       "8",
+					"routing_controller_node_count_paid": "4",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"routing_controller_node_size":       "8",
+						"routing_controller_node_count_paid": "4",
 					}),
 				),
 			},
@@ -661,6 +736,11 @@ var AliCloudAdbDbClusterLakeVersionMap0 = map[string]string{
 	"port":                   acctest.CHECKSET,
 	"resource_group_id":      acctest.CHECKSET,
 	"status":                 acctest.CHECKSET,
+	// ssl_connection_string and ssl_expire_time are only populated when SSL is
+	// enabled; they are empty when SSL is disabled. They are not added as
+	// CHECKSET here because Map0 is checked at every test step, including steps
+	// where SSL is not enabled. The dedicated steps that enable SSL verify
+	// these attributes explicitly via their own CHECKSET assertions.
 }
 
 func AliCloudAdbDbClusterLakeVersionBasicDependence0(name string) string {
@@ -675,13 +755,22 @@ func AliCloudAdbDbClusterLakeVersionBasicDependence0(name string) string {
 	data "alicloud_adb_zones" "default" {
 	}
 
-	data "alicloud_vpcs" "default" {
-  		name_regex = "^default-NODELETING$"
+	# The lake-version ACC runs on shared test accounts that do not always
+	# carry the conventional "default-NODELETING" VPC: e.g. the domestic
+	# slot-2 account has no named VPC at all, which left
+	# data.alicloud_vpcs.default.ids an empty list and broke every test step
+	# at plan time. Create a test-exclusive network instead — the VPC and
+	# vswitch are free resources owned by the test itself and are destroyed
+	# by the acceptance-test framework together with the cluster.
+	resource "alicloud_vpc" "default" {
+		vpc_name   = var.name
+		cidr_block = "172.16.0.0/16"
 	}
 
-	data "alicloud_vswitches" "default" {
-  		vpc_id  = data.alicloud_vpcs.default.ids.0
-  		zone_id = data.alicloud_adb_zones.default.ids.0
+	resource "alicloud_vswitch" "default" {
+		vpc_id     = alicloud_vpc.default.id
+		cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 0)
+		zone_id    = data.alicloud_adb_zones.default.ids.0
 	}
 `, name)
 }
@@ -698,24 +787,42 @@ func AliCloudAdbDbClusterLakeVersionBasicDependence0Twin(name string) string {
 	data "alicloud_adb_zones" "default" {
 	}
 
-	data "alicloud_vpcs" "default" {
-  		name_regex = "^default-NODELETING$"
+	# Same test-exclusive network as AliCloudAdbDbClusterLakeVersionBasicDependence0
+	# (see the comment there for why the "default-NODELETING" VPC lookup was
+	# dropped); this twin variant adds the secondary vswitch in a second
+	# ADB-supported zone.
+	resource "alicloud_vpc" "default" {
+		vpc_name   = var.name
+		cidr_block = "172.16.0.0/16"
 	}
 
-	data "alicloud_vswitches" "default" {
-  		vpc_id  = data.alicloud_vpcs.default.ids.0
-  		zone_id = data.alicloud_adb_zones.default.ids.0
+	resource "alicloud_vswitch" "default" {
+		vpc_id     = alicloud_vpc.default.id
+		cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 0)
+		zone_id    = data.alicloud_adb_zones.default.ids.0
 	}
 
-	data "alicloud_vswitches" "secondary" {
-  		vpc_id  = data.alicloud_vpcs.default.ids.0
-  		zone_id = data.alicloud_adb_zones.default.ids.1
+	resource "alicloud_vswitch" "secondary" {
+		vpc_id     = alicloud_vpc.default.id
+		cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 1)
+		zone_id    = data.alicloud_adb_zones.default.ids.1
+	}
+
+	# Reuse an existing Enabled KMS key when the test account has one: the
+	# account-level KMS CreateKey risk-control quota (Rejected.LimitExceeded)
+	# blocks unconditional key creation, and a scheduled-deletion key cannot
+	# be recreated under the same quota. Fall back to creating a key only
+	# when no Enabled key exists, and reference whichever one is used via the
+	# kms_id conditional in the test configs.
+	data "alicloud_kms_keys" "default" {
+		status = "Enabled"
 	}
 
 	resource "alicloud_kms_key" "default" {
-  		description            = var.name
-  		pending_window_in_days = "7"
-  		status                 = "Enabled"
+		count                = length(data.alicloud_kms_keys.default.ids) > 0 ? 0 : 1
+		description          = var.name
+		pending_window_in_days = "7"
+		status               = "Enabled"
 	}
 `, name)
 }
@@ -733,6 +840,10 @@ func TestUnitAliCloudAdbDbClusterLakeVersion(t *testing.T) {
 		"storage_resource":              "CreateDBClusterValue",
 		"vswitch_id":                    "CreateDBClusterValue",
 		"zone_id":                       "CreateDBClusterValue",
+		"source_db_cluster_id":          "CreateDBClusterValue",
+		"backup_set_id":                 "CreateDBClusterValue",
+		"restore_type":                  "backup",
+		"restore_to_time":               "2026-01-01T00:00:00Z",
 	}
 	for key, value := range attributes {
 		err := dInit.Set(key, value)
@@ -998,5 +1109,768 @@ func TestUnitAliCloudAdbDbClusterLakeVersion(t *testing.T) {
 		case "InvalidDBCluster.NotFound":
 			assert.Nil(t, err)
 		}
+	}
+}
+
+// TestUnitAdbDbClusterLakeVersionUpdateRetriesTransientWorkerState pins the
+// formal-review F-05 fix: ACS.Cluster.InvalidWorkerState and
+// ACS.Cluster.InvalidState are contract-declared transient codes that
+// ModifyDBCluster returns while the cluster (or its worker nodes) is in a
+// transitional state such as ClassChanging/Creating/Deleting — the very
+// states that compute_resource, reserved-node, routing-controller scaling
+// and product_form conversion updates enter most easily. The update must
+// keep retrying them within the update budget and succeed once the write is
+// accepted, instead of failing the apply on the first 400, mirroring the
+// delete path's WithExtraCodes handling of the same pair. The resource is
+// created through the real Create function first so the Update diff is built
+// from a genuine post-create state. No cloud credentials are required.
+func TestUnitAdbDbClusterLakeVersionUpdateRetriesTransientWorkerState(t *testing.T) {
+	res := adb.ResourceAdbDbClusterLakeVersion()
+	// Generous on purpose: two scripted 400s cost ~11s of write-policy
+	// backoff (3s + 8s plus jitter), and the post-write waiter polls after
+	// a 10s delay.
+	res.Timeouts.Create = schema.DefaultTimeout(60 * time.Second)
+	res.Timeouts.Update = schema.DefaultTimeout(60 * time.Second)
+	d := res.Data(nil)
+	d.MarkNewResource()
+	for key, value := range map[string]interface{}{
+		"db_cluster_version": "5.0",
+		"payment_type":       "PayAsYouGo",
+		"vpc_id":             "vpc-mock",
+		"vswitch_id":         "vsw-mock",
+		"zone_id":            "cn-beijing-h",
+		"compute_resource":   "16ACU",
+		"storage_resource":   "0ACU",
+	} {
+		if err := d.Set(key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	clusterId := "am-bp1mockworkerstate1"
+	var modifies atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch action := r.Form.Get("Action"); action {
+		case "CreateDBCluster":
+			_, _ = fmt.Fprintf(w, `{"DBClusterId":%q}`, clusterId)
+		case "ModifyDBCluster":
+			// The first two writes are rejected with the contract-declared
+			// transitional-state codes while the cluster has not returned to
+			// Running yet; the third one lands.
+			n := int(modifies.Add(1))
+			if n <= 2 {
+				code := "ACS.Cluster.InvalidWorkerState"
+				if n == 2 {
+					code = "ACS.Cluster.InvalidState"
+				}
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = fmt.Fprintf(w, `{"Code":%q,"Message":"cluster is in a transitional state"}`, code)
+				return
+			}
+			_, _ = w.Write([]byte(`{}`))
+		case "DescribeDBClusterAttribute":
+			// The server only reflects the resize once the ModifyDBCluster
+			// write lands: report the pre-resize footprint until then, so the
+			// post-create Read stores 16ACU and the update diff below is a
+			// real change instead of a no-op against the read-back state.
+			computeResource := "16ACU"
+			if modifies.Load() >= 3 {
+				computeResource = "32ACU"
+			}
+			_, _ = w.Write([]byte(`{"Items":{"DBCluster":[{"DBClusterId":"` + clusterId + `","DBClusterStatus":"Running","DBVersion":"5.0","PayType":"Postpaid","VPCId":"vpc-mock","VSwitchId":"vsw-mock","ZoneId":"cn-beijing-h","ComputeResource":"` + computeResource + `","StorageResource":"0ACU","Engine":"ADB"}]}}`))
+		case "DescribeClusterAccessWhiteList":
+			_, _ = w.Write([]byte(`{"Items":{"IPArray":[{"SecurityIPList":"127.0.0.1"}]}}`))
+		case "DescribeDBClusterSSL":
+			_, _ = w.Write([]byte(`{"SSLEnabled":false}`))
+		default:
+			t.Errorf("unexpected action: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	t.Cleanup(server.Close)
+	client := newADBForceDeleteClient(t, server.URL)
+
+	if err := res.Create(d, client); err != nil {
+		t.Fatalf("mocked create failed: %s", err)
+	}
+	if d.Id() != clusterId {
+		t.Fatalf("create did not set the id: %q", d.Id())
+	}
+	// Create's Update tail must not have issued any write call.
+	if n := modifies.Load(); n != 0 {
+		t.Fatalf("create issued %d ModifyDBCluster calls; expected none", n)
+	}
+
+	// Update diff: compute_resource 16ACU -> 32ACU drives the
+	// ModifyDBCluster branch.
+	attributes := map[string]interface{}{"compute_resource": "16ACU"}
+	attributesDiff := map[string]interface{}{"compute_resource": "32ACU"}
+	diff, err := acctest.NewInstanceDiff("alicloud_adb_db_cluster_lake_version", attributes, attributesDiff, d.State())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dUpdate, _ := schema.InternalMap(res.Schema).Data(d.State(), diff)
+	if !dUpdate.HasChange("compute_resource") {
+		t.Fatal("update diff must change compute_resource relative to the post-create read-back state")
+	}
+	if err := res.Update(dUpdate, client); err != nil {
+		t.Fatalf("update must retry through the transitional-state 400s instead of failing the apply: %s", err)
+	}
+	if n := modifies.Load(); n < 3 {
+		t.Fatalf("ModifyDBCluster was called %d times; expected it retried through both transient codes before succeeding", n)
+	}
+}
+
+func TestAccAliCloudADBDBClusterLakeVersion_basic_ssl(t *testing.T) {
+	var v map[string]interface{}
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
+	resourceId := "alicloud_adb_db_cluster_lake_version.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterLakeVersionMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return adb.NewAdbService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeAdbDbClusterLakeVersion")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tf-testacc%sadbdbclusterlakeversion%d", acctest.DefaultRegionToTest, rand)
+	// The enable_ssl boolean is the only on/off switch on this resource.
+	// Certificate renewal is handled by the standalone Action covered by
+	// TestAccAliCloudADBDBClusterLakeVersionSslCertificateRenewAction in
+	// action_db_cluster_lake_version_ssl_certificate_renew_test.go.
+	// This test therefore only exercises the boolean lifecycle on the plain
+	// BasicDependence0 template: the KMS-keyed Twin template stays with the
+	// disk-encryption combos where the KMS dependency is actually needed.
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbDbClusterLakeVersionBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		IDRefreshName:            resourceId,
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_cluster_version":                 "5.0",
+					"vpc_id":                             "${alicloud_vpc.default.id}",
+					"vswitch_id":                         "${alicloud_vswitch.default.id}",
+					"zone_id":                            "${data.alicloud_adb_zones.default.ids.0}",
+					"payment_type":                       "PayAsYouGo",
+					"product_form":                       "IntegrationForm",
+					"product_version":                    "EnterpriseVersion",
+					"reserved_node_size":                 "8ACU",
+					"reserved_node_count":                "3",
+					"routing_controller_node_size":       "4",
+					"routing_controller_node_count_paid": "2",
+					"security_ips":                       "10.23.1.0",
+					"enable_ssl":                         "true",
+					"db_cluster_description":             name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_cluster_version":                 "5.0",
+						"vpc_id":                             acctest.CHECKSET,
+						"vswitch_id":                         acctest.CHECKSET,
+						"zone_id":                            acctest.CHECKSET,
+						"payment_type":                       "PayAsYouGo",
+						"product_form":                       "IntegrationForm",
+						"product_version":                    "EnterpriseVersion",
+						"reserved_node_size":                 "8ACU",
+						"reserved_node_count":                "3",
+						"routing_controller_node_size":       "4",
+						"routing_controller_node_count_paid": "2",
+						"security_ips":                       "10.23.1.0",
+						"enable_ssl":                         "true",
+						"db_cluster_description":             name,
+						"ssl_connection_string":              acctest.CHECKSET,
+						"ssl_expire_time":                    acctest.CHECKSET,
+					}),
+				),
+			},
+			// Disable SSL via the boolean enable_ssl switch.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"enable_ssl": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_ssl":            "false",
+						"ssl_connection_string": acctest.REMOVEKEY,
+						"ssl_expire_time":       acctest.REMOVEKEY,
+					}),
+				),
+			},
+			// Re-enable SSL via the same boolean switch: the read-only
+			// ssl_connection_string and ssl_expire_time come back with the
+			// freshly issued certificate.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"enable_ssl": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_ssl":            "true",
+						"ssl_connection_string": acctest.CHECKSET,
+						"ssl_expire_time":       acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time"},
+			},
+		},
+	})
+}
+
+// TestAccAliCloudADBDBClusterLakeVersion_basic_upgrade verifies the customer's
+// primary requirement (sourceComment 129893725): an existing LegacyForm cluster
+// directly upgrades to IntegrationForm (Enterprise) via a single ModifyDBCluster
+// call that sets ProductForm + ReservedNodeCount + ReservedNodeSize
+// simultaneously, keeping the same instance ID (no rebuild/ForceNew).
+//
+// Unlike basic1 (which creates with IntegrationForm and then does
+// Integration→Legacy→Integration), this test starts from a LegacyForm creation
+// — the actual customer starting state — and performs a direct Legacy→Integration
+// upgrade. The same instance ID is captured in Step 1 and verified unchanged in
+// Step 2 via TestCheckResourceAttrWith.
+//
+// Note: product_version is NOT set in the upgrade config because it has ForceNew
+// in the schema — setting it would trigger a rebuild, contradicting the
+// customer's same-ID requirement. ModifyDBCluster does accept a request-only
+// ProductVersion (enterprise_version) for the conversion — distinct from the
+// Create-time enum — and the provider derives and sends it automatically
+// whenever product_form changes to IntegrationForm, so the config stays free
+// of ForceNew-triggering fields. After the conversion the server reports the
+// cluster as EnterpriseVersion; Read backfills it into state, and because
+// product_version is Optional+Computed the backfilled value raises no diff
+// while the config keeps omitting it.
+func TestAccAliCloudADBDBClusterLakeVersion_basic_upgrade(t *testing.T) {
+	var v map[string]interface{}
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
+	resourceId := "alicloud_adb_db_cluster_lake_version.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterLakeVersionMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return adb.NewAdbService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeAdbDbClusterLakeVersion")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tf-testacc%sadbdbclusterlakeversion%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbDbClusterLakeVersionBasicDependence0)
+	var instanceID string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		IDRefreshName:            resourceId,
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			// Step 1: Create with LegacyForm. This is the customer's
+			// starting state — an existing LegacyForm (Data Lakehouse
+			// Edition) cluster. compute_resource and storage_resource
+			// are the primary resources for LegacyForm; product_version
+			// and reserved_node are not applicable.
+			//
+			// Spec mapping reference (public docs): for Legacy→Integration
+			// upgrade, the enterprise node spec×count (X) must satisfy
+			// N < X <= M+N, where M=old compute cores, N=old storage cores.
+			// Here M=32 (32ACU), N=0 (0ACU), M+N=32; target X=8ACU×3=24,
+			// 0 < 24 <= 32. This is a candidate combination based on the
+			// public mapping formula, not a proven root cause — the actual
+			// ModifyDBCluster upgrade contract is pending real ACC / owner
+			// confirmation.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_cluster_version": "5.0",
+					"vpc_id":             "${alicloud_vpc.default.id}",
+					"vswitch_id":         "${alicloud_vswitch.default.id}",
+					"zone_id":            "${data.alicloud_adb_zones.default.ids.0}",
+					"payment_type":       "PayAsYouGo",
+					"product_form":       "LegacyForm",
+					"compute_resource":   "32ACU",
+					"storage_resource":   "0ACU",
+					// The RC pair is part of the lake-version purchase
+					// contract regardless of product_form (cloud rejects
+					// CreateDBCluster without it), so it is set here too
+					// and carried unchanged through the Legacy→Integration
+					// upgrade step.
+					"routing_controller_node_size":       "4",
+					"routing_controller_node_count_paid": "2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_cluster_version":                 "5.0",
+						"vpc_id":                             acctest.CHECKSET,
+						"vswitch_id":                         acctest.CHECKSET,
+						"zone_id":                            acctest.CHECKSET,
+						"payment_type":                       "PayAsYouGo",
+						"product_form":                       "LegacyForm",
+						"compute_resource":                   "32ACU",
+						"storage_resource":                   "0ACU",
+						"routing_controller_node_size":       "4",
+						"routing_controller_node_count_paid": "2",
+						// LegacyForm does not use product_version or
+						// reserved_node; skip these from Map0 CHECKSET.
+						"product_version":    acctest.REMOVEKEY,
+						"reserved_node_size": acctest.REMOVEKEY,
+					}),
+					resource.TestCheckResourceAttrSet(resourceId, "id"),
+					resource.TestCheckResourceAttrWith(resourceId, "id", func(value string) error {
+						instanceID = value
+						return nil
+					}),
+				),
+			},
+			// Step 2: In-place upgrade LegacyForm → IntegrationForm.
+			// A single ModifyDBCluster sets ProductForm + ReservedNodeCount
+			// + ReservedNodeSize. compute_resource and storage_resource
+			// are removed from config (REMOVEKEY) since they are
+			// LegacyForm-specific; the state retains them via
+			// Optional+Computed. product_version is NOT set (ForceNew would
+			// rebuild; the provider derives the Modify-only
+			// ProductVersion=enterprise_version for the conversion).
+			// The instance ID must NOT change (no ForceNew) — this is
+			// the customer's core requirement: direct enterprise
+			// in-place upgrade, same instance ID, no rebuild.
+			//
+			// Post-conversion cluster shape, verified against the real
+			// service (Provider Run task 36371, head 7eeac8469): the
+			// legacy compute is released (compute_resource reads back
+			// 0ACU) and the reserved-node pair (8ACU×3) takes over the
+			// compute, with the converted storage reported through
+			// storage_resource (24ACU, the reserved-node total). The
+			// checks below assert the server's real conversion result,
+			// not the LegacyForm values from Step 1.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"product_form":        "IntegrationForm",
+					"reserved_node_size":  "8ACU",
+					"reserved_node_count": "3",
+					"compute_resource":    acctest.REMOVEKEY,
+					"storage_resource":    acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"product_form":        "IntegrationForm",
+						"reserved_node_size":  "8ACU",
+						"reserved_node_count": "3",
+						// The server reports the converted shape:
+						// legacy compute cleared, the reserved-node total
+						// carried by storage_resource, and the converted
+						// cluster's EnterpriseVersion backfilled by Read
+						// (Optional+Computed, so no diff while unset).
+						"compute_resource": "0ACU",
+						"storage_resource": "24ACU",
+						"product_version":  "EnterpriseVersion",
+					}),
+					resource.TestCheckResourceAttrSet(resourceId, "id"),
+					resource.TestCheckResourceAttrWith(resourceId, "id", func(value string) error {
+						if value != instanceID {
+							return fmt.Errorf("instance ID changed during in-place upgrade: expected %s, got %s — ForceNew should not trigger for ProductForm upgrade", instanceID, value)
+						}
+						return nil
+					}),
+				),
+			},
+			// Step 3: Import — verifies state consistency after upgrade.
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time"},
+			},
+		},
+	})
+}
+
+// TestAccAliCloudADBDBClusterLakeVersion_restore covers the restore-related
+// create-only attributes (source_db_cluster_id, backup_set_id, restore_type,
+// restore_to_time) so they are recognized by the attribute coverage check.
+// They are send-only inputs of CreateDBCluster: the Update path has no
+// HasChange branch for them and the Describe API does not return them, so
+// against the real cloud this test cannot verify the restore behaviour — a
+// real restore needs a real source cluster and backup-set fixture, which the
+// ACC environment does not provide. Verifying the just-written config back
+// from Terraform state (as an applied step would) only round-trips the
+// config and stays green even if the Create request mapping is deleted, so
+// the request serialization itself is pinned by
+// TestUnitAdbDbClusterLakeVersionCreateRestoreRequestMapping, and the second
+// step here is deliberately plan-only: it only proves the restore attributes
+// are accepted by schema validation and produce a plan, without applying a
+// change that no API branch implements.
+func TestAccAliCloudADBDBClusterLakeVersion_restore(t *testing.T) {
+	var v map[string]interface{}
+	// cn-hangzhou ADB lake instance creation is currently unstable (product
+	// side feedback 2026-12); cn-beijing rejects creation with
+	// InvalidParameter.RoutingControllerNodeSize, so use cn-shanghai.
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
+	resourceId := "alicloud_adb_db_cluster_lake_version.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbDbClusterLakeVersionMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return adb.NewAdbService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeAdbDbClusterLakeVersion")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tf-testacc%sadbdbclusterlakeversion%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbDbClusterLakeVersionBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_cluster_version": "5.0",
+					"vpc_id":             "${alicloud_vpc.default.id}",
+					"vswitch_id":         "${alicloud_vswitch.default.id}",
+					"zone_id":            "${data.alicloud_adb_zones.default.ids.0}",
+					"payment_type":       "PayAsYouGo",
+					"compute_resource":   "16ACU",
+					"storage_resource":   "0ACU",
+					// cn-shanghai now rejects a Create without the RC pair with
+					// InvalidParameter.RoutingControllerNodeSize ("is required
+					// for an RC purchase"), observed in a real ACC run.
+					"routing_controller_node_size":       "4",
+					"routing_controller_node_count_paid": "2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_cluster_version":                 "5.0",
+						"payment_type":                       "PayAsYouGo",
+						"compute_resource":                   "16ACU",
+						"routing_controller_node_size":       "4",
+						"routing_controller_node_count_paid": "2",
+					}),
+				),
+			},
+			{
+				// Plan-only: setting the create-only restore attributes on an
+				// existing cluster must not be applied — the Update path has
+				// no branch for them, so an applied step would only assert
+				// Terraform's own state readback and prove nothing about the
+				// API. The CreateDBCluster request mapping for these
+				// attributes is pinned by
+				// TestUnitAdbDbClusterLakeVersionCreateRestoreRequestMapping.
+				// A real end-to-end restore remains unverified until a real
+				// source cluster / backup-set fixture is available.
+				Config: testAccConfig(map[string]interface{}{
+					"source_db_cluster_id": "am-source",
+					"backup_set_id":        "bs-123",
+					"restore_type":         "backup",
+					"restore_to_time":      "2026-01-01T00:00:00Z",
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+		},
+	})
+}
+
+// TestUnitAdbDbClusterLakeVersionDeleteBare404 verifies that a bare 404
+// from DeleteDBCluster — e.g. the billing-layer BillingRouteMissing observed
+// on a still Running cluster —
+// is not proof that the cluster is gone. Only the contract-declared absent
+// codes (InvalidDBCluster.NotFound / InvalidDBClusterId.NotFound) return
+// nil directly; any other 404 must be confirmed through Describe first, and
+// a cluster that still exists must fail the destroy instead of being
+// silently dropped from the state. No cloud credentials are required.
+func TestUnitAdbDbClusterLakeVersionDeleteBare404(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		describeCode string
+		wantNil      bool
+	}{
+		// The delete itself got a 404 BillingRouteMissing while the cluster
+		// is verifiably alive: the original error must propagate.
+		{"cluster_still_running", "", false},
+		// The delete got a 404 and Describe confirms the cluster is gone:
+		// the destroy converges to success.
+		{"cluster_confirmed_absent", "InvalidDBCluster.NotFound", true},
+		// The delete got a 404 and Describe cannot confirm absence
+		// (permission denied): propagate the original error rather than
+		// guessing.
+		{"describe_denied", "Forbidden.RAM", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var deletes, describes atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = r.ParseForm()
+				w.Header().Set("Content-Type", "application/json")
+				if r.Form.Get("DBClusterId") != "am-bare-404" {
+					t.Errorf("资源 ID 不符：%v", r.Form)
+				}
+				switch r.Form.Get("Action") {
+				case "DeleteDBCluster":
+					deletes.Add(1)
+					w.WriteHeader(http.StatusNotFound)
+					_, _ = fmt.Fprintf(w, `{"Code":"BillingRouteMissing","Message":"billing route is missing"}`)
+				case "DescribeDBClusterAttribute":
+					describes.Add(1)
+					if tc.describeCode != "" {
+						w.WriteHeader(http.StatusBadRequest)
+						_, _ = fmt.Fprintf(w, `{"Code":%q,"Message":"describe rejected"}`, tc.describeCode)
+						return
+					}
+					_, _ = w.Write([]byte(`{"Items":{"DBCluster":[{"DBClusterId":"am-bare-404","DBClusterStatus":"Running","PayType":"Postpaid"}]}}`))
+				default:
+					t.Errorf("非预期 Action：%s", r.Form)
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer server.Close()
+			client := newADBForceDeleteClient(t, server.URL)
+			res := adb.ResourceAdbDbClusterLakeVersion()
+			res.Timeouts.Delete = schema.DefaultTimeout(10 * time.Second)
+			res.Timeouts.Update = schema.DefaultTimeout(10 * time.Second)
+			d := res.Data(nil)
+			d.SetId("am-bare-404")
+			if err := d.Set("payment_type", "PayAsYouGo"); err != nil {
+				t.Fatal(err)
+			}
+			err := res.Delete(d, client)
+			if tc.wantNil {
+				if err != nil {
+					t.Errorf("Describe 确认集群已不存在后应返回 nil：%v", err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), "BillingRouteMissing") {
+				t.Errorf("集群仍存活时应保留原始 404 错误 BillingRouteMissing：%v", err)
+			}
+			if deletes.Load() != 1 || describes.Load() != 1 {
+				t.Errorf("delete/describe = %d/%d，期望 1/1", deletes.Load(), describes.Load())
+			}
+		})
+	}
+}
+
+// TestUnitAdbDbClusterLakeVersionConvertedResourceDiffSuppress verifies that
+// after the in-place LegacyForm -> IntegrationForm conversion, the server re-shapes the cluster
+// footprint (compute 0ACU, storage = reserved-node total). A config that
+// still carries the LegacyForm values would otherwise show a permanent
+// 0ACU -> 32ACU drift and every apply would re-send a scale the real
+// service rejects with 400 NoNeedToScale. On the IntegrationForm shape the
+// compute_resource/storage_resource diffs are suppressed; on the LegacyForm
+// shape they keep the normal scaling behavior.
+func TestUnitAdbDbClusterLakeVersionConvertedResourceDiffSuppress(t *testing.T) {
+	res := adb.ResourceAdbDbClusterLakeVersion()
+	for _, tc := range []struct {
+		name         string
+		productForm  string
+		wantSuppress bool
+	}{
+		{"integration_form_suppresses", "IntegrationForm", true},
+		{"legacy_form_keeps_diff", "LegacyForm", false},
+		{"unknown_form_keeps_diff", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := res.Data(nil)
+			d.SetId("am-mock-diff-suppress")
+			if err := d.Set("product_form", tc.productForm); err != nil {
+				t.Fatal(err)
+			}
+			for _, attr := range []string{"compute_resource", "storage_resource"} {
+				fn := res.Schema[attr].DiffSuppressFunc
+				if fn == nil {
+					t.Fatalf("%s 必须定义 DiffSuppressFunc", attr)
+				}
+				if got := fn(attr, "0ACU", "32ACU", d); got != tc.wantSuppress {
+					t.Errorf("%s DiffSuppress(0ACU, 32ACU) = %v，期望 %v", attr, got, tc.wantSuppress)
+				}
+			}
+		})
+	}
+}
+
+// TestUnitAdbDbClusterLakeVersionFormConversionOmitsLegacyResources pins the
+// formal-review F-10 companion: a product_form conversion request must never
+// carry the LegacyForm ComputeResource/StorageResource values — the real
+// service reshapes the footprint during the conversion and rejects a
+// conversion request that still carries them with 400 NoNeedToScale.
+// The post-conversion Read
+// must also backfill the re-shaped footprint (compute 0ACU, storage = the
+// reserved-node total) so the state stops carrying the stale LegacyForm
+// values.
+func TestUnitAdbDbClusterLakeVersionFormConversionOmitsLegacyResources(t *testing.T) {
+	res := adb.ResourceAdbDbClusterLakeVersion()
+	res.Timeouts.Update = schema.DefaultTimeout(60 * time.Second)
+	d := res.Data(nil)
+	d.SetId("am-mock-conversion")
+	for key, value := range map[string]interface{}{
+		"db_cluster_version":  "5.0",
+		"payment_type":        "PayAsYouGo",
+		"vpc_id":              "vpc-mock",
+		"vswitch_id":          "vsw-mock",
+		"zone_id":             "cn-beijing-h",
+		"product_form":        "LegacyForm",
+		"product_version":     "BasicVersion",
+		"compute_resource":    "32ACU",
+		"storage_resource":    "0ACU",
+		"reserved_node_size":  "24ACU",
+		"reserved_node_count": 3,
+	} {
+		if err := d.Set(key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	clusterId := "am-mock-conversion"
+	var modifies atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch action := r.Form.Get("Action"); action {
+		case "ModifyDBCluster":
+			modifies.Add(1)
+			// The conversion request must carry the conversion parameter set
+			// and none of the LegacyForm resource values.
+			if r.Form.Has("ComputeResource") || r.Form.Has("StorageResource") {
+				t.Errorf("转换请求不得携带 ComputeResource/StorageResource：%v", r.Form)
+			}
+			if r.Form.Get("ProductForm") != "IntegrationForm" ||
+				r.Form.Get("ProductVersion") != "enterprise_version" ||
+				!r.Form.Has("ReservedNodeSize") || !r.Form.Has("ReservedNodeCount") {
+				t.Errorf("转换请求缺少转换参数集：%v", r.Form)
+			}
+			_, _ = w.Write([]byte(`{}`))
+		case "DescribeDBClusterAttribute":
+			// The converted cluster: the reserved-node pair takes over the
+			// compute and the legacy compute is cleared.
+			_, _ = w.Write([]byte(`{"Items":{"DBCluster":[{"DBClusterId":"` + clusterId + `","DBClusterStatus":"Running","DBVersion":"5.0","PayType":"Postpaid","VPCId":"vpc-mock","VSwitchId":"vsw-mock","ZoneId":"cn-beijing-h","ProductForm":"IntegrationForm","ProductVersion":"EnterpriseVersion","ComputeResource":"0ACU","StorageResource":"24ACU","ReservedNodeSize":"24ACU","ReservedNodeCount":"3","Engine":"ADB"}]}}`))
+		case "DescribeClusterAccessWhiteList":
+			_, _ = w.Write([]byte(`{"Items":{"IPArray":[{"SecurityIPList":"127.0.0.1"}]}}`))
+		case "DescribeDBClusterSSL":
+			_, _ = w.Write([]byte(`{"SSLEnabled":false}`))
+		default:
+			t.Errorf("unexpected action: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	t.Cleanup(server.Close)
+	client := newADBForceDeleteClient(t, server.URL)
+
+	attributes := map[string]interface{}{"product_form": "LegacyForm"}
+	attributesDiff := map[string]interface{}{"product_form": "IntegrationForm"}
+	diff, err := acctest.NewInstanceDiff("alicloud_adb_db_cluster_lake_version", attributes, attributesDiff, d.State())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dUpdate, _ := schema.InternalMap(res.Schema).Data(d.State(), diff)
+	if !dUpdate.HasChange("product_form") {
+		t.Fatal("update diff must change product_form relative to the LegacyForm state")
+	}
+	if err := res.Update(dUpdate, client); err != nil {
+		t.Fatalf("in-place conversion must succeed against the mocked service: %s", err)
+	}
+	if n := modifies.Load(); n != 1 {
+		t.Fatalf("ModifyDBCluster was called %d times; expected exactly one conversion write", n)
+	}
+	// The post-conversion Read must have replaced the LegacyForm footprint
+	// in the state: the plan no longer drifts 0ACU -> 32ACU on every apply.
+	if got := dUpdate.Get("compute_resource"); got != "0ACU" {
+		t.Errorf("转换后 compute_resource = %v，期望 0ACU", got)
+	}
+	if got := dUpdate.Get("storage_resource"); got != "24ACU" {
+		t.Errorf("转换后 storage_resource = %v，期望 24ACU", got)
+	}
+	if got := dUpdate.Get("product_form"); got != "IntegrationForm" {
+		t.Errorf("转换后 product_form = %v，期望 IntegrationForm", got)
+	}
+}
+
+// TestUnitAdbDbClusterLakeVersionConversionDeadlineSurfacesRejection pins the
+// race fix: helper.RetryWithPolicy abandons an
+// in-flight attempt when the delete budget expires, so the retry closure's
+// lastConversionErr hand-off (store in the closure goroutine, load after
+// RetryWithPolicy returns) has no happens-before edge and must be
+// synchronized. Functionally the destroy failure must still surface the
+// last observed rejection when it completed before the deadline, and the
+// bare budget error when the attempt was abandoned mid-RPC.
+func TestUnitAdbDbClusterLakeVersionConversionDeadlineSurfacesRejection(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		conversionDelay time.Duration
+		deleteTimeout   time.Duration
+		wantContains    string
+	}{
+		// The rejection completed before the deadline: the surfaced error
+		// must carry the last rejection, not the bare context deadline.
+		{"rejection_before_deadline", 700 * time.Millisecond, 2 * time.Second, "ModifyPayTypeFailed"},
+		// The deadline fires while the attempt is still in flight: the
+		// attempt is abandoned and the budget error surfaces. Under the
+		// unsynchronized previous implementation this case is also the data
+		// race window (store at ~3s, load at ~2s, no ordering edge).
+		{"deadline_mid_rpc", 3 * time.Second, 2 * time.Second, "failed to convert"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var conversions, describes, deletes atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = r.ParseForm()
+				w.Header().Set("Content-Type", "application/json")
+				action := r.Form.Get("Action")
+				idKey := "DBClusterId"
+				if action == "ModifyDBClusterPayType" {
+					idKey = "DbClusterId"
+				}
+				if r.Form.Get(idKey) != "am-deadline-race" {
+					t.Errorf("资源 ID 不符：%v", r.Form)
+				}
+				switch action {
+				case "ModifyDBClusterPayType":
+					conversions.Add(1)
+					time.Sleep(tc.conversionDelay)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = fmt.Fprintf(w, `{"Code":"ModifyPayTypeFailed","Message":"conversion rejected"}`)
+				case "DescribeDBClusterAttribute":
+					describes.Add(1)
+					_, _ = w.Write([]byte(`{"Items":{"DBCluster":[{"DBClusterId":"am-deadline-race","DBClusterStatus":"Running","PayType":"Prepaid"}]}}`))
+				case "DeleteDBCluster":
+					deletes.Add(1)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"UnexpectedDelete","Message":"must not delete"}`))
+				default:
+					t.Errorf("非预期 Action：%s", action)
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer server.Close()
+			client := newADBForceDeleteClient(t, server.URL)
+			res := adb.ResourceAdbDbClusterLakeVersion()
+			res.Timeouts.Delete = schema.DefaultTimeout(tc.deleteTimeout)
+			res.Timeouts.Update = schema.DefaultTimeout(2 * time.Second)
+			d := res.Data(nil)
+			d.SetId("am-deadline-race")
+			if err := d.Set("payment_type", "Subscription"); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Set("force_delete", true); err != nil {
+				t.Fatal(err)
+			}
+			err := res.Delete(d, client)
+			if err == nil || !strings.Contains(err.Error(), tc.wantContains) {
+				t.Errorf("应返回包含 %q 的错误：%v", tc.wantContains, err)
+			}
+			// The conversion never succeeded, so the destroy must stop there:
+			// neither the state waiter nor DeleteDBCluster itself may run
+			// against a cluster that is still prepaid.
+			if deletes.Load() != 0 || describes.Load() != 0 {
+				t.Errorf("describe/delete = %d/%d，期望 0/0（conversions=%d）", describes.Load(), deletes.Load(), conversions.Load())
+			}
+		})
 	}
 }

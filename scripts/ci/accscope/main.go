@@ -85,6 +85,7 @@ type declaration struct {
 	// imported regardless of the exported surface, so its references may hand
 	// unexported values to importing packages.
 	varInit           bool
+	isConst           bool
 	accountSiteAlias  reference
 	accountSiteChecks []reference
 	accountSiteCalls  []string
@@ -1459,10 +1460,14 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				switch value := spec.(type) {
 				case *ast.ValueSpec:
 					for _, name := range value.Names {
+						var d *declaration
 						if inherited {
-							add(name.Name, "", x)
+							d = add(name.Name, "", x)
 						} else {
-							add(name.Name, "", value)
+							d = add(name.Name, "", value)
+						}
+						if x.Tok == token.CONST {
+							d.isConst = true
 						}
 					}
 				case *ast.TypeSpec:
@@ -2611,7 +2616,17 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		"PlanModifyObject": true, "PlanModifyList": true, "PlanModifySet": true, "PlanModifyMap": true,
 	}
 	isDeadServiceMethodNode := func(i int, d *declaration) bool {
-		if d.test || resourceFile(d.file, registered) || !service(d) || snapshots[i].hazards[d.file] != "" {
+		if d.test || resourceFile(d.file, registered) || snapshots[i].hazards[d.file] != "" {
+			return false
+		}
+		if d.receiver == "" && d.isConst && strings.HasPrefix(d.file, "alicloud/service/") {
+			// Constants have no initializer side effects or runtime dispatch.
+			// Only a declaration removed in head whose reverse graph proves no
+			// live consumer or ambiguous edge qualifies; surviving constants,
+			// variables and init functions stay fail-closed.
+			return before.decls[d.id] != nil && after.decls[d.id] == nil && relocated[d.id] == nil
+		}
+		if !service(d) {
 			return false
 		}
 		if d.receiver == "" {
@@ -2971,7 +2986,11 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		} else if strings.HasPrefix(dir, "alicloud/service/") {
 			// Do not turn unknown helper consumers into a successful empty scope.
 			if covered, unit := impact(id, reason, d.file); !covered && !unit {
-				expand(d.file, "cannot resolve production helper consumers for "+reason)
+				if unreferencedServiceMethod(id) {
+					unreferenced[reason] = true
+				} else {
+					expand(d.file, "cannot resolve production helper consumers for "+reason)
+				}
 			}
 		}
 	}

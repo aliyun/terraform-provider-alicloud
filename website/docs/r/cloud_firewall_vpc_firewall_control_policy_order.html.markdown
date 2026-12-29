@@ -31,16 +31,35 @@ variable "name" {
   default = "terraform-example"
 }
 
-provider "alicloud" {
-  region = ""
+resource "alicloud_cen_instance" "default" {
+  cen_instance_name = var.name
 }
 
+resource "alicloud_cloud_firewall_vpc_firewall_control_policy" "default" {
+  order            = "-1"
+  destination      = "127.0.0.2/32"
+  application_name = "ANY"
+  description      = "example_value"
+  source_type      = "net"
+  dest_port        = "80/88"
+  acl_action       = "accept"
+  lang             = "zh"
+  destination_type = "net"
+  source           = "127.0.0.1/32"
+  dest_port_type   = "port"
+  proto            = "TCP"
+  release          = true
+  vpc_firewall_id  = alicloud_cen_instance.default.id
+  lifecycle {
+    ignore_changes = [order]
+  }
+}
 
 resource "alicloud_cloud_firewall_vpc_firewall_control_policy_order" "default" {
   order           = "1"
-  vpc_firewall_id = "cen-38mhpjiqwbkfullqdj"
+  vpc_firewall_id = alicloud_cen_instance.default.id
   lang            = "zh"
-  acl_uuid        = "b71137c7-23f0-411d-b6a0-8a2f1977fe6f"
+  acl_uuid        = split(":", alicloud_cloud_firewall_vpc_firewall_control_policy.default.id)[1]
 }
 ```
 
@@ -55,14 +74,18 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_vpc_firewall_control_
 The following arguments are supported:
 
 * `acl_uuid` - (Optional, ForceNew, Computed, String) The unique identifier ID of the access control policy.
-  When modifying an access control policy, you must provide its unique identifier ID. You can obtain this ID by calling the [DescribeVpcFirewallControlPolicy](https://help.aliyun.com/document_detail/159758.html) API.
+  When modifying an access control policy, you must provide its unique identifier ID. You can obtain this ID by calling the [DescribeVpcFirewallControlPolicy](https://help.aliyun.com/document_detail/159758.html) API. This argument must be specified when creating the resource, and it is required when `old_order` is specified.
 * `lang` - (Optional, String) The language type used for requests and responses.
 
   Valid values:
   - `zh`: Chinese
   - `en`: English
 
-  -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
+  -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action. It is not read back into the resource state, so `terraform import` does not restore it; keep it in your configuration.
+
+* `old_order` - (Optional, Deprecated, String) The original priority of the access control policy before modification. This argument is sent as the `OldOrder` request parameter. Available since v2.9.0.
+
+  -> **NOTE:** `old_order` is deprecated. Use `acl_uuid` to identify the target access control policy. This argument is sent during resource creation and when `order` changes; modifying or removing `old_order` alone does not trigger any request. It is not read back into the resource state, so `terraform import` does not restore it and it must remain in the configuration.
 
 * `order` - (Required, String) The new priority of the access control policy after modification.
 

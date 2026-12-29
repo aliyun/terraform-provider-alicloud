@@ -3,18 +3,23 @@ package apig_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	sls "github.com/aliyun/aliyun-log-go-sdk"
 	"github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	apig "github.com/aliyun/terraform-provider-alicloud/alicloud/service/apig"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -625,7 +630,56 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%sapigsls%d", acctest.DefaultRegionToTest, rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudApigGatewayLogConfigSlsProjectDependence)
+	firstProject, secondProject := name+"-first", name+"-second"
+	const firstRef = "${alicloud_log_project.first.project_name}"
+	const secondRef = "${alicloud_log_project.second.project_name}"
 	var gatewayId string
+	gatewayCheck := func(s *terraform.State) error {
+		rs := s.RootModule().Resources[resourceId]
+		if rs == nil || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("APIG gateway ID is empty")
+		}
+		if gatewayId != "" && rs.Primary.ID != gatewayId {
+			return fmt.Errorf("APIG gateway was replaced: got %q, want %q", rs.Primary.ID, gatewayId)
+		}
+		gatewayId = rs.Primary.ID
+		return nil
+	}
+	logCheck := func(enable bool, project string) resource.TestCheckFunc {
+		return testAccCheck(map[string]string{
+			"log_config.#":                    "1",
+			"log_config.0.sls.#":              "1",
+			"log_config.0.sls.0.enable":       fmt.Sprint(enable),
+			"log_config.0.sls.0.project_name": project,
+		})
+	}
+	logBlock := func(enable bool, project ...string) []map[string]interface{} {
+		sls := map[string]interface{}{"enable": fmt.Sprint(enable)}
+		if len(project) > 0 {
+			sls["project_name"] = project[0]
+		}
+		return []map[string]interface{}{{"sls": []map[string]interface{}{sls}}}
+	}
+	logConfig := func(enable bool, project ...string) string {
+		return testAccConfig(map[string]interface{}{"log_config": logBlock(enable, project...)})
+	}
+	cloudClient := func() *tfclient.AliyunClient { return acctest.Provider.Meta().(*tfclient.AliyunClient) }
+	dashboard := func(project string) resource.TestCheckFunc {
+		return func(_ *terraform.State) error {
+			return checkApigGatewayLogDashboard(cloudClient(), gatewayId, project, project == "")
+		}
+	}
+	logstore := func(project string) resource.TestCheckFunc {
+		return func(_ *terraform.State) error {
+			return checkSlsProjectHasLogstore(cloudClient(), project, apigAccessLogstore)
+		}
+	}
+	importGateway := resource.TestStep{
+		ResourceName:            resourceId,
+		ImportState:             true,
+		ImportStateVerify:       true,
+		ImportStateVerifyIgnore: []string{"network_access_config", "zone_config"},
+	}
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
@@ -658,441 +712,226 @@ func TestAccAliCloudApigGateway_logConfigSlsProject(t *testing.T) {
 							"vswitch_id": "${data.alicloud_vswitches.default.ids.0}",
 						},
 					},
-					"log_config": []map[string]interface{}{
-						{
-							"sls": []map[string]interface{}{
-								{
-									"enable":       "true",
-									"project_name": "${alicloud_log_project.first.project_name}",
-								},
-							},
-						},
-					},
+					"log_config":        logBlock(true, firstRef),
 					"payment_type":      "PayAsYouGo",
 					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"gateway_name":                    name,
-						"spec":                            "apigw.small.x1",
-						"payment_type":                    "PayAsYouGo",
-						"log_config.#":                    "1",
-						"log_config.0.sls.#":              "1",
-						"log_config.0.sls.0.enable":       "true",
-						"log_config.0.sls.0.project_name": name + "-first",
-					}),
-					func(s *terraform.State) error {
-						rs, ok := s.RootModule().Resources[resourceId]
-						if !ok || rs.Primary == nil || rs.Primary.ID == "" {
-							return fmt.Errorf("apig gateway ID is empty after create")
-						}
-						gatewayId = rs.Primary.ID
-						return nil
+					gatewayCheck,
+					logCheck(true, firstProject),
+					dashboard(firstProject),
+					logstore(firstProject),
+					func(_ *terraform.State) error {
+						return checkApigGatewayRequestResponseUntouched(cloudClient(), gatewayId, firstProject)
 					},
 				),
 			},
+			importGateway,
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network_access_config", "zone_config"},
-			},
-			{
-				// Clear the feature outside Terraform while the state still holds the configured project.
 				PreConfig: func() {
 					if gatewayId == "" {
-						t.Fatalf("apig gateway ID is empty before the out-of-band feature clear")
+						t.Fatal("APIG gateway ID is empty before out-of-band disable")
 					}
-					client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-					apigService := apig.NewService(client)
-					clearedValue, err := json.Marshal(map[string]interface{}{
-						"gatewayId":       gatewayId,
-						"enable":          false,
-						"projectName":     "",
-						"nginxCompatible": false,
-					})
-					if err != nil {
-						t.Fatalf("marshal cleared gateway feature value: %s", err)
+					client := cloudClient()
+					if err := apig.NewService(client).UpdateApigGatewayFeature(gatewayId, "log-config", `{"enable":false}`); err != nil {
+						t.Fatalf("disable gateway logging outside Terraform: %s", err)
 					}
-					if err := apigService.UpdateApigGatewayFeature(gatewayId, "log-request-response", string(clearedValue)); err != nil {
-						t.Fatalf("clear gateway feature outside Terraform: %s", err)
-					}
-					deadline := time.Now().Add(3 * time.Minute)
-					for {
-						feature, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-request-response")
-						if err != nil {
-							t.Fatalf("read gateway feature after the out-of-band clear: %s", err)
-						}
-						if feature == nil {
-							break
-						}
-						projectName, _ := feature["projectName"].(string)
-						enabled, _ := feature["enable"].(bool)
-						if projectName == "" && !enabled {
-							break
-						}
-						if time.Now().After(deadline) {
-							t.Fatalf("gateway feature was not cleared outside Terraform in time")
-						}
-						time.Sleep(5 * time.Second)
+					if err := checkApigGatewayLogDashboard(client, gatewayId, "", true); err != nil {
+						t.Fatal(err)
 					}
 				},
-				Config: testAccConfig(map[string]interface{}{
-					"log_config": []map[string]interface{}{
-						{
-							"sls": []map[string]interface{}{
-								{
-									"enable":       "true",
-									"project_name": "${alicloud_log_project.first.project_name}",
-								},
-							},
-						},
-					},
-				}),
+				Config:             logConfig(true, firstRef),
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PostApplyPostRefresh: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
-					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate)},
 				},
 			},
 			{
-				// Re-apply the original configuration; the out-of-band clear must be repaired.
-				Config: testAccConfig(map[string]interface{}{
-					"log_config": []map[string]interface{}{
-						{
-							"sls": []map[string]interface{}{
-								{
-									"enable":       "true",
-									"project_name": "${alicloud_log_project.first.project_name}",
-								},
-							},
-						},
-					},
+				Config: logConfig(true, firstRef),
+				Check:  resource.ComposeTestCheckFunc(gatewayCheck, logCheck(true, firstProject), dashboard(firstProject)),
+			},
+			{
+				Config: logConfig(true, secondRef),
+				Check:  resource.ComposeTestCheckFunc(gatewayCheck, logCheck(true, secondProject), dashboard(secondProject), logstore(secondProject)),
+			},
+			importGateway,
+			{
+				// Omitting project_name preserves the custom project while disabling delivery.
+				Config: logConfig(false),
+				Check: resource.ComposeTestCheckFunc(gatewayCheck, logCheck(false, secondProject), dashboard(""), func(_ *terraform.State) error {
+					_, err := checkApigGatewayLogFeature(cloudClient(), gatewayId, false, false, secondProject)
+					return err
 				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"log_config.#":                    "1",
-						"log_config.0.sls.#":              "1",
-						"log_config.0.sls.0.enable":       "true",
-						"log_config.0.sls.0.project_name": name + "-first",
-					}),
-				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network_access_config", "zone_config"},
-			},
-			{
-				// Switch the log store to the second project.
-				Config: testAccConfig(map[string]interface{}{
-					"log_config": []map[string]interface{}{
-						{
-							"sls": []map[string]interface{}{
-								{
-									"enable":       "true",
-									"project_name": "${alicloud_log_project.second.project_name}",
-								},
-							},
-						},
-					},
+				Config: logConfig(true),
+				Check: resource.ComposeTestCheckFunc(gatewayCheck, logCheck(true, secondProject), dashboard(secondProject), func(_ *terraform.State) error {
+					_, err := checkApigGatewayLogFeature(cloudClient(), gatewayId, true, false, secondProject)
+					return err
 				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"log_config.#":                    "1",
-						"log_config.0.sls.#":              "1",
-						"log_config.0.sls.0.enable":       "true",
-						"log_config.0.sls.0.project_name": name + "-second",
-					}),
-				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network_access_config", "zone_config"},
-			},
-			{
-				// Omitting project_name keeps the project configured on the gateway: the plan stays
-				// empty and the remote log feature is not cleared (F-01 regression).
-				Config: testAccConfig(map[string]interface{}{
-					"log_config": []map[string]interface{}{
-						{
-							"sls": []map[string]interface{}{
-								{
-									"enable": "true",
-								},
-							},
-						},
-					},
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"log_config.#":                    "1",
-						"log_config.0.sls.#":              "1",
-						"log_config.0.sls.0.enable":       "true",
-						"log_config.0.sls.0.project_name": name + "-second",
-					}),
-					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
-						if err != nil {
-							return err
-						}
-						if enabled, _ := feature["enable"].(bool); !enabled {
-							return fmt.Errorf("gateway feature logging is disabled, want enabled")
-						}
-						if project, _ := feature["projectName"].(string); project != name+"-second" {
-							return fmt.Errorf("gateway feature project = %q, want %q", project, name+"-second")
-						}
-						return nil
-					},
-				),
-			},
-			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network_access_config", "zone_config"},
-			},
-			{
-				// The symmetric case for enable: omitting it preserves the enabled log feature.
-				Config: testAccConfig(map[string]interface{}{
-					"log_config": []map[string]interface{}{
-						{
-							"sls": []map[string]interface{}{
-								{
-									"project_name": "${alicloud_log_project.second.project_name}",
-								},
-							},
-						},
-					},
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"log_config.#":                    "1",
-						"log_config.0.sls.#":              "1",
-						"log_config.0.sls.0.enable":       "true",
-						"log_config.0.sls.0.project_name": name + "-second",
-					}),
-				),
-			},
-			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network_access_config", "zone_config"},
-			},
-			{
-				// Disable logging without clearing the selected project, while preserving an unmanaged feature key.
-				PreConfig: func() {
-					client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-					apigService := apig.NewService(client)
-					feature, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-request-response")
+				// Explicit empty switches delivery to the service's default project.
+				Config: logConfig(true, ""),
+				Check: resource.ComposeTestCheckFunc(gatewayCheck, logCheck(true, ""), func(_ *terraform.State) error {
+					client := cloudClient()
+					project, err := checkApigGatewayLogFeature(client, gatewayId, true, true, "")
 					if err != nil {
-						t.Fatalf("read gateway feature before setting unmanaged key: %s", err)
+						return err
 					}
-					if feature == nil {
-						t.Fatalf("gateway feature is empty before setting unmanaged key")
-					}
-					feature["nginxCompatible"] = true
-					value, err := json.Marshal(feature)
-					if err != nil {
-						t.Fatalf("marshal gateway feature with unmanaged key: %s", err)
-					}
-					if err := apigService.UpdateApigGatewayFeature(gatewayId, "log-request-response", string(value)); err != nil {
-						t.Fatalf("set unmanaged gateway feature key: %s", err)
-					}
-					deadline := time.Now().Add(3 * time.Minute)
-					for {
-						current, err := apigService.DescribeApigGatewayFeature(gatewayId, "log-request-response")
-						if err != nil {
-							t.Fatalf("read unmanaged gateway feature key: %s", err)
-						}
-						compatible, _ := current["nginxCompatible"].(bool)
-						if compatible {
-							break
-						}
-						if time.Now().After(deadline) {
-							t.Fatalf("unmanaged gateway feature key did not converge")
-						}
-						time.Sleep(5 * time.Second)
-					}
-				},
-				Config: testAccConfig(map[string]interface{}{
-					"log_config": []map[string]interface{}{
-						{
-							"sls": []map[string]interface{}{
-								{
-									"enable":       "false",
-									"project_name": "${alicloud_log_project.second.project_name}",
-								},
-							},
-						},
-					},
+					return checkApigGatewayLogDashboard(client, gatewayId, project, false)
 				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"log_config.#":                    "1",
-						"log_config.0.sls.#":              "1",
-						"log_config.0.sls.0.enable":       "false",
-						"log_config.0.sls.0.project_name": name + "-second",
-					}),
-					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
-						if err != nil {
-							return err
-						}
-						if enabled, _ := feature["enable"].(bool); enabled {
-							return fmt.Errorf("gateway feature logging is enabled, want disabled")
-						}
-						if project, _ := feature["projectName"].(string); project != name+"-second" {
-							return fmt.Errorf("gateway feature project = %q, want %q", project, name+"-second")
-						}
-						if compatible, _ := feature["nginxCompatible"].(bool); !compatible {
-							return fmt.Errorf("unmanaged nginxCompatible was not preserved")
-						}
-						return nil
-					},
-				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network_access_config", "zone_config"},
-			},
-			{
-				// A declared block without a project must converge: the post-apply plan stays empty
-				// and the omitted project stays configured on the gateway instead of being cleared.
-				Config: testAccConfig(map[string]interface{}{
-					"log_config": []map[string]interface{}{
-						{
-							"sls": []map[string]interface{}{
-								{
-									"enable": "false",
-								},
-							},
-						},
-					},
+				Config: logConfig(true, secondRef),
+				Check: resource.ComposeTestCheckFunc(gatewayCheck, logCheck(true, secondProject), dashboard(secondProject), func(_ *terraform.State) error {
+					_, err := checkApigGatewayLogFeature(cloudClient(), gatewayId, true, false, secondProject)
+					return err
 				}),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{"log_config": acctest.REMOVEKEY}),
 				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"log_config.#":                    "1",
-						"log_config.0.sls.#":              "1",
-						"log_config.0.sls.0.enable":       "false",
-						"log_config.0.sls.0.project_name": name + "-second",
-					}),
-					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
-						if err != nil {
-							return err
-						}
-						if project, _ := feature["projectName"].(string); project != name+"-second" {
-							return fmt.Errorf("gateway feature project = %q, want %q", project, name+"-second")
-						}
-						return nil
-					},
-				),
-			},
-			{
-				// Import cannot rebuild a config-declared empty block (no configuration is available
-				// during import), so log_config is ignored here; the Read keep-branch is covered by
-				// TestUnitApigGatewayReadKeepsConfiguredLogConfig and the configured-value imports above.
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"log_config", "network_access_config", "zone_config"},
-			},
-			{
-				// An explicitly empty project differs from omission: it clears only the selected project.
-				Config: testAccConfig(map[string]interface{}{
-					"log_config": []map[string]interface{}{
-						{
-							"sls": []map[string]interface{}{
-								{
-									"enable":       "false",
-									"project_name": "",
-								},
-							},
-						},
-					},
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"log_config.#":                    "1",
-						"log_config.0.sls.#":              "1",
-						"log_config.0.sls.0.enable":       "false",
-						"log_config.0.sls.0.project_name": "",
-					}),
-					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
-						if err != nil {
-							return err
-						}
-						if project, _ := feature["projectName"].(string); project != "" {
-							return fmt.Errorf("gateway feature project = %q after explicit empty, want empty", project)
-						}
-						if compatible, _ := feature["nginxCompatible"].(bool); !compatible {
-							return fmt.Errorf("unmanaged nginxCompatible was reset after explicit empty")
-						}
-						return nil
-					},
-				),
-			},
-			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"log_config", "network_access_config", "zone_config"},
-			},
-			{
-				// Removing the block disables logging and clears the project without resetting unmanaged keys.
-				Config: testAccConfig(map[string]interface{}{
-					"log_config": acctest.REMOVEKEY,
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					// The check map accumulates across steps, so the keys asserted by the
-					// earlier log_config steps must be dropped once the block is removed.
+					gatewayCheck,
 					testAccCheck(map[string]string{
 						"log_config.#":                    "0",
 						"log_config.0.sls.#":              acctest.REMOVEKEY,
 						"log_config.0.sls.0.enable":       acctest.REMOVEKEY,
 						"log_config.0.sls.0.project_name": acctest.REMOVEKEY,
 					}),
+					dashboard(""),
 					func(_ *terraform.State) error {
-						client := acctest.Provider.Meta().(*tfclient.AliyunClient)
-						feature, err := apig.NewService(client).DescribeApigGatewayFeature(gatewayId, "log-request-response")
-						if err != nil {
-							return err
-						}
-						if enabled, _ := feature["enable"].(bool); enabled {
-							return fmt.Errorf("gateway feature logging is enabled after block removal")
-						}
-						if project, _ := feature["projectName"].(string); project != "" {
-							return fmt.Errorf("gateway feature project = %q after block removal, want empty", project)
-						}
-						if compatible, _ := feature["nginxCompatible"].(bool); !compatible {
-							return fmt.Errorf("unmanaged nginxCompatible was reset after block removal")
-						}
-						return nil
+						_, err := checkApigGatewayLogFeature(cloudClient(), gatewayId, false, false, "")
+						return err
 					},
 				),
 			},
-			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"network_access_config", "zone_config"},
-			},
+			importGateway,
 		},
 	})
+}
+
+const apigAccessLogstore = "apig-access-log"
+
+// pollApigGatewayLogCheck retries stale observations and transient API failures only.
+// A nonempty pending reason means the observation was valid but has not converged.
+func pollApigGatewayLogCheck(label string, check func(context.Context) (pending string, err error)) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	ticker := time.NewTicker(3 * time.Second)
+	defer ticker.Stop()
+	for {
+		pending, err := check(ctx)
+		if err != nil {
+			if helper.ClassifyRetryError(err, nil) == helper.RetryClassNonRetryable {
+				return fmt.Errorf("%s: %w", label, err)
+			}
+			pending = err.Error()
+		}
+		if pending == "" {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("%s did not converge: %s", label, pending)
+		case <-ticker.C:
+		}
+	}
+}
+
+func checkApigGatewayLogDashboard(client *tfclient.AliyunClient, gatewayId, expectedProject string, expectDisabled bool) error {
+	const notEnabled = "CloudProductInactive.LogDeliveryNotEnabled"
+	action := fmt.Sprintf("/v1/gateways/%s/dashboards", gatewayId)
+	query := map[string]*string{"name": helper.StringPointer("LOG"), "source": helper.StringPointer("SLS")}
+	return pollApigGatewayLogCheck("APIG log dashboard for "+gatewayId, func(_ context.Context) (string, error) {
+		response, err := client.RoaGetNoRetry("APIG", "2024-03-27", action, query, nil, nil)
+		if err != nil {
+			if strings.Contains(err.Error(), notEnabled) {
+				if expectDisabled {
+					return "", nil
+				}
+				return notEnabled, nil
+			}
+			return "", err
+		}
+		data, _ := response["data"].(map[string]interface{})
+		rawURL, _ := data["url"].(string)
+		if rawURL == "" {
+			return "dashboard URL is missing", nil
+		}
+		if expectDisabled {
+			return "dashboard is still available; expected " + notEnabled, nil
+		}
+		dashboardURL, err := url.Parse(rawURL)
+		if err != nil {
+			return "", fmt.Errorf("parse dashboard URL: %w", err)
+		}
+		wantPath := "/lognext/project/" + expectedProject + "/logsearch/" + apigAccessLogstore
+		if dashboardURL.Path != wantPath && !strings.HasPrefix(dashboardURL.Path, wantPath+"/") {
+			return fmt.Sprintf("dashboard path = %q, want %q", dashboardURL.Path, wantPath), nil
+		}
+		return "", nil
+	})
+}
+
+func checkSlsProjectHasLogstore(client *tfclient.AliyunClient, project, logstore string) error {
+	return pollApigGatewayLogCheck("SLS logstore in "+project, func(ctx context.Context) (string, error) {
+		result, err := client.WithLogClientContext(ctx, func(slsClient *sls.Client) (interface{}, error) {
+			return slsClient.ListLogStore(project)
+		})
+		if err != nil {
+			var apiErr *sls.Error
+			if errors.As(err, &apiErr) && (apiErr.HTTPCode == 429 || apiErr.HTTPCode >= 500 || apiErr.Code == "ProjectNotExist") {
+				return err.Error(), nil
+			}
+			return "", err
+		}
+		for _, name := range result.([]string) {
+			if name == logstore {
+				return "", nil
+			}
+		}
+		return logstore + " is not listed", nil
+	})
+}
+
+func checkApigGatewayRequestResponseUntouched(client *tfclient.AliyunClient, gatewayId, forbiddenProject string) error {
+	service := apig.NewService(client)
+	return pollApigGatewayLogCheck("APIG request/response feature for "+gatewayId, func(_ context.Context) (string, error) {
+		feature, err := service.DescribeApigGatewayFeature(gatewayId, "log-request-response")
+		if err != nil {
+			return "", err
+		}
+		if project, found := feature["projectName"]; found {
+			return "", fmt.Errorf("log-request-response unexpectedly contains projectName=%v; binding %q must only touch log-config", project, forbiddenProject)
+		}
+		return "", nil
+	})
+}
+
+func checkApigGatewayLogFeature(client *tfclient.AliyunClient, gatewayId string, enable, useDefault bool, expectedProject string) (string, error) {
+	service := apig.NewService(client)
+	var actualProject string
+	err := pollApigGatewayLogCheck("APIG log-config for "+gatewayId, func(_ context.Context) (string, error) {
+		feature, err := service.DescribeApigGatewayFeature(gatewayId, "log-config")
+		if err != nil {
+			return "", err
+		}
+		rawProject, hasProject := feature["projectName"]
+		project, _ := rawProject.(string)
+		projectMatches := (expectedProject == "" && !hasProject) || (expectedProject != "" && project == expectedProject)
+		if useDefault {
+			projectMatches = strings.HasPrefix(project, "aliyun-product-data-") && project != "aliyun-product-data-"
+		}
+		defaultMatches := feature["useDefaultProject"] == useDefault || (!enable && feature["useDefaultProject"] == nil)
+		if feature["enable"] != enable || !projectMatches || !defaultMatches {
+			return fmt.Sprintf("feature = %v, want enable=%t, useDefaultProject=%t, project=%q", feature, enable, useDefault, expectedProject), nil
+		}
+		actualProject = project
+		return "", nil
+	})
+	return actualProject, err
 }
 
 var AliCloudApigGatewayLogConfigSlsProjectMap = map[string]string{
@@ -1130,7 +969,7 @@ resource "alicloud_log_project" "second" {
 
 const unitApigGatewayId = "gw-unit-test"
 
-const unitApigGatewayLogFeature = "log-request-response"
+const unitApigGatewayLogFeature = "log-config"
 
 const unitApigGatewayBody = `{"code":"Ok","message":"success","data":{"gatewayId":"` + unitApigGatewayId + `","name":"unit-gateway","status":"Running"}}`
 
@@ -1202,6 +1041,7 @@ func TestUnitApigGatewayReadNormalizesLogConfig(t *testing.T) {
 		featuresBody string
 		stateAttrs   map[string]string
 		wantErr      bool
+		wantErrField string
 		wantCount    int
 		wantEnable   bool
 		wantProject  string
@@ -1226,7 +1066,7 @@ func TestUnitApigGatewayReadNormalizesLogConfig(t *testing.T) {
 		},
 		{
 			name:         "target feature value cleared",
-			featuresBody: `{"code":"Ok","data":{"items":[{"definition":{"name":"` + unitApigGatewayLogFeature + `"},"value":"{\"gatewayId\":\"` + unitApigGatewayId + `\",\"enable\":false,\"projectName\":\"\",\"nginxCompatible\":false}"}]}}`,
+			featuresBody: `{"code":"Ok","data":{"items":[{"definition":{"name":"` + unitApigGatewayLogFeature + `"},"value":"{\"enable\":false}"}]}}`,
 			stateAttrs:   staleLogConfigState,
 			wantCount:    0,
 		},
@@ -1245,6 +1085,20 @@ func TestUnitApigGatewayReadNormalizesLogConfig(t *testing.T) {
 			wantCount:    1,
 			wantEnable:   true,
 			wantProject:  "unit-project",
+		},
+		{
+			name:         "default project is normalized to empty",
+			featuresBody: `{"code":"Ok","data":{"items":[{"definition":{"name":"` + unitApigGatewayLogFeature + `"},"value":"{\"enable\":true,\"useDefaultProject\":true,\"projectName\":\"aliyun-product-data-unit-test\"}"}]}}`,
+			stateAttrs:   staleLogConfigState,
+			wantCount:    1,
+			wantEnable:   true,
+		},
+		{
+			name:         "feature useDefaultProject has wrong type",
+			featuresBody: `{"code":"Ok","data":{"items":[{"definition":{"name":"` + unitApigGatewayLogFeature + `"},"value":"{\"enable\":true,\"useDefaultProject\":\"true\",\"projectName\":\"unit-project\"}"}]}}`,
+			stateAttrs:   staleLogConfigState,
+			wantErr:      true,
+			wantErrField: "useDefaultProject",
 		},
 		{
 			name:         "feature enable has wrong type",
@@ -1290,8 +1144,8 @@ func TestUnitApigGatewayReadNormalizesLogConfig(t *testing.T) {
 			d := newUnitApigGatewayState(t, tc.stateAttrs)
 			err := resourceGatewayReadForUnitTest(d, client)
 			if tc.wantErr {
-				if err == nil {
-					t.Fatalf("resourceGatewayRead() error = nil, want error")
+				if err == nil || !strings.Contains(err.Error(), tc.wantErrField) {
+					t.Fatalf("resourceGatewayRead() error = %v, want error (field %q)", err, tc.wantErrField)
 				}
 				return
 			}
@@ -1311,6 +1165,17 @@ func TestUnitApigGatewayReadNormalizesLogConfig(t *testing.T) {
 				t.Fatalf("log_config.0.sls.0.project_name = %q, want %q", got, tc.wantProject)
 			}
 		})
+	}
+}
+
+func TestUnitApigGatewayReadIgnoresRequestResponseFeature(t *testing.T) {
+	client := newUnitApigGatewayClient(t, `{"code":"Ok","data":{"items":[{"definition":{"name":"log-request-response"},"value":"{\"enable\":true,\"projectName\":\"legacy-project\"}"}]}}`)
+	d := newUnitApigGatewayState(t, staleLogConfigState)
+	if err := resourceGatewayReadForUnitTest(d, client); err != nil {
+		t.Fatalf("resourceGatewayRead() error = %s", err)
+	}
+	if got := d.Get("log_config.#").(int); got != 0 {
+		t.Fatalf("log_config.# = %d, want 0 when only log-request-response is present", got)
 	}
 }
 
@@ -1592,191 +1457,155 @@ func TestUnitApigGatewayProjectNameExplicitEmptyPlan(t *testing.T) {
 }
 
 func TestUnitApigGatewayUpdateFeatureRequest(t *testing.T) {
+	const (
+		onA             = `{"enable":true,"projectName":"project-a"}`
+		onB             = `{"enable":true,"projectName":"project-b"}`
+		offA            = `{"enable":false,"projectName":"project-a"}`
+		closed          = `{"enable":false}`
+		onDefault       = `{"enable":true}`
+		defaultResponse = `{"enable":true,"useDefaultProject":true,"projectName":"aliyun-product-data-unit-test","logStoreName":"apig-access-log","gatewayId":"gw-unit-test"}`
+	)
 	for _, tc := range []struct {
-		name             string
-		noPriorBlock     bool
-		configured       bool
-		enable           bool
-		projectName      string
-		omitUnmanaged    bool
-		responseAfterPut string
-		wantErr          bool
+		name                string
+		initial             string
+		oldProject          string
+		oldEnabled          bool
+		configured          bool
+		enable              bool
+		project             string
+		omitProject         bool
+		wantPuts            []string
+		disableIntermediate string
+		finalResponse       string
+		wantErr             string
 	}{
-		{
-			name:         "never configured makes no feature write",
-			noPriorBlock: true,
-		},
-		{
-			name:       "removed block disables and clears",
-			configured: false,
-		},
-		{
-			name:          "explicit empty preserves absent unmanaged keys",
-			configured:    true,
-			enable:        false,
-			projectName:   "",
-			omitUnmanaged: true,
-		},
-		{
-			name:        "nonempty project is serialized",
-			configured:  true,
-			enable:      true,
-			projectName: "new-project",
-		},
-		{
-			name:        "disabled retains selected project",
-			configured:  true,
-			enable:      false,
-			projectName: "second-project",
-		},
-		{
-			name:             "wrong typed response does not converge",
-			configured:       true,
-			enable:           false,
-			projectName:      "",
-			responseAfterPut: `{"gatewayId":"gw-unit-test","enable":"false","projectName":7}`,
-			wantErr:          true,
-		},
+		{name: "unconfigured"},
+		{name: "first custom", initial: closed, configured: true, enable: true, project: "project-a", wantPuts: []string{onA}},
+		{name: "same custom skips write", initial: onA, configured: true, enable: true, project: "project-a"},
+		{name: "default to custom", initial: defaultResponse, oldEnabled: true, configured: true, enable: true, project: "project-b", wantPuts: []string{closed, onB}},
+		{name: "custom A to B", initial: onA, oldProject: "project-a", oldEnabled: true, configured: true, enable: true, project: "project-b", wantPuts: []string{closed, onB}},
+		{name: "rebind waits past empty object missing enable", initial: onA, oldProject: "project-a", oldEnabled: true, configured: true, enable: true, project: "project-b", wantPuts: []string{closed, onB}, disableIntermediate: `{}`},
+		{name: "custom to default", initial: onA, oldProject: "project-a", oldEnabled: true, configured: true, enable: true, wantPuts: []string{closed, onDefault}, finalResponse: defaultResponse},
+		{name: "removed block disables and clears", initial: onA, oldProject: "project-a", oldEnabled: true, wantPuts: []string{closed}},
+		{name: "disabled retains explicit project", initial: onA, oldProject: "project-a", oldEnabled: true, configured: true, project: "project-a", wantPuts: []string{offA}},
+		{name: "disabled clears explicit empty project", initial: offA, oldProject: "project-a", configured: true, wantPuts: []string{closed}},
+		{name: "omitted project is retained when disabling", initial: onA, oldProject: "project-a", oldEnabled: true, configured: true, omitProject: true, wantPuts: []string{offA}},
+		{name: "omitted project is retained when enabling", initial: offA, oldProject: "project-a", configured: true, enable: true, omitProject: true, wantPuts: []string{onA}},
+		{name: "type error during convergence", initial: offA, oldProject: "project-a", configured: true, wantPuts: []string{closed}, finalResponse: `{"enable":false,"useDefaultProject":"false"}`, wantErr: "useDefaultProject"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			initialFeature := map[string]interface{}{
-				"gatewayId":       unitApigGatewayId,
-				"enable":          true,
-				"projectName":     "old-project",
-				"unmanagedNumber": json.Number("9007199254740993"),
-			}
-			if !tc.omitUnmanaged {
-				initialFeature["nginxCompatible"] = true
-			}
-			initialValue, err := json.Marshal(initialFeature)
-			if err != nil {
-				t.Fatalf("marshal initial feature: %s", err)
-			}
-			putValue := ""
-			putCount := 0
-			featurePath := "/v1/gateways/" + unitApigGatewayId + "/gateway-features/" + unitApigGatewayLogFeature
+			gatewayPath := "/v1/gateways/" + unitApigGatewayId
+			featuresPath := gatewayPath + "/gateway-features"
+			var mu sync.Mutex
+			value, pending := tc.initial, ""
+			putCount, readsAfterPut, readsBeforePut := 0, 0, 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
 				w.Header().Set("Content-Type", "application/json")
 				switch {
-				case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigGatewayId:
+				case r.Method == http.MethodGet && r.URL.Path == gatewayPath:
+					if putCount > 0 && pending != "" {
+						t.Error("gateway refresh started before the last feature write converged")
+					}
 					_, _ = w.Write([]byte(unitApigGatewayBody))
-				case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigGatewayId+"/gateway-features":
-					if tc.noPriorBlock {
-						_ = json.NewEncoder(w).Encode(map[string]interface{}{
-							"code": "Ok",
-							"data": map[string]interface{}{"items": []interface{}{}},
-						})
+				case r.Method == http.MethodGet && r.URL.Path == featuresPath:
+					if putCount == 0 {
+						readsBeforePut++
+					} else {
+						readsAfterPut++
+						if putCount == 1 && tc.disableIntermediate != "" && readsAfterPut == 1 {
+							value = tc.disableIntermediate
+						} else if readsAfterPut > 1 && pending != "" {
+							// Leave the first read stale, so a single read cannot count as convergence.
+							value, pending = pending, ""
+						}
+					}
+					if value == "" {
+						_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
 						return
 					}
-					value := string(initialValue)
-					if putCount > 0 {
-						value = putValue
+					_, _ = fmt.Fprintf(w, `{"code":"Ok","data":{"items":[{"definition":{"name":%q},"value":%q}]}}`, unitApigGatewayLogFeature, value)
+				case r.Method == http.MethodPut && r.URL.Path == featuresPath+"/"+unitApigGatewayLogFeature:
+					putCount++
+					if readsBeforePut == 0 || pending != "" || (putCount == 2 && value != closed) {
+						t.Errorf("feature PUT %d sent before reading current or closed state (current=%s, pending=%s)", putCount, value, pending)
 					}
-					if tc.responseAfterPut != "" {
-						value = tc.responseAfterPut
-					}
-					_ = json.NewEncoder(w).Encode(map[string]interface{}{
-						"code": "Ok",
-						"data": map[string]interface{}{
-							"items": []interface{}{
-								map[string]interface{}{
-									"definition": map[string]interface{}{"name": unitApigGatewayLogFeature},
-									"value":      value,
-								},
-							},
-						},
-					})
-				case r.Method == http.MethodPut && r.URL.Path == featurePath:
 					var body struct {
 						Value string `json:"value"`
 					}
 					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-						http.Error(w, err.Error(), http.StatusBadRequest)
+						t.Errorf("decode feature PUT %d: %s", putCount, err)
+						http.Error(w, "invalid body", http.StatusBadRequest)
 						return
 					}
-					putValue = body.Value
-					putCount++
-					_ = json.NewEncoder(w).Encode(map[string]interface{}{"code": "Ok", "message": "success"})
+					var got, want map[string]json.RawMessage
+					if putCount > len(tc.wantPuts) || json.Unmarshal([]byte(body.Value), &got) != nil ||
+						json.Unmarshal([]byte(tc.wantPuts[putCount-1]), &want) != nil || !reflect.DeepEqual(got, want) {
+						t.Errorf("unexpected feature PUT %d: %s (want sequence %v)", putCount, body.Value, tc.wantPuts)
+						http.Error(w, "unexpected feature write", http.StatusBadRequest)
+						return
+					}
+					pending, readsAfterPut = body.Value, 0
+					if putCount == len(tc.wantPuts) && tc.finalResponse != "" {
+						pending = tc.finalResponse
+					}
+					_, _ = w.Write([]byte(`{"code":"Ok","message":"success"}`))
 				default:
-					w.WriteHeader(http.StatusNotFound)
-					_, _ = w.Write([]byte(`{"code":"NotFound","message":"unexpected path"}`))
+					t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+					http.Error(w, "unexpected request", http.StatusNotFound)
 				}
 			}))
 			t.Cleanup(server.Close)
 			client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
 
-			attributes := map[string]string{}
-			if !tc.noPriorBlock {
-				attributes = map[string]string{
-					"log_config.#":                    "1",
-					"log_config.0.sls.#":              "1",
-					"log_config.0.sls.0.enable":       "true",
-					"log_config.0.sls.0.project_name": "old-project",
+			logAttrs := func(configured, enable bool, project string) map[string]string {
+				attrs := map[string]string{"log_config.#": "0"}
+				if configured {
+					attrs["log_config.#"] = "1"
+					attrs["log_config.0.sls.#"] = "1"
+					attrs["log_config.0.sls.0.enable"] = fmt.Sprint(enable)
+					attrs["log_config.0.sls.0.project_name"] = project
 				}
+				return attrs
 			}
-			state := &tfstate.InstanceState{
-				ID:         unitApigGatewayId,
-				Attributes: attributes,
-			}
+			state := &tfstate.InstanceState{ID: unitApigGatewayId, Attributes: logAttrs(tc.oldEnabled || tc.oldProject != "", tc.oldEnabled, tc.oldProject)}
 			diff := &tfstate.InstanceDiff{Attributes: map[string]*tfstate.ResourceAttrDiff{}}
-			if tc.noPriorBlock {
-				diff.Attributes["log_config.#"] = &tfstate.ResourceAttrDiff{Old: "0", New: "0"}
-			} else if tc.configured {
-				diff.Attributes["log_config.#"] = &tfstate.ResourceAttrDiff{Old: "1", New: "1"}
-				diff.Attributes["log_config.0.sls.#"] = &tfstate.ResourceAttrDiff{Old: "1", New: "1"}
-				diff.Attributes["log_config.0.sls.0.enable"] = &tfstate.ResourceAttrDiff{Old: "true", New: fmt.Sprint(tc.enable)}
-				diff.Attributes["log_config.0.sls.0.project_name"] = &tfstate.ResourceAttrDiff{Old: "old-project", New: tc.projectName}
-			} else {
-				diff.Attributes["log_config.#"] = &tfstate.ResourceAttrDiff{Old: "1", New: "0"}
+			for key, value := range logAttrs(tc.configured, tc.enable, tc.project) {
+				diff.Attributes[key] = &tfstate.ResourceAttrDiff{Old: state.Attributes[key], New: value}
+			}
+			if tc.configured {
+				rawProject := cty.StringVal(tc.project)
+				if tc.omitProject {
+					// Even if the legacy diff exposes an empty string, raw config distinguishes omission.
+					rawProject = cty.NullVal(cty.String)
+				}
+				diff.RawConfig = cty.ObjectVal(map[string]cty.Value{
+					"log_config": cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+						"sls": cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+							"enable": cty.BoolVal(tc.enable), "project_name": rawProject,
+						})}),
+					})}),
+				})
 			}
 
 			nextState, diagnostics := apig.ResourceGateway().Apply(context.Background(), state, diff, client)
-			if tc.wantErr {
-				if !diagnostics.HasError() {
-					t.Fatalf("Resource.Apply() error = nil, want wrong-type convergence error")
-				}
-				if putCount != 1 {
-					t.Fatalf("feature PUT count = %d, want 1", putCount)
-				}
-				return
+			mu.Lock()
+			defer mu.Unlock()
+			if putCount != len(tc.wantPuts) {
+				t.Errorf("feature PUT count = %d, want %d", putCount, len(tc.wantPuts))
 			}
-			if diagnostics.HasError() {
-				t.Fatalf("Resource.Apply() diagnostics = %v", diagnostics)
-			}
-			if nextState == nil {
-				t.Fatalf("Resource.Apply() state = nil")
-			}
-			if tc.noPriorBlock {
-				if putCount != 0 {
-					t.Fatalf("feature PUT count = %d, want 0 for an unchanged absent block", putCount)
+			if tc.wantErr != "" {
+				if !diagnostics.HasError() || !strings.Contains(fmt.Sprint(diagnostics), tc.wantErr) {
+					t.Fatalf("Resource.Apply() diagnostics = %v, want convergence error for %s", diagnostics, tc.wantErr)
 				}
 				return
 			}
-			if putCount != 1 {
-				t.Fatalf("feature PUT count = %d, want 1", putCount)
+			if diagnostics.HasError() || nextState == nil {
+				t.Fatalf("Resource.Apply() state = %v, diagnostics = %v", nextState, diagnostics)
 			}
-
-			var captured map[string]interface{}
-			decoder := json.NewDecoder(strings.NewReader(putValue))
-			decoder.UseNumber()
-			if err := decoder.Decode(&captured); err != nil {
-				t.Fatalf("decode captured feature value: %s", err)
-			}
-			if got := captured["enable"]; got != tc.enable {
-				t.Fatalf("captured enable = %v, want %t", got, tc.enable)
-			}
-			if got := captured["projectName"]; got != tc.projectName {
-				t.Fatalf("captured projectName = %v, want %q", got, tc.projectName)
-			}
-			if got := captured["unmanagedNumber"]; got != json.Number("9007199254740993") {
-				t.Fatalf("captured unmanagedNumber = %v (%T), want exact literal", got, got)
-			}
-			if tc.omitUnmanaged {
-				if _, ok := captured["nginxCompatible"]; ok {
-					t.Fatalf("captured nginxCompatible was invented: %v", captured["nginxCompatible"])
-				}
-			} else if got := captured["nginxCompatible"]; got != true {
-				t.Fatalf("captured nginxCompatible = %v, want preserved true", got)
+			if got := nextState.Attributes["log_config.0.sls.0.project_name"]; tc.omitProject && got != tc.oldProject {
+				t.Errorf("state project after omission = %q, want %q", got, tc.oldProject)
 			}
 		})
 	}
