@@ -343,6 +343,7 @@ var AliCloudCmsAddonReleaseMap8556 = map[string]string{
 	"aliyun_lang":        acctest.CHECKSET,
 	"create_time":        acctest.CHECKSET,
 	"region_id":          acctest.CHECKSET,
+	"conditions.#":       acctest.CHECKSET,
 }
 
 func AliCloudCmsAddonReleaseBasicDependence8556(name string) string {
