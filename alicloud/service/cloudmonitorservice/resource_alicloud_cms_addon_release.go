@@ -397,9 +397,11 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 							}
 						}
 
-						ipMatchRuleMaps = append(ipMatchRuleMaps, ipMatchRuleMap)
+						if len(ipMatchRuleMap) > 0 {
+							ipMatchRuleMaps = append(ipMatchRuleMaps, ipMatchRuleMap)
 
-						entityRulesMap["ip_match_rule"] = ipMatchRuleMaps
+							entityRulesMap["ip_match_rule"] = ipMatchRuleMaps
+						}
 					}
 
 					if v, ok := entityRulesArg["tags"]; ok {
