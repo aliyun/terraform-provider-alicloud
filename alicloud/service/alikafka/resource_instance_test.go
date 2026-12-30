@@ -322,18 +322,21 @@ func TestAccAliCloudAlikafkaInstance_convert(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"paid_type": "PrePaid",
+					"paid_type":    "PrePaid",
+					"force_delete": "true",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"paid_type": "PrePaid",
+						"paid_type":    "PrePaid",
+						"force_delete": "true",
 					}),
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_delete"},
 			},
 		},
 	})
@@ -373,6 +376,7 @@ func TestAccAliCloudAlikafkaInstance_prepaid(t *testing.T) {
 					"vpc_id":          "${data.alicloud_vpcs.default.ids.0}",
 					"vswitch_id":      "${data.alicloud_vswitches.default.ids.0}",
 					"paid_type":       "PrePaid",
+					"force_delete":    "true",
 					"spec_type":       "normal",
 					"service_version": "2.2.0",
 					//"config":          `{\"enable.vpc_sasl_ssl\":\"false\",\"kafka.log.retention.hours\":\"72\",\"enable.acl\":\"false\",\"kafka.message.max.bytes\":\"1048576\"}`,
@@ -393,6 +397,7 @@ func TestAccAliCloudAlikafkaInstance_prepaid(t *testing.T) {
 						"eip_max":         "3",
 						"io_max":          "20",
 						"paid_type":       "PrePaid",
+						"force_delete":    "true",
 						"spec_type":       "normal",
 						"service_version": "2.2.0",
 						//"config":          "{\"enable.vpc_sasl_ssl\":\"false\",\"kafka.log.retention.hours\":\"72\",\"enable.acl\":\"false\",\"kafka.message.max.bytes\":\"1048576\"}",
@@ -403,9 +408,98 @@ func TestAccAliCloudAlikafkaInstance_prepaid(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_delete"},
+			},
+		},
+	})
+}
+
+// TestAccAliCloudAlikafkaInstance_prePaidForceDelete verifies force_delete: a
+// PrePaid instance is unsubscribed through the BssOpenApi RefundInstance API
+// during destroy so the real instance is released. The final destroy runs the
+// refund and CheckDestroy verifies cleanup.
+func TestAccAliCloudAlikafkaInstance_prePaidForceDelete(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alikafka_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, alikafkaInstanceBasicMap)
+	serviceFunc := func() interface{} {
+		return alikafka.NewAlikafkaService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serviceFunc, "DescribeAliKafkaInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandInt()
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	name := fmt.Sprintf("tf-testacc-alikafkainstancefd%v", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceAlikafkaInstancePrePaidConfigDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			// This case creates a PrePaid instance only to verify that force_delete
+			// unsubscribes and releases it; like the merged GPDB/KVStore force-delete
+			// cases it does not use the ENABLE_CHECKING_PRE_PAID skip gate.
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rc.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"name":            name,
+					"partition_num":   "50",
+					"disk_type":       "1",
+					"disk_size":       "500",
+					"deploy_type":     "4",
+					"instance_type":   "alikafka",
+					"eip_max":         "3",
+					"io_max":          "20",
+					"vpc_id":          "${data.alicloud_vpcs.default.ids.0}",
+					"vswitch_id":      "${data.alicloud_vswitches.default.ids.0}",
+					"paid_type":       "PrePaid",
+					"spec_type":       "normal",
+					"service_version": "2.2.0",
+					"force_delete":    "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"name":            name,
+						"partition_num":   "50",
+						"disk_type":       "1",
+						"disk_size":       "500",
+						"deploy_type":     "4",
+						"instance_type":   "alikafka",
+						"eip_max":         "3",
+						"io_max":          "20",
+						"paid_type":       "PrePaid",
+						"spec_type":       "normal",
+						"service_version": "2.2.0",
+						"force_delete":    "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_delete"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"force_delete": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"paid_type":    "PrePaid",
+						"force_delete": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_delete"},
 			},
 		},
 	})

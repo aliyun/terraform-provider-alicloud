@@ -8,8 +8,8 @@ from check_scope import changed_paths, provider_needed
 def select(paths, full):
     shared = full or any(
         p in {'go.mod', 'go.sum', '.go-version', 'GNUmakefile', 'scripts/basic-check.sh'}
-        or p.startswith(('.aoneci/', 'scripts/ci/', 'scripts/release/', 'scripts/internal/',
-                         'scripts/collection-order/'))
+        or p.startswith(('.aoneci/', 'scripts/ci/', 'scripts/doccheck/', 'scripts/release/',
+                         'scripts/internal/', 'scripts/collection-order/'))
         for p in paths
     )
     # A service package declares the sidebar group its pages carry, and the

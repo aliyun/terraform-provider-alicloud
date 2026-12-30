@@ -9,7 +9,6 @@ def main():
     result = subprocess.run([
         'npx', '--yes', 'markdownlint-cli@0.47.0', '--json',
         '--config', '.github/markdownlint/website-docs.json',
-        '--rules', '.github/markdownlint/rules/note-attachment.js',
         '--', *sys.argv[1:],
     ], capture_output=True, text=True)
     # The CLI writes JSON findings to stderr. Preserve tool/install errors
@@ -32,8 +31,6 @@ def main():
         print(f"{finding['fileName']}:{finding['lineNumber']} "
               f"[{ '/'.join(finding['ruleNames']) }] {finding['ruleDescription']}")
         detail = finding.get('errorDetail') or finding.get('errorContext') or ''
-        if 'ALICLOUD100' in finding['ruleNames']:
-            detail = detail.replace('<ALICLOUD100:NL>', '\n')
         print(detail)
     if findings:
         print(f'Documentation Markdown check failed: {len(findings)} finding(s). '

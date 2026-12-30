@@ -689,7 +689,8 @@ class DocumentFullScopeTest(unittest.TestCase):
 
     def test_shared_inputs_find_errors_in_unchanged_documents(self):
         for path in ('.aoneci/document-check.yml', '.go-version', '.markdown-link-check.json',
-                     'scripts/document/document_check.go', 'scripts/ci/run-document-checks.py'):
+                     'scripts/document/document_check.go', 'scripts/doccheck/rules/doc_value.go',
+                     'scripts/ci/run-document-checks.py'):
             for group in ('format', 'spelling'):
                 with self.subTest(path=path, group=group):
                     self.assertEqual(self.run_group([path], group), 1)
@@ -701,98 +702,47 @@ class DocumentFullScopeTest(unittest.TestCase):
 
 
 class AvailableSinceVersionCheckTest(unittest.TestCase):
-    """Verify newly added attribute Available since versions are unreleased."""
+    """The available-since and note-attachment gates run as doccheck rules."""
 
-    def test_detect_release_versions_prefers_changelog_v2_and_stable_tags(self):
+    def test_node_group_wires_doccheck_diff_rules(self):
+        for rule in ('available-since', 'note-attachment'):
+            self.assertIn(rule, checks.GROUPS['node'])
+            command = checks.COMMANDS[rule]
+            self.assertIn('go run ./scripts/doccheck/cmd/doccheck docs', command)
+            self.assertIn(f'--rule doc/{rule}', command)
+            self.assertIn('--base "$DIFF_BASE"', command)
+            self.assertIn('--head "$DIFF_HEAD"', command)
+            self.assertIn('DIFF_BASE/DIFF_HEAD not set.', command)
+
+    def test_legacy_available_since_mode_is_gone(self):
+        with mock.patch.object(sys, 'argv', ['run-document-checks.py',
+                                             '--check-available-since', 'x']), \
+                contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(SystemExit) as raised:
+            checks.main()
+        self.assertEqual(raised.exception.code, 2)
+
+    def test_scoped_commands_use_doccheck_only_for_markdown_changes(self):
+        with mock.patch.object(Path, 'is_file', return_value=True):
+            changed = checks.scoped_commands(['website/docs/r/demo.html.markdown'])
+            unchanged = checks.scoped_commands(['README.md'])
+        for rule in ('available-since', 'note-attachment'):
+            self.assertEqual(checks.COMMANDS[rule], changed[rule])
+            self.assertEqual('echo "No Markdown files changed."', unchanged[rule])
+
+    def test_end_to_end_doccheck_available_since_gate(self):
+        if shutil.which('go') is None:
+            self.skipTest('go toolchain is not available')
+        repo = Path(__file__).resolve().parents[2]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / 'CHANGELOG-v2.md').write_text(
-                '## 2.5.0 (Unreleased)\n\n## 2.4.0 (November 27, 2026)\n'
-            )
-            (root / 'CHANGELOG.md').write_text(
-                '## 1.295.0 (Unreleased)\n\n## 1.294.0 (October 8, 2026)\n'
-            )
-            released, next_ver = checks.detect_release_versions(root)
-            self.assertEqual(released, (2, 4, 0))
-            self.assertEqual(next_ver, (2, 5, 0))
-
-    def test_detect_release_versions_uses_stable_git_tags_and_ignores_prereleases(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            subprocess.run(['git', 'init', '-q', '-b', 'master'], cwd=root, check=True)
-            subprocess.run(['git', 'config', 'core.hooksPath', '/dev/null'], cwd=root, check=True)
-            subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=root, check=True)
-            subprocess.run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=root, check=True)
-            (root / 'README.md').write_text('# Demo\n')
-            subprocess.run(['git', 'add', 'README.md'], cwd=root, check=True)
-            subprocess.run(['git', 'commit', '-q', '-m', 'init'], cwd=root, check=True)
-            subprocess.run(['git', 'tag', 'v2.4.0'], cwd=root, check=True)
-            subprocess.run(['git', 'tag', 'v2.6.0-beta1'], cwd=root, check=True)
-            subprocess.run(['git', 'tag', 'bench-holdout-cr-999'], cwd=root, check=True)
-
-            (root / 'CHANGELOG-v2.md').write_text('## 2.5.0 (December 4, 2026)\n')
-            self.assertEqual(checks.detect_release_versions(root, base='HEAD'),
-                             ((2, 4, 0), (2, 5, 0)))
-            (root / 'CHANGELOG-v2.md').unlink()
-
-            released, next_ver = checks.detect_release_versions(root)
-            self.assertEqual(released, (2, 4, 0))
-            self.assertEqual(next_ver, (2, 5, 0))
-
-    def test_new_attribute_with_next_unreleased_version_passes(self):
-        diff = (
-            '--- a/website/docs/r/demo.html.markdown\n'
-            '+++ b/website/docs/r/demo.html.markdown\n'
-            '@@ -20,0 +21,2 @@\n'
-            '+* `new_star` - (Optional, Available since v2.5.0) Star bullet.\n'
-            '+- `new_dash` - (Computed, Available since v2.5.0) Dash bullet.\n'
-        )
-        findings = checks.check_available_since_diff(diff, (2, 4, 0), (2, 5, 0))
-        self.assertEqual(findings, [])
-
-    def test_new_attribute_with_already_released_or_older_version_fails(self):
-        diff = (
-            '--- a/website/docs/r/demo.html.markdown\n'
-            '+++ b/website/docs/r/demo.html.markdown\n'
-            '@@ -20,0 +21,2 @@\n'
-            '+* `stale_current` - (Optional, Available since v2.4.0) Same as latest tag.\n'
-            '+- `stale_older` - (Computed,Available since v2.3.0) Older than latest tag.\n'
-        )
-        findings = checks.check_available_since_diff(diff, (2, 4, 0), (2, 5, 0))
-        self.assertEqual(len(findings), 2, findings)
-        self.assertIn('website/docs/r/demo.html.markdown:21:', findings[0])
-        self.assertIn('`stale_current`', findings[0])
-        self.assertIn('v2.4.0', findings[0])
-        self.assertIn('v2.5.0', findings[0])
-        self.assertIn('website/docs/r/demo.html.markdown:22:', findings[1])
-        self.assertIn('`stale_older`', findings[1])
-        self.assertIn('v2.3.0', findings[1])
-        self.assertIn('v2.5.0', findings[1])
-
-    def test_modifying_or_moving_existing_old_version_attribute_passes(self):
-        diff = (
-            '--- a/website/docs/r/demo.html.markdown\n'
-            '+++ b/website/docs/r/demo.html.markdown\n'
-            '@@ -10,1 +10,1 @@\n'
-            '-* `existing_attr` - (Optional, Available since v1.200.0) Old wording.\n'
-            '+* `existing_attr` - (Optional, Available since v1.200.0) Better wording with `foo`.\n'
-            '@@ -15,1 +15,0 @@\n'
-            '-* `moved_attr` - (Optional, Available since v2.3.0) Relocated field.\n'
-            '@@ -30,0 +29,2 @@\n'
-            '+* `moved_attr` - (Optional, Available since v2.3.0) Relocated field.\n'
-            '+-> **NOTE:** Historical note: Available since v1.120.0 in legacy mode.\n'
-        )
-        findings = checks.check_available_since_diff(diff, (2, 4, 0), (2, 5, 0))
-        self.assertEqual(findings, [])
-
-    def test_end_to_end_cli_check_and_node_group_wiring(self):
-        self.assertIn('available-since', checks.GROUPS['node'])
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            subprocess.run(['git', 'init', '-q', '-b', 'master'], cwd=root, check=True)
-            subprocess.run(['git', 'config', 'core.hooksPath', '/dev/null'], cwd=root, check=True)
-            subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=root, check=True)
-            subprocess.run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=root, check=True)
+            shutil.copy2(repo / 'go.mod', root / 'go.mod')
+            shutil.copy2(repo / 'go.sum', root / 'go.sum')
+            shutil.copytree(repo / 'scripts/doccheck', root / 'scripts/doccheck')
+            self.git(root, 'init', '-q', '-b', 'master')
+            self.git(root, 'config', 'core.hooksPath', '/dev/null')
+            self.git(root, 'config', 'user.name', 'Available Since Test')
+            self.git(root, 'config', 'user.email', 'ci@example.invalid')
             (root / 'CHANGELOG-v2.md').write_text(
                 '## 2.5.0 (Unreleased)\n\n## 2.4.0 (November 27, 2026)\n'
             )
@@ -802,10 +752,8 @@ class AvailableSinceVersionCheckTest(unittest.TestCase):
                 '# alicloud_demo\n\n'
                 '* `legacy` - (Optional, Available since v1.180.0) Old description.\n'
             )
-            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
-            subprocess.run(['git', 'commit', '-q', '-m', 'base'], cwd=root, check=True)
-            subprocess.run(['git', 'tag', 'v2.4.0'], cwd=root, check=True)
-            base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+            base = self.commit(root)
+            self.git(root, 'tag', 'v2.4.0')
 
             # Commit 1: edit legacy attribute + add valid v2.5.0 attribute -> PASS.
             doc.write_text(
@@ -813,16 +761,8 @@ class AvailableSinceVersionCheckTest(unittest.TestCase):
                 '* `legacy` - (Optional, Available since v1.180.0) Clarified description.\n'
                 '* `valid_new` - (Optional, Available since v2.5.0) New field.\n'
             )
-            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
-            subprocess.run(['git', 'commit', '-q', '-m', 'good'], cwd=root, check=True)
-            good_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
-
-            script = str(Path(__file__).with_name('run-document-checks.py'))
-            ok_proc = subprocess.run(
-                [sys.executable, script, '--check-available-since', 'website/docs/r/demo.html.markdown'],
-                cwd=root, capture_output=True, text=True,
-                env=dict(os.environ, DIFF_BASE=base, DIFF_HEAD=good_head),
-            )
+            good_head = self.commit(root)
+            ok_proc = self.run_available_since(root, base, good_head)
             self.assertEqual(ok_proc.returncode, 0, ok_proc.stdout + ok_proc.stderr)
 
             # Commit 2: add attribute mistakenly tagged v2.4.0 -> FAIL.
@@ -832,20 +772,29 @@ class AvailableSinceVersionCheckTest(unittest.TestCase):
                 '* `valid_new` - (Optional, Available since v2.5.0) New field.\n'
                 '- `wrong_old` - (Optional, Available since v2.4.0) Wrong version.\n'
             )
-            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
-            subprocess.run(['git', 'commit', '-q', '-m', 'bad'], cwd=root, check=True)
-            bad_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
-
-            bad_proc = subprocess.run(
-                [sys.executable, script, '--check-available-since', 'website/docs/r/demo.html.markdown'],
-                cwd=root, capture_output=True, text=True,
-                env=dict(os.environ, DIFF_BASE=base, DIFF_HEAD=bad_head),
-            )
+            bad_head = self.commit(root)
+            bad_proc = self.run_available_since(root, base, bad_head)
             self.assertEqual(bad_proc.returncode, 1, bad_proc.stdout + bad_proc.stderr)
             self.assertIn('`wrong_old`', bad_proc.stdout)
             self.assertIn('v2.4.0', bad_proc.stdout)
             self.assertIn('v2.5.0', bad_proc.stdout)
             self.assertNotIn('`legacy`', bad_proc.stdout)
+
+    @staticmethod
+    def git(root, *args):
+        subprocess.run(['git', *args], cwd=root, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def commit(self, root):
+        self.git(root, 'add', '.')
+        self.git(root, 'commit', '-q', '-m', 'fixture')
+        return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+
+    def run_available_since(self, root, base, head):
+        return subprocess.run(
+            ['go', 'run', './scripts/doccheck/cmd/doccheck', 'docs',
+             '--rule', 'doc/available-since', '--base', base, '--head', head],
+            cwd=root, capture_output=True, text=True)
 
 
 class LocalQuickFormalGateParityTest(unittest.TestCase):
@@ -922,6 +871,13 @@ class LocalQuickFormalGateParityTest(unittest.TestCase):
         # the comparison range, not only the latest commit or the working tree.
         self.assertIn('echo "$GATE_FILES" | grep -q "website/docs"', self.code)
 
+    def copy_doccheck(self, root):
+        # The legacy shells and the doccheck CLI are one Go module; fixtures
+        # carry the repository's module files and the toolchain sources.
+        shutil.copy2(self.repo / 'go.mod', root / 'go.mod')
+        shutil.copy2(self.repo / 'go.sum', root / 'go.sum')
+        shutil.copytree(self.repo / 'scripts/doccheck', root / 'scripts/doccheck')
+
     def test_untracked_doc_increment_is_checked_through_snapshot(self):
         if shutil.which('go') is None:
             self.skipTest('go toolchain is not available')
@@ -932,7 +888,7 @@ class LocalQuickFormalGateParityTest(unittest.TestCase):
                          root / 'scripts/ci/worktree-snapshot.sh')
             shutil.copytree(self.repo / 'scripts/document/inlinecode',
                             root / 'scripts/document/inlinecode')
-            (root / 'go.mod').write_text('module example.com/inline\n\ngo 1.21\n')
+            self.copy_doccheck(root)
             (root / 'tracked.txt').write_text('base\n')
             self.git(root, 'init', '-q', '-b', 'master')
             self.git(root, 'config', 'core.hooksPath', '/dev/null')
@@ -975,7 +931,7 @@ class LocalQuickFormalGateParityTest(unittest.TestCase):
                          root / 'scripts/ci/check_scope.py')
             shutil.copytree(self.repo / 'scripts/document/inlinecode',
                             root / 'scripts/document/inlinecode')
-            (root / 'go.mod').write_text('module example.com/inline\n\ngo 1.21\n')
+            self.copy_doccheck(root)
             doc = root / 'website/docs/r/demo.html.markdown'
             doc.parent.mkdir(parents=True)
             doc.write_text('# alicloud_demo\n\n* `x` - Valid values: `HTTP`.\n')
@@ -1003,6 +959,7 @@ class LocalQuickFormalGateParityTest(unittest.TestCase):
             for name in ('run-document-checks.py', 'check_scope.py',
                          'doc_value_gate.py', 'test_doc_value_gate.py'):
                 shutil.copy2(Path(__file__).with_name(name), root / 'scripts/ci' / name)
+            self.copy_doccheck(root)
             doc = root / 'website/docs/r/demo.html.markdown'
             doc.parent.mkdir(parents=True)
             doc.write_text('# alicloud_demo\n\n## Argument Reference\n')

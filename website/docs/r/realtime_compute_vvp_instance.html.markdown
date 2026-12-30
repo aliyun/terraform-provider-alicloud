@@ -14,7 +14,7 @@ For information about Realtime Compute Vvp Instance and how to use it, see [What
 
 -> **NOTE:** Available since v1.214.0.
 
--> **NOTE:** Destroying a `Subscription` instance fails with an error since v2.1.0. To destroy it, unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
+-> **NOTE:** Destroying a `Subscription` instance fails with an error since v2.1.0. To destroy it, set `force_delete = true` to convert the instance to `PayAsYouGo` automatically before deletion (available since v2.9.0; see the conversion restrictions below), or unsubscribe it in the Alibaba Cloud console. To remove the instance from the state only, run `terraform state rm`.
 
 ## Example Usage
 
@@ -36,7 +36,7 @@ provider "alicloud" {
 }
 
 variable "zone_id" {
-  default = "cn-hangzhou-i"
+  default = "cn-hangzhou-k"
 }
 
 resource "random_integer" "default" {
@@ -83,9 +83,7 @@ resource "alicloud_realtime_compute_vvp_instance" "default" {
 
 ### Deleting `alicloud_realtime_compute_vvp_instance` or removing it from your configuration
 
-The `alicloud_realtime_compute_vvp_instance` resource allows you to manage  `payment_type = "Subscription"`  instance, but Terraform cannot destroy it.
-Deleting the subscription resource or removing it from your configuration will remove it from your state file and management, but will not destroy the Instance.
-You can resume managing the subscription instance via the AlibabaCloud Console.
+The `alicloud_realtime_compute_vvp_instance` resource manages `payment_type = "Subscription"` workspaces. Destroying such a workspace with `force_delete` unset or `false` fails with an error that lists the escape paths. When `force_delete` is set to `true`, destroy converts the workspace to `PayAsYouGo` and then releases it. The conversion refunds the remaining actual paid amount and stored-value card balance per the product refund policy; coupons and vouchers are not refunded. The conversion requires a running workspace that has not expired, has no arrears or unpaid conversion orders, is not an ARM (Yitian) architecture workspace, does not have cross-zone high availability enabled, and does not use hybrid billing. You can also unsubscribe the workspace in the Alibaba Cloud console.
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_realtime_compute_vvp_instance&spm=docs.r.realtime_compute_vvp_instance.example&intl_lang=EN_US)
 
@@ -95,6 +93,7 @@ The following arguments are supported:
 
 * `auto_renew_duration` - (Optional, Int) The auto-renewal period of the subscription instance. It only takes effect when `payment_type = "Subscription"` and `renew_status = "AutoRenewal"`. Valid values: `1`, `2`, `3`, `6`, `12`. The unit is specified by `renewal_duration_unit`.
 * `duration` - (Optional, Int) The number of subscription periods. If the payment type is PRE, this parameter is required.
+* `force_delete` - (Optional, Bool, Available since v2.9.0) Used to forcibly delete a `Subscription` instance. When set to `true`, the instance is converted to `PayAsYouGo` before deletion, which refunds the remaining actual paid amount and stored-value card balance per the product refund policy (coupons and vouchers are not refunded) and then releases the workspace. The conversion requires a running workspace that has not expired, has no arrears or unpaid conversion orders, is not an ARM (Yitian) architecture workspace, does not have cross-zone high availability enabled, and does not use hybrid billing. Defaults to `false`.
 * `payment_type` - (Required, ForceNew, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 * `pricing_cycle` - (Optional, String) The subscription period. If the payment type is PRE, this parameter is required. Valid values: `Month`.
 * `renew_status` - (Optional, Computed, String) The renewal status of the subscription instance. It only takes effect when `payment_type = "Subscription"`. Valid values: `AutoRenewal`, `ManualRenewal`, `NotRenewal`.

@@ -12,14 +12,17 @@ from render import (PIN_DIR, PIN_FILE, NODE_VERSION, ROOT, adapt_command,
 
 class CheckerRestoreTest(unittest.TestCase):
     def test_restore_removes_candidate_only_rule_and_preserves_provider_change(self):
-        self.check_restore('Content', 'scripts/document', ())
+        self.check_restore('Content', 'scripts/document', ('scripts/doccheck',))
 
     def test_schema_checkers_restore_dependencies_missing_from_candidate(self):
         for job, rules in [('BreakingChange', 'scripts/compatibility'),
                            ('Consistency', 'scripts/consistency')]:
             with self.subTest(job=job):
-                self.check_restore(job, rules, ('scripts/internal/splitlayout',
-                                                'scripts/internal/frameworkschema'))
+                dependencies = ['scripts/internal/splitlayout',
+                                'scripts/internal/frameworkschema']
+                if job == 'Consistency':
+                    dependencies.append('scripts/doccheck')
+                self.check_restore(job, rules, tuple(dependencies))
 
     def check_restore(self, job, rules_dir, dependencies):
         with tempfile.TemporaryDirectory() as temp:

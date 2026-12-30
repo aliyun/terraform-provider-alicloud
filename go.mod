@@ -60,6 +60,7 @@ require (
 	github.com/stretchr/testify v1.11.1
 	github.com/tidwall/sjson v1.2.5
 	github.com/waigani/diffparser v0.0.0-20190828052634-7391f219313d
+	github.com/yuin/goldmark v1.8.7
 	golang.org/x/net v0.58.0
 	golang.org/x/tools v0.48.0
 	gopkg.in/yaml.v2 v2.4.0
