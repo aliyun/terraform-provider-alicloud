@@ -56,6 +56,7 @@ jobs:
           fetch-depth: '32'
       - uses: setup-env
         inputs:
+          go-version: '1.26.10'
           node-version: '20'
       - name: Check Markdown links and lint
         envs:
@@ -198,7 +199,7 @@ jobs:
           eval "$range"
           # The subcategories generator owns website/allowed-subcategories.txt;
           # its test fails when that mirror lags the package declarations.
-          go test ./scripts/document/... ./alicloud/provider/registry/cmd/subcategories
+          go test ./scripts/doccheck/... ./scripts/document/... ./alicloud/provider/registry/cmd/subcategories
           export TF_DOC_TOOLS_DIR
           TF_DOC_TOOLS_DIR=$(mktemp -d)
           trap 'rm -rf "$TF_DOC_TOOLS_DIR"' EXIT
@@ -220,7 +221,7 @@ jobs:
       # The checker is code: its parsing regressions must fail before the run,
       # otherwise a broken parser silently reports PASS for every entity.
       - name: Consistency checker unit tests
-        run: go test ./scripts/consistency/
+        run: go test ./scripts/doccheck/...
       - name: Attribute Consistency Check
         run: |
           set -euo pipefail

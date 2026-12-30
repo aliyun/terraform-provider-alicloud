@@ -9,6 +9,7 @@ import (
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
@@ -140,5 +141,18 @@ func TestUnitBssOpenApiQueryAvailableInstances(t *testing.T) {
 		assert.Equal(t, "dts_intl", calls[1]["ProductCode"])
 		assert.Equal(t, "dts-target-a", calls[1]["InstanceIDs"])
 		assert.NotContains(t, calls[1], "RegionId")
+	})
+
+	t.Run("falls back to the international endpoint once when the product is not applicable", func(t *testing.T) {
+		notApplicable := func(int, map[string]interface{}) (map[string]interface{}, error) {
+			return nil, tea.NewSDKError(map[string]interface{}{"code": "NotApplicable", "statusCode": 400, "message": "account not applicable"})
+		}
+		object, calls, err := runQueryAvailableInstances(t, "dts-target-a", "", "dts", "dts_intl", notApplicable)
+		assert.NotNil(t, err)
+		assert.True(t, errs.IsExpectedErrors(err, []string{"NotApplicable"}))
+		assert.Nil(t, object)
+		assert.Len(t, calls, 2)
+		assert.Equal(t, "dts", calls[0]["ProductCode"])
+		assert.Equal(t, "dts_intl", calls[1]["ProductCode"])
 	})
 }

@@ -59,7 +59,7 @@ def provider_needed(paths, kind):
     if kind == 'consistency' and any(p.startswith('website/docs/') for p in paths):
         return True
     return any(p in {'go.mod', 'go.sum', '.go-version'} or p.startswith((
-        'scripts/ci/', 'scripts/internal/', 'scripts/consistency/',
+        'scripts/ci/', 'scripts/doccheck/', 'scripts/internal/', 'scripts/consistency/',
         'scripts/testing/', 'scripts/collection-order/', '.github/workflows/'))
                for p in paths)
 

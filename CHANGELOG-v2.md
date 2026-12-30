@@ -56,6 +56,7 @@ FEATURES:
 - **New Data Source:** `alicloud_eflo_er_route_entries`
 - **New Data Source:** `alicloud_epg_egress_proxy_configurations`
 - **New Data Source:** `alicloud_epg_egress_proxy_rule_groups`
+- **New Data Source:** `alicloud_esa_error_pages_redirect_rules` ([#11658](https://github.com/aliyun/terraform-provider-alicloud/pull/11658))
 - **New Data Source:** `alicloud_esa_routine_environment_variables`
 - **New Data Source:** `alicloud_esa_user_waf_rulesets`
 - **New Data Source:** `alicloud_esa_waiting_room_preview_page`
@@ -75,11 +76,13 @@ FEATURES:
 
 ENHANCEMENTS:
 
+- Support `force_delete` on `alicloud_alikafka_instance` and `alicloud_realtime_compute_vvp_instance`. When explicitly enabled, deletion unsubscribes a prepaid Kafka instance or converts an eligible subscription workspace to pay-as-you-go before releasing it.
 - Support `force_delete` for subscription instances of AnalyticDB for MySQL Lakehouse Edition, GPDB, MongoDB, Redis, Tair, RDS disaster recovery, Simple Application Server, SLB and EIP.
 - Support routing controller sizing and cluster conversion settings on `alicloud_adb_db_cluster_lake_version`. Expose the SSL endpoint and certificate expiration time.
 - Support auto-renewal settings on APIG gateways and payment and storage pool settings on PolarDB-X instances.
 - Support topic replication and minimum in-sync replica settings on ApsaraMQ for Kafka.
 - Support automatic runtime upgrades in ACK node pool management policies and in-place updates to EBS disk pool automatic expansion settings.
+- Support `queue_pair_number` for RDMA network interfaces and allow updates to `network_interface_traffic_mode` on `alicloud_ecs_network_interface` ([#11684](https://github.com/aliyun/terraform-provider-alicloud/pull/11684)).
 - Support OSS output delivery, resource groups and working directories for ECS invocations. Expose image, source disk and IOPS information on ECS disks.
 - Expose installation conditions on `alicloud_cms_addon_release` and support `call_source` on `alicloud_cms_alert_rule_v2`.
 - Support tags on Config aggregators, snapshot delivery settings on Config deliveries and evaluation triggers on Config rules.

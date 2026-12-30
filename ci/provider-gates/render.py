@@ -25,15 +25,16 @@ RULE_FILES = {
     'ProductionBuild': 'scripts/ci/check-production-deps.sh',
     'title': 'scripts/title scripts/internal/splitlayout',
     'BreakingChange': 'scripts/compatibility scripts/internal/splitlayout scripts/internal/frameworkschema',
-    'Consistency': 'scripts/consistency scripts/internal/splitlayout scripts/internal/frameworkschema',
+    'Consistency': 'scripts/doccheck scripts/consistency scripts/internal/splitlayout scripts/internal/frameworkschema',
     'TestingCoverageRate': 'scripts/testing scripts/internal/splitlayout',
     'TypeListOrderCoverage': 'scripts/collection-order scripts/internal/splitlayout',
     # markdown-link-check-batch.js runs in the candidate worktree (run-document-checks.py
     # calls node by repo-relative path with the candidate as cwd), so it needs the
     # same pinned rule-file restore as the lint script.
-    'MarkdownQuality': 'scripts/ci/markdown-lint.py scripts/ci/markdown-link-check-batch.js '
+    'MarkdownQuality': 'scripts/doccheck scripts/ci/markdown-lint.py '
+                       'scripts/ci/markdown-link-check-batch.js '
                        '.github/markdownlint .markdown-link-check.json',
-    'Content': 'scripts/document',
+    'Content': 'scripts/doccheck scripts/document',
     'errcheck': '.golangci.yml',
 }
 REPOSITORY = 'https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git'
