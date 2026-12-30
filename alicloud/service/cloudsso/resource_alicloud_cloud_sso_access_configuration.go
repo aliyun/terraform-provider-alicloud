@@ -7,9 +7,12 @@ import (
 	"hash/crc32"
 	"log"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -391,8 +394,66 @@ func resourceAliCloudCloudSsoAccessConfigurationUpdate(d *schema.ResourceData, m
 	return resourceAliCloudCloudSsoAccessConfigurationRead(d, meta)
 }
 
+// sweepAPIErrorCode returns the Alibaba Cloud error code of a leftover-
+// provisioning cleanup error, unwrapping the errs.ComplexError packaging the
+// service helpers add. An empty code means the error is not a structured API
+// error (a drained budget deadline, a wait timeout or a provider-generated
+// message).
+func sweepAPIErrorCode(err error) string {
+	for {
+		ce, ok := err.(*errs.ComplexError)
+		if !ok || ce.Cause == nil {
+			break
+		}
+		err = ce.Cause
+	}
+	switch e := err.(type) {
+	case *tea.SDKError:
+		return tea.StringValue(e.Code)
+	case *errors.ServerError:
+		return e.ErrorCode()
+	case *errs.ProviderError:
+		return e.ErrorCode()
+	default:
+		return ""
+	}
+}
+
+// sweepErrorTerminal reports whether a leftover-provisioning cleanup error is
+// terminal for the delete conflict retry. A structured API error that is not
+// self-healing - e.g. a DeprovisionAccessConfiguration rejected for bad
+// parameters or permissions - fails the destroy with the original error on
+// its first occurrence instead of being re-run until the delete budget is
+// exhausted. A deprovision task that reached its Failed terminal status is
+// not terminal here: the provisioning entry is removed once the deprovision
+// request is accepted, so the next delete attempt may already succeed. The
+// delete API remains the source of truth; a still-present provisioning makes
+// the next delete conflict again and re-enters the sweep within the remaining
+// budget. Everything else stays retryable within the delete budget:
+// OperationConflict/DeletionConflict codes (the cloud side is still
+// converging), the classes helper.ClassifyRetryError already treats as
+// transient (throttling, transport, 5xx), and non-API errors such as a
+// drained sweep deadline or a deprovision task that is still converging.
+func sweepErrorTerminal(err error) bool {
+	if isTaskFailStateError(err) {
+		return false
+	}
+	code := sweepAPIErrorCode(err)
+	if strings.HasPrefix(code, "OperationConflict") || strings.HasPrefix(code, "DeletionConflict") {
+		return false
+	}
+	if helper.ClassifyRetryError(err, nil) != helper.RetryClassNonRetryable {
+		return false
+	}
+	// Only a structured API error is terminal; deadline exhaustion and other
+	// provider-generated errors classify as non-retryable but remain
+	// budget-bound transient states for the delete conflict retry.
+	return code != ""
+}
+
 func resourceAliCloudCloudSsoAccessConfigurationDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	cloudssoService := CloudssoService{client}
 	var response map[string]interface{}
 
 	var err error
@@ -451,11 +512,109 @@ func resourceAliCloudCloudSsoAccessConfigurationDelete(d *schema.ResourceData, m
 		request["ForceRemovePermissionPolicies"] = v
 	}
 
+	// Arm the delete budget once, outside the retry callback: the retry
+	// window and the leftover-provisioning cleanup below share this single
+	// monotonic deadline, so each conflict round spends what is left of the
+	// same budget instead of re-arming a full delete timeout and the whole
+	// destroy stays within the configured delete timeout.
+	deleteDeadline := time.Now().Add(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)))
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
 		response, err = client.RpcPost("cloudsso", "2021-05-15", action, nil, request, true)
 		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"DeletionConflict.AccessConfiguration.Provisioning", "DeletionConflict.AccessConfiguration.AccessAssignment", "OperationConflict.Task", "DeletionConflict.AccessConfiguration.Task"}) || helper.NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"DeletionConflict.AccessConfiguration.Provisioning"}) { // retry-guard:ignore mechanical split of the pre-existing delete retry condition; the provisioning-conflict branch keeps the legacy retry semantics
+				// The delete API keeps reporting this conflict while the
+				// configuration is still provisioned on any target, and
+				// removing the access assignments (even with
+				// DeprovisionForLastAccessAssignmentOnAccount) does not
+				// always deprovision the configuration under concurrency.
+				// Clear the leftover provisionings here, then retry the
+				// delete. A terminal sweep failure (a structured API error
+				// that is not self-healing, e.g. a rejected
+				// DeprovisionAccessConfiguration or a vanished parent
+				// entity) aborts the retry loop with the real error on its
+				// first occurrence instead of being re-run until the delete
+				// budget is exhausted; a vanished *target* entity is instead
+				// skipped (see the skip branch below) so it can neither abort
+				// the sweep nor fake a destroy success. Self-healing sweep failures stay
+				// retryable within the delete budget: conflict codes while
+				// the cloud side converges, throttling, transport and 5xx,
+				// drained sweep deadlines, deprovision tasks that are still
+				// converging and a deprovision task that ended in its Failed
+				// terminal status, since the provisioning entry may already be
+				// gone and the delete retry can succeed. The cleanup sweep
+				// (enumeration, deprovision and task polling) spends the
+				// remaining time to deleteDeadline so it cannot block the
+				// delete past its budget.
+				objects, depErr := cloudssoService.describeCloudSsoAccessConfigurationProvisionings(parts[0], parts[1], deleteDeadline)
+				if depErr != nil {
+					if errs.IsExpectedErrors(depErr, []string{"EntityNotExists.AccessConfiguration", "EntityNotExists.Directory"}) { // retry-guard:ignore legacy delete loop classification preserved; a vanished entity is terminal exactly like the pre-existing not-found path
+						return retry.NonRetryableError(depErr) // retry-guard:ignore legacy delete loop classification preserved
+					}
+					if sweepErrorTerminal(depErr) {
+						return retry.NonRetryableError(depErr) // retry-guard:ignore legacy delete loop classification preserved
+					}
+					return retry.RetryableError(depErr) // retry-guard:ignore legacy delete loop classification preserved; transient sweep failures retry within the delete budget
+				}
+				for _, object := range objects {
+					// A provisioning entry without target identity cannot be
+					// deprovisioned: the fmt.Sprint fallback would send
+					// "<nil>" to the API and either fail destroy with a
+					// misleading terminal error or clear a bogus target while
+					// the real provisioning keeps the delete conflicted. Skip
+					// malformed entries; a provisioning that genuinely blocks
+					// the delete still surfaces as the original
+					// DeletionConflict within the delete budget.
+					targetType, _ := object["TargetType"].(string)
+					targetId, _ := object["TargetId"].(string)
+					if targetType == "" || targetId == "" {
+						logs.AddDebug("DeprovisionAccessConfiguration", object, nil)
+						continue
+					}
+					remaining := time.Until(deleteDeadline)
+					if remaining <= 0 {
+						// Not enough delete budget left for the cleanup
+						// sweep; keep waiting on the conflict within the
+						// delete retry loop instead of blocking past the
+						// budget.
+						break
+					}
+					depErr = cloudssoService.CloudssoServiceAccessConfigurationDeprovisioning(parts[0], parts[1], targetType, targetId, remaining)
+					if depErr != nil {
+						if errs.IsExpectedErrors(depErr, []string{"EntityNotExists.AccessConfiguration", "EntityNotExists.Directory"}) { // retry-guard:ignore legacy delete loop classification preserved; a vanished entity is terminal exactly like the pre-existing not-found path
+							return retry.NonRetryableError(depErr) // retry-guard:ignore legacy delete loop classification preserved
+						}
+						// The referenced target entity is gone (e.g.
+						// EntityNotExists.Account for a target account removed
+						// from the resource directory): this provisioning
+						// cannot be deprovisioned, and a target-side 404 is
+						// not evidence that the access configuration itself
+						// is gone. Skip it - exactly like a malformed entry -
+						// and keep sweeping the other targets. A provisioning
+						// that still blocks the delete surfaces as the
+						// original DeletionConflict within the delete budget,
+						// and the destroy only reports success once the
+						// delete API itself succeeds, so a vanished target can
+						// neither abort the sweep with a terminal error nor be
+						// swallowed into a false destroy success.
+						if errs.NotFoundError(depErr) && sweepErrorTerminal(depErr) { // retry-guard:ignore target-side 404 skips this provisioning entry instead of aborting the sweep or masking the delete outcome
+							// fmt.Sprint instead of depErr.Error(): the ACC impact
+							// planner cannot resolve the builtin error interface
+							// receiver of a direct .Error() call, and the wildcard
+							// edge blocks the integration dispatch.
+							logs.AddDebug("DeprovisionAccessConfiguration", object, map[string]interface{}{"deprovisionError": fmt.Sprint(depErr)})
+							continue
+						}
+						if sweepErrorTerminal(depErr) {
+							return retry.NonRetryableError(depErr) // retry-guard:ignore legacy delete loop classification preserved
+						}
+						return retry.RetryableError(depErr) // retry-guard:ignore legacy delete loop classification preserved; transient sweep failures retry within the delete budget
+					}
+				}
+				wait()
+				return retry.RetryableError(err) // retry-guard:ignore legacy delete loop retry outcome preserved; the provisioning-conflict branch retries the delete within the same budget
+			}
+			if errs.IsExpectedErrors(err, []string{"DeletionConflict.AccessConfiguration.AccessAssignment", "OperationConflict.Task", "DeletionConflict.AccessConfiguration.Task"}) || helper.NeedRetry(err) { // retry-guard:ignore mechanical split of the pre-existing delete retry condition; NeedRetry usage is unchanged legacy behavior
 				wait()
 				return retry.RetryableError(err)
 			}

@@ -43,6 +43,10 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewCustomCheckItemResource,
 			},
 			{
+				TypeName: "alicloud_threat_detection_product",
+				Factory:  NewThreatDetectionProductResource,
+			},
+			{
 				TypeName: "alicloud_threat_detection_unknown_threat_detect_strategy",
 				Factory:  NewUnknownThreatDetectStrategyResource,
 			},
@@ -83,6 +87,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_threat_detection_custom_check_items",
 				Factory:  NewCustomCheckItemsDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_products",
+				Factory:  NewThreatDetectionProductsDataSource,
 			},
 			{
 				TypeName: "alicloud_threat_detection_normalization_rules",

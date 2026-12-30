@@ -753,7 +753,7 @@ func TestAccAliCloudRdsDBInstance_VpcId(t *testing.T) {
 					"instance_charge_type":       "Postpaid",
 					"instance_name":              "${var.name}",
 					"db_instance_storage_type":   "local_ssd",
-					"target_minor_version":       "rds_20201031",
+					"target_minor_version":       "rds_20260228",
 					"zone_id":                    "${local.zone_id}",
 					"zone_id_slave_a":            "${local.zone_id}",
 					"vpc_id":                     "${data.alicloud_vpcs.default.ids.0}",
@@ -804,11 +804,13 @@ func TestAccAliCloudRdsDBInstance_VpcId(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"upgrade_time":         "Immediate",
 					"switch_time":          "2020-01-15T00:00:00Z",
-					"target_minor_version": "rds_20201031",
+					"target_minor_version": "rds_20260228",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"target_minor_version": "rds_20201031",
+						"target_minor_version":            "rds_20260228",
+						"target_minor_version_configured": "true",
+						"current_minor_version":           acctest.CHECKSET,
 					}),
 				),
 			},
@@ -848,7 +850,7 @@ func TestAccAliCloudRdsDBInstance_VpcId(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"force", "force_restart", "db_is_ignore_case", "tde_status", "role_arn", "tde_encryption_key"},
+				ImportStateVerifyIgnore: []string{"force", "force_restart", "db_is_ignore_case", "tde_status", "role_arn", "tde_encryption_key", "target_minor_version_configured"},
 			},
 		},
 	})
@@ -1127,6 +1129,7 @@ func TestAccAliCloudRdsDBInstance_SQLServer(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 
 		// module name
@@ -1138,7 +1141,7 @@ func TestAccAliCloudRdsDBInstance_SQLServer(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"engine":                     "SQLServer",
 					"engine_version":             "2012_std_ha",
-					"instance_type":              "mssql.x4.medium.s2",
+					"instance_type":              "${data.alicloud_db_instance_classes.default.instance_classes[0].instance_class}",
 					"instance_storage":           "${data.alicloud_db_instance_classes.default.instance_classes[0].storage_range[0].min}",
 					"db_instance_storage_type":   "cloud_essd",
 					"instance_charge_type":       "Postpaid",
@@ -1366,7 +1369,7 @@ data "alicloud_db_zones" "default"{
 }
 
 data "alicloud_db_instance_classes" "default" {
-  zone_id = data.alicloud_db_zones.default.zones.0.id
+  zone_id = data.alicloud_db_zones.default.zones.1.id
   engine = "SQLServer"
   engine_version = "2012_std_ha"
   db_instance_storage_type = "cloud_essd"
@@ -1374,30 +1377,137 @@ data "alicloud_db_instance_classes" "default" {
   category = "HighAvailability"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "this" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
 }
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_db_zones.default.zones.0.id
-}
-
 resource "alicloud_vswitch" "this" {
- count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
- vswitch_name = var.name
- vpc_id = data.alicloud_vpcs.default.ids.0
- zone_id = data.alicloud_db_zones.default.ids.0
- cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
+  vswitch_name = var.name
+  vpc_id       = alicloud_vpc.this.id
+  zone_id      = data.alicloud_db_zones.default.zones.1.id
+  cidr_block   = "172.16.0.0/24"
 }
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this.*.id, [""])[0]
+  vswitch_id = alicloud_vswitch.this.id
   zone_id = data.alicloud_db_zones.default.ids[length(data.alicloud_db_zones.default.ids)-1]
 }
 
 resource "alicloud_security_group" "default" {
 	count = 2
 	name   = var.name
-	vpc_id = data.alicloud_vpcs.default.ids.0
+	vpc_id = alicloud_vpc.this.id
+}
+`, name)
+}
+
+func TestAccAliCloudRdsDBInstance_SQLServer_AutoUpgradeMinorVersion(t *testing.T) {
+	var instance map[string]interface{}
+
+	resourceId := "alicloud_db_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap4)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeDBInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	name := "tf-testAccDBInstanceSQLServerAutoUpgrade"
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBInstanceSQLServerAutoUpgradeConfigDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+		},
+
+		// module name
+
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"engine":                     "SQLServer",
+					"engine_version":             "2012_std_ha",
+					"instance_type":              "${data.alicloud_db_instance_classes.default.instance_classes[0].instance_class}",
+					"instance_storage":           "${data.alicloud_db_instance_classes.default.instance_classes[0].storage_range[0].min}",
+					"db_instance_storage_type":   "cloud_essd",
+					"instance_charge_type":       "Postpaid",
+					"instance_name":              "${var.name}",
+					"vswitch_id":                 "${local.vswitch_id}",
+					"category":                   "HighAvailability",
+					"auto_upgrade_minor_version": "Auto",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"engine":                     "SQLServer",
+						"auto_upgrade_minor_version": "Auto",
+						"current_minor_version":      acctest.CHECKSET,
+						"instance_type":              acctest.CHECKSET,
+						"instance_storage":           acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "instance_type", "data.alicloud_db_instance_classes.default", "instance_classes.0.instance_class"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_restart", "db_is_ignore_case"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_upgrade_minor_version": "Manual",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_upgrade_minor_version": "Manual",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_restart", "db_is_ignore_case"},
+			},
+		},
+	})
+}
+
+func resourceDBInstanceSQLServerAutoUpgradeConfigDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+	default = "%s"
+}
+data "alicloud_db_zones" "default"{
+  engine = "SQLServer"
+  engine_version = "2012_std_ha"
+  instance_charge_type = "PostPaid"
+  category = "HighAvailability"
+  db_instance_storage_type = "cloud_essd"
+}
+
+data "alicloud_db_instance_classes" "default" {
+  zone_id = data.alicloud_db_zones.default.zones.1.id
+  engine = "SQLServer"
+  engine_version = "2012_std_ha"
+  db_instance_storage_type = "cloud_essd"
+  instance_charge_type = "PostPaid"
+  category = "HighAvailability"
+}
+
+resource "alicloud_vpc" "this" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
+}
+resource "alicloud_vswitch" "this" {
+  vswitch_name = var.name
+  vpc_id       = alicloud_vpc.this.id
+  zone_id      = data.alicloud_db_zones.default.zones.1.id
+  cidr_block   = "172.16.0.0/24"
+}
+locals {
+  vswitch_id = alicloud_vswitch.this.id
 }
 `, name)
 }
@@ -2315,6 +2425,24 @@ func TestAccAliCloudRdsDBInstance_PostgreSQL_15_0_Babelfish(t *testing.T) {
 				),
 			},
 			{
+				Config: testAccConfig(map[string]interface{}{
+					"target_minor_version": "rds_postgres_1500_20991231_babelfish",
+				}),
+				ExpectError: regexp.MustCompile("InvalidMinorVersion|InvalidMinorVerison|IncorrectMinorVersion"),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"target_minor_version": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"target_minor_version":            acctest.CHECKSET,
+						"target_minor_version_configured": "false",
+						"current_minor_version":           acctest.CHECKSET,
+					}),
+				),
+			},
+			{
 				ResourceName:      resourceId,
 				ImportState:       true,
 				ImportStateVerify: true,
@@ -2783,7 +2911,7 @@ func TestAccAliCloudRdsDBInstance_Mysql_8_0_PrePaidForceDelete(t *testing.T) {
 					"engine":                   "MySQL",
 					"engine_version":           "8.0",
 					"instance_type":            "rds.mysql.s1.small",
-					"instance_storage":         "${data.alicloud_db_instance_classes.default.instance_classes.1.storage_range.min}",
+					"instance_storage":         "${data.alicloud_db_instance_classes.default.instance_classes[1].storage_range[0].min}",
 					"instance_charge_type":     "Prepaid",
 					"period":                   "1",
 					"force_delete":             "true",
@@ -3442,8 +3570,6 @@ resource "alicloud_security_group" "default" {
 }
 
 func TestAccAliCloudRdsDBInstance_SQLServer_2019_ServerlessHA(t *testing.T) {
-	t.Skipf("Skipping test: ssl_certificate, ssl_password, tde_certificate, tde_private_key, tde_password, tde_db_name require customer-generated certificates offline")
-
 	var instance map[string]interface{}
 	var ips []map[string]interface{}
 
@@ -3481,7 +3607,7 @@ func TestAccAliCloudRdsDBInstance_SQLServer_2019_ServerlessHA(t *testing.T) {
 					"zone_id_slave_a":          "${data.alicloud_db_zones.default.ids.1}",
 					"instance_name":            "${var.name}",
 					"db_instance_storage_type": "cloud_essd",
-					"vswitch_id":               "${join(\",\", [data.alicloud_vswitches.vswitche1.ids.0, data.alicloud_vswitches.vswitche2.ids.0])}",
+					"vswitch_id":               "${join(\",\", [alicloud_vswitch.vswitche1.id, alicloud_vswitch.vswitche2.id])}",
 					"instance_charge_type":     "Serverless",
 					"category":                 "serverless_ha",
 					"serverless_config": []interface{}{
@@ -3634,6 +3760,938 @@ func TestAccAliCloudRdsDBInstance_SQLServer_2019_ServerlessHA(t *testing.T) {
 		},
 	})
 }
+
+func dbInstanceTDEModeConverged(response map[string]interface{}, expectedMode string, managedCertificateRequest bool) (bool, error) {
+	status, _ := response["TDEStatus"].(string)
+	mode, hasMode := response["TDEMode"]
+	if hasMode && mode != nil && mode != "Unknown" && mode != expectedMode {
+		return false, fmt.Errorf("has TDEMode %v, expected %s", mode, expectedMode)
+	}
+	if status != "Enabled" {
+		return false, nil
+	}
+	if hasMode && mode == expectedMode {
+		return true, nil
+	}
+	return expectedMode == "Aliyun_Generate_Key" && managedCertificateRequest && (!hasMode || mode == nil), nil
+}
+
+func testAccCheckDBInstanceTDEMode(resourceId, expectedMode string) resource.TestCheckFunc {
+	return func(state *terraform.State) error {
+		instance, ok := state.RootModule().Resources[resourceId]
+		if !ok || instance.Primary == nil {
+			return fmt.Errorf("SQL Server instance %q is absent from state", resourceId)
+		}
+		service := rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
+		deadline := time.Now().Add(2 * time.Minute)
+		for {
+			response, err := service.DescribeRdsTDEInfo(instance.Primary.ID)
+			if err != nil {
+				return err
+			}
+			managedCertificateRequest := instance.Primary.Attributes["tde_certificate"] == "" &&
+				instance.Primary.Attributes["tde_private_key"] == "" &&
+				instance.Primary.Attributes["tde_password"] == ""
+			converged, err := dbInstanceTDEModeConverged(response, expectedMode, managedCertificateRequest)
+			if err != nil {
+				return fmt.Errorf("SQL Server instance %s %w", instance.Primary.ID, err)
+			}
+			if converged {
+				return nil
+			}
+			if time.Now().After(deadline) {
+				status, _ := response["TDEStatus"].(string)
+				mode := response["TDEMode"]
+				return fmt.Errorf("SQL Server instance %s TDE did not converge to Enabled with TDEMode %s; last TDEStatus was %s and TDEMode was %v", instance.Primary.ID, expectedMode, status, mode)
+			}
+			time.Sleep(2 * time.Second)
+		}
+	}
+}
+
+func TestUnitAliCloudDBInstanceTDEModeConverged(t *testing.T) {
+	tests := []struct {
+		name                      string
+		response                  map[string]interface{}
+		managedCertificateRequest bool
+		want                      bool
+		wantError                 string
+	}{
+		{
+			name:     "expected mode enabled",
+			response: map[string]interface{}{"TDEStatus": "Enabled", "TDEMode": "Aliyun_Generate_Key"},
+			want:     true,
+		},
+		{
+			name:     "missing mode without managed request waits",
+			response: map[string]interface{}{"TDEStatus": "Enabled"},
+		},
+		{
+			name:     "null mode without managed request waits",
+			response: map[string]interface{}{"TDEStatus": "Enabled", "TDEMode": nil},
+		},
+		{
+			name:                      "missing mode with managed request converges",
+			response:                  map[string]interface{}{"TDEStatus": "Enabled"},
+			managedCertificateRequest: true,
+			want:                      true,
+		},
+		{
+			name:                      "null mode with managed request converges",
+			response:                  map[string]interface{}{"TDEStatus": "Enabled", "TDEMode": nil},
+			managedCertificateRequest: true,
+			want:                      true,
+		},
+		{
+			name:                      "unknown mode with managed request waits",
+			response:                  map[string]interface{}{"TDEStatus": "Enabled", "TDEMode": "Unknown"},
+			managedCertificateRequest: true,
+		},
+		{
+			name:                      "different mode with managed request fails",
+			response:                  map[string]interface{}{"TDEStatus": "Enabled", "TDEMode": "Customer_Provided_Key"},
+			managedCertificateRequest: true,
+			wantError:                 "Customer_Provided_Key",
+		},
+		{
+			name:                      "disabled instance with managed request waits",
+			response:                  map[string]interface{}{"TDEStatus": "Disabled"},
+			managedCertificateRequest: true,
+		},
+		{
+			name:     "expected mode still disabled waits",
+			response: map[string]interface{}{"TDEStatus": "Disabled", "TDEMode": "Aliyun_Generate_Key"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := dbInstanceTDEModeConverged(tt.response, "Aliyun_Generate_Key", tt.managedCertificateRequest)
+			assert.Equal(t, tt.want, got)
+			if tt.wantError == "" {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorContains(t, err, tt.wantError)
+			}
+		})
+	}
+}
+
+func TestAccAliCloudRdsDBInstance_SQLServerTDECloudCertificate(t *testing.T) {
+	testAccAliCloudRdsDBInstanceSQLServerTDECloudCertificate(t, "2019_std_ha", "HighAvailability")
+}
+
+func TestAccAliCloudRdsDBInstance_SQLServerTDECloudCertificate2019Enterprise(t *testing.T) {
+	testAccAliCloudRdsDBInstanceSQLServerTDECloudCertificate(t, "2019_ent", "AlwaysOn")
+}
+
+func TestAccAliCloudRdsDBInstance_SQLServerTDECloudCertificate2022Standard(t *testing.T) {
+	testAccAliCloudRdsDBInstanceSQLServerTDECloudCertificate(t, "2022_std_ha", "HighAvailability")
+}
+
+func TestAccAliCloudRdsDBInstance_SQLServerTDECloudCertificate2022Enterprise(t *testing.T) {
+	testAccAliCloudRdsDBInstanceSQLServerTDECloudCertificate(t, "2022_ent", "AlwaysOn")
+}
+
+func TestAccAliCloudRdsDBInstance_SQLServerTDECloudCertificate2025Standard(t *testing.T) {
+	testAccAliCloudRdsDBInstanceSQLServerTDECloudCertificate(t, "2025_std", "HighAvailability")
+}
+
+func TestAccAliCloudRdsDBInstance_SQLServerTDECloudCertificate2025Enterprise(t *testing.T) {
+	testAccAliCloudRdsDBInstanceSQLServerTDECloudCertificate(t, "2025_ent", "AlwaysOn")
+}
+
+func testAccAliCloudRdsDBInstanceSQLServerTDECloudCertificate(t *testing.T, engineVersion, category string) {
+	// Keep the provider request/response trace in the remote task log so the
+	// acceptance evidence can show the exact TDE wire calls.
+	t.Setenv("DEBUG", "terraform")
+	var instance map[string]interface{}
+
+	resourceId := "alicloud_db_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, map[string]string{})
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeDBInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 999999)
+	name := fmt.Sprintf("tf-testacc-tde-%d", rand)
+	secondName := name + "2"
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
+		return resourceDBInstanceMssqlServerTDEConfigDependence(name, engineVersion, category)
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.RDSInstanceClassesSupportRegions)
+		},
+
+		// module name
+
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"engine":                   "SQLServer",
+					"engine_version":           engineVersion,
+					"instance_type":            "${data.alicloud_db_instance_classes.default.instance_classes[0].instance_class}",
+					"instance_storage":         "${data.alicloud_db_instance_classes.default.instance_classes[0].storage_range[0].min}",
+					"db_instance_storage_type": "cloud_essd",
+					"instance_charge_type":     "Postpaid",
+					"instance_name":            "${var.name}",
+					"vswitch_id":               "${local.vswitch_id}",
+					"monitoring_period":        "60",
+					"category":                 category,
+					"time_zone":                "China Standard Time",
+					"collation":                "Chinese_PRC_CI_AS",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"engine":                   "SQLServer",
+						"engine_version":           engineVersion,
+						"instance_type":            acctest.CHECKSET,
+						"db_instance_storage_type": "cloud_essd",
+						"instance_charge_type":     "Postpaid",
+						"category":                 category,
+						"instance_name":            name,
+						"time_zone":                "China Standard Time",
+						"collation":                "Chinese_PRC_CI_AS",
+					}),
+					resource.TestCheckResourceAttr("alicloud_db_database.default", "data_base_name", name),
+					resource.TestCheckResourceAttr("alicloud_db_database.second", "data_base_name", secondName),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_encryption_key": "key-not-supported-for-sql-server",
+				}),
+				Check: testAccCheck(map[string]string{
+					"tde_encryption_key": "key-not-supported-for-sql-server",
+				}),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				// Enable TDE with only a database name after the target database exists.
+				Config: testAccConfig(map[string]interface{}{
+					"tde_db_name":        "${var.name}",
+					"tde_encryption_key": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":         "Enabled",
+						"tde_db_name":        name,
+						"tde_encryption_key": acctest.REMOVEKEY,
+					}),
+					testAccCheckDBInstanceTDEMode(resourceId, "Aliyun_Generate_Key"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_db_name": name + "," + secondName,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":  "Enabled",
+						"tde_db_name": name + "," + secondName,
+					}),
+					testAccCheckDBInstanceTDEMode(resourceId, "Aliyun_Generate_Key"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_db_name": secondName,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":  "Enabled",
+						"tde_db_name": secondName,
+					}),
+					testAccCheckDBInstanceTDEMode(resourceId, "Aliyun_Generate_Key"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_db_name": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":  "Disabled",
+						"tde_db_name": "",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				// Enable TDE the Alibaba Cloud managed certificate way: tde_db_name only,
+				// without tde_certificate, tde_private_key and tde_password.
+				Config: testAccConfig(map[string]interface{}{
+					"tde_db_name": "${var.name}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":  "Enabled",
+						"tde_db_name": name,
+					}),
+					testAccCheckDBInstanceTDEMode(resourceId, "Aliyun_Generate_Key"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":  "Enabled",
+					"tde_db_name": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":  "Enabled",
+						"tde_db_name": name,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status": "Enabled",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":  "Enabled",
+						"tde_db_name": name,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":  "Enabled",
+					"tde_db_name": acctest.REMOVEKEY,
+				}),
+				ExpectError: regexp.MustCompile("tde_db_name must contain at least one database name when enabling SQL Server TDE"),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":  "Disabled",
+					"tde_db_name": name,
+				}),
+				ExpectError: regexp.MustCompile("tde_db_name must be removed when disabling SQL Server TDE"),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":  acctest.REMOVEKEY,
+					"tde_db_name": ", ,",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":  "Disabled",
+						"tde_db_name": "",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":  "Disabled",
+					"tde_db_name": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":  "Disabled",
+						"tde_db_name": "",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"tde_encryption_key"},
+			},
+		},
+	})
+}
+
+func resourceDBInstanceMssqlServerTDEConfigDependence(name, engineVersion, category string) string {
+	return fmt.Sprintf(`
+variable "name" {
+	default = "%s"
+}
+
+data "alicloud_db_zones" "default" {
+	engine                   = "SQLServer"
+	engine_version           = "%s"
+	instance_charge_type     = "PostPaid"
+	category                 = "%s"
+	db_instance_storage_type = "cloud_essd"
+}
+
+locals {
+	zone_id = coalesce(
+		one([for zone in data.alicloud_db_zones.default.zones : zone.id if zone.id == "cn-hangzhou-b"]),
+		sort(data.alicloud_db_zones.default.ids)[0],
+	)
+}
+
+data "alicloud_db_instance_classes" "default" {
+	zone_id                  = local.zone_id
+	engine                   = "SQLServer"
+	engine_version           = "%s"
+	category                 = "%s"
+	db_instance_storage_type = "cloud_essd"
+	instance_charge_type     = "PostPaid"
+}
+
+resource "alicloud_vpc" "this" {
+	vpc_name   = var.name
+	cidr_block = "172.16.0.0/16"
+}
+
+resource "alicloud_vswitch" "this" {
+	vswitch_name = var.name
+	vpc_id       = alicloud_vpc.this.id
+	zone_id      = local.zone_id
+	cidr_block   = "172.16.0.0/24"
+}
+
+locals {
+	vswitch_id = alicloud_vswitch.this.id
+}
+
+resource "alicloud_db_database" "default" {
+	instance_id    = alicloud_db_instance.default.id
+	data_base_name = var.name
+	character_set  = "Chinese_PRC_CI_AS"
+}
+
+resource "alicloud_db_database" "second" {
+	instance_id    = alicloud_db_instance.default.id
+	data_base_name = "${var.name}2"
+	character_set  = "Chinese_PRC_CI_AS"
+}
+`, name, engineVersion, category, engineVersion, category)
+}
+
+func TestAccAliCloudRdsDBInstance_MysqlTDEKeyRole(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var instance map[string]interface{}
+	resourceId := "alicloud_db_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap2)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeDBInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	suffix := tfacctest.RandIntRange(10000, 999999)
+	name := fmt.Sprintf("tftestaccmysqltde%d", suffix)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBInstanceMySQLTDEConfigDependence)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.RDSInstanceClassesSupportRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"engine":                   "MySQL",
+					"engine_version":           "8.0",
+					"instance_type":            "${data.alicloud_db_instance_classes.default.instance_classes[0].instance_class}",
+					"instance_storage":         "${data.alicloud_db_instance_classes.default.instance_classes[0].storage_range[0].min}",
+					"instance_charge_type":     "Postpaid",
+					"instance_name":            "${var.name}",
+					"db_instance_storage_type": "cloud_essd",
+					"vpc_id":                   "${alicloud_vpc.this.id}",
+					"vswitch_id":               "${local.vswitch_id}",
+					"category":                 "HighAvailability",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"engine":                   "MySQL",
+						"engine_version":           "8.0",
+						"db_instance_storage_type": "cloud_essd",
+						"instance_storage":         acctest.CHECKSET,
+						"instance_name":            name,
+						"category":                 "HighAvailability",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force", "force_restart", "db_is_ignore_case", "role_arn"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":         "Enabled",
+					"role_arn":           "${data.alicloud_ram_roles.default.roles.0.arn}",
+					"tde_encryption_key": "${alicloud_kms_key.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":         "Enabled",
+						"role_arn":           acctest.CHECKSET,
+						"tde_encryption_key": acctest.CHECKSET,
+					}),
+					testAccCheckMySQLTDEKey(resourceId, "alicloud_kms_key.default"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force", "force_restart", "db_is_ignore_case", "role_arn"},
+			},
+		},
+	})
+}
+
+func resourceDBInstanceMySQLTDEConfigDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+	default = "%s"
+}
+
+data "alicloud_db_zones" "default" {
+	engine                   = "MySQL"
+	engine_version           = "8.0"
+	instance_charge_type     = "PostPaid"
+	category                 = "HighAvailability"
+	db_instance_storage_type = "cloud_essd"
+}
+
+locals {
+	zone_id = coalesce(
+		one([for id in data.alicloud_db_zones.default.ids : id if id == "cn-hangzhou-j"]),
+		one([for id in data.alicloud_db_zones.default.ids : id if id == "cn-hangzhou-k"]),
+		sort(data.alicloud_db_zones.default.ids)[0],
+	)
+}
+
+data "alicloud_db_instance_classes" "default" {
+	zone_id                  = local.zone_id
+	engine                   = "MySQL"
+	engine_version           = "8.0"
+	db_instance_storage_type = "cloud_essd"
+	instance_charge_type     = "PostPaid"
+	category                 = "HighAvailability"
+}
+
+resource "alicloud_vpc" "this" {
+	vpc_name   = var.name
+	cidr_block = "172.16.0.0/16"
+}
+
+resource "alicloud_vswitch" "this" {
+	vswitch_name = var.name
+	vpc_id       = alicloud_vpc.this.id
+	zone_id      = local.zone_id
+	cidr_block   = "172.16.0.0/24"
+}
+
+locals {
+	vswitch_id = alicloud_vswitch.this.id
+}
+
+resource "alicloud_ram_policy" "default" {
+	policy_name = var.name
+	policy_document = <<EOF
+	{
+	  "Statement": [
+		{
+          "Action": [
+              "kms:List*",
+              "kms:DescribeKey",
+              "kms:TagResource",
+              "kms:UntagResource"
+          ],
+          "Resource": [
+              "acs:kms:*:*:*"
+          ],
+          "Effect": "Allow"
+		},
+		{
+          "Action": [
+              "kms:Encrypt",
+              "kms:Decrypt",
+              "kms:GenerateDataKey"
+          ],
+          "Resource": [
+              "acs:kms:*:*:*"
+          ],
+          "Effect": "Allow",
+          "Condition": {
+              "StringEqualsIgnoreCase": {
+                  "kms:tag/acs:rds:instance-encryption": "true"
+              }
+          }
+		}
+	  ],
+	  "Version": "1"
+	}
+  EOF
+  description = "this is a policy test"
+  force       = true
+}
+
+resource "alicloud_ram_role" "default" {
+	name = var.name
+	document = <<EOF
+	{
+	  "Statement": [
+		{
+		  "Action": "sts:AssumeRole",
+		  "Effect": "Allow",
+		  "Principal": {
+			"Service": [
+			  "rds.aliyuncs.com"
+			]
+		  }
+		}
+	  ],
+	  "Version": "1"
+	}
+  EOF
+  description = "this is a test"
+  force       = true
+}
+
+resource "alicloud_ram_role_policy_attachment" "default" {
+	policy_name = alicloud_ram_policy.default.policy_name
+	role_name   = alicloud_ram_role.default.name
+	policy_type = alicloud_ram_policy.default.type
+}
+
+data "alicloud_ram_roles" "default" {
+	name_regex = alicloud_ram_role_policy_attachment.default.policy_name
+}
+
+data "alicloud_kms_instances" "default" {
+}
+
+resource "alicloud_kms_key" "default" {
+	description            = var.name
+	pending_window_in_days = 7
+	status                 = "Enabled"
+	dkms_instance_id       = data.alicloud_kms_instances.default.ids.0
+}
+`, name)
+}
+
+func testAccCheckMySQLTDEKey(instanceResource, keyResource string) resource.TestCheckFunc {
+	return func(state *terraform.State) error {
+		instance, ok := state.RootModule().Resources[instanceResource]
+		if !ok || instance.Primary == nil {
+			return fmt.Errorf("MySQL instance %q is absent from state", instanceResource)
+		}
+		key, ok := state.RootModule().Resources[keyResource]
+		if !ok || key.Primary == nil || key.Primary.ID == "" {
+			return fmt.Errorf("MySQL TDE key %q is absent from state", keyResource)
+		}
+		service := rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
+		response, err := service.DescribeRdsTDEInfo(instance.Primary.ID)
+		if err != nil {
+			return err
+		}
+		if actual := response["EncryptionKey"]; actual != key.Primary.ID {
+			return fmt.Errorf("MySQL instance %s TDE EncryptionKey is %v, expected %s", instance.Primary.ID, actual, key.Primary.ID)
+		}
+		return nil
+	}
+}
+
+func testAccCheckDBInstanceTDEKey(instanceResource, keyResource string) resource.TestCheckFunc {
+	return func(state *terraform.State) error {
+		instance, ok := state.RootModule().Resources[instanceResource]
+		if !ok || instance.Primary == nil {
+			return fmt.Errorf("DB instance %q is absent from state", instanceResource)
+		}
+		key, ok := state.RootModule().Resources[keyResource]
+		if !ok || key.Primary == nil || key.Primary.ID == "" {
+			return fmt.Errorf("rotation key %q is absent from state", keyResource)
+		}
+		service := rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
+		response, err := service.DescribeDBInstanceEncryptionKey(instance.Primary.ID)
+		if err != nil {
+			return err
+		}
+		items, ok := response["EncryptionKeyList"].([]interface{})
+		if !ok {
+			return fmt.Errorf("DescribeDBInstanceEncryptionKey returned no EncryptionKeyList for %s", instance.Primary.ID)
+		}
+		for _, item := range items {
+			entry, ok := item.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if entry["UsedBy"] == "TDE" && entry["EncryptionKey"] == key.Primary.ID {
+				return nil
+			}
+		}
+		return fmt.Errorf("DB instance %s has no TDE EncryptionKeyList entry for requested key %s", instance.Primary.ID, key.Primary.ID)
+	}
+}
+
+func TestAccAliCloudRdsDBInstance_PostgreSQLTDEKey(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var instance map[string]interface{}
+	resourceId := "alicloud_db_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, instanceBasicMap7)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
+		return rds.NewRdsService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeDBInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	suffix := tfacctest.RandIntRange(10000, 999999)
+	name := fmt.Sprintf("tftestaccpgtde%d", suffix)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBInstancePostgreSQLTDEConfigDependence)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.RDSInstanceClassesSupportRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"engine":                   "PostgreSQL",
+					"engine_version":           "17.0",
+					"instance_type":            "${data.alicloud_db_instance_classes.default.instance_classes[0].instance_class}",
+					"instance_storage":         "${data.alicloud_db_instance_classes.default.instance_classes[0].storage_range[0].min}",
+					"instance_charge_type":     "Postpaid",
+					"instance_name":            "${var.name}",
+					"vpc_id":                   "${alicloud_vpc.this.id}",
+					"vswitch_id":               "${local.vswitch_id}",
+					"category":                 "HighAvailability",
+					"db_instance_storage_type": "cloud_essd",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"engine":                   "PostgreSQL",
+						"engine_version":           "17.0",
+						"instance_type":            acctest.CHECKSET,
+						"instance_storage":         acctest.CHECKSET,
+						"instance_charge_type":     acctest.CHECKSET,
+						"instance_name":            name,
+						"category":                 "HighAvailability",
+						"db_instance_storage_type": "cloud_essd",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_restart", "role_arn"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":         "Enabled",
+					"tde_encryption_key": "${alicloud_kms_key.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":         "Enabled",
+						"tde_encryption_key": acctest.CHECKSET,
+					}),
+					testAccCheckDBInstanceTDEKey(resourceId, "alicloud_kms_key.default"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_restart", "role_arn"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":         "Enabled",
+					"tde_encryption_key": "${alicloud_kms_key.second.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":         "Enabled",
+						"tde_encryption_key": acctest.CHECKSET,
+					}),
+					testAccCheckDBInstanceTDEKey(resourceId, "alicloud_kms_key.second"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_restart", "role_arn"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":         "Enabled",
+					"tde_encryption_key": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":         "Enabled",
+						"tde_encryption_key": acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "tde_encryption_key", "alicloud_kms_key.second", "id"),
+					testAccCheckDBInstanceTDEKey(resourceId, "alicloud_kms_key.second"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_restart", "role_arn"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tde_status":         "Enabled",
+					"tde_encryption_key": "${alicloud_kms_key.second.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tde_status":         "Enabled",
+						"tde_encryption_key": acctest.CHECKSET,
+					}),
+					testAccCheckDBInstanceTDEKey(resourceId, "alicloud_kms_key.second"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_restart", "role_arn"},
+			},
+		},
+	})
+}
+
+func resourceDBInstancePostgreSQLTDEConfigDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+	default = "%s"
+}
+
+data "alicloud_db_zones" "default" {
+	engine                   = "PostgreSQL"
+	engine_version           = "17.0"
+	instance_charge_type     = "PostPaid"
+	category                 = "HighAvailability"
+	db_instance_storage_type = "cloud_essd"
+}
+
+locals {
+	zone_id = coalesce(
+		one([for id in data.alicloud_db_zones.default.ids : id if id == "cn-hangzhou-j"]),
+		one([for id in data.alicloud_db_zones.default.ids : id if id == "cn-hangzhou-k"]),
+		sort(data.alicloud_db_zones.default.ids)[0],
+	)
+}
+
+data "alicloud_db_instance_classes" "default" {
+	zone_id                  = local.zone_id
+	engine                   = "PostgreSQL"
+	engine_version           = "17.0"
+	db_instance_storage_type = "cloud_essd"
+	instance_charge_type     = "PostPaid"
+	category                 = "HighAvailability"
+	db_instance_class        = "pg.x2m.medium.2c"
+}
+
+resource "alicloud_vpc" "this" {
+	vpc_name   = var.name
+	cidr_block = "172.16.0.0/16"
+}
+
+resource "alicloud_vswitch" "this" {
+	vswitch_name = var.name
+	vpc_id       = alicloud_vpc.this.id
+	zone_id      = local.zone_id
+	cidr_block   = "172.16.0.0/24"
+}
+
+locals {
+	vswitch_id = alicloud_vswitch.this.id
+}
+
+data "alicloud_kms_service" "default" {
+  enable = "On"
+}
+
+resource "alicloud_kms_key" "default" {
+	description            = var.name
+	pending_window_in_days = 7
+	status                 = "Enabled"
+}
+
+resource "alicloud_kms_key" "second" {
+	description            = "${var.name}-second"
+	pending_window_in_days = 7
+	status                 = "Enabled"
+}
+`, name)
+}
+
 func resourceDBInstanceConfigDependenceDowngrade(name string) string {
 	return fmt.Sprintf(`
 variable "name" {
@@ -3691,21 +4749,23 @@ func TestAccAliCloudRdsDBInstanceMysql_Downgrade(t *testing.T) {
 					"vswitch_id":               "${data.alicloud_vswitches.default.ids.0}",
 					"monitoring_period":        "60",
 					"db_instance_storage_type": "cloud_ssd",
-					"target_minor_version":     "rds_20201031",
+					"target_minor_version":     "rds_20260620",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"engine":                     "MySQL",
-						"engine_version":             "8.0",
-						"instance_type":              acctest.CHECKSET,
-						"instance_storage":           acctest.CHECKSET,
-						"instance_charge_type":       acctest.CHECKSET,
-						"instance_name":              name,
-						"auto_upgrade_minor_version": "Auto",
-						"db_instance_storage_type":   "cloud_ssd",
-						"resource_group_id":          acctest.CHECKSET,
-						"node_id":                    acctest.CHECKSET,
-						"target_minor_version":       "rds_20201031",
+						"engine":                          "MySQL",
+						"engine_version":                  "8.0",
+						"instance_type":                   acctest.CHECKSET,
+						"instance_storage":                acctest.CHECKSET,
+						"instance_charge_type":            acctest.CHECKSET,
+						"instance_name":                   name,
+						"auto_upgrade_minor_version":      "Auto",
+						"db_instance_storage_type":        "cloud_ssd",
+						"resource_group_id":               acctest.CHECKSET,
+						"node_id":                         acctest.CHECKSET,
+						"target_minor_version":            "rds_20260620",
+						"target_minor_version_configured": "true",
+						"current_minor_version":           acctest.CHECKSET,
 					}),
 				),
 			},
@@ -3724,13 +4784,32 @@ func TestAccAliCloudRdsDBInstanceMysql_Downgrade(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"upgrade_time":         "Immediate",
-					"target_minor_version": "rds_20260228",
+					"target_minor_version": "rds_20261130",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"target_minor_version": "rds_20260228",
+						"target_minor_version":            "rds_20261130",
+						"target_minor_version_configured": "true",
+						"current_minor_version":           acctest.CHECKSET,
 					}),
 				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"target_minor_version": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"target_minor_version":            acctest.CHECKSET,
+						"target_minor_version_configured": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"force_restart", "period", "direction", "auto_renew", "auto_renew_period", "upgrade_time"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -3970,7 +5049,7 @@ data "alicloud_db_zones" "default"{
 }
 
 data "alicloud_db_instance_classes" "default" {
-    zone_id = data.alicloud_db_zones.default.ids.1
+    zone_id = data.alicloud_db_zones.default.ids.0
     engine = "SQLServer"
     engine_version = "2019_std_sl"
     category = "serverless_ha"
@@ -3979,21 +5058,26 @@ data "alicloud_db_instance_classes" "default" {
     commodity_code = "rds_serverless_public_cn"
 }
 
-data "alicloud_vpcs" "default" {
-    name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
 }
-data "alicloud_vswitches" "vswitche1" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_db_zones.default.ids.0
+resource "alicloud_vswitch" "vswitche1" {
+  vswitch_name = var.name
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = data.alicloud_db_zones.default.ids.0
+  cidr_block   = "172.16.0.0/24"
 }
-data "alicloud_vswitches" "vswitche2" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_db_zones.default.ids.1
+resource "alicloud_vswitch" "vswitche2" {
+  vswitch_name = var.name
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = data.alicloud_db_zones.default.ids.1
+  cidr_block   = "172.16.1.0/24"
 }
 
 resource "alicloud_security_group" "default" {
 	name   = var.name
-	vpc_id = data.alicloud_vpcs.default.ids.0
+	vpc_id = alicloud_vpc.default.id
 }
 
 `, name)
@@ -4468,7 +5552,7 @@ func TestAccAliCloudRdsDBInstancePostgreSQL(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"force_restart", "tde_encryption_key", "collect_stat_mode"},
+				ImportStateVerifyIgnore: []string{"force_restart", "collect_stat_mode"},
 			},
 		},
 	})
@@ -6750,6 +7834,7 @@ func assertDBInstanceIpArraysProtocolConfig(t *testing.T, res *schema.Resource, 
 // confirmed addresses to the Delete fallback. The retry then plans the same
 // groups without a refusal, whereas an unowned group is refused.
 func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
+	rds.UseFastDBSecurityIpsAbsencePollingForTest(t)
 	var officeIps atomic.Value
 	officeIps.Store("10.10.10.0/24")
 	var office2Ips atomic.Value
@@ -7050,7 +8135,7 @@ func TestUnitAliCloudDBInstanceTemplateSlowAttachSharesDeadlineWithWait(t *testi
 	assert.Equal(t, int32(0), atomic.LoadInt32(&otherWrites), "no later field write may start after the deadline")
 	select {
 	case <-refreshCancelled:
-	default:
+	case <-time.After(time.Second):
 		t.Fatal("the in-flight instance refresh did not observe the shared deadline")
 	}
 }
@@ -7639,7 +8724,8 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 }
 
 func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
-	// The public timeout bounds the Cover fallback window without private timing hooks.
+	rds.UseFastDBSecurityIpsAbsencePollingForTest(t)
+	// The public timeout still bounds the shortened Cover fallback window.
 	var mu sync.Mutex
 	cloud := map[string]string{"office": "10.10.10.0/24"}
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
@@ -7773,10 +8859,11 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 		assert.NoError(t, planErr)
 		assert.False(t, diagnosticsHaveError(plan.Diagnostics))
 		applied, applyErr := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
-			TypeName:     "alicloud_db_instance",
-			PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, priorState, valueType)},
-			PlannedState: plan.PlannedState,
-			Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, currentConfig, valueType)},
+			TypeName:       "alicloud_db_instance",
+			PriorState:     &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, priorState, valueType)},
+			PlannedState:   plan.PlannedState,
+			PlannedPrivate: plan.PlannedPrivate,
+			Config:         &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, currentConfig, valueType)},
 		})
 		assert.NoError(t, applyErr)
 		assert.False(t, diagnosticsHaveError(applied.Diagnostics))
@@ -7806,6 +8893,7 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 }
 
 func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.T) {
+	rds.UseFastDBSecurityIpsAbsencePollingForTest(t)
 	// Eight removals share this public budget; the final Cover window leaves time for Delete.
 	names := []string{"office.prod", "office", "%", "#", "100%ready", "%25", "%23", "办公室"}
 	groups := make(map[string][]string, len(names))
@@ -7906,10 +8994,11 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 	assert.NoError(t, err)
 	requireDBInstanceProtocolSuccess(t, "special-character groups must plan", firstPlan.Diagnostics)
 	apply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
-		TypeName:     "alicloud_db_instance",
-		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configurationState, valueType)},
-		PlannedState: firstPlan.PlannedState,
-		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		TypeName:       "alicloud_db_instance",
+		PriorState:     &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configurationState, valueType)},
+		PlannedState:   firstPlan.PlannedState,
+		PlannedPrivate: firstPlan.PlannedPrivate,
+		Config:         &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
 	requireDBInstanceProtocolSuccess(t, "special-character groups must apply", apply.Diagnostics)
@@ -7952,10 +9041,11 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 	assert.NoError(t, err)
 	assert.False(t, diagnosticsHaveError(removalPlan.Diagnostics), "all encoded ownership records must remain removable")
 	removed, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
-		TypeName:     "alicloud_db_instance",
-		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
-		PlannedState: removalPlan.PlannedState,
-		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, removalConfig, valueType)},
+		TypeName:       "alicloud_db_instance",
+		PriorState:     &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
+		PlannedState:   removalPlan.PlannedState,
+		PlannedPrivate: removalPlan.PlannedPrivate,
+		Config:         &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, removalConfig, valueType)},
 	})
 	assert.NoError(t, err)
 	assert.False(t, diagnosticsHaveError(removed.Diagnostics), "every special-character group must be removed")
@@ -7981,6 +9071,12 @@ func dbInstanceReadStubPayload(action string) (map[string]interface{}, bool) {
 	switch action {
 	case "DescribeInstanceLinkedWhitelistTemplate":
 		return map[string]interface{}{"Data": map[string]interface{}{"Templates": []interface{}{}}}, true
+	case "DescribeDBInstanceIPArrayList":
+		return map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{
+			map[string]interface{}{"DBInstanceIPArrayName": "default", "SecurityIPList": "10.0.0.1"},
+		}}}, true
+	case "DescribeDBInstanceTDE":
+		return map[string]interface{}{"TDEStatus": "Disabled"}, true
 	case "DescribeDBInstanceAttribute":
 		return map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []interface{}{
 			map[string]interface{}{

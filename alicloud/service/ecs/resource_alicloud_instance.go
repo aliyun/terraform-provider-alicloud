@@ -823,6 +823,26 @@ func resourceAliCloudInstance() *schema.Resource {
 	}
 }
 
+// normalizeAutoReleaseTime converts the minute-precision timestamp (e.g.
+// "2023-10-25T01:00Z") that DescribeInstances returns and Terraformer exports
+// into the second-precision RFC3339 format (e.g. "2023-10-25T01:00:00Z")
+// required by RunInstances and ModifyInstanceAutoReleaseTime, mirroring the
+// read-side fixup in resourceAliCloudInstanceRead. Values that already parse
+// as RFC3339, or that do not end with "Z", are returned unchanged so the API
+// error for a truly malformed value still surfaces.
+func normalizeAutoReleaseTime(t string) string {
+	if t == "" {
+		return t
+	}
+	if _, err := time.Parse(time.RFC3339, t); err == nil {
+		return t
+	}
+	if strings.HasSuffix(t, "Z") {
+		return fmt.Sprintf("%s:00Z", strings.TrimSuffix(t, "Z"))
+	}
+	return t
+}
+
 func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
@@ -1003,7 +1023,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 	}
 
 	if v, ok := d.GetOk("auto_release_time"); ok && v.(string) != "" {
-		request["AutoReleaseTime"] = v
+		request["AutoReleaseTime"] = normalizeAutoReleaseTime(v.(string))
 	}
 
 	if v, ok := d.GetOkExists("dry_run"); ok {
@@ -2110,7 +2130,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		request := ecs.CreateModifyInstanceAutoReleaseTimeRequest()
 		request.InstanceId = d.Id()
 		request.RegionId = client.RegionId
-		request.AutoReleaseTime = d.Get("auto_release_time").(string)
+		request.AutoReleaseTime = normalizeAutoReleaseTime(d.Get("auto_release_time").(string))
 		_, err := client.EcsSdkRpc(request, ecs.CreateModifyInstanceAutoReleaseTimeResponse())
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)

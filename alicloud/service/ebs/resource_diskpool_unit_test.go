@@ -876,6 +876,21 @@ func TestUnitDiskPoolWritesUseGetRetryTimeout(t *testing.T) {
 			},
 		},
 		{
+			name: "ModifyDiskPoolAttribute",
+			run: func(t *testing.T, ctx context.Context, r *diskPoolResource, resourceSchema schema.Schema, objType tftypes.Object) {
+				stateValue := diskPoolUnitTestModelValueWithExpand(t, objType, 10240, nil, diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)})
+				planValue := diskPoolUnitTestModelValueWithExpand(t, objType, 10240, nil, diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(false), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)})
+				req := fwresource.UpdateRequest{
+					Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+					State: tfsdk.State{Schema: resourceSchema, Raw: stateValue},
+				}
+				resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+				r.Update(ctx, req, resp)
+				assert.True(t, resp.Diagnostics.HasError())
+				assert.Contains(t, diskPoolUnitTestDiagnosticsText(resp.Diagnostics), "calling ModifyDiskPoolAttribute")
+			},
+		},
+		{
 			name: "DeleteDiskPool",
 			run: func(t *testing.T, ctx context.Context, r *diskPoolResource, resourceSchema schema.Schema, objType tftypes.Object) {
 				stateValue := diskPoolUnitTestModelValue(t, objType, 10240, nil)
@@ -1001,4 +1016,406 @@ func TestUnitDiskPoolCreateWriteStopsWhenParentContextCanceled(t *testing.T) {
 	assert.GreaterOrEqual(t, calls, 1)
 	assert.GreaterOrEqual(t, elapsed, 1500*time.Millisecond)
 	assert.LessOrEqual(t, elapsed, 3*time.Second)
+}
+
+type diskPoolUnitTestExpand struct {
+	enableAutoExpand           *bool
+	expandTargetThreshold      *float64
+	expandTriggerFreeThreshold *float64
+}
+
+func diskPoolUnitTestBool(v bool) *bool {
+	return &v
+}
+
+func diskPoolUnitTestFloat64(v float64) *float64 {
+	return &v
+}
+
+func diskPoolUnitTestExpandValue(ptr *bool, typ tftypes.Type) tftypes.Value {
+	if ptr == nil {
+		return tftypes.NewValue(typ, nil)
+	}
+	return tftypes.NewValue(typ, *ptr)
+}
+
+func diskPoolUnitTestExpandFloat64Value(ptr *float64) tftypes.Value {
+	if ptr == nil {
+		return tftypes.NewValue(tftypes.Number, nil)
+	}
+	return tftypes.NewValue(tftypes.Number, *ptr)
+}
+
+func diskPoolUnitTestModelValueWithExpand(t *testing.T, objType tftypes.Object, capacityGb int64, timeoutsOverrides map[string]string, expand diskPoolUnitTestExpand) tftypes.Value {
+	t.Helper()
+	value := diskPoolUnitTestModelValue(t, objType, capacityGb, timeoutsOverrides)
+	attributes := map[string]tftypes.Value{}
+	if err := value.As(&attributes); err != nil {
+		t.Fatalf("reading the base model value: %s", err)
+	}
+	attributes["enable_auto_expand"] = diskPoolUnitTestExpandValue(expand.enableAutoExpand, tftypes.Bool)
+	attributes["expand_target_threshold"] = diskPoolUnitTestExpandFloat64Value(expand.expandTargetThreshold)
+	attributes["expand_trigger_free_threshold"] = diskPoolUnitTestExpandFloat64Value(expand.expandTriggerFreeThreshold)
+	return tftypes.NewValue(objType, attributes)
+}
+
+func diskPoolUnitTestAutoResizePolicyJSON(enable bool, targetThreshold, triggerThreshold float64) string {
+	if !enable {
+		// The live GetDiskPool omits both thresholds while automatic expansion is disabled.
+		return `{"enableAutoExpand":false,"enableAutoShrink":false}`
+	}
+	return fmt.Sprintf(`{"enableAutoExpand":%t,"enableAutoShrink":false,"expandTargetThreshold":%g,"expandTriggerFreeThreshold":%g}`, enable, targetThreshold, triggerThreshold)
+}
+
+func diskPoolUnitTestExpandObject(expand diskPoolUnitTestExpand) map[string]interface{} {
+	if expand.enableAutoExpand == nil && expand.expandTargetThreshold == nil && expand.expandTriggerFreeThreshold == nil {
+		return nil
+	}
+	enable, targetThreshold, triggerThreshold := false, 0.0, 0.0
+	if expand.enableAutoExpand != nil {
+		enable = *expand.enableAutoExpand
+	}
+	if expand.expandTargetThreshold != nil {
+		targetThreshold = *expand.expandTargetThreshold
+	}
+	if expand.expandTriggerFreeThreshold != nil {
+		triggerThreshold = *expand.expandTriggerFreeThreshold
+	}
+	return map[string]interface{}{"AutoResizePolicy": diskPoolUnitTestAutoResizePolicyJSON(enable, targetThreshold, triggerThreshold)}
+}
+
+func TestUnitDiskPoolUpdateModifyAutoExpandAttributes(t *testing.T) {
+	ctx := context.Background()
+	cases := []struct {
+		name               string
+		stateCapacityGb    int64
+		planCapacityGb     int64
+		stateExpand        diskPoolUnitTestExpand
+		planExpand         diskPoolUnitTestExpand
+		timeoutsOnly       bool
+		wantCapacityUpdate bool
+		wantAttributeCall  bool
+		wantAttributeBody  map[string]interface{}
+		wantActions        []string
+	}{
+		{
+			name:              "explicit false disables auto expand in place",
+			stateCapacityGb:   10240,
+			planCapacityGb:    10240,
+			stateExpand:       diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			planExpand:        diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(false), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			wantAttributeCall: true,
+			wantAttributeBody: map[string]interface{}{
+				"EnableAutoExpand":           false,
+				"ExpandTargetThreshold":      0.2,
+				"ExpandTriggerFreeThreshold": 0.1,
+			},
+			wantActions: []string{"ModifyDiskPoolAttribute", "GetDiskPool"},
+		},
+		{
+			name:              "changing only the target threshold submits the complete policy",
+			stateCapacityGb:   10240,
+			planCapacityGb:    10240,
+			stateExpand:       diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			planExpand:        diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.3), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			wantAttributeCall: true,
+			wantAttributeBody: map[string]interface{}{
+				"EnableAutoExpand":           true,
+				"ExpandTargetThreshold":      0.3,
+				"ExpandTriggerFreeThreshold": 0.1,
+			},
+			wantActions: []string{"ModifyDiskPoolAttribute", "GetDiskPool"},
+		},
+		{
+			name:              "changing only the trigger threshold submits the complete policy",
+			stateCapacityGb:   10240,
+			planCapacityGb:    10240,
+			stateExpand:       diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.3), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			planExpand:        diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.3), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.2)},
+			wantAttributeCall: true,
+			wantAttributeBody: map[string]interface{}{
+				"EnableAutoExpand":           true,
+				"ExpandTargetThreshold":      0.3,
+				"ExpandTriggerFreeThreshold": 0.2,
+			},
+			wantActions: []string{"ModifyDiskPoolAttribute", "GetDiskPool"},
+		},
+		{
+			name:            "unchanged attributes need no attribute request",
+			stateCapacityGb: 10240,
+			planCapacityGb:  10240,
+			stateExpand:     diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			planExpand:      diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			timeoutsOnly:    true,
+			wantActions:     []string{"GetDiskPool"},
+		},
+		{
+			name:               "capacity change alone keeps the attribute path idle",
+			stateCapacityGb:    10240,
+			planCapacityGb:     11264,
+			stateExpand:        diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			planExpand:         diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			wantCapacityUpdate: true,
+			wantActions:        []string{"GetDiskPool", "UpdateDiskPool", "GetDiskPool", "GetDiskPool"},
+		},
+		{
+			name:               "capacity and attribute changes are both submitted",
+			stateCapacityGb:    10240,
+			planCapacityGb:     11264,
+			stateExpand:        diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			planExpand:         diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(false), expandTargetThreshold: diskPoolUnitTestFloat64(0.4), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)},
+			wantCapacityUpdate: true,
+			wantAttributeCall:  true,
+			wantAttributeBody: map[string]interface{}{
+				"EnableAutoExpand":           false,
+				"ExpandTargetThreshold":      0.4,
+				"ExpandTriggerFreeThreshold": 0.1,
+			},
+			wantActions: []string{"GetDiskPool", "UpdateDiskPool", "GetDiskPool", "ModifyDiskPoolAttribute", "GetDiskPool"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := diskPoolUnitTestResource(t, ctx)
+			resourceSchema, objType := diskPoolUnitTestSchema(t, ctx, r)
+
+			var planTimeouts map[string]string
+			if tc.timeoutsOnly {
+				planTimeouts = map[string]string{"update": "20m"}
+			}
+			stateValue := diskPoolUnitTestModelValueWithExpand(t, objType, tc.stateCapacityGb, nil, tc.stateExpand)
+			planValue := diskPoolUnitTestModelValueWithExpand(t, objType, tc.planCapacityGb, planTimeouts, tc.planExpand)
+
+			var actions []string
+			var capacityBodies []map[string]interface{}
+			var attributeBodies []map[string]interface{}
+			capacityUpdated := false
+			attributeUpdated := false
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPostWithContext",
+				func(_ *tfclient.AliyunClient, _ context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+					actions = append(actions, apiName)
+					switch apiName {
+					case "UpdateDiskPool":
+						capacityUpdated = true
+						capacityBodies = append(capacityBodies, body)
+						return map[string]interface{}{"DiskPoolId": "dp-unit-test"}, nil
+					case "ModifyDiskPoolAttribute":
+						attributeUpdated = true
+						attributeBodies = append(attributeBodies, body)
+						return map[string]interface{}{}, nil
+					case "GetDiskPool":
+						diskPool := map[string]interface{}{
+							"DiskPoolId": "dp-unit-test",
+							"RegionId":   "cn-hangzhou",
+							"ZoneId":     "cn-hangzhou-f",
+							"CapacityGb": tc.stateCapacityGb,
+							"Type":       "Standard",
+							"Status":     diskPoolStatusRunning,
+						}
+						if capacityUpdated {
+							diskPool["CapacityGb"] = tc.planCapacityGb
+						}
+						policyExpand := tc.stateExpand
+						if attributeUpdated {
+							policyExpand = tc.planExpand
+						}
+						for key, value := range diskPoolUnitTestExpandObject(policyExpand) {
+							diskPool[key] = value
+						}
+						return map[string]interface{}{"DiskPool": diskPool}, nil
+					default:
+						return nil, fmt.Errorf("unexpected action %q", apiName)
+					}
+				})
+			defer patches.Reset()
+
+			req := fwresource.UpdateRequest{
+				Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+				State: tfsdk.State{Schema: resourceSchema, Raw: stateValue},
+			}
+			resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+			synctest.Test(t, func(t *testing.T) {
+				r.Update(ctx, req, resp)
+			})
+
+			assert.False(t, resp.Diagnostics.HasError(), "the update must succeed: %s", diskPoolUnitTestDiagnosticsText(resp.Diagnostics))
+			assert.Equal(t, tc.wantActions, actions)
+			if tc.wantCapacityUpdate {
+				assert.Len(t, capacityBodies, 1)
+			} else {
+				assert.Empty(t, capacityBodies)
+			}
+			if tc.wantAttributeCall {
+				if assert.Len(t, attributeBodies, 1) {
+					body := attributeBodies[0]
+					assert.Equal(t, "dp-unit-test", body["DiskPoolId"])
+					assert.Equal(t, "cn-hangzhou", body["RegionId"])
+					token, ok := body["ClientToken"].(string)
+					assert.True(t, ok, "ModifyDiskPoolAttribute must carry a ClientToken")
+					assert.NotEmpty(t, token)
+					for key, want := range tc.wantAttributeBody {
+						got, ok := body[key]
+						assert.True(t, ok, "ModifyDiskPoolAttribute must carry %s", key)
+						assert.Equal(t, want, got, "ModifyDiskPoolAttribute %s", key)
+					}
+					assert.NotContains(t, body, "DiskPoolName", "ModifyDiskPoolAttribute must not send DiskPoolName")
+					assert.Len(t, body, len(tc.wantAttributeBody)+3)
+				}
+			} else {
+				assert.Empty(t, attributeBodies)
+			}
+
+			var model diskPoolResourceModel
+			if diags := resp.State.Get(ctx, &model); diags.HasError() {
+				t.Fatalf("reading the state after the update: %v", diags)
+			}
+			if tc.planExpand.enableAutoExpand != nil {
+				assert.Equal(t, *tc.planExpand.enableAutoExpand, model.EnableAutoExpand.ValueBool())
+			}
+			if tc.planExpand.expandTargetThreshold != nil {
+				assert.Equal(t, *tc.planExpand.expandTargetThreshold, model.ExpandTargetThreshold.ValueFloat64())
+			}
+			if tc.planExpand.expandTriggerFreeThreshold != nil {
+				assert.Equal(t, *tc.planExpand.expandTriggerFreeThreshold, model.ExpandTriggerFreeThreshold.ValueFloat64())
+			}
+		})
+	}
+}
+
+func TestUnitDiskPoolAutoExpandChangeDetection(t *testing.T) {
+	known := diskPoolUnitTestExpand{enableAutoExpand: diskPoolUnitTestBool(true), expandTargetThreshold: diskPoolUnitTestFloat64(0.2), expandTriggerFreeThreshold: diskPoolUnitTestFloat64(0.1)}
+	cases := []struct {
+		name  string
+		plan  diskPoolResourceModel
+		state diskPoolResourceModel
+		want  bool
+	}{
+		{
+			name: "equal known values are unchanged",
+			plan: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(true),
+				ExpandTargetThreshold:      types.Float64Value(0.2),
+				ExpandTriggerFreeThreshold: types.Float64Value(0.1),
+			},
+			state: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(true),
+				ExpandTargetThreshold:      types.Float64Value(0.2),
+				ExpandTriggerFreeThreshold: types.Float64Value(0.1),
+			},
+			want: false,
+		},
+		{
+			name: "unconfigured plan keeps the remote values",
+			plan: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolUnknown(),
+				ExpandTargetThreshold:      types.Float64Null(),
+				ExpandTriggerFreeThreshold: types.Float64Unknown(),
+			},
+			state: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(true),
+				ExpandTargetThreshold:      types.Float64Value(0.2),
+				ExpandTriggerFreeThreshold: types.Float64Value(0.1),
+			},
+			want: false,
+		},
+		{
+			name: "disabled switch is a change",
+			plan: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(false),
+				ExpandTargetThreshold:      types.Float64Value(0.2),
+				ExpandTriggerFreeThreshold: types.Float64Value(0.1),
+			},
+			state: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(true),
+				ExpandTargetThreshold:      types.Float64Value(0.2),
+				ExpandTriggerFreeThreshold: types.Float64Value(0.1),
+			},
+			want: true,
+		},
+		{
+			name: "target threshold change is detected",
+			plan: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(true),
+				ExpandTargetThreshold:      types.Float64Value(0.3),
+				ExpandTriggerFreeThreshold: types.Float64Value(0.1),
+			},
+			state: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(true),
+				ExpandTargetThreshold:      types.Float64Value(0.2),
+				ExpandTriggerFreeThreshold: types.Float64Value(0.1),
+			},
+			want: true,
+		},
+		{
+			name: "trigger threshold change is detected",
+			plan: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(true),
+				ExpandTargetThreshold:      types.Float64Value(0.2),
+				ExpandTriggerFreeThreshold: types.Float64Value(0.2),
+			},
+			state: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(true),
+				ExpandTargetThreshold:      types.Float64Value(0.2),
+				ExpandTriggerFreeThreshold: types.Float64Value(0.1),
+			},
+			want: true,
+		},
+		{
+			name: "a known plan value without prior state is a change",
+			plan: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolValue(*known.enableAutoExpand),
+				ExpandTargetThreshold:      types.Float64Null(),
+				ExpandTriggerFreeThreshold: types.Float64Null(),
+			},
+			state: diskPoolResourceModel{
+				EnableAutoExpand:           types.BoolUnknown(),
+				ExpandTargetThreshold:      types.Float64Null(),
+				ExpandTriggerFreeThreshold: types.Float64Null(),
+			},
+			want: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, diskPoolAutoExpandChanged(tc.plan, tc.state))
+		})
+	}
+}
+
+func TestUnitDiskPoolModifyAttributeRequestTargets(t *testing.T) {
+	plan := diskPoolResourceModel{
+		EnableAutoExpand:           types.BoolUnknown(),
+		ExpandTargetThreshold:      types.Float64Unknown(),
+		ExpandTriggerFreeThreshold: types.Float64Value(0.2),
+	}
+	state := diskPoolResourceModel{
+		EnableAutoExpand:           types.BoolValue(true),
+		ExpandTargetThreshold:      types.Float64Value(0.2),
+		ExpandTriggerFreeThreshold: types.Float64Value(0.1),
+	}
+	request := diskPoolModifyAttributeRequest(plan, state, "dp-unit-test", "cn-hangzhou")
+	assert.Equal(t, "dp-unit-test", request["DiskPoolId"])
+	assert.Equal(t, "cn-hangzhou", request["RegionId"])
+	assert.Equal(t, true, request["EnableAutoExpand"])
+	assert.Equal(t, 0.2, request["ExpandTargetThreshold"])
+	assert.Equal(t, 0.2, request["ExpandTriggerFreeThreshold"])
+	token, ok := request["ClientToken"].(string)
+	assert.True(t, ok)
+	assert.NotEmpty(t, token)
+
+	emptyPlan := diskPoolResourceModel{
+		EnableAutoExpand:           types.BoolUnknown(),
+		ExpandTargetThreshold:      types.Float64Unknown(),
+		ExpandTriggerFreeThreshold: types.Float64Unknown(),
+	}
+	emptyState := diskPoolResourceModel{
+		EnableAutoExpand:           types.BoolNull(),
+		ExpandTargetThreshold:      types.Float64Null(),
+		ExpandTriggerFreeThreshold: types.Float64Null(),
+	}
+	emptyRequest := diskPoolModifyAttributeRequest(emptyPlan, emptyState, "dp-unit-test", "cn-hangzhou")
+	assert.NotContains(t, emptyRequest, "EnableAutoExpand")
+	assert.NotContains(t, emptyRequest, "ExpandTargetThreshold")
+	assert.NotContains(t, emptyRequest, "ExpandTriggerFreeThreshold")
 }

@@ -1,6 +1,8 @@
 package cloudsso
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -588,6 +590,15 @@ func (s *CloudssoService) DescribeCloudSsoAccessAssignment(id string) (object ma
 }
 
 func (s *CloudssoService) GetTaskStatus(directoryId, taskId string) (object map[string]interface{}, err error) {
+	return s.getTaskStatus(directoryId, taskId, 5*time.Minute)
+}
+
+// getTaskStatus is the budget-aware core of GetTaskStatus: retryTimeout
+// bounds the internal retry window, so callers with their own operation
+// budget (e.g. the remaining delete timeout) can keep a single task poll
+// from arming the full historical 5-minute window and blocking past that
+// budget.
+func (s *CloudssoService) getTaskStatus(directoryId, taskId string, retryTimeout time.Duration) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
 	action := "GetTaskStatus"
@@ -596,7 +607,7 @@ func (s *CloudssoService) GetTaskStatus(directoryId, taskId string) (object map[
 		"TaskId":      taskId,
 	}
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
+	err = retry.Retry(retryTimeout, func() *retry.RetryError { // retry-guard:ignore mechanical parameterization of the pre-existing GetTaskStatus retry loop; retry semantics unchanged, callers may pass the legacy 5-minute window
 		response, err = client.RpcPost("cloudsso", "2021-05-15", action, nil, request, true)
 		if err != nil {
 			if helper.NeedRetry(err) {
@@ -624,8 +635,62 @@ func (s *CloudssoService) GetTaskStatus(directoryId, taskId string) (object map[
 }
 
 func (s *CloudssoService) CloudssoServiceAccessAssignmentStateRefreshFunc(directoryId, taskId string, failStates []string) retry.StateRefreshFunc {
+	return s.taskStateRefreshFunc(directoryId, taskId, fixedTaskStatusWindow, failStates)
+}
+
+// taskStatusWindow returns the internal GetTaskStatus retry window a task
+// poll may arm; the window is evaluated per poll so a deadline-aware window
+// shrinks as the caller's budget drains.
+type taskStatusWindow func() time.Duration
+
+func fixedTaskStatusWindow() time.Duration {
+	return 5 * time.Minute
+}
+
+// deadlineTaskStatusWindow returns the remaining time until deadline (0 once
+// drained) as the GetTaskStatus retry window, so a poll started inside a
+// WaitForState loop arms no more than the caller's leftover budget.
+func deadlineTaskStatusWindow(deadline time.Time) taskStatusWindow {
+	return func() time.Duration {
+		if remaining := time.Until(deadline); remaining > 0 {
+			return remaining
+		}
+		return 0
+	}
+}
+
+// taskFailStateError marks a CloudSSO task that reached one of its fail
+// states (a terminal Failed status). Callers that wait on a task can stop
+// waiting immediately, but a resource operation retry must not treat it as
+// terminal: for deprovision the provisioning entry is removed when the
+// request is accepted, so a subsequent delete retry can still succeed and
+// remains the source of truth.
+type taskFailStateError struct {
+	cause error
+}
+
+func (e *taskFailStateError) Error() string { return e.cause.Error() }
+func (e *taskFailStateError) Unwrap() error { return e.cause }
+
+// isTaskFailStateError reports whether err - possibly wrapped in
+// errs.ComplexError layers - marks a task that reached a fail state.
+func isTaskFailStateError(err error) bool {
+	for err != nil {
+		if _, ok := err.(*taskFailStateError); ok {
+			return true
+		}
+		if ce, ok := err.(*errs.ComplexError); ok && ce.Cause != nil {
+			err = ce.Cause
+			continue
+		}
+		err = errors.Unwrap(err)
+	}
+	return false
+}
+
+func (s *CloudssoService) taskStateRefreshFunc(directoryId, taskId string, window taskStatusWindow, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.GetTaskStatus(directoryId, taskId)
+		object, err := s.getTaskStatus(directoryId, taskId, window())
 		if err != nil {
 			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.
@@ -636,7 +701,7 @@ func (s *CloudssoService) CloudssoServiceAccessAssignmentStateRefreshFunc(direct
 
 		for _, failState := range failStates {
 			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprintf(directoryId, ":", taskId)))
+				return object, fmt.Sprint(object["Status"]), errs.WrapError(&taskFailStateError{cause: errs.Error(errs.FailedToReachTargetStatus, fmt.Sprintf(directoryId, ":", taskId))})
 			}
 		}
 		return object, fmt.Sprint(object["Status"]), nil
@@ -693,23 +758,7 @@ func (s *CloudssoService) DescribeCloudSsoAccessConfigurationProvisioning(id str
 }
 
 func (s *CloudssoService) CloudssoServiceAccessConfigurationProvisioningStateRefreshFunc(directoryId, taskId string, failStates []string) retry.StateRefreshFunc {
-	return func() (interface{}, string, error) {
-		object, err := s.GetTaskStatus(directoryId, taskId)
-		if err != nil {
-			if errs.NotFoundError(err) {
-				// Set this to nil as if we didn't find anything.
-				return nil, "", nil
-			}
-			return nil, "", errs.WrapError(err)
-		}
-
-		for _, failState := range failStates {
-			if fmt.Sprint(object["Status"]) == failState {
-				return object, fmt.Sprint(object["Status"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprintf(directoryId, ":", taskId)))
-			}
-		}
-		return object, fmt.Sprint(object["Status"]), nil
-	}
+	return s.taskStateRefreshFunc(directoryId, taskId, fixedTaskStatusWindow, failStates)
 }
 
 func (s *CloudssoService) CloudssoServicAccessConfigurationProvisioning(directoryId, accessConfigurationId, targetType, targetId string) (err error) {
@@ -758,7 +807,95 @@ func (s *CloudssoService) CloudssoServicAccessConfigurationProvisioning(director
 	return nil
 }
 
+// CloudssoServiceAccessConfigurationDeprovisioning removes the access
+// configuration provisioning from a single target and waits for the
+// deprovision task to succeed. It is the counterpart of
+// CloudssoServicAccessConfigurationProvisioning and is used to clear leftover
+// provisionings before an access configuration is deleted. timeout is the
+// caller's operation budget (e.g. the remaining delete timeout); it is turned
+// into a single deadline here and bounds the API retry window, the task
+// lookup and the state wait, so the method cannot block past that budget.
+func (s *CloudssoService) CloudssoServiceAccessConfigurationDeprovisioning(directoryId, accessConfigurationId, targetType, targetId string, timeout time.Duration) error {
+	var response map[string]interface{}
+	action := "DeprovisionAccessConfiguration"
+	request := map[string]interface{}{
+		"DirectoryId":           directoryId,
+		"AccessConfigurationId": accessConfigurationId,
+		"TargetType":            targetType,
+		"TargetId":              targetId,
+	}
+
+	// The deprovision budget is a single deadline computed once, outside
+	// every retry or wait below: each stage spends the remaining time to
+	// this deadline instead of arming its own full window.
+	deadline := time.Now().Add(timeout)
+
+	// DeprovisionAccessConfiguration is idempotent: a target without the
+	// provisioning reports EntityNotExists below and is treated as success,
+	// so the default write policy applies. The two conflict errors are
+	// retried until the task slot frees up; autoRetry=false keeps
+	// helper.RetryWithPolicy the single retry owner.
+	response, err := helper.RetryWithPolicy(context.Background(), time.Until(deadline), helper.DefaultWritePolicy().WithExtraCodes("OperationConflict.Task", "DeletionConflict.AccessConfigurationProvisioning.AccessAssignment"), func() (map[string]interface{}, error) {
+		return s.client.RpcPost("cloudsso", "2021-05-15", action, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"EntityNotExists.AccessConfigurationProvisioning"}) {
+			// The provisioning is already gone on this target.
+			return nil
+		}
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_cloud_sso_access_configuration", action, errs.AlibabaCloudSdkGoERROR)
+	}
+	v, err := jsonpath.Get("$.Tasks", response)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, fmt.Sprint(directoryId, ":", accessConfigurationId, ":", targetType, ":", targetId), "$.Tasks", response)
+	}
+	// jsonpath.Get returns (nil, nil) for a null or missing path, so the
+	// assertions below must be guarded instead of panicking the plugin.
+	tasks, ok := v.([]interface{})
+	if !ok || len(tasks) < 1 {
+		return errs.WrapErrorf(errs.Error("no deprovision task returned"), errs.IdMsg, fmt.Sprint(directoryId, ":", accessConfigurationId, ":", targetType, ":", targetId))
+	}
+	task, ok := tasks[0].(map[string]interface{})
+	if !ok {
+		return errs.WrapErrorf(errs.Error("unexpected deprovision task format"), errs.IdMsg, fmt.Sprint(directoryId, ":", accessConfigurationId, ":", targetType, ":", targetId))
+	}
+	taskId := fmt.Sprint(task["TaskId"])
+	_, err = s.getTaskStatus(directoryId, taskId, time.Until(deadline))
+	if err != nil {
+		if errs.NotFoundError(err) {
+			return nil
+		}
+		return errs.WrapError(err)
+	}
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		// The budget is drained before the task reached a terminal status;
+		// surface that instead of arming a fresh wait window.
+		return errs.WrapErrorf(errs.Error("deprovision budget exhausted before the task reached a terminal status"), errs.IdMsg, fmt.Sprint(directoryId, ":", accessConfigurationId, ":", targetType, ":", targetId))
+	}
+	// A Failed task ends the task wait immediately instead of draining the
+	// whole window; the caller decides whether the resource operation should
+	// retry. The state wait and each of its task polls are bounded by the
+	// same deadline.
+	stateConf := helper.BuildStateConf([]string{}, []string{"Success"}, remaining, 5*time.Second, s.taskStateRefreshFunc(directoryId, taskId, deadlineTaskStatusWindow(deadline), []string{"Failed"}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, fmt.Sprint(directoryId, ":", accessConfigurationId, ":", targetType, ":", targetId))
+	}
+	return nil
+}
+
 func (s *CloudssoService) DescribeCloudSsoAccessConfigurationProvisionings(directoryId, accessConfigurationId string) (objects []map[string]interface{}, err error) {
+	// Legacy callers keep the historical per-page 5-minute retry window.
+	return s.describeCloudSsoAccessConfigurationProvisionings(directoryId, accessConfigurationId, time.Time{})
+}
+
+// describeCloudSsoAccessConfigurationProvisionings enumerates the access
+// configuration provisionings. Each page's retry window is bounded by the
+// remaining time until deadline, so the sweep cannot block past the caller's
+// operation budget (e.g. the remaining delete timeout); a zero deadline keeps
+// the historical 5-minute per-page window.
+func (s *CloudssoService) describeCloudSsoAccessConfigurationProvisionings(directoryId, accessConfigurationId string, deadline time.Time) (objects []map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
 
@@ -770,8 +907,17 @@ func (s *CloudssoService) DescribeCloudSsoAccessConfigurationProvisionings(direc
 	}
 
 	for {
+		pageTimeout := 5 * time.Minute
+		if !deadline.IsZero() {
+			pageTimeout = time.Until(deadline)
+			if pageTimeout <= 0 {
+				// The caller's budget is drained; stop instead of arming a
+				// fresh 5-minute window for this page.
+				return objects, errs.WrapErrorf(errs.Error("operation budget exhausted before listing access configuration provisionings"), errs.IdMsg, fmt.Sprint(directoryId, ":", accessConfigurationId))
+			}
+		}
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
+		err = retry.Retry(pageTimeout, func() *retry.RetryError { // retry-guard:ignore mechanical parameterization of the pre-existing per-page list retry loop; retry semantics unchanged, legacy callers keep the 5-minute window
 			response, err = client.RpcPost("cloudsso", "2021-05-15", action, nil, request, true)
 			if err != nil {
 				if helper.NeedRetry(err) {

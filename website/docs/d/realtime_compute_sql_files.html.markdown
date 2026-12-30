@@ -10,19 +10,68 @@ description: |-
 
 This data source provides Realtime Compute Sql File available to the user.[What is Sql File](https://next.api.alibabacloud.com/document/ververica/2022-07-18/CreateSqlFile)
 
--> **NOTE:** Available since v1.292.0.
+-> **NOTE:** Available since v2.9.0.
 
 ## Example Usage
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tfexample-sql-file"
 }
 
+resource "alicloud_vpc" "default" {
+  is_default = false
+  cidr_block = "172.16.0.0/16"
+  vpc_name   = var.name
+}
+
+resource "alicloud_vswitch" "default" {
+  is_default   = false
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = "cn-beijing-g"
+  cidr_block   = "172.16.0.0/24"
+  vswitch_name = var.name
+}
+
+resource "alicloud_oss_bucket" "default" {
+}
+
+resource "alicloud_realtime_compute_vvp_instance" "default" {
+  vvp_instance_name = var.name
+  storage {
+    oss {
+      bucket = alicloud_oss_bucket.default.id
+    }
+  }
+  vpc_id      = alicloud_vpc.default.id
+  vswitch_ids = [alicloud_vswitch.default.id]
+  resource_spec {
+    cpu       = "4"
+    memory_gb = "16"
+  }
+  payment_type = "PayAsYouGo"
+}
+
+resource "alicloud_realtime_compute_sql_file" "default" {
+  workspace            = alicloud_realtime_compute_vvp_instance.default.resource_id
+  namespace            = "${alicloud_realtime_compute_vvp_instance.default.vvp_instance_name}-default"
+  name                 = var.name
+  sql_script           = "SELECT 1;"
+  session_cluster_name = var.name
+}
+
 data "alicloud_realtime_compute_sql_files" "default" {
-  workspace = "a14bda1c4a****"
-  namespace = "default-namespace"
-  ids       = ["a14bda1c4a****:default-namespace:123456"]
+  workspace = alicloud_realtime_compute_vvp_instance.default.resource_id
+  namespace = "${alicloud_realtime_compute_vvp_instance.default.vvp_instance_name}-default"
+  ids       = [alicloud_realtime_compute_sql_file.default.id]
 }
 
 output "first_sql_file_id" {

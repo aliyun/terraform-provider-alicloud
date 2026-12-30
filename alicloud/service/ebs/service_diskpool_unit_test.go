@@ -468,6 +468,18 @@ func TestUnitDiskPoolWriteRetriesLastTokenProcessing(t *testing.T) {
 			},
 		},
 		{
+			name: "ModifyDiskPoolAttribute",
+			call: func(service *EbsService) error {
+				_, err := service.ModifyDiskPoolAttribute(context.Background(), map[string]interface{}{
+					"DiskPoolId":       "dp-unit-test",
+					"RegionId":         "cn-hangzhou",
+					"ClientToken":      "modify-attribute-token",
+					"EnableAutoExpand": false,
+				}, 30*time.Second)
+				return err
+			},
+		},
+		{
 			name: "DeleteDiskPool",
 			call: func(service *EbsService) error {
 				return service.DeleteDiskPool(context.Background(), "dp-unit-test", "cn-hangzhou", 30*time.Second)
@@ -529,6 +541,18 @@ func TestUnitDiskPoolCreateAndUpdateFailOnUnrelatedForbidden(t *testing.T) {
 					"DiskPoolId":  "dp-unit-test",
 					"RegionId":    "cn-hangzhou",
 					"ClientToken": "update-token",
+				}, 30*time.Second)
+				return err
+			},
+		},
+		{
+			name: "ModifyDiskPoolAttribute",
+			call: func(service *EbsService) error {
+				_, err := service.ModifyDiskPoolAttribute(context.Background(), map[string]interface{}{
+					"DiskPoolId":       "dp-unit-test",
+					"RegionId":         "cn-hangzhou",
+					"ClientToken":      "modify-attribute-token",
+					"EnableAutoExpand": false,
 				}, 30*time.Second)
 				return err
 			},
@@ -723,6 +747,18 @@ func TestUnitDiskPoolWritesDoNotRetryGenericOperationDenied(t *testing.T) {
 					"DiskPoolId":  "dp-unit-test",
 					"RegionId":    "cn-hangzhou",
 					"ClientToken": "update-token",
+				}, 30*time.Second)
+				return err
+			},
+		},
+		{
+			name: "ModifyDiskPoolAttribute",
+			call: func(service *EbsService) error {
+				_, err := service.ModifyDiskPoolAttribute(context.Background(), map[string]interface{}{
+					"DiskPoolId":       "dp-unit-test",
+					"RegionId":         "cn-hangzhou",
+					"ClientToken":      "modify-attribute-token",
+					"EnableAutoExpand": false,
 				}, 30*time.Second)
 				return err
 			},

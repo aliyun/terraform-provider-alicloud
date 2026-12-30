@@ -16,6 +16,12 @@ For information about APIG Gateway and how to use it, see [What is Gateway](http
 
 -> **NOTE:** Available since v1.240.0.
 
+-> **NOTE:** For `Subscription` gateways, refreshing or importing this resource queries the BSS OpenAPI `QueryAvailableInstances` operation to read the renewal settings, so the identity used by Terraform also needs the read-only RAM permission `bss:DescribeInstances` in addition to the APIG permissions. Changing `renew_period`, `renewal_period_unit` or `renewal_status` calls the BSS OpenAPI `SetRenewal` operation, which also needs the RAM permission `bss:ModifyPrepaidInstanceAutoRenew`.
+
+-> **NOTE:** The `QueryAvailableInstances` call is part of reading a `Subscription` gateway, not an optional enhancement. When the billing view itself cannot be queried — for example because `bss:DescribeInstances` is missing, the caller is refused (`Forbidden.*`, `NoPermission`, `NotAuthorized`, `InvalidOwner` or a transport 401/403), the billing view is not applicable to this caller (`NotApplicable`, an endpoint/account-level unavailability such as an international account answering the domestic endpoint, also after the endpoint failover), or the BSS OpenAPI stays unreachable until the read budget gives up — the Read fails with that error: refresh, Import and the read performed at the end of apply report the failure, so a billing-view problem is never hidden behind renewal values that Terraform could not actually refresh. The renewal values already in state are kept untouched on that failure, so retrying after the permission or endpoint problem is fixed does not lose the known configuration. Applying a change to `renewal_status`, `renew_period` or `renewal_period_unit` also fails when its post-write confirmation cannot query the billing view. Two outcomes keep their strict meaning: a query that fully walks the billing records without the gateway being visible is reported as an absence of the renewal attributes (the values already known to Terraform are kept and the read continues), and a query that is cut short by an exhausted read budget returns an error instead, so a partial view of the billing records is never reported as "no record exists". During an update, the write phases leave an explicit reserve of the update timeout for the final read, so a slow convergence cannot starve the read that persists the applied result. Within that final read, the renewal lookup itself is bounded to a share of the read budget — capped like the one-minute standalone refresh — and the rest of the read keeps a reserve, so a billing record that stays invisible cannot starve the remaining queries of the read either.
+
+-> **NOTE:** `renew_period`, `renewal_period_unit` and `renewal_status` are `Optional` and `Computed`. Omitting them, or removing them from your configuration, neither stops auto renewal nor sends a reset or disable request: the values last read from the BSS OpenAPI stay in the Terraform state and are used for later refreshes and updates. To stop auto renewal, set `renewal_status` explicitly, for example `renewal_status = "NotRenewal"`.
+
 -> **NOTE:** Reading or importing a gateway requires the `apig:ListGatewayFeatures` permission. Changing `log_config` additionally requires the `apig:UpdateGatewayFeature` permission.
 
 ## Example Usage
@@ -29,16 +35,16 @@ Basic Usage
 </div></div>
 
 ```terraform
-variable "name" {
-  default = "terraform-example"
-}
-
 terraform {
   required_providers {
     alicloud = {
       source = "aliyun/alicloud"
     }
   }
+}
+
+variable "name" {
+  default = "terraform-example"
 }
 
 provider "alicloud" {
@@ -120,6 +126,9 @@ The following arguments are supported:
 * `payment_type` - (Required, ForceNew, String) Payment type. Valid values:
   - `PayAsYouGo`: Pay-as-you-go.
   - `Subscription`: Subscription.
+* `renew_period` - (Optional, Int, Computed, Available since v2.9.0) The auto renewal period of the instance. The unit is specified by `renewal_period_unit`. Valid values: `1`, `2`, `3`, `6`, `12`. It can only be set when `payment_type` is `Subscription`; configuring it for another payment type fails the plan. It is required when `renewal_status` is `AutoRenewal`, and it must be configured together with `renewal_status`. A value is only accepted in the configuration while `renewal_status` is `AutoRenewal`; configuring it while `renewal_status` is `ManualRenewal` or `NotRenewal` fails the plan, whether the value is first set, changed, or carried unchanged across a status switch — when switching `renewal_status` away from `AutoRenewal`, remove the period attributes from the configuration in the same change. This holds because the renewal period is only applied for `AutoRenewal`. When omitted, the value last read from the BSS OpenAPI is kept and no renewal change is requested. While `renewal_status` is `ManualRenewal` or `NotRenewal`, the BSS OpenAPI reports a renewal period only while it still has one; once it reports none, `renew_period` becomes `0` in the Terraform state, so remove the period from the configuration while auto renewal is off — re-enabling `AutoRenewal` requires configuring the period again.
+* `renewal_period_unit` - (Optional, String, Computed, Available since v2.9.0) The unit of the auto renewal period. Valid values: `M` (month), `Y` (year). It can only be set when `payment_type` is `Subscription`; configuring it for another payment type fails the plan. It is required when `renewal_status` is `AutoRenewal`, and it must be configured together with `renewal_status`. A value is only accepted in the configuration while `renewal_status` is `AutoRenewal`; configuring it while `renewal_status` is `ManualRenewal` or `NotRenewal` fails the plan, whether the value is first set, changed, or carried unchanged across a status switch — when switching `renewal_status` away from `AutoRenewal`, remove the period attributes from the configuration in the same change. This holds because the renewal period is only applied for `AutoRenewal`. When omitted, the value last read from the BSS OpenAPI is kept and no renewal change is requested. While `renewal_status` is `ManualRenewal` or `NotRenewal` and the BSS OpenAPI no longer reports a renewal period, `renewal_period_unit` becomes empty in the Terraform state together with `renew_period`.
+* `renewal_status` - (Optional, String, Computed, Available since v2.9.0) The auto renewal status of the instance. Valid values: `AutoRenewal` (auto renewal), `ManualRenewal` (manual renewal), `NotRenewal` (no renewal). It can only be set when `payment_type` is `Subscription`; configuring it for another payment type fails the plan. When omitted, the value last read from the BSS OpenAPI is kept and no renewal change is requested.
 * `resource_group_id` - (Optional, Computed, String) The ID of the destination resource group.
 * `spec` - (Optional, ForceNew, String) Gateway specification. Supported values:
   - `apigw.small.x1`: Small specification.
@@ -140,7 +149,7 @@ The following arguments are supported:
 
   -> **NOTE:** `spec` is required when `gateway_edition` is `Serverless` or `MultiTenantServerless`. `apigw.serverless.v2` is allowed only with the API `gateway_type`; `aigw.serverless.v2` is a transitional V2 input that must be normalized by `gatewayMode` or the request is rejected.
 * `tags` - (Optional, Map) The tag of the resource
-* `vswitch` - (Optional, ForceNew, Set) The vSwitch associated with the gateway. See [`vswitch`](#vswitch) below.
+* `vswitch` - (Optional, ForceNew, Computed, List) The vSwitch associated with the gateway. When omitted, the value read from the API is kept in the state; explicitly changing `vswitch` or `vswitch_id` still forces a new resource. See [`vswitch`](#vswitch) below.
 * `vpc` - (Optional, ForceNew, Set) The Virtual Private Cloud (VPC) associated with the gateway. See [`vpc`](#vpc) below.
 * `zone_config` - (Required, Set) The availability zone selection option for the gateway. See [`zone_config`](#zone_config) below. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
 

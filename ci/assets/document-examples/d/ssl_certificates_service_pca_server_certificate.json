@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "basic",
+      "blocks": [1],
+      "originalSha256": "d6007f5705372dc48a0c4fb4776046f6ff889a0ebd0c6bb1bb8e7f7dd5add7c7",
+      "documentationOnly": "The data source reads a pre-existing private CA server certificate by an account-specific identifier. The issuing resource alicloud_ssl_certificates_service_pca_server_certificate ships in the companion resource change request and is not registered in this data-source build, and the documentation test account holds no PCA instance order to issue a certificate, so no runnable scenario exists for this page alone. Restore a runnable manifest once the companion resource is merged and a PCA order is available in the test account."
+    }
+  ]
+}

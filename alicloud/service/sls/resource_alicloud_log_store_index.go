@@ -2,6 +2,7 @@ package sls
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -16,7 +17,7 @@ import (
 )
 
 func resourceAlicloudLogStoreIndex() *schema.Resource {
-	return &schema.Resource{
+	r := &schema.Resource{
 		Create: resourceAlicloudLogStoreIndexCreate,
 		Read:   resourceAlicloudLogStoreIndexRead,
 		Update: resourceAlicloudLogStoreIndexUpdate,
@@ -61,7 +62,14 @@ func resourceAlicloudLogStoreIndex() *schema.Resource {
 
 			// lintignore: S018
 			"full_text": {
-				Type:     schema.TypeSet,
+				Type: schema.TypeSet,
+				// Element identity is insensitive to the order of the token
+				// characters: the SLS API treats the index token as an
+				// unordered set of separators and may echo it in a permuted
+				// order. The Set hash is attached below the literal (same
+				// pattern as the vpn attachment tunnel options) so the
+				// nested attribute layout stays untouched; see
+				// logStoreIndexElemHash.
 				Optional: true,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -78,6 +86,10 @@ func resourceAlicloudLogStoreIndex() *schema.Resource {
 						"token": {
 							Type:     schema.TypeString,
 							Optional: true,
+							// The token is an unordered set of separator
+							// characters, so a difference that only reorders
+							// them is not drift (see sameTokenChars).
+							DiffSuppressFunc: logStoreIndexTokenDiffSuppress,
 						},
 					},
 				},
@@ -85,7 +97,12 @@ func resourceAlicloudLogStoreIndex() *schema.Resource {
 			},
 			//field search
 			"field_search": {
-				Type:     schema.TypeSet,
+				Type: schema.TypeSet,
+				// Same token order-insensitive identity as full_text (see
+				// logStoreIndexElemHash): the server persists and echoes
+				// the configured token for every field type, including
+				// long/double. The Set hash is attached below the
+				// literal; see logStoreIndexElemHash.
 				Optional: true,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
@@ -116,6 +133,10 @@ func resourceAlicloudLogStoreIndex() *schema.Resource {
 						"token": {
 							Type:     schema.TypeString,
 							Optional: true,
+							// The token is an unordered set of separator
+							// characters, so a difference that only reorders
+							// them is not drift (see sameTokenChars).
+							DiffSuppressFunc: logStoreIndexTokenDiffSuppress,
 						},
 						"enable_analytics": {
 							Type:     schema.TypeBool,
@@ -154,6 +175,41 @@ func resourceAlicloudLogStoreIndex() *schema.Resource {
 			},
 		},
 	}
+	fullText := r.Schema["full_text"]
+	fullText.Set = func(v interface{}) int {
+		return logStoreIndexElemHash(v, fullText.Elem.(*schema.Resource))
+	}
+	fieldSearch := r.Schema["field_search"]
+	fieldSearch.Set = func(v interface{}) int {
+		return logStoreIndexElemHash(v, fieldSearch.Elem.(*schema.Resource))
+	}
+	return r
+}
+
+// logStoreIndexElemHash hashes one full_text/field_search element map for
+// set identity. The SDKv2 set diff compares whole elements by hash code, so
+// the hash function is where the element identity semantics are declared.
+// The token is normalized before hashing: its characters are sorted, because
+// the SLS API treats the token as an unordered set of separator characters
+// and may echo it in a permuted order; the server persists and echoes the
+// configured token for every field type (long/double included), so the token
+// of every element takes part in its identity and a token-only change is a
+// real update. Every other attribute keeps its raw value, so any semantic
+// change (token character set, type, name, json_keys, ...) still changes the
+// hash and triggers UpdateIndex.
+func logStoreIndexElemHash(value interface{}, elem *schema.Resource) int {
+	m, ok := value.(map[string]interface{})
+	if !ok {
+		return 0
+	}
+	normalized := make(map[string]interface{}, len(m))
+	for k, v := range m {
+		normalized[k] = v
+	}
+	if token, ok := m["token"].(string); ok {
+		normalized["token"] = sortTokenChars(token)
+	}
+	return schema.HashResource(elem)(normalized)
 }
 
 func resourceAlicloudLogStoreIndexCreate(d *schema.ResourceData, meta interface{}) error {
@@ -279,6 +335,14 @@ func resourceAlicloudLogStoreIndexRead(d *schema.ResourceData, meta interface{})
 		}
 	}
 	if keys := index.Keys; keys != nil {
+		// State reflects the remote value as-is: the token is written
+		// exactly as the API echoes it, in whatever order the server
+		// returns. The known read asymmetry is declared at the schema
+		// level instead: the token is an unordered set of separator
+		// characters (see logStoreIndexElemHash and the token
+		// DiffSuppressFunc). A token whose character set actually changed,
+		// or any other attribute change, is written raw here and shows up
+		// as a diff that triggers UpdateIndex.
 		var keySet []map[string]interface{}
 		for k, v := range keys {
 			mapping := map[string]interface{}{
@@ -287,8 +351,8 @@ func resourceAlicloudLogStoreIndexRead(d *schema.ResourceData, meta interface{})
 				"alias":            v.Alias,
 				"case_sensitive":   v.CaseSensitive,
 				"include_chinese":  v.Chn,
-				"token":            strings.Join(v.Token, ""),
 				"enable_analytics": v.DocValue,
+				"token":            strings.Join(v.Token, ""),
 			}
 			if len(v.JsonKeys) > 0 {
 
@@ -442,6 +506,49 @@ func buildIndexLine(d *schema.ResourceData) *sls.IndexLine {
 		}
 	}
 	return nil
+}
+
+// logStoreIndexTokenDiffSuppress suppresses a token diff that only reorders
+// the same separator characters: the SLS API treats the index token as an
+// unordered set, so such a difference is not drift. A changed character set
+// (including a token cleared or added out of band) is not suppressed. A diff
+// against an empty string is never suppressed either: the SDK passes the
+// zero value as the new value of a removed element, and suppressing there
+// would turn the element removal into a NOOP and leave a ghost element in
+// the plan.
+func logStoreIndexTokenDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if old == "" || new == "" {
+		return false
+	}
+	return sameTokenChars(old, new)
+}
+
+// sortTokenChars returns the token string with its characters sorted, so
+// that two strings containing the same characters in any order compare
+// equal. It is the hash-level counterpart of logStoreIndexTokenDiffSuppress.
+func sortTokenChars(s string) string {
+	r := []rune(s)
+	sort.Slice(r, func(i, j int) bool { return r[i] < r[j] })
+	return string(r)
+}
+
+// sameTokenChars reports whether two token strings consist of the same
+// characters, ignoring their order. The SLS API treats the index token as an
+// unordered set of separator characters, so a token echoed in a permuted
+// order is not a real change of the remote value.
+func sameTokenChars(a, b string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	ar, br := []rune(a), []rune(b)
+	sort.Slice(ar, func(i, j int) bool { return ar[i] < ar[j] })
+	sort.Slice(br, func(i, j int) bool { return br[i] < br[j] })
+	for i := range ar {
+		if ar[i] != br[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func buildIndexKeys(d *schema.ResourceData) map[string]sls.IndexKey {

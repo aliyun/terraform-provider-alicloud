@@ -55,6 +55,8 @@ The following arguments are supported:
 
 * `description` - (Optional, Computed, String) The description of the EIP.
 
+* `force_delete` - (Optional, Bool, Available since v2.9.0) Used to forcibly delete a `Subscription` instance. When set to `true`, the instance is converted to `PayAsYouGo` before deletion, which settles the remaining subscription period. Defaults to `false`.
+
 * `high_definition_monitor_log_status` - (Optional, ForceNew, Computed, String) The status of fine-grained monitoring. Valid values:
   - `ON`
   - `OFF`

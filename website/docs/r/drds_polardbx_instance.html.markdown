@@ -44,6 +44,10 @@ resource "alicloud_vswitch" "example" {
   zone_id      = data.alicloud_zones.default.zones.0.id
   cidr_block   = "172.16.0.0/24"
   vswitch_name = var.name
+
+  timeouts {
+    delete = "45m"
+  }
 }
 resource "alicloud_drds_polardbx_instance" "default" {
   topology_type  = "3azones"
@@ -81,6 +85,10 @@ resource "alicloud_vswitch" "example" {
   zone_id      = data.alicloud_zones.default.zones.0.id
   cidr_block   = "172.16.0.0/24"
   vswitch_name = var.name
+
+  timeouts {
+    delete = "45m"
+  }
 }
 resource "alicloud_drds_polardbx_instance" "prepaid" {
   topology_type = "1azone"
@@ -98,6 +106,56 @@ resource "alicloud_drds_polardbx_instance" "prepaid" {
 }
 ```
 
+Scale Down With Specified Storage Nodes (available since v2.9.0)
+
+To scale down an existing instance and choose the removed storage nodes explicitly, apply the resource configuration twice: first with `dn_node_count = "4"`, then change `dn_node_count` to `"2"` and set `delete_dn_ids` to the two storage node IDs to remove. Get the storage node IDs from the data node management page of the PolarDB-X console or from the `DnIdList` field returned by `DescribeStoragePoolInfo`. The IDs must be distinct, the number of IDs must equal the decrease of `dn_node_count`, and when the nodes belong to a custom storage pool, also set `storage_pool_name`. When `delete_dn_ids` is omitted, the provider keeps its original behavior of sending only the changed node counts.
+
+The configuration below is the second apply for an existing four-node instance. Replace the default of `delete_dn_ids` with the storage node IDs of your instance. `delete_dn_ids` only takes effect when an existing instance's `dn_node_count` is decreased; applying this configuration from scratch creates a new two-node instance and keeps the list in the state without removing any node.
+
+```terraform
+variable "name" {
+  default = "terraform-example"
+}
+variable "delete_dn_ids" {
+  type        = list(string)
+  description = "The storage node IDs to remove, from the PolarDB-X console or DescribeStoragePoolInfo.DnIdList."
+  default     = ["pxc-xdb-example-node-a", "pxc-xdb-example-node-b"]
+}
+provider "alicloud" {
+  region = "ap-southeast-1"
+}
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+resource "alicloud_vpc" "example" {
+  vpc_name = var.name
+}
+resource "alicloud_vswitch" "example" {
+  vpc_id       = alicloud_vpc.example.id
+  zone_id      = data.alicloud_zones.default.zones.0.id
+  cidr_block   = "172.16.0.0/24"
+  vswitch_name = var.name
+
+  timeouts {
+    delete = "45m"
+  }
+}
+resource "alicloud_drds_polardbx_instance" "default" {
+  topology_type     = "3azones"
+  vswitch_id        = alicloud_vswitch.example.id
+  primary_zone      = "ap-southeast-1a"
+  cn_node_count     = "2"
+  dn_class          = "mysql.n4.medium.25"
+  cn_class          = "polarx.x4.medium.2e"
+  dn_node_count     = "2"
+  delete_dn_ids     = var.delete_dn_ids
+  storage_pool_name = "_default"
+  secondary_zone    = "ap-southeast-1b"
+  tertiary_zone     = "ap-southeast-1c"
+  vpc_id            = alicloud_vpc.example.id
+}
+```
+
 ## Argument Reference
 
 The following arguments are supported:
@@ -105,9 +163,12 @@ The following arguments are supported:
 * `auto_renew` - (Optional, Bool, ForceNew, Available since v2.8.0) Whether to enable auto-renewal for a prepaid instance. Only valid when `pay_type` is `PREPAY`. When left unset the CreateDBInstance server default applies, which enables auto-renewal; the provider sends that default (`true`) explicitly and records it in the state, so the local view matches the instance. Set it explicitly to `false` to disable auto-renewal. For an imported or out-of-band changed prepaid instance, the Read refreshes this value from the billing view, so the state tracks the actual renewal status instead of silently planning a replacement.
 * `cn_class` - (Required, String) Compute node (CN) specifications. Since v1.285.0 the field is mutable and supports in-place class change. Refer to the `CnClass` parameter in the [CreateDBInstance API reference](https://www.alibabacloud.com/help/en/polardb/polardb-for-xscale/api-createdbinstance-1) for the list of valid values.
 * `cn_node_count` - (Required, Int) Number of computing nodes.
+* `delete_dn_ids` - (Optional, List, Available since v2.9.0) The IDs of the storage nodes (DN) to remove when `dn_node_count` is decreased. Get the node IDs from the data node management page of the PolarDB-X console or from the `DnIdList` field returned by `DescribeStoragePoolInfo`. Each entry must be a storage node of the instance and must not be the pool's undeletable node, the entries must be distinct storage node IDs (duplicate entries are rejected before any update is sent), and the number of entries must equal the decrease of `dn_node_count`; when the nodes belong to a custom storage pool, also set `storage_pool_name`. The provider forwards the configured IDs as `DeleteDNIds` on the `UpdatePolarDBXInstanceNode` request. When `delete_dn_ids` is omitted, the provider keeps the original count-only update behavior and does not send `DeleteDNIds` or query storage pools; decreasing `dn_node_count` without a removal list is then left to the product API. These values are local configuration only: the provider does not read them back from the instance, so configure them again after importing the resource. They only take effect together with a `dn_node_count` decrease; modifying them without decreasing `dn_node_count` sends no node update and keeps the configured list in the state as-is, so update or remove it before the next scale-down.
 * `description` - (Optional, String, Available since v1.268.0) Instance remarks
 * `dn_class` - (Required, String) Storage node (DN) specifications. Since v1.285.0 the field is mutable and supports in-place class change. Refer to the `DnClass` parameter in the [CreateDBInstance API reference](https://www.alibabacloud.com/help/en/polardb/polardb-for-xscale/api-createdbinstance-1) for the list of valid values.
 * `dn_node_count` - (Required, Int) The number of storage nodes.
+
+  -> **NOTE:** To remove specific storage nodes when decreasing `dn_node_count`, configure `delete_dn_ids`; the provider then sends the removal list on the `UpdatePolarDBXInstanceNode` request. When `delete_dn_ids` is omitted, the provider sends only the node counts as before. The removed nodes must belong to the same storage pool; a pool keeps at least one node and its undeletable node cannot be removed. Storage node management requires a PolarDB-X version that supports it (data node management requires `V5.4.18-17066805` or later, and the storage pool feature requires kernel version `5.4.20-20250806` or later), and an instance whose data nodes use different specifications (for example after a per-node class change) cannot be scaled down by changing the node count. Removed node data is migrated asynchronously, the instance's capacity decreases, and historical backups become invalid after nodes are removed, so create a backup once the scale-down completes.
 * `dn_storage_space` - (Optional, Computed, String, Available since v1.285.0) Storage space per storage node, in GB. Only applicable when `storage_type` is `cloud_auto`; leave unset for `custom_local_ssd` instances. Since v1.285.0 the field is mutable and supports in-place resize.
 * `engine_version` - (Optional, ForceNew, Computed, String, Available since v1.268.0) Engine version, default 5.7. Valid values: `5.7`, `8.0`.
 * `is_read_db_instance` - (Optional, Bool, Available since v1.268.0) Whether the instance is read-only.
@@ -131,6 +192,7 @@ The following arguments are supported:
 * `secondary_zone` - (Optional, ForceNew, String) Secondary availability zone.
 * `specified_dn_scale` - (Optional, Bool, Available since v1.285.0) Whether the storage node specification is customized per DN during a class change. Used together with `specified_dn_spec_map_json`.
 * `specified_dn_spec_map_json` - (Optional, String, Available since v1.285.0) JSON string describing the per-DN target specification during a class change.
+* `storage_pool_name` - (Optional, String, Available since v2.9.0) The name of the storage pool whose storage nodes are removed when `dn_node_count` is decreased. When `delete_dn_ids` is set, the value is sent as `StoragePoolName` together with `DeleteDNIds` on the `UpdatePolarDBXInstanceNode` request. When `delete_dn_ids` is not set, the value does not change the request. This value is local configuration only: the provider does not read it back from the instance, so configure it again after importing the resource. It only takes effect together with a `dn_node_count` decrease and a configured `delete_dn_ids`.
 * `storage_type` - (Optional, ForceNew, Computed, String, Available since v1.285.0) Storage type of the instance. Valid values:
   - `custom_local_ssd`: local disk;
   - `cloud_auto`: cloud disk.

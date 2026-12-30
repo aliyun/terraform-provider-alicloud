@@ -14,7 +14,7 @@ For information about Simple Application Server Instance and how to use it, see 
 
 -> **NOTE:** Available since v1.135.0.
 
--> **NOTE:** Destroying a `Subscription` instance fails with an error since v2.1.0. To destroy it, unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
+-> **NOTE:** Destroying a `Subscription` instance fails with an error since v2.1.0. To destroy it, set `force_delete = true` to unsubscribe the instance automatically before deletion (available since v2.9.0), or unsubscribe it in the Alibaba Cloud console. To remove the instance from the state only, run `terraform state rm`.
 
 ## Example Usage
 
@@ -49,14 +49,14 @@ resource "alicloud_simple_application_server_instance" "default" {
   image_id       = data.alicloud_simple_application_server_images.default.images.0.id
   period         = 1
   data_disk_size = 100
+  force_delete   = true
 }
 ```
 
 ### Deleting `alicloud_simple_application_server_instance` or removing it from your configuration
 
-The `alicloud_simple_application_server_instance` resource allows you to manage `payment_type = "Subscription"` instance, but Terraform cannot destroy it.
-Deleting the subscription resource or removing it from your configuration will remove it from your state file and management, but will not destroy the resource Instance.
-You can resume managing the subscription instance via the AlibabaCloud Console.
+The `alicloud_simple_application_server_instance` resource allows you to manage `payment_type = "Subscription"` instance, but Terraform cannot destroy it unless `force_delete` is set to `true`.
+When `force_delete` is `true`, destroying the resource unsubscribes the instance through the BSS refund API and releases it. The unsubscribe operation is irreversible and requires the account to have the BSS refund permission (it is only available to direct-sale accounts).
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_simple_application_server_instance&spm=docs.r.simple_application_server_instance.example&intl_lang=EN_US)
 
@@ -69,11 +69,12 @@ The following arguments are supported:
 
   -> **NOTE:** The attribute `auto_renew` is valid when the attribute is `true`.
 * `data_disk_size` - (Optional, Int) The size of the data disk. Unit: GB. Valid values: `0` to `16380`.
+* `force_delete` - (Optional, Bool, Available since v2.9.0) Used to forcibly delete a `Subscription` instance. When set to `true`, the instance is unsubscribed and released before deletion, which settles the remaining subscription period. Defaults to `false`.
 * `image_id` - (Required, String) The ID of the image.  You can use the `alicloud_simple_application_server_images` to query the available images in the specified region. The value must be an integral multiple of 20.
 * `instance_name` - (Optional, String) The name of the simple application server.
 * `password` - (Optional, String) The password of the simple application server. The password must be 8 to 30 characters in length. It must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. Special characters include: `( ) ~ ! @ # $ % ^ & * - + = | { } [ ] : ; < > , . ? /`.
 * `payment_type` - (Optional, ForceNew, Computed, String) The paymen type of the resource. Valid values: `Subscription`.
-* `period` - (Required, Int) The period. Unit: months. Valid values: `1`,`3`, `6`, `12`, `24`, `36`.
+* `period` - (Required, Int) The period. Unit: months. Valid values: `1`,`3`, `6`, `12`, `24`, `36`. This parameter is not returned by the API and must be manually configured after import.
 * `plan_id` - (Required, String) The ID of the plan. You can use the `alicloud_simple_application_server_plans`  to query all the plans provided by Simple Application Server in the specified region.
 * `status` - (Optional, Computed, String) The status of the simple application server. Valid values: `Resetting`, `Running`, `Stopped`.
 
@@ -90,6 +91,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Instance.
+* `delete` - (Defaults to 5 mins) Used when delete the Instance.
 * `update` - (Defaults to 5 mins) Used when update the Instance.
 
 ## Import

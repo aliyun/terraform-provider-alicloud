@@ -234,11 +234,11 @@ func (s *Service) DescribeSlbListener(id string) (listener map[string]interface{
 	}
 	protocol := parts[1]
 	request, err := s.BuildSlbCommonRequest()
-	request.RegionId = s.client.RegionId
 	if err != nil {
 		err = errs.WrapError(err)
 		return
 	}
+	request.RegionId = s.client.RegionId
 	request.ApiName = fmt.Sprintf("DescribeLoadBalancer%sListenerAttribute", strings.ToUpper(string(protocol)))
 	request.QueryParams["LoadBalancerId"] = parts[0]
 	port, _ := strconv.Atoi(parts[2])

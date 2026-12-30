@@ -16,6 +16,8 @@ For information about File Storage (NAS) Log Analysis and how to use it, see [Wh
 
 -> **NOTE:** Available since v1.286.0.
 
+-> **NOTE:** `DescribeLogAnalysis` does not provide a keyed read. If absence cannot be confirmed from a complete single-page response, the provider returns a read error and preserves the resource ID instead of treating a multi-page scan as authoritative.
+
 ## Example Usage
 
 Basic Usage
@@ -60,6 +62,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when creating the Log Analysis.
+* `read` - (Defaults to 2 mins, Available since v2.9.0) Used when reading the Log Analysis.
 * `delete` - (Defaults to 5 mins) Used when deleting the Log Analysis.
 
 ## Import

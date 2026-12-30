@@ -129,28 +129,25 @@ func (r *diskPoolResource) Schema(ctx context.Context, req resource.SchemaReques
 			"enable_auto_expand": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "Whether automatic capacity expansion is enabled. Defaults to `false` when not set (the service default). It is accepted only at creation and cannot be changed in place. Removing it from the configuration of an existing DiskPool keeps the current remote value; setting a different value forces replacement.",
+				Description: "Whether automatic capacity expansion is enabled. Defaults to `false` when not set (the service default). It can be changed in place. Removing it from the configuration of an existing DiskPool keeps the current remote value.",
 				PlanModifiers: []planmodifier.Bool{
 					boolplanmodifier.UseStateForUnknown(),
-					boolplanmodifier.RequiresReplace(),
 				},
 			},
 			"expand_target_threshold": schema.Float64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The capacity expansion step ratio used by automatic capacity expansion: the expanded capacity equals the DiskPool total capacity multiplied by this ratio. Valid values: `0.1` to `1`. Defaults to `0.1` when not set (the service default). It is accepted only at creation and cannot be changed in place. Removing it from the configuration of an existing DiskPool keeps the current remote value; setting a different value forces replacement. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field.",
+				Description: "The capacity expansion step ratio used by automatic capacity expansion: the expanded capacity equals the DiskPool total capacity multiplied by this ratio. Valid values: `0.1` to `1`. Defaults to `0.1` when not set (the service default). It can be changed in place. Removing it from the configuration of an existing DiskPool keeps the current remote value. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field; the service omits it from the policy while `enable_auto_expand` is `false`, so the provider then keeps the last known value in state and an imported disabled DiskPool does not restore it until it is configured again.",
 				PlanModifiers: []planmodifier.Float64{
 					float64planmodifier.UseStateForUnknown(),
-					float64planmodifier.RequiresReplace(),
 				},
 			},
 			"expand_trigger_free_threshold": schema.Float64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The free-capacity trigger ratio for automatic capacity expansion: expansion is triggered when the remaining capacity percentage is less than or equal to this value. Valid values: `0.1` to `0.5`. Defaults to `0.4` when not set (the service default). It is accepted only at creation and cannot be changed in place. Removing it from the configuration of an existing DiskPool keeps the current remote value; setting a different value forces replacement. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field.",
+				Description: "The free-capacity trigger ratio for automatic capacity expansion: expansion is triggered when the remaining capacity percentage is less than or equal to this value. Valid values: `0.1` to `0.5`. Defaults to `0.4` when not set (the service default). It can be changed in place. Removing it from the configuration of an existing DiskPool keeps the current remote value. The value is read back from the `AutoResizePolicy` of the DiskPool because the GetDiskPool API does not return it as a top-level field; the service omits it from the policy while `enable_auto_expand` is `false`, so the provider then keeps the last known value in state and an imported disabled DiskPool does not restore it until it is configured again.",
 				PlanModifiers: []planmodifier.Float64{
 					float64planmodifier.UseStateForUnknown(),
-					float64planmodifier.RequiresReplace(),
 				},
 			},
 			"status": schema.StringAttribute{
@@ -527,6 +524,18 @@ func (r *diskPoolResource) Update(ctx context.Context, req resource.UpdateReques
 		}
 	}
 
+	if diskPoolAutoExpandChanged(plan, state) {
+		request := diskPoolModifyAttributeRequest(plan, state, id, regionId)
+		if _, err := NewEbsService(r.Meta()).ModifyDiskPoolAttribute(opCtx, request, r.Meta().GetRetryTimeout(time.Until(deadline))); err != nil {
+			persistDiskPoolUpdateFallback(ctx, resp, state)
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Updating %s: calling ModifyDiskPoolAttribute", diskPoolTypeName),
+				errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "ModifyDiskPoolAttribute", errs.AlibabaCloudSdkGoERROR).Error(),
+			)
+			return
+		}
+	}
+
 	object, err := NewEbsService(r.Meta()).DescribeDiskPool(opCtx, id, regionId)
 	if err != nil {
 		persistDiskPoolUpdateFallback(ctx, resp, state)
@@ -716,6 +725,76 @@ func diskPoolReadGoneStatus(status string) bool {
 // Read agree on what "gone" means.
 func diskPoolWaiterFailStatuses() []string {
 	return []string{diskPoolStatusDeleting, diskPoolDeletedWaiterStatus}
+}
+
+func diskPoolAutoExpandChanged(plan, state diskPoolResourceModel) bool {
+	return diskPoolBoolChanged(plan.EnableAutoExpand, state.EnableAutoExpand) ||
+		diskPoolFloat64Changed(plan.ExpandTargetThreshold, state.ExpandTargetThreshold) ||
+		diskPoolFloat64Changed(plan.ExpandTriggerFreeThreshold, state.ExpandTriggerFreeThreshold)
+}
+
+// A planned null or unknown attribute is unconfigured, so the remote value is
+// kept; only a known planned value that differs from the prior state is a
+// desired policy change.
+func diskPoolBoolChanged(plan, state types.Bool) bool {
+	if plan.IsNull() || plan.IsUnknown() {
+		return false
+	}
+	if state.IsNull() || state.IsUnknown() {
+		return true
+	}
+	return plan.ValueBool() != state.ValueBool()
+}
+
+func diskPoolFloat64Changed(plan, state types.Float64) bool {
+	if plan.IsNull() || plan.IsUnknown() {
+		return false
+	}
+	if state.IsNull() || state.IsUnknown() {
+		return true
+	}
+	return plan.ValueFloat64() != state.ValueFloat64()
+}
+
+// The ModifyDiskPoolAttribute contract does not document whether omitted fields
+// keep their current values, so every attribute update submits the complete
+// target policy, including an explicit false EnableAutoExpand.
+func diskPoolModifyAttributeRequest(plan, state diskPoolResourceModel, id, regionId string) map[string]interface{} {
+	request := map[string]interface{}{
+		"DiskPoolId":  id,
+		"RegionId":    regionId,
+		"ClientToken": helper.BuildClientToken("ModifyDiskPoolAttribute"),
+	}
+	if value, ok := diskPoolBoolTarget(plan.EnableAutoExpand, state.EnableAutoExpand); ok {
+		request["EnableAutoExpand"] = value
+	}
+	if value, ok := diskPoolFloat64Target(plan.ExpandTargetThreshold, state.ExpandTargetThreshold); ok {
+		request["ExpandTargetThreshold"] = value
+	}
+	if value, ok := diskPoolFloat64Target(plan.ExpandTriggerFreeThreshold, state.ExpandTriggerFreeThreshold); ok {
+		request["ExpandTriggerFreeThreshold"] = value
+	}
+	return request
+}
+
+func diskPoolBoolTarget(plan, state types.Bool) (bool, bool) {
+	if !plan.IsNull() && !plan.IsUnknown() {
+		return plan.ValueBool(), true
+	}
+	if !state.IsNull() && !state.IsUnknown() {
+		return state.ValueBool(), true
+	}
+	return false, false
+}
+
+func diskPoolFloat64Target(plan, state types.Float64) (float64, bool) {
+	if !plan.IsNull() && !plan.IsUnknown() {
+		return plan.ValueFloat64(), true
+	}
+	if !state.IsNull() && !state.IsUnknown() {
+		return state.ValueFloat64(), true
+	}
+	return 0, false
 }
 
 // diskPoolRegionMismatchMessage explains why a region_id that differs from

@@ -16,6 +16,8 @@ For information about AnalyticDB for MySQL (ADB) DB Cluster Lake Version and how
 
 -> **NOTE:** Destroying a `Subscription` instance fails with an error since v2.1.0. To destroy it, convert the instance to `PayAsYouGo` by setting `payment_type = "PayAsYouGo"` and re-applying, set `force_delete = true` to convert it automatically before deletion (available since v2.8.0), or unsubscribe it in the Alibaba Cloud console. To remove the instance from the state only, run `terraform state rm`.
 
+-> **NOTE:** The `conversion_legacy_compute_resource` and `conversion_legacy_storage_resource` markers are local conversion bookkeeping and cannot be reconstructed by the public Describe API. After importing a previously converted cluster, or after upgrading the Provider when the existing state predates these markers, remove the old LegacyForm `compute_resource` and `storage_resource` values from the configuration before planning or applying. The refreshed or imported state retains the converted values returned by the service. Subsequent explicit `compute_resource` or `storage_resource` values are treated as new scaling requests; do not keep the pre-conversion values as configuration residue after either migration.
+
 ## Example Usage
 
 Basic Usage
@@ -78,7 +80,7 @@ The following arguments are supported:
   - `IntegrationForm`: Integrated.
   - `LegacyForm`: Data Lakehouse Edition.
 
-  -> **NOTE:** From version 2.9.0, an existing `LegacyForm` cluster can be upgraded in-place to `IntegrationForm` without recreating the resource — the cluster keeps the same cluster ID. The reverse conversion (from `IntegrationForm` back to `LegacyForm`) has no in-place path: the server rejects it, so changing `product_form` back to `LegacyForm` forces the resource to be replaced (destroyed and recreated) instead. When upgrading to `IntegrationForm`, set `reserved_node_size` and `reserved_node_count` together. The in-place upgrade converts the cluster to the Enterprise edition; the conversion target version is derived automatically, so `product_version` (ForceNew) does not need to be set. After the upgrade the server re-shapes the resources: the legacy `compute_resource` is cleared (`0ACU`), the reserved-node pair takes over the compute, and `product_version` is refreshed to `EnterpriseVersion`. `compute_resource`, `storage_resource` and `product_version` are Optional+Computed, so the re-shaped values do not raise a diff while they stay unset in the configuration; from version 2.9.0 the re-shaped `compute_resource`/`storage_resource` no longer raise a diff even when the legacy values are still present in the configuration.
+  -> **NOTE:** From version 2.9.0, an existing `LegacyForm` cluster can be upgraded in-place to `IntegrationForm` without recreating the resource — the cluster keeps the same cluster ID. The reverse conversion (from `IntegrationForm` back to `LegacyForm`) has no in-place path: the server rejects it, so changing `product_form` back to `LegacyForm` forces the resource to be replaced (destroyed and recreated) instead. When upgrading to `IntegrationForm`, set `reserved_node_size` and `reserved_node_count` together. The in-place upgrade converts the cluster to the Enterprise edition; the conversion target version is derived automatically, so `product_version` (ForceNew) does not need to be set. After the upgrade the server re-shapes the resources: the legacy `compute_resource` is cleared (`0ACU`), the reserved-node pair takes over the compute, and `product_version` is refreshed to `EnterpriseVersion`. `compute_resource`, `storage_resource` and `product_version` are Optional+Computed, so the re-shaped values do not raise a diff while they stay unset in the configuration; from version 2.9.0 the exact LegacyForm values captured during the conversion also do not raise a diff when they remain in the configuration. Setting `compute_resource` or `storage_resource` to a different value after the conversion is a new scaling request and is sent to `ModifyDBCluster`; when the new values are set in the same configuration as the conversion, the provider sends them in a second request after the conversion reaches `Running`. The service either applies the scaling or returns its own validation error.
 * `product_version` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The edition of the cluster. Valid values:
   - `BasicVersion`: Basic Edition.
   - `EnterpriseVersion`: Enterprise Edition.
@@ -89,9 +91,9 @@ The following arguments are supported:
 * `reserved_node_size` - (Optional, Computed, String, Available since v1.245.0) The specifications of reserved resource nodes.
 * `reserved_node_count` - (Optional, Computed, Int, Available since v1.245.0) The number of reserved resource nodes.
 * `routing_controller_node_size` - (Optional, Computed, String, Available since v2.9.0) The specifications of the routing controller (RC) node, in ACU. The value is a numeric string, such as `4`. The available specifications are subject to the sales configuration of the destination region.
-* `routing_controller_node_count_paid` - (Optional, Computed, Int, Available since v2.9.0) The number of purchased routing controller (RC) nodes. Valid values: `1` to `128`.
+* `routing_controller_node_count_paid` - (Optional, Computed, Int, Available since v2.9.0) The number of purchased routing controller (RC) nodes. Valid values: `1` to `128` when the cluster is created, and `0` to `128` when the cluster is modified (the modification accepts `0` to scale the paid RC nodes down to zero).
 
-  -> **NOTE:** From version v2.9.0, the RC parameters `routing_controller_node_size` and `routing_controller_node_count_paid` must be specified together when you purchase a cluster with RC nodes; the server rejects a request that contains only one of them. Both parameters can be modified after resource creation, and must also be changed together.
+  -> **NOTE:** From version v2.9.0, the RC parameters `routing_controller_node_size` and `routing_controller_node_count_paid` must be specified together when you purchase a cluster with RC nodes; the server rejects a request that contains only one of them. Both parameters can be modified after resource creation. An update request always includes both values; when only one is changed in configuration, the other is taken from the current state.
 * `disk_encryption` - (Optional, Bool, ForceNew, Available since v1.245.0) Specifies whether to enable disk encryption. Valid values: `true`, `false`.
 * `kms_id` - (Optional, ForceNew, String, Available since v1.245.0) The ID of the key that is used to encrypt disk data. `kms_id` is valid only when `disk_encryption` is set to `true`.
 * `security_ips` - (Optional, Computed, String, Available since v1.198.0) The IP addresses in an IP address whitelist of a cluster. Separate multiple IP addresses with commas (,). You can add a maximum of 500 different IP addresses to a whitelist. The entries in the IP address whitelist must be in one of the following formats:
@@ -141,6 +143,8 @@ The following attributes are exported:
 * `create_time` - (String) The createTime of the cluster.
 * `ssl_connection_string` - (String, Available since v2.9.0) The SSL connection string of the cluster.
 * `ssl_expire_time` - (String, Available since v2.9.0) The expiration time of the SSL certificate.
+* `conversion_legacy_compute_resource` - (String, Available since v2.9.0) The LegacyForm compute value captured during the in-place conversion, used only to distinguish conversion residue from later scaling.
+* `conversion_legacy_storage_resource` - (String, Available since v2.9.0) The LegacyForm storage value captured during the in-place conversion, used only to distinguish conversion residue from later scaling.
 
 ## Timeouts
 

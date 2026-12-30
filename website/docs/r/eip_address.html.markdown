@@ -19,7 +19,7 @@ For information about EIP Address and how to use it, see [What is Address](https
 
 -> **NOTE:** Available since v1.126.0.
 
--> **NOTE:** Destroying a `Subscription` instance fails with an error since v1.295.0. To destroy it, unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
+-> **NOTE:** Destroying a `Subscription` instance fails with an error since v1.295.0. To destroy it, set `force_delete = true` to convert it automatically to `PayAsYouGo` before deletion (available since v2.9.0), or unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
 
 ## Example Usage
 
@@ -50,9 +50,7 @@ resource "alicloud_eip_address" "default" {
 
 ### Deleting `alicloud_eip_address` or removing it from your configuration
 
-The `alicloud_eip_address` resource allows you to manage  `payment_type = "Subscription"`  instance, but Terraform cannot destroy it.
-Deleting the subscription resource or removing it from your configuration will remove it from your state file and management, but will not destroy the Instance.
-You can resume managing the subscription instance via the AlibabaCloud Console.
+The `alicloud_eip_address` resource allows you to manage `payment_type = "Subscription"` instances, but Terraform cannot destroy them by default. Running `terraform destroy` fails with an error and the instance remains in the state. To release the instance, set `force_delete = true` to convert it automatically to `PayAsYouGo` before deletion (available since v2.9.0). You can also unsubscribe the instance in the Alibaba Cloud console or wait for it to expire; to remove it from the state only, run `terraform state rm`.
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_eip_address&spm=docs.r.eip_address.example&intl_lang=EN_US)
 
@@ -90,6 +88,8 @@ The following arguments are supported:
   The description must be 2 to 256 characters in length. The description must start with a letter but cannot start with `http://` or `https://`.
 
   -> **NOTE:**   You cannot specify this parameter if you create a subscription EIP.
+
+* `force_delete` - (Optional, Bool, Available since v2.9.0) Used to forcibly delete a `Subscription` instance. When set to `true`, the instance is converted to `PayAsYouGo` before deletion, which settles the remaining subscription period. Defaults to `false`.
 
 * `high_definition_monitor_log_status` - (Optional, ForceNew, Computed, String) The status of fine-grained monitoring. Valid values:
   - `ON`

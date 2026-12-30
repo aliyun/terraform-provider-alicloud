@@ -62,8 +62,18 @@ func TestAccAliCloudCSKubernetesNodePool_basic(t *testing.T) {
 							"name":     name,
 						},
 					},
-					"tags":                  map[string]interface{}{"Created": "TF", "Foo": "Bar"},
-					"management":            []map[string]string{{"auto_repair": "true", "auto_upgrade": "true", "surge": "0", "surge_percentage": "10", "max_unavailable": "0"}},
+					"tags": map[string]interface{}{"Created": "TF", "Foo": "Bar"},
+					"management": []map[string]interface{}{{
+						"auto_repair":      "true",
+						"auto_upgrade":     "true",
+						"surge":            "0",
+						"surge_percentage": "10",
+						"max_unavailable":  "0",
+						"auto_upgrade_policy": []map[string]interface{}{{
+							"auto_upgrade_kubelet": "true",
+							"auto_upgrade_runtime": "true",
+						}},
+					}},
 					"image_type":            "AliyunLinux3ContainerOptimized",
 					"security_hardening_os": "true",
 					"cpu_policy":            "none",
@@ -72,34 +82,72 @@ func TestAccAliCloudCSKubernetesNodePool_basic(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"name":                          name,
-						"cluster_id":                    acctest.CHECKSET,
-						"vswitch_ids.#":                 "1",
-						"instance_types.#":              "2",
-						"desired_size":                  "1",
-						"key_name":                      acctest.CHECKSET,
-						"system_disk_category":          "cloud_efficiency",
-						"system_disk_size":              "40",
-						"install_cloud_monitor":         "false",
-						"data_disks.#":                  "1",
-						"data_disks.0.size":             "100",
-						"data_disks.0.category":         "cloud_ssd",
-						"data_disks.0.name":             name,
-						"tags.%":                        "2",
-						"tags.Created":                  "TF",
-						"tags.Foo":                      "Bar",
-						"management.#":                  "1",
-						"management.0.auto_repair":      "true",
-						"management.0.auto_upgrade":     "true",
-						"management.0.surge":            "0",
-						"management.0.surge_percentage": "10",
-						"management.0.max_unavailable":  "0",
-						"security_group_ids.#":          "1",
-						"image_type":                    "AliyunLinux3ContainerOptimized",
-						"security_hardening_os":         "true",
-						"cpu_policy":                    "none",
-						"spot_strategy":                 "NoSpot",
-						"rds_instances.#":               "1",
+						"name":                               name,
+						"cluster_id":                         acctest.CHECKSET,
+						"vswitch_ids.#":                      "1",
+						"instance_types.#":                   "2",
+						"desired_size":                       "1",
+						"key_name":                           acctest.CHECKSET,
+						"system_disk_category":               "cloud_efficiency",
+						"system_disk_size":                   "40",
+						"install_cloud_monitor":              "false",
+						"data_disks.#":                       "1",
+						"data_disks.0.size":                  "100",
+						"data_disks.0.category":              "cloud_ssd",
+						"data_disks.0.name":                  name,
+						"tags.%":                             "2",
+						"tags.Created":                       "TF",
+						"tags.Foo":                           "Bar",
+						"management.#":                       "1",
+						"management.0.auto_repair":           "true",
+						"management.0.auto_upgrade":          "true",
+						"management.0.surge":                 "0",
+						"management.0.surge_percentage":      "10",
+						"management.0.max_unavailable":       "0",
+						"management.0.auto_upgrade_policy.#": "1",
+						"management.0.auto_upgrade_policy.0.auto_upgrade_kubelet": "true",
+						"management.0.auto_upgrade_policy.0.auto_upgrade_runtime": "true",
+						"security_group_ids.#":  "1",
+						"image_type":            "AliyunLinux3ContainerOptimized",
+						"security_hardening_os": "true",
+						"cpu_policy":            "none",
+						"spot_strategy":         "NoSpot",
+						"rds_instances.#":       "1",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password"},
+			},
+			{
+				// Regression for auto_upgrade_policy declared without
+				// auto_upgrade_runtime: the attribute is Optional+Computed
+				// with an API-side default, so an omitted value must not be
+				// sent as false on update, the API default true must be kept,
+				// and the read value must not leave a perpetual diff. The
+				// max_unavailable change drives a real management update so
+				// the omitted runtime value is exercised on the update path.
+				Config: testAccConfig(map[string]interface{}{
+					"management": []map[string]interface{}{{
+						"auto_repair":      "true",
+						"auto_upgrade":     "true",
+						"surge":            "0",
+						"surge_percentage": "10",
+						"max_unavailable":  "1",
+						"auto_upgrade_policy": []map[string]interface{}{
+							{"auto_upgrade_kubelet": "true"},
+						},
+					}},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"management.0.auto_upgrade_policy.#":                      "1",
+						"management.0.auto_upgrade_policy.0.auto_upgrade_kubelet": "true",
+						"management.0.auto_upgrade_policy.0.auto_upgrade_runtime": "true",
+						"management.0.max_unavailable":                            "1",
 					}),
 				),
 			},
@@ -132,7 +180,17 @@ func TestAccAliCloudCSKubernetesNodePool_basic(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"desired_size": "2",
-					"management":   []map[string]string{{"auto_repair": "true", "auto_upgrade": "true", "surge": "1", "surge_percentage": "20", "max_unavailable": "1"}},
+					"management": []map[string]interface{}{{
+						"auto_repair":      "true",
+						"auto_upgrade":     "true",
+						"surge":            "1",
+						"surge_percentage": "20",
+						"max_unavailable":  "1",
+						"auto_upgrade_policy": []map[string]interface{}{{
+							"auto_upgrade_kubelet": "true",
+							"auto_upgrade_runtime": "false",
+						}},
+					}},
 					"data_disks": []map[string]string{
 						{
 							"size":     "40",
@@ -140,22 +198,32 @@ func TestAccAliCloudCSKubernetesNodePool_basic(t *testing.T) {
 							"name":     name + "_update",
 						},
 					},
+					"depends_on": []string{"alicloud_cs_kubernetes_addon.nlc", "alicloud_cs_kubernetes_addon.npd"},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"desired_size":                  "2",
-						"data_disks.#":                  "1",
-						"data_disks.0.size":             "40",
-						"data_disks.0.category":         "cloud_ssd",
-						"data_disks.0.name":             name + "_update",
-						"management.#":                  "1",
-						"management.0.auto_repair":      "true",
-						"management.0.auto_upgrade":     "true",
-						"management.0.surge":            "1",
-						"management.0.surge_percentage": "20",
-						"management.0.max_unavailable":  "1",
+						"desired_size":                       "2",
+						"data_disks.#":                       "1",
+						"data_disks.0.size":                  "40",
+						"data_disks.0.category":              "cloud_ssd",
+						"data_disks.0.name":                  name + "_update",
+						"management.#":                       "1",
+						"management.0.auto_repair":           "true",
+						"management.0.auto_upgrade":          "true",
+						"management.0.surge":                 "1",
+						"management.0.surge_percentage":      "20",
+						"management.0.max_unavailable":       "1",
+						"management.0.auto_upgrade_policy.#": "1",
+						"management.0.auto_upgrade_policy.0.auto_upgrade_kubelet": "true",
+						"management.0.auto_upgrade_policy.0.auto_upgrade_runtime": "false",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password"},
 			},
 			// check: remove nodes
 			{
@@ -1800,7 +1868,6 @@ locals {
   vswitch_id = alicloud_vswitch.vswitch.id
   cluster_id =  length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? data.alicloud_cs_managed_kubernetes_clusters.default.ids.0 : alicloud_cs_managed_kubernetes.default.0.id
 }
-
 
 `, name)
 }
@@ -8478,35 +8545,54 @@ data "alicloud_zones" "default" {
   available_resource_creation = "VSwitch"
 }
 
+# Pin the family so that re-reading the data source during plan cannot pick a
+# different, cheaper type (ecs.r5.large and ecs.c5.large kept alternating
+# between runs, leaving a non-empty plan that forced replacement of the
+# capacity reservation and elasticity assurance; taskId 81438) and leave a
+# non-empty plan behind. Same pattern as
+# resourceAutoRepairPolicyNodePoolConfigDependence.
 data "alicloud_instance_types" "cloud_essd" {
   availability_zone    = data.alicloud_zones.default.zones.0.id
   kubernetes_node_role = "Worker"
   system_disk_category = "cloud_essd"
+  instance_type_family = "ecs.r5"
+  cpu_core_count       = 2
+  memory_size          = 16
+  sorted_by            = "Price"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING-ACK$"
-}
-
-data "alicloud_vswitches" "vsw1" {
-  vpc_id     = data.alicloud_vpcs.default.ids.0
-  cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "10.4.0.0/16"
 }
 
 resource "alicloud_vswitch" "vsw1" {
-  count      = length(data.alicloud_vswitches.vsw1.ids) > 0 ? 0 : 1
-  vpc_id     = data.alicloud_vpcs.default.ids.0
-  cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
-  zone_id    = data.alicloud_zones.default.zones.0.id
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 8)
+  zone_id      = data.alicloud_zones.default.zones.0.id
+  vswitch_name = var.name
 }
 
+# The stock fixture matched a resident shared cluster with "^cluster-" and a
+# resident VPC with "default-NODELETING-ACK", but no ACC pool account
+# currently holds a matching cluster in cn-hangzhou, so the plan failed with
+# Invalid index on cluster_id (integration run 103733262, taskId 81315).
+# Follow the sibling node pool fixtures: reuse a resident "Default*" cluster
+# when present, otherwise create an isolated cluster for this test.
 data "alicloud_cs_managed_kubernetes_clusters" "default" {
-  name_regex = "^cluster-"
+  name_regex = "^Default"
 }
 
-data "alicloud_cs_kubernetes_version" "default" {
-  cluster_type = "ManagedKubernetes"
-  profile      = "Default"
+resource "alicloud_cs_managed_kubernetes" "default" {
+  count                     = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? 0 : 1
+  name                      = var.name
+  cluster_spec              = "ack.pro.small"
+  worker_vswitch_ids        = [alicloud_vswitch.vsw1.id]
+  new_nat_gateway           = false
+  pod_cidr                  = cidrsubnet("10.0.0.0/8", 8, 36)
+  service_cidr              = cidrsubnet("172.16.0.0/16", 4, 7)
+  slb_internet_enabled      = true
+  is_enterprise_security_group = true
 }
 
 # Target mode private pool generated by a capacity reservation service.
@@ -8532,11 +8618,18 @@ resource "alicloud_ecs_elasticity_assurance" "default" {
   instance_type                       = [data.alicloud_instance_types.cloud_essd.instance_types.0.id]
   period_unit                         = "Month"
   assurance_times                     = "Unlimited"
+  # RefundInstance releases an assurance only after roughly 15-25 minutes
+  # (both residual pools from taskIds 81384 and 81438 showed Status Released
+  # well after the run ended), so the 5-minute default delete timeout expires
+  # while the pool is still Active and fails the post-test destroy.
+  timeouts {
+    delete = "40m"
+  }
 }
 
 locals {
-  cluster_id                = data.alicloud_cs_managed_kubernetes_clusters.default.ids.0
-  vsw1                      = length(data.alicloud_vswitches.vsw1.ids) > 0 ? data.alicloud_vswitches.vsw1.ids[0] : concat(alicloud_vswitch.vsw1.*.id, [""])[0]
+  cluster_id                = length(data.alicloud_cs_managed_kubernetes_clusters.default.ids) > 0 ? data.alicloud_cs_managed_kubernetes_clusters.default.ids.0 : alicloud_cs_managed_kubernetes.default.0.id
+  vsw1                      = alicloud_vswitch.vsw1.id
   capacity_reservation_id   = alicloud_ecs_capacity_reservation.default.id
   elasticity_assurance_id   = alicloud_ecs_elasticity_assurance.default.elasticity_assurance_id
 }

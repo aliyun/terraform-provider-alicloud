@@ -1379,17 +1379,3 @@ func phaseRulesChecked(object map[string]interface{}, phase string) ([]map[strin
 	}
 	return result, nil
 }
-
-func intValue(value interface{}) int64 {
-	switch typed := value.(type) {
-	case float64:
-		return int64(typed)
-	case int64:
-		return typed
-	case int:
-		return int64(typed)
-	case int32:
-		return int64(typed)
-	}
-	return 0
-}

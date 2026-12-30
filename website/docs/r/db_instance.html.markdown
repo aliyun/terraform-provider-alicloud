@@ -14,9 +14,13 @@ For information about RDS and how to use it, see [What is ApsaraDB for RDS](http
 
 -> **NOTE:** This resource has a fatal bug in the version v1.155.0. If you want to use new feature, please upgrade it to v1.156.0.
 
--> **NOTE:** Available since v1.155.0.
+-> **NOTE:** Available since v1.155.0. The SQL Server Alibaba Cloud managed certificate mode (Available since v2.9.0) can be used by omitting all SQL Server certificate fields.
 
 -> **NOTE:** Destroying a `PrePaid` instance fails with an error since v2.1.0. To destroy it, set `force_delete` to `true` to convert the instance to `PostPaid` before deletion, or convert it by setting `instance_charge_type` to `PostPaid` and re-applying. To remove the instance from the state only, run `terraform state rm`.
+
+-> **NOTE:** The MySQL `cluster` example below is for new instances; it does not migrate or rename existing `Finance` instances.
+
+-> **NOTE:** SQL Server Serverless with `2019_std_sl` is no longer available for new purchases. The SQL Server 2019 standard High Availability example below uses `Postpaid` billing and does not migrate an existing Serverless instance.
 
 ## Example Usage
 
@@ -37,6 +41,10 @@ terraform {
   }
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
@@ -50,8 +58,12 @@ data "alicloud_db_instance_classes" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   category                 = "Basic"
+  db_instance_class        = "mysql.n2.medium.1"
   db_instance_storage_type = "cloud_essd"
   instance_charge_type     = "PostPaid"
+}
+locals {
+  available_instance_classes = [for class in data.alicloud_db_instance_classes.example.instance_classes : class if length(regexall("^mysql\\.", class.instance_class)) > 0]
 }
 
 resource "alicloud_vpc" "example" {
@@ -67,15 +79,15 @@ resource "alicloud_vswitch" "example" {
 }
 
 resource "alicloud_security_group" "example" {
-  name   = "terraform-example"
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = "terraform-example"
+  vpc_id              = alicloud_vpc.example.id
 }
 
 resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
-  instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
+  instance_type            = local.available_instance_classes.0.instance_class
+  instance_storage         = local.available_instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = "terraform-example"
   vswitch_id               = alicloud_vswitch.example.id
@@ -103,6 +115,10 @@ terraform {
   }
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
@@ -116,8 +132,12 @@ data "alicloud_db_instance_classes" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   category                 = "Basic"
+  db_instance_class        = "mysql.n2.medium.1"
   db_instance_storage_type = "cloud_essd"
   instance_charge_type     = "PostPaid"
+}
+locals {
+  available_instance_classes = [for class in data.alicloud_db_instance_classes.example.instance_classes : class if length(regexall("^mysql\\.", class.instance_class)) > 0]
 }
 
 resource "alicloud_vpc" "example" {
@@ -133,15 +153,15 @@ resource "alicloud_vswitch" "example" {
 }
 
 resource "alicloud_security_group" "example" {
-  name   = "terraform-example"
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = "terraform-example"
+  vpc_id              = alicloud_vpc.example.id
 }
 
 resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
-  instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
+  instance_type            = local.available_instance_classes.0.instance_class
+  instance_storage         = local.available_instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = "terraform-example"
   vswitch_id               = alicloud_vswitch.example.id
@@ -176,11 +196,15 @@ terraform {
   }
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_charge_type     = "PostPaid"
-  category                 = "Basic"
+  category                 = "HighAvailability"
   db_instance_storage_type = "cloud_essd"
 }
 
@@ -188,9 +212,13 @@ data "alicloud_db_instance_classes" "example" {
   zone_id                  = data.alicloud_db_zones.example.zones.0.id
   engine                   = "MySQL"
   engine_version           = "8.0"
-  category                 = "Basic"
+  category                 = "HighAvailability"
+  db_instance_class        = "mysql.n2.medium.2c"
   db_instance_storage_type = "cloud_essd"
   instance_charge_type     = "PostPaid"
+}
+locals {
+  available_instance_classes = [for class in data.alicloud_db_instance_classes.example.instance_classes : class if length(regexall("^mysql\\.", class.instance_class)) > 0]
 }
 
 resource "alicloud_vpc" "example" {
@@ -207,13 +235,14 @@ resource "alicloud_vswitch" "example" {
 }
 
 resource "alicloud_security_group" "example" {
-  name   = "terraform-example"
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = "terraform-example"
+  vpc_id              = alicloud_vpc.example.id
 }
 
 resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
+  category                 = "HighAvailability"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
   instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
@@ -265,6 +294,9 @@ data "alicloud_db_instance_classes" "example" {
   instance_charge_type     = "PostPaid"
   db_instance_storage_type = "cloud_essd"
 }
+locals {
+  available_instance_classes = [for class in data.alicloud_db_instance_classes.example.instance_classes : class if length(regexall("^mysql\\.", class.instance_class)) > 0]
+}
 
 resource "alicloud_vpc" "example" {
   vpc_name   = var.name
@@ -288,8 +320,8 @@ resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   category                 = "HighAvailability"
-  instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
+  instance_type            = local.available_instance_classes.0.instance_class
+  instance_storage         = local.available_instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = var.name
   vswitch_id               = join(",", alicloud_vswitch.example.*.id)
@@ -300,7 +332,7 @@ resource "alicloud_db_instance" "example" {
 }
 ```
 
-### Create an Enterprise Edition RDS MySQL Instance
+### Create a Cluster Edition RDS MySQL Instance
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_db_instance&exampleId=d6a43bad-8e5c-dc3e-ce0e-598136e9cdbb2315fbe8&activeTab=example&spm=docs.r.db_instance.4.d6a43bad8e&intl_lang=EN_US" target="_blank">
@@ -321,19 +353,29 @@ variable "name" {
   default = "tf-example"
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_charge_type     = "PostPaid"
-  db_instance_storage_type = "local_ssd"
+  category                 = "cluster"
+  db_instance_storage_type = "cloud_essd"
 }
 
 data "alicloud_db_instance_classes" "example" {
   zone_id                  = data.alicloud_db_zones.example.zones.0.id
   engine                   = "MySQL"
   engine_version           = "8.0"
-  db_instance_storage_type = "local_ssd"
+  category                 = "cluster"
+  db_instance_class        = "mysql.n2.medium.xc"
+  db_instance_storage_type = "cloud_essd"
   instance_charge_type     = "PostPaid"
+}
+locals {
+  available_instance_classes = [for class in data.alicloud_db_instance_classes.example.instance_classes : class if length(regexall("^mysql\\.", class.instance_class)) > 0]
 }
 
 resource "alicloud_vpc" "example" {
@@ -357,14 +399,14 @@ resource "alicloud_security_group" "example" {
 resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
-  category                 = "Finance"
-  instance_type            = "mysql.n2.xlarge.25"
-  instance_storage         = "20"
+  category                 = "cluster"
+  instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = var.name
   vswitch_id               = join(",", alicloud_vswitch.example.*.id)
   monitoring_period        = "60"
-  db_instance_storage_type = "local_ssd"
+  db_instance_storage_type = "cloud_essd"
   zone_id                  = data.alicloud_db_zones.example.zones.0.id
   zone_id_slave_a          = data.alicloud_db_zones.example.zones.1.id
 }
@@ -403,14 +445,26 @@ data "alicloud_db_zones" "example" {
   db_instance_storage_type = "cloud_essd"
 }
 
+locals {
+  zone_id = coalesce(
+    one([for id in data.alicloud_db_zones.example.ids : id if id == "cn-hangzhou-j"]),
+    one([for id in data.alicloud_db_zones.example.ids : id if id == "cn-hangzhou-k"]),
+    data.alicloud_db_zones.example.ids[0],
+  )
+}
+
 data "alicloud_db_instance_classes" "example" {
-  zone_id                  = data.alicloud_db_zones.example.ids.1
+  zone_id                  = local.zone_id
   engine                   = "MySQL"
   engine_version           = "8.0"
   category                 = "serverless_basic"
+  db_instance_class        = "mysql.n2.serverless.1c"
   db_instance_storage_type = "cloud_essd"
   instance_charge_type     = "Serverless"
   commodity_code           = "rds_serverless_public_cn"
+}
+locals {
+  available_instance_classes = [for class in data.alicloud_db_instance_classes.example.instance_classes : class if length(regexall("^mysql\\.", class.instance_class)) > 0]
 }
 
 resource "alicloud_vpc" "example" {
@@ -421,18 +475,18 @@ resource "alicloud_vpc" "example" {
 resource "alicloud_vswitch" "example" {
   vpc_id       = alicloud_vpc.example.id
   cidr_block   = "172.16.0.0/24"
-  zone_id      = data.alicloud_db_zones.example.ids.1
+  zone_id      = local.zone_id
   vswitch_name = var.name
 }
 
 resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
-  instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
+  instance_storage         = local.available_instance_classes.0.storage_range.0.min
+  instance_type            = local.available_instance_classes.0.instance_class
   instance_charge_type     = "Serverless"
   instance_name            = var.name
-  zone_id                  = data.alicloud_db_zones.example.ids.1
+  zone_id                  = local.zone_id
   vswitch_id               = alicloud_vswitch.example.id
   db_instance_storage_type = "cloud_essd"
   category                 = "serverless_basic"
@@ -479,8 +533,17 @@ data "alicloud_db_zones" "example" {
   db_instance_storage_type = "cloud_essd"
 }
 
+locals {
+  zone_id = coalesce(
+    one([for id in data.alicloud_db_zones.example.ids : id if id == "cn-hangzhou-b"]),
+    one([for id in data.alicloud_db_zones.example.ids : id if id == "cn-hangzhou-j"]),
+    one([for id in data.alicloud_db_zones.example.ids : id if id == "cn-hangzhou-k"]),
+    data.alicloud_db_zones.example.ids[0],
+  )
+}
+
 data "alicloud_db_instance_classes" "example" {
-  zone_id                  = data.alicloud_db_zones.example.ids.1
+  zone_id                  = local.zone_id
   engine                   = "PostgreSQL"
   engine_version           = "14.0"
   category                 = "serverless_basic"
@@ -489,12 +552,16 @@ data "alicloud_db_instance_classes" "example" {
   commodity_code           = "rds_serverless_public_cn"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "example" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
 }
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_db_zones.example.ids.1
+
+resource "alicloud_vswitch" "example" {
+  vswitch_name = var.name
+  vpc_id       = alicloud_vpc.example.id
+  zone_id      = local.zone_id
+  cidr_block   = "172.16.0.0/24"
 }
 
 resource "alicloud_db_instance" "example" {
@@ -504,8 +571,8 @@ resource "alicloud_db_instance" "example" {
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
   instance_charge_type     = "Serverless"
   instance_name            = var.name
-  zone_id                  = data.alicloud_db_zones.example.ids.1
-  vswitch_id               = data.alicloud_vswitches.default.ids.0
+  zone_id                  = local.zone_id
+  vswitch_id               = alicloud_vswitch.example.id
   db_instance_storage_type = "cloud_essd"
   category                 = "serverless_basic"
   serverless_config {
@@ -515,7 +582,7 @@ resource "alicloud_db_instance" "example" {
 }
 ```
 
-### Create a Serverless RDS SQLServer Instance
+### Create a High Availability RDS SQLServer Instance with auto upgrade minor version
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_db_instance&exampleId=1b056009-c0c0-8b06-5c28-a9f20c80f344d64f33d0&activeTab=example&spm=docs.r.db_instance.7.1b056009c0&intl_lang=EN_US" target="_blank">
@@ -542,20 +609,20 @@ provider "alicloud" {
 
 data "alicloud_db_zones" "example" {
   engine                   = "SQLServer"
-  engine_version           = "2019_std_sl"
-  instance_charge_type     = "Serverless"
-  category                 = "serverless_ha"
+  engine_version           = "2019_std_ha"
+  instance_charge_type     = "PostPaid"
+  category                 = "HighAvailability"
   db_instance_storage_type = "cloud_essd"
 }
 
 data "alicloud_db_instance_classes" "example" {
-  zone_id                  = data.alicloud_db_zones.example.ids.1
+  zone_id                  = data.alicloud_db_zones.example.ids.0
   engine                   = "SQLServer"
-  engine_version           = "2019_std_sl"
-  category                 = "serverless_ha"
+  engine_version           = "2019_std_ha"
+  category                 = "HighAvailability"
+  db_instance_class        = "mssql.x4.medium.s2"
   db_instance_storage_type = "cloud_essd"
-  instance_charge_type     = "Serverless"
-  commodity_code           = "rds_serverless_public_cn"
+  instance_charge_type     = "PostPaid"
 }
 
 resource "alicloud_vpc" "example" {
@@ -564,28 +631,26 @@ resource "alicloud_vpc" "example" {
 }
 
 resource "alicloud_vswitch" "example" {
+  count        = 2
   vpc_id       = alicloud_vpc.example.id
-  cidr_block   = "172.16.0.0/24"
-  zone_id      = data.alicloud_db_zones.example.ids.1
-  vswitch_name = var.name
+  cidr_block   = format("172.16.%d.0/24", count.index + 1)
+  zone_id      = data.alicloud_db_zones.example.ids[count.index]
+  vswitch_name = format("%s_%d", var.name, count.index)
 }
 
 resource "alicloud_db_instance" "example" {
-  engine                   = "SQLServer"
-  engine_version           = "2019_std_sl"
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
-  instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_charge_type     = "Serverless"
-  instance_name            = var.name
-  zone_id                  = data.alicloud_db_zones.example.ids.1
-  zone_id_slave_a          = data.alicloud_db_zones.example.ids.1
-  vswitch_id               = join(",", [alicloud_vswitch.example.id, alicloud_vswitch.example.id])
-  db_instance_storage_type = "cloud_essd"
-  category                 = "serverless_ha"
-  serverless_config {
-    max_capacity = 8
-    min_capacity = 2
-  }
+  engine                     = "SQLServer"
+  engine_version             = "2019_std_ha"
+  instance_storage           = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
+  instance_type              = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
+  instance_charge_type       = "Postpaid"
+  instance_name              = var.name
+  zone_id                    = data.alicloud_db_zones.example.ids.0
+  zone_id_slave_a            = data.alicloud_db_zones.example.ids.1
+  vswitch_id                 = join(",", alicloud_vswitch.example.*.id)
+  db_instance_storage_type   = "cloud_essd"
+  category                   = "HighAvailability"
+  auto_upgrade_minor_version = "Auto"
 }
 
 ```
@@ -605,6 +670,10 @@ variable "name" {
   default = "terraform-example"
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
@@ -621,37 +690,31 @@ data "alicloud_db_instance_classes" "example" {
   db_instance_storage_type = "cloud_essd"
   instance_charge_type     = "PostPaid"
 }
-
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
-}
-
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_db_zones.example.zones.0.id
-}
-
-resource "alicloud_vswitch" "this" {
-  count        = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vswitch_name = var.name
-  vpc_id       = data.alicloud_vpcs.default.ids.0
-  zone_id      = data.alicloud_db_zones.example.zones.0.id
-  cidr_block   = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
-}
-
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this[*].id, [""])[0]
+  available_instance_classes = [for class in data.alicloud_db_instance_classes.example.instance_classes : class if length(regexall("^mysql\\.", class.instance_class)) > 0]
+}
+
+resource "alicloud_vpc" "example" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
+}
+
+resource "alicloud_vswitch" "example" {
+  vswitch_name = var.name
+  vpc_id       = alicloud_vpc.example.id
+  zone_id      = data.alicloud_db_zones.example.zones.0.id
+  cidr_block   = "172.16.0.0/24"
 }
 
 resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   db_instance_storage_type = "cloud_essd"
-  instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
+  instance_type            = local.available_instance_classes.0.instance_class
+  instance_storage         = local.available_instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = var.name
-  vswitch_id               = local.vswitch_id
+  vswitch_id               = alicloud_vswitch.example.id
   security_ips             = ["10.0.0.1"]
 
   db_instance_ip_arrays {
@@ -810,9 +873,11 @@ The following arguments are supported:
 * `security_group_id` - (Deprecated, String) It has been deprecated from 1.69.0 and use `security_group_ids` instead.
 * `security_group_ids` - (Optional, Computed, List(string, Set) , Available since v1.69.0) The list IDs to join ECS Security Group. At most supports three security groups.
 * `maintain_time` - (Optional, Computed, String, Available since v1.56.0) Maintainable time period format of the instance: HH:MMZ-HH:MMZ (UTC time)
-* `auto_upgrade_minor_version` - (Optional, Computed, String, Available since v1.62.1) The upgrade method to use. Valid values:
+* `auto_upgrade_minor_version` - (Optional, Computed, String, Available since v1.62.1) The upgrade method to use. This parameter is supported for ApsaraDB RDS MySQL, PostgreSQL and SQL Server instances. Valid values:
   - `Auto`: Instances are automatically upgraded to a higher minor version.
   - `Manual`: Instances are forcibly upgraded to a higher minor version when the current version is unpublished.
+
+  If this argument is not set, it is not sent to the server and the server-side default applies. For PostgreSQL instances, only cloud disk instances support automatic minor engine version upgrades.
 
   See more [details and limitation](https://www.alibabacloud.com/help/doc-detail/123605.htm).
 * `upgrade_db_instance_kernel_version` - (Deprecated from v1.198.0, Bool)  Whether to upgrade a minor version of the kernel. Valid values:
@@ -828,20 +893,26 @@ The following arguments are supported:
 * `optimized_writes` - (Optional, Computed, String, Available since v1.245.0) Write optimization function switch. supported engine type: `MySQL`. Valid values:
   - `optimized`: Enable
   - `none`: Disable
-* `upgrade_time` - (Optional, String, Available since v1.126.0) The method to update the minor engine version. Defaults to `Immediate`. It is valid only when `target_minor_version` is changed. Valid values:
+* `upgrade_time` - (Optional, String, Available since v1.126.0) The method to update the minor engine version. Defaults to `Immediate`. It is valid when an upgrade is planned for `target_minor_version`. Valid values:
   - `Immediate`: The minor engine version is immediately updated.
   - `MaintainTime`: The minor engine version is updated during the maintenance window. For more information about how to change the maintenance window, see ModifyDBInstanceMaintainTime.
   - `SpecifyTime`: The minor engine version is updated at the point in time you specify.
-* `switch_time` - (Optional, String, Available since v1.126.0) The specific point in time when you want to perform the update. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. It is valid only when `target_minor_version` is changed. The time must be in UTC.
+* `switch_time` - (Optional, String, Available since v1.126.0) The specific point in time when you want to perform the update. Specify the time in the ISO 8601 standard in the `yyyy-MM-ddTHH:mm:ssZ` format. It is valid when an upgrade is planned for `target_minor_version`. The time must be in UTC.
 
   -> **NOTE:** This parameter takes effect only when you set the UpgradeTime parameter to SpecifyTime.
-* `target_minor_version` - (Optional, Computed, String, Available since v1.126.0) The minor engine version to which you want to update the instance. If you do not specify this parameter, the instance is updated to the latest minor engine version. You must specify the minor engine version in one of the following formats:
-  - `PostgreSQL`: rds_postgres_<Major engine version>00_<Minor engine version>. Example: rds_postgres_1200_20200830.
-  - `MySQL`: <RDS edition>_<Minor engine version>. Examples: rds_20200229, xcluster_20200229, and xcluster80_20200229. The following RDS editions are supported:
+* `target_minor_version` - (Optional, Computed, String, Available since v1.126.0) The minor engine version to which you want to update the instance. You must specify the minor engine version in one of the following formats:
+  - `PostgreSQL`: `rds_postgres_<Major engine version>00_<Minor engine version>`. Example: `rds_postgres_1200_20200830`. Babelfish-enabled instances append `_babelfish`, for example `rds_postgres_1500_20200101_babelfish`.
+  - `MySQL`: `<RDS edition>_<Minor engine version>`. Examples: `rds_20200229`, `xcluster_20200229`, and `xcluster80_20200229`. The following RDS editions are supported:
     * `rds`: The instance runs RDS Basic or High-availability Edition.
     * `xcluster`: The instance runs MySQL 5.7 on RDS Enterprise Edition.
     * `xcluster80`: The instance runs MySQL 8.0 on RDS Enterprise Edition.
-  - `SQLServer`: <Minor engine version>. Example: 15.0.4073.23.
+  - `SQLServer`: `<Minor engine version>`. Example: `15.0.4073.23`.
+
+  PostgreSQL minor version upgrades require a cloud-disk instance. SQL Server minor version upgrades are available only for SQL Server `2019` and are not supported for Serverless or shared instances, instances joined to Active Directory, instances using the simple recovery model, or instances with LinkedServer enabled. An upgrade can take an extended period and interrupt connections, and downgrades are not supported. Service-side eligibility errors are returned.
+
+  SQL Server host migration deletes privileged accounts and SSIS, SSAS, and SSRS programs and files on the original host; migrate or back up required accounts, programs, and files before upgrading. Preparation and upgrade can affect SQL Server Agent job scheduling. With `MaintainTime`, scheduled backups are disabled during the operation window. See [SQL Server minor version upgrade precautions](https://www.alibabacloud.com/help/en/rds/apsaradb-rds-for-sql-server/update-the-minor-engine-version-of-an-apsaradb-rds-for-sql-server-instance).
+
+  When explicitly configured, `target_minor_version` is the minimum acceptable minor version and is preserved across refresh. If `current_minor_version` is lower, the provider plans an in-place upgrade. If `current_minor_version` is equal to or higher than the target, the provider does not plan an upgrade or downgrade. When omitted, `target_minor_version` tracks the observed `current_minor_version` and does not request an upgrade on its own.
 
   -> **NOTE:** For more information about minor engine versions, see Release notes of minor AliPG versions, Release notes of minor AliSQL versions, and Release notes of minor engine versions of ApsaraDB RDS for SQL Server.
 * `zone_id_slave_a` - (Optional, ForceNew, Computed, String, Available since v1.101.0) The region ID of the secondary instance if you create a secondary instance. If you set this parameter to the same value as the ZoneId parameter, the instance is deployed in a single zone. Otherwise, the instance is deployed in multiple zones.
@@ -854,9 +925,11 @@ The following arguments are supported:
 
   -> **NOTE:** The attribute `ssl_action` will be ignored when setting `instance_charge_type = "Serverless"` for SQLServer, PostgreSQL or MariaDB.
 * `ssl_connection_string` - (Optional, Computed, String, Available since v1.198.0) The internal or public endpoint for which the server certificate needs to be created or updated.
-* `tde_status` - (Optional, Computed, String, Available since v1.90.0) The TDE(Transparent Data Encryption) status. After TDE is turned on, it cannot be turned off. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm). Valid values: `Enabled`, `Disabled`.
+* `tde_status` - (Optional, Computed, String, Available since v1.90.0) The TDE(Transparent Data Encryption) status. MySQL and PostgreSQL TDE cannot be turned off after enablement. SQL Server TDE can be disabled per database by removing database names from `tde_db_name`, or by setting `tde_status = "Disabled"` and removing the database names in the same update. Explicitly setting `tde_status = "Enabled"` requires a nonempty `tde_db_name`; explicitly setting `tde_status = "Disabled"` while retaining database names is rejected before any write. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm). Valid values:
+  - `Enabled`
+  - `Disabled`
 
-  -> **NOTE:** When creating an instance and enabling disk encryption, the value of encryption_key can only be a Key ID; it cannot be a ServiceKey. After the instance is created, you can manage the disk encryption using: ServiceKey, Key ID, or disabled.
+  -> **NOTE:** When creating an instance with a customer-managed disk-encryption key, set `encryption_key` to a Key ID and also set `role_arn`. To use a service-managed key at creation, set `role_arn` without `encryption_key`. After the instance is created, PostgreSQL disk encryption can use `ServiceKey`, a Key ID, or `disabled`.
 * `encryption_key` - (Optional, Computed, String, Available since v1.109.0) The key id of the KMS. Used for encrypting a disk if not null. Only for PostgreSQL, MySQL and SQLServer.
   When the instance is PostgreSQL, this parameter can be used to enable, modify, and disable cloud disk encryption.Value range:
   - `ServiceKey`: Enable disk encryption using the service-managed key (Default Service CMK) automatically generated by Alibaba Cloud RDS.
@@ -864,7 +937,9 @@ The following arguments are supported:
   - `disabled`: Turn off cloud disk encryption.
 
   -> **NOTE:** This parameter is available when the instance runs MySQL.
-* `tde_encryption_key` - (Optional, String, Available since v1.240.0) The ID of the custom key.
+* `tde_encryption_key` - (Optional, Computed, String, Available since v1.240.0) The ID of the custom key. Only supported when the instance runs MySQL or PostgreSQL with `tde_status = "Enabled"`. SQL Server TDE is configured with `tde_certificate`, `tde_private_key` and `tde_password` (customer-managed certificate) or with none of them (Alibaba Cloud managed certificate).
+
+  -> **NOTE:** MySQL and PostgreSQL TDE cannot be disabled after enablement. PostgreSQL TDE supports only custom keys in shared KMS and does not support KMS 3.0 dedicated-instance keys (`dkms_instance_id`). For PostgreSQL, replacing an existing nonempty key sends `IsRotate = true` and Update waits until the remote `UsedBy=TDE` key reaches the requested value. Removing a nonempty PostgreSQL key does not send a disable or rotation request: the remote instance continues using its existing key, and leaving the attribute omitted in subsequent configurations produces no diff. Changing this attribute for SQL Server likewise does not send a remote write request. For MySQL and PostgreSQL, Read backfills the key reported by `DescribeDBInstanceTDE`, so out-of-band changes and Import return the remote value. The attribute is Optional+Computed: removing it from the configuration retains the remote key without producing a diff. A MySQL key-only change does not trigger a rotation request.
 * `ca_type` - (Optional, Computed, String, Available since v1.124.1) The type of the server certificate. This parameter is supported only when the instance runs PostgreSQL or MySQL with standard or enhanced SSDs. If you set the SSLEnabled parameter to 1, the default value of this parameter is aliyun.
 
   -> **NOTE:** From version 1.231.0, `ca_type` starts to support `MySQL` engine. Value range:
@@ -903,12 +978,14 @@ The following arguments are supported:
   - Public endpoint: oss-<The ID of the region>.aliyuncs.com:<The name of the bucket>:<The name of the certificate file (The file name contains the extension.)>.
   - Internal endpoint: oss-<The ID of the region>-internal.aliyuncs.com:<The name of the bucket>:<The name of the certificate file (The file name contains the extension.)>.
 * `ssl_password` - (Optional, Sensitive, String, Available in 1.277.0) The password of the certificate.
-* `tde_private_key` - (Optional, Sensitive, String, Available in 1.277.0) The file that contains the private key of the certificate.<a class="workbench-show-detail toggle-down">.
-* `tde_certificate` - (Optional, Sensitive, String, Available in 1.277.0) The file that contains the certificate.<a class="workbench-show-detail toggle-down">.
-* `tde_password` - (Optional, Sensitive, String, Available in 1.277.0) The password of the certificate.
-* `tde_db_name` - (Optional, String, Available in 1.277.0) The name of the database for which you want to enable TDE. You can specify up to 50 database names in a single request. If you specify multiple database names, separate the database names with commas (,).
+* `tde_private_key` - (Optional, Sensitive, String, Available in 1.277.0) The public or internal OSS location of the private key file, in the form `oss-<region>.aliyuncs.com:<bucket>:<key>` or `oss-<region>-internal.aliyuncs.com:<bucket>:<key>`.<a class="workbench-show-detail toggle-down">.
+* `tde_certificate` - (Optional, Sensitive, String, Available in 1.277.0) The public or internal OSS location of the certificate file, in the form `oss-<region>.aliyuncs.com:<bucket>:<key>` or `oss-<region>-internal.aliyuncs.com:<bucket>:<key>`.<a class="workbench-show-detail toggle-down">.
+* `tde_password` - (Optional, Sensitive, String, Available in 1.277.0) The password that matches the private key.
 
-  -> **NOTE:** This parameter is available and must be specified only when the instance runs SQL Server 2019 SE or an Enterprise Edition of SQL Server.
+  -> **NOTE:** Configure `tde_certificate`, `tde_private_key` and `tde_password` together for a complete customer-managed certificate. Nonempty fields are also passed through independently to preserve previously accepted configurations. If all three are omitted when you enable TDE, the Alibaba Cloud managed certificate is used.
+* `tde_db_name` - (Optional, String, Available in 1.277.0) The name of the database for which you want to enable TDE. You can specify up to 50 database names in a single request. If you specify multiple database names, separate the database names with commas (,). For compatibility, separator-only values are treated as an empty database set; use an empty value or remove this argument as the preferred explicit form.
+
+  -> **NOTE:** This parameter is available and must be specified only when the instance runs SQL Server 2019 SE, 2022 SE, 2025 SE or an Enterprise Edition of SQL Server. The specified databases must already exist on the instance.
 
 * `server_cert` - (Optional, Computed, Sensitive, String, Available since v1.124.1) The content of the server certificate. This parameter is supported only when the instance runs PostgreSQL or MySQL with standard or enhanced SSDs. If you set the CAType parameter to custom, you must also specify this parameter.
 
@@ -982,7 +1059,7 @@ The following arguments are supported:
   - `cluster`: MySQL Cluster Edition. (Available since v1.202.0)
   - `serverless_basic`: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.200.0)
   - `serverless_standard`: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.204.0)
-  - `serverless_ha`: RDS Serverless High-availability Edition for SQL Server. (Available since v1.204.0)
+  - `serverless_ha`: RDS Serverless High-availability Edition for SQL Server. This value is retained for existing instances and is no longer available for new purchases. (Available since v1.204.0)
 
   -> **NOTE:** `zone_id_slave_a` and `zone_id_slave_b` can specify slave zone ids when creating the high-availability or enterprise edition instances. Meanwhile, `vswitch_id` needs to pass in the corresponding vswitch id to the slave zone by order (If the `vswitch_id` is not specified, the classic network version will be created). For example, `zone_id` = "zone-a" and `zone_id_slave_a` = "zone-c", `zone_id_slave_b` = "zone-b", then the `vswitch_id` must be "vsw-zone-a,vsw-zone-c,vsw-zone-b". Of course, you can also choose automatic allocation , for example, `zone_id` = "zone-a" and `zone_id_slave_a` = "Auto",`zone_id_slave_b` = "Auto", then the `vswitch_id` must be "vsw-zone-a,Auto,Auto". The list contains up to 2 slave zone ids , separated by commas.
 * `pg_hba_conf` - (Optional, Computed, List, Available since v1.155.0) The configuration of [AD domain](https://www.alibabacloud.com/help/en/doc-detail/349288.htm) . See [`pg_hba_conf`](#pg_hba_conf) below.
@@ -1002,7 +1079,7 @@ The following arguments are supported:
 * `serverless_config` - (Optional, List, Available since v1.200.0) The settings of the serverless instance. This parameter is required when you create a serverless instance. This parameter takes effect only when you create an ApsaraDB RDS for Serverless instance. See [`serverless_config`](#serverless_config) below.
 * `role_arn` - (Optional, Computed, String, Available since v1.208.0) The Alibaba Cloud Resource Name (ARN) of the RAM role.
 
-  -> **NOTE:**  This parameter is not required when creating an instance running MySQL, PostgreSQL, or SQL Server.It is required only when you need to create an instance with cloud disk encryption enabled using a specified key ID.
+  -> **NOTE:** This parameter is not required when creating an instance running MySQL, PostgreSQL, or SQL Server without cloud disk encryption. It is required when creating an instance with cloud disk encryption enabled, whether using a specified key ID or the service-managed key.
   You can configure RAM authorization to require a RAM user to enable cloud disk encryption when the RAM user is used to create an instance. If cloud disk encryption is disabled during the instance creation, the creation operation fails. To complete the configuration, you can attach the following policy to the RAM user: {"Version":"1","Statement":[{"Effect":"Deny","Action":"rds:CreateDBInstance","Resource":"*","Condition":{"StringEquals":{"rds:DiskEncryptionRequired":"false"}}}]}
 * `direction` - (Optional, String, Available since v1.209.1) The instance configuration type. Valid values: `Up`, `Down`, `TempUpgrade`, `Serverless`
 * `bursting_enabled` - (Optional, Bool, Available since v1.242.0) Specifies whether to enable the I/O burst feature of general
@@ -1101,6 +1178,8 @@ The following attributes are exported:
 * `db_instance_type` - (String, Available since v1.197.0) The type of db instance.
 * `status` - (String, Available since v1.204.1) The status of db instance.
 * `create_time` - (String, Available since v1.204.1) The creation time of db instance.
+* `current_minor_version` - (Computed, String, Available since v2.9.0) The current minor engine version observed from the instance. It exposes drift from an explicitly configured `target_minor_version`; a higher observed version is not downgraded.
+* `target_minor_version_configured` - (Computed, Bool, Available since v2.9.0) Whether `target_minor_version` is explicitly configured. This internal configuration-intent marker distinguishes a configured target from the running kernel version observed after import or when the argument is omitted.
 * `templates` - (Computed, List, Available since v1.254.0) Whitelist Template Details.
 * `db_instance_ip_arrays_managed` - (Map, Computed, Available since v2.4.0) The provider-maintained ownership record for directly managed whitelist groups and their last confirmed addresses. It is used to decide whether a declared group may be updated or removed. Its keys and values are internal state data and must not be configured or relied upon as a stable user-facing representation.
 
@@ -1110,7 +1189,7 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 50 mins) Used when creating the db instance (until it reaches the initial `Running` status).
+* `create` - (Defaults to 90 mins) Used when creating the db instance (until it reaches the initial `Running` status).
 * `update` - (Defaults to 30 mins) Used when updating the db instance (until it reaches the initial `Running` status).
 * `delete` - (Defaults to 30 mins) Used when terminating the db instance.
 

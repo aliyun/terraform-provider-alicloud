@@ -21,6 +21,8 @@ For information about listener and how to use it, please see the following:
 
 -> **NOTE:** Available since v1.0.0.
 
+-> **NOTE:** If the SLB endpoint is not set through the provider `endpoints` block or the `SLB_ENDPOINT` environment variable, the provider resolves it through the Location service. When endpoint resolution fails, the resource returns an endpoint error instead of terminating the provider.
+
 ## Example Usage
 
 Basic Usage

@@ -35,10 +35,11 @@ func resourceAliCloudSlsLogtailConfig() *schema.Resource {
 		},
 		Schema: map[string]*schema.Schema{
 			"create_time": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
-				ForceNew: true,
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				ForceNew:         true,
+				DiffSuppressFunc: logtailConfigTimestampDiffSuppress,
 			},
 			"input_detail": {
 				Type:     schema.TypeString,
@@ -59,10 +60,11 @@ func resourceAliCloudSlsLogtailConfig() *schema.Resource {
 				ValidateFunc: validators.StringInSlice([]string{"plugin", "file"}, false),
 			},
 			"last_modify_time": {
-				Type:     schema.TypeInt,
-				Optional: true,
-				Computed: true,
-				ForceNew: true,
+				Type:             schema.TypeInt,
+				Optional:         true,
+				Computed:         true,
+				ForceNew:         true,
+				DiffSuppressFunc: logtailConfigTimestampDiffSuppress,
 			},
 			"log_sample": {
 				Type:     schema.TypeString,
@@ -86,17 +88,25 @@ func resourceAliCloudSlsLogtailConfig() *schema.Resource {
 							Optional: true,
 							ForceNew: true,
 						},
-						"endpoint": {
+						"telemetry_type": {
 							Type:     schema.TypeString,
 							Optional: true,
 							Computed: true,
 							ForceNew: true,
 						},
+						"endpoint": {
+							Type:             schema.TypeString,
+							Optional:         true,
+							Computed:         true,
+							ForceNew:         true,
+							DiffSuppressFunc: logtailConfigOutputEndpointDiffSuppress,
+						},
 						"region": {
-							Type:     schema.TypeString,
-							Optional: true,
-							Computed: true,
-							ForceNew: true,
+							Type:             schema.TypeString,
+							Optional:         true,
+							Computed:         true,
+							ForceNew:         true,
+							DiffSuppressFunc: logtailConfigOutputRegionDiffSuppress,
 						},
 					},
 				},
@@ -176,6 +186,10 @@ func resourceAliCloudSlsLogtailConfigCreate(d *schema.ResourceData, meta interfa
 		if logstoreName1 != nil && logstoreName1 != "" {
 			objectDataLocalMap["logstoreName"] = logstoreName1
 		}
+		telemetryType1, _ := jsonpath.Get("$[0].telemetry_type", v)
+		if telemetryType1 != nil && telemetryType1 != "" {
+			objectDataLocalMap["telemetryType"] = telemetryType1
+		}
 
 		request["outputDetail"] = objectDataLocalMap
 	}
@@ -244,6 +258,7 @@ func resourceAliCloudSlsLogtailConfigRead(d *schema.ResourceData, meta interface
 		outputDetailMap["endpoint"] = outputDetailRaw["endpoint"]
 		outputDetailMap["logstore_name"] = outputDetailRaw["logstoreName"]
 		outputDetailMap["region"] = outputDetailRaw["region"]
+		outputDetailMap["telemetry_type"] = outputDetailRaw["telemetryType"]
 
 		outputDetailMaps = append(outputDetailMaps, outputDetailMap)
 	}
@@ -335,4 +350,57 @@ func resourceAliCloudSlsLogtailConfigDelete(d *schema.ResourceData, meta interfa
 	}
 
 	return nil
+}
+
+// SLS owns creation and modification timestamps and overwrites configured values.
+func logtailConfigTimestampDiffSuppress(_, old, new string, d *schema.ResourceData) bool {
+	return old != new && d != nil && d.Id() != ""
+}
+
+// SLS may normalize generic output endpoints and regions to an availability-zone-qualified form.
+func logtailConfigOutputEndpointDiffSuppress(_, old, new string, _ *schema.ResourceData) bool {
+	oldEndpoint, oldWithZone := splitLogtailConfigEndpoint(old)
+	newEndpoint, newWithZone := splitLogtailConfigEndpoint(new)
+	return old == new || oldWithZone && !newWithZone && oldEndpoint == newEndpoint
+}
+
+func logtailConfigOutputRegionDiffSuppress(_, old, new string, _ *schema.ResourceData) bool {
+	oldRegion, oldWithZone := splitLogtailConfigRegion(old)
+	newRegion, newWithZone := splitLogtailConfigRegion(new)
+	return old == new || oldWithZone && !newWithZone && oldRegion == newRegion
+}
+
+func splitLogtailConfigEndpoint(endpoint string) (string, bool) {
+	dot := strings.Index(endpoint, ".")
+	if dot < 0 {
+		return endpoint, false
+	}
+	suffix := endpoint[dot+1:]
+	if suffix != "log.aliyuncs.com" && suffix != "log.alibabacloud.com" {
+		return endpoint, false
+	}
+	host, withZone := stripLogtailConfigZone(endpoint[:dot])
+	return host + endpoint[dot:], withZone
+}
+
+func splitLogtailConfigRegion(region string) (string, bool) {
+	return stripLogtailConfigZone(region)
+}
+
+func stripLogtailConfigZone(value string) (string, bool) {
+	parts := strings.Split(value, "-")
+	if len(parts) < 3 {
+		return value, false
+	}
+	zoneIndex := len(parts) - 1
+	if len(parts[zoneIndex]) != 1 || parts[zoneIndex][0] < 'a' || parts[zoneIndex][0] > 'z' {
+		zoneIndex--
+	}
+	if zoneIndex < 2 || len(parts[zoneIndex]) != 1 || parts[zoneIndex][0] < 'a' || parts[zoneIndex][0] > 'z' {
+		return value, false
+	}
+	stripped := make([]string, 0, len(parts)-1)
+	stripped = append(stripped, parts[:zoneIndex]...)
+	stripped = append(stripped, parts[zoneIndex+1:]...)
+	return strings.Join(stripped, "-"), true
 }

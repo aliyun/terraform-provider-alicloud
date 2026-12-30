@@ -5,19 +5,53 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
-	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
+
+func adbDbClusterLakeVersionRawConfigAttr(d *schema.ResourceData, attr string) (cty.Value, bool) {
+	return adbDbClusterLakeVersionCtyAttr(d.GetRawConfig(), attr)
+}
+
+func adbDbClusterLakeVersionRawStateAttr(d *schema.ResourceData, attr string) (cty.Value, bool) {
+	return adbDbClusterLakeVersionCtyAttr(d.GetRawState(), attr)
+}
+
+func adbDbClusterLakeVersionCtyAttr(raw cty.Value, attr string) (cty.Value, bool) {
+	if raw == cty.NilVal || !raw.IsKnown() || raw.IsNull() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute(attr) {
+		return cty.NilVal, false
+	}
+	value := raw.GetAttr(attr)
+	if !value.IsKnown() || value.IsNull() {
+		return cty.NilVal, false
+	}
+	return value, true
+}
+
+func adbDbClusterLakeVersionAuxiliaryReadNotFoundWithContext(ctx context.Context, adbService AdbService, id string, err error) bool {
+	if !errs.NotFoundError(err) {
+		return false
+	}
+	_, describeErr := adbService.DescribeAdbDbClusterLakeVersionWithContext(ctx, id)
+	if describeErr == nil {
+		return false
+	}
+	if complexErr, ok := describeErr.(*errs.ComplexError); ok && complexErr.Err != nil && strings.HasPrefix(complexErr.Err.Error(), errs.ResourceNotfound) {
+		return true
+	}
+	return errs.IsExpectedErrors(describeErr, []string{"InvalidDBCluster.NotFound", "InvalidDBClusterId.NotFound"})
+}
 
 func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 	return &schema.Resource{
@@ -106,6 +140,14 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 				Optional:         true,
 				Computed:         true,
 				DiffSuppressFunc: adbDbClusterLakeVersionConvertedResourceDiffSuppress,
+			},
+			"conversion_legacy_compute_resource": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"conversion_legacy_storage_resource": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"reserved_node_size": {
 				Type:     schema.TypeString,
@@ -238,6 +280,19 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 		},
 
 		CustomizeDiff: func(ctx context.Context, diff *schema.ResourceDiff, v interface{}) error {
+			if diff.Id() != "" && fmt.Sprint(diff.Get("product_form")) == "IntegrationForm" {
+				for _, attr := range []string{"compute_resource", "storage_resource"} {
+					marker := "conversion_legacy_compute_resource"
+					if attr == "storage_resource" {
+						marker = "conversion_legacy_storage_resource"
+					}
+					if _, configured := adbDbClusterLakeVersionCtyAttr(diff.GetRawConfig(), attr); !configured && fmt.Sprint(diff.Get(marker)) != "" {
+						if err := diff.SetNew(marker, ""); err != nil {
+							return err
+						}
+					}
+				}
+			}
 			if diff.HasChange("product_form") {
 				old, new := diff.GetChange("product_form")
 				// Only the forward conversion (LegacyForm -> IntegrationForm)
@@ -259,23 +314,79 @@ func ResourceAdbDbClusterLakeVersion() *schema.Resource {
 	}
 }
 
-// adbDbClusterLakeVersionConvertedResourceDiffSuppress suppresses the
-// config-vs-state drift of compute_resource/storage_resource once the cluster
-// runs the IntegrationForm (enterprise) shape. The in-place LegacyForm ->
-// IntegrationForm conversion reshapes the cluster footprint server-side (a
-// LegacyForm cluster created with 32ACU compute / 0ACU storage came back as
-// 0ACU compute / 24ACU reserved-node storage), and the real service rejects a
-// ModifyDBCluster that carries those LegacyForm values on the converted shape
-// with 400 NoNeedToScale.
-// Without suppression, a config that still carries the LegacyForm values
-// would show a permanent 0ACU -> 32ACU drift on every plan and every apply
-// would re-send the rejected scale. On the LegacyForm shape the two fields
-// keep their normal scaling diff.
+// adbDbClusterLakeVersionConvertedResourceDiffSuppress suppresses only the
+// exact LegacyForm values captured by the in-place conversion, and only while
+// the remote object still has the converted footprint. The conversion
+// reshapes the cluster footprint server-side (for example 32ACU compute /
+// 0ACU storage becomes 0ACU compute / 24ACU reserved-node storage), so a
+// config that still carries those captured values must not keep sending a
+// scale the service rejects with NoNeedToScale. A different configured value,
+// a changed remote footprint, or a value removed and later re-added is a real
+// scaling request and must stay visible in the plan.
 func adbDbClusterLakeVersionConvertedResourceDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
-	if d == nil {
+	if d == nil || d.Id() == "" || fmt.Sprint(d.Get("product_form")) != "IntegrationForm" {
 		return false
 	}
-	return fmt.Sprint(d.Get("product_form")) == "IntegrationForm"
+	marker := "conversion_legacy_compute_resource"
+	if k == "storage_resource" {
+		marker = "conversion_legacy_storage_resource"
+	}
+	residual, ok := d.GetOk(marker)
+	if !ok || new != residual.(string) {
+		return false
+	}
+	if k == "compute_resource" {
+		return old == "0ACU"
+	}
+	convertedStorage := adbDbClusterLakeVersionConvertedStorageResource(d)
+	return convertedStorage != "" && old == convertedStorage
+}
+
+// adbDbClusterLakeVersionConvertedStorageResource derives the storage shape
+// observed after a LegacyForm -> IntegrationForm conversion: the reserved-node
+// size multiplied by the reserved-node count. An empty result disables
+// suppression rather than guessing at the remote shape.
+func adbDbClusterLakeVersionConvertedStorageResource(d *schema.ResourceData) string {
+	size, ok := adbDbClusterLakeVersionRawStateAttr(d, "reserved_node_size")
+	if !ok {
+		return ""
+	}
+	count, ok := adbDbClusterLakeVersionRawStateAttr(d, "reserved_node_count")
+	if !ok {
+		return ""
+	}
+	sizeText := size.AsString()
+	if !strings.HasSuffix(sizeText, "ACU") {
+		return ""
+	}
+	sizeACU, err := strconv.Atoi(strings.TrimSuffix(sizeText, "ACU"))
+	if err != nil || sizeACU <= 0 {
+		return ""
+	}
+	countACU, _ := count.AsBigFloat().Int64()
+	if countACU <= 0 {
+		return ""
+	}
+	return fmt.Sprintf("%dACU", sizeACU*int(countACU))
+}
+
+const adbDbClusterLakeVersionMaxBusinessRetries = 120
+const adbDbClusterLakeVersionMinBusinessRetryDuration = 40 * time.Minute
+
+func adbDbClusterLakeVersionBoundedWritePolicy(policy helper.RetryPolicy, codes ...string) helper.RetryPolicy {
+	return adbDbClusterLakeVersionBoundedWritePolicyWithWindow(adbDbClusterLakeVersionMinBusinessRetryDuration, policy, codes...)
+}
+
+func adbDbClusterLakeVersionBoundedWritePolicyWithWindow(minimumDuration time.Duration, policy helper.RetryPolicy, codes ...string) helper.RetryPolicy {
+	started := time.Now()
+	retries := 0
+	return policy.WithExtraRetryable(func(err error) bool {
+		if !errs.IsExpectedErrors(err, codes) {
+			return false
+		}
+		retries++
+		return retries <= adbDbClusterLakeVersionMaxBusinessRetries || time.Since(started) < minimumDuration
+	})
 }
 
 func ResourceAdbDbClusterLakeVersionCreate(d *schema.ResourceData, meta interface{}) error {
@@ -333,8 +444,9 @@ func ResourceAdbDbClusterLakeVersionCreate(d *schema.ResourceData, meta interfac
 		request["RoutingControllerNodeSize"] = v
 	}
 
-	if v, ok := d.GetOkExists("routing_controller_node_count_paid"); ok {
-		request["RoutingControllerNodeCountPaid"] = v
+	if value, ok := adbDbClusterLakeVersionRawConfigAttr(d, "routing_controller_node_count_paid"); ok {
+		count, _ := value.AsBigFloat().Int64()
+		request["RoutingControllerNodeCountPaid"] = int(count)
 	}
 
 	if v, ok := d.GetOkExists("disk_encryption"); ok {
@@ -418,10 +530,14 @@ func ResourceAdbDbClusterLakeVersionCreate(d *schema.ResourceData, meta interfac
 }
 
 func ResourceAdbDbClusterLakeVersionRead(d *schema.ResourceData, meta interface{}) error {
+	return resourceAdbDbClusterLakeVersionReadWithContext(context.Background(), d, meta)
+}
+
+func resourceAdbDbClusterLakeVersionReadWithContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	adbService := AdbService{client}
 
-	object, err := adbService.DescribeAdbDbClusterLakeVersion(d.Id())
+	object, err := adbService.DescribeAdbDbClusterLakeVersionWithContext(ctx, d.Id())
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_adb_db_cluster_lake_version adbService.DescribeAdbDbClusterLakeVersion Failed!!! %s", err)
@@ -444,7 +560,11 @@ func ResourceAdbDbClusterLakeVersionRead(d *schema.ResourceData, meta interface{
 	d.Set("product_version", object["ProductVersion"])
 	d.Set("reserved_node_size", object["ReservedNodeSize"])
 	d.Set("reserved_node_count", object["ReservedNodeCount"])
-	d.Set("routing_controller_node_size", object["RoutingControllerNodeSize"])
+	rcNodeSize := object["RoutingControllerNodeSize"]
+	if rcNodeSize == nil {
+		rcNodeSize = ""
+	}
+	d.Set("routing_controller_node_size", fmt.Sprint(rcNodeSize))
 	d.Set("routing_controller_node_count_paid", object["RoutingControllerNodeCountPaid"])
 	d.Set("disk_encryption", object["DiskEncryption"])
 	d.Set("kms_id", object["KmsId"])
@@ -454,7 +574,11 @@ func ResourceAdbDbClusterLakeVersionRead(d *schema.ResourceData, meta interface{
 	d.Set("engine_version", object["EngineVersion"])
 	d.Set("commodity_code", object["CommodityCode"])
 	d.Set("connection_string", object["ConnectionString"])
-	d.Set("port", object["Port"])
+	port := object["Port"]
+	if port == nil {
+		port = ""
+	}
+	d.Set("port", fmt.Sprint(port))
 	d.Set("lock_mode", object["LockMode"])
 	d.Set("lock_reason", object["LockReason"])
 	d.Set("expired", object["Expired"])
@@ -465,15 +589,18 @@ func ResourceAdbDbClusterLakeVersionRead(d *schema.ResourceData, meta interface{
 	// The whitelist and SSL queries below are auxiliary reads on the same
 	// cluster the main query above already confirmed. When the cluster is
 	// gone between the two calls (or a stale ID reaches Read outside
-	// creation), their InvalidDBClusterId.NotFound must converge the same
-	// way as the main query — clean the state instead of erroring — so a
-	// refresh does not keep a removed cluster alive in the state. Only the
-	// Read right after Create still propagates the error: a just-created
-	// cluster failing an auxiliary query is a real create/read defect,
-	// not a deleted cluster.
-	SecurityIPsObject, err := adbService.DescribeClusterAccessWhiteList(d.Id())
+	// creation), a NotFound answer must converge the same way as the main
+	// query — clean the state instead of erroring — so a refresh does not
+	// keep a removed cluster alive in the state. A bare 404 (permission,
+	// routing or billing layer) is not proof of absence: it is confirmed
+	// through the main Describe first and only the service-synthesized
+	// business-absence answer converges the state, so a still-alive cluster
+	// is never dropped from the state. Only the Read right after Create
+	// still propagates the error: a just-created cluster failing an
+	// auxiliary query is a real create/read defect, not a deleted cluster.
+	SecurityIPsObject, err := adbService.DescribeClusterAccessWhiteListWithContext(ctx, d.Id())
 	if err != nil {
-		if !d.IsNewResource() && errs.NotFoundError(err) {
+		if !d.IsNewResource() && adbDbClusterLakeVersionAuxiliaryReadNotFoundWithContext(ctx, adbService, d.Id(), err) {
 			log.Printf("[DEBUG] Resource alicloud_adb_db_cluster_lake_version adbService.DescribeClusterAccessWhiteList Failed!!! %s", err)
 			d.SetId("")
 			return nil
@@ -490,9 +617,9 @@ func ResourceAdbDbClusterLakeVersionRead(d *schema.ResourceData, meta interface{
 	// succeeds with SSLEnabled=false for clusters with SSL disabled, so a
 	// non-NotFound failure here is a real read error, not a "no SSL"
 	// signal.
-	sslObject, err := adbService.DescribeAdbDbClusterLakeVersionDBClusterSSL(d.Id())
+	sslObject, err := adbService.DescribeAdbDbClusterLakeVersionDBClusterSSLWithContext(ctx, d.Id())
 	if err != nil {
-		if !d.IsNewResource() && errs.NotFoundError(err) {
+		if !d.IsNewResource() && adbDbClusterLakeVersionAuxiliaryReadNotFoundWithContext(ctx, adbService, d.Id(), err) {
 			log.Printf("[DEBUG] Resource alicloud_adb_db_cluster_lake_version adbService.DescribeAdbDbClusterLakeVersionDBClusterSSL Failed!!! %s", err)
 			d.SetId("")
 			return nil
@@ -511,7 +638,9 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 	adbService := AdbService{client}
 	var response map[string]interface{}
 	var err error
-	d.Partial(true)
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
 
 	update := false
 	request := map[string]interface{}{
@@ -519,34 +648,30 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 		"DBClusterId": d.Id(),
 	}
 
-	// A product_form conversion must send the conversion parameter set —
-	// ProductForm + the derived ProductVersion + ReservedNodeSize/Count —
-	// and must never carry the LegacyForm compute/storage values: the
-	// conversion reshapes the cluster footprint server-side, and the real
-	// service rejects a ModifyDBCluster conversion request that carries
-	// those LegacyForm values with 400 NoNeedToScale. For ordinary modifications the
-	// unchanged ComputeResource/StorageResource state values ride along with
-	// the GetOk attachments below. A compute/storage change simultaneous
-	// with the conversion is not sent either: the post-conversion Read
-	// backfills the converted footprint and the IntegrationForm diff
-	// suppression keeps it from re-drifting. Send the reserved-node pair
-	// unconditionally on a conversion (see the guard below).
+	// A conversion excludes the legacy compute/storage values. Explicit new
+	// values in the same plan are sent by a second ModifyDBCluster request after
+	// conversion reaches Running; residue provenance is recorded before the write
+	// so a lost response cannot erase it, while suppression still requires a
+	// refreshed IntegrationForm footprint that matches the converted shape.
+	// Ordinary updates send only the compute/storage fields that actually changed.
 	formConversion := !d.IsNewResource() && d.HasChange("product_form")
 
-	computeChanged := !d.IsNewResource() && d.HasChange("compute_resource")
+	_, computeConfigured := adbDbClusterLakeVersionRawConfigAttr(d, "compute_resource")
+	computeChanged := !d.IsNewResource() && computeConfigured && d.HasChange("compute_resource")
 	if computeChanged {
 		update = true
-	}
-	if v, ok := d.GetOk("compute_resource"); ok && !formConversion {
-		request["ComputeResource"] = v
+		if v, ok := d.GetOk("compute_resource"); ok && !formConversion {
+			request["ComputeResource"] = v
+		}
 	}
 
-	storageChanged := !d.IsNewResource() && d.HasChange("storage_resource")
+	_, storageConfigured := adbDbClusterLakeVersionRawConfigAttr(d, "storage_resource")
+	storageChanged := !d.IsNewResource() && storageConfigured && d.HasChange("storage_resource")
 	if storageChanged {
 		update = true
-	}
-	if v, ok := d.GetOk("storage_resource"); ok && !formConversion {
-		request["StorageResource"] = v
+		if v, ok := d.GetOk("storage_resource"); ok && !formConversion {
+			request["StorageResource"] = v
+		}
 	}
 
 	// Reserved-node parameters must accompany a form conversion even when
@@ -576,17 +701,31 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 	// RC (routing controller) scaling: ModifyDBCluster accepts the pair the
 	// same way as CreateDBCluster — one without the other is rejected with
 	// InvalidParameter.RoutingControllerNodeSize/CountPaid — so both fields
-	// ride along on an update triggered by either one changing.
+	// ride along on an update triggered by either one changing. The count is
+	// Optional+Computed and Modify accepts an explicit 0 (scale-in to zero),
+	// so its value comes from the raw configuration when present (preserving
+	// an explicit 0) and from the current state when the companion is not
+	// configured or was removed; GetOkExists cannot tell those apart.
 	rcChanged := !d.IsNewResource() && (d.HasChange("routing_controller_node_size") || d.HasChange("routing_controller_node_count_paid"))
 	if rcChanged {
 		update = true
 
-		if v, ok := d.GetOk("routing_controller_node_size"); ok {
+		if value, ok := adbDbClusterLakeVersionRawConfigAttr(d, "routing_controller_node_size"); ok && value.AsString() != "" {
+			request["RoutingControllerNodeSize"] = value.AsString()
+		} else if value, ok := adbDbClusterLakeVersionRawStateAttr(d, "routing_controller_node_size"); ok && value.AsString() != "" {
+			request["RoutingControllerNodeSize"] = value.AsString()
+		} else if v, ok := d.GetOk("routing_controller_node_size"); ok {
 			request["RoutingControllerNodeSize"] = v
 		}
 
-		if v, ok := d.GetOkExists("routing_controller_node_count_paid"); ok {
-			request["RoutingControllerNodeCountPaid"] = v
+		if value, ok := adbDbClusterLakeVersionRawConfigAttr(d, "routing_controller_node_count_paid"); ok {
+			count, _ := value.AsBigFloat().Int64()
+			request["RoutingControllerNodeCountPaid"] = int(count)
+		} else if value, ok := adbDbClusterLakeVersionRawStateAttr(d, "routing_controller_node_count_paid"); ok {
+			count, _ := value.AsBigFloat().Int64()
+			request["RoutingControllerNodeCountPaid"] = int(count)
+		} else {
+			request["RoutingControllerNodeCountPaid"] = d.Get("routing_controller_node_count_paid")
 		}
 	}
 
@@ -616,23 +755,57 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 
 	if update {
 		action := "ModifyDBCluster"
-		// ACS.Cluster.InvalidWorkerState and ACS.Cluster.InvalidState are
-		// contract-declared transient codes returned while the cluster or
-		// its worker nodes are still in a transitional state
-		// (ClassChanging/Creating/Deleting) — the very states that
-		// compute_resource, reserved-node, routing-controller scaling and
-		// product_form conversion updates enter most easily. They are
-		// retried within the update budget via the write policy's extra
-		// codes — the same pair DeleteDBCluster already retries on —
-		// instead of failing the apply on the first 400. SDK auto-retry
-		// stays off; the write policy owns the throttling, transient-infra
-		// and 5xx classes the legacy NeedRetry predicate used to cover.
-		response, err = helper.RetryWithPolicy(context.Background(), client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), helper.DefaultWritePolicy().WithExtraCodes(
+		if formConversion {
+			oldForm, newForm := d.GetChange("product_form")
+			if fmt.Sprint(oldForm) == "LegacyForm" && fmt.Sprint(newForm) == "IntegrationForm" {
+				oldCompute, _ := d.GetChange("compute_resource")
+				oldStorage, _ := d.GetChange("storage_resource")
+				computeMarker := ""
+				if _, configured := adbDbClusterLakeVersionRawConfigAttr(d, "compute_resource"); configured {
+					computeMarker = fmt.Sprint(oldCompute)
+				}
+				storageMarker := ""
+				if _, configured := adbDbClusterLakeVersionRawConfigAttr(d, "storage_resource"); configured {
+					storageMarker = fmt.Sprint(oldStorage)
+				}
+				if err := d.Set("conversion_legacy_compute_resource", computeMarker); err != nil {
+					return err
+				}
+				if err := d.Set("conversion_legacy_storage_resource", storageMarker); err != nil {
+					return err
+				}
+			}
+		}
+		if !formConversion {
+			if computeChanged {
+				if err := d.Set("conversion_legacy_compute_resource", ""); err != nil {
+					return err
+				}
+			}
+			if storageChanged {
+				if err := d.Set("conversion_legacy_storage_resource", ""); err != nil {
+					return err
+				}
+			}
+		}
+		policy := helper.DefaultWritePolicy().WithExtraCodes(
 			"OperationDenied.OrderProcessing",
 			"ACS.Cluster.InvalidWorkerState",
 			"ACS.Cluster.InvalidState",
-		), func() (map[string]interface{}, error) {
-			return client.RpcPost("adb", "2021-12-01", action, nil, request, false)
+			"ACS.Cluster.ElasticPlanJobsExists",
+		)
+		policy.ExtraRetryable = nil
+		policy = adbDbClusterLakeVersionBoundedWritePolicy(policy,
+			"OperationDenied.OrderProcessing",
+			"ACS.Cluster.InvalidWorkerState",
+			"ACS.Cluster.InvalidState",
+			"ACS.Cluster.ElasticPlanJobsExists",
+		)
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
+			}
+			return client.RpcPostWithContext(opCtx, "adb", "2021-12-01", action, nil, request)
 		})
 		logs.AddDebug(action, response, request)
 
@@ -640,11 +813,62 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 10*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFunc(d, []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 10*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFuncWithContext(opCtx, d, []string{}))
+		if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
+		if formConversion && (computeChanged || storageChanged) {
+			scalingRequest := map[string]interface{}{
+				"RegionId":    client.RegionId,
+				"DBClusterId": d.Id(),
+			}
+			if computeChanged {
+				_, newCompute := d.GetChange("compute_resource")
+				scalingRequest["ComputeResource"] = newCompute
+			}
+			if storageChanged {
+				_, newStorage := d.GetChange("storage_resource")
+				scalingRequest["StorageResource"] = newStorage
+			}
+			if computeChanged {
+				if err := d.Set("conversion_legacy_compute_resource", ""); err != nil {
+					return err
+				}
+			}
+			if storageChanged {
+				if err := d.Set("conversion_legacy_storage_resource", ""); err != nil {
+					return err
+				}
+			}
+			policy := helper.DefaultWritePolicy().WithExtraCodes(
+				"OperationDenied.OrderProcessing",
+				"ACS.Cluster.InvalidWorkerState",
+				"ACS.Cluster.InvalidState",
+				"ACS.Cluster.ElasticPlanJobsExists",
+			)
+			policy.ExtraRetryable = nil
+			policy = adbDbClusterLakeVersionBoundedWritePolicy(policy,
+				"OperationDenied.OrderProcessing",
+				"ACS.Cluster.InvalidWorkerState",
+				"ACS.Cluster.InvalidState",
+				"ACS.Cluster.ElasticPlanJobsExists",
+			)
+			response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
+				if err := opCtx.Err(); err != nil {
+					return nil, err
+				}
+				return client.RpcPostWithContext(opCtx, "adb", "2021-12-01", action, nil, scalingRequest)
+			})
+			logs.AddDebug(action, response, scalingRequest)
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
+			stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 10*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFuncWithContext(opCtx, d, []string{}))
+			if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+			}
+		}
 	}
 
 	update = false
@@ -661,17 +885,11 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 
 	if update {
 		action := "ModifyClusterAccessWhiteList"
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
-			response, err = client.RpcPost("adb", "2021-12-01", action, nil, modifyClusterAccessWhiteListReq, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), adbDbClusterLakeVersionBoundedWritePolicy(helper.DefaultWritePolicy()), func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
 			}
-			return nil
+			return client.RpcPostWithContext(opCtx, "adb", "2021-12-01", action, nil, modifyClusterAccessWhiteListReq)
 		})
 		logs.AddDebug(action, response, modifyClusterAccessWhiteListReq)
 
@@ -679,8 +897,8 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFunc(d, []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFuncWithContext(opCtx, d, []string{}))
+		if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
@@ -708,17 +926,11 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 
 	if update {
 		action := "ModifyDBClusterSSL"
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
-			response, err = client.RpcPost("adb", "2021-12-01", action, nil, modifyDBClusterSSLReq, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), adbDbClusterLakeVersionBoundedWritePolicy(helper.DefaultWritePolicy()), func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
 			}
-			return nil
+			return client.RpcPostWithContext(opCtx, "adb", "2021-12-01", action, nil, modifyDBClusterSSLReq)
 		})
 		logs.AddDebug(action, response, modifyDBClusterSSLReq)
 
@@ -726,8 +938,8 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFunc(d, []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFuncWithContext(opCtx, d, []string{}))
+		if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
@@ -743,8 +955,8 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 		// may still report the pre-modification value before the server
 		// flips the flag (see sslWaiterPendingStates).
 		sslTarget := fmt.Sprint(modifyDBClusterSSLReq["EnableSSL"])
-		sslEnabledStateConf := helper.BuildStateConf(sslWaiterPendingStates(sslTarget), []string{sslTarget}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, adbService.AdbDbClusterLakeVersionDBClusterSSLStateRefreshFunc(d, []string{}))
-		if _, err := sslEnabledStateConf.WaitForState(); err != nil {
+		sslEnabledStateConf := helper.BuildStateConf(sslWaiterPendingStates(sslTarget), []string{sslTarget}, time.Until(deadline), 5*time.Second, adbService.AdbDbClusterLakeVersionDBClusterSSLStateRefreshFuncWithContext(opCtx, d, []string{}))
+		if _, err := sslEnabledStateConf.WaitForStateContext(opCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
@@ -764,17 +976,11 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 
 	if update {
 		action := "ModifyDBClusterDescription"
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
-			response, err = client.RpcPost("adb", "2021-12-01", action, nil, modifyDBClusterDescriptionReq, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), adbDbClusterLakeVersionBoundedWritePolicy(helper.DefaultWritePolicy()), func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
 			}
-			return nil
+			return client.RpcPostWithContext(opCtx, "adb", "2021-12-01", action, nil, modifyDBClusterDescriptionReq)
 		})
 		logs.AddDebug(action, response, modifyDBClusterDescriptionReq)
 
@@ -782,8 +988,8 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFunc(d, []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFuncWithContext(opCtx, d, []string{}))
+		if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
@@ -803,17 +1009,11 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 
 	if update {
 		action := "ModifyDBClusterResourceGroup"
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), func() *retry.RetryError {
-			response, err = client.RpcPost("adb", "2021-12-01", action, nil, modifyDBClusterResourceGroupReq, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), adbDbClusterLakeVersionBoundedWritePolicy(helper.DefaultWritePolicy()), func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
 			}
-			return nil
+			return client.RpcPostWithContext(opCtx, "adb", "2021-12-01", action, nil, modifyDBClusterResourceGroupReq)
 		})
 		logs.AddDebug(action, response, modifyDBClusterResourceGroupReq)
 
@@ -821,8 +1021,8 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFunc(d, []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFuncWithContext(opCtx, d, []string{}))
+		if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
@@ -859,8 +1059,14 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 		// clusters still in a transitional state. Both are retried within
 		// the update timeout via the write policy's extra codes, the same
 		// way DeleteDBCluster retries on ACS.Cluster.InvalidState.
-		response, err = helper.RetryWithPolicy(context.Background(), client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)), helper.DefaultWritePolicy().WithExtraCodes("ModifyPayTypeFailed", "OperationDenied.DBClusterStatus"), func() (map[string]interface{}, error) {
-			return client.RpcPost("adb", "2019-03-15", action, nil, modifyDBClusterPayTypeReq, false)
+		policy := helper.DefaultWritePolicy().WithExtraCodes("ModifyPayTypeFailed", "OperationDenied.DBClusterStatus")
+		policy.ExtraRetryable = nil
+		policy = adbDbClusterLakeVersionBoundedWritePolicy(policy, "ModifyPayTypeFailed", "OperationDenied.DBClusterStatus")
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
+			}
+			return client.RpcPostWithContext(opCtx, "adb", "2019-03-15", action, nil, modifyDBClusterPayTypeReq)
 		})
 		logs.AddDebug(action, response, modifyDBClusterPayTypeReq)
 
@@ -868,16 +1074,14 @@ func ResourceAdbDbClusterLakeVersionUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFunc(d, []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 5*time.Second, adbService.AdbDbClusterLakeVersionStateRefreshFuncWithContext(opCtx, d, []string{}))
+		if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
 	}
 
-	d.Partial(false)
-
-	return ResourceAdbDbClusterLakeVersionRead(d, meta)
+	return resourceAdbDbClusterLakeVersionReadWithContext(opCtx, d, meta)
 }
 
 func ResourceAdbDbClusterLakeVersionDelete(d *schema.ResourceData, meta interface{}) error {
@@ -921,18 +1125,21 @@ func ResourceAdbDbClusterLakeVersionDelete(d *schema.ResourceData, meta interfac
 		"RegionId":    client.RegionId,
 	}
 
-	runtime := util.RuntimeOptions{}
-	runtime.SetAutoretry(true)
 	// ACS.Cluster.InvalidState and ACS.Cluster.InvalidWorkerState are
 	// returned while the cluster is in a transitional state that does not
 	// support deletion yet — observed on a Running cluster right after a
 	// product_form conversion (InvalidState) and on a cluster with worker
 	// nodes still in a transitional state (InvalidWorkerState, rejected
-	// repeatedly for ~13 minutes before the delete succeeded). Both are
-	// retried within the delete timeout via the write policy's extra codes,
-	// the same way the standard alicloud_adb_db_cluster delete retries on
-	// IncorrectDBInstanceState.
-	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), helper.DefaultWritePolicy().WithExtraCodes("ACS.Cluster.InvalidState", "ACS.Cluster.InvalidWorkerState"), func() (map[string]interface{}, error) {
+	// repeatedly for ~13 minutes before the delete succeeded).
+	// ACS.Cluster.ElasticPlanJobsExists is the contract-declared in-progress
+	// conflict while storage elastic plan jobs are still running. All three
+	// are retried within the delete timeout via the write policy's extra
+	// codes, the same way the standard alicloud_adb_db_cluster delete
+	// retries on IncorrectDBInstanceState.
+	policy := helper.DefaultWritePolicy().WithExtraCodes("ACS.Cluster.InvalidState", "ACS.Cluster.InvalidWorkerState", "ACS.Cluster.ElasticPlanJobsExists")
+	policy.ExtraRetryable = nil
+	policy = adbDbClusterLakeVersionBoundedWritePolicy(policy, "ACS.Cluster.InvalidState", "ACS.Cluster.InvalidWorkerState", "ACS.Cluster.ElasticPlanJobsExists")
+	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), policy, func() (map[string]interface{}, error) {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
@@ -1010,6 +1217,8 @@ func transformAdbDbClusterLakeVersionPayTypeForDelete(ctx context.Context, d *sc
 	// OperationDenied.OrderProcessing is the sibling transient code the standard
 	// alicloud_adb_db_cluster pay-type modification already retries on.
 	policy := helper.DefaultWritePolicy().WithExtraCodes("OperationDenied.DBClusterStatus", "OperationDenied.OrderProcessing", "ModifyPayTypeFailed")
+	policy.ExtraRetryable = nil
+	policy = adbDbClusterLakeVersionBoundedWritePolicy(policy, "OperationDenied.DBClusterStatus", "OperationDenied.OrderProcessing", "ModifyPayTypeFailed")
 	// When the delete budget expires mid-retry, RetryWithPolicy surfaces the
 	// bare context deadline. Surface the last observed rejection instead so
 	// the destroy failure still tells the user why the conversion never

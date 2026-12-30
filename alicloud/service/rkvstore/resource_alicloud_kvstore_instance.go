@@ -33,7 +33,7 @@ func ResourceAliCloudKvstoreInstance() *schema.Resource {
 		Read:          ResourceAliCloudKvstoreInstanceRead,
 		Update:        ResourceAliCloudKvstoreInstanceUpdate,
 		Delete:        ResourceAliCloudKvstoreInstanceDelete,
-		CustomizeDiff: kvstoreBackupLogDiff,
+		CustomizeDiff: kvstoreInstanceResourceCustomizeDiff,
 		Importer: &schema.ResourceImporter{
 			State: func(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
 				// force_upgrade and order_type are operation-intent parameters
@@ -123,9 +123,10 @@ func ResourceAliCloudKvstoreInstance() *schema.Resource {
 				Computed: true,
 			},
 			"bandwidth": {
-				Type:     schema.TypeInt,
-				Optional: true,
-				Computed: true,
+				Type:             schema.TypeInt,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: kvstoreBandwidthDiffSuppressFunc,
 			},
 			"bandwidth_burst": {
 				Type:     schema.TypeBool,
@@ -758,6 +759,62 @@ func kvstorePrivateEndpoint(netInfoList []interface{}) (connectionString string,
 	return
 }
 
+// kvstoreInstanceResourceCustomizeDiff chains the backup-log plan deferral and the
+// bandwidth plan convergence so a single CustomizeDiff slot keeps both behaviors.
+func kvstoreInstanceResourceCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+	if err := kvstoreBackupLogDiff(ctx, diff, meta); err != nil {
+		return err
+	}
+	return kvstoreInstanceCustomizeDiff(ctx, diff, meta)
+}
+
+// kvstoreInstanceCustomizeDiff marks bandwidth as computed whenever a plan already changes a
+// field that affects the total intranet bandwidth while additional_bandwidth is managed.
+func kvstoreInstanceCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	rawConfig := diff.GetRawConfig()
+	additionalConfigured := additionalBandwidthConfiguredFromRawConfig(rawConfig)
+	additionalUnknown := additionalBandwidthUnknownFromRawConfig(rawConfig)
+	if !additionalConfigured && !additionalUnknown {
+		return nil
+	}
+	if kvstoreBandwidthConfiguredFromRawConfig(rawConfig) {
+		return nil
+	}
+	if !diff.HasChanges(
+		"additional_bandwidth",
+		"instance_class",
+		"shard_count",
+		"read_only_count",
+		"slave_read_only_count",
+		"replica_count",
+		"slave_replica_count",
+		"zone_id",
+		"availability_zone",
+		"secondary_zone_id",
+		"vswitch_id",
+		"engine_version",
+	) {
+		return nil
+	}
+	if err := diff.SetNewComputed("bandwidth"); err != nil {
+		return fmt.Errorf("marking bandwidth as computed while additional_bandwidth is managed: %w", err)
+	}
+	return nil
+}
+
+// kvstoreShouldApplyBandwidth reports whether Update must send ModifyInstanceBandwidth.
+func kvstoreShouldApplyBandwidth(d *schema.ResourceData) bool {
+	return d.HasChange("bandwidth") && !additionalBandwidthConfigured(d)
+}
+
+// kvstoreBandwidthDiffSuppressFunc keeps bandwidth from planning a permanent diff when it is
+// configured together with additional_bandwidth. additional_bandwidth then governs the total
+// intranet bandwidth, so the ignored bandwidth must not keep proposing a competing value.
+func kvstoreBandwidthDiffSuppressFunc(_ string, _, _ string, d *schema.ResourceData) bool {
+	rawConfig := d.GetRawConfig()
+	return additionalBandwidthConfiguredFromRawConfig(rawConfig) && kvstoreBandwidthConfiguredFromRawConfig(rawConfig)
+}
+
 func ResourceAliCloudKvstoreInstanceRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
@@ -796,7 +853,23 @@ func ResourceAliCloudKvstoreInstanceRead(d *schema.ResourceData, meta interface{
 		d.Set("private_connection_port", privatePort)
 	}
 
-	d.Set("bandwidth", object["Bandwidth"])
+	if fmt.Sprint(object["InstanceType"]) != string(KVStoreMemcache) {
+		intranetAttr, err := r_kvstoreService.DescribeInstanceIntranetAttribute(d.Id())
+		if err != nil {
+			if errs.NotFoundError(err) {
+				log.Printf("[WARN] Keeping the previous bandwidth of %s: %s", d.Id(), err)
+			} else {
+				return errs.WrapError(err)
+			}
+		} else if intranetAttr["IntranetBandwidth"] != nil {
+			d.Set("bandwidth", intranetAttr["IntranetBandwidth"])
+		} else {
+			log.Printf("[WARN] DescribeIntranetAttribute of %s reports no IntranetBandwidth, falling back to the value of DescribeInstanceAttribute", d.Id())
+			d.Set("bandwidth", object["Bandwidth"])
+		}
+	} else {
+		d.Set("bandwidth", object["Bandwidth"])
+	}
 	d.Set("capacity", object["Capacity"])
 
 	// additional_bandwidth is not part of DescribeInstanceAttribute, but DescribeRoleZoneInfo
@@ -2100,7 +2173,7 @@ func ResourceAliCloudKvstoreInstanceUpdate(d *schema.ResourceData, meta interfac
 		"InstanceId": d.Id(),
 	}
 
-	if d.HasChange("bandwidth") {
+	if kvstoreShouldApplyBandwidth(d) {
 		update = true
 
 		if v, ok := d.GetOkExists("bandwidth"); ok {

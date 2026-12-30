@@ -15,7 +15,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
-func polarDBLocalClient(t *testing.T, handler http.Handler) *client.AliyunClient {
+func polarDBLocalClient(t *testing.T, handler http.Handler, maxRetryTimeout ...int) *client.AliyunClient {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -28,10 +28,15 @@ func polarDBLocalClient(t *testing.T, handler http.Handler) *client.AliyunClient
 	endpoints := new(sync.Map)
 	endpoint := strings.TrimPrefix(server.URL, "http://")
 	t.Setenv("NO_PROXY", endpoint)
+	maxRetryTimeoutSeconds := 0
+	if len(maxRetryTimeout) != 0 {
+		maxRetryTimeoutSeconds = maxRetryTimeout[0]
+	}
 	config := &config.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+		MaxRetryTimeout: maxRetryTimeoutSeconds,
 	}
 	client, err := client.NewClient(config)
 	if err != nil {

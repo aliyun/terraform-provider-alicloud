@@ -1011,6 +1011,14 @@ func (s *VpcServiceV2) DescribeVpcVpc(id string) (object map[string]interface{},
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
+	// An empty VpcId in a successful response means the VPC is not visible
+	// to the caller: the API answers 200 with an empty body both for a
+	// non-existent VPC and for a VPC the current account is not authorized
+	// to view (no 404 is returned). The NotFound classification must stay,
+	// because the delete-wait refresh relies on it to conclude that a
+	// deleted VPC is gone; the import path surfaces the permission case
+	// with an explicit error instead (see
+	// resourceAliCloudVpcVpcImportStateContext).
 	currentStatus := response["VpcId"]
 	if fmt.Sprint(currentStatus) == "" {
 		return object, errs.WrapErrorf(errs.NotFoundErr("Vpc", id), errs.NotFoundMsg, response)
@@ -1053,8 +1061,20 @@ func (s *VpcServiceV2) DescribeVpcDescribeRouteTableList(id string) (object map[
 		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouterTableList.RouterTableListType[*]", response)
 	}
 
+	// A successful response with no route table does not prove the VPC is
+	// gone: DescribeRouteTableList returns 200 with an empty list both for a
+	// VPC the caller is not authorized to view and before the system route
+	// table is listed. Fabricating a NotFound error here misreports the
+	// permission case as a missing resource (a deleted VPC is detected by
+	// DescribeVpcAttribute), so an empty result is returned as-is, matching
+	// the V1 fix for the same symptom (358ac5d6a8). A nil object with a nil
+	// error means the route table source is empty: Read writes the empty
+	// values for the derived attributes (R-FW-04), and Update fails with an
+	// explicit error before calling ModifyRouteTableAttributes when
+	// RouteTableId is missing, nil or empty in the request (a missing map
+	// key reads as a nil interface, not an empty string).
 	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Vpc", id), errs.NotFoundMsg, response)
+		return object, nil
 	}
 
 	result, _ := v.([]interface{})
@@ -1068,7 +1088,7 @@ func (s *VpcServiceV2) DescribeVpcDescribeRouteTableList(id string) (object map[
 		}
 		return item, nil
 	}
-	return object, errs.WrapErrorf(errs.NotFoundErr("Vpc", id), errs.NotFoundMsg, response)
+	return object, nil
 }
 
 func (s *VpcServiceV2) VpcVpcStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

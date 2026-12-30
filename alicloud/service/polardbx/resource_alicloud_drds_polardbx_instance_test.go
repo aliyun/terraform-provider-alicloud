@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -20,6 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	testingterraform "github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // Test Drds PolardbXInstance. >>> Resource test cases, automatically generated.
@@ -944,6 +946,10 @@ type polardbxRefundFixture struct {
 	// bssQueryCalls counts the QueryAvailableInstances requests, so tests can
 	// assert the backfill retried a transient billing error exactly once.
 	bssQueryCalls int
+	// updateErrorCode makes UpdatePolarDBXInstanceNode return this business
+	// error so tests can assert the serialized node update request without
+	// entering the post-update wait loop.
+	updateErrorCode string
 }
 
 func (f *polardbxRefundFixture) serveHTTP(w http.ResponseWriter, r *http.Request) {
@@ -1033,6 +1039,12 @@ func (f *polardbxRefundFixture) serveHTTP(w http.ResponseWriter, r *http.Request
 		}
 		fmt.Fprintf(w, `{"RequestId":"fixture","DBInstance":{"DBInstanceName":%q,"Status":%q,"PayType":%q,"CommodityCode":%s,"ExpireDate":%q,"CreateTime":"2026-12-22T00:00:00Z","Description":"fixture","EngineVersion":"5.7","RegionId":"cn-hangzhou","PrimaryZone":"cn-hangzhou-f","SecondaryZone":"","TertiaryZone":"","TopologyType":"1azone","CnNodeClassCode":"polarx.x4.medium.2e","CnNodeCount":2,"DnNodeClassCode":"mysql.n4.medium.25","DnNodeCount":2,"DnStorageSpace":"","ResourceGroupId":"","StorageType":%q,"VPCId":"vpc-fixture","VSwitchId":"vsw-fixture"}}`,
 			polardbxFixtureInstanceId, status, payType, commodityCode, expireDate, f.storageType)
+	case "UpdatePolarDBXInstanceNode":
+		if f.updateErrorCode != "" {
+			fmt.Fprintf(w, `{"Code":%q,"Message":"fixture update error","Success":false,"RequestId":"fixture"}`, f.updateErrorCode)
+			return
+		}
+		fmt.Fprint(w, `{"RequestId":"fixture"}`)
 	case "DeleteDBInstance":
 		// A postpaid delete releases the instance synchronously; mark it
 		// released so the DescribeTasks wait loop observes NotFound.
@@ -2156,5 +2168,563 @@ func TestUnitDrdsPolardbxInstancePrepayReadBillingBackfillResilience(t *testing.
 		if n := cloud.bssQueryRequestCount(); n != 1 {
 			t.Fatalf("a non-transient billing error must not be retried, got %d billing queries", n)
 		}
+	})
+}
+
+func polardbxUpdateResourceData(t *testing.T, r *schema.Resource, priorRaw, newRaw map[string]interface{}) *schema.ResourceData {
+	t.Helper()
+	prior := schema.TestResourceDataRaw(t, r.Schema, priorRaw)
+	prior.SetId(polardbxFixtureInstanceId)
+	state := prior.State()
+	diff, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(newRaw), nil)
+	if err != nil {
+		t.Fatalf("failed to build the update diff: %s", err)
+	}
+	d, err := schema.InternalMap(r.Schema).Data(state, diff)
+	if err != nil {
+		t.Fatalf("failed to build the update resource data: %s", err)
+	}
+	return d
+}
+
+func polardbxScaleDownRawConfig(dnNodeCount int) map[string]interface{} {
+	raw := polardbxRefundFixtureRawConfig("")
+	raw["dn_node_count"] = dnNodeCount
+	return raw
+}
+
+func polardbxScaleDownRequest(t *testing.T, priorRaw, nextRaw map[string]interface{}, failWrite bool) (url.Values, error, *polardbxRefundFixture, *schema.ResourceData) {
+	t.Helper()
+	cloud, client := newPolardbxRefundFixture(t)
+	if failWrite {
+		cloud.updateErrorCode = "InvalidParameter"
+	}
+	r := polardbx.ResourceDrdsPolardbxInstance()
+	d := polardbxUpdateResourceData(t, r, priorRaw, nextRaw)
+	err := r.Update(d, client)
+	updates := cloud.captured("UpdatePolarDBXInstanceNode")
+	var request url.Values
+	if len(updates) > 0 {
+		request = updates[0]
+	}
+	return request, err, cloud, d
+}
+
+func TestUnitDrdsPolardbxInstanceScaleUpSendsNoDeleteDnIds(t *testing.T) {
+	next := polardbxScaleDownRawConfig(3)
+	next["delete_dn_ids"] = []interface{}{"pxc-xdb-c"}
+	next["storage_pool_name"] = "custom-pool"
+	request, err, cloud, _ := polardbxScaleDownRequest(t, polardbxScaleDownRawConfig(2), next, true)
+	if err == nil {
+		t.Fatal("expected the injected terminal write error")
+	}
+	if request == nil {
+		t.Fatal("expected one UpdatePolarDBXInstanceNode request")
+	}
+	if got := request.Get("DNNodeCount"); got != "3" {
+		t.Errorf("DNNodeCount=%q, want 3", got)
+	}
+	if got := request.Get("DeleteDNIds"); got != "" {
+		t.Errorf("a scale-up must not send DeleteDNIds, got %q", got)
+	}
+	if got := request.Get("StoragePoolName"); got != "" {
+		t.Errorf("a scale-up must not send StoragePoolName, got %q", got)
+	}
+	if n := len(cloud.captured("UpdatePolarDBXInstanceNode")); n != 1 {
+		t.Errorf("UpdatePolarDBXInstanceNode attempts = %d, want 1", n)
+	}
+}
+
+func TestUnitDrdsPolardbxInstanceScaleDownExplicitDeleteDnIds(t *testing.T) {
+	next := polardbxScaleDownRawConfig(2)
+	next["delete_dn_ids"] = []interface{}{"pxc-xdb-c"}
+	next["storage_pool_name"] = "custom-pool"
+	request, err, cloud, _ := polardbxScaleDownRequest(t, polardbxScaleDownRawConfig(3), next, true)
+	if err == nil {
+		t.Fatal("expected the injected terminal write error")
+	}
+	if request == nil {
+		t.Fatal("expected one UpdatePolarDBXInstanceNode request")
+	}
+	if got := request.Get("DeleteDNIds"); got != "pxc-xdb-c" {
+		t.Errorf("DeleteDNIds=%q, want pxc-xdb-c", got)
+	}
+	if got := request.Get("StoragePoolName"); got != "custom-pool" {
+		t.Errorf("StoragePoolName=%q, want custom-pool", got)
+	}
+	if got := request.Get("DNNodeCount"); got != "2" {
+		t.Errorf("DNNodeCount=%q, want 2", got)
+	}
+	if n := len(cloud.captured("UpdatePolarDBXInstanceNode")); n != 1 {
+		t.Errorf("UpdatePolarDBXInstanceNode attempts = %d, want 1", n)
+	}
+}
+
+func TestUnitDrdsPolardbxInstanceScaleDownNormalizesExplicitDeleteDnIds(t *testing.T) {
+	next := polardbxScaleDownRawConfig(2)
+	next["delete_dn_ids"] = []interface{}{" pxc-xdb-b ", "pxc-xdb-a"}
+	request, err, _, _ := polardbxScaleDownRequest(t, polardbxScaleDownRawConfig(4), next, true)
+	if err == nil {
+		t.Fatal("expected the injected terminal write error")
+	}
+	if request == nil {
+		t.Fatal("expected one UpdatePolarDBXInstanceNode request")
+	}
+	if got := request.Get("DeleteDNIds"); got != "pxc-xdb-b,pxc-xdb-a" {
+		t.Errorf("DeleteDNIds=%q, want trimmed configured order", got)
+	}
+}
+
+func TestUnitDrdsPolardbxInstanceScaleDownOmittedDeleteDnIdsKeepsBaseRequest(t *testing.T) {
+	request, err, cloud, _ := polardbxScaleDownRequest(t, polardbxScaleDownRawConfig(3), polardbxScaleDownRawConfig(2), true)
+	if err == nil {
+		t.Fatal("expected the injected terminal write error")
+	}
+	if request == nil {
+		t.Fatal("expected one UpdatePolarDBXInstanceNode request")
+	}
+	if got := request.Get("DNNodeCount"); got != "2" {
+		t.Errorf("DNNodeCount=%q, want 2", got)
+	}
+	if got := request.Get("DeleteDNIds"); got != "" {
+		t.Errorf("omitting delete_dn_ids must preserve the base request, got DeleteDNIds=%q", got)
+	}
+	if got := request.Get("StoragePoolName"); got != "" {
+		t.Errorf("omitting delete_dn_ids must not send StoragePoolName, got %q", got)
+	}
+	if n := len(cloud.captured("DescribeDBInstanceAttribute")); n != 0 {
+		t.Errorf("omitting delete_dn_ids must not add a pre-write read guard, got %d calls", n)
+	}
+}
+
+func TestUnitDrdsPolardbxInstanceScaleDownWithCnDecrease(t *testing.T) {
+	prior := polardbxScaleDownRawConfig(3)
+	prior["cn_node_count"] = 4
+	next := polardbxScaleDownRawConfig(2)
+	next["cn_node_count"] = 2
+	next["delete_dn_ids"] = []interface{}{"pxc-xdb-c"}
+	request, err, _, _ := polardbxScaleDownRequest(t, prior, next, true)
+	if err == nil {
+		t.Fatal("expected the injected terminal write error")
+	}
+	if request == nil {
+		t.Fatal("expected one UpdatePolarDBXInstanceNode request")
+	}
+	if got := request.Get("CNNodeCount"); got != "2" {
+		t.Errorf("CNNodeCount=%q, want 2", got)
+	}
+	if got := request.Get("DNNodeCount"); got != "2" {
+		t.Errorf("DNNodeCount=%q, want 2", got)
+	}
+	if got := request.Get("DeleteDNIds"); got != "pxc-xdb-c" {
+		t.Errorf("DeleteDNIds=%q, want pxc-xdb-c", got)
+	}
+}
+
+func TestUnitDrdsPolardbxInstanceScaleDownDeleteDnIdsValidation(t *testing.T) {
+	for _, test := range []struct {
+		name         string
+		priorDnCount int
+		nextDnCount  int
+		deleteDnIds  []interface{}
+		wantError    string
+	}{
+		{
+			name:         "count mismatch",
+			priorDnCount: 3,
+			nextDnCount:  2,
+			deleteDnIds:  []interface{}{"pxc-xdb-a", "pxc-xdb-b"},
+			wantError:    "delete_dn_ids must contain exactly 1 storage node ID",
+		},
+		{
+			name:         "duplicate entries",
+			priorDnCount: 4,
+			nextDnCount:  2,
+			deleteDnIds:  []interface{}{"pxc-xdb-a", "pxc-xdb-a"},
+			wantError:    `duplicate "pxc-xdb-a"`,
+		},
+		{
+			name:         "duplicate after trimming whitespace",
+			priorDnCount: 4,
+			nextDnCount:  2,
+			deleteDnIds:  []interface{}{"pxc-xdb-a", " pxc-xdb-a "},
+			wantError:    `duplicate "pxc-xdb-a"`,
+		},
+		{
+			name:         "blank entry",
+			priorDnCount: 3,
+			nextDnCount:  2,
+			deleteDnIds:  []interface{}{"   "},
+			wantError:    "must not contain an empty storage node ID",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			next := polardbxScaleDownRawConfig(test.nextDnCount)
+			next["delete_dn_ids"] = test.deleteDnIds
+			request, err, cloud, d := polardbxScaleDownRequest(t, polardbxScaleDownRawConfig(test.priorDnCount), next, false)
+			if err == nil || !strings.Contains(err.Error(), test.wantError) {
+				t.Fatalf("error must contain %q, got %v", test.wantError, err)
+			}
+			if request != nil {
+				t.Fatal("no node update may be sent when delete_dn_ids is invalid")
+			}
+			if n := len(cloud.captured("DescribeDBInstanceAttribute")); n != 0 {
+				t.Errorf("invalid delete_dn_ids must fail before any read or write, got %d Describe calls", n)
+			}
+			if d.Id() != polardbxFixtureInstanceId {
+				t.Errorf("state identity must be retained, got %q", d.Id())
+			}
+		})
+	}
+}
+
+func TestUnitDrdsPolardbxInstanceScaleDownExplicitListRejectionRetainsState(t *testing.T) {
+	cloud, client := newPolardbxRefundFixture(t)
+	cloud.updateErrorCode = "MalformedParameter.DeleteDnIds"
+	next := polardbxScaleDownRawConfig(2)
+	next["delete_dn_ids"] = []interface{}{"pxc-xdb-other-pool"}
+	next["storage_pool_name"] = "pool-1"
+	r := polardbx.ResourceDrdsPolardbxInstance()
+	prior := schema.TestResourceDataRaw(t, r.Schema, polardbxScaleDownRawConfig(3))
+	prior.SetId(polardbxFixtureInstanceId)
+	state := prior.State()
+	diff, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(next), nil)
+	if err != nil {
+		t.Fatalf("failed to build the update diff: %s", err)
+	}
+	if diff.Meta == nil {
+		diff.Meta = map[string]interface{}{}
+	}
+	diff.Meta[schema.TimeoutKey] = map[string]interface{}{schema.TimeoutUpdate: 5 * time.Minute}
+	newState, diags := r.Apply(context.Background(), state, diff, client)
+	if !diags.HasError() {
+		t.Fatal("a service rejection of the explicit removal list must fail the apply")
+	}
+	messages := make([]string, 0, len(diags)*2)
+	for _, diagnostic := range diags {
+		messages = append(messages, diagnostic.Summary, diagnostic.Detail)
+	}
+	if combined := strings.Join(messages, " "); !strings.Contains(combined, "MalformedParameter.DeleteDnIds") {
+		t.Fatalf("the service rejection must surface the original error, got %q", combined)
+	}
+	updates := cloud.captured("UpdatePolarDBXInstanceNode")
+	if len(updates) != 1 {
+		t.Fatalf("UpdatePolarDBXInstanceNode attempts = %d, want 1", len(updates))
+	}
+	if got := updates[0].Get("DeleteDNIds"); got != "pxc-xdb-other-pool" {
+		t.Errorf("DeleteDNIds=%q, want pxc-xdb-other-pool", got)
+	}
+	if got := updates[0].Get("StoragePoolName"); got != "pool-1" {
+		t.Errorf("StoragePoolName=%q, want pool-1", got)
+	}
+	if n := len(cloud.captured("DescribeDBInstanceAttribute")); n != 0 {
+		t.Errorf("DescribeDBInstanceAttribute calls = %d, want 0 (failed write returns before read)", n)
+	}
+	if newState == nil || newState.ID != polardbxFixtureInstanceId {
+		t.Fatalf("the failed apply must keep the state identity, got %v", newState)
+	}
+	if got := newState.Attributes["dn_node_count"]; got != "3" {
+		t.Errorf("dn_node_count state = %q, want unchanged 3", got)
+	}
+}
+
+func TestUnitDrdsPolardbxInstanceScaleDownRepeatedPlanNoDiff(t *testing.T) {
+	cloud, client := newPolardbxRefundFixture(t)
+	next := polardbxScaleDownRawConfig(2)
+	next["description"] = "fixture"
+	next["delete_dn_ids"] = []interface{}{"pxc-xdb-c"}
+	next["storage_pool_name"] = "_default"
+	r := polardbx.ResourceDrdsPolardbxInstance()
+	priorRaw := polardbxScaleDownRawConfig(3)
+	priorRaw["description"] = "fixture"
+	prior := schema.TestResourceDataRaw(t, r.Schema, priorRaw)
+	prior.SetId(polardbxFixtureInstanceId)
+	state := prior.State()
+	diff, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(next), nil)
+	if err != nil {
+		t.Fatalf("failed to build the update diff: %s", err)
+	}
+	if diff.Meta == nil {
+		diff.Meta = map[string]interface{}{}
+	}
+	diff.Meta[schema.TimeoutKey] = map[string]interface{}{schema.TimeoutUpdate: 5 * time.Minute}
+	newState, diags := r.Apply(context.Background(), state, diff, client)
+	if diags.HasError() {
+		t.Fatalf("scale-down update should succeed, got %v", diags)
+	}
+	if got := newState.Attributes["dn_node_count"]; got != "2" {
+		t.Errorf("dn_node_count state = %q, want 2", got)
+	}
+	if got := newState.Attributes["delete_dn_ids.#"]; got != "1" {
+		t.Errorf("delete_dn_ids count = %q, want 1", got)
+	}
+	if n := len(cloud.captured("UpdatePolarDBXInstanceNode")); n != 1 {
+		t.Errorf("UpdatePolarDBXInstanceNode attempts = %d, want 1", n)
+	}
+	replan, err := r.Diff(context.Background(), newState, terraform.NewResourceConfigRaw(next), nil)
+	if err != nil {
+		t.Fatalf("repeated plan should succeed, got %v", err)
+	}
+	if replan != nil && !replan.Empty() {
+		t.Fatalf("repeated plan for the applied configuration must have no diff, got %v", replan.Attributes)
+	}
+}
+
+func polardbxAccStoragePool(instanceId, poolName string) ([]string, []string, error) {
+	client := acctest.Provider.Meta().(*client.AliyunClient)
+	request := map[string]interface{}{
+		"DBInstanceName": instanceId,
+		"RegionId":       client.RegionId,
+	}
+	response, err := client.RpcPost("polardbx", "2020-02-02", "DescribeStoragePoolInfo", nil, request, false)
+	if err != nil {
+		return nil, nil, err
+	}
+	data, ok := response["Data"].(map[string]interface{})
+	if !ok {
+		return nil, nil, fmt.Errorf("DescribeStoragePoolInfo response has no Data for %s", instanceId)
+	}
+	rawPools, ok := data["StoragePools"].([]interface{})
+	if !ok {
+		return nil, nil, fmt.Errorf("DescribeStoragePoolInfo response has no StoragePools for %s", instanceId)
+	}
+	for _, raw := range rawPools {
+		pool, ok := raw.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		name, _ := pool["Name"].(string)
+		if name != poolName {
+			continue
+		}
+		ids := make([]string, 0)
+		if rawIds, ok := pool["DnIdList"].([]interface{}); ok {
+			for _, rawId := range rawIds {
+				if id, ok := rawId.(string); ok && id != "" {
+					ids = append(ids, id)
+				}
+			}
+		}
+		if len(ids) == 0 {
+			if dnIdString, ok := pool["DnIdString"].(string); ok {
+				for _, id := range strings.Split(dnIdString, ",") {
+					if trimmed := strings.TrimSpace(id); trimmed != "" {
+						ids = append(ids, trimmed)
+					}
+				}
+			}
+		}
+		excluded := make(map[string]bool)
+		if undeletable, ok := pool["UnDeletableDNId"].(string); ok && undeletable != "" {
+			excluded[undeletable] = true
+		}
+		if rawIdles, ok := pool["IdleDNIdList"].([]interface{}); ok {
+			for _, rawId := range rawIdles {
+				if id, ok := rawId.(string); ok && id != "" {
+					excluded[id] = true
+				}
+			}
+		}
+		removable := make([]string, 0, len(ids))
+		for _, id := range ids {
+			if !excluded[id] {
+				removable = append(removable, id)
+			}
+		}
+		return ids, removable, nil
+	}
+	return nil, nil, fmt.Errorf("storage pool %q was not reported for %s", poolName, instanceId)
+}
+
+func TestAccAliCloudDrdsPolardbxInstance_explicitDeleteDnIdsScaleDown(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_drds_polardbx_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudDrdsPolardbxInstanceMap4504)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return polardbx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeDrdsPolardbxInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sdrdspolardbxexplicitdn%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDrdsPolardbxInstanceBasicDependence4504)
+	var steps []resource.TestStep
+	var selectedDeleteDnIds []string
+	var poolNodeIdsBefore []string
+	prepareExplicitDelete := func(s *testingterraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource %s is missing from the state", resourceId)
+		}
+		all, removable, err := polardbxAccStoragePool(rs.Primary.ID, "_default")
+		if err != nil {
+			return err
+		}
+		if len(removable) < 2 {
+			return fmt.Errorf("the _default storage pool reports %d removable node(s), want at least 2: %v", len(removable), removable)
+		}
+		poolNodeIdsBefore = all
+		selectedDeleteDnIds = removable[:2]
+		steps[4].Config = testAccConfig(map[string]interface{}{
+			"dn_node_count":     "2",
+			"delete_dn_ids":     selectedDeleteDnIds,
+			"storage_pool_name": "_default",
+		})
+		return nil
+	}
+	checkExplicitDeleteResult := func(s *testingterraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource %s is missing from the state", resourceId)
+		}
+		after, _, err := polardbxAccStoragePool(rs.Primary.ID, "_default")
+		if err != nil {
+			return err
+		}
+		remaining := make(map[string]bool, len(after))
+		for _, id := range after {
+			remaining[id] = true
+		}
+		for _, id := range selectedDeleteDnIds {
+			if remaining[id] {
+				return fmt.Errorf("the explicitly removed storage node %s is still reported in the _default pool: %v", id, after)
+			}
+		}
+		if len(after) != len(poolNodeIdsBefore)-2 {
+			return fmt.Errorf("the _default storage pool has %d node(s) after explicitly removing 2, want %d (before: %v, after: %v)", len(after), len(poolNodeIdsBefore)-2, poolNodeIdsBefore, after)
+		}
+		return nil
+	}
+	steps = []resource.TestStep{
+		{
+			Config: testAccConfig(map[string]interface{}{
+				"topology_type":  "3azones",
+				"vswitch_id":     "${data.alicloud_vswitches.default.ids.0}",
+				"primary_zone":   "cn-hangzhou-h",
+				"cn_node_count":  "2",
+				"dn_class":       "mysql.n4.medium.25",
+				"cn_class":       "polarx.x4.medium.2e",
+				"dn_node_count":  "2",
+				"secondary_zone": "cn-hangzhou-g",
+				"tertiary_zone":  "cn-hangzhou-k",
+				"vpc_id":         "${data.alicloud_vpcs.default.ids.0}",
+			}),
+			Check: resource.ComposeTestCheckFunc(
+				testAccCheck(map[string]string{
+					"topology_type":  "3azones",
+					"vpc_id":         acctest.CHECKSET,
+					"vswitch_id":     acctest.CHECKSET,
+					"primary_zone":   "cn-hangzhou-h",
+					"secondary_zone": "cn-hangzhou-g",
+					"tertiary_zone":  "cn-hangzhou-k",
+					"dn_node_count":  "2",
+				}),
+			),
+		},
+		{
+			ResourceName:      resourceId,
+			ImportState:       true,
+			ImportStateVerify: true,
+		},
+		{
+			Config: testAccConfig(map[string]interface{}{
+				"dn_node_count": "4",
+			}),
+			Check: resource.ComposeTestCheckFunc(
+				testAccCheck(map[string]string{
+					"dn_node_count": "4",
+				}),
+				prepareExplicitDelete,
+			),
+		},
+		{
+			ResourceName:      resourceId,
+			ImportState:       true,
+			ImportStateVerify: true,
+		},
+		{
+			Config: testAccConfig(map[string]interface{}{
+				"dn_node_count":     "2",
+				"delete_dn_ids":     []string{"pxc-xdb-pending-a", "pxc-xdb-pending-b"},
+				"storage_pool_name": "_default",
+			}),
+			Check: resource.ComposeTestCheckFunc(
+				testAccCheck(map[string]string{
+					"dn_node_count": "2",
+				}),
+				resource.TestCheckResourceAttr(resourceId, "delete_dn_ids.#", "2"),
+				checkExplicitDeleteResult,
+			),
+		},
+		{
+			ResourceName:            resourceId,
+			ImportState:             true,
+			ImportStateVerify:       true,
+			ImportStateVerifyIgnore: []string{"delete_dn_ids", "storage_pool_name"},
+		},
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.DRDSPolarDbxSupportRegions)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps:             steps,
+	})
+}
+
+// TypeListOrderCoverage: delete_dn_ids is an ordered TypeList, so reordering
+// its members must converge to an empty post-apply plan.
+func TestAccAliCloudDrdsPolardbxInstance_deleteDnIdsMemberOrder(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_drds_polardbx_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudDrdsPolardbxInstanceMap4504)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return polardbx.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeDrdsPolardbxInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sdrdspolardbxorder%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDrdsPolardbxInstanceBasicDependence4504)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.DRDSPolarDbxSupportRegions)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"topology_type":  "3azones",
+					"vswitch_id":     "${data.alicloud_vswitches.default.ids.0}",
+					"primary_zone":   "cn-hangzhou-h",
+					"cn_node_count":  "2",
+					"dn_class":       "mysql.n4.medium.25",
+					"cn_class":       "polarx.x4.medium.2e",
+					"dn_node_count":  "2",
+					"secondary_zone": "cn-hangzhou-g",
+					"tertiary_zone":  "cn-hangzhou-k",
+					"vpc_id":         "${data.alicloud_vpcs.default.ids.0}",
+					"delete_dn_ids":  []string{"pxc-xdb-order-a", "pxc-xdb-order-b"},
+				}),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"topology_type":  "3azones",
+					"vswitch_id":     "${data.alicloud_vswitches.default.ids.0}",
+					"primary_zone":   "cn-hangzhou-h",
+					"cn_node_count":  "2",
+					"dn_class":       "mysql.n4.medium.25",
+					"cn_class":       "polarx.x4.medium.2e",
+					"dn_node_count":  "2",
+					"secondary_zone": "cn-hangzhou-g",
+					"tertiary_zone":  "cn-hangzhou-k",
+					"vpc_id":         "${data.alicloud_vpcs.default.ids.0}",
+					"delete_dn_ids":  []string{"pxc-xdb-order-b", "pxc-xdb-order-a"},
+				}),
+			},
+		},
 	})
 }

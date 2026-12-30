@@ -8,7 +8,7 @@ description: |-
 
 # alicloud_vpc_vswitch_cidr_reservation
 
-Provides a Vpc Vswitch Cidr Reservation resource. The reserved network segment of the vswitch. This resource type can be used only in ap-southeast region.
+Provides a Vpc Vswitch Cidr Reservation resource. The reserved network segment of the vswitch. This resource type can be used in `ap-southeast-2` and `cn-hangzhou` regions.
 
 For information about Vpc Vswitch Cidr Reservation and how to use it, see [What is Vswitch Cidr Reservation](https://www.alibabacloud.com/help/en/virtual-private-cloud/latest/610154).
 
@@ -29,7 +29,7 @@ variable "name" {
   default = "tf-example"
 }
 provider "alicloud" {
-  region = "ap-southeast-2"
+  region = "cn-hangzhou"
 }
 data "alicloud_zones" "default" {
   available_resource_creation = "VSwitch"
@@ -64,10 +64,11 @@ resource "alicloud_vpc_vswitch_cidr_reservation" "default" {
 
 The following arguments are supported:
 
-* `cidr_reservation_cidr` - (Optional, ForceNew, Computed, String) Reserved network segment CIdrBlock. Exactly one of `cidr_reservation_cidr` and `cidr_reservation_mask` must be specified.
+* `cidr_reservation_cidr` - (Optional, ForceNew, Computed, String) Reserved network segment CIdrBlock. Exactly one of `cidr_reservation_cidr`, `cidr_reservation_mask` and `ip_prefix_number` must be specified.
 * `cidr_reservation_description` - (Optional, String) The description of the reserved CIDR block.
 * `cidr_reservation_mask` - (Optional, ForceNew, String) Reserved segment mask.
 * `cidr_reservation_type` - (Optional, ForceNew, Computed, String) Reserved CIDR Block Type. Defaults to `Prefix`. Valid values: `Prefix`.
+* `ip_prefix_number` - (Optional, ForceNew, Int, Available since v2.9.0) The number of IpPrefixes to reserve. Only `1` is supported: `CreateVSwitchCidrReservation` creates multiple reservations and returns multiple reservation IDs when `IpPrefixNumber` is larger than `1`, which a single resource cannot manage, so larger values are rejected at validate/plan time; declare multiple `alicloud_vpc_vswitch_cidr_reservation` resources when more than one reserved prefix is needed. Exactly one of `ip_prefix_number`, `cidr_reservation_cidr` and `cidr_reservation_mask` must be specified. This parameter is only supported when `cidr_reservation_type` is `Prefix`. This parameter takes effect only when the resource is created. Changing this parameter forces a new resource to be created. This parameter is not returned by the API, so it is empty after import; setting it on an imported reservation forces replacement. To keep an imported reservation, leave `ip_prefix_number` unset and configure `cidr_reservation_cidr` with the imported value.
 * `ip_version` - (Optional, ForceNew, Computed, String) Reserved ip version of network segment, valid values: `IPv4`, `IPv6`, default IPv4.
 * `vswitch_cidr_reservation_name` - (Optional, String) The name of the resource.
 * `vswitch_id` - (Required, ForceNew, String) The Id of the switch instance.

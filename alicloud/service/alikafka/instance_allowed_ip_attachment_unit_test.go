@@ -1,6 +1,7 @@
 package alikafka
 
 import (
+	"context"
 	"log"
 	"os"
 	"reflect"
@@ -15,6 +16,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -28,6 +30,7 @@ func TestUnitAliCloudAliKafkaInstanceAllowedIpAttachment(t *testing.T) {
 		"port_range":   "9092/9092",
 		"instance_id":  "instance_id",
 		"allowed_type": "vpc",
+		"description":  "tf-testacc-alikafka-allowed-ip-attachment",
 	}
 	for key, value := range attributes {
 		err := dInit.Set(key, value)
@@ -209,5 +212,77 @@ func TestUnitAliCloudAliKafkaInstanceAllowedIpAttachment(t *testing.T) {
 		case "nil":
 			assert.Nil(t, err)
 		}
+	}
+}
+
+func TestUnitAliCloudAliKafkaInstanceAllowedIpAttachmentDescriptionDiff(t *testing.T) {
+	r := ResourceInstanceAllowedIpAttachment()
+	id := "instance_id:vpc:9092/9092:172.168.4.0/24"
+	config := func(description string) *terraform.ResourceConfig {
+		values := map[string]interface{}{
+			"instance_id":  "instance_id",
+			"allowed_type": "vpc",
+			"port_range":   "9092/9092",
+			"allowed_ip":   "172.168.4.0/24",
+		}
+		if description != "" {
+			values["description"] = description
+		}
+		return terraform.NewResourceConfigRaw(values)
+	}
+	state := func(description string) *terraform.InstanceState {
+		attributes := map[string]string{
+			"id":           id,
+			"instance_id":  "instance_id",
+			"allowed_type": "vpc",
+			"port_range":   "9092/9092",
+			"allowed_ip":   "172.168.4.0/24",
+		}
+		if description != "" {
+			attributes["description"] = description
+		}
+		return &terraform.InstanceState{ID: id, Attributes: attributes}
+	}
+
+	diff, err := r.Diff(context.Background(), nil, config("description"), nil)
+	assert.NoError(t, err)
+	if assert.NotNil(t, diff) {
+		if assert.NotNil(t, diff.Attributes["description"]) {
+			assert.Equal(t, "description", diff.Attributes["description"].New)
+			assert.True(t, diff.Attributes["description"].RequiresNew)
+		}
+	}
+
+	diff, err = r.Diff(context.Background(), state("description"), config("description"), nil)
+	assert.NoError(t, err)
+	if diff != nil {
+		assert.Nil(t, diff.Attributes["description"])
+	}
+
+	diff, err = r.Diff(context.Background(), state("description"), config("updated"), nil)
+	assert.NoError(t, err)
+	if assert.NotNil(t, diff) {
+		if assert.NotNil(t, diff.Attributes["description"]) {
+			assert.Equal(t, "description", diff.Attributes["description"].Old)
+			assert.Equal(t, "updated", diff.Attributes["description"].New)
+			assert.True(t, diff.Attributes["description"].RequiresNew)
+		}
+	}
+
+	// GetAllowedIpList does not return Description, so an imported entry has no recorded value.
+	diff, err = r.Diff(context.Background(), state(""), config("description"), nil)
+	assert.NoError(t, err)
+	if assert.NotNil(t, diff) {
+		if assert.NotNil(t, diff.Attributes["description"]) {
+			assert.Equal(t, "", diff.Attributes["description"].Old)
+			assert.Equal(t, "description", diff.Attributes["description"].New)
+			assert.True(t, diff.Attributes["description"].RequiresNew)
+		}
+	}
+
+	diff, err = r.Diff(context.Background(), state("description"), config(""), nil)
+	assert.NoError(t, err)
+	if diff != nil {
+		assert.Nil(t, diff.Attributes["description"])
 	}
 }

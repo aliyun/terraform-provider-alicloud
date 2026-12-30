@@ -303,3 +303,106 @@ func AliCloudCloudSSOAccessConfigurationBasicDependence0(name string) string {
 	}
 `, name)
 }
+
+func TestAccAliCloudCloudSSOAccessConfiguration_destroyWithAccessAssignments(t *testing.T) {
+	var v map[string]interface{}
+	acctest.CheckoutSupportedRegions(t, true, config.CloudSsoSupportRegions)
+	resourceId := "alicloud_cloud_sso_access_configuration.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudSSOAccessConfigurationMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeCloudSsoAccessConfiguration")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccconfig%d", rand)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// Two access assignments (Group and User principals) on the
+				// same RD-Account reference the same access configuration.
+				// deprovision_strategy=None keeps the configuration
+				// provisioned on the account after both assignments are
+				// destroyed, so deleting the configuration deterministically
+				// hits DeletionConflict.AccessConfiguration.Provisioning; it
+				// must deprovision the leftover provisionings and complete
+				// the delete instead of retrying it forever. This mirrors
+				// the concurrent-assignment deletion race reported in the
+				// bug, where the default deprovision strategy can leave the
+				// same leftover provisioning behind.
+				Config: AliCloudCloudSSOAccessConfigurationDestroyWithAssignmentsConfig(name),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"directory_id":              acctest.CHECKSET,
+						"access_configuration_name": name,
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func AliCloudCloudSSOAccessConfigurationDestroyWithAssignmentsConfig(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+		default = "%s"
+	}
+
+	data "alicloud_resource_manager_resource_directories" "default" {
+	}
+
+	resource "alicloud_cloud_sso_directory" "default" {
+		directory_name = var.name
+	}
+
+	resource "alicloud_cloud_sso_group" "default" {
+		directory_id = local.directory_id
+		group_name   = var.name
+		description  = var.name
+	}
+
+	resource "alicloud_cloud_sso_user" "default" {
+		directory_id = local.directory_id
+		user_name    = var.name
+	}
+
+	resource "alicloud_cloud_sso_access_configuration" "default" {
+		directory_id              = local.directory_id
+		access_configuration_name = var.name
+	}
+
+	resource "alicloud_cloud_sso_access_assignment" "group" {
+		directory_id            = local.directory_id
+		principal_id            = alicloud_cloud_sso_group.default.group_id
+		principal_type          = "Group"
+		target_type             = "RD-Account"
+		target_id               = data.alicloud_resource_manager_resource_directories.default.directories.0.master_account_id
+		access_configuration_id = alicloud_cloud_sso_access_configuration.default.access_configuration_id
+		deprovision_strategy    = "None"
+	}
+
+	resource "alicloud_cloud_sso_access_assignment" "user" {
+		directory_id            = local.directory_id
+		principal_id            = alicloud_cloud_sso_user.default.user_id
+		principal_type          = "User"
+		target_type             = "RD-Account"
+		target_id               = data.alicloud_resource_manager_resource_directories.default.directories.0.master_account_id
+		access_configuration_id = alicloud_cloud_sso_access_configuration.default.access_configuration_id
+		deprovision_strategy    = "None"
+	}
+
+	locals {
+		directory_id = alicloud_cloud_sso_directory.default.id
+	}
+`, name)
+}

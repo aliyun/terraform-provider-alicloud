@@ -1,6 +1,7 @@
 package swasopen
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -26,6 +27,7 @@ func ResourceInstance() *schema.Resource {
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
 			Update: schema.DefaultTimeout(5 * time.Minute),
+			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
 			"auto_renew": {
@@ -60,6 +62,11 @@ func ResourceInstance() *schema.Resource {
 				Computed:     true,
 				ForceNew:     true,
 				ValidateFunc: validation.StringInSlice([]string{"Subscription"}, false),
+			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'Subscription' instance. When set to true, the instance is unsubscribed and released before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a Subscription instance.",
 			},
 			"period": {
 				Type:         schema.TypeInt,
@@ -361,8 +368,64 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 	return resourceInstanceRead(d, meta)
 }
 func resourceInstanceDelete(d *schema.ResourceData, meta interface{}) error {
-	return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+	client := meta.(*client.AliyunClient)
+	swasOpenService := NewSwasOpenService(client)
+	if !d.Get("force_delete").(bool) {
+		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: set 'force_delete' to true to unsubscribe it before deletion, or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+	}
+
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutDelete))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+
+	action := "RefundInstance"
+	request := map[string]interface{}{
+		"InstanceId":         d.Id(),
+		"ClientToken":        helper.BuildClientToken(action),
+		"ImmediatelyRelease": "1",
+		"ProductCode":        "ace_eweb",
+		"ProductType":        "",
+	}
+	response, err := helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy().WithExtraCodes("SystemBusyError", "ResourceStatusError"), func() (map[string]interface{}, error) {
+		if opCtx.Err() != nil {
+			return nil, opCtx.Err()
+		}
+		return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, false, "")
+	})
+	logs.AddDebug(action, response, request)
+
+	if err != nil {
+		// ResourceNotExists is ambiguous: the instance is either already absent
+		// or the billing ProductCode/ProductType match no record of an existing
+		// instance, so confirm the absence against the instance readback.
+		if errs.IsExpectedErrors(err, []string{"ResourceNotExists"}) {
+			if _, describeErr := swasOpenService.DescribeSimpleApplicationServerInstance(d.Id()); describeErr != nil {
+				if errs.NotFoundError(describeErr) {
+					return nil
+				}
+				return errs.WrapErrorf(describeErr, "failed to confirm the absence of the instance %s after a ResourceNotExists RefundInstance response", d.Id())
+			}
+			return errs.WrapErrorf(err, "RefundInstance for the instance %s returned ResourceNotExists while the instance still exists: check that ProductCode (ace_eweb) and ProductType match the instance billing record", d.Id())
+		}
+		if !errs.IsExpectedErrors(err, []string{"ExistRefundingOrderError"}) && !errs.NotFoundError(err) {
+			if opCtx.Err() != nil {
+				return errs.WrapErrorf(err, "failed to unsubscribe the instance %s within the delete budget (%v); please run 'terraform destroy' again", d.Id(), opCtx.Err())
+			}
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+
+	stateConf := helper.BuildStateConf([]string{}, []string{}, time.Until(deadline), instanceDeleteDelay, swasOpenService.SimpleApplicationServerInstanceStateRefreshFunc(d.Id(), []string{}))
+	if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
+		return errs.WrapErrorf(err, "the instance %s was not released within the delete budget; check the BSS refund result and run 'terraform destroy' again", d.Id())
+	}
+	return nil
 }
+
+// instanceDeleteDelay is the initial delay before the prepaid force-delete
+// wait starts checking whether the instance was released.
+const instanceDeleteDelay = time.Second
+
 func convertSimpleApplicationServerInstancePaymentTypeRequest(source interface{}) interface{} {
 	switch source {
 	case "Subscription":

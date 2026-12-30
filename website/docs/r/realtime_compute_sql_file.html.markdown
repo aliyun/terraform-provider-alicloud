@@ -14,7 +14,7 @@ SQL query script file of Realtime Compute for Apache Flink.
 
 For information about Realtime Compute Sql File and how to use it, see [What is Sql File](https://next.api.alibabacloud.com/document/ververica/2022-07-18/CreateSqlFile).
 
--> **NOTE:** Available since v1.292.0.
+-> **NOTE:** Available since v2.9.0.
 
 ## Example Usage
 
@@ -27,6 +27,14 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tfexample-sql-file"
 }
@@ -62,7 +70,6 @@ resource "alicloud_realtime_compute_vvp_instance" "default" {
     memory_gb = "16"
   }
   payment_type = "PayAsYouGo"
-  zone_id      = alicloud_vswitch.default.zone_id
 }
 
 resource "alicloud_realtime_compute_sql_file" "default" {
@@ -89,7 +96,7 @@ The following arguments are supported:
 * `description` - (Optional, String) The description of the SQL file.
 * `name` - (Required, String) The name of the SQL file.
 * `namespace` - (Required, ForceNew, String) The name of the namespace.
-* `parent_id` - (Optional, Computed, String) The ID of the parent folder of the SQL file. If not specified, the SQL file is created under the root folder of SQL scripts.
+* `parent_id` - (Optional, Computed, String) The ID of the parent folder of the SQL file. If not specified, the SQL file is created under the root folder of SQL scripts. Omitting or removing this argument on update keeps the current parent folder; set it explicitly to move the SQL file to another folder.
 * `session_cluster_name` - (Required, String) The name of the session cluster that runs the SQL query script.
 * `sql_script` - (Required, String) The content of the SQL query script that runs in the session cluster, for example `SELECT * FROM orders;` or `SELECT 1;`.
 * `workspace` - (Optional, ForceNew, Computed, String) The ID of the workspace.

@@ -223,6 +223,67 @@ func TestUnitAliCloudSlsLogtailConfigResponseDetails(t *testing.T) {
 	}
 }
 
+func TestUnitAliCloudSlsLogtailConfigOutputDetailTelemetryType(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		configured bool
+	}{
+		{name: "configured", configured: true},
+		{name: "omitted"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			outputDetail := map[string]interface{}{"logstoreName": "test-store"}
+			if tc.configured {
+				outputDetail["telemetryType"] = "logs"
+			}
+			current := map[string]interface{}{
+				"configName": "test-config", "inputType": "file", "outputType": "LogService",
+				"inputDetail": map[string]interface{}{"filePattern": "access*.log"}, "outputDetail": outputDetail,
+			}
+			var postBody map[string]interface{}
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch req.Method + " " + req.URL.Path {
+				case "POST /configs":
+					if err := json.NewDecoder(req.Body).Decode(&postBody); err != nil {
+						t.Error(err)
+						http.Error(w, "invalid body", http.StatusBadRequest)
+						return
+					}
+					_, _ = fmt.Fprint(w, `{}`)
+				case "GET /configs/test-config":
+					_ = json.NewEncoder(w).Encode(current)
+				default:
+					t.Errorf("unexpected request: %s %s", req.Method, req.URL.Path)
+					http.NotFound(w, req)
+				}
+			}))
+			defer server.Close()
+			client := newSLSMockClient(t, server.URL)
+			r := slsSDKResource(t, "alicloud_sls_logtail_config")
+			output := map[string]interface{}{"logstore_name": "test-store"}
+			if tc.configured {
+				output["telemetry_type"] = "logs"
+			}
+			d := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+				"project_name": "test-project", "logtail_config_name": "test-config", "input_type": "file",
+				"input_detail": `{"filePattern":"access*.log"}`, "output_type": "LogService",
+				"output_detail": []interface{}{output},
+			})
+			require.NoError(t, r.Create(d, client))
+			body, ok := postBody["outputDetail"].(map[string]interface{})
+			require.True(t, ok)
+			if tc.configured {
+				require.Equal(t, "logs", body["telemetryType"])
+				require.Equal(t, "logs", d.Get("output_detail.0.telemetry_type"))
+			} else {
+				require.NotContains(t, body, "telemetryType")
+				require.Empty(t, d.Get("output_detail.0.telemetry_type"))
+			}
+		})
+	}
+}
+
 func TestUnitAliCloudSlsLogtailConfigInPlace(t *testing.T) {
 	for _, registration := range sls.ServicePackage().SDKResources {
 		if registration.TypeName != "alicloud_sls_logtail_config" {
@@ -280,6 +341,7 @@ func TestUnitAliCloudSlsLogtailConfigInPlace(t *testing.T) {
 		d := r.Data(nil)
 		d.SetId(id)
 		require.NoError(t, r.Read(d, client))
+		require.Equal(t, "logs", d.Get("output_detail.0.telemetry_type"))
 		ctx := context.Background()
 		attrs := map[string]interface{}{
 			"project_name": "test-project", "logtail_config_name": "test-config", "input_type": "file", "output_type": "LogService",
@@ -332,6 +394,115 @@ func TestUnitAliCloudSlsLogtailConfigInPlace(t *testing.T) {
 	t.Fatal("alicloud_sls_logtail_config is not registered")
 }
 
+func TestUnitAliCloudSlsLogtailConfigTimestampDiffSuppress(t *testing.T) {
+	cases := []struct {
+		name     string
+		old      string
+		new      string
+		existing bool
+		expected bool
+	}{
+		{"existing resource suppresses decimal readback diff", "1797180237", "1700000000", true, true},
+		{"existing resource suppresses non-decimal configured timestamp", "1797180237", "2025-01-01T00:00:00Z", true, true},
+		{"existing resource suppresses empty readback", "", "1700000000", true, true},
+		{"existing resource suppresses zero readback", "0", "1700000000", true, true},
+		{"existing resource suppresses non-numeric readback", "none", "1700000000", true, true},
+		{"existing resource keeps identical timestamps unsuppressed", "1700000000", "1700000000", true, false},
+		{"existing resource suppresses removed configured timestamp", "1700000000", "", true, true},
+		{"create plan keeps configured timestamp", "", "1700000000", false, false},
+		{"create plan with zero old keeps configured timestamp", "0", "1700000000", false, false},
+		{"create plan keeps non-decimal configured timestamp", "", "2025-01-01T00:00:00Z", false, false},
+	}
+	resourceSchema := acctest.Provider.ResourcesMap["alicloud_sls_logtail_config"].Schema
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, resourceSchema, map[string]interface{}{})
+			if c.existing {
+				d.SetId("project-for-logtail-terraform:config")
+			}
+			for _, field := range []string{"create_time", "last_modify_time"} {
+				if got := resourceSchema[field].DiffSuppressFunc(field, c.old, c.new, d); got != c.expected {
+					t.Fatalf("%s suppress(%q, %q) = %v, want %v", field, c.old, c.new, got, c.expected)
+				}
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudSlsLogtailConfigTimestampSchema(t *testing.T) {
+	resourceSchema := acctest.Provider.ResourcesMap["alicloud_sls_logtail_config"].Schema
+	for _, field := range []string{"create_time", "last_modify_time"} {
+		attr, ok := resourceSchema[field]
+		if !ok {
+			t.Fatalf("schema field %q is missing", field)
+		}
+		if !attr.Optional || !attr.Computed || !attr.ForceNew {
+			t.Fatalf("schema field %q must stay Optional+Computed+ForceNew, got optional=%v computed=%v forceNew=%v", field, attr.Optional, attr.Computed, attr.ForceNew)
+		}
+		if attr.DiffSuppressFunc == nil {
+			t.Fatalf("schema field %q must declare a DiffSuppressFunc", field)
+		}
+	}
+}
+
+func TestUnitAliCloudSlsLogtailConfigOutputDetailDiffSuppress(t *testing.T) {
+	outputDetailSchema := acctest.Provider.ResourcesMap["alicloud_sls_logtail_config"].Schema["output_detail"].Elem.(*schema.Resource)
+	endpointDiffSuppress := outputDetailSchema.Schema["endpoint"].DiffSuppressFunc
+	regionDiffSuppress := outputDetailSchema.Schema["region"].DiffSuppressFunc
+
+	endpointCases := []struct {
+		name   string
+		old    string
+		new    string
+		expect bool
+	}{
+		{"server zone suffix, generic config", "cn-hangzhou-c-intranet.log.aliyuncs.com", "cn-hangzhou-intranet.log.aliyuncs.com", true},
+		{"server zone suffix, generic public config", "cn-hangzhou-c.log.aliyuncs.com", "cn-hangzhou.log.aliyuncs.com", true},
+		{"server zone suffix with other network suffix", "cn-hangzhou-c-share.log.aliyuncs.com", "cn-hangzhou-share.log.aliyuncs.com", true},
+		{"config adds zone suffix", "cn-hangzhou-intranet.log.aliyuncs.com", "cn-hangzhou-c-intranet.log.aliyuncs.com", false},
+		{"different zone suffixes", "cn-hangzhou-c-intranet.log.aliyuncs.com", "cn-hangzhou-b-intranet.log.aliyuncs.com", false},
+		{"different regions", "cn-hangzhou-c-intranet.log.aliyuncs.com", "cn-shanghai-intranet.log.aliyuncs.com", false},
+		{"different network suffix", "cn-hangzhou-c-intranet.log.aliyuncs.com", "cn-hangzhou-vpc.log.aliyuncs.com", false},
+		{"server zone suffix, same non-default domain", "cn-hangzhou-c-intranet.log.alibabacloud.com", "cn-hangzhou-intranet.log.alibabacloud.com", true},
+		{"different domain suffix", "cn-hangzhou-c-intranet.log.aliyuncs.com", "cn-hangzhou-intranet.log.alibabacloud.com", false},
+		{"custom domain with single-letter host component", "logs-a.example.com", "logs.example.com", false},
+		{"custom domain with SLS-like host", "logs-a.log.example.com", "logs.log.example.com", false},
+		{"zone qualifier outside supported position", "cn-hangzhou-c-intranet-extra.log.aliyuncs.com", "cn-hangzhou-intranet-extra.log.aliyuncs.com", false},
+		{"identical custom domain", "logs-a.example.com", "logs-a.example.com", true},
+		{"identical values", "cn-hangzhou-c-intranet.log.aliyuncs.com", "cn-hangzhou-c-intranet.log.aliyuncs.com", true},
+	}
+	for _, c := range endpointCases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := endpointDiffSuppress("output_detail.0.endpoint", c.old, c.new, nil); got != c.expect {
+				t.Fatalf("endpoint suppress(%q, %q) = %v, want %v", c.old, c.new, got, c.expect)
+			}
+		})
+	}
+
+	regionCases := []struct {
+		name   string
+		old    string
+		new    string
+		expect bool
+	}{
+		{"server zone suffix, generic config", "cn-hangzhou-c", "cn-hangzhou", true},
+		{"config adds zone suffix", "cn-hangzhou", "cn-hangzhou-c", false},
+		{"different zone suffixes", "cn-hangzhou-c", "cn-hangzhou-b", false},
+		{"different regions", "cn-hangzhou-c", "cn-shanghai", false},
+		{"region ending with a word", "cn-wuhan-lr-c", "cn-wuhan-lr", true},
+		{"numeric region", "ap-southeast-1-c", "ap-southeast-1", true},
+	}
+	for _, c := range regionCases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := regionDiffSuppress("output_detail.0.region", c.old, c.new, nil); got != c.expect {
+				t.Fatalf("region suppress(%q, %q) = %v, want %v", c.old, c.new, got, c.expect)
+			}
+		})
+	}
+}
+
+const slsLogtailConfigTestInputDetail = `{\"adjustTimezone\":false,\"delayAlarmBytes\":0,\"delaySkipBytes\":0,\"discardNonUtf8\":false,\"discardUnmatch\":true,\"dockerFile\":false,\"enableRawLog\":false,\"enableTag\":false,\"fileEncoding\":\"utf8\",\"filePattern\":\"access*.log\",\"filterKey\":[\"key1\"],\"filterRegex\":[\"regex1\"],\"key\":[\"key1\",\"key2\"],\"localStorage\":true,\"logBeginRegex\":\".*\",\"logPath\":\"/var/log/httpd\",\"logTimezone\":\"\",\"logType\":\"common_reg_log\",\"maxDepth\":1000,\"maxSendRate\":-1,\"mergeType\":\"topic\",\"preserve\":true,\"preserveDepth\":0,\"priority\":0,\"regex\":\"(w+)(s+)\",\"sendRateExpire\":0,\"sensitive_keys\":[],\"tailExisted\":false,\"timeFormat\":\"%Y/%m/%d %H:%M:%S\",\"timeKey\":\"time\",\"topicFormat\":\"none\"}`
+
 // Test Sls LogtailConfig. >>> Resource test cases, automatically generated.
 // Case Logtailconfig_terraform_覆盖度 10828
 func TestAccAliCloudSlsLogtailConfig_basic10828(t *testing.T) {
@@ -346,7 +517,7 @@ func TestAccAliCloudSlsLogtailConfig_basic10828(t *testing.T) {
 	name := tfacctest.RandomWithPrefix("tf-testacc-sls-governance")
 	t.Logf("SLS governance test project: %s", name)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSlsLogtailConfigBasicDependence10828)
-	const inputDetail = `{\"adjustTimezone\":false,\"delayAlarmBytes\":0,\"delaySkipBytes\":0,\"discardNonUtf8\":false,\"discardUnmatch\":true,\"dockerFile\":false,\"enableRawLog\":false,\"enableTag\":false,\"fileEncoding\":\"utf8\",\"filePattern\":\"access*.log\",\"filterKey\":[\"key1\"],\"filterRegex\":[\"regex1\"],\"key\":[\"key1\",\"key2\"],\"localStorage\":true,\"logBeginRegex\":\".*\",\"logPath\":\"/var/log/httpd\",\"logTimezone\":\"\",\"logType\":\"common_reg_log\",\"maxDepth\":1000,\"maxSendRate\":-1,\"mergeType\":\"topic\",\"preserve\":true,\"preserveDepth\":0,\"priority\":0,\"regex\":\"(w+)(s+)\",\"sendRateExpire\":0,\"sensitive_keys\":[],\"tailExisted\":false,\"timeFormat\":\"%Y/%m/%d %H:%M:%S\",\"timeKey\":\"time\",\"topicFormat\":\"none\"}`
+	inputDetail := slsLogtailConfigTestInputDetail
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
@@ -362,7 +533,8 @@ func TestAccAliCloudSlsLogtailConfig_basic10828(t *testing.T) {
 					"project_name":        "${alicloud_log_project.defaultuA28zS.project_name}",
 					"output_detail": []map[string]interface{}{
 						{
-							"logstore_name": "${alicloud_log_store.target.logstore_name}",
+							"logstore_name":  "${alicloud_log_store.target.logstore_name}",
+							"telemetry_type": "logs",
 						},
 					},
 					"output_type":  "LogService",
@@ -389,7 +561,14 @@ func TestAccAliCloudSlsLogtailConfig_basic10828(t *testing.T) {
 						"project_name":        acctest.CHECKSET,
 						"output_type":         "LogService",
 					}),
+					resource.TestCheckResourceAttr(resourceId, "output_detail.0.telemetry_type", "logs"),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
 			},
 			{
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -401,6 +580,7 @@ func TestAccAliCloudSlsLogtailConfig_basic10828(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceId, "log_sample", "updated log sample"),
+					resource.TestCheckResourceAttr(resourceId, "output_detail.0.telemetry_type", "logs"),
 					resource.TestCheckResourceAttrWith(resourceId, "input_detail", func(value string) error {
 						var detail struct {
 							FilePattern string `json:"filePattern"`
@@ -470,8 +650,120 @@ func TestAccAliCloudSlsLogtailConfig_attributes(t *testing.T) {
 						"input_type":          "file",
 						"project_name":        acctest.CHECKSET,
 						"output_type":         "LogService",
+						"create_time":         acctest.CHECKSET,
+						"last_modify_time":    acctest.CHECKSET,
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config:   testAccConfig(nil),
+				PlanOnly: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"create_time": "2025-01-01T00:00:00Z",
+				}),
+				PlanOnly: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudSlsLogtailConfig_outputDetailConvergence(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_sls_logtail_config.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsLogtailConfigMap10828)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return sls.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeSlsLogtailConfig")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	name := tfacctest.RandomWithPrefix("tf-testacc-sls-convergence")
+	t.Logf("SLS convergence test project: %s", name)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSlsLogtailConfigBasicDependence10828)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"logtail_config_name": name,
+					"input_type":          "file",
+					"project_name":        "${alicloud_log_project.defaultuA28zS.project_name}",
+					"output_detail": []map[string]interface{}{
+						{
+							"logstore_name":  "${alicloud_log_store.target.logstore_name}",
+							"endpoint":       "cn-hangzhou-intranet.log.aliyuncs.com",
+							"region":         "cn-hangzhou",
+							"telemetry_type": "logs",
+						},
+					},
+					"output_type":  "LogService",
+					"input_detail": slsLogtailConfigTestInputDetail,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"logtail_config_name": name,
+						"input_type":          "file",
+						"project_name":        acctest.CHECKSET,
+						"output_type":         "LogService",
+						"create_time":         acctest.CHECKSET,
+						"last_modify_time":    acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttr(resourceId, "output_detail.0.telemetry_type", "logs"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config:   testAccConfig(nil),
+				PlanOnly: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"output_detail": []map[string]interface{}{
+						{
+							"logstore_name":  "${alicloud_log_store.target.logstore_name}",
+							"endpoint":       "cn-shanghai-intranet.log.aliyuncs.com",
+							"region":         "cn-shanghai",
+							"telemetry_type": "logs",
+						},
+					},
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionReplace),
+					},
+				},
 			},
 		},
 	})

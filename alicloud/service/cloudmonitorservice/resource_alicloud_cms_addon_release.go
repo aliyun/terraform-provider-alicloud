@@ -14,6 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -274,7 +275,9 @@ func resourceAliCloudCmsAddonReleaseCreate(d *schema.ResourceData, meta interfac
 						}
 					}
 
-					entityRulesMap["ipMatchRule"] = ipMatchRuleMap
+					if len(ipMatchRuleMap) > 0 {
+						entityRulesMap["ipMatchRule"] = ipMatchRuleMap
+					}
 				}
 
 				if v, ok := entityRulesArg["tags"]; ok {
@@ -421,9 +424,8 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 						entityRulesMap["region_ids"] = regionIds
 					}
 
+					ipMatchRuleMap := map[string]interface{}{}
 					if ipMatchRule, ok := entityRulesArg["ipMatchRule"]; ok {
-						ipMatchRuleMaps := make([]map[string]interface{}, 0)
-						ipMatchRuleMap := map[string]interface{}{}
 						if ipMatchRuleArg, ok := ipMatchRule.(map[string]interface{}); ok {
 							if ipFieldKey, ok := ipMatchRuleArg["ipFieldKey"]; ok {
 								ipMatchRuleMap["ip_field_key"] = ipFieldKey
@@ -433,12 +435,12 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 								ipMatchRuleMap["ip_cidr"] = ipCIDR
 							}
 						}
+					}
 
-						if len(ipMatchRuleMap) > 0 {
-							ipMatchRuleMaps = append(ipMatchRuleMaps, ipMatchRuleMap)
-
-							entityRulesMap["ip_match_rule"] = ipMatchRuleMaps
-						}
+					if len(ipMatchRuleMap) > 0 {
+						entityRulesMap["ip_match_rule"] = []map[string]interface{}{ipMatchRuleMap}
+					} else if cmsAddonReleaseKeepEmptyIPMatchRule(d) {
+						entityRulesMap["ip_match_rule"] = []map[string]interface{}{{}}
 					}
 
 					if v, ok := entityRulesArg["tags"]; ok {
@@ -498,6 +500,35 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 	}
 
 	return nil
+}
+
+func cmsAddonReleaseKeepEmptyIPMatchRule(d *schema.ResourceData) bool {
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() {
+		entityRules, ok := d.Get("entity_rules").([]interface{})
+		if !ok || len(entityRules) == 0 {
+			return false
+		}
+		entityRulesMap, ok := entityRules[0].(map[string]interface{})
+		if !ok {
+			return false
+		}
+		ipMatchRule, ok := entityRulesMap["ip_match_rule"].([]interface{})
+		return ok && len(ipMatchRule) > 0
+	}
+	if !rawConfig.Type().HasAttribute("entity_rules") {
+		return false
+	}
+	entityRules := rawConfig.GetAttr("entity_rules")
+	if entityRules.IsNull() || !entityRules.IsKnown() || entityRules.LengthInt() == 0 {
+		return false
+	}
+	entityRulesBlock := entityRules.Index(cty.NumberIntVal(0))
+	if entityRulesBlock.IsNull() || !entityRulesBlock.IsKnown() || !entityRulesBlock.Type().IsObjectType() || !entityRulesBlock.Type().HasAttribute("ip_match_rule") {
+		return false
+	}
+	ipMatchRule := entityRulesBlock.GetAttr("ip_match_rule")
+	return ipMatchRule.IsKnown() && !ipMatchRule.IsNull() && ipMatchRule.LengthInt() > 0
 }
 
 func resourceAliCloudCmsAddonReleaseUpdate(d *schema.ResourceData, meta interface{}) error {
@@ -568,7 +599,9 @@ func resourceAliCloudCmsAddonReleaseUpdate(d *schema.ResourceData, meta interfac
 						}
 					}
 
-					entityRulesMap["ipMatchRule"] = ipMatchRuleMap
+					if len(ipMatchRuleMap) > 0 {
+						entityRulesMap["ipMatchRule"] = ipMatchRuleMap
+					}
 				}
 
 				if v, ok := entityRulesArg["tags"]; ok {
