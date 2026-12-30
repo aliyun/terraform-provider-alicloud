@@ -6,7 +6,10 @@ import (
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
+	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/slb"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/stretchr/testify/assert"
 )
@@ -61,5 +64,29 @@ func TestUnitWaitForSlbServerCertificate(t *testing.T) {
 		})
 		defer patches.Reset()
 		assert.NotNil(t, slbService.WaitForSlbServerCertificate("MockServerCertificateId", Deleted, 1))
+	})
+}
+
+func TestUnitDescribeSlbListenerEndpointError(t *testing.T) {
+	rawClient, err := unitTestMockClient()
+	if err != nil {
+		t.Fatalf("failed to build mock client: %s", err)
+	}
+	slbService := NewService(rawClient)
+
+	t.Run("endpoint resolution failure returns an error without dereferencing a nil request", func(t *testing.T) {
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewCommonRequest", func(_ *tfclient.AliyunClient, product, serviceCode, schema string, apiVersion config.ApiVersion) (*requests.CommonRequest, error) {
+			return nil, errors.New("mock endpoint resolution failure")
+		})
+		defer patches.Reset()
+		listener, describeErr := slbService.DescribeSlbListener("lb-mock:https:443")
+		assert.Nil(t, listener)
+		assert.Error(t, describeErr)
+	})
+
+	t.Run("malformed listener id returns a parse error", func(t *testing.T) {
+		listener, describeErr := slbService.DescribeSlbListener("lb-mock")
+		assert.Nil(t, listener)
+		assert.Error(t, describeErr)
 	})
 }

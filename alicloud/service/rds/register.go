@@ -71,6 +71,7 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_rds_databases", Factory: NewDatabasesDataSource},
 			{TypeName: "alicloud_rds_db_instance_security_group_rules", Factory: NewDbInstanceSecurityGroupRulesDataSource},
 			{TypeName: "alicloud_rds_postgres_extensions", Factory: NewPostgresExtensionsDataSource},
+			{TypeName: "alicloud_rds_db_instance_i_p_array", Factory: NewDbInstanceIPArrayDataSource},
 		},
 	}
 }

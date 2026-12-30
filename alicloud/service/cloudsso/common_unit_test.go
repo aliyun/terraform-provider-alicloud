@@ -17,6 +17,7 @@ import (
 func unitTestProviderResources() map[string]*schema.Resource {
 	return map[string]*schema.Resource{
 		"alicloud_cloud_sso_access_assignment":      resourceAliCloudCloudSSOAccessAssignment(),
+		"alicloud_cloud_sso_access_configuration":   resourceAliCloudCloudSsoAccessConfiguration(),
 		"alicloud_cloud_sso_group":                  resourceAlicloudCloudSsoGroup(),
 		"alicloud_cloud_sso_scim_server_credential": resourceAliCloudCloudSsoScimServerCredential(),
 		"alicloud_cloud_sso_user":                   resourceAliCloudCloudSsoUser(),

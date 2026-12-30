@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
@@ -15,6 +16,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 // ResourceDrdsPolardbxInstance returns the alicloud_drds_polardbx_instance
@@ -65,6 +67,14 @@ func resourceAliCloudDrdsPolardbxInstance() *schema.Resource {
 			"create_time": {
 				Type:     schema.TypeString,
 				Computed: true,
+			},
+			"delete_dn_ids": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Elem: &schema.Schema{
+					Type:         schema.TypeString,
+					ValidateFunc: validation.StringIsNotEmpty,
+				},
 			},
 			"description": {
 				Type:     schema.TypeString,
@@ -151,6 +161,10 @@ func resourceAliCloudDrdsPolardbxInstance() *schema.Resource {
 			"status": {
 				Type:     schema.TypeString,
 				Computed: true,
+			},
+			"storage_pool_name": {
+				Type:     schema.TypeString,
+				Optional: true,
 			},
 			"storage_type": {
 				Type:         schema.TypeString,
@@ -550,6 +564,26 @@ func resourceAliCloudDrdsPolardbxInstanceUpdate(d *schema.ResourceData, meta int
 		update = true
 	}
 	request["DNNodeCount"] = d.Get("dn_node_count")
+	if !d.IsNewResource() && d.HasChange("dn_node_count") {
+		oldCount, newCount := d.GetChange("dn_node_count")
+		if oldCount.(int) > newCount.(int) {
+			deleteDnIds := d.Get("delete_dn_ids").([]interface{})
+			if len(deleteDnIds) > 0 {
+				ids, err := normalizeDrdsPolardbxDeleteDnIds(deleteDnIds)
+				if err != nil {
+					return err
+				}
+				expected := oldCount.(int) - newCount.(int)
+				if len(ids) != expected {
+					return fmt.Errorf("delete_dn_ids must contain exactly %d storage node ID(s) when dn_node_count decreases by %d, got %d", expected, expected, len(ids))
+				}
+				request["DeleteDNIds"] = strings.Join(ids, ",")
+				if pool, ok := d.GetOk("storage_pool_name"); ok {
+					request["StoragePoolName"] = pool.(string)
+				}
+			}
+		}
+	}
 	if update {
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -879,6 +913,23 @@ func refundDrdsPolardbxInstance(d *schema.ResourceData, client *client.AliyunCli
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return nil
+}
+
+func normalizeDrdsPolardbxDeleteDnIds(values []interface{}) ([]string, error) {
+	seen := make(map[string]struct{}, len(values))
+	ids := make([]string, 0, len(values))
+	for _, value := range values {
+		id := strings.TrimSpace(value.(string))
+		if id == "" {
+			return nil, fmt.Errorf("delete_dn_ids must not contain an empty storage node ID")
+		}
+		if _, ok := seen[id]; ok {
+			return nil, fmt.Errorf("delete_dn_ids must contain distinct storage node IDs, got duplicate %q", id)
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
+	return ids, nil
 }
 
 func convertDrdsPolardbxInstanceDBInstancePayTypeResponse(source interface{}) interface{} {

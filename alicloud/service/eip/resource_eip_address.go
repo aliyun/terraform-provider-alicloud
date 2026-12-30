@@ -2,12 +2,14 @@
 package eip
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -70,6 +72,11 @@ func resourceAliCloudEipAddress() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 				Computed: true,
+			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'Subscription' instance. When set to true, the instance is converted to 'PayAsYouGo' before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a Subscription instance.",
 			},
 			"high_definition_monitor_log_status": {
 				Type:         schema.TypeString,
@@ -609,44 +616,140 @@ func resourceAliCloudEipAddressUpdate(d *schema.ResourceData, meta interface{}) 
 }
 
 func resourceAliCloudEipAddressDelete(d *schema.ResourceData, meta interface{}) error {
-
-	if v, ok := d.GetOk("payment_type"); ok || d.Get("instance_charge_type").(string) == "Prepaid" {
-		if v == "Subscription" {
-			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+	client := meta.(*client.AliyunClient)
+	eipService := NewService(client)
+	ctx := context.Background()
+	paymentType, _ := d.Get("payment_type").(string)
+	chargeType, _ := d.Get("instance_charge_type").(string)
+	if paymentType == "Subscription" || paymentType == "PrePaid" || chargeType == "PrePaid" || chargeType == "Prepaid" || chargeType == "Subscription" {
+		if !d.Get("force_delete").(bool) {
+			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: set 'force_delete' to true to convert it to 'PayAsYouGo' before deletion, or unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+		}
+		// ReleaseEipAddress rejects an EIP with deletion protection enabled, so refuse to
+		// perform the irreversible charge type conversion before it.
+		if d.Get("deletion_protection").(bool) {
+			return errs.WrapError(errs.Error("'Subscription' instance cannot be converted and destroyed while deletion protection is enabled: set 'deletion_protection' to false and run 'terraform apply' before destroying it, or unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+		}
+		// Conversion, confirmation, and deletion share a single delete budget; the regular PayAsYouGo path keeps its original timeout semantics.
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, d.Timeout(schema.TimeoutDelete))
+		defer cancel()
+		err := transformEipAddressChargeTypeForDelete(ctx, d, meta)
+		if err != nil {
+			if errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"ResourceNotExists"}) {
+				// A BSS conversion error does not prove that the EIP is gone; it must be confirmed through the EIP Describe API.
+				confirmation := helper.BuildStateConf(nil, []string{"exists"}, d.Timeout(schema.TimeoutDelete), 0, func() (interface{}, string, error) {
+					if ctx.Err() != nil {
+						return nil, "", ctx.Err()
+					}
+					object, describeErr := eipService.DescribeEipAddress(d.Id())
+					return object, "exists", describeErr
+				})
+				_, describeErr := confirmation.WaitForStateContext(ctx)
+				if errs.NotFoundError(describeErr) {
+					return nil
+				}
+			}
+			if ctx.Err() != nil {
+				return errs.WrapErrorf(err, "failed to convert the 'Subscription' EIP to 'PayAsYouGo' within the delete budget (%v); the EIP may have been converted, please run 'terraform destroy' again", ctx.Err())
+			}
+			return errs.WrapError(err)
 		}
 	}
-	client := meta.(*client.AliyunClient)
 	action := "ReleaseEipAddress"
-	var request map[string]interface{}
-	var response map[string]interface{}
-	query := make(map[string]interface{})
-	var err error
-	request = make(map[string]interface{})
-	query["AllocationId"] = d.Id()
-	request["RegionId"] = client.RegionId
-
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, false)
-
+	request := map[string]interface{}{
+		"RegionId": client.RegionId,
+	}
+	query := map[string]interface{}{
+		"AllocationId": d.Id(),
+	}
+	// Keep the retry budget of the previous NeedRetry-based release loop: message-class
+	// 5xx errors fall under the unlimited custom budget, and transient infra errors
+	// are retried until the delete timeout.
+	policy := helper.DefaultWritePolicy().
+		WithExtraCodes("OperationConflict", "LastTokenProcessing", "IncorrectStatus", "SystemBusy", "ServiceUnavailable", "IncorrectEipStatus", "TaskConflict.AssociateGlobalAccelerationInstance").
+		WithExtraRetryable(helper.MessageClassServer5xx)
+	policy.MaxTransientInfraRetries = helper.RetryUnlimited
+	_, err := helper.RetryWithPolicy(ctx, d.Timeout(schema.TimeoutDelete), policy, func() (map[string]interface{}, error) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		response, err := client.RpcPost("Vpc", "2016-04-28", action, query, request, false)
 		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"OperationConflict", "LastTokenProcessing", "IncorrectStatus", "SystemBusy", "ServiceUnavailable", "IncorrectEipStatus", "TaskConflict.AssociateGlobalAccelerationInstance"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+			return nil, err
 		}
 		logs.AddDebug(action, response, request)
-		return nil
+		return response, nil
 	})
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"InvalidAllocationId.NotFound"}) || errs.NotFoundError(err) {
+			return nil
+		}
+		if ctx.Err() != nil {
+			return errs.WrapErrorf(err, "failed to delete the EIP within the delete budget after converting it to 'PayAsYouGo' (%v); please run 'terraform destroy' again", ctx.Err())
+		}
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, eipService.EipAddressStateRefreshFunc(d.Id(), "Status", []string{}))
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	return nil
+}
 
+// transformEipAddressChargeTypeForDelete converts a 'Subscription' EIP
+// to 'PayAsYouGo' so that the subsequent ReleaseEipAddress can actually release it.
+func transformEipAddressChargeTypeForDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*client.AliyunClient)
+	eipService := NewService(client)
+	action := "ConvertChargeType"
+	request := map[string]interface{}{
+		"InstanceId":       d.Id(),
+		"ProductCode":      "eip",
+		"ProductType":      "",
+		"SubscriptionType": "Subscription",
+	}
+	var endpoint string
+	var switchEndpoint bool
+	policy := helper.DefaultWritePolicy().WithExtraRetryable(func(err error) bool {
+		return switchEndpoint && !client.IsInternationalAccount() && errs.IsExpectedErrors(err, []string{"NotApplicable"})
+	})
+	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), policy, func() (map[string]interface{}, error) {
+		switchEndpoint = false
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		response, err := client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, false, endpoint)
+		if err != nil {
+			if !client.IsInternationalAccount() && endpoint == "" && errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
+				endpoint = config.BssOpenAPIEndpointInternational
+				switchEndpoint = true
+			}
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		if response["Success"] != true {
+			return nil, fmt.Errorf("%s failed, response: %v", action, response)
+		}
+		return response, nil
+	})
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
-
-	eipService := NewService(client)
-	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, eipService.EipAddressStateRefreshFunc(d.Id(), "Status", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	// The billing method conversion is order-driven: DescribeEipAddress may
+	// keep reporting the previous ChargeType until the conversion order takes effect, so
+	// wait until it actually flips to PostPaid before deleting the EIP.
+	chargeTypeConf := helper.BuildStateConf([]string{}, []string{"PostPaid"}, d.Timeout(schema.TimeoutDelete), 5*time.Second, func() (interface{}, string, error) {
+		if ctx.Err() != nil {
+			return nil, "", ctx.Err()
+		}
+		object, err := eipService.DescribeEipAddress(d.Id())
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		return object, fmt.Sprint(object["ChargeType"]), nil
+	})
+	if _, err := chargeTypeConf.WaitForStateContext(ctx); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil

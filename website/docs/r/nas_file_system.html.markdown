@@ -79,6 +79,19 @@ resource "alicloud_nas_file_system" "cpfs" {
 }
 ```
 
+AgenticFS Usage
+
+An AgenticFS file system uses the `standard` file system type with `storage_type = "Agentic"`. The general-purpose NAS features `recycle_bin`, `nfs_acl` and `smb_acl` are not supported.
+
+```terraform
+resource "alicloud_nas_file_system" "agentic" {
+  protocol_type    = "NFS"
+  storage_type     = "Agentic"
+  file_system_type = "standard"
+  description      = "terraform-example"
+}
+```
+
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_nas_file_system&spm=docs.r.nas_file_system.example&intl_lang=EN_US)
 
 ## Argument Reference

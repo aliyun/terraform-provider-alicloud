@@ -78,10 +78,10 @@ func diskPoolRetryableError(err error) bool {
 	}
 }
 
-// diskPoolWriteRetryPolicy covers the idempotent DiskPool writes (Update and
-// Delete). Besides the transient infrastructure and 5xx budgets, it retries
-// the two pre-execution 403 codes in diskPoolRetryableErrorCodes within the
-// operation budget.
+// diskPoolWriteRetryPolicy covers the idempotent DiskPool writes (Update,
+// ModifyDiskPoolAttribute and Delete). Besides the transient infrastructure and
+// 5xx budgets, it retries the two pre-execution 403 codes in
+// diskPoolRetryableErrorCodes within the operation budget.
 var diskPoolWriteRetryPolicy = helper.DefaultWritePolicy().WithExtraRetryable(diskPoolRetryableError)
 
 // diskPoolCreateRetryPolicy keeps Create replay-safe. The public ClientToken
@@ -179,6 +179,14 @@ func (s *EbsService) ListDiskPools(ctx context.Context, request map[string]inter
 // LastTokenProcessing.
 func (s *EbsService) UpdateDiskPool(ctx context.Context, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	return s.diskPoolRpcPost(ctx, "UpdateDiskPool", request, timeout, diskPoolWriteRetryPolicy)
+}
+
+// ModifyDiskPoolAttribute updates the DiskPool auto-resize policy. A retried
+// call re-sends the same complete target policy, so the idempotent write policy
+// applies and retries the pre-execution 403 codes OperationDenied.InvalidStatus
+// and LastTokenProcessing.
+func (s *EbsService) ModifyDiskPoolAttribute(ctx context.Context, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+	return s.diskPoolRpcPost(ctx, "ModifyDiskPoolAttribute", request, timeout, diskPoolWriteRetryPolicy)
 }
 
 // DeleteDiskPool deletes the DiskPool. A missing DiskPool counts as a successful

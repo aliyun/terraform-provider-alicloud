@@ -19,8 +19,9 @@ import (
 
 // TestAccAliCloudADBDBClusterLakeVersionSslCertificateRenewAction exercises
 // the standalone certificate-renewal Action. Requires Terraform >= 1.14.
-// The enable_ssl boolean controls the SSL lifecycle and is never toggled here:
-// every invocation of alicloud_adb_db_cluster_lake_version_ssl_certificate_renew sends
+// The SSL lifecycle stays on the enable_ssl boolean and is never toggled
+// here: every invocation of
+// alicloud_adb_db_cluster_lake_version_ssl_certificate_renew sends
 // ModifyDBClusterSSL with SSLEnabled=Update directly, so the certificate can
 // be renewed repeatedly on the same cluster.
 //

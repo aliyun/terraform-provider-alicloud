@@ -302,38 +302,16 @@ func (s *RedisServiceV2) DescribeTairInstanceDescribeInstanceSSL(id string) (obj
 	return response, nil
 }
 func (s *RedisServiceV2) DescribeTairInstanceDescribeIntranetAttribute(id string) (object map[string]interface{}, err error) {
-	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
 	action := "DescribeIntranetAttribute"
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["InstanceId"] = id
-	request["RegionId"] = client.RegionId
-
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("R-kvstore", "2015-01-01", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
-	})
-	logs.AddDebug(action, response, request)
+	object, err = describeRKvstoreIntranetAttribute(s.client, id)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidInstanceId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("TairInstance", id), errs.NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("TairInstance", id), errs.NotFoundMsg, object)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	return response, nil
+	return object, nil
 }
 
 func (s *RedisServiceV2) RedisTairInstanceStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

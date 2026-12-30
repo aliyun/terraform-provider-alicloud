@@ -95,6 +95,7 @@ The following arguments are supported:
   - `9094/9094`: The port range for access from VPCs by using the Simple Authentication and Security Layer (SASL) endpoint.
   - `9095/9095`: The port range for access from VPCs by using the Secure Sockets Layer (SSL) endpoint.
 * `allowed_ip` - (Required, ForceNew, String) The IP address whitelist. It can be a CIDR block.
+* `description` - (Optional, ForceNew, Computed, String, Available since v2.9.0) The description of the IP address whitelist. It is only sent when the whitelist entry is created and is not returned by the API (`GetAllowedIpList`). Removing the argument from the configuration keeps the last recorded value while the entry is not replaced. Changing a recorded value, or setting it for an imported entry or an entry that was created without a description, replaces the whitelist entry by deleting and re-adding it; the new entry only receives a description configured at that time.
 
 ## Attributes Reference
 

@@ -241,3 +241,51 @@ data "alicloud_nas_file_systems" "default" {
 }
 `, name)
 }
+
+func TestAccAliCloudNasFileSystem_DataSource_Agentic(t *testing.T) {
+	rand := tfacctest.RandIntRange(100000, 999999)
+	name := fmt.Sprintf("tf-testAccNasAgenticDs%d", rand)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCheckAlicloudFileSystemDataSourceAgenticConfig(name),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair("data.alicloud_nas_file_systems.agentic", "systems.0.id", "alicloud_nas_file_system.default", "id"),
+					resource.TestCheckResourceAttr("data.alicloud_nas_file_systems.agentic", "systems.#", "1"),
+					resource.TestCheckResourceAttr("data.alicloud_nas_file_systems.agentic", "systems.0.storage_type", "Agentic"),
+					resource.TestCheckResourceAttr("data.alicloud_nas_file_systems.agentic", "systems.0.protocol_type", "NFS"),
+					resource.TestCheckResourceAttr("data.alicloud_nas_file_systems.none", "systems.#", "0"),
+				),
+			},
+		},
+	})
+}
+
+func testAccCheckAlicloudFileSystemDataSourceAgenticConfig(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+resource "alicloud_nas_file_system" "default" {
+  protocol_type    = "NFS"
+  storage_type     = "Agentic"
+  file_system_type = "standard"
+  description      = var.name
+}
+
+data "alicloud_nas_file_systems" "agentic" {
+  storage_type      = "Agentic"
+  description_regex = "^${alicloud_nas_file_system.default.description}$"
+}
+
+data "alicloud_nas_file_systems" "none" {
+  storage_type      = "Agentic"
+  description_regex = "^${alicloud_nas_file_system.default.description}-missing$"
+}
+`, name)
+}

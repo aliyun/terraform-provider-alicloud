@@ -102,44 +102,45 @@ func (s *HbrServiceV2) HbrPolicyStateRefreshFuncWithApi(id string, field string,
 // DescribeHbrPolicyBinding <<< Encapsulated get interface for Hbr PolicyBinding.
 
 func (s *HbrServiceV2) DescribeHbrPolicyBinding(id string) (object map[string]interface{}, err error) {
+	return s.DescribeHbrPolicyBindingWithContext(context.Background(), id, s.client.GetRetryTimeout(1*time.Minute))
+}
+
+// DescribeHbrPolicyBindingWithContext reads a policy binding within a single
+// read budget shared across every result page and bound to ctx cancellation.
+func (s *HbrServiceV2) DescribeHbrPolicyBindingWithContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	parts := strings.Split(id, ":")
-	if len(parts) != 3 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 3, len(parts)))
-		return nil, err
+	policyId, sourceType, dataSourceId, parseErr := parsePolicyBindingId(id)
+	if parseErr != nil {
+		return nil, errs.WrapError(parseErr)
 	}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["PolicyId"] = parts[0]
-	request["SourceType"] = parts[1]
+	readCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	deadline, _ := readCtx.Deadline()
+
+	request := make(map[string]interface{})
+	query := make(map[string]interface{})
+	request["PolicyId"] = policyId
+	request["SourceType"] = sourceType
 	request["MaxResults"] = helper.PageSizeLarge
 
 	action := "DescribePolicyBindings"
+	var response map[string]interface{}
 	for {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-			response, err = client.RpcPost("hbr", "2017-09-08", action, query, request, true)
-
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		var callErr error
+		response, callErr = helper.RetryWithPolicy(readCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			if ctxErr := readCtx.Err(); ctxErr != nil {
+				return nil, ctxErr
 			}
-			return nil
+			return client.RpcPostWithContextUseNumber(readCtx, "hbr", "2017-09-08", action, query, request)
 		})
 		logs.AddDebug(action, response, request)
-		if err != nil {
-			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		if callErr != nil {
+			return object, errs.WrapErrorf(callErr, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		v, err := jsonpath.Get("$.PolicyBindings[*]", response)
-		if err != nil {
-			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.PolicyBindings[*]", response)
+		v, jerr := jsonpath.Get("$.PolicyBindings[*]", response)
+		if jerr != nil {
+			return object, errs.WrapErrorf(jerr, errs.FailedGetAttributeMsg, id, "$.PolicyBindings[*]", response)
 		}
 
 		if len(v.([]interface{})) == 0 {
@@ -149,13 +150,13 @@ func (s *HbrServiceV2) DescribeHbrPolicyBinding(id string) (object map[string]in
 		result, _ := v.([]interface{})
 		for _, v := range result {
 			item := v.(map[string]interface{})
-			if fmt.Sprint(item["DataSourceId"]) != parts[2] {
+			if fmt.Sprint(item["DataSourceId"]) != dataSourceId {
 				continue
 			}
-			if fmt.Sprint(item["PolicyId"]) != parts[0] {
+			if fmt.Sprint(item["PolicyId"]) != policyId {
 				continue
 			}
-			if fmt.Sprint(item["SourceType"]) != parts[1] {
+			if fmt.Sprint(item["SourceType"]) != sourceType {
 				continue
 			}
 			return item, nil

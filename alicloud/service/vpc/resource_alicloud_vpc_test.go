@@ -37,6 +37,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	vpcservice "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -1279,7 +1280,7 @@ func TestUnitAlicloudVpcDescribeRouteTableList(t *testing.T) {
 		}, actualRequest)
 	})
 
-	t.Run("no target returns NotFound without binding another object", func(t *testing.T) {
+	t.Run("no target returns empty result without binding another object", func(t *testing.T) {
 		client := &tfclient.AliyunClient{RegionId: "cn-test"}
 		service := NewVpcServiceV2(client)
 		calls := 0
@@ -1308,8 +1309,7 @@ func TestUnitAlicloudVpcDescribeRouteTableList(t *testing.T) {
 		defer patches.Reset()
 
 		object, err := service.DescribeVpcDescribeRouteTableList("vpc-target")
-		assert.Error(t, err)
-		assert.True(t, errs.NotFoundError(err))
+		assert.NoError(t, err)
 		assert.Empty(t, object)
 		assert.Equal(t, 1, calls)
 	})
@@ -9854,5 +9854,219 @@ func TestUnitVpcDeleteRouterInterfaceDependency(t *testing.T) {
 				t.Errorf("wanted %d deletes, got %d", tc.wantCalls, deletes)
 			}
 		})
+	}
+}
+
+// vpcImportState builds the import input for alicloud_vpc with the given ID.
+func vpcImportState(t *testing.T, id string) *terraform.InstanceState {
+	t.Helper()
+	return &terraform.InstanceState{ID: id}
+}
+
+// TestUnitAliCloudVpcImportEmptyResponseReportsBothCauses locks the reported
+// regression: a RAM user without VPC read permissions gets a 200 response
+// whose body carries no VpcId key at all, and the import must fail with an
+// error naming both possible causes instead of letting the empty body pass
+// through to Read, which clears the ID and misreports the import as a
+// non-existent resource.
+func TestUnitAliCloudVpcImportEmptyResponseReportsBothCauses(t *testing.T) {
+	describeCalls := 0
+	client := newRouteTableAttachmentMockClient(t, func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Form.Get("Action") {
+		case "DescribeVpcAttribute":
+			describeCalls++
+			// 200 with an empty body, exactly like an unauthorized RAM user.
+			_, _ = w.Write([]byte(`{"RequestId":"req-unit-import"}`))
+		default:
+			_, _ = w.Write([]byte(`{}`))
+		}
+	})
+
+	res := vpcservice.ResourceAliCloudVpcVpc()
+	d := res.Data(vpcImportState(t, "vpc-unit-import"))
+	_, err := res.Importer.StateContext(context.Background(), d, client)
+	if err == nil {
+		t.Fatal("import of a VPC that DescribeVpcAttribute does not return must fail, got nil error")
+	}
+	for _, want := range []string{"vpc-unit-import", "does not exist", "not authorized"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("import error must mention %q so both causes stay visible, got: %s", want, err)
+		}
+	}
+	if describeCalls != 1 {
+		t.Fatalf("expected exactly one DescribeVpcAttribute call, got %d", describeCalls)
+	}
+}
+
+// TestUnitAliCloudVpcImportAdoptsReturnedVpcId locks the compatibility half of
+// the guard: when DescribeVpcAttribute returns the VPC with a normalized ID
+// representation (the service lowercases the ID), the import succeeds and
+// adopts the returned canonical ID instead of rejecting an equivalent input.
+func TestUnitAliCloudVpcImportAdoptsReturnedVpcId(t *testing.T) {
+	client := newRouteTableAttachmentMockClient(t, func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"VpcId":"vpc-unit-import","Status":"Available"}`))
+	})
+
+	res := vpcservice.ResourceAliCloudVpcVpc()
+	d := res.Data(vpcImportState(t, "VPC-UNIT-IMPORT"))
+	results, err := res.Importer.StateContext(context.Background(), d, client)
+	if err != nil {
+		t.Fatalf("import of a visible VPC must accept a normalized ID representation, got: %s", err)
+	}
+	if len(results) != 1 {
+		t.Fatalf("passthrough must return exactly one state, got %d", len(results))
+	}
+	if results[0].Id() != "vpc-unit-import" {
+		t.Fatalf("import must adopt the returned canonical ID, got %q", results[0].Id())
+	}
+}
+
+// TestUnitAliCloudVpcImportVisibleVpcPassthrough locks the success path: a
+// visible VPC still imports as a plain passthrough with the imported ID kept.
+func TestUnitAliCloudVpcImportVisibleVpcPassthrough(t *testing.T) {
+	client := newRouteTableAttachmentMockClient(t, func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"VpcId":"vpc-unit-import","CidrBlock":"10.0.0.0/8","Status":"Available"}`))
+	})
+
+	res := vpcservice.ResourceAliCloudVpcVpc()
+	d := res.Data(vpcImportState(t, "vpc-unit-import"))
+	results, err := res.Importer.StateContext(context.Background(), d, client)
+	if err != nil {
+		t.Fatalf("import of a visible VPC must succeed, got: %s", err)
+	}
+	if len(results) != 1 {
+		t.Fatalf("passthrough must return exactly one state, got %d", len(results))
+	}
+	if results[0].Id() != "vpc-unit-import" {
+		t.Fatalf("passthrough must keep the imported ID, got %q", results[0].Id())
+	}
+}
+
+// TestUnitAliCloudVpcReadClearsDerivedRouteTableState locks the empty route
+// table source contract on the refresh path: when DescribeRouteTableList
+// returns no system route table, Read writes the empty values for the derived
+// attributes instead of keeping the prior state (R-FW-04).
+func TestUnitAliCloudVpcReadClearsDerivedRouteTableState(t *testing.T) {
+	client := &tfclient.AliyunClient{RegionId: "cn-test"}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(client), "RpcPost", func(_ *tfclient.AliyunClient, product, apiVersion, action string, query, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+		assert.Equal(t, "Vpc", product)
+		assert.Equal(t, "2016-04-28", apiVersion)
+		switch action {
+		case "DescribeVpcAttribute":
+			return map[string]interface{}{
+				"VpcId":           "vpc-unit-read",
+				"Status":          "Available",
+				"CidrBlock":       "10.0.0.0/8",
+				"ResourceGroupId": "rg-visible",
+				"VRouterId":       "vrt-visible",
+				"VpcName":         "unit-vpc",
+			}, nil
+		case "DescribeRouteTableList":
+			return map[string]interface{}{
+				"RouterTableList": map[string]interface{}{
+					"RouterTableListType": []interface{}{},
+				},
+			}, nil
+		}
+		return map[string]interface{}{}, nil
+	})
+	defer patches.Reset()
+
+	res := vpcservice.ResourceAliCloudVpcVpc()
+	d := res.Data(&terraform.InstanceState{
+		ID: "vpc-unit-read",
+		Attributes: map[string]string{
+			"route_table_id":                 "vtb-prior",
+			"router_table_id":                "vtb-prior",
+			"system_route_table_name":        "prior-name",
+			"system_route_table_description": "prior-description",
+			"vpc_name":                       "prior-vpc",
+		},
+	})
+	if err := res.Read(d, client); err != nil {
+		t.Fatalf("Read must tolerate an empty route table list, got: %s", err)
+	}
+	for _, key := range []string{"route_table_id", "router_table_id", "system_route_table_name", "system_route_table_description"} {
+		if got := d.Get(key); got != "" {
+			t.Fatalf("%s must be cleared when the route table source is empty, got %q", key, got)
+		}
+	}
+}
+
+// TestUnitAliCloudVpcUpdateRejectsRouteTableChangeWithoutRouteTableId locks
+// the diagnosable failure: a system route table change on an empty route
+// table source must not reach ModifyRouteTableAttributes without RouteTableId.
+func TestUnitAliCloudVpcUpdateRejectsRouteTableChangeWithoutRouteTableId(t *testing.T) {
+	client := &tfclient.AliyunClient{RegionId: "cn-test"}
+	var actions []string
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(client), "RpcPost", func(_ *tfclient.AliyunClient, product, apiVersion, action string, query, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+		actions = append(actions, action)
+		return map[string]interface{}{
+			"RouterTableList": map[string]interface{}{
+				"RouterTableListType": []interface{}{},
+			},
+		}, nil
+	})
+	defer patches.Reset()
+
+	res := vpcservice.ResourceAliCloudVpcVpc()
+	d := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{
+		"system_route_table_name": "updated-name",
+	})
+	d.SetId("vpc-unit-update")
+
+	err := res.Update(d, client)
+	if err == nil {
+		t.Fatal("a system route table change without a visible RouteTableId must fail")
+	}
+	for _, want := range []string{"vpc-unit-update", "DescribeRouteTableList", "RouteTableId"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("update error must mention %q, got: %s", want, err)
+		}
+	}
+	assert.Equal(t, []string{"DescribeRouteTableList"}, actions)
+}
+
+// TestUnitAliCloudVpcUpdateToleratesEmptyRouteTableListForUnrelatedChange
+// locks the reported fix: an unrelated change must not be interrupted when
+// DescribeRouteTableList returns an empty result.
+func TestUnitAliCloudVpcUpdateToleratesEmptyRouteTableListForUnrelatedChange(t *testing.T) {
+	client := &tfclient.AliyunClient{RegionId: "cn-test"}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(client), "RpcPost", func(_ *tfclient.AliyunClient, product, apiVersion, action string, query, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+		switch action {
+		case "DescribeVpcAttribute":
+			return map[string]interface{}{
+				"VpcId":           "vpc-unit-update",
+				"Status":          "Available",
+				"CidrBlock":       "10.0.0.0/8",
+				"ResourceGroupId": "rg-visible",
+				"VRouterId":       "vrt-visible",
+				"VpcName":         "updated-name",
+			}, nil
+		case "DescribeRouteTableList":
+			return map[string]interface{}{
+				"RouterTableList": map[string]interface{}{
+					"RouterTableListType": []interface{}{},
+				},
+			}, nil
+		}
+		return map[string]interface{}{}, nil
+	})
+	defer patches.Reset()
+
+	res := vpcservice.ResourceAliCloudVpcVpc()
+	d := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{
+		"vpc_name": "updated-name",
+	})
+	d.SetId("vpc-unit-update")
+
+	if err := res.Update(d, client); err != nil {
+		t.Fatalf("an unrelated change must not fail on an empty route table list, got: %s", err)
 	}
 }

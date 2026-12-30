@@ -35,6 +35,7 @@ The following arguments are supported:
   - Valid values:
     * `Performance` (Available when the `file_system_type` is `standard`)
     * `Capacity` (Available when the `file_system_type` is `standard`)
+    * `Agentic` (Available since v2.9.0 and when the `file_system_type` is `standard`)
     * `standard` (Available in v1.140.0+ and when the `file_system_type` is `extreme`)
     * `advance` (Available in v1.140.0+ and when the `file_system_type` is `extreme`)
 * `protocol_type` - (Optional, String) The protocol type of the file system.

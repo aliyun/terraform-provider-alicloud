@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 
@@ -172,7 +172,7 @@ func runApiGatewayAppsPaginationCase(t *testing.T, targetTotal int, wantPageSize
 	namePrefix := fmt.Sprintf("tf_testAccPage%d", rand)
 
 	acctest.PreCheck(t)
-	acctest.PreCheckWithRegions(t, false, connectivity.ApiGatewayNoSupportedRegions)
+	acctest.PreCheckWithRegions(t, false, config.ApiGatewayNoSupportedRegions)
 	region := os.Getenv("ALICLOUD_REGION")
 	if region == "" {
 		region = "cn-beijing"
@@ -229,7 +229,7 @@ func runApiGatewayAppsPaginationCase(t *testing.T, targetTotal int, wantPageSize
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, false, connectivity.ApiGatewayNoSupportedRegions)
+			acctest.PreCheckWithRegions(t, false, config.ApiGatewayNoSupportedRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		Steps:                    steps,

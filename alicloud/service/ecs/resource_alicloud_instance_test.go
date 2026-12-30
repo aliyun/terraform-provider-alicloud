@@ -1107,6 +1107,89 @@ func TestAccAliCloudECSInstanceVpc(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudECSInstanceAutoReleaseTimeNoSecond(t *testing.T) {
+	var v ecs.Instance
+	resourceId := "alicloud_instance.default"
+	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
+	serviceFunc := func() interface{} {
+		return ecssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := resourceCheckInit(resourceId, &v, serviceFunc)
+	rac := resourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(1000, 9999)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	name := fmt.Sprintf("tf-testAccEcsInstanceAutoReleaseTime%d", rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceInstanceAutoReleaseTimeDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// Terraformer exports DescribeInstances values verbatim, so a
+				// template created from an existing instance carries a
+				// minute-precision timestamp like 2023-10-25T01:00Z; RunInstances
+				// must normalize it instead of failing with
+				// InvalidAutoReleaseTime.Malformed.
+				Config: testAccConfig(map[string]interface{}{
+					"image_id":             "${data.alicloud_images.default.images.0.id}",
+					"security_groups":      []string{"${alicloud_security_group.default.id}"},
+					"instance_type":        "${data.alicloud_instance_types.default.instance_types.0.id}",
+					"availability_zone":    "${data.alicloud_instance_types.default.instance_types.0.availability_zones.0}",
+					"system_disk_category": "cloud_efficiency",
+					"instance_name":        "${var.name}",
+					"spot_strategy":        "NoSpot",
+					"spot_price_limit":     "0",
+					"vswitch_id":           "${alicloud_vswitch.default.id}",
+					"auto_release_time":    time.Now().Add(10 * time.Hour).Format("2006-01-02T15:04Z"),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"user_data":         REMOVEKEY,
+						"auto_release_time": CHECKSET,
+					}),
+				),
+			},
+			{
+				// role_name is deprecated (superseded by
+				// alicloud_ecs_ram_role_attachment) and Read only sets it when
+				// the instance actually has a RAM role attached; this test
+				// configures none, so the attribute is not comparable across
+				// import and must be ignored.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run", "role_name"},
+			},
+			{
+				// The update path goes through ModifyInstanceAutoReleaseTime and
+				// must normalize the same minute-precision format.
+				Config: testAccConfig(map[string]interface{}{
+					"auto_release_time": time.Now().Add(20 * time.Hour).Format("2006-01-02T15:04Z"),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_release_time": CHECKSET,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_release_time": "",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"auto_release_time": "",
+					}),
+				),
+			},
+		},
+	})
+}
+
 func TestAccAliCloudECSInstanceMultiSecurityGroups(t *testing.T) {
 	var v ecs.Instance
 	resourceId := "alicloud_instance.default"
@@ -3433,6 +3516,41 @@ resource "alicloud_ecs_network_interface" "secondary" {
   security_group_ids     = [alicloud_security_group.default.1.id]
   source_dest_check      = true
 }
+`, name)
+}
+
+func resourceInstanceAutoReleaseTimeDependence(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+  		default = "%s"
+	}
+
+	data "alicloud_instance_types" "default" {
+  		instance_type_family = "ecs.sn1ne"
+	}
+
+	data "alicloud_images" "default" {
+  		name_regex    = "^ubuntu_[0-9]+_[0-9]+_x64*"
+  		most_recent   = true
+  		owners        = "system"
+  		instance_type = data.alicloud_instance_types.default.instance_types.0.id
+	}
+
+	resource "alicloud_vpc" "default" {
+  		vpc_name = var.name
+	}
+
+	resource "alicloud_vswitch" "default" {
+  		vpc_id       = alicloud_vpc.default.id
+  		zone_id      = data.alicloud_instance_types.default.instance_types.0.availability_zones.0
+  		cidr_block   = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 8)
+  		vswitch_name = var.name
+	}
+
+	resource "alicloud_security_group" "default" {
+  		name   = var.name
+  		vpc_id = alicloud_vpc.default.id
+	}
 `, name)
 }
 

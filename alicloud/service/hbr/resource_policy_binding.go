@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -15,8 +16,16 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
+
+var policyBindingSourceTypes = []string{"UDM_ECS", "NAS", "OSS", "File", "ECS_FILE", "OTS", "CPFS"}
+
+const (
+	policyBindingAlreadyBoundCode = "PolicyAlreadyBoundWithThisDataSource"
+	policyBindingReconcileTimeout = 1 * time.Minute
 )
 
 func ResourcePolicyBinding() *schema.Resource {
@@ -31,6 +40,7 @@ func ResourcePolicyBinding() *schema.Resource {
 		CustomizeDiff: validatePolicyBindingCpfsSource,
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
+			Read:   schema.DefaultTimeout(5 * time.Minute),
 			Update: schema.DefaultTimeout(5 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
@@ -138,7 +148,7 @@ func ResourcePolicyBinding() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
-				ValidateFunc: validators.StringInSlice([]string{"SELF_ACCOUNT", "CROSS_ACCOUNT"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"SELF_ACCOUNT", "CROSS_ACCOUNT", "CROSS_ACCOUNT_BY_RD"}, false),
 			},
 			"cross_account_user_id": {
 				Type:     schema.TypeInt,
@@ -146,10 +156,11 @@ func ResourcePolicyBinding() *schema.Resource {
 				ForceNew: true,
 			},
 			"data_source_id": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
-				ForceNew: true,
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ValidateFunc: policyBindingIdComponentValidator(),
 			},
 			"disabled": {
 				Type:     schema.TypeBool,
@@ -168,10 +179,11 @@ func ResourcePolicyBinding() *schema.Resource {
 				Optional: true,
 			},
 			"policy_id": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
-				ForceNew: true,
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ValidateFunc: policyBindingIdComponentValidator(),
 			},
 			"source": {
 				Type:     schema.TypeString,
@@ -182,7 +194,7 @@ func ResourcePolicyBinding() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
-				ValidateFunc: validators.StringInSlice([]string{"UDM_ECS", "NAS", "OSS", "File", "ECS_FILE", "OTS", "CPFS"}, false),
+				ValidateFunc: validators.StringInSlice(policyBindingSourceTypes, false),
 			},
 			"speed_limit": {
 				Type:     schema.TypeString,
@@ -206,9 +218,218 @@ func validatePolicyBindingCpfsSourceValue(sourceType, source string) error {
 	return nil
 }
 
-func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error {
+func policyBindingIdComponentValidator() schema.SchemaValidateFunc {
+	lengthCheck := validators.StringLenAtLeast(1)
+	separatorCheck := validators.StringDoesNotContainAny(":")
+	return func(i interface{}, k string) (ws []string, es []error) {
+		w, e := lengthCheck(i, k)
+		ws = append(ws, w...)
+		es = append(es, e...)
+		w, e = separatorCheck(i, k)
+		ws = append(ws, w...)
+		es = append(es, e...)
+		return
+	}
+}
 
-	if err := validatePolicyBindingCpfsSourceValue(d.Get("source_type").(string), d.Get("source").(string)); err != nil {
+func parsePolicyBindingId(id string) (policyId, sourceType, dataSourceId string, err error) {
+	parts := strings.Split(id, ":")
+	if len(parts) != 3 {
+		return "", "", "", fmt.Errorf("invalid resource id %q: expected <policy_id>:<source_type>:<data_source_id>, got %d colon-separated parts", id, len(parts))
+	}
+	for _, part := range parts {
+		if strings.TrimSpace(part) == "" {
+			return "", "", "", fmt.Errorf("invalid resource id %q: policy_id, source_type and data_source_id must be non-empty", id)
+		}
+	}
+	return parts[0], parts[1], parts[2], nil
+}
+
+// The three identity components stay Optional+Computed (the Breaking Change gate
+// rejects optional-to-required on existing attributes), so Create enforces their
+// non-empty, colon-free values itself before any request; TF_SKIP_RESOURCE_SCHEMA_VALIDATION
+// downgrades the schema validators to warnings and this guard still applies.
+func validatePolicyBindingIdentityForCreate(policyId, sourceType, dataSourceId string) error {
+	if strings.TrimSpace(policyId) == "" || strings.Contains(policyId, ":") {
+		return fmt.Errorf("invalid policy_id %q: it must be non-empty and must not contain \":\"", policyId)
+	}
+	if strings.TrimSpace(dataSourceId) == "" || strings.Contains(dataSourceId, ":") {
+		return fmt.Errorf("invalid data_source_id %q: it must be non-empty and must not contain \":\"", dataSourceId)
+	}
+	for _, allowed := range policyBindingSourceTypes {
+		if sourceType == allowed {
+			return nil
+		}
+	}
+	return fmt.Errorf("invalid source_type %q: expected one of %v", sourceType, policyBindingSourceTypes)
+}
+
+func policyBindingAdoptExisting(opCtx context.Context, aliyunClient *client.AliyunClient, id string, cause error, attempted bool) (map[string]interface{}, bool, error) {
+	if !attempted {
+		return nil, false, nil
+	}
+	if !errs.IsExpectedErrors(cause, []string{policyBindingAlreadyBoundCode}) && !client.RpcWriteOutcomeUnknown(opCtx, cause) {
+		return nil, false, nil
+	}
+	// CreatePolicyBindings is not idempotent: when the request may have landed
+	// (transport error, undecodable response, 5xx, timeout) or the data source is
+	// already bound, look the binding up and adopt it instead of re-creating it.
+	log.Printf("[WARN] CreatePolicyBindings for %s returned %v; checking whether the binding already exists", id, cause)
+	deadline, _ := opCtx.Deadline()
+	hbrServiceV2 := HbrServiceV2{client: aliyunClient}
+	object, err := hbrServiceV2.DescribeHbrPolicyBindingWithContext(opCtx, id, time.Until(deadline))
+	if err != nil {
+		if errs.NotFoundError(err) {
+			return nil, false, nil
+		}
+		return nil, false, errs.WrapErrorf(fmt.Errorf("create failed (%w); existence probe failed: %v", cause, err), errs.DefaultErrorMsg, id, "DescribePolicyBindings", errs.AlibabaCloudSdkGoERROR)
+	}
+	return object, true, nil
+}
+
+func policyBindingAdoptionValue(value interface{}) string {
+	if value == nil {
+		return ""
+	}
+	return fmt.Sprint(value)
+}
+
+func validatePolicyBindingAdoption(d *schema.ResourceData, object map[string]interface{}) error {
+	for _, field := range []struct {
+		name       string
+		remoteName string
+	}{
+		{name: "cross_account_role_name", remoteName: "CrossAccountRoleName"},
+		{name: "cross_account_type", remoteName: "CrossAccountType"},
+		{name: "cross_account_user_id", remoteName: "CrossAccountUserId"},
+	} {
+		configured := policyBindingAdoptionValue(d.Get(field.name))
+		if field.name == "cross_account_type" && configured == "" {
+			continue
+		}
+		remote := policyBindingAdoptionValue(object[field.remoteName])
+		if field.name == "cross_account_user_id" {
+			if configured == "" {
+				configured = "0"
+			}
+			if remote == "" {
+				remote = "0"
+			}
+		}
+		if configured != remote {
+			return fmt.Errorf("cannot adopt existing policy binding: configured %s=%q differs from remote value %q; use matching identity attributes or import the binding", field.name, configured, remote)
+		}
+	}
+	return nil
+}
+
+func policyBindingAdoptionAdvancedOptionsConfigured(d *schema.ResourceData) (bool, error) {
+	raw := d.GetRawConfig()
+	if raw == cty.NilVal {
+		return len(d.Get("advanced_options").([]interface{})) > 0, nil
+	}
+	if !raw.IsKnown() || raw.IsNull() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute("advanced_options") {
+		return false, nil
+	}
+	value := raw.GetAttr("advanced_options")
+	if !value.IsKnown() {
+		return false, fmt.Errorf("cannot adopt existing policy binding: advanced_options must be known during apply")
+	}
+	return !value.IsNull(), nil
+}
+
+func policyBindingAdoptionJSON(value interface{}) (string, error) {
+	if value == nil {
+		value = map[string]interface{}{}
+	}
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return "", err
+	}
+	return string(encoded), nil
+}
+
+func policyBindingConvergeAdoption(opCtx context.Context, d *schema.ResourceData, aliyunClient *client.AliyunClient, id string, object map[string]interface{}, configAdvancedOptions map[string]interface{}) error {
+	policyId, sourceType, dataSourceId, err := parsePolicyBindingId(id)
+	if err != nil {
+		return err
+	}
+	request := map[string]interface{}{
+		"PolicyId": policyId, "SourceType": sourceType, "DataSourceId": dataSourceId,
+	}
+	for _, field := range []struct {
+		name        string
+		remoteName  string
+		requestName string
+	}{
+		{name: "disabled", remoteName: "Disabled", requestName: "Disabled"},
+		{name: "include", remoteName: "Include", requestName: "Include"},
+		{name: "exclude", remoteName: "Exclude", requestName: "Exclude"},
+		{name: "source", remoteName: "Source", requestName: "Source"},
+		{name: "speed_limit", remoteName: "SpeedLimit", requestName: "SpeedLimit"},
+		{name: "policy_binding_description", remoteName: "PolicyBindingDescription", requestName: "PolicyBindingDescription"},
+	} {
+		configured, remote := policyBindingAdoptionValue(d.Get(field.name)), policyBindingAdoptionValue(object[field.remoteName])
+		if field.name == "disabled" {
+			if configured == "" {
+				configured = "false"
+			}
+			if remote == "" {
+				remote = "false"
+			}
+		}
+		if configured != remote {
+			request[field.requestName] = d.Get(field.name)
+		}
+	}
+	advancedOptionsConfigured, err := policyBindingAdoptionAdvancedOptionsConfigured(d)
+	if err != nil {
+		return err
+	}
+	if advancedOptionsConfigured {
+		plannedAdvancedOptions := configAdvancedOptions
+		if plannedAdvancedOptions == nil {
+			plannedAdvancedOptions = map[string]interface{}{}
+		}
+		planned, err := policyBindingAdoptionJSON(plannedAdvancedOptions)
+		if err != nil {
+			return err
+		}
+		remote, err := policyBindingAdoptionJSON(object["AdvancedOptions"])
+		if err != nil {
+			return err
+		}
+		if planned != remote {
+			request["AdvancedOptions"] = planned
+		}
+	}
+	if len(request) == 3 {
+		return nil
+	}
+	deadline, _ := opCtx.Deadline()
+	action := "UpdatePolicyBinding"
+	response, err := helper.RetryWithPolicy(opCtx, aliyunClient.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		if ctxErr := opCtx.Err(); ctxErr != nil {
+			return nil, ctxErr
+		}
+		return aliyunClient.RpcPostWithContextUseNumber(opCtx, "hbr", "2017-09-08", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return nil
+}
+
+func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error {
+	policyId := d.Get("policy_id").(string)
+	sourceType := d.Get("source_type").(string)
+	dataSourceId := d.Get("data_source_id").(string)
+
+	if err := validatePolicyBindingIdentityForCreate(policyId, sourceType, dataSourceId); err != nil {
+		return err
+	}
+	if err := validatePolicyBindingCpfsSourceValue(sourceType, d.Get("source").(string)); err != nil {
 		return err
 	}
 	client := meta.(*client.AliyunClient)
@@ -219,11 +440,11 @@ func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error
 	query := make(map[string]interface{})
 	var err error
 	request = make(map[string]interface{})
-	if v, ok := d.GetOk("policy_id"); ok {
-		request["PolicyId"] = v
-	}
+	request["PolicyId"] = policyId
 
 	policyBindingListDataList := make(map[string]interface{})
+	policyBindingListDataList["DataSourceId"] = dataSourceId
+	policyBindingListDataList["SourceType"] = sourceType
 
 	if v, ok := d.GetOkExists("disabled"); ok {
 		policyBindingListDataList["Disabled"] = v
@@ -239,14 +460,6 @@ func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error
 
 	if v, ok := d.GetOkExists("cross_account_user_id"); ok {
 		policyBindingListDataList["CrossAccountUserId"] = v
-	}
-
-	if v, ok := d.GetOkExists("data_source_id"); ok {
-		policyBindingListDataList["DataSourceId"] = v
-	}
-
-	if v, ok := d.GetOkExists("source_type"); ok {
-		policyBindingListDataList["SourceType"] = v
 	}
 
 	if v, ok := d.GetOkExists("policy_binding_description"); ok {
@@ -351,27 +564,50 @@ func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error
 	}
 	request["PolicyBindingList"] = string(policyBindingListDataListJson)
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RpcPost("hbr", "2017-09-08", action, query, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	createTimeout := d.Timeout(schema.TimeoutCreate)
+	opCtx, cancel := context.WithTimeout(context.Background(), createTimeout)
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+	var attempted atomic.Bool
+	response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {
+		if ctxErr := opCtx.Err(); ctxErr != nil {
+			return nil, ctxErr
 		}
-		return nil
+		attempted.Store(true)
+		return client.RpcPostWithContextUseNumber(opCtx, "hbr", "2017-09-08", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 
+	id := fmt.Sprintf("%s:%s:%s", policyId, sourceType, dataSourceId)
+	configAdvancedOptions, _ := policyBindingListDataList["AdvancedOptions"].(map[string]interface{})
+	operationCtx := opCtx
+	adopted := false
+	var adoptedObject map[string]interface{}
 	if err != nil {
-		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_hbr_policy_binding", action, errs.AlibabaCloudSdkGoERROR)
+		if deadline, ok := opCtx.Deadline(); !ok || opCtx.Err() != nil || time.Until(deadline) < policyBindingReconcileTimeout {
+			var recoveryCancel context.CancelFunc
+			operationCtx, recoveryCancel = context.WithTimeout(context.Background(), policyBindingReconcileTimeout)
+			defer recoveryCancel()
+		}
+		var adoptErr error
+		adoptedObject, adopted, adoptErr = policyBindingAdoptExisting(operationCtx, client, id, err, attempted.Load())
+		if adoptErr != nil {
+			return adoptErr
+		}
+		if !adopted {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_hbr_policy_binding", action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if err := validatePolicyBindingAdoption(d, adoptedObject); err != nil {
+			return err
+		}
+		d.SetId(id)
+		if err := policyBindingConvergeAdoption(operationCtx, d, client, id, adoptedObject, configAdvancedOptions); err != nil {
+			return err
+		}
 	}
-
-	PolicyBindingListSourceTypeVar := d.Get("source_type")
-	PolicyBindingListDataSourceIdVar := d.Get("data_source_id")
-	d.SetId(fmt.Sprintf("%v:%v:%v", request["PolicyId"], PolicyBindingListSourceTypeVar, PolicyBindingListDataSourceIdVar))
+	if !adopted {
+		d.SetId(id)
+	}
 
 	// Capture the user-configured UdmDetail booleans before Read overwrites
 	// the ResourceData writer with backend values.
@@ -380,11 +616,6 @@ func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error
 	for _, f := range udmBoolFields {
 		configUdmBools[f] = hbrPolicyBindingUdmDetailBool(d, f)
 	}
-	// advancedOptions was built from the configuration above and stored on the
-	// policy binding list payload; keep a reference so the Create-then-Update
-	// fallback below can re-apply it verbatim.
-	configAdvancedOptions, _ := policyBindingListDataList["AdvancedOptions"].(map[string]interface{})
-
 	if err := ResourcePolicyBindingRead(d, meta); err != nil {
 		return err
 	}
@@ -404,7 +635,9 @@ func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error
 		}
 	}
 	if needReapply {
-		if err := hbrPolicyBindingReapplyAdvancedOptions(d, meta, configAdvancedOptions); err != nil {
+		reapplyCtx, reapplyCancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+		defer reapplyCancel()
+		if err := hbrPolicyBindingReapplyAdvancedOptions(reapplyCtx, d, meta, configAdvancedOptions); err != nil {
 			return err
 		}
 		return ResourcePolicyBindingRead(d, meta)
@@ -413,10 +646,34 @@ func ResourcePolicyBindingCreate(d *schema.ResourceData, meta interface{}) error
 }
 
 func ResourcePolicyBindingRead(d *schema.ResourceData, meta interface{}) error {
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutRead))
+	defer cancel()
+	return resourcePolicyBindingReadWithContext(opCtx, d, meta)
+}
+
+func resourcePolicyBindingReadWithContext(opCtx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	hbrServiceV2 := HbrServiceV2{client}
 
-	objectRaw, err := hbrServiceV2.DescribeHbrPolicyBinding(d.Id())
+	deadline, _ := opCtx.Deadline()
+	var objectRaw map[string]interface{}
+	var err error
+	if d.IsNewResource() {
+		stateConf := helper.BuildStateConf([]string{"NotFound"}, []string{"Found"}, time.Until(deadline), 0, func() (interface{}, string, error) {
+			object, describeErr := hbrServiceV2.DescribeHbrPolicyBindingWithContext(opCtx, d.Id(), time.Until(deadline))
+			if errs.NotFoundError(describeErr) {
+				return nil, "NotFound", nil
+			}
+			if describeErr != nil {
+				return nil, "", describeErr
+			}
+			objectRaw = object
+			return object, "Found", nil
+		})
+		_, err = stateConf.WaitForStateContext(opCtx)
+	} else {
+		objectRaw, err = hbrServiceV2.DescribeHbrPolicyBindingWithContext(opCtx, d.Id(), time.Until(deadline))
+	}
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_hbr_policy_binding DescribeHbrPolicyBinding Failed!!! %s", err)
@@ -511,20 +768,24 @@ func ResourcePolicyBindingUpdate(d *schema.ResourceData, meta interface{}) error
 	if err := validatePolicyBindingCpfsSourceValue(d.Get("source_type").(string), d.Get("source").(string)); err != nil {
 		return err
 	}
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer cancel()
 	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
 	update := false
 
-	var err error
-	parts := strings.Split(d.Id(), ":")
+	policyId, sourceType, dataSourceId, err := parsePolicyBindingId(d.Id())
+	if err != nil {
+		return err
+	}
 	action := "UpdatePolicyBinding"
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
-	request["PolicyId"] = parts[0]
-	request["DataSourceId"] = parts[2]
-	request["SourceType"] = parts[1]
+	request["PolicyId"] = policyId
+	request["DataSourceId"] = dataSourceId
+	request["SourceType"] = sourceType
 
 	if d.HasChange("disabled") {
 		update = true
@@ -637,17 +898,12 @@ func ResourcePolicyBindingUpdate(d *schema.ResourceData, meta interface{}) error
 	}
 
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("hbr", "2017-09-08", action, query, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		deadline, _ := opCtx.Deadline()
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+			if ctxErr := opCtx.Err(); ctxErr != nil {
+				return nil, ctxErr
 			}
-			return nil
+			return client.RpcPostWithContextUseNumber(opCtx, "hbr", "2017-09-08", action, query, request)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
@@ -661,16 +917,18 @@ func ResourcePolicyBindingUpdate(d *schema.ResourceData, meta interface{}) error
 func ResourcePolicyBindingDelete(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
-	parts := strings.Split(d.Id(), ":")
+	policyId, sourceType, dataSourceId, err := parsePolicyBindingId(d.Id())
+	if err != nil {
+		return err
+	}
 	action := "DeletePolicyBinding"
 	var request map[string]interface{}
 	var response map[string]interface{}
 	query := make(map[string]interface{})
-	var err error
 	request = make(map[string]interface{})
-	request["PolicyId"] = parts[0]
-	request["SourceType"] = parts[1]
-	request["DataSourceIds"] = "[\"" + parts[2] + "\"]"
+	request["PolicyId"] = policyId
+	request["SourceType"] = sourceType
+	request["DataSourceIds"] = "[\"" + dataSourceId + "\"]"
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
@@ -711,15 +969,17 @@ func hbrPolicyBindingUdmDetailBool(d *schema.ResourceData, field string) bool {
 // full user-configured AdvancedOptions. It is the Create-then-Update fallback
 // for UdmDetail booleans that CreatePolicyBindings silently coerces (notably
 // snapshot_group=true -> false); UpdatePolicyBinding persists them correctly.
-func hbrPolicyBindingReapplyAdvancedOptions(d *schema.ResourceData, meta interface{}, advancedOptions map[string]interface{}) error {
+func hbrPolicyBindingReapplyAdvancedOptions(opCtx context.Context, d *schema.ResourceData, meta interface{}, advancedOptions map[string]interface{}) error {
 	client := meta.(*client.AliyunClient)
-	parts := strings.Split(d.Id(), ":")
+	policyId, sourceType, dataSourceId, err := parsePolicyBindingId(d.Id())
+	if err != nil {
+		return err
+	}
 	action := "UpdatePolicyBinding"
 	request := make(map[string]interface{})
-	query := make(map[string]interface{})
-	request["PolicyId"] = parts[0]
-	request["DataSourceId"] = parts[2]
-	request["SourceType"] = parts[1]
+	request["PolicyId"] = policyId
+	request["DataSourceId"] = dataSourceId
+	request["SourceType"] = sourceType
 
 	advancedOptionsJson, err := json.Marshal(advancedOptions)
 	if err != nil {
@@ -727,18 +987,12 @@ func hbrPolicyBindingReapplyAdvancedOptions(d *schema.ResourceData, meta interfa
 	}
 	request["AdvancedOptions"] = string(advancedOptionsJson)
 
-	var response map[string]interface{}
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-		response, err = client.RpcPost("hbr", "2017-09-08", action, query, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	deadline, _ := opCtx.Deadline()
+	response, err := helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		if ctxErr := opCtx.Err(); ctxErr != nil {
+			return nil, ctxErr
 		}
-		return nil
+		return client.RpcPostWithContextUseNumber(opCtx, "hbr", "2017-09-08", action, nil, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {

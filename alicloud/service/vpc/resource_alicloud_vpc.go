@@ -1,6 +1,7 @@
 package vpc
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -25,7 +26,7 @@ func ResourceAliCloudVpcVpc() *schema.Resource {
 		Update: resourceAliCloudVpcVpcUpdate,
 		Delete: resourceAliCloudVpcVpcDelete,
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			StateContext: resourceAliCloudVpcVpcImportStateContext,
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(10 * time.Minute),
@@ -421,6 +422,34 @@ func resourceAliCloudVpcVpcRead(d *schema.ResourceData, meta interface{}) error 
 	return nil
 }
 
+// resourceAliCloudVpcVpcImportStateContext validates that the imported VPC is
+// visible to the current account before Terraform runs Read on it.
+// DescribeVpcAttribute answers 200 with an empty body (no VpcId key at all)
+// both when the VPC does not exist and when the caller (for example a RAM
+// user without VPC read permissions) is not authorized to view it. With a
+// plain passthrough import that empty response makes Read clear the ID, and
+// Terraform reports a misleading "cannot import non-existent remote object".
+// The import therefore requires the response to carry a non-empty VpcId and
+// fails with the two possible causes otherwise. Any returned VpcId is
+// accepted and adopted as the canonical ID, because the service normalizes
+// the representation of the same ID (for example its case).
+func resourceAliCloudVpcVpcImportStateContext(ctx context.Context, d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
+	vpcServiceV2 := VpcServiceV2{meta.(*client.AliyunClient)}
+	object, err := vpcServiceV2.DescribeVpcVpc(d.Id())
+	if err != nil && !errs.NotFoundError(err) {
+		return nil, errs.WrapError(err)
+	}
+	// Decide visibility on the returned object instead of the service error:
+	// DescribeVpcVpc's empty-string guard does not fire when the key is
+	// absent, because fmt.Sprint(nil) is "<nil>" rather than "".
+	vpcId, _ := object["VpcId"].(string)
+	if vpcId == "" {
+		return nil, errs.WrapError(errs.Error("The VPC %s was not returned by DescribeVpcAttribute. It either does not exist, or the current account is not authorized to view it. Please check that the VPC exists in the region and that the RAM user has VPC read permissions (such as vpc:DescribeVpcAttribute), then retry the import.", d.Id()))
+	}
+	d.SetId(vpcId)
+	return schema.ImportStatePassthroughContext(ctx, d, meta)
+}
+
 func resourceAliCloudVpcVpcUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
@@ -637,6 +666,15 @@ func resourceAliCloudVpcVpcUpdate(d *schema.ResourceData, meta interface{}) erro
 	}
 
 	if update {
+		// The system route table is not visible (permission or eventual
+		// consistency) while a change still requires ModifyRouteTableAttributes:
+		// without RouteTableId the API would fail with an error unrelated to
+		// the real cause, so fail here with a diagnosable message instead.
+		// A missing key yields a nil interface, which fmt.Sprint renders as
+		// "<nil>" rather than "", so all three empty forms are checked here.
+		if v, ok := request["RouteTableId"]; !ok || v == nil || fmt.Sprint(v) == "" {
+			return errs.WrapError(errs.Error("The system route table of the VPC %s is not returned by DescribeRouteTableList, so ModifyRouteTableAttributes cannot be called without RouteTableId. It either does not exist yet, or the current account is not authorized to list the route tables of this VPC (such as vpc:DescribeRouteTableList). Please check and retry.", d.Id()))
+		}
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)

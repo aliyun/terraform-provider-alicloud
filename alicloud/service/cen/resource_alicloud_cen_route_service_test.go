@@ -213,7 +213,9 @@ func TestAccAliCloudCenRouteService_basic1(t *testing.T) {
 }
 
 var CenRouteServiceMap = map[string]string{
-	"status": acctest.CHECKSET,
+	"cidrs.#": "1",
+	"cidrs.0": "100.118.28.52/32",
+	"status":  acctest.CHECKSET,
 }
 
 func CenRouteServiceBasicdependence(name string) string {

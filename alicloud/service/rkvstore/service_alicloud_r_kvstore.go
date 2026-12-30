@@ -1,6 +1,7 @@
 package rkvstore
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strconv"
@@ -15,6 +16,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -294,6 +296,33 @@ func (s *R_kvstoreService) DescribeKvstoreInstance(id string) (object map[string
 		return object, errs.WrapErrorf(errs.NotFoundErr("Redis", id), errs.NotFoundWithResponse, response)
 	}
 	return v.([]interface{})[0].(map[string]interface{}), nil
+}
+
+func describeRKvstoreIntranetAttribute(client *tfclient.AliyunClient, id string) (map[string]interface{}, error) {
+	action := "DescribeIntranetAttribute"
+	request := map[string]interface{}{
+		"RegionId":   client.RegionId,
+		"InstanceId": id,
+	}
+	object, err := helper.RetryWithPolicy(context.Background(), time.Minute,
+		helper.DefaultReadPolicy(),
+		func() (map[string]interface{}, error) {
+			return client.RpcPost("R-kvstore", "2015-01-01", action, nil, request, false)
+		})
+	logs.AddDebug(action, object, request)
+	return object, err
+}
+
+func (s *R_kvstoreService) DescribeInstanceIntranetAttribute(id string) (object map[string]interface{}, err error) {
+	action := "DescribeIntranetAttribute"
+	object, err = describeRKvstoreIntranetAttribute(s.client, id)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"InvalidInstanceId.NotFound"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("KvstoreInstance", id), errs.NotFoundMsg, errs.ProviderERROR)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return object, nil
 }
 
 func (s *R_kvstoreService) KvstoreInstanceStateRefreshFunc(id string, failStates []string) retry.StateRefreshFunc {
@@ -1097,16 +1126,43 @@ func collectAdditionalBandwidthNodes(fetch func(pageNumber, pageSize int) ([]map
 	}
 }
 
-// kvstoreAdditionalBandwidth is one configured additional_bandwidth block: the data shard it
-// applies to and the bandwidth to add on that shard.
 type kvstoreAdditionalBandwidth struct {
 	NodeId    string
 	Bandwidth int
 }
 
-// additionalBandwidthEntriesFromRawConfig returns the additional_bandwidth blocks the user
-// actually configured. The attribute is Optional+Computed, so d.Get() would also return values
-// that were only read back from the API; only the raw configuration says what to request.
+func additionalBandwidthConfiguredFromRawConfig(rawConfig cty.Value) bool {
+	if rawConfig.IsNull() || !rawConfig.IsKnown() {
+		return false
+	}
+	value := rawConfig.GetAttr("additional_bandwidth")
+	if value.IsNull() || !value.IsKnown() {
+		return false
+	}
+	return value.LengthInt() > 0
+}
+
+func additionalBandwidthConfigured(d *schema.ResourceData) bool {
+	return additionalBandwidthConfiguredFromRawConfig(d.GetRawConfig())
+}
+
+func additionalBandwidthUnknownFromRawConfig(rawConfig cty.Value) bool {
+	if rawConfig.IsNull() || !rawConfig.IsKnown() {
+		return false
+	}
+	additional, err := cty.GetAttrPath("additional_bandwidth").Apply(rawConfig)
+	return err == nil && !additional.IsNull() && !additional.IsKnown()
+}
+
+func kvstoreBandwidthConfiguredFromRawConfig(rawConfig cty.Value) bool {
+	if rawConfig.IsNull() || !rawConfig.IsKnown() {
+		return false
+	}
+	bandwidth, err := cty.GetAttrPath("bandwidth").Apply(rawConfig)
+	return err == nil && !bandwidth.IsNull() && bandwidth.IsKnown()
+}
+
+// additionalBandwidthEntriesFromRawConfig reads managed blocks because Optional+Computed state also carries API values.
 func additionalBandwidthEntriesFromRawConfig(d *schema.ResourceData) ([]kvstoreAdditionalBandwidth, error) {
 	rawConfig := d.GetRawConfig()
 	if rawConfig.IsNull() || !rawConfig.IsKnown() {

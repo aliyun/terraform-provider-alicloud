@@ -45,7 +45,7 @@ unset until the configuration writes them.
 For information about ESA User Waf Ruleset and how to use it, see
 [What is User Waf Ruleset](https://next.api.alibabacloud.com/document/ESA/2024-09-10/CreateUserWafRuleset).
 
--> **NOTE:** Available since v2.6.0.
+-> **NOTE:** Available since v2.9.0.
 
 -> **NOTE:** `description` follows the API while the configuration manages it; an unmanaged description stays null in the state and is never cleared by an unrelated update. `rules` and `shared` are write-through for non-empty values, so an imported resource shows them as unset (null) in the state even when the remote ruleset carries values; the configuration starts managing them as soon as it sets them. An out-of-band clear of `rules` is reflected on refresh, while `shared` content is not compared with the API response.
 

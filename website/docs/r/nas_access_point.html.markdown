@@ -96,15 +96,16 @@ resource "alicloud_nas_access_point" "default" {
 
 The following arguments are supported:
 
-* `access_group` - (Required, String) The name of the permission group.
-* `access_point_name` - (Optional, String) The name of the access point.
+* `access_group` - (Optional, Computed, String) The name of the permission group. This argument is required for general-purpose NAS file systems and is not supported for Agentic file systems. If omitted, the value returned by the service is retained in state; removing this argument from the configuration does not clear it.
+* `access_point_name` - (Optional, String) The name of the access point. Modifying this argument is not supported for Agentic file systems.
+* `agentic_space_id` - (Optional, ForceNew, Computed, String, Available since v2.9.0) The ID of the AgenticSpace used by the access point. This argument is required for Agentic file systems, which are available only in specific regions and zones; contact Alibaba Cloud support to confirm the supported zones. The AgenticSpace ID is returned by the NAS AgenticSpace service; create or query an AgenticSpace in the NAS console or with the `CreateAgenticSpace` and `GetAgenticSpace` APIs. When this argument is omitted or removed from the configuration, the value already stored in state is retained and the access point is not unbound or replaced; setting a different value forces resource replacement.
 * `enabled_ram` - (Optional, Bool) Specifies whether to enable the RAM policy. Defaults to `false`. Valid values:
-  - `true`: The RAM policy is enabled.
-  - `false`: The RAM policy is disabled.
+  - `true`: The RAM policy is enabled. This value is required when the file system is an Agentic file system.
+  - `false`: The RAM policy is disabled. Modifying this argument is not supported for Agentic file systems (set it to `true` when creating an Agentic access point).
 * `file_system_id` - (Required, ForceNew, String) The ID of the file system.
-* `posix_user` - (Optional, ForceNew, Computed, Set) The Posix user. See [`posix_user`](#posix_user) below.
-* `root_path` - (Optional, ForceNew, Computed, String) The root directory of the access point.
-* `root_path_permission` - (Optional, ForceNew, Computed, Set) Root permissions. See [`root_path_permission`](#root_path_permission) below.
+* `posix_user` - (Optional, ForceNew, Computed, List) The Posix user. Not supported for Agentic file systems. See [`posix_user`](#posix_user) below.
+* `root_path` - (Optional, ForceNew, Computed, String) The root directory of the access point. Not supported for Agentic file systems.
+* `root_path_permission` - (Optional, ForceNew, Computed, List) Root permissions. Not supported for Agentic file systems. See [`root_path_permission`](#root_path_permission) below.
 * `vswitch_id` - (Required, ForceNew, String) The vSwitch ID.
 * `vpc_id` - (Required, ForceNew, String) The ID of the VPC.
 
@@ -115,6 +116,7 @@ The following arguments are supported:
 The posix_user supports the following:
 
 * `posix_group_id` - (Optional, ForceNew, Computed, Int) The ID of the Posix user group.
+* `posix_secondary_group_ids` - (Optional, ForceNew, Computed, List, Available since v2.9.0) The IDs of the secondary Posix user groups. Configuring this argument is supported since v2.9.0; the list is sent only at creation as a comma-separated `PosixSecondaryGroupIds` value. The service returns the IDs in ascending order, so member order does not affect the resulting state. Changing this argument forces resource replacement. Removing this argument from the configuration keeps the value already stored in state; to clear the groups, set an explicit empty list, which forces resource replacement.
 * `posix_user_id` - (Optional, ForceNew, Computed, Int) The Posix user ID.
 
 ---
@@ -133,18 +135,14 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<file_system_id>:<access_point_id>`.
 * `access_point_id` - (String) The ID of the access point.
+* `arn` - (String, Available since v2.9.0) The ARN of the access point.
 * `create_time` - (String) The time when the access point was created.
+* `domain_name` - (String, Available since v2.9.0) The domain name of the access point.
+* `modify_time` - (String, Available since v2.9.0) The time when the access point was modified.
 * `posix_user` - The Posix user.
 * `region_id` - (String, Available since v1.254.0) The region ID.
-* `status` - (String) The status of the access point.
-
----
-
-### `posix_user`
-
-The posix_user supports the following attributes:
-
-* `posix_secondary_group_ids` - (List) The ID of the second user group.
+* `root_path_status` - (String, Available since v2.9.0) The status of the root directory of the access point. Valid values: `0` (the root directory status is unknown), `1` (the root directory does not exist), `2` (the root directory is normal).
+* `status` - (String) The status of the access point. Valid values: `active`, `inactive`, `pending`, `deleting`.
 
 ## Timeouts
 

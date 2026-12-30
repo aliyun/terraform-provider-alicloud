@@ -11,10 +11,14 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
+	"github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
@@ -453,4 +457,31 @@ func sumInts(values []int) int {
 		total += value
 	}
 	return total
+}
+
+func TestUnitEpgSharedNotFoundSurvivesEarlierUnknown(t *testing.T) {
+	originalRetry := retryWithPolicy
+	originalRPC := rpcPostWithContext
+	t.Cleanup(func() { retryWithPolicy = originalRetry; rpcPostWithContext = originalRPC })
+	retryWithPolicy = func(_ context.Context, _ time.Duration, _ helper.RetryPolicy, call func() (map[string]interface{}, error)) (map[string]interface{}, error) {
+		if _, err := call(); err == nil {
+			t.Fatal("the first read attempt must return the retryable 5xx")
+		}
+		return call()
+	}
+	calls := 0
+	rpcPostWithContext = func(_ context.Context, _ *tfclient.AliyunClient, _, _, _ string, _, _ map[string]interface{}) (map[string]interface{}, error) {
+		calls++
+		if calls == 1 {
+			return nil, &tea.SDKError{Code: tea.String("InternalError"), Message: tea.String("temporary server error"), StatusCode: tea.Int(500)}
+		}
+		return nil, &tea.SDKError{Code: tea.String("ResourceNotFound.EgressProxyConfiguration"), Message: tea.String("not found"), StatusCode: tea.Int(404)}
+	}
+	_, err := describeEgressProxyConfiguration(context.Background(), nil, "alicloud_epg_egress_proxy_configuration", "epc-unit-not-found")
+	if err == nil || !errs.IsProviderNotFound(err) {
+		t.Fatalf("typed NotFound must survive an earlier ambiguous attempt: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("read calls = %d, want two", calls)
+	}
 }

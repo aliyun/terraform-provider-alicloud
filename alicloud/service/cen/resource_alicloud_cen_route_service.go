@@ -37,6 +37,11 @@ func resourceAlicloudCenRouteService() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"cidrs": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem:     &schema.Schema{Type: schema.TypeString},
+			},
 			"description": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -126,6 +131,7 @@ func resourceAlicloudCenRouteServiceRead(d *schema.ResourceData, meta interface{
 	d.Set("cen_id", parts[0])
 	d.Set("host", parts[2])
 	d.Set("host_region_id", parts[1])
+	d.Set("cidrs", object.Cidrs.Cidr)
 	d.Set("description", object.Description)
 	d.Set("host_vpc_id", object.HostVpcId)
 	d.Set("status", object.Status)

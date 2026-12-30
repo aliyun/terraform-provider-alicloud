@@ -9,6 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alikafka"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 func TestAccAliCloudAliKafkaInstanceAllowedIpAttachment_basic0(t *testing.T) {
@@ -36,6 +37,7 @@ func TestAccAliCloudAliKafkaInstanceAllowedIpAttachment_basic0(t *testing.T) {
 					"allowed_type": "vpc",
 					"port_range":   "9092/9092",
 					"allowed_ip":   "172.168.4.0/24",
+					"description":  "tf-testacc-alikafka-allowed-ip-attachment",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -43,13 +45,62 @@ func TestAccAliCloudAliKafkaInstanceAllowedIpAttachment_basic0(t *testing.T) {
 						"allowed_type": "vpc",
 						"port_range":   "9092/9092",
 						"allowed_ip":   "172.168.4.0/24",
+						"description":  "tf-testacc-alikafka-allowed-ip-attachment",
 					}),
 				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"description"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": "tf-testacc-alikafka-allowed-ip-attachment",
+					}),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "tf-testacc-alikafka-allowed-ip-attachment-updated",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": "tf-testacc-alikafka-allowed-ip-attachment-updated",
+					}),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionReplace),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"description"},
 			},
 		},
 	})

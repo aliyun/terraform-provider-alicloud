@@ -79,6 +79,30 @@ func rawConfigString(parent cty.Value, name string) (string, bool) {
 	return value.AsString(), true
 }
 
+// rawConfigPathConfigured reports whether the attribute at the given path is declared in
+// the raw configuration. Every path element but the last names a MaxItems: 1 block; the
+// last names a plain attribute. A null value means the attribute is unset. A value that
+// is not yet known still counts as declared: request builders run at apply time, where
+// the resolved value is sent, and dropping an unknown dependency would silently skip it.
+func rawConfigPathConfigured(rawConfig cty.Value, path ...string) bool {
+	if len(path) == 0 {
+		return false
+	}
+	value := rawConfig
+	for _, name := range path[:len(path)-1] {
+		block, ok := rawConfigBlock(value, name)
+		if !ok {
+			return false
+		}
+		value = block
+	}
+	attr, ok := rawConfigAttribute(value, path[len(path)-1])
+	if !ok {
+		return false
+	}
+	return !attr.IsNull()
+}
+
 // autoRepairPolicyIDConfigured reports whether auto_repair_policy_id is present in the
 // raw configuration. The service derives a builtin policy id from the deprecated
 // restart_node switch for pools without an explicit binding and only injects it into

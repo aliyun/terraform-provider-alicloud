@@ -1,6 +1,7 @@
 package rds
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -120,12 +121,15 @@ func kernelVersionDiffSuppressFunc(k, old, new string, d *schema.ResourceData) b
 }
 
 func kernelSmallVersionDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
-	if d.HasChange("target_minor_version") {
-		if v, ok := d.GetOk("target_minor_version"); ok && v.(string) != "" {
-			return false
-		}
+	target, ok := d.GetOk("target_minor_version")
+	if !ok || target.(string) == "" {
+		return true
 	}
-	return true
+	if d.HasChange("target_minor_version") {
+		return false
+	}
+	current, _ := d.GetChange("current_minor_version")
+	return !dbInstanceMinorVersionUpgradeRequired(fmt.Sprint(d.Get("engine")), fmt.Sprint(current), target.(string))
 }
 
 func StorageAutoScaleDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {

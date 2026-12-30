@@ -3750,6 +3750,7 @@ func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, met
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
 	}
+	signProduct := apiProductCode
 	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
 	endpointProduct := apiProductCode
 	endpoint := endpointOverride
@@ -3774,7 +3775,7 @@ func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, met
 		return nil, err
 	}
 	if client.useV4ForProduct(apiProductCode) {
-		err = client.signContextRPCV4(apiProductCode, endpoint, apiVersion, apiName, request, query, body)
+		err = client.signContextRPCV4(signProduct, endpoint, apiVersion, apiName, request, query, body)
 	} else {
 		err = client.signContextRPCV1(apiProductCode, endpoint, apiVersion, apiName, request, query, body)
 	}

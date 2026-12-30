@@ -2,12 +2,15 @@
 package adb_test
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -25,11 +28,49 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/adb"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/stretchr/testify/assert"
 )
+
+func adbLakeVersionTestRawConfigValue(t *testing.T, res *schema.Resource, config map[string]interface{}) cty.Value {
+	t.Helper()
+	attrTypes := res.CoreConfigSchema().ImpliedType().AttributeTypes()
+	attrs := make(map[string]cty.Value, len(attrTypes))
+	for name, attrType := range attrTypes {
+		attrs[name] = cty.NullVal(attrType)
+	}
+	for key, raw := range config {
+		attrType, ok := attrTypes[key]
+		if !ok {
+			t.Fatalf("unknown schema attribute %q", key)
+		}
+		switch {
+		case attrType.Equals(cty.String):
+			attrs[key] = cty.StringVal(fmt.Sprint(raw))
+		case attrType.Equals(cty.Number):
+			value, ok := raw.(int)
+			if !ok {
+				t.Fatalf("attribute %q expects int, got %T", key, raw)
+			}
+			attrs[key] = cty.NumberIntVal(int64(value))
+		case attrType.Equals(cty.Bool):
+			value, ok := raw.(bool)
+			if !ok {
+				t.Fatalf("attribute %q expects bool, got %T", key, raw)
+			}
+			attrs[key] = cty.BoolVal(value)
+		default:
+			t.Fatalf("unsupported attribute type for %q", key)
+		}
+	}
+	return cty.ObjectVal(attrs)
+}
 
 // TestAccAliCloudADBDBClusterLakeVersion_prePaidForceDelete verifies force_delete:
 // a Subscription cluster is converted to PayAsYouGo automatically during destroy
@@ -389,7 +430,7 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic0(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time"},
+				ImportStateVerifyIgnore: []string{"period", "enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
 			},
 		},
 	})
@@ -481,7 +522,7 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic0_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"period", "enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time"},
+				ImportStateVerifyIgnore: []string{"period", "enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
 			},
 		},
 	})
@@ -620,10 +661,22 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic1(t *testing.T) {
 				),
 			},
 			{
+				Config: testAccConfig(map[string]interface{}{
+					"product_form": "LegacyForm",
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionReplace),
+					},
+				},
+			},
+			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time"},
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
 			},
 		},
 	})
@@ -715,7 +768,7 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic1_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time"},
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
 			},
 		},
 	})
@@ -992,6 +1045,15 @@ func TestUnitAliCloudAdbDbClusterLakeVersion(t *testing.T) {
 	if err != nil {
 		t.Error(err)
 	}
+	rawConfig := make(map[string]interface{}, len(attributes)+2)
+	for key, value := range attributes {
+		rawConfig[key] = value
+	}
+	rawConfig["vpc_id"] = "CreateDBClusterValue"
+	diff.RawState = adbLakeVersionTestRawConfigValue(t, adb.ResourceAdbDbClusterLakeVersion(), rawConfig)
+	rawConfig["compute_resource"] = "ModifyDBClusterValue"
+	rawConfig["storage_resource"] = "ModifyDBClusterValue"
+	diff.RawConfig = adbLakeVersionTestRawConfigValue(t, adb.ResourceAdbDbClusterLakeVersion(), rawConfig)
 	dExisted, _ = schema.InternalMap(p["alicloud_adb_db_cluster_lake_version"].Schema).Data(dInit.State(), diff)
 	ReadMockResponseDiff = map[string]interface{}{
 		// DescribeDBClusterAttribute Response
@@ -1112,15 +1174,15 @@ func TestUnitAliCloudAdbDbClusterLakeVersion(t *testing.T) {
 	}
 }
 
-// TestUnitAdbDbClusterLakeVersionUpdateRetriesTransientWorkerState pins the
-// formal-review F-05 fix: ACS.Cluster.InvalidWorkerState and
-// ACS.Cluster.InvalidState are contract-declared transient codes that
-// ModifyDBCluster returns while the cluster (or its worker nodes) is in a
-// transitional state such as ClassChanging/Creating/Deleting — the very
-// states that compute_resource, reserved-node, routing-controller scaling
-// and product_form conversion updates enter most easily. The update must
-// keep retrying them within the update budget and succeed once the write is
-// accepted, instead of failing the apply on the first 400, mirroring the
+// TestUnitAdbDbClusterLakeVersionUpdateRetriesTransientWorkerState pins that
+// ACS.Cluster.InvalidWorkerState is a ModifyDBCluster contract-declared
+// transient code and ACS.Cluster.InvalidState is an observed transitional
+// state code. ModifyDBCluster returns them while the cluster (or its worker
+// nodes) is in a transitional state such as ClassChanging/Creating/Deleting —
+// the very states that compute_resource, reserved-node, routing-controller
+// scaling and product_form conversion updates enter most easily. The update
+// must keep retrying them within the update budget and succeed once the write
+// is accepted, instead of failing the apply on the first 400, mirroring the
 // delete path's WithExtraCodes handling of the same pair. The resource is
 // created through the real Create function first so the Update diff is built
 // from a genuine post-create state. No cloud credentials are required.
@@ -1160,9 +1222,9 @@ func TestUnitAdbDbClusterLakeVersionUpdateRetriesTransientWorkerState(t *testing
 		case "CreateDBCluster":
 			_, _ = fmt.Fprintf(w, `{"DBClusterId":%q}`, clusterId)
 		case "ModifyDBCluster":
-			// The first two writes are rejected with the contract-declared
-			// transitional-state codes while the cluster has not returned to
-			// Running yet; the third one lands.
+			// The first two writes are rejected with transitional-state codes
+			// while the cluster has not returned to Running yet; the third one
+			// lands.
 			n := int(modifies.Add(1))
 			if n <= 2 {
 				code := "ACS.Cluster.InvalidWorkerState"
@@ -1215,6 +1277,24 @@ func TestUnitAdbDbClusterLakeVersionUpdateRetriesTransientWorkerState(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
+	diff.RawConfig = adbLakeVersionTestRawConfigValue(t, res, map[string]interface{}{
+		"db_cluster_version": "5.0",
+		"payment_type":       "PayAsYouGo",
+		"vpc_id":             "vpc-mock",
+		"vswitch_id":         "vsw-mock",
+		"zone_id":            "cn-beijing-h",
+		"compute_resource":   "32ACU",
+		"storage_resource":   "0ACU",
+	})
+	diff.RawState = adbLakeVersionTestRawConfigValue(t, res, map[string]interface{}{
+		"db_cluster_version": "5.0",
+		"payment_type":       "PayAsYouGo",
+		"vpc_id":             "vpc-mock",
+		"vswitch_id":         "vsw-mock",
+		"zone_id":            "cn-beijing-h",
+		"compute_resource":   "16ACU",
+		"storage_resource":   "0ACU",
+	})
 	dUpdate, _ := schema.InternalMap(res.Schema).Data(d.State(), diff)
 	if !dUpdate.HasChange("compute_resource") {
 		t.Fatal("update diff must change compute_resource relative to the post-create read-back state")
@@ -1239,9 +1319,10 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic_ssl(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testacc%sadbdbclusterlakeversion%d", acctest.DefaultRegionToTest, rand)
-	// The enable_ssl boolean is the only on/off switch on this resource.
-	// Certificate renewal is handled by the standalone Action covered by
-	// TestAccAliCloudADBDBClusterLakeVersionSslCertificateRenewAction in
+	// The SSL lifecycle on this resource is the enable_ssl boolean; certificate
+	// renewal is a repeatable operation handled by the standalone
+	// alicloud_adb_db_cluster_lake_version_ssl_certificate_renew Action covered
+	// by TestAccAliCloudADBDBClusterLakeVersionSslCertificateRenewAction in
 	// action_db_cluster_lake_version_ssl_certificate_renew_test.go.
 	// This test therefore only exercises the boolean lifecycle on the plain
 	// BasicDependence0 template: the KMS-keyed Twin template stays with the
@@ -1293,6 +1374,37 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic_ssl(t *testing.T) {
 					}),
 				),
 			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
+			},
+			// Removing enable_ssl from the configuration retains the current
+			// SSL state (Optional+Computed) and converges without a diff.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"enable_ssl": acctest.REMOVEKEY,
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_ssl":            "true",
+						"ssl_connection_string": acctest.CHECKSET,
+						"ssl_expire_time":       acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
+			},
 			// Disable SSL via the boolean enable_ssl switch.
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -1305,6 +1417,12 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic_ssl(t *testing.T) {
 						"ssl_expire_time":       acctest.REMOVEKEY,
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
 			},
 			// Re-enable SSL via the same boolean switch: the read-only
 			// ssl_connection_string and ssl_expire_time come back with the
@@ -1325,17 +1443,16 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic_ssl(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time"},
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
 			},
 		},
 	})
 }
 
-// TestAccAliCloudADBDBClusterLakeVersion_basic_upgrade verifies the customer's
-// primary requirement (sourceComment 129893725): an existing LegacyForm cluster
-// directly upgrades to IntegrationForm (Enterprise) via a single ModifyDBCluster
-// call that sets ProductForm + ReservedNodeCount + ReservedNodeSize
-// simultaneously, keeping the same instance ID (no rebuild/ForceNew).
+// TestAccAliCloudADBDBClusterLakeVersion_basic_upgrade verifies an existing
+// LegacyForm cluster directly upgrades to IntegrationForm (Enterprise) via a
+// single ModifyDBCluster call that sets ProductForm + ReservedNodeCount +
+// ReservedNodeSize simultaneously, keeping the same instance ID (no rebuild/ForceNew).
 //
 // Unlike basic1 (which creates with IntegrationForm and then does
 // Integration→Legacy→Integration), this test starts from a LegacyForm creation
@@ -1372,6 +1489,7 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic_upgrade(t *testing.T) {
 			acctest.PreCheck(t)
 		},
 		IDRefreshName:            resourceId,
+		IDRefreshIgnore:          []string{"compute_resource", "storage_resource"},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -1431,23 +1549,27 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic_upgrade(t *testing.T) {
 					}),
 				),
 			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
+			},
 			// Step 2: In-place upgrade LegacyForm → IntegrationForm.
 			// A single ModifyDBCluster sets ProductForm + ReservedNodeCount
-			// + ReservedNodeSize. compute_resource and storage_resource
-			// are removed from config (REMOVEKEY) since they are
-			// LegacyForm-specific; the state retains them via
-			// Optional+Computed. product_version is NOT set (ForceNew would
-			// rebuild; the provider derives the Modify-only
-			// ProductVersion=enterprise_version for the conversion).
+			// + ReservedNodeSize. Storage stays as recorded conversion residue
+			// while compute is omitted, covering the one-field-omission path;
+			// the post-apply plan must be empty without a marker-only diff.
+			// product_version is NOT set (ForceNew would rebuild; the provider
+			// derives the Modify-only ProductVersion=enterprise_version).
 			// The instance ID must NOT change (no ForceNew) — this is
 			// the customer's core requirement: direct enterprise
 			// in-place upgrade, same instance ID, no rebuild.
 			//
-			// Post-conversion cluster shape, verified against the real
-			// service (Provider Run task 36371, head 7eeac8469): the
-			// legacy compute is released (compute_resource reads back
-			// 0ACU) and the reserved-node pair (8ACU×3) takes over the
-			// compute, with the converted storage reported through
+			// Post-conversion cluster shape verified against the real
+			// service: the legacy compute is released (compute_resource
+			// reads back 0ACU) and the reserved-node pair (8ACU×3) takes
+			// over the compute, with the converted storage reported through
 			// storage_resource (24ACU, the reserved-node total). The
 			// checks below assert the server's real conversion result,
 			// not the LegacyForm values from Step 1.
@@ -1457,7 +1579,7 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic_upgrade(t *testing.T) {
 					"reserved_node_size":  "8ACU",
 					"reserved_node_count": "3",
 					"compute_resource":    acctest.REMOVEKEY,
-					"storage_resource":    acctest.REMOVEKEY,
+					"storage_resource":    "0ACU",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -1482,12 +1604,93 @@ func TestAccAliCloudADBDBClusterLakeVersion_basic_upgrade(t *testing.T) {
 					}),
 				),
 			},
-			// Step 3: Import — verifies state consistency after upgrade.
 			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time"},
+				ImportStateVerifyIgnore: []string{"enable_default_resource_group", "source_db_cluster_id", "backup_set_id", "restore_type", "restore_to_time", "conversion_legacy_compute_resource", "conversion_legacy_storage_resource"},
+			},
+			// Forget the managed address without deleting the cluster before persistent Import.
+			{
+				Config: AliCloudAdbDbClusterLakeVersionBasicDependence0(name) + fmt.Sprintf(`
+removed {
+  from = %s
+  lifecycle {
+    destroy = false
+  }
+}
+`, resourceId),
+				Check: func(s *terraform.State) error {
+					if _, ok := s.RootModule().Resources[resourceId]; ok {
+						return fmt.Errorf("%s is still present in state after the removed block", resourceId)
+					}
+					return nil
+				},
+			},
+			{
+				Config:             testAccConfig(map[string]interface{}{}),
+				ResourceName:       resourceId,
+				ImportState:        true,
+				ImportStatePersist: true,
+				ImportStateIdFunc: func(s *terraform.State) (string, error) {
+					if instanceID == "" {
+						return "", fmt.Errorf("instance ID was not captured before persistent import")
+					}
+					return instanceID, nil
+				},
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					for _, state := range states {
+						if state == nil || state.ID != instanceID {
+							continue
+						}
+						for _, key := range []string{"conversion_legacy_compute_resource", "conversion_legacy_storage_resource"} {
+							if value := state.Attributes[key]; value != "" {
+								return fmt.Errorf("fresh import unexpectedly restored %s=%q", key, value)
+							}
+						}
+						for key, expected := range map[string]string{
+							"product_form":     "IntegrationForm",
+							"product_version":  "EnterpriseVersion",
+							"compute_resource": "0ACU",
+							"storage_resource": "24ACU",
+						} {
+							if actual := state.Attributes[key]; actual != expected {
+								return fmt.Errorf("fresh import %s=%q, expected %q", key, actual, expected)
+							}
+						}
+						return nil
+					}
+					return fmt.Errorf("fresh import state for %s was not found", instanceID)
+				},
+			},
+			// Step 4: Follow the documented import migration boundary: remove the
+			// old LegacyForm residue and verify an empty plan from the persisted
+			// imported state before issuing any new scaling request.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"compute_resource": acctest.REMOVEKEY,
+					"storage_resource": acctest.REMOVEKEY,
+				}),
+				PlanOnly: true,
+			},
+			// Step 5: A value different from the recorded conversion residue
+			// is a real post-upgrade scaling request, not conversion drift.
+			// The converted Enterprise shape rejects these LegacyForm
+			// compute/storage writes with NoNeedToScale, so the request must
+			// reach ModifyDBCluster and surface that explicit rejection.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"compute_resource": "16ACU",
+					"storage_resource": "48ACU",
+				}),
+				ExpectError: regexp.MustCompile("NoNeedToScale"),
+			},
+			// Step 6: The rejected new values must remain visible in the next
+			// plan; they are not silently suppressed as conversion residue.
+			{
+				Config:             testAccConfig(map[string]interface{}{}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
 			},
 		},
 	})
@@ -1579,14 +1782,14 @@ func TestAccAliCloudADBDBClusterLakeVersion_restore(t *testing.T) {
 	})
 }
 
-// TestUnitAdbDbClusterLakeVersionDeleteBare404 verifies that a bare 404
-// from DeleteDBCluster — e.g. the billing-layer BillingRouteMissing observed
-// on a still Running cluster —
-// is not proof that the cluster is gone. Only the contract-declared absent
-// codes (InvalidDBCluster.NotFound / InvalidDBClusterId.NotFound) return
-// nil directly; any other 404 must be confirmed through Describe first, and
-// a cluster that still exists must fail the destroy instead of being
-// silently dropped from the state. No cloud credentials are required.
+// TestUnitAdbDbClusterLakeVersionDeleteBare404 pins that a bare 404 from
+// DeleteDBCluster — e.g. the billing-layer BillingRouteMissing observed on a
+// still Running cluster — is not proof that the cluster is gone. Only the
+// contract-declared absent codes (InvalidDBCluster.NotFound /
+// InvalidDBClusterId.NotFound) return nil directly; any other 404 must be
+// confirmed through Describe first, and a cluster that still exists must
+// fail the destroy instead of being silently dropped from the state. No
+// cloud credentials are required.
 func TestUnitAdbDbClusterLakeVersionDeleteBare404(t *testing.T) {
 	for _, tc := range []struct {
 		name         string
@@ -1655,46 +1858,56 @@ func TestUnitAdbDbClusterLakeVersionDeleteBare404(t *testing.T) {
 	}
 }
 
-// TestUnitAdbDbClusterLakeVersionConvertedResourceDiffSuppress verifies that
-// after the in-place LegacyForm -> IntegrationForm conversion, the server re-shapes the cluster
-// footprint (compute 0ACU, storage = reserved-node total). A config that
-// still carries the LegacyForm values would otherwise show a permanent
-// 0ACU -> 32ACU drift and every apply would re-send a scale the real
-// service rejects with 400 NoNeedToScale. On the IntegrationForm shape the
-// compute_resource/storage_resource diffs are suppressed; on the LegacyForm
-// shape they keep the normal scaling behavior.
-func TestUnitAdbDbClusterLakeVersionConvertedResourceDiffSuppress(t *testing.T) {
+// TestUnitAdbDbClusterLakeVersionConversionMarkerClearedOnConfigRemoval pins
+// that removing a converted field from the configuration invalidates its
+// residue marker. Re-adding the old value later is then a visible scaling
+// request rather than a continuation of the conversion residue.
+func TestUnitAdbDbClusterLakeVersionConversionMarkerClearedOnConfigRemoval(t *testing.T) {
 	res := adb.ResourceAdbDbClusterLakeVersion()
-	for _, tc := range []struct {
-		name         string
-		productForm  string
-		wantSuppress bool
-	}{
-		{"integration_form_suppresses", "IntegrationForm", true},
-		{"legacy_form_keeps_diff", "LegacyForm", false},
-		{"unknown_form_keeps_diff", "", false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			d := res.Data(nil)
-			d.SetId("am-mock-diff-suppress")
-			if err := d.Set("product_form", tc.productForm); err != nil {
-				t.Fatal(err)
-			}
-			for _, attr := range []string{"compute_resource", "storage_resource"} {
-				fn := res.Schema[attr].DiffSuppressFunc
-				if fn == nil {
-					t.Fatalf("%s 必须定义 DiffSuppressFunc", attr)
-				}
-				if got := fn(attr, "0ACU", "32ACU", d); got != tc.wantSuppress {
-					t.Errorf("%s DiffSuppress(0ACU, 32ACU) = %v，期望 %v", attr, got, tc.wantSuppress)
-				}
-			}
-		})
+	oldConfig := map[string]interface{}{
+		"db_cluster_version":                 "5.0",
+		"payment_type":                       "PayAsYouGo",
+		"vpc_id":                             "vpc-mock",
+		"vswitch_id":                         "vsw-mock",
+		"zone_id":                            "cn-beijing-h",
+		"product_form":                       "IntegrationForm",
+		"product_version":                    "EnterpriseVersion",
+		"compute_resource":                   "0ACU",
+		"storage_resource":                   "24ACU",
+		"reserved_node_size":                 "8ACU",
+		"reserved_node_count":                3,
+		"conversion_legacy_compute_resource": "32ACU",
+		"conversion_legacy_storage_resource": "0ACU",
+	}
+	dOld := schema.TestResourceDataRaw(t, res.Schema, oldConfig)
+	dOld.SetId("am-mock-marker-removal")
+	oldState := dOld.State()
+	newConfig := make(map[string]interface{}, len(oldConfig))
+	for key, value := range oldConfig {
+		newConfig[key] = value
+	}
+	delete(newConfig, "compute_resource")
+	delete(newConfig, "storage_resource")
+	delete(newConfig, "conversion_legacy_compute_resource")
+	delete(newConfig, "conversion_legacy_storage_resource")
+
+	diff, err := res.Diff(context.Background(), oldState, sdktf.NewResourceConfigRaw(newConfig), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, marker := range []string{"conversion_legacy_compute_resource", "conversion_legacy_storage_resource"} {
+		attr, ok := diff.GetAttribute(marker)
+		if !ok {
+			t.Fatalf("%s must be cleared when its source field is removed from configuration", marker)
+		}
+		if attr.New != "" {
+			t.Errorf("%s = %q，期望配置移除后清空", marker, attr.New)
+		}
 	}
 }
 
-// TestUnitAdbDbClusterLakeVersionFormConversionOmitsLegacyResources pins the
-// formal-review F-10 companion: a product_form conversion request must never
+// TestUnitAdbDbClusterLakeVersionFormConversionOmitsLegacyResources pins
+// that a product_form conversion request must never
 // carry the LegacyForm ComputeResource/StorageResource values — the real
 // service reshapes the footprint during the conversion and rejects a
 // conversion request that still carries them with 400 NoNeedToScale.
@@ -1770,6 +1983,31 @@ func TestUnitAdbDbClusterLakeVersionFormConversionOmitsLegacyResources(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
+	diff.RawConfig = adbLakeVersionTestRawConfigValue(t, res, map[string]interface{}{
+		"db_cluster_version":  "5.0",
+		"payment_type":        "PayAsYouGo",
+		"vpc_id":              "vpc-mock",
+		"vswitch_id":          "vsw-mock",
+		"zone_id":             "cn-beijing-h",
+		"product_form":        "IntegrationForm",
+		"compute_resource":    "32ACU",
+		"storage_resource":    "0ACU",
+		"reserved_node_size":  "24ACU",
+		"reserved_node_count": 3,
+	})
+	diff.RawState = adbLakeVersionTestRawConfigValue(t, res, map[string]interface{}{
+		"db_cluster_version":  "5.0",
+		"payment_type":        "PayAsYouGo",
+		"vpc_id":              "vpc-mock",
+		"vswitch_id":          "vsw-mock",
+		"zone_id":             "cn-beijing-h",
+		"product_form":        "LegacyForm",
+		"product_version":     "BasicVersion",
+		"compute_resource":    "32ACU",
+		"storage_resource":    "0ACU",
+		"reserved_node_size":  "24ACU",
+		"reserved_node_count": 3,
+	})
 	dUpdate, _ := schema.InternalMap(res.Schema).Data(d.State(), diff)
 	if !dUpdate.HasChange("product_form") {
 		t.Fatal("update diff must change product_form relative to the LegacyForm state")
@@ -1791,10 +2029,193 @@ func TestUnitAdbDbClusterLakeVersionFormConversionOmitsLegacyResources(t *testin
 	if got := dUpdate.Get("product_form"); got != "IntegrationForm" {
 		t.Errorf("转换后 product_form = %v，期望 IntegrationForm", got)
 	}
+	if got := dUpdate.Get("conversion_legacy_compute_resource"); got != "32ACU" {
+		t.Errorf("转换残留 compute 标记 = %v，期望 32ACU", got)
+	}
+	if got := dUpdate.Get("conversion_legacy_storage_resource"); got != "0ACU" {
+		t.Errorf("转换残留 storage 标记 = %v，期望 0ACU", got)
+	}
+}
+
+// TestUnitAdbDbClusterLakeVersionIntegrationFormScalingRequest pins that a
+// post-conversion value different from the recorded residue is sent to
+// ModifyDBCluster instead of being suppressed, and that the residue marker is
+// cleared after that scaling succeeds.
+func TestUnitAdbDbClusterLakeVersionIntegrationFormScalingRequest(t *testing.T) {
+	res := adb.ResourceAdbDbClusterLakeVersion()
+	res.Timeouts.Update = schema.DefaultTimeout(60 * time.Second)
+	d := res.Data(nil)
+	d.SetId("am-mock-integration-scale")
+	for key, value := range map[string]interface{}{
+		"db_cluster_version":                 "5.0",
+		"payment_type":                       "PayAsYouGo",
+		"vpc_id":                             "vpc-mock",
+		"vswitch_id":                         "vsw-mock",
+		"zone_id":                            "cn-beijing-h",
+		"product_form":                       "IntegrationForm",
+		"product_version":                    "EnterpriseVersion",
+		"compute_resource":                   "0ACU",
+		"storage_resource":                   "24ACU",
+		"reserved_node_size":                 "8ACU",
+		"reserved_node_count":                3,
+		"conversion_legacy_compute_resource": "32ACU",
+		"conversion_legacy_storage_resource": "0ACU",
+	} {
+		if err := d.Set(key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	clusterId := "am-mock-integration-scale"
+	var modifies atomic.Int32
+	var modifyForms []url.Values
+	currentCompute, currentStorage := "0ACU", "24ACU"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch action := r.Form.Get("Action"); action {
+		case "ModifyDBCluster":
+			modifies.Add(1)
+			modifyForms = append(modifyForms, r.Form)
+			currentCompute = r.Form.Get("ComputeResource")
+			currentStorage = r.Form.Get("StorageResource")
+			if r.Form.Has("ProductForm") {
+				t.Errorf("未变更 product_form 时不得重复发送转换参数：%v", r.Form)
+			}
+			_, _ = w.Write([]byte(`{}`))
+		case "DescribeDBClusterAttribute":
+			_, _ = w.Write([]byte(`{"Items":{"DBCluster":[{"DBClusterId":"` + clusterId + `","DBClusterStatus":"Running","DBVersion":"5.0","PayType":"Postpaid","VPCId":"vpc-mock","VSwitchId":"vsw-mock","ZoneId":"cn-beijing-h","ProductForm":"IntegrationForm","ProductVersion":"EnterpriseVersion","ComputeResource":"` + currentCompute + `","StorageResource":"` + currentStorage + `","ReservedNodeSize":"8ACU","ReservedNodeCount":"3","Engine":"ADB"}]}}`))
+		case "DescribeClusterAccessWhiteList":
+			_, _ = w.Write([]byte(`{"Items":{"IPArray":[{"SecurityIPList":"127.0.0.1"}]}}`))
+		case "DescribeDBClusterSSL":
+			_, _ = w.Write([]byte(`{"SSLEnabled":false}`))
+		default:
+			t.Errorf("unexpected action: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	t.Cleanup(server.Close)
+	client := newADBForceDeleteClient(t, server.URL)
+
+	attributes := map[string]interface{}{"compute_resource": "0ACU", "storage_resource": "24ACU"}
+	attributesDiff := map[string]interface{}{"compute_resource": "16ACU", "storage_resource": "48ACU"}
+	diff, err := acctest.NewInstanceDiff("alicloud_adb_db_cluster_lake_version", attributes, attributesDiff, d.State())
+	if err != nil {
+		t.Fatal(err)
+	}
+	diff.RawConfig = adbLakeVersionTestRawConfigValue(t, res, map[string]interface{}{
+		"db_cluster_version":  "5.0",
+		"payment_type":        "PayAsYouGo",
+		"vpc_id":              "vpc-mock",
+		"vswitch_id":          "vsw-mock",
+		"zone_id":             "cn-beijing-h",
+		"product_form":        "IntegrationForm",
+		"product_version":     "EnterpriseVersion",
+		"reserved_node_size":  "8ACU",
+		"reserved_node_count": 3,
+		"compute_resource":    "16ACU",
+		"storage_resource":    "48ACU",
+	})
+	diff.RawState = adbLakeVersionTestRawConfigValue(t, res, map[string]interface{}{
+		"db_cluster_version":  "5.0",
+		"payment_type":        "PayAsYouGo",
+		"vpc_id":              "vpc-mock",
+		"vswitch_id":          "vsw-mock",
+		"zone_id":             "cn-beijing-h",
+		"product_form":        "IntegrationForm",
+		"product_version":     "EnterpriseVersion",
+		"reserved_node_size":  "8ACU",
+		"reserved_node_count": 3,
+		"compute_resource":    "0ACU",
+		"storage_resource":    "24ACU",
+	})
+	dUpdate, _ := schema.InternalMap(res.Schema).Data(d.State(), diff)
+	if !dUpdate.HasChange("compute_resource") || !dUpdate.HasChange("storage_resource") {
+		t.Fatal("post-conversion new values must produce an update diff")
+	}
+	if err := res.Update(dUpdate, client); err != nil {
+		t.Fatalf("post-conversion scaling must succeed against the mocked service: %s", err)
+	}
+	if n := modifies.Load(); n != 1 {
+		t.Fatalf("ModifyDBCluster was called %d times; expected exactly one scaling write", n)
+	}
+	if got := dUpdate.Get("conversion_legacy_compute_resource"); got != "" {
+		t.Errorf("显式 compute 扩缩容后残留标记 = %v，期望清空", got)
+	}
+	if got := dUpdate.Get("conversion_legacy_storage_resource"); got != "" {
+		t.Errorf("显式 storage 扩缩容后残留标记 = %v，期望清空", got)
+	}
+	if got := dUpdate.Get("compute_resource"); got != "16ACU" {
+		t.Errorf("扩缩容后 compute_resource = %v，期望 16ACU", got)
+	}
+	if got := dUpdate.Get("storage_resource"); got != "48ACU" {
+		t.Errorf("扩缩容后 storage_resource = %v，期望 48ACU", got)
+	}
+	if got := modifyForms[0].Get("ComputeResource"); got != "16ACU" {
+		t.Errorf("首次显式扩缩容 ComputeResource = %v，期望 16ACU", got)
+	}
+	if got := modifyForms[0].Get("StorageResource"); got != "48ACU" {
+		t.Errorf("首次显式扩缩容 StorageResource = %v，期望 48ACU", got)
+	}
+
+	// After the marker was cleared by a successful scale, reverting to the
+	// former legacy values is still a real change and must be sent again.
+	secondAttributes := map[string]interface{}{"compute_resource": "16ACU", "storage_resource": "48ACU"}
+	secondDiffValues := map[string]interface{}{"compute_resource": "32ACU", "storage_resource": "0ACU"}
+	secondDiff, err := acctest.NewInstanceDiff("alicloud_adb_db_cluster_lake_version", secondAttributes, secondDiffValues, dUpdate.State())
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondDiff.RawConfig = adbLakeVersionTestRawConfigValue(t, res, map[string]interface{}{
+		"db_cluster_version":  "5.0",
+		"payment_type":        "PayAsYouGo",
+		"vpc_id":              "vpc-mock",
+		"vswitch_id":          "vsw-mock",
+		"zone_id":             "cn-beijing-h",
+		"product_form":        "IntegrationForm",
+		"product_version":     "EnterpriseVersion",
+		"reserved_node_size":  "8ACU",
+		"reserved_node_count": 3,
+		"compute_resource":    "32ACU",
+		"storage_resource":    "0ACU",
+	})
+	secondDiff.RawState = adbLakeVersionTestRawConfigValue(t, res, map[string]interface{}{
+		"db_cluster_version":  "5.0",
+		"payment_type":        "PayAsYouGo",
+		"vpc_id":              "vpc-mock",
+		"vswitch_id":          "vsw-mock",
+		"zone_id":             "cn-beijing-h",
+		"product_form":        "IntegrationForm",
+		"product_version":     "EnterpriseVersion",
+		"reserved_node_size":  "8ACU",
+		"reserved_node_count": 3,
+		"compute_resource":    "16ACU",
+		"storage_resource":    "48ACU",
+	})
+	dSecond, _ := schema.InternalMap(res.Schema).Data(dUpdate.State(), secondDiff)
+	if !dSecond.HasChange("compute_resource") || !dSecond.HasChange("storage_resource") {
+		t.Fatal("reverting to former legacy values after a successful scale must remain visible")
+	}
+	if err := res.Update(dSecond, client); err != nil {
+		t.Fatalf("scaling back after a successful scale must succeed against the mocked service: %s", err)
+	}
+	if n := modifies.Load(); n != 2 {
+		t.Fatalf("ModifyDBCluster was called %d times; expected a second scaling write", n)
+	}
+	if got := modifyForms[1].Get("ComputeResource"); got != "32ACU" {
+		t.Errorf("回改旧值 ComputeResource = %v，期望 32ACU", got)
+	}
+	if got := modifyForms[1].Get("StorageResource"); got != "0ACU" {
+		t.Errorf("回改旧值 StorageResource = %v，期望 0ACU", got)
+	}
 }
 
 // TestUnitAdbDbClusterLakeVersionConversionDeadlineSurfacesRejection pins the
-// race fix: helper.RetryWithPolicy abandons an
+// last-conversion-error hand-off: helper.RetryWithPolicy abandons an
 // in-flight attempt when the delete budget expires, so the retry closure's
 // lastConversionErr hand-off (store in the closure goroutine, load after
 // RetryWithPolicy returns) has no happens-before edge and must be

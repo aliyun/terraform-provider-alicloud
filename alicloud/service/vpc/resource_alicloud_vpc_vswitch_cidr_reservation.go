@@ -33,7 +33,7 @@ func ResourceAliCloudVpcVswitchCidrReservation() *schema.Resource {
 		Schema: map[string]*schema.Schema{
 			"cidr_reservation_cidr": {
 				Type:         schema.TypeString,
-				ExactlyOneOf: []string{"cidr_reservation_cidr", "cidr_reservation_mask"},
+				ExactlyOneOf: []string{"cidr_reservation_cidr", "cidr_reservation_mask", "ip_prefix_number"},
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
@@ -57,6 +57,18 @@ func ResourceAliCloudVpcVswitchCidrReservation() *schema.Resource {
 			"create_time": {
 				Type:     schema.TypeString,
 				Computed: true,
+			},
+			"ip_prefix_number": {
+				Type:         schema.TypeInt,
+				ExactlyOneOf: []string{"cidr_reservation_cidr", "cidr_reservation_mask", "ip_prefix_number"},
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: func(v interface{}, k string) (ws []string, es []error) {
+					if v.(int) != 1 {
+						es = append(es, fmt.Errorf("%s must be 1 for a single alicloud_vpc_vswitch_cidr_reservation resource: CreateVSwitchCidrReservation with IpPrefixNumber > 1 creates multiple reservations and returns multiple reservation IDs; declare multiple alicloud_vpc_vswitch_cidr_reservation resources instead", k))
+					}
+					return ws, es
+				},
 			},
 			"ip_version": {
 				Type:         schema.TypeString,
@@ -120,6 +132,10 @@ func resourceAlicloudVpcVswitchCidrReservationCreate(d *schema.ResourceData, met
 
 	if v, ok := d.GetOk("cidr_reservation_mask"); ok {
 		request["VSwitchCidrReservationMask"] = v
+	}
+
+	if v, ok := d.GetOk("ip_prefix_number"); ok {
+		request["IpPrefixNumber"] = v
 	}
 
 	if v, ok := d.GetOk("cidr_reservation_type"); ok {

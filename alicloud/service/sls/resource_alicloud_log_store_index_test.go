@@ -368,6 +368,157 @@ func TestAccAliCloudLogStoreIndex_logReduceListsReorder(t *testing.T) {
 	})
 }
 
+// TestAccAliCloudLogStoreIndex_fieldSearchReorder covers the field_search
+// token round-trip. The API may return the token characters in a permuted
+// order, while persisting and echoing the configured token for every field
+// type, long/double included. Read writes the remote value as-is and that
+// read asymmetry is declared in the schema: element identity sorts the token
+// characters (logStoreIndexElemHash), plus a token DiffSuppressFunc for pure
+// reorderings that never suppresses an empty string (so element removals
+// stay removals). step0 applies a mixed long/double/text field set including
+// an element with no token, step1 reorders the blocks without value changes
+// (no diff expected), step2 changes token character sets in place on a long
+// and a text field: the updates must be detected by the element hash,
+// applied through UpdateIndex, and the new token values must be present in
+// state afterwards. step3 removes the element whose state token is empty:
+// the deletion must be detected and applied, leaving no ghost element.
+func TestAccAliCloudLogStoreIndex_fieldSearchReorder(t *testing.T) {
+	var v *sls.Index
+	resourceId := "alicloud_log_store_index.default"
+	ra := acctest.ResourceAttrInit(resourceId, logStoreIndexMap)
+	serviceFunc := func() interface{} {
+		return slssvc.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testacclogstoreindex-%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceLogStoreIndexConfigDependence)
+
+	fieldSearchOrderA := []map[string]interface{}{
+		{
+			"name":             "grpcCode",
+			"enable_analytics": false,
+			"type":             "long",
+			"token":            `, '();=()[]{}?@&<>/:\n\t\r`,
+		},
+		{
+			"name":  "memoryMB",
+			"type":  "long",
+			"token": `, '();=()[]{}?@&<>/:\n\t\r`,
+		},
+		{
+			"name":  "latency",
+			"type":  "double",
+			"token": `, '();=()[]{}?@&<>/:\n\t\r`,
+		},
+		{
+			"name":  "accountID",
+			"type":  "text",
+			"token": `, '();=()[]{}?@&<>/:\n\t\r`,
+		},
+		{
+			"name":  "clusterName",
+			"type":  "text",
+			"token": `, '();=()[]{}?@&<>/:\n\t\r`,
+		},
+		{
+			// The server echoes no token for this field, so its state
+			// token stays empty: removing it in the last step must stay a
+			// removal instead of being suppressed into a ghost element.
+			"name": "noTokenLong",
+			"type": "long",
+		},
+	}
+	fieldSearchOrderB := []map[string]interface{}{
+		fieldSearchOrderA[5],
+		fieldSearchOrderA[4],
+		fieldSearchOrderA[3],
+		fieldSearchOrderA[2],
+		fieldSearchOrderA[1],
+		fieldSearchOrderA[0],
+	}
+	fieldSearchTokenChanged := []map[string]interface{}{
+		{
+			"name":             "grpcCode",
+			"enable_analytics": false,
+			"type":             "long",
+			"token":            `,;=(){}?@&<>/`,
+		},
+		fieldSearchOrderA[1],
+		fieldSearchOrderA[2],
+		{
+			"name":  "accountID",
+			"type":  "text",
+			"token": `,;=(){}?@&<>/`,
+		},
+		fieldSearchOrderA[4],
+		fieldSearchOrderA[5],
+	}
+	fieldSearchElementRemoved := fieldSearchTokenChanged[:len(fieldSearchTokenChanged)-1]
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"project":      "${alicloud_log_project.default.name}",
+					"logstore":     "${alicloud_log_store.default.name}",
+					"field_search": fieldSearchOrderA,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"field_search.#": "6",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"field_search": fieldSearchOrderB,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"field_search.#": "6",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"field_search": fieldSearchTokenChanged,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"field_search.#": "6",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "field_search.*", map[string]string{
+						"name":  "grpcCode",
+						"token": `,;=(){}?@&<>/`,
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "field_search.*", map[string]string{
+						"name":  "accountID",
+						"token": `,;=(){}?@&<>/`,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"field_search": fieldSearchElementRemoved,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"field_search.#": "5",
+					}),
+				),
+			},
+		},
+	})
+}
+
 func resourceLogStoreIndexConfigDependence(name string) string {
 	return fmt.Sprintf(`
 variable "name" {

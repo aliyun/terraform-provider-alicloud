@@ -185,6 +185,10 @@ func (s *RdsService) queryDBInstance(id string, retryTimeout time.Duration, pare
 	return parseDBInstanceAttributeResponse(response, id)
 }
 
+var dbInstanceAttributeReadPolicy = rdsReadPolicy().WithExtraCodes("InvalideStatus.Format").WithExtraRetryable(func(err error) bool {
+	return errs.IsExpectedErrors(err, []string{"InvalidParameter"}) && strings.Contains(err.Error(), "The request processing has failed due to some unknown error")
+})
+
 func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, retryTimeout time.Duration) (object map[string]interface{}, err error) {
 	action := "DescribeDBInstanceAttribute"
 	request := map[string]interface{}{
@@ -205,9 +209,12 @@ func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, 
 	}
 	var response map[string]interface{}
 	if retryTimeout > 0 {
-		response, err = helper.RetryRpcPost(ctx, action, call, retryTimeout, func(err error) bool {
-			return helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"ConnectTimeoutRetryLater", "TimeoutRetryLater"}) || (errs.IsExpectedErrors(err, []string{"InvalidParameter"}) &&
-				strings.Contains(err.Error(), "The request processing has failed due to some unknown error"))
+		response, err = helper.RetryWithPolicy(ctx, retryTimeout, dbInstanceAttributeReadPolicy, func() (map[string]interface{}, error) {
+			response, err := call()
+			if errs.IsExpectedErrors(err, []string{"ConnectTimeoutRetryLater", "TimeoutRetryLater", "SqlExecuteFailedOrTimeout"}) {
+				return response, rdsReadTimeoutError{err}
+			}
+			return response, err
 		})
 	} else {
 		response, err = call()
@@ -312,14 +319,24 @@ func (s *RdsService) DescribeDBDatabase(id string) (object map[string]interface{
 	return s.describeDBDatabase(id, 5*time.Minute)
 }
 
-func (s *RdsService) describeDBDatabase(id string, retryTimeout time.Duration) (object map[string]interface{}, err error) {
-	var ds map[string]interface{}
+func isDBDatabaseTransitionError(err error) bool {
+	return rdsErrorHasCode(err, "SqlExecuteFailed") && strings.Contains(err.Error(), "Could not find database ID")
+}
+
+func isRetryableDBDatabaseQueryError(err error) bool {
+	return errs.IsExpectedErrors(err, []string{"InternalError"}) || isDBDatabaseTransitionError(err)
+}
+
+func rdsDatabaseReadPolicy() helper.RetryPolicy {
+	return helper.DefaultReadPolicy().WithExtraRetryable(isDBDatabaseTransitionError)
+}
+
+func (s *RdsService) describeDBDatabase(id string, retryTimeout time.Duration) (map[string]interface{}, error) {
 	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
-		return ds, errs.WrapError(err)
+		return nil, errs.WrapError(err)
 	}
 	dbName := parts[1]
-	var response map[string]interface{}
 	action := "DescribeDatabases"
 	request := map[string]interface{}{
 		"RegionId":     s.client.RegionId,
@@ -327,39 +344,35 @@ func (s *RdsService) describeDBDatabase(id string, retryTimeout time.Duration) (
 		"DBName":       dbName,
 		"SourceIp":     s.client.SourceIp,
 	}
-	client := s.client
-	attempt := func() *retry.RetryError {
-		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
+	call := func() (map[string]interface{}, error) {
+		response, err := s.client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil {
 			if rdsErrorHasCode(err, dbInstanceStatusErrorCodes...) {
-				return retry.NonRetryableError(s.confirmRdsChildError(parts[0], err))
-			}
-			if errs.IsExpectedErrors(err, []string{"InternalError"}) {
-				return retry.RetryableError(errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR))
+				return nil, s.confirmRdsChildError(parts[0], err)
 			}
 			if errs.NotFoundError(err) || rdsErrorHasCode(err, "InvalidDBName.NotFound", "InvalidDBInstanceId.NotFound", "InvalidDBInstanceId.NotFoundError") {
-				return retry.NonRetryableError(errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR))
+				return nil, errs.WrapErrorf(err, errs.NotFoundMsg, errs.AlibabaCloudSdkGoERROR)
 			}
-			return retry.NonRetryableError(errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR))
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 		logs.AddDebug(action, response, request)
 		v, err := jsonpath.Get("$.Databases.Database", response)
 		if err != nil {
-			return retry.NonRetryableError(errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Databases.Database", response))
+			return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Databases.Database", response)
 		}
 		if len(v.([]interface{})) < 1 {
-			return retry.NonRetryableError(errs.WrapErrorf(errs.NotFoundErr("DBDatabase", dbName), errs.NotFoundMsg, errs.ProviderERROR))
+			return nil, errs.WrapErrorf(errs.NotFoundErr("DBDatabase", dbName), errs.NotFoundMsg, errs.ProviderERROR)
 		}
-		ds = v.([]interface{})[0].(map[string]interface{})
-		return nil
+		return v.([]interface{})[0].(map[string]interface{}), nil
 	}
 	if retryTimeout > 0 {
-		err = retry.Retry(retryTimeout, attempt)
-	} else if result := attempt(); result != nil {
-		err = rdsSingleQueryError(result)
+		return helper.RetryWithPolicy(context.Background(), retryTimeout, rdsDatabaseReadPolicy(), call)
 	}
-
-	return ds, err
+	object, err := call()
+	if err != nil && isRetryableDBDatabaseQueryError(err) {
+		return nil, &rdsRetryableQueryError{cause: err}
+	}
+	return object, err
 }
 
 func (s *RdsService) DescribeParameters(id string) (object map[string]interface{}, err error) {
@@ -1349,6 +1362,9 @@ var dbSecurityIpsCoverAbsenceWindow = 30 * time.Second
 // generic timeout. The window never extends past the remaining update budget.
 var dbSecurityIpsDeleteAbsenceWindow = 60 * time.Second
 
+var dbSecurityIpsInstancePollDelay = time.Second
+var dbSecurityIpsInstancePollInterval = 3 * time.Second
+
 // remainingLifecycleBudget reports the budget left before deadline and whether
 // any time remains.
 func remainingLifecycleBudget(deadline time.Time) (time.Duration, bool) {
@@ -1541,7 +1557,8 @@ func (s *RdsService) modifyDBSecurityIpsGroup(instanceId, groupName, ips, modify
 	waitDeadline := time.Now().Add(waitBudget)
 	waitContext, cancel := context.WithDeadline(context.Background(), waitDeadline)
 	defer cancel()
-	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, waitBudget, 1*time.Second, s.dbInstanceStateRefreshFuncWithContext(waitContext, instanceId, []string{"Deleting"}, waitDeadline))
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, waitBudget, dbSecurityIpsInstancePollDelay, s.dbInstanceStateRefreshFuncWithContext(waitContext, instanceId, []string{"Deleting"}, waitDeadline))
+	stateConf.MinTimeout = dbSecurityIpsInstancePollInterval
 	if _, err := stateConf.WaitForStateContext(waitContext); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, instanceId)
 	}
@@ -1799,6 +1816,33 @@ func (s *RdsService) DescribeDBInstanceEncryptionKey(id string) (object map[stri
 	return response, nil
 }
 
+func (s *RdsService) DescribeDBInstanceEncryptionKeyWithContext(ctx context.Context, id string, timeout time.Duration) (map[string]interface{}, error) {
+	if timeout <= 0 {
+		return nil, fmt.Errorf("DescribeDBInstanceEncryptionKey budget is exhausted for instance %s", id)
+	}
+	action := "DescribeDBInstanceEncryptionKey"
+	request := map[string]interface{}{
+		"RegionId":     s.client.RegionId,
+		"DBInstanceId": id,
+		"SourceIp":     s.client.SourceIp,
+	}
+	response, err := helper.RetryWithPolicy(ctx, timeout, rdsReadPolicy().WithExtraCodes(rdsTDEReadTransientCodes...), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		response, err := s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
+		if errs.IsExpectedErrors(err, []string{"SqlExecuteFailedOrTimeout"}) {
+			return response, rdsReadTimeoutError{err}
+		}
+		return response, err
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return response, nil
+}
+
 func (s *RdsService) DescribeHASwitchConfig(id string) (object map[string]interface{}, err error) {
 	action := "DescribeHASwitchConfig"
 	request := map[string]interface{}{
@@ -1853,6 +1897,64 @@ func (s *RdsService) DescribeRdsTDEInfo(id string) (object map[string]interface{
 		logs.AddDebug(action, response, request)
 		return nil
 	})
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return response, nil
+}
+
+var rdsTDEReadTransientCodes = []string{"OperationDenied.DBInstanceStatus", "ConcurrentLimit"}
+var rdsTDEReadTimeoutCodes = []string{"Connect.Timeout", "NetworkOrSqlTimeoutError", "SqlExcutionFailed", "SqlExecuteFailedOrTimeout"}
+
+var rdsReadInitialBackoff = 3 * time.Second
+var rdsReadBackoffStep = 5 * time.Second
+var rdsReadMaxBackoff = 20 * time.Second
+
+func rdsReadPolicy() helper.RetryPolicy {
+	policy := helper.DefaultReadPolicy()
+	policy.InitialBackoff = rdsReadInitialBackoff
+	policy.BackoffStep = rdsReadBackoffStep
+	policy.MaxBackoff = rdsReadMaxBackoff
+	return policy
+}
+
+type rdsReadTimeoutError struct {
+	error
+}
+
+func (e rdsReadTimeoutError) Timeout() bool   { return true }
+func (e rdsReadTimeoutError) Temporary() bool { return true }
+
+func (s *RdsService) DescribeRdsTDEInfoWithContext(ctx context.Context, id string, timeout time.Duration) (map[string]interface{}, error) {
+	if timeout <= 0 {
+		return nil, fmt.Errorf("DescribeDBInstanceTDE budget is exhausted for instance %s", id)
+	}
+	deadline := time.Now().Add(timeout)
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, timeout, 0, s.dbInstanceStateRefreshFuncWithContext(ctx, id, []string{"Deleting"}, deadline))
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return nil, errs.WrapError(err)
+	}
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return nil, fmt.Errorf("DescribeDBInstanceTDE budget is exhausted for instance %s", id)
+	}
+	action := "DescribeDBInstanceTDE"
+	request := map[string]interface{}{
+		"RegionId":     s.client.RegionId,
+		"DBInstanceId": id,
+		"SourceIp":     s.client.SourceIp,
+	}
+	response, err := helper.RetryWithPolicy(ctx, remaining, rdsReadPolicy().WithExtraCodes(rdsTDEReadTransientCodes...), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		response, err := s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
+		if errs.IsExpectedErrors(err, rdsTDEReadTimeoutCodes) {
+			return response, rdsReadTimeoutError{err}
+		}
+		return response, err
+	})
+	logs.AddDebug(action, response, request)
 	if err != nil {
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -2090,6 +2192,30 @@ func (s *RdsService) RdsDBInstanceStateRefreshFunc(id string, failStates []strin
 			}
 		}
 		return object, fmt.Sprint(object["DBInstanceStatus"]), nil
+	}
+}
+
+func (s *RdsService) dbInstanceAutoUpgradeMinorVersionRefreshFuncWithContext(ctx context.Context, id string, deadline time.Time) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		budget, ok := remainingLifecycleBudget(deadline)
+		if !ok {
+			return nil, "", errs.WrapError(fmt.Errorf("timeout budget is exhausted while waiting for DB instance %q", id))
+		}
+		object, err := s.DescribeDBInstanceWithContext(ctx, id, budget)
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		status := fmt.Sprint(object["DBInstanceStatus"])
+		if status == "Deleting" {
+			return object, status, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, status))
+		}
+		if status != "Running" {
+			return object, status, nil
+		}
+		return object, fmt.Sprint(object["AutoUpgradeMinorVersion"]), nil
 	}
 }
 

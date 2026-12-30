@@ -94,10 +94,10 @@ func resourceAliCloudRealtimeComputeSqlFileCreate(d *schema.ResourceData, meta i
 		request["batchMode"] = v
 	}
 	request["sqlScript"] = d.Get("sql_script")
-	if v, ok := d.GetOk("description"); ok {
+	if v, ok := realtimeComputeSqlFileConfiguredString(d, "description"); ok {
 		request["description"] = v
 	}
-	if v, ok := d.GetOk("session_cluster_name"); ok {
+	if v, ok := realtimeComputeSqlFileConfiguredString(d, "session_cluster_name"); ok {
 		request["sessionClusterName"] = v
 	}
 	if v, ok := d.GetOk("parent_id"); ok {
@@ -187,40 +187,32 @@ func resourceAliCloudRealtimeComputeSqlFileUpdate(d *schema.ResourceData, meta i
 	body = make(map[string]interface{})
 	header["workspace"] = helper.StringPointer(parts[0])
 
-	if d.HasChange("batch_mode") {
+	if d.HasChange("batch_mode") || d.HasChange("sql_script") || d.HasChange("description") || d.HasChange("session_cluster_name") || d.HasChange("parent_id") || d.HasChange("name") {
 		update = true
 	}
-	if v, ok := d.GetOk("batch_mode"); ok || d.HasChange("batch_mode") {
-		request["batchMode"] = v
-	}
-	if d.HasChange("sql_script") {
-		update = true
-	}
-	request["sqlScript"] = d.Get("sql_script")
-	if d.HasChange("description") {
-		update = true
-	}
-	if v, ok := d.GetOk("description"); ok || d.HasChange("description") {
-		request["description"] = v
-	}
-	if d.HasChange("session_cluster_name") {
-		update = true
-	}
-	if v, ok := d.GetOk("session_cluster_name"); ok || d.HasChange("session_cluster_name") {
-		request["sessionClusterName"] = v
-	}
-	if d.HasChange("parent_id") {
-		update = true
-	}
-	if v, ok := d.GetOk("parent_id"); ok || d.HasChange("parent_id") {
-		request["parentId"] = v
-	}
-	if d.HasChange("name") {
-		update = true
-	}
-	request["name"] = d.Get("name")
-	body = request
 	if update {
+		// UpdateSqlFile applies a field-level merge (observed for description):
+		// omitted keys keep their remote values, so unchanged empty values are
+		// not sent while non-empty or changed ones are.
+		if v, ok := d.GetOk("name"); ok || d.HasChange("name") {
+			request["name"] = v
+		}
+		if v, ok := d.GetOk("sql_script"); ok || d.HasChange("sql_script") {
+			request["sqlScript"] = v
+		}
+		if v, ok := d.GetOk("session_cluster_name"); ok || d.HasChange("session_cluster_name") {
+			request["sessionClusterName"] = v
+		}
+		if v, ok := d.GetOk("batch_mode"); ok || d.HasChange("batch_mode") {
+			request["batchMode"] = v
+		}
+		if v, ok := d.GetOk("description"); ok || d.HasChange("description") {
+			request["description"] = v
+		}
+		if v, ok := d.GetOk("parent_id"); ok || d.HasChange("parent_id") {
+			request["parentId"] = v
+		}
+		body = request
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RoaPatch("ververica", "2022-07-18", action, query, header, body, true)
@@ -240,6 +232,24 @@ func resourceAliCloudRealtimeComputeSqlFileUpdate(d *schema.ResourceData, meta i
 	}
 
 	return resourceAliCloudRealtimeComputeSqlFileRead(d, meta)
+}
+
+// realtimeComputeSqlFileConfiguredString reports the value to send for a string
+// field: non-empty, changed and explicitly configured (including empty) values
+// are sent, while an unconfigured empty value is omitted.
+func realtimeComputeSqlFileConfiguredString(d *schema.ResourceData, key string) (interface{}, bool) {
+	if _, ok := d.GetOk(key); ok || d.HasChange(key) {
+		return d.Get(key), true
+	}
+	rawConfig := d.GetRawConfig()
+	if rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute(key) {
+		return nil, false
+	}
+	rawValue := rawConfig.GetAttr(key)
+	if rawValue.IsNull() || !rawValue.IsKnown() {
+		return nil, false
+	}
+	return d.Get(key), true
 }
 
 func resourceAliCloudRealtimeComputeSqlFileDelete(d *schema.ResourceData, meta interface{}) error {

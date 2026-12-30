@@ -11,7 +11,7 @@ description: |-
 This data source provides the ESA User (account-level) Waf Rulesets available to
 the current Alibaba Cloud user.
 
--> **NOTE:** Available since v2.6.0.
+-> **NOTE:** Available since v2.9.0.
 
 -> **NOTE:** The data source reads every page of the ListUserWafRulesets API (50 rulesets per page): pagination stops at the first page shorter than the page size and the accumulated count is cross-checked against the response TotalCount, so a server-capped or otherwise truncated list surfaces as an error instead of silently returning partial results. `name_regex`, `status` and `ids` filter on the provider side after all pages are read.
 

@@ -1,6 +1,7 @@
 package adb
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"regexp"
@@ -823,7 +824,6 @@ func (s *AdbService) DescribeAdbDbClusterLakeVersion(id string) (object map[stri
 		"DBClusterId": id,
 	}
 
-	idExist := false
 	runtime := util.RuntimeOptions{}
 	runtime.SetAutoretry(true)
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
@@ -847,27 +847,78 @@ func (s *AdbService) DescribeAdbDbClusterLakeVersion(id string) (object map[stri
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
+	return adbDbClusterLakeVersionFromResponse(response, id)
+}
+
+func adbDbClusterLakeVersionFromResponse(response map[string]interface{}, id string) (map[string]interface{}, error) {
 	resp, err := jsonpath.Get("$.Items.DBCluster", response)
 	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Items.DBCluster", response)
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Items.DBCluster", response)
 	}
-
-	if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Adb:DbClusterLakeVersion", id), errs.NotFoundWithResponse, response)
+	clusters, ok := resp.([]interface{})
+	if !ok || len(clusters) == 0 {
+		return nil, errs.WrapErrorf(errs.NotFoundErr("Adb:DbClusterLakeVersion", id), errs.NotFoundWithResponse, response)
 	}
-
-	for _, v := range resp.([]interface{}) {
-		if fmt.Sprint(v.(map[string]interface{})["DBClusterId"]) == id {
-			idExist = true
-			return v.(map[string]interface{}), nil
+	for _, item := range clusters {
+		cluster := item.(map[string]interface{})
+		if fmt.Sprint(cluster["DBClusterId"]) == id {
+			return cluster, nil
 		}
 	}
+	return nil, errs.WrapErrorf(errs.NotFoundErr("Adb:DbClusterLakeVersion", id), errs.NotFoundWithResponse, response)
+}
 
-	if !idExist {
-		return object, errs.WrapErrorf(errs.NotFoundErr("Adb:DbClusterLakeVersion", id), errs.NotFoundWithResponse, response)
+func adbReadRetryTimeout(ctx context.Context, fallback time.Duration) time.Duration {
+	if deadline, ok := ctx.Deadline(); ok {
+		return time.Until(deadline)
 	}
+	return fallback
+}
 
-	return object, nil
+func (s *AdbService) DescribeAdbDbClusterLakeVersionWithContext(ctx context.Context, id string) (map[string]interface{}, error) {
+	action := "DescribeDBClusterAttribute"
+	request := map[string]interface{}{
+		"RegionId":    s.client.RegionId,
+		"DBClusterId": id,
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	response, err := helper.RetryWithPolicy(ctx, s.client.GetRetryTimeout(adbReadRetryTimeout(ctx, 5*time.Minute)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return s.client.RpcPostWithContext(ctx, "adb", "2021-12-01", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"InvalidDBCluster.NotFound", "InvalidDBClusterId.NotFound"}) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("Adb:DbClusterLakeVersion", id), errs.NotFoundWithResponse, response)
+		}
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return adbDbClusterLakeVersionFromResponse(response, id)
+}
+
+func (s *AdbService) AdbDbClusterLakeVersionStateRefreshFuncWithContext(ctx context.Context, d *schema.ResourceData, failStates []string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, "", err
+		}
+		object, err := s.DescribeAdbDbClusterLakeVersionWithContext(ctx, d.Id())
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		for _, failState := range failStates {
+			if fmt.Sprint(object["DBClusterStatus"]) == failState {
+				return object, fmt.Sprint(object["DBClusterStatus"]), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, fmt.Sprint(object["DBClusterStatus"])))
+			}
+		}
+		return object, fmt.Sprint(object["DBClusterStatus"]), nil
+	}
 }
 
 func (s *AdbService) AdbDbClusterLakeVersionStateRefreshFunc(d *schema.ResourceData, failStates []string) retry.StateRefreshFunc {
@@ -939,6 +990,38 @@ func (s *AdbService) DescribeClusterAccessWhiteList(id string) (object map[strin
 	object = resp.([]interface{})[0].(map[string]interface{})
 
 	return object, nil
+}
+
+func (s *AdbService) DescribeClusterAccessWhiteListWithContext(ctx context.Context, id string) (map[string]interface{}, error) {
+	action := "DescribeClusterAccessWhiteList"
+	request := map[string]interface{}{
+		"RegionId":    s.client.RegionId,
+		"DBClusterId": id,
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	response, err := helper.RetryWithPolicy(ctx, s.client.GetRetryTimeout(adbReadRetryTimeout(ctx, 5*time.Minute)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return s.client.RpcPostWithContext(ctx, "adb", "2021-12-01", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("DBClusterLakeVersion", id), errs.NotFoundWithResponse, response)
+		}
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	resp, err := jsonpath.Get("$.Items.IPArray", response)
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Items.IPArray", response)
+	}
+	if values, ok := resp.([]interface{}); !ok || len(values) == 0 {
+		return map[string]interface{}{}, nil
+	}
+	return resp.([]interface{})[0].(map[string]interface{}), nil
 }
 
 func (s *AdbService) DescribeAdbResourceGroup(id string) (object map[string]interface{}, err error) {
@@ -1166,6 +1249,57 @@ func (s *AdbService) AdbDbClusterLakeVersionDBClusterSSLStateRefreshFunc(d *sche
 			}
 		}
 
+		return object, sslReadyState(sslEnabled, object), nil
+	}
+}
+
+func (s *AdbService) DescribeAdbDbClusterLakeVersionDBClusterSSLWithContext(ctx context.Context, id string) (map[string]interface{}, error) {
+	action := "DescribeDBClusterSSL"
+	request := map[string]interface{}{
+		"RegionId":    s.client.RegionId,
+		"DBClusterId": id,
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	response, err := helper.RetryWithPolicy(ctx, s.client.GetRetryTimeout(adbReadRetryTimeout(ctx, time.Minute)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return s.client.RpcPostWithContext(ctx, "adb", "2021-12-01", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"InvalidDBClusterId.NotFound"}) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("DBClusterLakeVersion", id), errs.NotFoundMsg, response)
+		}
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	value, err := jsonpath.Get("$", response)
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
+	}
+	return value.(map[string]interface{}), nil
+}
+
+func (s *AdbService) AdbDbClusterLakeVersionDBClusterSSLStateRefreshFuncWithContext(ctx context.Context, d *schema.ResourceData, failStates []string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, "", err
+		}
+		object, err := s.DescribeAdbDbClusterLakeVersionDBClusterSSLWithContext(ctx, d.Id())
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		sslEnabled := fmt.Sprint(object["SSLEnabled"])
+		for _, failState := range failStates {
+			if sslEnabled == failState {
+				return object, sslEnabled, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, sslEnabled))
+			}
+		}
 		return object, sslReadyState(sslEnabled, object), nil
 	}
 }
