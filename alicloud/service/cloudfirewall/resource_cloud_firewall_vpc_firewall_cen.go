@@ -63,7 +63,6 @@ func ResourceCloudFirewallVpcFirewallCen() *schema.Resource {
 			"lang": {
 				Type:     schema.TypeString,
 				Optional: true,
-				ForceNew: true,
 			},
 			"vswitch_id": {
 				Type:        schema.TypeString,
