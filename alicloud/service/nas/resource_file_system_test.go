@@ -243,6 +243,48 @@ func TestAccAliCloudNasFileSystem_basic0(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudNasFileSystem_capacityDriftForCapacityType(t *testing.T) {
+	var v map[string]interface{}
+	acctest.CheckoutSupportedRegions(t, true, config.NasClassicSupportedRegions)
+	resourceId := "alicloud_nas_file_system.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasFileSystem0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeNasFileSystem")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sAliCloudNasFileSystemCapacity%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(string) string { return "" })
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// capacity is below the API-reported maximum; the post-apply plan
+				// check fails if the capacity diff is not suppressed.
+				Config: testAccConfig(map[string]interface{}{
+					"protocol_type": "NFS",
+					"storage_type":  "Capacity",
+					"capacity":      5,
+					"description":   name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"protocol_type": "NFS",
+						"storage_type":  "Capacity",
+						"capacity":      acctest.CHECKSET,
+						"description":   name,
+					}),
+				),
+			},
+		},
+	})
+}
+
 func TestAccAliCloudNasFileSystem_basic0_twin(t *testing.T) {
 	var v map[string]interface{}
 	acctest.CheckoutSupportedRegions(t, true, config.NasClassicSupportedRegions)
