@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"os"
+	"regexp"
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -395,4 +397,87 @@ resource "alicloud_apig_plugin_attachment" "defaults" {
   environment_id       = alicloud_apig_gateway.default.environments.0.environment_id
 }
 `, name, name, name, attachResourceId, optionalArguments, extra)
+}
+
+// TestAccAliCloudApigPluginAttachment_existingLLMApi exercises attachment
+// identity with an installed CORS plugin and a dedicated, unbound test API.
+// Only the disabled attachment is managed by this test.
+func TestAccAliCloudApigPluginAttachment_existingLLMApi(t *testing.T) {
+	input := func(key, prefix string) string {
+		t.Helper()
+		key = "ALICLOUD_APIG_TEST_" + key
+		value := os.Getenv(key)
+		if value == "" {
+			t.Skipf("Set %s for the existing LLM API fixture", key)
+		}
+		if !regexp.MustCompile("^" + prefix + "[a-zA-Z0-9-]+$").MatchString(value) {
+			t.Fatalf("Invalid ID for %s", key)
+		}
+		return value
+	}
+	gateway := input("GATEWAY_ID", "gw-")
+	env := input("ENVIRONMENT_ID", "env-")
+	plugin := input("CORS_PLUGIN_ID", "pl-")
+	api := input("LLM_API_ID", "api-")
+	const addr = apigPluginAttachmentResourceId
+	const list = apigPluginAttachmentsDataSourceId
+	lookup := fmt.Sprintf(`
+data "alicloud_apig_plugin_attachments" "default" {
+  gateway_id         = "%s"
+  plugin_id          = "%s"
+  attach_resource_id = "%s"
+}
+`, gateway, plugin, api)
+	configValue := func(age int) string {
+		return base64.StdEncoding.EncodeToString([]byte(fmt.Sprintf(`{"allow_origins":["https://example.invalid"],"allow_methods":["POST"],"allow_headers":["Content-Type"],"allow_credentials":false,"max_age":%d}`, age)))
+	}
+	config := func(age int) string {
+		return fmt.Sprintf(`
+resource "alicloud_apig_plugin_attachment" "default" {
+  gateway_id           = "%s"
+  environment_id       = "%s"
+  plugin_id            = "%s"
+  attach_resource_type = "LLMApi"
+  attach_resource_ids  = ["%s"]
+  enable               = false
+  plugin_config        = "%s"
+}
+
+data "alicloud_apig_plugin_attachments" "default" {
+  ids        = [alicloud_apig_plugin_attachment.default.id]
+  depends_on = [alicloud_apig_plugin_attachment.default]
+}
+`, gateway, env, plugin, api, configValue(age))
+	}
+	var id string
+	check := func(age int, identity resource.TestCheckFunc) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			identity,
+			resource.TestCheckResourceAttr(addr, "plugin_config", configValue(age)),
+			resource.TestCheckResourceAttr(addr, "gateway_id", gateway),
+			resource.TestCheckResourceAttr(addr, "environment_id", env),
+			resource.TestCheckResourceAttr(addr, "plugin_id", plugin),
+			resource.TestCheckResourceAttr(addr, "attach_resource_type", "LLMApi"),
+			resource.TestCheckResourceAttr(addr, "attach_resource_ids.#", "1"),
+			resource.TestCheckResourceAttr(addr, "attach_resource_ids.0", api),
+			resource.TestCheckResourceAttr(addr, "enable", "false"),
+			resource.TestCheckResourceAttr(list, "attachments.#", "1"),
+			resource.TestCheckResourceAttrPair(list, "attachments.0.plugin_attachment_id", addr, "id"),
+			resource.TestCheckResourceAttr(list, "attachments.0.attach_resource_ids.0", api),
+			resource.TestCheckResourceAttr(list, "attachments.0.plugin_id", plugin),
+			resource.TestCheckResourceAttr(list, "attachments.0.enable", "false"),
+		)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckApigPluginAttachmentDestroy,
+		Steps: []resource.TestStep{
+			{Config: lookup, Check: resource.TestCheckResourceAttr(list, "attachments.#", "0")},
+			{Config: config(600), Check: check(600, captureApigPluginAttachmentId(&id))},
+			{ResourceName: addr, ImportState: true, ImportStateVerify: true},
+			{Config: config(900), Check: check(900, checkApigPluginAttachmentIdUnchanged(&id))},
+			{Config: config(900), PlanOnly: true},
+		},
+	})
 }
