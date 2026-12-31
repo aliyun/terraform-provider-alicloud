@@ -117,6 +117,7 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_zones", Factory: dataSourceZones},
 		},
 		Actions: []conns.Action{
+			{TypeName: "alicloud_ecs_instance_operation", Factory: NewInstanceOperationAction},
 			{TypeName: "alicloud_ecs_system_event_modify_attribute", Factory: NewSystemEventModifyAttributeAction},
 		},
 	}
