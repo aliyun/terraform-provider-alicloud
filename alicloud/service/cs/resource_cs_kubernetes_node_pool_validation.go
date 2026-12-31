@@ -51,6 +51,58 @@ func validateNodePoolAutoRepairPolicyConflict() schema.ValidateRawResourceConfig
 	}
 }
 
+func validateNodePoolNodeComponentsConfig() schema.ValidateRawResourceConfigFunc {
+	return func(_ context.Context, req schema.ValidateResourceConfigFuncRequest, resp *schema.ValidateResourceConfigFuncResponse) {
+		components, ok := rawConfigAttribute(req.RawConfig, "node_components")
+		if !ok || components.IsNull() || !components.IsKnown() {
+			return
+		}
+		if !components.Type().IsListType() && !components.Type().IsTupleType() {
+			return
+		}
+		seen := make(map[string]int, components.LengthInt())
+		for index := 0; index < components.LengthInt(); index++ {
+			element := components.Index(cty.NumberIntVal(int64(index)))
+			name, known := rawConfigString(element, "name")
+			if !known || name == "" {
+				continue
+			}
+			if _, exists := seen[name]; exists {
+				resp.Diagnostics = append(resp.Diagnostics, diag.Diagnostic{
+					Severity:      diag.Error,
+					Summary:       "Duplicate node component name",
+					Detail:        fmt.Sprintf("node_components must have unique names; %q is configured more than once.", name),
+					AttributePath: cty.GetAttrPath("node_components").IndexInt(index).GetAttr("name"),
+				})
+			} else {
+				seen[name] = index
+			}
+			if _, hasConfig := rawConfigBlock(element, "config"); !hasConfig {
+				continue
+			}
+			var legacyField string
+			switch name {
+			case "kubelet":
+				legacyField = "kubelet_configuration"
+			case "containerd":
+				legacyField = "containerd_config"
+			}
+			if legacyField == "" {
+				continue
+			}
+			if _, hasLegacy := rawConfigBlock(req.RawConfig, legacyField); !hasLegacy {
+				continue
+			}
+			resp.Diagnostics = append(resp.Diagnostics, diag.Diagnostic{
+				Severity:      diag.Error,
+				Summary:       "Conflicting node component configuration",
+				Detail:        fmt.Sprintf("node_components[%q].config conflicts with %s; configure this component through only one field.", name, legacyField),
+				AttributePath: cty.GetAttrPath("node_components").IndexInt(index).GetAttr("config"),
+			})
+		}
+	}
+}
+
 // rawConfigBlock returns the single element of a MaxItems: 1 block from the raw cty
 // configuration. It reports false when the block is absent, null or not yet known.
 func rawConfigBlock(parent cty.Value, name string) (cty.Value, bool) {

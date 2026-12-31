@@ -69,6 +69,10 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  DataSourceAckNodepools,
 			},
 			{
+				TypeName: "alicloud_cs_kubernetes_node_pool_components",
+				Factory:  DataSourceCSKubernetesNodePoolComponents,
+			},
+			{
 				TypeName: "alicloud_cs_kubernetes_clusters",
 				Factory:  DataSourceCSKubernetesClusters,
 			},
