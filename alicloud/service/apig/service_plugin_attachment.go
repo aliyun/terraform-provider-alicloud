@@ -3,6 +3,7 @@ package apig
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -23,6 +24,9 @@ const (
 // missing attachment is reported as a NotFound error so callers can drop it
 // from the state.
 func (s *Service) DescribeApigPluginAttachment(ctx context.Context, id string) (map[string]interface{}, error) {
+	if !validPluginAttachmentID(id) {
+		return nil, fmt.Errorf("invalid plugin attachment identity")
+	}
 	budget, err := pluginAttachmentCallBudget(ctx, time.Minute)
 	if err != nil {
 		return nil, err
@@ -52,7 +56,10 @@ func (s *Service) DescribeApigPluginAttachment(ctx context.Context, id string) (
 		// An empty data object carries no attachment fields; the contract is
 		// violated, and treating it as absence would drop a live attachment
 		// from the state, so it fails loudly instead.
-		return nil, errs.WrapErrorf(errs.Error("plugin attachment response data is empty"), errs.FailedGetAttributeMsg, id, "$.data", response)
+		return nil, errs.WrapErrorf(errs.Error("plugin attachment response data is empty"), errs.FailedGetAttributeMsg, id, "$.data", pluginAttachmentRedactLogMap(response))
+	}
+	if pluginAttachmentIDFromObject(data) != id {
+		return nil, fmt.Errorf("GetPluginAttachment returned an unexpected attachment ID")
 	}
 	return data, nil
 }
@@ -229,4 +236,9 @@ func pluginAttachmentCallBudget(ctx context.Context, defaultTimeout time.Duratio
 		return 0, context.DeadlineExceeded
 	}
 	return timeout, nil
+}
+
+// An attachment ID must be a single, non-empty path segment.
+func validPluginAttachmentID(id string) bool {
+	return id != "" && id != "." && id != ".." && url.PathEscape(id) == id
 }
