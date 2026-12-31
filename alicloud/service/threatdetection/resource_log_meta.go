@@ -33,7 +33,7 @@ func resourceAliCloudThreatDetectionLogMeta() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: validators.StringInSlice([]string{"aegis-log-client", "aegis-log-crack", "aegis-log-dns-query", "aegis-log-login", "aegis-log-network", "aegis-log-process", "aegis-snapshot-host", "aegis-snapshot-port", "aegis-snapshot-process", "sas-net-block", "sas-log-dns", "sas-log-http", "sas-log-session", "sas-cspm-log", "sas-filedetect-log", "sas-hc-log", "sas-rasp-log", "sas-security-log", "sas-vul-log", "local-dns"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"aegis-log-client", "aegis-log-crack", "aegis-log-dns-query", "aegis-log-login", "aegis-log-network", "aegis-log-process", "aegis-snapshot-host", "aegis-snapshot-port", "aegis-snapshot-process", "sas-net-block", "sas-log-dns", "sas-log-http", "sas-log-session", "sas-cspm-log", "sas-filedetect-log", "sas-hc-log", "sas-rasp-log", "sas-security-log", "sas-vul-log", "local-dns", "aegis-file-protect-log", "aegis-log-bin-module", "aegis-log-file-event", "aegis-log-regedit", "aegis-log-windows-event", "sas-agentless-log", "sas-unknown-threat-detect-log"}, false),
 			},
 			"status": {
 				Type:         schema.TypeString,

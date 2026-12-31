@@ -73,6 +73,13 @@ The following arguments are supported:
   - `sas-rasp-log`: Application Protection Log
   - `sas-filedetect-log`: file detection log
   - `sas-net-block`: Network Defense Log
+  - `aegis-file-protect-log`: core file monitoring event log
+  - `aegis-log-bin-module`: binary module log
+  - `aegis-log-file-event`: file event log
+  - `aegis-log-regedit`: registry event log
+  - `aegis-log-windows-event`: Windows event log
+  - `sas-agentless-log`: agentless detection log
+  - `sas-unknown-threat-detect-log`: host anomaly log
 * `status` - (Required, String) The status of the resource. Valid values: `disabled`, `enabled`.
 
 ## Attributes Reference
