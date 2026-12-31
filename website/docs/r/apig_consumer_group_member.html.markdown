@@ -8,7 +8,7 @@ description: |-
 
 # alicloud_apig_consumer_group_member
 
--> **NOTE:** Available since v2.10.0 (pending release).
+-> **NOTE:** Available since v2.9.0.
 
 For information about adding a consumer to a group, see [BatchAddConsumerGroupConsumers](https://next.api.alibabacloud.com/document/APIG/2024-03-27/BatchAddConsumerGroupConsumers).
 
