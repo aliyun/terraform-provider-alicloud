@@ -69,7 +69,7 @@ This parameter is required only if the PermissionModel is SERVICE_MANAGED. See [
 
 The auto_deployment supports the following:
 
-* `enabled` - (Optional, Bool, Available since v1.257.0) Enable or disable automatic deployment. Valid Values:
+* `enabled` - (Optional, Bool, Available since v1.257.0) Enable or disable automatic deployment. Valid values:
   - `true`: Enable automatic deployment. After automatic deployment is enabled, if a member account is added to the target folder, the stack group will automatically deploy the stack instance to the account. If a member account is deleted from the target folder, the stack group automatically deletes the stack instance in the account.
   - `false`: disable automatic deployment. After automatic deployment is disabled, the stack instance will not change when the member accounts in the target folder change.
 * `retain_stacks_on_account_removal` - (Optional, Bool, Available since v1.257.0) Whether to retain the stack in the member account when the member account is deleted from the target folder. Valid values:

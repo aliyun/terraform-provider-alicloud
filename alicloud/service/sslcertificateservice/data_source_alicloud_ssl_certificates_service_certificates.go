@@ -3,10 +3,12 @@ package sslcertificateservice
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -138,6 +140,30 @@ func dataSourceAliCloudSslCertificatesServiceCertificates() *schema.Resource {
 	}
 }
 
+// formatCertificateId renders a certificate id as plain decimal digits.
+// ListUserCertificateOrder types CertificateId as a JSON number, and the form
+// it takes in Go depends on the decoding path: the shared RpcPost path keeps
+// json.Number, while the context-aware and V4 paths decode to float64. On the
+// float64 form fmt.Sprint renders any id >= 1e6 in scientific notation, so the
+// ids filter would never match and the id/cert_id outputs would not line up
+// with the plain-digit ids this data source has always published. The ids also
+// exceed 32-bit int, so the parse must stay 64-bit wide on the 386/arm release
+// targets. The same id arrives as a string on other APIs of this product, so
+// convert.FormatInt64 normalises whichever form comes back.
+//
+// An item whose CertificateId is missing, empty, zero or not an integer has no
+// usable certificate: GetUserCertificateDetail only accepts a positive id, and
+// formatting such a value would collapse it to "0". The second return value
+// reports whether the item carries a usable id; callers skip the item instead
+// of aborting the whole Read or publishing "0" as a real certificate id.
+func formatCertificateId(raw interface{}) (string, bool) {
+	id, err := convert.FormatInt64(raw)
+	if err != nil || id <= 0 {
+		return "", false
+	}
+	return strconv.FormatInt(id, 10), true
+}
+
 func dataSourceAliCloudSslCertificatesServiceCertificatesRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 
@@ -200,8 +226,16 @@ func dataSourceAliCloudSslCertificatesServiceCertificatesRead(d *schema.Resource
 		result, _ := resp.([]interface{})
 		for _, v := range result {
 			item := v.(map[string]interface{})
+			certificateId, usable := formatCertificateId(item["CertificateId"])
+			if !usable {
+				// The order carries no usable certificate id (missing, empty,
+				// zero or unparsable). Nothing here can match the ids filter
+				// or be published, so skip the item and keep scanning the
+				// remaining orders instead of failing the whole data source.
+				continue
+			}
 			if len(idsMap) > 0 {
-				if _, ok := idsMap[fmt.Sprint(item["CertificateId"])]; !ok {
+				if _, ok := idsMap[certificateId]; !ok {
 					continue
 				}
 			}
@@ -224,9 +258,16 @@ func dataSourceAliCloudSslCertificatesServiceCertificatesRead(d *schema.Resource
 	names := make([]interface{}, 0)
 	s := make([]map[string]interface{}, 0)
 	for _, object := range objects {
+		certificateId, usable := formatCertificateId(object["CertificateId"])
+		if !usable {
+			// Unreachable for items collected by the loop above; keep the
+			// guard so the published attributes and the detail query never
+			// see a "0" id even if the two loops ever drift apart.
+			continue
+		}
 		mapping := map[string]interface{}{
-			"id":               fmt.Sprint(object["CertificateId"]),
-			"cert_id":          fmt.Sprint(object["CertificateId"]),
+			"id":               certificateId,
+			"cert_id":          certificateId,
 			"certificate_name": object["Name"],
 			"fingerprint":      object["Fingerprint"],
 			"common":           object["CommonName"],
@@ -242,7 +283,7 @@ func dataSourceAliCloudSslCertificatesServiceCertificatesRead(d *schema.Resource
 			"name":             object["Name"],
 		}
 
-		ids = append(ids, fmt.Sprint(mapping["id"]))
+		ids = append(ids, certificateId)
 		names = append(names, object["Name"])
 
 		if detailedEnabled := d.Get("enable_details"); !detailedEnabled.(bool) {
@@ -250,10 +291,9 @@ func dataSourceAliCloudSslCertificatesServiceCertificatesRead(d *schema.Resource
 			continue
 		}
 
-		id := fmt.Sprint(object["CertificateId"])
 		casService := CasService{client}
 
-		describeUserCertificateDetail, err := casService.DescribeSslCertificatesServiceCertificate(id)
+		describeUserCertificateDetail, err := casService.DescribeSslCertificatesServiceCertificate(certificateId)
 		if err != nil {
 			return errs.WrapError(err)
 		}

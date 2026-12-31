@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "preload-file",
+      "blocks": [1],
+      "originalSha256": "a9b715a7a93a7e66df5e35458ebe82de6465964d330f02df413c9df5a88207fb",
+      "documentationOnly": "Submits a file preload for the example.com documentation domain, which no test account owns; the task APIs answer InvalidDomain.NotFound for foreign domains, and a submitted task has no cancel or cleanup API."
+    },
+    {
+      "id": "preload-l2",
+      "blocks": [2],
+      "originalSha256": "4c434fedcaa75c8ebb8bfe99488a8eedc1a8c33bb39b59160d9fa1a3672eda93",
+      "documentationOnly": "Submits an L2 preload for the example.com documentation domain, which no test account owns; the task APIs answer InvalidDomain.NotFound for foreign domains, and a submitted task has no cancel or cleanup API."
+    }
+  ]
+}

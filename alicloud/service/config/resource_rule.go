@@ -1,8 +1,11 @@
 package config
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -13,7 +16,39 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
+
+// nonRetryableCallError stops RetryWithPolicy from resubmitting a request whose
+// outcome is explicitly unknown to the caller.
+type nonRetryableCallError struct {
+	cause error
+}
+
+func (e *nonRetryableCallError) Error() string { return e.cause.Error() }
+
+func (e *nonRetryableCallError) Unwrap() error { return e.cause }
+
+// configRuleFrequencyDiffSuppress ignores frequency drift only while the rule
+// stays change-triggered. A diff that introduces ScheduledNotification must not
+// be suppressed, even when the deprecated alias still carries the old state value.
+func configRuleFrequencyDiffSuppress(d *schema.ResourceData) bool {
+	changeOnly := false
+	for _, key := range []string{"config_rule_trigger_types", "source_detail_message_type"} {
+		_, newValue := d.GetChange(key)
+		value := fmt.Sprint(newValue)
+		if value == "" || value == "<nil>" {
+			continue
+		}
+		if strings.Contains(value, "ScheduledNotification") {
+			return false
+		}
+		if value == "ConfigurationItemChangeNotification" {
+			changeOnly = true
+		}
+	}
+	return changeOnly
+}
 
 func ResourceRule() *schema.Resource {
 	return &schema.Resource{
@@ -76,6 +111,10 @@ func ResourceRule() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"evaluation_trigger": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"event_source": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -95,10 +134,7 @@ func ResourceRule() *schema.Resource {
 				Computed:      true,
 				ConflictsWith: []string{"source_maximum_execution_frequency"},
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					if fmt.Sprint(d.Get("config_rule_trigger_types")) == "ConfigurationItemChangeNotification" || fmt.Sprint(d.Get("source_detail_message_type")) == "ConfigurationItemChangeNotification" {
-						return true
-					}
-					return false
+					return configRuleFrequencyDiffSuppress(d)
 				},
 			},
 			"modified_timestamp": {
@@ -140,9 +176,10 @@ func ResourceRule() *schema.Resource {
 				ForceNew: true,
 			},
 			"status": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.StringInSlice([]string{"ACTIVE", "INACTIVE"}, false),
 			},
 			"tag_key_scope": {
 				Type:     schema.TypeString,
@@ -163,10 +200,7 @@ func ResourceRule() *schema.Resource {
 				Optional: true,
 				Computed: true,
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					if fmt.Sprint(d.Get("config_rule_trigger_types")) == "ConfigurationItemChangeNotification" || fmt.Sprint(d.Get("source_detail_message_type")) == "ConfigurationItemChangeNotification" {
-						return true
-					}
-					return false
+					return configRuleFrequencyDiffSuppress(d)
 				},
 				Deprecated: "Field 'source_maximum_execution_frequency' has been deprecated from provider version 1.124.1. New field 'maximum_execution_frequency' instead.",
 			},
@@ -297,7 +331,15 @@ func ResourceRuleRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("resource_group_ids_scope", objectRaw["ResourceGroupIdsScope"])
 	d.Set("risk_level", objectRaw["RiskLevel"])
 	d.Set("rule_name", objectRaw["ConfigRuleName"])
-	d.Set("status", objectRaw["ConfigRuleState"])
+	ruleStatus := fmt.Sprint(objectRaw["ConfigRuleState"])
+	if ruleStatus == "EVALUATING" {
+		// A started evaluation reports a transient state; keep the stable status
+		// so an apply that triggered it stays consistent with the planned state.
+		if current := fmt.Sprint(d.Get("status")); current == "ACTIVE" || current == "INACTIVE" {
+			ruleStatus = current
+		}
+	}
+	d.Set("status", ruleStatus)
 	d.Set("tag_key_scope", objectRaw["TagKeyScope"])
 	d.Set("tag_value_scope", objectRaw["TagValueScope"])
 	d.Set("config_rule_id", objectRaw["ConfigRuleId"])
@@ -348,6 +390,9 @@ func ResourceRuleRead(d *schema.ResourceData, meta interface{}) error {
 
 func ResourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
+	updateCtx, cancel := context.WithDeadline(context.Background(), time.Now().Add(d.Timeout(schema.TimeoutUpdate)))
+	defer cancel()
+	updateDeadline, _ := updateCtx.Deadline()
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var err error
@@ -459,8 +504,8 @@ func ResourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
 		}
 		{
 			configServiceV2 := NewConfigServiceV2(client)
-			stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE", "EVALUATING"}, d.Timeout(schema.TimeoutDelete), 5*time.Second, configServiceV2.ConfigRuleStateRefreshFunc(d.Id(), "ConfigRuleState", []string{}))
-			if _, err := stateConf.WaitForState(); err != nil {
+			stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE", "EVALUATING"}, time.Until(updateDeadline), 5*time.Second, configServiceV2.ConfigRuleStateRefreshFunc(d.Id(), "ConfigRuleState", []string{}))
+			if _, err := stateConf.WaitForStateContext(updateCtx); err != nil {
 				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 			}
 		}
@@ -525,6 +570,46 @@ func ResourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
 					return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 				}
 
+			}
+		}
+	}
+
+	if d.HasChange("evaluation_trigger") {
+		if _, ok := d.GetOk("evaluation_trigger"); ok {
+			if fmt.Sprint(d.Get("status")) == "INACTIVE" {
+				log.Printf("[DEBUG] StartConfigRuleEvaluation skipped because config rule %s is inactive", d.Id())
+			} else {
+				remaining := time.Until(updateDeadline)
+				action = "StartConfigRuleEvaluation"
+				request = make(map[string]interface{})
+				request["ConfigRuleId"] = d.Id()
+				request["ClientToken"] = helper.BuildClientToken(action)
+				policy := helper.DefaultWritePolicy().WithExtraCodes("IdempotentRequestInProgress")
+				response, err = helper.RetryWithPolicy(updateCtx, client.GetRetryTimeout(remaining), policy, func() (map[string]interface{}, error) {
+					resp, callErr := client.RpcPostWithContext(updateCtx, "Config", "2019-01-08", action, nil, request)
+					if callErr != nil && errs.IsExpectedErrors(callErr, []string{"IdempotentResultPending"}) {
+						return nil, &nonRetryableCallError{cause: callErr}
+					}
+					return resp, callErr
+				})
+				if err != nil {
+					var terminal *nonRetryableCallError
+					if errors.As(err, &terminal) {
+						err = terminal.cause
+					}
+					if errs.IsExpectedErrors(err, []string{"ConfigRuleNotExists", "Invalid.ConfigRuleId.Value"}) {
+						log.Printf("[DEBUG] StartConfigRuleEvaluation skipped because config rule %s no longer exists: %s", d.Id(), err)
+					} else {
+						return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+					}
+				} else {
+					logs.AddDebug(action, response, request)
+					if res, exists := response["Result"]; exists {
+						if result, ok := res.(bool); !ok || !result {
+							return fmt.Errorf("StartConfigRuleEvaluation did not succeed for config rule %s: Result=%v", d.Id(), res)
+						}
+					}
+				}
 			}
 		}
 	}

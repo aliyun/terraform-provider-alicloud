@@ -12,7 +12,7 @@ Provides a ESS instance refresh resource.
 
 For information about ess instance refresh, see [StartInstanceRefresh](https://www.alibabacloud.com/help/en/auto-scaling/developer-reference/api-startinstancerefresh).
 
--> **NOTE:** Available since v1.261.0.
+-> **NOTE:** Available since v2.9.0.
 
 ## Example Usage
 
@@ -52,6 +52,7 @@ resource "alicloud_vpc" "default" {
 }
 data "alicloud_instance_types" "default1" {
   availability_zone = data.alicloud_zones.default.zones.0.id
+  image_id          = data.alicloud_images.default1.images[0].id
 }
 resource "alicloud_vswitch" "default" {
   vpc_id       = alicloud_vpc.default.id
@@ -65,12 +66,12 @@ resource "alicloud_security_group" "default" {
   vpc_id              = alicloud_vpc.default.id
 }
 data "alicloud_images" "default1" {
-  name_regex  = "^ubu"
+  name_regex  = "^ubuntu_[0-9]+_[0-9]+_x64_20G_alibase"
   most_recent = true
   owners      = "system"
 }
 data "alicloud_images" "default2" {
-  name_regex  = "^aliyun"
+  name_regex  = "^aliyun_3_x64_20G_(pro_)?alibase"
   most_recent = true
   owners      = "system"
 }
@@ -124,22 +125,24 @@ The following arguments are supported:
 * `desired_configuration_image_id` - (Optional, ForceNew, String) The ID of the image file. This is the image resource used for automatic instance creation.
 * `desired_configuration_launch_template_id` - (Optional, ForceNew, String) The ID of the launch template. The scaling group uses this template to obtain launch configuration information.
 * `desired_configuration_launch_template_version` - (Optional, ForceNew, String) The version of the launch template.
-* `desired_configuration_launch_template_overrides` - (Optional, ForceNew) The instance type information in the launch template overrides. See [`desired_configuration_launch_template_overrides`](#desired_configuration_launch_template_overrides) below for details.
-* `desired_configuration_containers` - (Optional, ForceNew) The list of containers in the instance. See [`desired_configuration_containers`](#desired_configuration_containers) below for details.
+* `desired_configuration_launch_template_overrides` - (Optional, ForceNew, List) The instance type information in the launch template overrides. See [`desired_configuration_launch_template_overrides`](#desired_configuration_launch_template_overrides) below for details.
+* `desired_configuration_containers` - (Optional, ForceNew, List) The list of containers in the instance. See [`desired_configuration_containers`](#desired_configuration_containers) below for details.
 * `skip_matching` - (Optional, ForceNew, Computed, Bool) Indicates whether to skip instances that match the desired configuration.
-* `status` - (Optional, Computed, String) The current status of the instance refresh task. Possible values:
-  - Pending: The instance refresh task is created and waiting to be scheduled.
-  - InProgress: The instance refresh task is in progress.
-  - Paused: The instance refresh task is paused.
-  - CheckpointPause: The task is paused because it has reached a checkpoint (Checkpoint.Percentage).
-  - Failed: The instance refresh task failed.
-  - Successful: The instance refresh task was successful.
-  - Cancelling: The instance refresh task is being canceled.
-  - RollbackInProgress: The instance refresh task is being rolled back.
-  - RollbackSuccessful: The instance refresh task was rolled back successfully. Set RollbackSuccessful to rollback the instance refresh task.
-  - RollbackFailed: The rollback of the instance refresh task failed.
-  - Cancelled:  The instance refresh task is canceled. Set Cancelled to cancel the instance refresh task.
-* `checkpoints` - (Optional, ForceNew) The checkpoints for the refresh task. The task automatically pauses for the duration specified by CheckpointPauseTime when the percentage of new instances reaches a specified value. See [`checkpoints`](#checkpoints) below for details.
+* `status` - (Optional, Computed, String) The current status of the instance refresh task reported by the service. Possible values:
+  - `Pending`: The instance refresh task is created and waiting to be scheduled.
+  - `InProgress`: The instance refresh task is in progress.
+  - `Paused`: The instance refresh task is paused.
+  - `CheckpointPause`: The task is paused because it has reached a checkpoint (`Checkpoint.Percentage`).
+  - `Failed`: The instance refresh task failed.
+  - `Successful`: The instance refresh task was successful.
+  - `Cancelling`: The instance refresh task is being canceled.
+  - `Cancelled`: The instance refresh task is canceled.
+  - `RollbackInProgress`: The instance refresh task is being rolled back.
+  - `RollbackSuccessful`: The instance refresh task was rolled back successfully.
+  - `RollbackFailed`: The rollback of the instance refresh task failed.
+  `status` is a read-only observation reported by the service. Non-legacy values (observation values and unknown or differently-spelled values) are ignored during planning: they do not trigger an action and do not produce a diff. For backward compatibility, changing `status` to `Cancelled` or `RollbackSuccessful` on an existing task still plans a diff and requests a cancel or rollback; the service rejects the request when the current task state does not allow the action. A legacy request whose wait fails while the task is still pending restores the previous `status` value in state so that the next apply retries it. When the task has already reached the requested legacy status the request is consumed; when the task ends in a different state, the legacy configuration keeps planning a diff and re-sends the request on every apply (the service rejects it when the task state does not allow the action), so migrate legacy `status` configurations to `action`. When `action` is configured in the same configuration, `action` takes precedence and `status` is ignored during planning. Use `action` for all new action requests.
+* `action` - (Optional, String, Available since v2.9.0) A one-shot command applied when an existing refresh task is updated. Valid values are `Cancel`, `Rollback`, `Suspend`, and `Resume`: `Cancel` cancels the task, `Rollback` rolls the task back, `Suspend` suspends a task that is in progress, and `Resume` resumes a paused task. When `action` is configured, it takes precedence over legacy `status` values. The value is preserved in state after a successful apply and is not re-executed when `status` later changes; set it, then change it to another value or remove it before setting it again to perform the action again. The previous `action` value is kept in state so that re-applying the same configuration sends the action again when the request fails with an authorization, credential, parameter, throttling, or local client error, when the request is canceled, when the request times out or fails transiently and the task is still pending or its status cannot be confirmed, or when a business rejection is observed and the task status cannot be confirmed. When the task reaches the requested target or a non-failure terminal state (`Successful`, `Cancelled`, or `RollbackSuccessful`) after a successful request, a timeout, or a wait, the command is consumed and the refreshed state is kept instead of resending it; an explicit terminal failure (`Failed` or `RollbackFailed`) is reported as an error and consumes the command. A deterministic non-retryable business rejection (an error response or an HTTP 200 business rejection, other than an authorization, credential, parameter, or transient conflict error) is reported as an error: it is treated as success and the command is consumed when the refreshed task is already in the requested target status; when the observed task is still pending, the command is consumed and the error is reported instead of resending the rejected action; when the observed task is in a terminal state (`Successful`, `Failed`, `Cancelled`, `RollbackSuccessful`, or `RollbackFailed`), a fresh command is kept in state so re-applying the same configuration reports the rejection and requests the action again (the service rejects it while the task remains final), while a retry of the same action that was already sent by a previous apply whose update wait timed out while the task was pending (recorded in `unconfirmed_action`) is consumed and `unconfirmed_action` is cleared so the same configuration converges instead of resending forever. Transient ESS conflict responses such as `InvalidOperation.Conflict`, `IDEMPOTENCE_PROCESSING`, and `LastActivity.NotFinished` are retried within the `timeouts.update` budget. The wait is bounded by the resource `timeouts` `update` budget. Setting `action` when the resource is created does not trigger an action. The service does not return `action`, so after an import it is empty; setting it on a later apply triggers the corresponding action once. A task that is being rolled back cannot be suspended or cancelled. A task in a final state (`Successful`, `Failed`, `Cancelled`, `RollbackSuccessful`, or `RollbackFailed`) cannot be acted on again.
+* `checkpoints` - (Optional, ForceNew, List) The checkpoints for the refresh task. The task automatically pauses for the duration specified by CheckpointPauseTime when the percentage of new instances reaches a specified value. See [`checkpoints`](#checkpoints) below for details.
 * `checkpoint_pause_time` - (Optional, ForceNew, Computed, Int) The duration of the pause when the task reaches a checkpoint. Unit: minutes.
 
 ---
@@ -160,7 +163,7 @@ The desired_configuration_containers supports the following:
 * `image` - (Optional, ForceNew, String) The container image.
 * `commands` - (Optional, ForceNew, List) The container startup command.
 * `args` - (Optional, ForceNew, List) The arguments for the container startup command.
-* `environment_vars` - (Optional, ForceNew) Information about the environment variables. See [`environment_vars`](#desired_configuration_containers-environment_vars) below for details.
+* `environment_vars` - (Optional, ForceNew, List) Information about the environment variables. See [`environment_vars`](#desired_configuration_containers-environment_vars) below for details.
 
 ---
 
@@ -185,11 +188,18 @@ The environment_vars supports the following:
 The following attributes are exported:
 
 * `id` - The instance refresh ID.
+* `unconfirmed_action` - (Computed, String, Available since v2.9.0) The one-shot action request that was sent in an earlier apply but whose update wait timed out while the task was still pending. It is cleared once the action is confirmed, consumed, or reported after a rejected retry.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
+* `update` - (Defaults to 20 mins) Used when sending an instance refresh action and waiting for the task to reach the requested target or a terminal state. (Available since v2.9.0)
 
 ## Import
 
-ESS instance refresh can be imported using the id, e.g.
+ESS instance refresh can be imported using the composite id `scaling_group_id:instance_refresh_task_id`, e.g.
 
 ```shell
-$ terraform import alicloud_ess_instance_refresh.example ir-abc123456
+$ terraform import alicloud_ess_instance_refresh.example sg-abc123456:ir-abc123456
 ```

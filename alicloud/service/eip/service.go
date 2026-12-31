@@ -1,6 +1,7 @@
 package eip
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -38,6 +39,11 @@ func NewService(client *tfclient.AliyunClient) *Service {
 // implementation so the EIP data source can resolve tags without depending on
 // the root package.
 func (s *Service) ListTagResources(id string, resourceType string) (object interface{}, err error) {
+	return s.ListTagResourcesWithContext(context.Background(), id, resourceType)
+}
+
+// ListTagResourcesWithContext lists tags within the caller's cancellation boundary.
+func (s *Service) ListTagResourcesWithContext(ctx context.Context, id string, resourceType string) (object interface{}, err error) {
 	client := s.client
 	action := "ListTagResources"
 	request := map[string]interface{}{
@@ -47,36 +53,37 @@ func (s *Service) ListTagResources(id string, resourceType string) (object inter
 	}
 	tagResources := make([]interface{}, 0)
 	var response map[string]interface{}
+	opCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
 
 	for {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-			response, err := client.RpcPost("Vpc", "2016-04-28", action, nil, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
 			}
+			return client.RpcPostWithContext(opCtx, "Vpc", "2016-04-28", action, nil, request)
+		})
+		if err == nil {
 			logs.AddDebug(action, response, request)
-			v, err := jsonpath.Get("$.TagResources.TagResource", response)
+			var v interface{}
+			v, err = jsonpath.Get("$.TagResources.TagResource", response)
 			if err != nil {
-				return retry.NonRetryableError(errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.TagResources.TagResource", response))
-			}
-			if v != nil {
+				err = errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.TagResources.TagResource", response)
+			} else if v != nil {
 				tagResources = append(tagResources, v.([]interface{})...)
 			}
-			return nil
-		})
+		}
 		if err != nil {
 			err = errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 			return
 		}
-		if response["NextToken"] == nil {
+		// The Vpc API uses an empty NextToken to mark the last page.
+		nextToken, ok := response["NextToken"].(string)
+		if !ok || nextToken == "" {
 			break
 		}
-		request["NextToken"] = response["NextToken"]
+		request["NextToken"] = nextToken
 	}
 
 	return tagResources, nil

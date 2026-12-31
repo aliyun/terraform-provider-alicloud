@@ -140,8 +140,8 @@ The following arguments are supported:
 * `scaling_rule_enable` - (Optional, Computed, Bool) True whether the auto scaling policy is enabled. The value description is as follows: true: enabled state. false: disabled status. Valid values: `false`, `true`.
 * `scaling_rule_name` - (Required, ForceNew, String) The name of a custom elastic scaling policy. In the application, the policy name cannot be repeated. It must start with a lowercase letter, and can only contain lowercase letters, numbers, and dashes (-), and no more than 32 characters. After the scaling policy is successfully created, the policy name cannot be modified.
 * `scaling_rule_type` - (Required, ForceNew, String) Flexible strategy type. Valid values: `mix`, `timing` and `metric`.
-* `scaling_rule_timer` - (Optional) Configuration of Timing Resilient Policies. See [`scaling_rule_timer`](#scaling_rule_timer) below.
-* `scaling_rule_metric` - (Optional) Monitor the configuration of the indicator elasticity strategy. See [`scaling_rule_metric`](#scaling_rule_metric) below. At least one of `scaling_rule_metric` and `scaling_rule_timer` must be specified.
+* `scaling_rule_timer` - (Optional, List) Configuration of Timing Resilient Policies. See [`scaling_rule_timer`](#scaling_rule_timer) below.
+* `scaling_rule_metric` - (Optional, List) Monitor the configuration of the indicator elasticity strategy. See [`scaling_rule_metric`](#scaling_rule_metric) below. At least one of `scaling_rule_metric` and `scaling_rule_timer` must be specified.
 
 ---
 
@@ -152,7 +152,7 @@ The scaling_rule_timer supports the following:
 * `begin_date` - (Optional, String) The Start date. When the `begin_date` and `end_date` values are empty. it indicates long-term execution and is the default value.
 * `end_date` - (Optional, String) The End Date. When the `begin_date` and `end_date` values are empty. it indicates long-term execution and is the default value.
 * `period` - (Optional, String) The period in which a timed elastic scaling strategy is executed.
-* `schedules` - (Optional) Resilient Scaling Strategy Trigger Timing. See [`schedules`](#scaling_rule_timer-schedules) below.
+* `schedules` - (Optional, List) Resilient Scaling Strategy Trigger Timing. See [`schedules`](#scaling_rule_timer-schedules) below.
 
 ---
 
@@ -179,9 +179,9 @@ The scaling_rule_metric supports the following:
 
 * `max_replicas` - (Optional, Int) Maximum number of instances applied.
 * `min_replicas` - (Optional, Int) Minimum number of instances applied.
-* `metrics` - (Optional) Indicator rule configuration. See [`metrics`](#scaling_rule_metric-metrics) below.
-* `scale_up_rules` - (Optional) Apply expansion rules. See [`scale_up_rules`](#scaling_rule_metric-scale_up_rules) below.
-* `scale_down_rules` - (Optional) Apply shrink rules. See [`scale_down_rules`](#scaling_rule_metric-scale_down_rules) below.
+* `metrics` - (Optional, List) Indicator rule configuration. See [`metrics`](#scaling_rule_metric-metrics) below.
+* `scale_up_rules` - (Optional, List) Apply expansion rules. See [`scale_up_rules`](#scaling_rule_metric-scale_up_rules) below.
+* `scale_down_rules` - (Optional, List) Apply shrink rules. See [`scale_down_rules`](#scaling_rule_metric-scale_down_rules) below.
 
 ---
 
@@ -211,15 +211,15 @@ The metrics supports the following:
 
 * `metric_target_average_utilization` - (Optional, Int) According to different `metric_type`, set the target value of the corresponding monitoring index.
 * `metric_type` - (Optional, String) Monitoring indicator trigger condition. Valid values: `CPU`, `MEMORY`, `tcpActiveConn`, `QPS`, `RT`, `SLB_QPS`, `SLB_RT`, `INTRANET_SLB_QPS` and `INTRANET_SLB_RT`. The values are described as follows:
-  - CPU: CPU usage.
-  - MEMORY: MEMORY usage.
-  - tcpActiveConn: The average number of TCP active connections for a single instance in 30 seconds.
-  - QPS: The average QPS of a single instance within 1 minute of JAVA application.
-  - RT: The average response time of all service interfaces within 1 minute of JAVA application.
-  - SLB_QPS: The average public network SLB QPS of a single instance within 15 seconds.
-  - SLB_RT: The average response time of public network SLB within 15 seconds.
-  - INTRANET_SLB_QPS: The average private network SLB QPS of a single instance within 15 seconds.
-  - INTRANET_SLB_RT: The average response time of private network SLB within 15 seconds.
+  - `CPU`: CPU usage.
+  - `MEMORY`: MEMORY usage.
+  - `tcpActiveConn`: The average number of TCP active connections for a single instance in 30 seconds.
+  - `QPS`: The average QPS of a single instance within 1 minute of JAVA application.
+  - `RT`: The average response time of all service interfaces within 1 minute of JAVA application.
+  - `SLB_QPS`: The average public network SLB QPS of a single instance within 15 seconds.
+  - `SLB_RT`: The average response time of public network SLB within 15 seconds.
+  - `INTRANET_SLB_QPS`: The average private network SLB QPS of a single instance within 15 seconds.
+  - `INTRANET_SLB_RT`: The average response time of private network SLB within 15 seconds.
 
   -> **NOTE:** From version 1.206.0, `metric_type` can be set to `QPS`, `RT`, `INTRANET_SLB_QPS`, `INTRANET_SLB_RT`.
 * `slb_id` - (Optional, String, Available in 1.206.0+) SLB ID.

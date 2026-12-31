@@ -130,8 +130,8 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `auto_pay` - (Optional, Bool) Whether to pay automatically. Value description:
-  - `true` (default): Pay automatically, please ensure that the account has sufficient balance.
+* `auto_pay` - (Optional, Bool) Whether to pay automatically. Defaults to `true`. Value description:
+  - `true`: Pay automatically, please ensure that the account has sufficient balance.
   - `false`: paid manually.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
@@ -141,8 +141,8 @@ The following arguments are supported:
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `db_instance_id` - (Required, ForceNew, String) The ID of the sharded cluster instance.
-* `effective_time` - (Optional, String) Effective time of configuration change. Value description:
-  - `Immediately` (default): takes effect Immediately.
+* `effective_time` - (Optional, String) Effective time of configuration change. Defaults to `Immediately`. Value description:
+  - `Immediately`: takes effect Immediately.
   - `MaintainTime`: takes effect during the O & M period of the instance.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
@@ -171,13 +171,13 @@ Value range: `10` to `2000`, with a step size of 10GB.
 
 * `readonly_replicas` - (Optional, Computed, Int) The number of read-only nodes in the Shard.
 
-Value range: `0` to `5` (integer). Default value: `0`.
+Defaults to `0`. Value range: `0` to `5` (integer).
 
 -> **NOTE:**  This parameter is currently only supported by China Station.
 
-* `shard_direct` - (Optional, Bool) Whether to apply for the direct connection address of the Shard node. Value description:
+* `shard_direct` - (Optional, Bool) Whether to apply for the direct connection address of the Shard node. Defaults to `false`. Value description:
   - `true`: Apply for the direct connection address of the Shard node.
-  - `false`:(default) Do not apply for the direct connection address of the Shard node.
+  - `false`: Do not apply for the direct connection address of the Shard node.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 

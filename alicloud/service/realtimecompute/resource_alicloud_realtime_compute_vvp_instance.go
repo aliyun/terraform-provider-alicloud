@@ -2,11 +2,15 @@
 package realtimecompute
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
@@ -37,6 +41,81 @@ const (
 	realtimeComputeVvpBssProductType     = "sc_flinkserverless_public_cn"
 	realtimeComputeVvpBssProductTypeIntl = "sc_flinkserverless_public_intl" // confirmed by the Flink product owner 2026-09-03
 )
+
+// Initial delays before the prepaid force-delete waits start polling the
+// instance; package-level so unit tests can shorten them.
+var (
+	vvpInstanceConvertDelay = 10 * time.Second
+	vvpInstanceDeleteDelay  = 9 * time.Minute
+)
+
+const vvpInstanceGoneMarker = "GONE"
+
+func vvpInstanceWaitDelay(remaining, delay time.Duration) time.Duration {
+	if remaining <= 0 || remaining <= delay {
+		return 0
+	}
+	return delay
+}
+
+func realtimeComputeVvpInstanceUnwrapError(err error) error {
+	for {
+		complexErr, ok := err.(*errs.ComplexError)
+		if !ok || complexErr.Cause == nil {
+			return err
+		}
+		err = complexErr.Cause
+	}
+}
+
+func realtimeComputeVvpInstanceMessageReferencesOtherInstance(message, instanceId string) bool {
+	rest := message
+	for {
+		open := strings.Index(rest, "[")
+		if open < 0 {
+			return false
+		}
+		rest = rest[open+1:]
+		end := strings.Index(rest, "]")
+		if end < 0 {
+			return false
+		}
+		if ref := strings.TrimSpace(rest[:end]); ref != "" && instanceId != "" && ref != instanceId {
+			return true
+		}
+		rest = rest[end+1:]
+	}
+}
+
+func realtimeComputeVvpInstanceIsAbsentError(err error, instanceId string) bool {
+	if err == nil {
+		return false
+	}
+	var sdkErr *tea.SDKError
+	if errors.As(realtimeComputeVvpInstanceUnwrapError(err), &sdkErr) {
+		code := strings.TrimSpace(tea.StringValue(sdkErr.Code))
+		if code == "903021" || code == "903073" {
+			if realtimeComputeVvpInstanceMessageReferencesOtherInstance(tea.StringValue(sdkErr.Message), instanceId) {
+				return false
+			}
+			return true
+		}
+	}
+	return errs.NotFoundError(err)
+}
+
+func realtimeComputeVvpInstanceDeleteStateRefreshFunc(service Service, id, field string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := service.DescribeRealtimeComputeVvpInstance(id)
+		if err != nil {
+			if realtimeComputeVvpInstanceIsAbsentError(err, id) {
+				return map[string]interface{}{field: vvpInstanceGoneMarker}, vvpInstanceGoneMarker, nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		return object, fmt.Sprint(object[field]), nil
+	}
+}
 
 func ResourceRealtimeComputeVvpInstance() *schema.Resource {
 	return &schema.Resource{
@@ -71,6 +150,11 @@ func ResourceRealtimeComputeVvpInstance() *schema.Resource {
 				Required:     true,
 				ForceNew:     true,
 				ValidateFunc: validators.StringInSlice([]string{"PayAsYouGo", "Subscription"}, false),
+			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'Subscription' instance. When set to true, the instance is converted to 'PayAsYouGo' before deletion, which refunds the remaining actual paid amount and stored-value card balance per the product refund policy (coupons and vouchers are not refunded) and then releases the workspace. The conversion requires a running workspace that has not expired, has no arrears or unpaid conversion orders, is not an ARM (Yitian) architecture workspace, does not have cross-zone high availability enabled, and does not use hybrid billing. Set this explicitly when you need to destroy a Subscription instance.",
 			},
 			"pricing_cycle": {
 				Type:         schema.TypeString,
@@ -521,45 +605,100 @@ func resourceAliCloudRealtimeComputeVvpInstanceUpdate(d *schema.ResourceData, me
 }
 
 func resourceAliCloudRealtimeComputeVvpInstanceDelete(d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*client.AliyunClient)
+	realtimeComputeServiceV2 := Service{client}
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutDelete))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
 
-	if v, ok := d.GetOk("payment_type"); ok {
-		if v == "Subscription" {
-			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+	if v, ok := d.GetOk("payment_type"); ok && v == "Subscription" {
+		if !d.Get("force_delete").(bool) {
+			return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: set 'force_delete' to true to convert it to 'PayAsYouGo' before deletion, unsubscribe it in the console, or change 'payment_type' to 'PayAsYouGo' and re-apply (with 'payment_type' ForceNew this replaces the workspace, so the existing Subscription workspace must be released first, e.g. unsubscribed in the console). To remove it from the state only, run 'terraform state rm'."))
+		}
+		if err := convertVvpInstanceForDelete(opCtx, d, client, realtimeComputeServiceV2, deadline); err != nil {
+			return errs.WrapError(err)
 		}
 	}
-	client := meta.(*client.AliyunClient)
+
 	action := "DeleteInstance"
-	var request map[string]interface{}
-	var response map[string]interface{}
-	query := make(map[string]interface{})
-	var err error
-	request = make(map[string]interface{})
-	request["InstanceId"] = d.Id()
-	request["Region"] = client.RegionId
+	request := map[string]interface{}{
+		"InstanceId": d.Id(),
+		"Region":     client.RegionId,
+	}
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.RpcPost("foasconsole", "2021-10-28", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	response, err := helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		if opCtx.Err() != nil {
+			return nil, opCtx.Err()
 		}
-		logs.AddDebug(action, response, request)
-		return nil
+		return client.RpcPost("foasconsole", "2021-10-28", action, nil, request, false)
 	})
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
+		if realtimeComputeVvpInstanceIsAbsentError(err, d.Id()) {
+			return nil
+		}
+		if opCtx.Err() != nil {
+			return errs.WrapErrorf(err, "failed to delete the instance %s within the delete budget; please run 'terraform destroy' again", d.Id())
+		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	realtimeComputeServiceV2 := Service{client}
-	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 9*time.Minute, realtimeComputeServiceV2.RealtimeComputeVvpInstanceStateRefreshFunc(d.Id(), "InstanceId", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
-		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	remaining := time.Until(deadline)
+	stateConf := helper.BuildStateConf([]string{}, []string{vvpInstanceGoneMarker}, remaining, vvpInstanceWaitDelay(remaining, vvpInstanceDeleteDelay), realtimeComputeVvpInstanceDeleteStateRefreshFunc(realtimeComputeServiceV2, d.Id(), "InstanceId"))
+	if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
+		return errs.WrapErrorf(err, "the instance %s was not released within the delete budget; check the instance status and run 'terraform destroy' again", d.Id())
+	}
+	return nil
+}
+
+// convertVvpInstanceForDelete converts a 'Subscription' instance to
+// 'PayAsYouGo' through ConvertPrepayInstance so the following DeleteInstance
+// can actually release it. ConvertPrepayInstance creates a conversion order and
+// exposes no idempotency token, so only pre-execution throttling is retried; an
+// uncertain outcome (an error or Success=false) is settled by reading the
+// charge type back instead of converting again.
+func convertVvpInstanceForDelete(opCtx context.Context, d *schema.ResourceData, client *client.AliyunClient, realtimeComputeServiceV2 Service, deadline time.Time) error {
+	action := "ConvertPrepayInstance"
+	request := map[string]interface{}{
+		"Region":     client.RegionId,
+		"InstanceId": d.Id(),
+	}
+
+	response, err := helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {
+		if opCtx.Err() != nil {
+			return nil, opCtx.Err()
+		}
+		return client.RpcPost("foasconsole", "2021-10-28", action, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+
+	if err != nil || fmt.Sprint(response["Success"]) == "false" {
+		if opCtx.Err() != nil {
+			return errs.WrapErrorf(err, "failed to convert the instance %s to 'PayAsYouGo' within the delete budget; the instance may have been converted, please run 'terraform destroy' again", d.Id())
+		}
+		if err == nil {
+			err = errs.Error("%s returned Success=false for instance %s", action, d.Id())
+		}
+		// A NotFound (or any uncertain) conversion outcome does not prove that
+		// the instance itself is gone or that the conversion did not take
+		// effect, so confirm both sides by reading the instance back.
+		object, describeErr := realtimeComputeServiceV2.DescribeRealtimeComputeVvpInstance(d.Id())
+		if describeErr != nil {
+			if realtimeComputeVvpInstanceIsAbsentError(describeErr, d.Id()) {
+				return nil
+			}
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if fmt.Sprint(object["ChargeType"]) != "POST" {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+
+	remaining := time.Until(deadline)
+	stateConf := helper.BuildStateConf([]string{}, []string{"POST", vvpInstanceGoneMarker}, remaining, vvpInstanceWaitDelay(remaining, vvpInstanceConvertDelay), realtimeComputeVvpInstanceDeleteStateRefreshFunc(realtimeComputeServiceV2, d.Id(), "ChargeType"))
+	if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
+		return errs.WrapErrorf(err, "failed to wait for the instance %s to be converted to 'PayAsYouGo' within the delete budget; please run 'terraform destroy' again", d.Id())
 	}
 	return nil
 }

@@ -321,6 +321,31 @@ func TestUnitContextRpcFastDialDelayedHeader(t *testing.T) {
 	}
 }
 
+func TestUnitContextRpcExplicitEndpoint(t *testing.T) {
+	clearProxyEnv(t)
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"Code":"Success","RequestId":"r-explicit"}`))
+	}))
+	defer server.Close()
+
+	client := newLocalRpcClient(t, "invalid.example.invalid")
+	result, err := client.RpcPostWithContextAndEndpoint(context.Background(), "Slb", "2014-05-15", "DescribeLoadBalancerHTTPListenerAttribute", nil, map[string]interface{}{
+		"LoadBalancerId": "lb-unit-test",
+	}, strings.TrimPrefix(server.URL, "http://"))
+	if err != nil {
+		t.Fatalf("expected the explicit endpoint to be used: %s", err)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("expected exactly one request, got %d", got)
+	}
+	if result["Code"] != "Success" {
+		t.Fatalf("unexpected response: %v", result)
+	}
+}
+
 func TestUnitContextRpcBusinessCodeClassification(t *testing.T) {
 	clearProxyEnv(t)
 	cases := []struct {

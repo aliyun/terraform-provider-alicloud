@@ -18,7 +18,7 @@ For information about Certificate Management Service (Original SSL Certificate) 
 
 -> **NOTE:** Available since v1.287.0.
 
-~> **NOTE:** This resource creates nothing in the cloud. It only waits: after the application has been submitted and the domain validation records have been published, it polls the instance until the certificate is issued. Destroying it calls no API and leaves the certificate untouched. It exists so that downstream resources can depend on a certificate that has actually been issued, rather than on one that has merely been requested.
+-> **NOTE:** This resource creates nothing in the cloud. It only waits: after the application has been submitted and the domain validation records have been published, it polls the instance until the certificate is issued. Destroying it calls no API and leaves the certificate untouched. It exists so that downstream resources can depend on a certificate that has actually been issued, rather than on one that has merely been requested.
 
 ## Example Usage
 

@@ -68,24 +68,24 @@ resource "alicloud_redis_tair_ai_gateway_instance" "default" {
 
 The following arguments are supported:
 
-* `gateway_name` - (Optional, ForceNew) The name of the Tair AI gateway. If it is not set, the instance ID is used as the name.
-* `gateway_type` - (Optional, ForceNew) The specification of the Tair AI gateway, for example `aigw.std.2`. The server rejects the create request with a `MissingParameter` error when it is not set. The specification is write-only (the describe response never returns it), so an imported resource does not carry it back.
-* `plugin_type` - (Optional, ForceNew) The type of the plugin carried by the Tair AI gateway. The server declares this parameter deprecated: it is only sent when it is set.
-* `plugin_params` - (Optional, ForceNew) The parameters of the plugin carried by the Tair AI gateway, serialized as a JSON string.
-* `zone_id` - (Required, ForceNew) The ID of the zone in which to create the Tair AI gateway instance.
-* `vpc_id` - (Optional, ForceNew) The ID of the VPC in which to create the Tair AI gateway instance.
-* `v_switch_id` - (Optional, ForceNew) The ID of the vSwitch in which to create the Tair AI gateway instance.
-* `charge_type` - (Optional, ForceNew) The billing method of the Tair AI gateway instance. Valid values: `PrePaid`, `PostPaid`. The server defaults to `PrePaid` and currently supports only `PostPaid`; when it is not set to `PostPaid`, the create request is rejected unless `period` is also set.
-* `period` - (Optional, ForceNew) The subscription period, in months, of the Tair AI gateway instance. Required by the server when `charge_type` is not `PostPaid`.
-* `auto_pay` - (Optional, ForceNew) Whether to pay automatically for the order of the instance. Set it to `true` to enable automatic payment.
-* `auto_renew` - (Optional, ForceNew) Whether to enable auto renewal for the instance.
-* `auto_renew_period` - (Optional, ForceNew) The auto renewal period, in months. Currently only the pay-as-you-go billing method is supported and this parameter is ignored. Valid values: `1`, `2`, `3`, `6`, `12`. Default value: `1`.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group to which the Tair AI gateway instance belongs.
-* `business_info` - (Optional, ForceNew) The business information of the order, reserved for internal activities.
-* `coupon_no` - (Optional, ForceNew) The coupon number used to pay for the instance.
-* `auto_use_coupon` - (Optional, ForceNew) Whether to use the available coupon automatically for the instance.
-* `dry_run` - (Optional, ForceNew) Whether to validate the request without creating the instance. Only `false` is usable in a managed resource: a dry-run request never creates the instance, so the apply would always fail.
-* `tags` - (Optional, ForceNew) A map of tags to assign to the Tair AI gateway instance.
+* `gateway_name` - (Optional, ForceNew, String) The name of the Tair AI gateway. If it is not set, the instance ID is used as the name.
+* `gateway_type` - (Optional, ForceNew, String) The specification of the Tair AI gateway, for example `aigw.std.2`. The server rejects the create request with a `MissingParameter` error when it is not set. The specification is write-only (the describe response never returns it), so an imported resource does not carry it back.
+* `plugin_type` - (Optional, ForceNew, String) The type of the plugin carried by the Tair AI gateway. The server declares this parameter deprecated: it is only sent when it is set. Refer to the `PluginType` parameter of `CreateTairAIGatewayInstance` for the accepted values.
+* `plugin_params` - (Optional, ForceNew, String) The parameters of the plugin carried by the Tair AI gateway, serialized as a JSON string. Refer to the `PluginParams` parameter of `CreateTairAIGatewayInstance` for the accepted JSON fields.
+* `zone_id` - (Required, ForceNew, String) The ID of the zone in which to create the Tair AI gateway instance.
+* `vpc_id` - (Optional, ForceNew, String) The ID of the VPC in which to create the Tair AI gateway instance.
+* `v_switch_id` - (Optional, ForceNew, String) The ID of the vSwitch in which to create the Tair AI gateway instance.
+* `charge_type` - (Optional, ForceNew, String) The billing method of the Tair AI gateway instance. Valid values: `PrePaid`, `PostPaid`. The server defaults to `PrePaid` and currently supports only `PostPaid`; when it is not set to `PostPaid`, the create request is rejected unless `period` is also set.
+* `period` - (Optional, ForceNew, Int) The subscription period, in months, of the Tair AI gateway instance. Required by the server when `charge_type` is not `PostPaid`.
+* `auto_pay` - (Optional, ForceNew, Bool) Whether to pay automatically for the order of the instance. Set it to `true` to enable automatic payment.
+* `auto_renew` - (Optional, ForceNew, Bool) Whether to enable auto renewal for the instance.
+* `auto_renew_period` - (Optional, ForceNew, String) The auto renewal period, in months. Currently only the pay-as-you-go billing method is supported and this parameter is ignored. Defaults to `1`. Valid values: `1`, `2`, `3`, `6`, `12`.
+* `resource_group_id` - (Optional, ForceNew, String) The ID of the resource group to which the Tair AI gateway instance belongs.
+* `business_info` - (Optional, ForceNew, String) The business information of the order, reserved for internal activities.
+* `coupon_no` - (Optional, ForceNew, String) The coupon number used to pay for the instance.
+* `auto_use_coupon` - (Optional, ForceNew, Bool) Whether to use the available coupon automatically for the instance.
+* `dry_run` - (Optional, ForceNew, Bool) Whether to validate the request without creating the instance. Only `false` is usable in a managed resource: a dry-run request never creates the instance, so the apply would always fail.
+* `tags` - (Optional, ForceNew, Map of String) A map of tags to assign to the Tair AI gateway instance.
 
 ## Attributes Reference
 

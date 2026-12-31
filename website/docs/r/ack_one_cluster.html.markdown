@@ -68,7 +68,7 @@ resource "alicloud_ack_one_cluster" "default" {
 The following arguments are supported:
 
 * `cluster_name` - (Optional, ForceNew, Computed, String) Cluster name.
-* `network` - (Required, ForceNew) Cluster network information. See [`network`](#network) below.
+* `network` - (Required, ForceNew, List) Cluster network information. See [`network`](#network) below.
 * `profile` - (Optional, ForceNew, Computed, String) Cluster attributes. Valid values: `Default`, `XFlow`.
 
   -> **NOTE:** When profile is Default, vswitches might not be deleted when cluster is deleted because there are some remaining resources in the vswitches. We are still fixing this problem.

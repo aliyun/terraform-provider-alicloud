@@ -17,13 +17,21 @@ This data source provides the Ros Templates of the current Alibaba Cloud user.
 Basic Usage
 
 ```terraform
+resource "alicloud_ros_template" "example" {
+  template_name = "tf-example-ros-templates"
+  template_body = <<-EOF
+    {
+      "ROSTemplateFormatVersion": "2015-09-01"
+    }
+    EOF
+}
+
 data "alicloud_ros_templates" "example" {
-  ids        = ["example_value"]
-  name_regex = "the_resource_name"
+  ids = [alicloud_ros_template.example.id]
 }
 
 output "first_ros_template_id" {
-  value = data.alicloud_ros_templates.example.templates.0.id
+  value = try(data.alicloud_ros_templates.example.templates[0].id, null)
 }
 ```
 
@@ -35,7 +43,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Template IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Template name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `share_type` - (Optional, String) Share Type. Valid Values: `Private`, `Shared`
+* `share_type` - (Optional, String) Share Type. Valid values: `Private`, `Shared`
 * `template_name` - (Optional, String) The name of the template.  The name can be up to 255 characters in length and can contain digits, letters, Chinese characters, hyphens (-), and underscores (_). It must start with a letter or Chinese character.
 * `tags` - (Optional, Map) Query the resource bound to the tag. The format of the incoming value is `json` string, including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `{"key1":"value1"}`.
 

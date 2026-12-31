@@ -51,18 +51,18 @@ resource "alicloud_quotas_template_quota" "default" {
 The following arguments are supported:
 
 * `desire_value` - (Required, Float) Quota application value.
-* `dimensions` - (Optional) The Quota Dimensions. See [`dimensions`](#dimensions) below.
+* `dimensions` - (Optional, List) The Quota Dimensions. See [`dimensions`](#dimensions) below.
 * `effective_time` - (Optional, String) The UTC time when the quota takes effect.
-* `env_language` - (Optional, Computed, String) The language of the quota alert notification. Value:
-  - zh: Chinese.
-  - en: English.
+* `env_language` - (Optional, Computed, String) The language of the quota alert notification. Valid values:
+  - `zh`: Chinese.
+  - `en`: English.
 * `expire_time` - (Optional, String) The UTC time when the quota expires.
-* `notice_type` - (Optional, Computed, Int) Whether to notify the result of quota promotion application. Value:
-  - 0: No.
-  - 3: Yes.
+* `notice_type` - (Optional, Computed, Int) Whether to notify the result of quota promotion application. Valid values:
+  - `0`: No.
+  - `3`: Yes.
 * `product_code` - (Required, ForceNew, String) The abbreviation of the cloud service name.
 * `quota_action_code` - (Required, ForceNew, String) The quota ID.
-* `quota_category` - (Optional, String) Type of quota. Value:
+* `quota_category` - (Optional, String) Type of quota. Valid values:
   - `CommonQuota` : Generic quota.
   - `WhiteListLabel`: Equity quota.
   - `FlowControl`:API rate quota.

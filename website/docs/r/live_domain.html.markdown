@@ -64,8 +64,8 @@ The following arguments are supported:
   - `liveEdge`: Edge ingest domain.
 * `region` - (Required, ForceNew, String) Region to which the domain belongs.
 * `resource_group_id` - (Optional, Computed, String) Resource group ID. For more information about resource groups, see [What is a resource group?](https://help.aliyun.com/document_detail/2381067.html).
-* `scope` - (Optional, Computed, String) Acceleration region. This parameter takes effect only for international users and China site users with L3 or higher privileges. Valid values:
-  - `domestic` (default): Mainland China.
+* `scope` - (Optional, Computed, String) Acceleration region. This parameter takes effect only for international users and China site users with L3 or higher privileges. Defaults to `domestic`. Valid values:
+  - `domestic`: Mainland China.
   - `overseas`: Acceleration in regions outside mainland China, including Hong Kong, Macao, and Taiwan.
   - `global`: Global acceleration.
 * `status` - (Optional, Computed, String) Domain status. Valid values:

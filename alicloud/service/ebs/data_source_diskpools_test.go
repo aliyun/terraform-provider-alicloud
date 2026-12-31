@@ -36,6 +36,15 @@ func TestAccAliCloudEbsDiskPoolsDataSource(t *testing.T) {
 				),
 			},
 			{
+				Config: testAccDiskPoolsDataSourceByRegionIdConfig(name, 10240),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(diskPoolsDataSourceId, "region_id", "cn-shanghai"),
+					resource.TestCheckResourceAttr(diskPoolsDataSourceId, "pools.#", "1"),
+					resource.TestCheckResourceAttr(diskPoolsDataSourceId, "pools.0.region_id", "cn-shanghai"),
+					resource.TestCheckResourceAttrPair(diskPoolsDataSourceId, "pools.0.id", diskPoolResourceId, "id"),
+				),
+			},
+			{
 				Config: testAccDiskPoolsDataSourceByNameConfig(name, 10240),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(diskPoolsDataSourceId, "pools.#", "1"),

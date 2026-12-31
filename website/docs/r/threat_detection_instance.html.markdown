@@ -81,7 +81,7 @@ The following arguments are supported:
 
   -> **NOTE:**  This module can only be purchased when honeypot_switch = 1, starting with 20.
 
-* `honeypot_switch` - (Optional, Computed, String) Cloud honeypot. Value:
+* `honeypot_switch` - (Optional, Computed, String) Cloud honeypot. Valid values:
   - `1`: Yes.
   - `2`: No.
 * `modify_type` - (Optional, String) Change configuration type, value
@@ -92,7 +92,7 @@ The following arguments are supported:
 
   -> **NOTE:**  must be set when creating a prepaid instance.
 
-* `post_paid_flag` - (Optional, Int, Available since v1.247.0) Post-paid signage. Value:
+* `post_paid_flag` - (Optional, Int, Available since v1.247.0) Post-paid signage. Valid values:
   - `1`: Postpaid instance
 * `post_paid_host_auto_bind` - (Optional, Computed, Int, Available since v1.269.0) Automatic binding switch for new assets in host and container protection. Valid values:
   - `1`: On.
@@ -105,16 +105,16 @@ The following arguments are supported:
   - `7`: Flagship Edition
 * `post_pay_module_switch` - (Optional, String, Available since v1.247.0, Deprecated since v1.269.0) The switch status of the pay-as-you-go module. The value is a JSON string. Valid values:
   - Key:
-    - `VUL`: Vulnerability Repair Module.
-    - `CSPM`: Cloud Security Posture Management Module.
-    - `AGENTLESS`: Agentless Detection Module.
-    - `SERVERLESS`: Serverless Security Module.
-    - `CTDR`: Threat Analysis and Response Module.
-    - `POST_HOST`: Host and Container Security Module.
-    - `SDK`: Malicious File Detection SDK Module.
-    - `RASP`: Application Protection Module.
-    - `CTDR_STORAGE`: Log Management Module.
-    - `ANTI_RANSOMWARE`: Anti-Ransomware Management.
+    * `VUL`: Vulnerability Repair Module.
+    * `CSPM`: Cloud Security Posture Management Module.
+    * `AGENTLESS`: Agentless Detection Module.
+    * `SERVERLESS`: Serverless Security Module.
+    * `CTDR`: Threat Analysis and Response Module.
+    * `POST_HOST`: Host and Container Security Module.
+    * `SDK`: Malicious File Detection SDK Module.
+    * `RASP`: Application Protection Module.
+    * `CTDR_STORAGE`: Log Management Module.
+    * `ANTI_RANSOMWARE`: Anti-Ransomware Management.
   - Value: `0` means off, `1` means on
 
   -> **NOTE:** Field `post_pay_module_switch` has been deprecated from provider version 1.269.0. New field `post_pay_module_switch_obj` instead.
@@ -144,12 +144,12 @@ Default ManualRenewal.
 
   -> **NOTE:**  You must have sas_cspm_switch = 1 to purchase this module. The step size is 55000, that is, only multiples of 55000 can be filled in.
 
-* `sas_cspm_switch` - (Optional, Computed, String, Available since v1.212.0) Cloud platform configuration check switch. Value:
+* `sas_cspm_switch` - (Optional, Computed, String, Available since v1.212.0) Cloud platform configuration check switch. Valid values:
   - `0`: No.
   - `1`: Yes.
-* `sas_sc` - (Optional, Bool) Security screen. Value:
-  - true: Yes.
-  - false: No.
+* `sas_sc` - (Optional, Bool) Security screen. Valid values:
+  - `true`: Yes.
+  - `false`: No.
 * `sas_sdk` - (Optional, String) Number of malicious file detections. Unit: 10,000 times. Interval type, value interval:[10,9999999999].
 
   -> **NOTE:**  This module can only be purchased when sas_sdk_switch = 1. The step size is 10, that is, only multiples of 10 can be filled in.
@@ -159,13 +159,13 @@ Default ManualRenewal.
 
   -> **NOTE:**  The step size is 10, that is, only multiples of 10 can be filled in.
 
-* `sas_webguard_boolean` - (Optional, Computed, String) Web tamper-proof switch. Value:
+* `sas_webguard_boolean` - (Optional, Computed, String) Web tamper-proof switch. Valid values:
   - `0`: No.
   - `1`: Yes.
-* `sas_webguard_order_num` - (Optional, String) Tamper-proof authorization number. Value:
-  - 0: No
+* `sas_webguard_order_num` - (Optional, String) Tamper-proof authorization number. Valid values:
+  - `0`: No
 1: Yes.
-* `subscription_type` - (Optional, String, Available since v1.247.0) The subscription type. Value:
+* `subscription_type` - (Optional, String, Available since v1.247.0) The subscription type. Valid values:
   - `Subscription`: Prepaid.
   - `PayAsYouGo`: Post-paid.
 * `threat_analysis` - (Optional, String) Threat Analysis log storage capacity. Interval type, value interval:[0,9999999999].
@@ -180,14 +180,14 @@ Default ManualRenewal.
 
   -> **NOTE:**  The step size is 1000, that is, only multiples of 1000 can be filled in.
 
-* `threat_analysis_switch` - (Optional, Computed, String) Threat analysis. Value:
+* `threat_analysis_switch` - (Optional, Computed, String) Threat analysis. Valid values:
   - `0`: No.
   - `1`: Yes.
 * `threat_analysis_switch1` - (Optional, Computed, String, Available since v1.232.0) Threat analysis and response switch (new), values:
   - `0`: No
   - `1`: Yes
 * `v_core` - (Optional, String) Number of cores.
-* `version_code` - (Optional, String) Select the security center version. Value:
+* `version_code` - (Optional, String) Select the security center version. Valid values:
   - `level7`: Antivirus Edition.
   - `level3`: Premium version.
   - `level2`: Enterprise Edition.
@@ -197,7 +197,7 @@ Default ManualRenewal.
 
   -> **NOTE:**  This module can only be purchased when vul_switch = 1. Only when the version_code value is level7 or level10. other versions do not need to be purchased separately.
 
-* `vul_switch` - (Optional, Computed, String) Vulnerability fix switch. Value:
+* `vul_switch` - (Optional, Computed, String) Vulnerability fix switch. Valid values:
   - `0`: No.
   - `1`: Yes.
 

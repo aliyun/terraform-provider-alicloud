@@ -23,7 +23,7 @@ func dataSourceAlicloudFileSystems() *schema.Resource {
 			"storage_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validation.StringInSlice([]string{"Capacity", "Performance", "standard", "advance"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"Capacity", "Performance", "standard", "advance", "Agentic"}, false),
 			},
 			"protocol_type": {
 				Type:         schema.TypeString,

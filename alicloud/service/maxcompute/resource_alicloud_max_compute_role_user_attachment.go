@@ -2,13 +2,17 @@
 package maxcompute
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -52,6 +56,29 @@ func resourceAliCloudMaxComputeRoleUserAttachment() *schema.Resource {
 	}
 }
 
+var maxComputeRoleUserAttachmentUserNotReadyPattern = regexp.MustCompile(`^(?:code: 404, )?the user v4_[0-9]+ does not exist(?:\s|$)`)
+
+func isMaxComputeRoleUserAttachmentUserNotReady(err error) bool {
+	for err != nil {
+		switch typed := err.(type) {
+		case *errs.ComplexError:
+			err = typed.Cause
+			continue
+		case interface{ Unwrap() error }:
+			err = typed.Unwrap()
+			continue
+		}
+		var sdkErr *tea.SDKError
+		if !errors.As(err, &sdkErr) || sdkErr == nil ||
+			tea.IntValue(sdkErr.StatusCode) != 404 || tea.StringValue(sdkErr.Code) != "OBJECT_NOT_EXIST" {
+			return false
+		}
+		message := tea.StringValue(sdkErr.Message)
+		return maxComputeRoleUserAttachmentUserNotReadyPattern.MatchString(message)
+	}
+	return false
+}
+
 func resourceAliCloudMaxComputeRoleUserAttachmentCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
@@ -74,17 +101,9 @@ func resourceAliCloudMaxComputeRoleUserAttachmentCreate(d *schema.ResourceData, 
 	}
 
 	body = request
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RoaPut("MaxCompute", "2022-01-04", action, query, nil, body, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	policy := helper.DefaultWritePolicy().WithExtraRetryable(isMaxComputeRoleUserAttachmentUserNotReady)
+	response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutCreate), policy, func() (map[string]interface{}, error) {
+		return client.RoaPut("MaxCompute", "2022-01-04", action, query, nil, body, false)
 	})
 	logs.AddDebug(action, response, request)
 
@@ -98,13 +117,39 @@ func resourceAliCloudMaxComputeRoleUserAttachmentCreate(d *schema.ResourceData, 
 	return resourceAliCloudMaxComputeRoleUserAttachmentRead(d, meta)
 }
 
+func isMaxComputeRoleUserAttachmentReadNotFound(err error) bool {
+	for err != nil {
+		if errs.IsProviderNotFound(err) || errs.IsTypedNotFound(err) {
+			return true
+		}
+		switch typed := err.(type) {
+		case *errs.ComplexError:
+			err = typed.Cause
+			continue
+		case interface{ Unwrap() error }:
+			err = typed.Unwrap()
+			continue
+		}
+		return false
+	}
+	return false
+}
+
 func resourceAliCloudMaxComputeRoleUserAttachmentRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	maxComputeServiceV2 := MaxComputeServiceV2{client}
+	return resourceAliCloudMaxComputeRoleUserAttachmentReadWithDescribe(d, maxComputeServiceV2.DescribeMaxComputeRoleUserAttachment)
+}
 
-	objectRaw, err := maxComputeServiceV2.DescribeMaxComputeRoleUserAttachment(d.Id())
+func resourceAliCloudMaxComputeRoleUserAttachmentReadWithDescribe(d *schema.ResourceData, describe func(string) (map[string]interface{}, error)) error {
+	parts := strings.Split(d.Id(), "&")
+	if len(parts) != 3 {
+		return errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", d.Id(), 3, len(parts)))
+	}
+
+	objectRaw, err := describe(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && errs.NotFoundError(err) {
+		if !d.IsNewResource() && isMaxComputeRoleUserAttachmentReadNotFound(err) {
 			log.Printf("[DEBUG] Resource alicloud_max_compute_role_user_attachment DescribeMaxComputeRoleUserAttachment Failed!!! %s", err)
 			d.SetId("")
 			return nil
@@ -116,7 +161,6 @@ func resourceAliCloudMaxComputeRoleUserAttachmentRead(d *schema.ResourceData, me
 		d.Set("user", objectRaw["name"])
 	}
 
-	parts := strings.Split(d.Id(), "&")
 	d.Set("project_name", parts[0])
 	d.Set("role_name", parts[1])
 
@@ -127,6 +171,9 @@ func resourceAliCloudMaxComputeRoleUserAttachmentDelete(d *schema.ResourceData, 
 
 	client := meta.(*client.AliyunClient)
 	parts := strings.Split(d.Id(), "&")
+	if len(parts) != 3 {
+		return errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", d.Id(), 3, len(parts)))
+	}
 	projectName := parts[0]
 	roleName := parts[1]
 	action := fmt.Sprintf("/api/v1/projects/%s/roles/%s/users", projectName, roleName)

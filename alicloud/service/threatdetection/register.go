@@ -35,12 +35,28 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewPlaybookResource,
 			},
 			{
+				TypeName: "alicloud_threat_detection_vul_auto_config",
+				Factory:  NewVulAutoConfigResource,
+			},
+			{
 				TypeName: "alicloud_threat_detection_custom_check_item",
 				Factory:  NewCustomCheckItemResource,
 			},
 			{
+				TypeName: "alicloud_threat_detection_product",
+				Factory:  NewThreatDetectionProductResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_unknown_threat_detect_strategy",
+				Factory:  NewUnknownThreatDetectStrategyResource,
+			},
+			{
 				TypeName: "alicloud_threat_detection_normalization_rule",
 				Factory:  NewNormalizationRuleResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_web_lock_bind",
+				Factory:  NewWebLockBindResource,
 			},
 		},
 		DataSources: []conns.DataSource{
@@ -71,6 +87,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_threat_detection_custom_check_items",
 				Factory:  NewCustomCheckItemsDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_products",
+				Factory:  NewThreatDetectionProductsDataSource,
 			},
 			{
 				TypeName: "alicloud_threat_detection_normalization_rules",

@@ -79,14 +79,11 @@ resource "alicloud_nas_mount_target" "example" {
 The following arguments are supported:
 
 * `access_group_name` - (Optional, String) The name of the permission group.
-* `dual_stack` - (Optional, Bool, Available since v1.247.0) Whether to create an IPv6 mount point.
+* `dual_stack` - (Optional, Bool, Available since v1.247.0) Whether to create an IPv6 mount point. Defaults to `false`. Valid values:
+  - `true`: create
+  - `false`: not created
 
-Value:
-
-* true: create
-* false (default): not created
-
--> **NOTE:**  currently, only extreme NAS supports IPv6 function in various regions in mainland China, and IPv6 function needs to be turned on for this file system.
+  -> **NOTE:**  currently, only extreme NAS supports IPv6 function in various regions in mainland China, and IPv6 function needs to be turned on for this file system.
 
 * `file_system_id` - (Required, ForceNew, String) The ID of the file system.
 * `network_type` - (Optional, ForceNew, Computed, String, Available since v1.208.1) Network type. Supported values:

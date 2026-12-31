@@ -108,7 +108,7 @@ resource "alicloud_pvtz_rule_attachment" "default" {
 The following arguments are supported:
 
 * `rule_id` - (Required, ForceNew, String) The ID of the rule.
-* `vpcs` - (Required) The List of the VPC. See [`vpcs`](#vpcs) below.
+* `vpcs` - (Required, List) The List of the VPC. See [`vpcs`](#vpcs) below.
 
 ---
 

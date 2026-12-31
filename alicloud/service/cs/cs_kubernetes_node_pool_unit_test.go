@@ -431,6 +431,431 @@ func TestUnitAutoRepairPolicyIDConfigured(t *testing.T) {
 	}
 }
 
+// TestUnitNodePoolManagementConfigured covers the raw-config gate shared by the
+// management request builders: only a value written in the configuration may be
+// sent. Get cannot tell an omitted Optional+Computed boolean from an explicit
+// `false` (and the former zero-value comparisons forwarded both), so the gate
+// must accept explicit false and zero while rejecting omitted attributes.
+func TestUnitNodePoolManagementConfigured(t *testing.T) {
+	resourceSchema := ResourceAckNodepool().Schema
+
+	var (
+		vulFixPolicyListType = cty.List(cty.Object(map[string]cty.Type{
+			"vul_level":    cty.String,
+			"restart_node": cty.Bool,
+		}))
+		upgradePolicyListType = cty.List(cty.Object(map[string]cty.Type{
+			"auto_upgrade_kubelet": cty.Bool,
+			"auto_upgrade_runtime": cty.Bool,
+		}))
+		repairPolicyListType = cty.List(cty.Object(map[string]cty.Type{
+			"restart_node": cty.Bool,
+		}))
+		managementGateListType = cty.List(cty.Object(map[string]cty.Type{
+			"surge":               cty.Number,
+			"surge_percentage":    cty.Number,
+			"auto_repair":         cty.Bool,
+			"auto_upgrade":        cty.Bool,
+			"auto_vul_fix":        cty.Bool,
+			"auto_vul_fix_policy": vulFixPolicyListType,
+			"auto_upgrade_policy": upgradePolicyListType,
+			"auto_repair_policy":  repairPolicyListType,
+		}))
+	)
+
+	// managementGateBlock fills every gated attribute with null (omitted) and
+	// overrides the ones the case declares.
+	managementGateBlock := func(fields map[string]cty.Value) cty.Value {
+		values := map[string]cty.Value{
+			"surge":               cty.NullVal(cty.Number),
+			"surge_percentage":    cty.NullVal(cty.Number),
+			"auto_repair":         cty.NullVal(cty.Bool),
+			"auto_upgrade":        cty.NullVal(cty.Bool),
+			"auto_vul_fix":        cty.NullVal(cty.Bool),
+			"auto_vul_fix_policy": cty.NullVal(vulFixPolicyListType),
+			"auto_upgrade_policy": cty.NullVal(upgradePolicyListType),
+			"auto_repair_policy":  cty.NullVal(repairPolicyListType),
+		}
+		for name, value := range fields {
+			values[name] = value
+		}
+		return cty.ListVal([]cty.Value{cty.ObjectVal(values)})
+	}
+
+	// state keeps merged values for fields the configuration omits: the gate
+	// must still report them as not configured.
+	state := &terraform.InstanceState{
+		ID: "c-fake:np-gate",
+		Attributes: map[string]string{
+			"id":                       "c-fake:np-gate",
+			"management.#":             "1",
+			"management.0.enable":      "true",
+			"management.0.surge":       "0",
+			"management.0.auto_repair": "true",
+		},
+	}
+
+	tests := []struct {
+		name  string
+		raw   cty.Value
+		check func(t *testing.T, data *schema.ResourceData)
+	}{
+		{
+			name: "nil raw config",
+			raw:  cty.NullVal(cty.Object(map[string]cty.Type{"management": managementGateListType})),
+			check: func(t *testing.T, data *schema.ResourceData) {
+				assert.False(t, nodePoolManagementConfigured(data, "surge"))
+			},
+		},
+		{
+			name: "management block omitted",
+			raw:  cty.ObjectVal(map[string]cty.Value{"management": cty.NullVal(managementGateListType)}),
+			check: func(t *testing.T, data *schema.ResourceData) {
+				assert.False(t, nodePoolManagementConfigured(data, "surge"))
+			},
+		},
+		{
+			name: "explicit surge zero is declared",
+			raw:  cty.ObjectVal(map[string]cty.Value{"management": managementGateBlock(map[string]cty.Value{"surge": cty.NumberIntVal(0)})}),
+			check: func(t *testing.T, data *schema.ResourceData) {
+				assert.True(t, nodePoolManagementConfigured(data, "surge"))
+			},
+		},
+		{
+			name: "surge omitted despite merged state value",
+			raw:  cty.ObjectVal(map[string]cty.Value{"management": managementGateBlock(nil)}),
+			check: func(t *testing.T, data *schema.ResourceData) {
+				assert.False(t, nodePoolManagementConfigured(data, "surge"))
+			},
+		},
+		{
+			name: "explicit auto_repair false is declared",
+			raw:  cty.ObjectVal(map[string]cty.Value{"management": managementGateBlock(map[string]cty.Value{"auto_repair": cty.False})}),
+			check: func(t *testing.T, data *schema.ResourceData) {
+				assert.True(t, nodePoolManagementConfigured(data, "auto_repair"))
+			},
+		},
+		{
+			name: "unknown auto_upgrade is declared",
+			raw:  cty.ObjectVal(map[string]cty.Value{"management": managementGateBlock(map[string]cty.Value{"auto_upgrade": cty.UnknownVal(cty.Bool)})}),
+			check: func(t *testing.T, data *schema.ResourceData) {
+				assert.True(t, nodePoolManagementConfigured(data, "auto_upgrade"))
+			},
+		},
+		{
+			name: "nested auto_upgrade_policy auto_upgrade_kubelet declared",
+			raw: cty.ObjectVal(map[string]cty.Value{"management": managementGateBlock(map[string]cty.Value{
+				"auto_upgrade_policy": cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+					"auto_upgrade_kubelet": cty.False,
+					"auto_upgrade_runtime": cty.NullVal(cty.Bool),
+				})}),
+			})}),
+			check: func(t *testing.T, data *schema.ResourceData) {
+				assert.True(t, nodePoolManagementConfigured(data, "auto_upgrade_policy", "auto_upgrade_kubelet"))
+				assert.False(t, nodePoolManagementConfigured(data, "auto_upgrade_policy", "auto_upgrade_runtime"))
+			},
+		},
+		{
+			name: "nested auto_vul_fix_policy block without restart_node",
+			raw: cty.ObjectVal(map[string]cty.Value{"management": managementGateBlock(map[string]cty.Value{
+				"auto_vul_fix_policy": cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+					"vul_level":    cty.StringVal("high"),
+					"restart_node": cty.NullVal(cty.Bool),
+				})}),
+			})}),
+			check: func(t *testing.T, data *schema.ResourceData) {
+				assert.False(t, nodePoolManagementConfigured(data, "auto_vul_fix_policy", "restart_node"))
+			},
+		},
+		{
+			name: "nested auto_repair_policy restart_node declared false",
+			raw: cty.ObjectVal(map[string]cty.Value{"management": managementGateBlock(map[string]cty.Value{
+				"auto_repair_policy": cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+					"restart_node": cty.False,
+				})}),
+			})}),
+			check: func(t *testing.T, data *schema.ResourceData) {
+				assert.True(t, nodePoolManagementConfigured(data, "auto_repair_policy", "restart_node"))
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			diff := &terraform.InstanceDiff{
+				Attributes: map[string]*terraform.ResourceAttrDiff{
+					"management.0.surge": {Old: "0", New: "1"},
+				},
+				RawConfig: tt.raw,
+			}
+			data, err := schema.InternalMap(resourceSchema).Data(state, diff)
+			require.NoError(t, err)
+			tt.check(t, data)
+		})
+	}
+}
+
+// TestUnitNodePoolUpdateManagementBool covers the update-time management gate:
+// a declared value is always sent (explicit false included), an omitted
+// Optional+Computed true is echoed so unrelated management updates keep the
+// remote policy object, and an omitted false stays out of the request.
+func TestUnitNodePoolUpdateManagementBool(t *testing.T) {
+	resourceSchema := ResourceAckNodepool().Schema
+
+	upgradePolicyListType := cty.List(cty.Object(map[string]cty.Type{
+		"auto_upgrade_kubelet": cty.Bool,
+		"auto_upgrade_runtime": cty.Bool,
+	}))
+	managementListType := cty.List(cty.Object(map[string]cty.Type{
+		"auto_upgrade_policy": upgradePolicyListType,
+	}))
+
+	rawConfig := func(runtime cty.Value) cty.Value {
+		return cty.ObjectVal(map[string]cty.Value{
+			"management": cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+				"auto_upgrade_policy": cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+					"auto_upgrade_kubelet": cty.True,
+					"auto_upgrade_runtime": runtime,
+				})}),
+			})}),
+		})
+	}
+	nilConfig := cty.NullVal(cty.Object(map[string]cty.Type{"management": managementListType}))
+	state := func(runtime string) *terraform.InstanceState {
+		return &terraform.InstanceState{
+			ID: "c-fake:np-update-gate",
+			Attributes: map[string]string{
+				"id":                                 "c-fake:np-update-gate",
+				"management.#":                       "1",
+				"management.0.auto_upgrade_policy.#": "1",
+				"management.0.auto_upgrade_policy.0.auto_upgrade_kubelet": "true",
+				"management.0.auto_upgrade_policy.0.auto_upgrade_runtime": runtime,
+			},
+		}
+	}
+
+	tests := []struct {
+		name      string
+		runtime   string
+		raw       cty.Value
+		wantValue interface{}
+		wantOk    bool
+	}{
+		{
+			name:      "declared true is sent",
+			runtime:   "true",
+			raw:       rawConfig(cty.True),
+			wantValue: true,
+			wantOk:    true,
+		},
+		{
+			name:      "declared false is sent",
+			runtime:   "false",
+			raw:       rawConfig(cty.False),
+			wantValue: false,
+			wantOk:    true,
+		},
+		{
+			name:      "omitted state true is echoed",
+			runtime:   "true",
+			raw:       rawConfig(cty.NullVal(cty.Bool)),
+			wantValue: true,
+			wantOk:    true,
+		},
+		{
+			name:    "omitted state false is skipped",
+			runtime: "false",
+			raw:     rawConfig(cty.NullVal(cty.Bool)),
+		},
+		{
+			name:      "no raw config with state true is echoed",
+			runtime:   "true",
+			raw:       nilConfig,
+			wantValue: true,
+			wantOk:    true,
+		},
+		{
+			name:    "no raw config with state false is skipped",
+			runtime: "false",
+			raw:     nilConfig,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			diff := &terraform.InstanceDiff{Attributes: map[string]*terraform.ResourceAttrDiff{}, RawConfig: tt.raw}
+			data, err := schema.InternalMap(resourceSchema).Data(state(tt.runtime), diff)
+			require.NoError(t, err)
+
+			value, ok := nodePoolUpdateManagementBool(data, "$[0].auto_upgrade_policy[0].auto_upgrade_runtime", "auto_upgrade_policy", "auto_upgrade_runtime")
+			assert.Equal(t, tt.wantOk, ok)
+			if tt.wantOk {
+				assert.Equal(t, tt.wantValue, value)
+			}
+		})
+	}
+}
+
+// TestUnitNodePoolUpgradeConfigPayload covers the upgrade_config request payload:
+// surge and surge_percentage are Optional but not Computed, so an omitted value is the
+// zero-value target of the plan and must still be sent — otherwise a non-zero remote
+// value can never be cleared while the Read backfill keeps echoing it into state,
+// producing a perpetual diff. max_unavailable keeps the positive-value-only behaviour.
+func TestUnitNodePoolUpgradeConfigPayload(t *testing.T) {
+	resourceSchema := ResourceAckNodepool().Schema
+
+	tests := []struct {
+		name string
+		raw  map[string]interface{}
+		want map[string]interface{}
+	}{
+		{
+			name: "management block omitted yields empty payload",
+			raw:  map[string]interface{}{},
+			want: map[string]interface{}{},
+		},
+		{
+			name: "omitted surge and surge_percentage are sent as zero",
+			raw: map[string]interface{}{
+				"management": []interface{}{map[string]interface{}{}},
+			},
+			want: map[string]interface{}{
+				"surge":            0,
+				"surge_percentage": 0,
+			},
+		},
+		{
+			name: "declared values are sent as-is",
+			raw: map[string]interface{}{
+				"management": []interface{}{map[string]interface{}{
+					"surge":            3,
+					"surge_percentage": 20,
+				}},
+			},
+			want: map[string]interface{}{
+				"surge":            3,
+				"surge_percentage": 20,
+			},
+		},
+		{
+			name: "positive max_unavailable is sent, zero is not",
+			raw: map[string]interface{}{
+				"management": []interface{}{map[string]interface{}{
+					"max_unavailable": 5,
+				}},
+			},
+			want: map[string]interface{}{
+				"surge":            0,
+				"surge_percentage": 0,
+				"max_unavailable":  5,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, resourceSchema, tt.raw)
+			assert.Equal(t, tt.want, nodePoolUpgradeConfigPayload(d))
+		})
+	}
+}
+
+// TestUnitFlattenNodePoolAutoUpgradePolicy covers the Read-side conversion of
+// auto_upgrade_policy: when the API omits the policy object, or the runtime key inside
+// it, the value kept in state is preserved so the Optional+Computed zero-value fallback
+// does not overwrite an explicit configuration and produce a perpetual plan diff.
+func TestUnitFlattenNodePoolAutoUpgradePolicy(t *testing.T) {
+	resourceSchema := ResourceAckNodepool().Schema
+
+	tests := []struct {
+		name string
+		raw  map[string]interface{}
+		api  map[string]interface{}
+		want []map[string]interface{}
+	}{
+		{
+			name: "API returns both keys",
+			raw: map[string]interface{}{
+				"management": []interface{}{map[string]interface{}{
+					"auto_upgrade_policy": []interface{}{map[string]interface{}{
+						"auto_upgrade_kubelet": true,
+						"auto_upgrade_runtime": true,
+					}},
+				}},
+			},
+			api: map[string]interface{}{
+				"auto_upgrade_kubelet": true,
+				"auto_upgrade_runtime": true,
+			},
+			want: []map[string]interface{}{{
+				"auto_upgrade_kubelet": true,
+				"auto_upgrade_runtime": true,
+			}},
+		},
+		{
+			name: "API omits the runtime key while the configuration declares it",
+			raw: map[string]interface{}{
+				"management": []interface{}{map[string]interface{}{
+					"auto_upgrade_policy": []interface{}{map[string]interface{}{
+						"auto_upgrade_kubelet": true,
+						"auto_upgrade_runtime": true,
+					}},
+				}},
+			},
+			api: map[string]interface{}{
+				"auto_upgrade_kubelet": true,
+			},
+			want: []map[string]interface{}{{
+				"auto_upgrade_kubelet": true,
+				"auto_upgrade_runtime": true,
+			}},
+		},
+		{
+			name: "API omits the runtime key and no policy block is kept in state",
+			raw: map[string]interface{}{
+				"management": []interface{}{map[string]interface{}{}},
+			},
+			api: map[string]interface{}{
+				"auto_upgrade_kubelet": false,
+			},
+			want: []map[string]interface{}{{
+				"auto_upgrade_kubelet": false,
+			}},
+		},
+		{
+			name: "API omits the whole policy object while the configuration declares it",
+			raw: map[string]interface{}{
+				"management": []interface{}{map[string]interface{}{
+					"auto_upgrade_policy": []interface{}{map[string]interface{}{
+						"auto_upgrade_kubelet": true,
+						"auto_upgrade_runtime": true,
+					}},
+				}},
+			},
+			api: map[string]interface{}{},
+			want: []map[string]interface{}{{
+				"auto_upgrade_kubelet": true,
+				"auto_upgrade_runtime": true,
+			}},
+		},
+		{
+			name: "API omits the whole policy object and nothing is configured",
+			raw: map[string]interface{}{
+				"management": []interface{}{map[string]interface{}{}},
+			},
+			api:  map[string]interface{}{},
+			want: []map[string]interface{}{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := schema.TestResourceDataRaw(t, resourceSchema, tt.raw)
+			assert.Equal(t, tt.want, flattenNodePoolAutoUpgradePolicy(tt.api, d))
+		})
+	}
+}
+
 // TestUnitAutoRepairPolicyUpdatePayload reproduces the update request built after a
 // refresh stored the service-derived builtin policy id in state: the id must not be
 // sent, otherwise the service persists it and restart_node loses effect on the pool.
@@ -439,7 +864,7 @@ func TestUnitAutoRepairPolicyUpdatePayload(t *testing.T) {
 	resourceSchema := ResourceAckNodepool().Schema
 	nilConfig := cty.NullVal(cty.Object(map[string]cty.Type{"management": unitManagementListType}))
 
-	state := func() *terraform.InstanceState {
+	state := func(restartNode string) *terraform.InstanceState {
 		return &terraform.InstanceState{
 			ID: "c-fake:np-test",
 			Attributes: map[string]string{
@@ -449,7 +874,7 @@ func TestUnitAutoRepairPolicyUpdatePayload(t *testing.T) {
 				"management.0.auto_repair":          "true",
 				"management.0.surge":                "0",
 				"management.0.auto_repair_policy.#": "1",
-				"management.0.auto_repair_policy.0.restart_node":          "true",
+				"management.0.auto_repair_policy.0.restart_node":          restartNode,
 				"management.0.auto_repair_policy.0.auto_repair_policy_id": builtinRepairPolicyRestartNode,
 			},
 		}
@@ -465,39 +890,61 @@ func TestUnitAutoRepairPolicyUpdatePayload(t *testing.T) {
 	}
 
 	tests := []struct {
-		name       string
-		raw        cty.Value
-		policyDiff *terraform.ResourceAttrDiff
-		wantMerged string
-		wantSent   string
+		name            string
+		restartNode     string
+		raw             cty.Value
+		policyDiff      *terraform.ResourceAttrDiff
+		wantMerged      string
+		wantSent        string
+		wantRestartNode string
 	}{
 		{
-			name:       "id only injected into state",
-			raw:        unitNodePoolRawConfig(unitManagementBlocks(unitAutoRepairPolicyBlocks(cty.True, cty.NullVal(cty.String)))),
-			wantMerged: builtinRepairPolicyRestartNode,
+			name:            "explicit restart_node true in configuration",
+			restartNode:     "true",
+			raw:             unitNodePoolRawConfig(unitManagementBlocks(unitAutoRepairPolicyBlocks(cty.True, cty.NullVal(cty.String)))),
+			wantMerged:      builtinRepairPolicyRestartNode,
+			wantRestartNode: "true",
 		},
 		{
-			name:       "no raw config",
-			raw:        nilConfig,
-			wantMerged: builtinRepairPolicyRestartNode,
+			name:        "no raw config",
+			restartNode: "true",
+			raw:         nilConfig,
+			wantMerged:  builtinRepairPolicyRestartNode,
 		},
 		{
-			name:       "empty id in configuration",
-			raw:        unitNodePoolRawConfig(unitManagementBlocks(unitAutoRepairPolicyBlocks(cty.True, cty.StringVal("")))),
-			wantMerged: builtinRepairPolicyRestartNode,
+			name:        "restart_node omitted in configuration",
+			restartNode: "true",
+			raw:         unitNodePoolRawConfig(unitManagementBlocks(unitAutoRepairPolicyBlocks(cty.NullVal(cty.Bool), cty.NullVal(cty.String)))),
+			wantMerged:  builtinRepairPolicyRestartNode,
 		},
 		{
-			name:       "explicit id in configuration",
-			raw:        unitNodePoolRawConfig(unitManagementBlocks(unitAutoRepairPolicyBlocks(cty.True, cty.StringVal("rp-custom")))),
-			policyDiff: &terraform.ResourceAttrDiff{Old: builtinRepairPolicyRestartNode, New: "rp-custom"},
-			wantMerged: "rp-custom",
-			wantSent:   "rp-custom",
+			name:            "explicit restart_node false in configuration",
+			restartNode:     "false",
+			raw:             unitNodePoolRawConfig(unitManagementBlocks(unitAutoRepairPolicyBlocks(cty.False, cty.NullVal(cty.String)))),
+			wantMerged:      builtinRepairPolicyRestartNode,
+			wantRestartNode: "false",
+		},
+		{
+			name:            "empty id in configuration",
+			restartNode:     "true",
+			raw:             unitNodePoolRawConfig(unitManagementBlocks(unitAutoRepairPolicyBlocks(cty.True, cty.StringVal("")))),
+			wantMerged:      builtinRepairPolicyRestartNode,
+			wantRestartNode: "true",
+		},
+		{
+			name:            "explicit id in configuration",
+			restartNode:     "true",
+			raw:             unitNodePoolRawConfig(unitManagementBlocks(unitAutoRepairPolicyBlocks(cty.True, cty.StringVal("rp-custom")))),
+			policyDiff:      &terraform.ResourceAttrDiff{Old: builtinRepairPolicyRestartNode, New: "rp-custom"},
+			wantMerged:      "rp-custom",
+			wantSent:        "rp-custom",
+			wantRestartNode: "true",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			data, err := schema.InternalMap(resourceSchema).Data(state(), diff(tt.raw, tt.policyDiff))
+			data, err := schema.InternalMap(resourceSchema).Data(state(tt.restartNode), diff(tt.raw, tt.policyDiff))
 			require.NoError(t, err)
 
 			policy := data.Get("management").([]interface{})[0].(map[string]interface{})["auto_repair_policy"].([]interface{})[0].(map[string]interface{})
@@ -509,7 +956,11 @@ func TestUnitAutoRepairPolicyUpdatePayload(t *testing.T) {
 			} else {
 				assert.Equal(t, tt.wantSent, payload["auto_repair_policy_id"])
 			}
-			assert.Equal(t, true, payload["restart_node"])
+			if tt.wantRestartNode == "" {
+				assert.NotContains(t, payload, "restart_node")
+			} else {
+				assert.Equal(t, tt.wantRestartNode == "true", payload["restart_node"])
+			}
 		})
 	}
 }

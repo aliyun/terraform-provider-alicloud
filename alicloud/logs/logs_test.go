@@ -93,6 +93,37 @@ func TestUnitCommonAddDebug(t *testing.T) {
 	}
 }
 
+func TestUnitLogsAddDebugMasksRawJSON(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var debug bytes.Buffer
+	original := log.Writer()
+	log.SetOutput(&debug)
+	t.Cleanup(func() { log.SetOutput(original) })
+
+	const raw = `[{"password":"fake-raw-password","label":"visible-label","number":9007199254740993}]`
+	detail := map[string]json.RawMessage{
+		"plugins":      json.RawMessage(raw),
+		"malformed":    json.RawMessage(`{"password":"fake-invalid-password"`),
+		"clientSecret": json.RawMessage(`"fake-sensitive-key"`),
+	}
+	check := func() {
+		t.Helper()
+		if got := debug.String(); strings.Contains(got, "fake-") || !strings.Contains(got, "visible-label") || !strings.Contains(got, "9007199254740993") || !strings.Contains(got, sensitiveValueMask) {
+			t.Fatal("debug output did not redact raw JSON while preserving safe fields")
+		}
+		debug.Reset()
+	}
+	AddDebug("raw JSON", map[string]interface{}{"details": detail}, map[string]interface{}{"details": detail})
+	check()
+	rpcRequest := &requests.RpcRequest{}
+	rpcRequest.InitWithApiInfo("sls", "2020-12-30", "UpdateConfig", "sls", "openAPI")
+	AddDebug("raw JSON typed form", detail, rpcRequest, detail)
+	check()
+	if string(detail["plugins"]) != raw {
+		t.Fatal("masking changed the original request")
+	}
+}
+
 func TestUnitLogsMaskSensitiveValue(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -256,6 +287,60 @@ func TestUnitLogsMaskSensitiveValue(t *testing.T) {
 				"BabelfishConfig":  `{"babelfishEnabled":"true"}`,
 			},
 		},
+		{
+			name: "parameter value key family and typed map slices",
+			input: map[string]interface{}{
+				"ParameterKey":    "DBPassword",
+				"ParameterValue":  "S3cr3t!",
+				"parameter_value": "S3cr3t!",
+				"parameter_key":   "DBPassword",
+				"Parameters": []map[string]interface{}{
+					{"ParameterKey": "DBPassword", "ParameterValue": "S3cr3t!"},
+					{"ParameterKey": "RegionId", "ParameterValue": "cn-hangzhou"},
+				},
+				"TypedNil": []map[string]interface{}(nil),
+				"Nested": []map[string]interface{}{
+					{
+						"ParameterKey":   "DBPassword",
+						"ParameterValue": "S3cr3t!",
+						"Extra": map[string]string{
+							"ParameterKey":   "DBPassword",
+							"ParameterValue": "S3cr3t!",
+						},
+					},
+				},
+			},
+			want: map[string]interface{}{
+				"ParameterKey":    "DBPassword",
+				"ParameterValue":  sensitiveValueMask,
+				"parameter_value": sensitiveValueMask,
+				"parameter_key":   "DBPassword",
+				"Parameters": []map[string]interface{}{
+					{"ParameterKey": "DBPassword", "ParameterValue": sensitiveValueMask},
+					{"ParameterKey": "RegionId", "ParameterValue": sensitiveValueMask},
+				},
+				"TypedNil": []map[string]interface{}(nil),
+				"Nested": []map[string]interface{}{
+					{
+						"ParameterKey":   "DBPassword",
+						"ParameterValue": sensitiveValueMask,
+						"Extra": map[string]string{
+							"ParameterKey":   "DBPassword",
+							"ParameterValue": sensitiveValueMask,
+						},
+					},
+				},
+			},
+		},
+		{
+			name: "parameter value json string",
+			input: map[string]interface{}{
+				"TemplateParameters": `{"Parameters":[{"ParameterKey":"DBPassword","ParameterValue":"S3cr3t!"}]}`,
+			},
+			want: map[string]interface{}{
+				"TemplateParameters": `{"Parameters":[{"ParameterKey":"DBPassword","ParameterValue":"***"}]}`,
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -309,6 +394,99 @@ func TestUnitLogsAddDebugMasksSecrets(t *testing.T) {
 		if !strings.Contains(out, expected) {
 			t.Errorf("AddDebug lost non-sensitive field %q in debug log:\n%s", expected, out)
 		}
+	}
+}
+
+func TestUnitLogsAddDebugMasksROSParameters(t *testing.T) {
+	originalDebug := os.Getenv("DEBUG")
+	defer os.Setenv("DEBUG", originalDebug)
+	os.Setenv("DEBUG", "terraform")
+
+	tests := []struct {
+		name     string
+		action   string
+		request  map[string]interface{}
+		response map[string]interface{}
+	}{
+		{
+			name:   "create change set request",
+			action: "CreateChangeSet",
+			request: map[string]interface{}{
+				"ChangeSetName": "cs-public",
+				"Parameters": []interface{}{
+					map[string]interface{}{
+						"ParameterKey":   "DBPassword",
+						"ParameterValue": "S3cr3t!",
+					},
+				},
+			},
+			response: map[string]interface{}{
+				"ChangeSetId": "cs-public",
+				"RequestId":   "test-request-id",
+			},
+		},
+		{
+			name:   "get change set response",
+			action: "GetChangeSet",
+			request: map[string]interface{}{
+				"ChangeSetId": "cs-public",
+			},
+			response: map[string]interface{}{
+				"ChangeSetId": "cs-public",
+				"RequestId":   "test-request-id",
+				"Parameters": []map[string]interface{}{
+					map[string]interface{}{
+						"ParameterKey":   "DBPassword",
+						"ParameterValue": "S3cr3t!",
+					},
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			originalOutput := log.Writer()
+			log.SetOutput(&buf)
+			defer log.SetOutput(originalOutput)
+
+			requestBefore, err := json.Marshal(tt.request)
+			if err != nil {
+				t.Fatalf("marshal request before AddDebug: %v", err)
+			}
+			responseBefore, err := json.Marshal(tt.response)
+			if err != nil {
+				t.Fatalf("marshal response before AddDebug: %v", err)
+			}
+
+			AddDebug(tt.action, tt.response, tt.request)
+
+			out := buf.String()
+			if strings.Contains(out, "S3cr3t!") {
+				t.Errorf("AddDebug leaked parameter value into debug log:\n%s", out)
+			}
+			for _, expected := range []string{"DBPassword", "test-request-id", sensitiveValueMask} {
+				if !strings.Contains(out, expected) {
+					t.Errorf("AddDebug lost %q in debug log:\n%s", expected, out)
+				}
+			}
+
+			requestAfter, err := json.Marshal(tt.request)
+			if err != nil {
+				t.Fatalf("marshal request after AddDebug: %v", err)
+			}
+			responseAfter, err := json.Marshal(tt.response)
+			if err != nil {
+				t.Fatalf("marshal response after AddDebug: %v", err)
+			}
+			if string(requestBefore) != string(requestAfter) {
+				t.Errorf("AddDebug mutated request input: before=%s after=%s", requestBefore, requestAfter)
+			}
+			if string(responseBefore) != string(responseAfter) {
+				t.Errorf("AddDebug mutated response input: before=%s after=%s", responseBefore, responseAfter)
+			}
+		})
 	}
 }
 

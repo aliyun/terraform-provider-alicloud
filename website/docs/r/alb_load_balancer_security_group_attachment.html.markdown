@@ -94,9 +94,9 @@ resource "alicloud_alb_load_balancer_security_group_attachment" "default" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Value:
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Defaults to `false`. Valid values:
   - `true`: Send a check request,
-  - `false` (default): Send a normal request.
+  - `false`: Send a normal request.
 * `load_balancer_id` - (Required, ForceNew, String) The ID of the Application Load Balancer.
 * `security_group_id` - (Optional, ForceNew, Computed, String) The ID of the security group.
 

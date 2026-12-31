@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -187,6 +188,47 @@ func TestDefaultV4LegacySDKServiceDecision(t *testing.T) {
 			if result.(*ecs.DescribeRegionsResponse).RequestId != "accepted" {
 				t.Fatal("missing service response")
 			}
+		})
+	}
+}
+
+func TestUnitContextSignV4ScopeRegionOnWire(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		product        string
+		endpoint       string
+		providerRegion string
+		wantProduct    string
+		wantRegion     string
+	}{
+		{name: "cloud-siem Shanghai fixed gateway", product: "cloud-siem", endpoint: "cloud-siem.cn-shanghai.aliyuncs.com", providerRegion: "cn-hangzhou", wantProduct: "cloud-siem", wantRegion: "cn-shanghai"},
+		{name: "cloud-siem Singapore fixed gateway", product: "cloud-siem", endpoint: "cloud-siem.ap-southeast-1.aliyuncs.com", providerRegion: "cn-hangzhou", wantProduct: "cloud-siem", wantRegion: "ap-southeast-1"},
+		{name: "cloud-siem regionless gateway", product: "cloud-siem", endpoint: "cloud-siem.aliyuncs.com", providerRegion: "cn-hangzhou", wantProduct: "cloud-siem", wantRegion: "cn-hangzhou"},
+		{name: "custom EO gateway keeps physical region", product: "Ecs", endpoint: "ecs.eo-station.example.com", providerRegion: "cn-hangzhou", wantProduct: "ecs", wantRegion: "cn-hangzhou"},
+		{name: "ordinary regional gateway keeps physical region", product: "Ecs", endpoint: "ecs.cn-hangzhou.aliyuncs.com", providerRegion: "cn-beijing", wantProduct: "ecs", wantRegion: "cn-beijing"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newLocalRpcClient(t, "unused.example")
+			c.RegionId, c.config.RegionId = tc.providerRegion, tc.providerRegion
+			credential, err := credentials.NewCredential(new(credentials.Config).SetType("sts").SetAccessKeyId("test-ak").SetAccessKeySecret("test-secret").SetSecurityToken("test-token"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			c.config.Credential = credential
+			request := &tea.Request{Method: tea.String("POST"), Pathname: tea.String("/")}
+			if err := c.signContextRPCV4(tc.product, tc.endpoint, "2014-05-26", "DescribeInstances", request, map[string]interface{}{"RegionId": tc.providerRegion}, map[string]interface{}{"Name": "test value"}); err != nil {
+				t.Fatalf("signContextRPCV4: %v", err)
+			}
+			query := url.Values{}
+			for name, value := range request.Query {
+				query.Set(name, tea.StringValue(value))
+			}
+			wireRequest := httptest.NewRequest(tea.StringValue(request.Method), "http://"+tc.endpoint+"/?"+query.Encode(), request.Body)
+			wireRequest.Host = tc.endpoint
+			for name, value := range request.Headers {
+				wireRequest.Header.Set(name, tea.StringValue(value))
+			}
+			verifyWireV4(t, wireRequest, tc.wantProduct, tc.wantRegion)
 		})
 	}
 }

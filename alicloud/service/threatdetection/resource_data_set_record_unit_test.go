@@ -4,10 +4,14 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -18,12 +22,20 @@ import (
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	clientconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
+	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
+	providerschema "github.com/hashicorp/terraform-plugin-framework/provider/schema"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	testresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -109,6 +121,66 @@ func TestUnitDataSetRecordListShortPage(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Len(t, items, 2)
 	assert.Equal(t, 1, calls)
+}
+
+func TestUnitDataSetRecordListAcceptsMissingOrZeroTotalWithValidShortPage(t *testing.T) {
+	for name, response := range map[string]map[string]interface{}{
+		"missing": dataSetRecordPage(1, 0),
+		"zero":    dataSetRecordPage(0, 0),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if name == "zero" {
+				response["TotalCount"] = 0
+			}
+			items, err := listPages(context.Background(), "dataset-test", dataSetRecordItems, func(context.Context, int, time.Duration) (map[string]interface{}, error) {
+				return response, nil
+			})
+			require.NoError(t, err)
+			assert.Len(t, items, len(response["DataSetRecords"].([]interface{})))
+		})
+	}
+}
+
+func TestUnitDataSetRecordListRejectsZeroTotalWithRows(t *testing.T) {
+	response := dataSetRecordPage(1, 0)
+	response["TotalCount"] = 0
+	items, err := listPages(context.Background(), "dataset-test", dataSetRecordItems, func(context.Context, int, time.Duration) (map[string]interface{}, error) {
+		return response, nil
+	})
+	assert.ErrorContains(t, err, "reported total count 0 but page 1 returned 1 entries")
+	assert.Nil(t, items)
+}
+
+func TestUnitDataSetRecordListRejectsInvalidTotalCounts(t *testing.T) {
+	for name, raw := range map[string]interface{}{
+		"null":         nil,
+		"string":       "1",
+		"boolean":      true,
+		"fraction":     1.5,
+		"negative":     -1,
+		"overflow":     1e100,
+		"not a number": math.NaN(),
+	} {
+		t.Run(name, func(t *testing.T) {
+			response := dataSetRecordPage(0, 0)
+			response["TotalCount"] = raw
+			items, err := listPages(context.Background(), "dataset-test", dataSetRecordItems, func(context.Context, int, time.Duration) (map[string]interface{}, error) {
+				return response, nil
+			})
+			assert.ErrorContains(t, err, "invalid TotalCount")
+			assert.Nil(t, items)
+		})
+	}
+}
+
+func TestUnitDataSetRecordFindDoesNotTreatMalformedTotalAsNotFound(t *testing.T) {
+	client, _ := newDataSetRecordCreateUnitClient(t, nil, `{"DataSetRecords":[{"DataSetId":"dataset-test","DataSetRecordId":"record-a","DataSetRecordValues":"{}"}],"PageSize":100,"TotalCount":0}`)
+
+	item, err := dataSetRecordFind(context.Background(), client, "dataset-test", "record-missing")
+
+	assert.ErrorContains(t, err, "reported total count 0")
+	assert.False(t, errs.IsProviderNotFound(err))
+	assert.Nil(t, item)
 }
 
 func TestUnitDataSetRecordListRejectsEmptyPageBeforeTotal(t *testing.T) {
@@ -862,6 +934,210 @@ func TestUnitDataSetRecordRecoverCreateUsesParentDeadline(t *testing.T) {
 	assert.Less(t, time.Since(started), 500*time.Millisecond)
 	assert.Equal(t, 1, requests.createCount())
 	assert.Equal(t, 0, requests.listCount())
+}
+
+type dataSetRecordCoreProvider struct {
+	client *tfclient.AliyunClient
+}
+
+func (p *dataSetRecordCoreProvider) Metadata(_ context.Context, _ fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
+	resp.TypeName = "alicloud"
+}
+
+func (p *dataSetRecordCoreProvider) Schema(_ context.Context, _ fwprovider.SchemaRequest, resp *fwprovider.SchemaResponse) {
+	resp.Schema = providerschema.Schema{Attributes: map[string]providerschema.Attribute{
+		"region": providerschema.StringAttribute{Optional: true},
+	}}
+}
+
+func (p *dataSetRecordCoreProvider) Configure(_ context.Context, _ fwprovider.ConfigureRequest, resp *fwprovider.ConfigureResponse) {
+	resp.ResourceData = p.client
+	resp.DataSourceData = p.client
+}
+
+func (p *dataSetRecordCoreProvider) Resources(context.Context) []func() fwresource.Resource {
+	return []func() fwresource.Resource{NewDataSetRecordResource}
+}
+
+func (p *dataSetRecordCoreProvider) DataSources(context.Context) []func() fwdatasource.DataSource {
+	return nil
+}
+
+// ci:terraform-cli
+func TestUnitDataSetRecordCreateRecoveryTerraformCoreLifecycle(t *testing.T) {
+	var mu sync.Mutex
+	exists := false
+	createTokens := make([]string, 0, 3)
+	deleteCalls := 0
+	snapshot := func() (int, int, bool, []string) {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(createTokens), deleteCalls, exists, append([]string(nil), createTokens...)
+	}
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parsing Core RPC form: %s", err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Form.Get("Action") {
+		case "CreateDataSetRecord":
+			mu.Lock()
+			exists = true
+			createTokens = append(createTokens, r.Form.Get("ClientToken"))
+			call := len(createTokens)
+			mu.Unlock()
+			if call == 1 {
+				time.Sleep(1500 * time.Millisecond)
+			}
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{"Data": "record-a"}); err != nil && call != 1 {
+				t.Errorf("encoding Core Create response: %s", err)
+			}
+		case "ListDataSetRecords":
+			mu.Lock()
+			current := exists
+			mu.Unlock()
+			rows := make([]interface{}, 0, 1)
+			total := 0
+			if current {
+				rows = append(rows, map[string]interface{}{
+					"DataSetId":           "dataset-test",
+					"DataSetRecordId":     "record-a",
+					"DataSetRecordValues": `{"tf_key":"record-a","tf_value":"value-a"}`,
+				})
+				total = 1
+			}
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"DataSetRecords": rows,
+				"PageSize":       dataSetRecordPageSize,
+				"TotalCount":     total,
+			}); err != nil {
+				t.Errorf("encoding Core List response: %s", err)
+			}
+		case "DeleteDataSetRecord":
+			if got := r.Form.Get("DataSetRecordIds"); got != `["record-a"]` {
+				t.Errorf("Core Delete record IDs = %q", got)
+			}
+			mu.Lock()
+			exists = false
+			deleteCalls++
+			mu.Unlock()
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+				t.Errorf("encoding Core Delete response: %s", err)
+			}
+		default:
+			t.Errorf("unexpected Core RPC action %q", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	dataSetRecordCreateUnitStartTLS(server)
+	t.Cleanup(func() {
+		server.CloseClientConnections()
+		server.Close()
+	})
+	endpoint := strings.TrimPrefix(server.URL, "https://")
+	t.Setenv("ALIBABA_CLOUD_ENDPOINT_CLOUD_SIEM", endpoint)
+	t.Setenv("NO_PROXY", endpoint)
+	t.Setenv("no_proxy", endpoint)
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	require.NoError(t, err)
+	endpoints := new(sync.Map)
+	client, err := tfclient.NewClient(&clientconfig.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "https",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	})
+	require.NoError(t, err)
+	endpoints.Store(dataSetRecordProduct, endpoint)
+
+	terraformPath, err := exec.LookPath("terraform")
+	if err != nil {
+		terraformPath = "/code/terraform-cli/1.17.2/terraform"
+	}
+	if _, err := os.Stat(terraformPath); err != nil {
+		t.Skipf("Terraform CLI is unavailable in this unit-test runner: %v", err)
+	}
+	t.Setenv("TF_ACC_TERRAFORM_PATH", terraformPath)
+	config := `
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+resource "alicloud_threat_detection_data_set_record" "default" {
+  data_set_id = "dataset-test"
+  data_set_record_values = jsonencode({
+    tf_key   = "record-a"
+    tf_value = "value-a"
+  })
+  timeouts {
+    create = "2s"
+    delete = "2s"
+  }
+}
+`
+	address := "alicloud_threat_detection_data_set_record.default"
+	provider := &dataSetRecordCoreProvider{client: client}
+	testresource.Test(t, testresource.TestCase{
+		IsUnitTest: true,
+		ProtoV5ProviderFactories: map[string]func() (tfprotov5.ProviderServer, error){
+			"alicloud": func() (tfprotov5.ProviderServer, error) {
+				return providerserver.NewProtocol5(provider)(), nil
+			},
+		},
+		Steps: []testresource.TestStep{
+			{
+				Config:      config,
+				ExpectError: regexp.MustCompile("recovered record identity"),
+			},
+			{
+				RefreshState:       true,
+				ExpectNonEmptyPlan: true,
+				RefreshPlanChecks: testresource.RefreshPlanChecks{
+					PostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(address, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Check: func(state *terraform.State) error {
+					rs := state.RootModule().Resources[address]
+					if rs == nil || rs.Primary == nil {
+						return fmt.Errorf("recovered Create state is absent")
+					}
+					if rs.Primary.ID != "dataset-test:record-a" || !rs.Primary.Tainted {
+						return fmt.Errorf("recovered Create state ID=%q tainted=%t", rs.Primary.ID, rs.Primary.Tainted)
+					}
+					return nil
+				},
+			},
+			{
+				Config: config,
+				Check: testresource.ComposeTestCheckFunc(
+					testresource.TestCheckResourceAttr(address, "id", "dataset-test:record-a"),
+					testresource.TestCheckResourceAttr(address, "data_set_record_id", "record-a"),
+					func(state *terraform.State) error {
+						rs := state.RootModule().Resources[address]
+						if rs == nil || rs.Primary == nil || rs.Primary.Tainted {
+							return fmt.Errorf("recovery Apply did not produce untainted state")
+						}
+						creates, deletes, current, _ := snapshot()
+						if creates != 3 || deletes != 1 || !current {
+							return fmt.Errorf("recovery Apply creates=%d deletes=%d exists=%t, want 3/1/true", creates, deletes, current)
+						}
+						return nil
+					},
+				),
+			},
+		},
+	})
+
+	creates, deletes, current, tokens := snapshot()
+	assert.Equal(t, 3, creates)
+	assert.Equal(t, 2, deletes)
+	assert.False(t, current)
+	require.Len(t, tokens, 3)
+	assert.NotEmpty(t, tokens[0])
+	assert.Equal(t, tokens[0], tokens[1])
+	assert.NotEmpty(t, tokens[2])
 }
 
 func dataSetRecordPage(count, totalCount int) map[string]interface{} {

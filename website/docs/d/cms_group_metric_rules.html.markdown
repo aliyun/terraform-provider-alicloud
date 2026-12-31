@@ -67,10 +67,10 @@ The rules supports the following attributes:
 * `metric_name` - (String) The name of the metric.
 * `namespace` - (String) The namespace of the service.
 * `no_effective_interval` - (String) The time period during which the alert rule is ineffective.
-* `period` - (Int) The aggregation period of the monitoring data. Unit: seconds. The value is an integral multiple of 60. Default value: `300`.
+* `period` - (Int) The aggregation period of the monitoring data. Unit: seconds. The value is an integral multiple of 60. Defaults to `300`.
 * `resources` - (String) The resources that are associated with the alert rule.
 * `rule_id` - (String) The ID of the alert rule.
-* `silence_time` - (Int) The mute period during which new alerts are not reported even if the alert trigger conditions are met. Unit: seconds. Default value: `86400`, which is equivalent to one day.
+* `silence_time` - (Int) The mute period during which new alerts are not reported even if the alert trigger conditions are met. Unit: seconds. Defaults to `86400`, which is equivalent to one day.
 * `source_type` - (String) The type of the alert rule. The value is fixed to METRIC, indicating an alert rule for time series metrics.
 * `status` - (String) The status of Group Metric Rule..
 * `webhook` -  (String) The callback URL.

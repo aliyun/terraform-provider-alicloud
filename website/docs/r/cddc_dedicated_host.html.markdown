@@ -91,9 +91,9 @@ The following arguments are supported:
 * `payment_type` - (Required, String) The payment type of the resource. Valid values: `Subscription`.
 * `period` - (Optional, String) The unit of the subscription duration. Valid values: `Year`, `Month`, `Week`.
 * `used_time` - (Optional, Int) The subscription duration of the host. Valid values:
-  * If the Period parameter is set to `Year`, the value of the UsedTime parameter ranges from `1` to `5`.
-  * If the Period parameter is set to `Month`, the value of the UsedTime parameter ranges from `1` to `9`.
-  * If the Period parameter is set to `Week`, the value of the UsedTime parameter ranges from `1`, `2` and `3`.
+  - If the Period parameter is set to `Year`, the value of the UsedTime parameter ranges from `1` to `5`.
+  - If the Period parameter is set to `Month`, the value of the UsedTime parameter ranges from `1` to `9`.
+  - If the Period parameter is set to `Week`, the value of the UsedTime parameter ranges from `1`, `2` and `3`.
 * `vswitch_id` - (Required, ForceNew, String) The ID of the vSwitch to which the host is connected.
 * `zone_id` - (Required, ForceNew, String) The ID of the zone.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.

@@ -5,9 +5,11 @@ import (
 )
 
 // ServicePackage registers the public ess (autoscaling) Resource and Data Source
-// types that were migrated from the flat alicloud root package. All factories are
-// SDKv2 handwritten returning *schema.Resource; alicloud_ess_schedule is a
-// deprecated alias that shares the same factory as alicloud_ess_scheduled_task.
+// types that were migrated from the flat alicloud root package. The migrated
+// factories are SDKv2 handwritten returning *schema.Resource;
+// alicloud_ess_schedule is a deprecated alias that shares the same factory as
+// alicloud_ess_scheduled_task. alicloud_ess_scaling_activities is a Framework
+// data source implemented in this package.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:     "Ess",
@@ -40,6 +42,9 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_ess_scaling_configurations", Factory: dataSourceAlicloudEssScalingConfigurations},
 			{TypeName: "alicloud_ess_lifecycle_hooks", Factory: dataSourceAlicloudEssLifecycleHooks},
 			{TypeName: "alicloud_ess_scheduled_tasks", Factory: dataSourceAlicloudEssScheduledTasks},
+		},
+		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_ess_scaling_activities", Factory: NewScalingActivitiesDataSource},
 		},
 	}
 }

@@ -103,7 +103,7 @@ resource "alicloud_slb_backend_server" "backend_server" {
 The following arguments are supported:
 
 * `load_balancer_id` - (Required, ForceNew, String) ID of the load balancer.
-* `backend_servers` - (Optional) A list of instances to added backend server in the SLB. It contains three sub-fields as `Block server` follows. See [`backend_servers`](#backend_servers) below.
+* `backend_servers` - (Optional, List) A list of instances to added backend server in the SLB. It contains three sub-fields as `Block server` follows. See [`backend_servers`](#backend_servers) below.
 * `delete_protection_validation` - (Optional, Bool, Available in 1.63.0+) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default to `false`.
 
 ---

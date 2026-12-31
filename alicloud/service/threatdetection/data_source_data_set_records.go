@@ -244,7 +244,8 @@ func (d *dataSetRecordsDataSource) read(ctx context.Context, req datasource.Read
 	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
-func dataSetRecordReadItems(ctx context.Context, dataSetId, recordFilter string, timeout time.Duration, policy helper.RetryPolicy, fetch func(context.Context) ([]map[string]interface{}, error)) ([]map[string]interface{}, bool, error) {
+// afterMissPublish is a test synchronization point for RetryWithPolicy's late callback.
+func dataSetRecordReadItems(ctx context.Context, dataSetId, recordFilter string, timeout time.Duration, policy helper.RetryPolicy, fetch func(context.Context) ([]map[string]interface{}, error), afterMissPublish ...func()) ([]map[string]interface{}, bool, error) {
 	type readResult struct {
 		items   []map[string]interface{}
 		visible bool
@@ -284,6 +285,9 @@ func dataSetRecordReadItems(ctx context.Context, dataSetId, recordFilter string,
 		}
 		miss := current
 		lastMiss.Store(&miss)
+		if len(afterMissPublish) > 0 && afterMissPublish[0] != nil {
+			afterMissPublish[0]()
+		}
 		return current, errDataSetRecordNotVisible
 	})
 	if ctx.Err() != nil {

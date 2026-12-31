@@ -62,11 +62,11 @@ ephemeral "alicloud_sts_token" "example" {
 
 The following arguments are supported:
 
-* `role_arn` - (Required) The ARN of the RAM role to assume, for example `acs:ram::123456789012345678:role/operator`. The role's trust policy must allow the current caller to assume it. The ARN can be built with the provider-defined [`arn_build`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/functions/arn_build) function, e.g. `provider::alicloud::arn_build("ram", "", "123456789012****", "role/operator")`.
-* `session_name` - (Required) The name of the role session, used to identify the session in audit logs. The assumed role user ARN takes the form `<role_arn>/<session_name>`.
-* `duration_seconds` - (Optional) The validity period of the credential, in seconds. Valid values are `900` to `43200`. The effective maximum is the role's `MaxSessionDuration`. When this field is omitted, the session is valid for 3600 seconds.
-* `policy` - (Optional) An inline policy, as a JSON string, that further restricts the permissions of the resulting session to a subset of the role's permissions.
-* `external_id` - (Optional) The external ID to include in the request, used when the role's trust policy requires a specific external ID.
+* `role_arn` - (Required, String) The ARN of the RAM role to assume, for example `acs:ram::123456789012345678:role/operator`. The role's trust policy must allow the current caller to assume it. The ARN can be built with the provider-defined [`arn_build`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/functions/arn_build) function, e.g. `provider::alicloud::arn_build("ram", "", "123456789012****", "role/operator")`.
+* `session_name` - (Required, String) The name of the role session, used to identify the session in audit logs. The assumed role user ARN takes the form `<role_arn>/<session_name>`.
+* `duration_seconds` - (Optional, Int) The validity period of the credential, in seconds. Valid values are `900` to `43200`. The effective maximum is the role's `MaxSessionDuration`. When this field is omitted, the session is valid for 3600 seconds.
+* `policy` - (Optional, String) An inline policy, as a JSON string, that further restricts the permissions of the resulting session to a subset of the role's permissions. See [Example Usage](#example-usage) for a sample inline policy.
+* `external_id` - (Optional, String) The external ID to include in the request, used when the role's trust policy requires a specific external ID.
 
 ## Attributes Reference
 

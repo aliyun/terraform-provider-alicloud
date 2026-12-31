@@ -72,6 +72,7 @@ resource "alicloud_oss_bucket_cname" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `bucket` - (Required, ForceNew, String) The bucket to which the custom domain name belongs
 * `certificate` - (Optional, List) The container for the certificate configuration. See [`certificate`](#certificate) below.
 * `delete_certificate` - (Optional, Bool) Whether to delete the certificate.
@@ -84,6 +85,7 @@ The following arguments are supported:
 ### `certificate`
 
 The certificate supports the following:
+
 * `cert_id` - (Optional, Computed, String) Certificate Identifier
 * `certificate` - (Optional, Sensitive, String) The certificate public key.
 * `private_key` - (Optional, Sensitive, String) The certificate private key.
@@ -91,6 +93,7 @@ The certificate supports the following:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as `<bucket>:<domain>`.
 * `certificate` - The container for the certificate configuration.
 * `status` - (String) Cname status

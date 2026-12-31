@@ -39,6 +39,13 @@ func ResourceCloudFirewallVpcFirewallControlPolicyOrder() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"old_order": {
+				Type:       schema.TypeString,
+				Optional:   true,
+				Deprecated: "Use 'acl_uuid' to identify the target access control policy. 'old_order' is deprecated and only sent as the OldOrder request parameter.",
+				// RequiredWith requires acl_uuid only when old_order is configured.
+				RequiredWith: []string{"acl_uuid"},
+			},
 			"order": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -65,8 +72,16 @@ func resourceVpcFirewallControlPolicyOrderCreate(d *schema.ResourceData, meta in
 	if v, ok := d.GetOk("vpc_firewall_id"); ok {
 		request["VpcFirewallId"] = v
 	}
-	if v, ok := d.GetOk("acl_uuid"); ok {
-		request["AclUuid"] = v
+	aclUuid, _ := d.Get("acl_uuid").(string)
+	if aclUuid == "" {
+		return fmt.Errorf("`acl_uuid` must be specified to identify the target VPC firewall access control policy")
+	}
+	request["AclUuid"] = aclUuid
+	if v, ok := d.GetOk("lang"); ok {
+		request["Lang"] = v
+	}
+	if v, ok := d.GetOk("old_order"); ok {
+		request["OldOrder"] = v
 	}
 
 	request["NewOrder"] = d.Get("order")
@@ -130,6 +145,12 @@ func resourceVpcFirewallControlPolicyOrderUpdate(d *schema.ResourceData, meta in
 	query = make(map[string]interface{})
 	request["VpcFirewallId"] = parts[0]
 	request["AclUuid"] = parts[1]
+	if v, ok := d.GetOk("lang"); ok {
+		request["Lang"] = v
+	}
+	if v, ok := d.GetOk("old_order"); ok {
+		request["OldOrder"] = v
+	}
 
 	if d.HasChange("order") {
 		update = true

@@ -51,8 +51,8 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.The value is formulated as ``.
 * `create_time` - (Int) The service trace creation timestamp, in milliseconds.
 * `service_trail` - Service trace configuration information.
-  - **on:** Open
-  - **off:** off.
+  - `on`: Open
+  - `off`: off.
 
 ---
 

@@ -141,6 +141,12 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  DataSourceVaults,
 			},
 		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_hbr_snapshot_expire_time",
+				Factory:  NewSnapshotExpireTimeResource,
+			},
+		},
 		DataSources: []conns.DataSource{
 			{
 				TypeName: "alicloud_hbr_protected_resources",

@@ -127,9 +127,9 @@ resource "alicloud_ecs_launch_template" "default" {
 The following arguments are supported:
 
 * `auto_renew` - (Optional, ForceNew, Computed, Bool, Available since v1.226.0) Specifies whether to enable auto-renewal for the instance. This parameter is valid only if `internet_charge_type` is set to `PrePaid`.
-* `auto_renew_period` - (Optional, ForceNew, Computed, Int, Available since v1.226.0) The auto-renewal period of the instance. Valid values when `period_unit` is set to `Month`: 1, 2, 3, 6, 12, 24, 36, 48, and 60. Default value: `1`.
+* `auto_renew_period` - (Optional, ForceNew, Computed, Int, Available since v1.226.0) The auto-renewal period of the instance. Valid values when `period_unit` is set to `Month`: 1, 2, 3, 6, 12, 24, 36, 48, and 60. Defaults to `1`.
 * `auto_release_time` - (Optional, String) Instance auto release time. The time is presented using the ISO8601 standard and in UTC time. The format is  YYYY-MM-DDTHH:MM:SSZ.
-* `data_disks` - (Optional) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
+* `data_disks` - (Optional, List) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
 * `deployment_set_id` - (Optional, String) The Deployment Set Id.
 * `description` - (Optional, String) Description of instance launch template version 1. It can be [2, 256] characters in length. It cannot start with "http://" or "https://". The default value is null.
 * `enable_vm_os_config` - (Optional, Bool) Whether to enable the instance operating system configuration.
@@ -147,10 +147,10 @@ The following arguments are supported:
   - Ignore this parameter for Windows instances. It is null by default. Even if you enter this parameter, only the  Password content is used.
   - The password logon method for Linux instances is set to forbidden upon initialization.
 * `launch_template_name` - (Optional, ForceNew, Computed, String) The name of Launch Template.
-* `network_interfaces` - (Optional) The list of network interfaces created with instance. See [`network_interfaces`](#network_interfaces) below.
+* `network_interfaces` - (Optional, List) The list of network interfaces created with instance. See [`network_interfaces`](#network_interfaces) below.
 * `network_type` - (Optional, String) Network type of the instance. Valid values: `classic`, `vpc`.
 * `password_inherit` - (Optional, Bool) Whether to use the password preset by the mirror.
-* `period_unit` - (Optional, ForceNew, Computed, String, Available since v1.226.0) The unit of the subscription period. Default value: `Month`. Valid values: `Week`, `Month`.
+* `period_unit` - (Optional, ForceNew, Computed, String, Available since v1.226.0) The unit of the subscription period. Defaults to `Month`. Valid values: `Week`, `Month`.
 * `period` - (Optional, ForceNew, Computed, Int) The subscription period of the instance. Unit: months. This parameter takes effect and is required only when InstanceChargeType is set to PrePaid. If the DedicatedHostId parameter is specified, the value of the Period parameter must be within the subscription period of the dedicated host.
   - When the `period_unit` is set to `Week`, the valid values of the Period parameter are `1`, `2`, `3`.
   - When the `period_unit` is set to `Month`, the valid values of the Period parameter are `1`, `2`, `3`, `6`, `12`, `24`, `36`, `48`, and `60`.
@@ -164,7 +164,7 @@ The following arguments are supported:
 * `spot_duration` - (Optional, String) The protection period of the preemptible instance. Unit: hours. Valid values: `0`, `1`, `2`, `3`, `4`, `5`, and `6`. Default to: `1`.
 * `spot_price_limit` - (Optional, Float) Sets the maximum hourly instance price. Supports up to three decimal places.
 * `spot_strategy` - (Optional, String) The spot strategy for a Pay-As-You-Go instance. This parameter is valid and required only when InstanceChargeType is set to PostPaid. Valid values: `NoSpot`, `SpotAsPriceGo`, `SpotWithPriceLimit`.
-* `system_disk` - (Optional, Computed) The System Disk. See [`system_disk`](#system_disk) below.
+* `system_disk` - (Optional, Computed, List) The System Disk. See [`system_disk`](#system_disk) below.
 * `template_resource_group_id` - (Optional, ForceNew, String) The template resource group id.
 * `user_data` - (Optional, Computed, String) The custom data of the instance, which is a script that runs when the instance starts. The value must be Base64-encoded, and the provider does not encode it. The raw data can be up to 32 KB. This parameter conflicts with `userdata`, which has been deprecated from version 1.120.0; use `user_data` instead. For example, `ZWNobyBoZWxsbyBlY3Mh` is the Base64-encoded content of `echo hello ecs!`.
 * `version_description` - (Optional, String) The description of the launch template version. The description must be 2 to 256 characters in length and cannot start with http:// or https://.
@@ -172,13 +172,13 @@ The following arguments are supported:
 * `vswitch_id` - (Optional, String) When creating a VPC-Connected instance, you must specify its VSwitch ID.
 * `zone_id` - (Optional, Computed, String) The zone ID of the instance.
 * `http_endpoint` - (Optional, Computed, String) Whether to enable access to instance metadata. Valid values:
-  - enabled: Enabled.
-  - disabled: Disabled.
+  - `enabled`: Enabled.
+  - `disabled`: Disabled.
 
   -> **NOTE:** From version 1.260.0, `http_endpoint` can be modified.
 * `http_tokens` - (Optional, Computed, String) Whether to use the hardened mode (IMDSv2) when accessing instance metadata. Valid values:
-  - optional: Not mandatory.
-  - required: Mandatory. After this value is set, the normal mode cannot access instance metadata.
+  - `optional`: Not mandatory.
+  - `required`: Mandatory. After this value is set, the normal mode cannot access instance metadata.
 
   -> **NOTE:** From version 1.260.0, `http_tokens` can be modified.
 * `http_put_response_hop_limit` - (Optional, Computed, Int) The HTTP PUT response hop limit required for instance metadata requests. Valid values: `1` to `64`.
@@ -209,7 +209,7 @@ The system_disk supports the following:
 * `description` - (Optional, Computed, String) System disk description. It cannot begin with http:// or https://.
 * `iops` - (Optional, String) The Iops.
 * `name` - (Optional, Computed, String) System disk name. The name is a string of 2 to 128 characters. It must begin with an English or a Chinese character. It can contain A-Z, a-z, Chinese characters, numbers, periods (.), colons (:), underscores (_), and hyphens (-).
-* `performance_level` - (Optional, Computed, String) The performance level of the ESSD used as the system disk. Valid Values: `PL0`, `PL1`, `PL2`, and `PL3`. Default to: `PL0`.
+* `performance_level` - (Optional, Computed, String) The performance level of the ESSD used as the system disk. Valid values: `PL0`, `PL1`, `PL2`, and `PL3`. Default to: `PL0`.
 * `size` - (Optional, Computed, Int) Size of the system disk, measured in GB. Value range: [20, 500].
 * `encrypted` - (Optional, Bool) Specifies whether the system disk is encrypted.
 * `kms_key_id` - (Optional, String, Available since v1.252.0) The ID of the KMS key to use for the system disk.
@@ -263,7 +263,7 @@ The data_disks supports the following:
 
 The image_options supports the following:
 
-* `login_as_non_root` - (Optional, Bool) Specifies whether the instance that uses the image supports logons of the ecs-user user. Default value: `false`. Valid values: `true`,`false`.
+* `login_as_non_root` - (Optional, Bool) Specifies whether the instance that uses the image supports logons of the ecs-user user. Defaults to `false`. Valid values: `true`,`false`.
 
 ## Attributes Reference
 

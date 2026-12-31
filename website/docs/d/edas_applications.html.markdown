@@ -36,6 +36,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - (List) A list of application IDs.
 * `names` - (List) A list of applications names.
 * `applications` - A list of applications.

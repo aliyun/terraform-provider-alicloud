@@ -11,8 +11,12 @@ func ServicePackage() conns.ServicePackage {
 		Category: "PAI Workspace",
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_pai_workspace_config", Factory: NewConfigResource},
+			{TypeName: "alicloud_pai_workspace_dataset_job_config", Factory: NewDatasetJobConfigResource},
 			{TypeName: "alicloud_pai_workspace_product", Factory: NewProductResource},
 			{TypeName: "alicloud_pai_workspace_default_workspace", Factory: NewDefaultWorkspaceResource},
+			{TypeName: "alicloud_pai_workspace_resource", Factory: NewPaiWorkspaceResourceResource},
+			{TypeName: "alicloud_pai_workspace_permission", Factory: NewPermissionResource},
+			{TypeName: "alicloud_pai_workspace_image", Factory: NewImageResource},
 		},
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_pai_workspace_workspace", Factory: ResourcePaiWorkspaceWorkspace},

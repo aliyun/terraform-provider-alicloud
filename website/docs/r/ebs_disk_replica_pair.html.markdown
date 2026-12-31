@@ -95,7 +95,7 @@ The following arguments are supported:
   - 51200 Kbps: equal to 50 Mbps.
   - 102400 Kbps: equal to 100 Mbps.
 
-Default value: `10240`.
+Defaults to `10240`.
 This parameter cannot be specified when the ChargeType value is PayAsYouGo The system value is 0, which indicates that the disk is dynamically allocated according to data write changes during asynchronous replication.
 
 * `description` - (Optional, String) The description of the asynchronous replication relationship. 2 to 256 English or Chinese characters in length and cannot start with `http://` or `https`.
@@ -105,26 +105,26 @@ This parameter cannot be specified when the ChargeType value is PayAsYouGo The s
 * `disk_id` - (Required, ForceNew, String) The ID of the primary disk.
 * `disk_replica_pair_name` - (Optional, Computed, String, Available since v1.245.0) The name of the asynchronous replication relationship. The length must be 2 to 128 characters in length and must start with a letter or Chinese name. It cannot start with `http://` or `https`. It can contain Chinese, English, numbers, half-width colons (:), underscores (_), half-width periods (.), or dashes (-).
 * `one_shot` - (Optional, Bool, Available since v1.245.0) Whether to synchronize immediately. Value range:
-  - true: Start data synchronization immediately.
-  - false: Data Synchronization starts after the RPO time period.
+  - `true`: Start data synchronization immediately.
+  - `false`: Data Synchronization starts after the RPO time period.
 
-Default value: `false`.
+Defaults to `false`.
 
-* `payment_type` - (Optional, ForceNew, Computed, String) The payment type of the resource. Supported values:
+* `payment_type` - (Optional, ForceNew, Computed, String) The payment type of the resource. Defaults to `POSTPAY`. Supported values:
   - `PREPAY`: Subscription.
-  - `POSTPAY`: Pay-as-you-go (default).
+  - `POSTPAY`: Pay-as-you-go.
 * `period` - (Optional, Int) The purchase duration of the asynchronous replication relationship. This parameter is required when 'ChargeType = PrePay. The duration unit is specified by'periodunit', and the value range is:
   - When 'PeriodUnit = Week', the value range of this parameter is 1, 2, 3, and 4.
   - When 'PeriodUnit = Month', the value range of this parameter is 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 48, 60.
 * `period_unit` - (Optional, String) The unit of the purchase time of the asynchronous replication relationship. Value range:
-  - Week: Week.
-  - Month: Month.
+  - `Week`: Week.
+  - `Month`: Month.
 
-Default value: `Month`.
+Defaults to `Month`.
 
 * `rpo` - (Optional, ForceNew, Computed, Int) The RPO value set by the consistency group in seconds. Currently only 900 seconds are supported.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group
-* `reverse_replicate` - (Optional, Bool, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Valid values: `true` and `false`. Default value: `true`.
+* `reverse_replicate` - (Optional, Bool, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Defaults to `true`. Valid values: `true` and `false`.
 * `source_zone_id` - (Required, ForceNew, String) The ID of the zone to which the production site belongs.
 * `tags` - (Optional, Map, Available since v1.245.0) The tag of the resource
 

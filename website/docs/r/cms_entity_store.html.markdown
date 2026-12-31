@@ -44,6 +44,7 @@ resource "alicloud_cms_entity_store" "default" {
 The following arguments are supported:
 
 * `workspace_name` - (Required, ForceNew, String) The name of the CMS workspace the entity store belongs to. The entity store is a singleton of its workspace, so the value is immutable after creation and changing it replaces the resource. The workspace must exist before the entity store is created.
+* `dry_run` - (Optional, Bool, Available since v2.9.0) Whether to only pre-check the initial create request. When `true`, `CreateEntityStore` validates the request without creating or changing the entity store and returns `DryRunOperation`; the Terraform apply fails with that error and does not persist this resource. Applying `true` to an existing managed entity store returns an error without changing or deleting it. When `false` or omitted, the entity store is created normally. Switching between `false` and omitted only updates the local request setting and does not replace the entity store. When an existing entity store is updated or replaced, `dry_run` must be known during planning so an unresolved value cannot delete the old object before resolving to `true`. The API does not return this value, so it must be manually configured after import when required.
 * `timeouts` - (Optional, Block) Configures operation timeouts. See [`timeouts`](#timeouts) below.
 
 ---

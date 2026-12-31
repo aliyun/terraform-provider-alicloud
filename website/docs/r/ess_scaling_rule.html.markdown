@@ -125,9 +125,9 @@ The following arguments are supported:
   - `PercentChangeInCapacity`: It is used to increase or decrease a specified proportion of ECS instances.
   - `TotalCapacity`: It is used to adjust the quantity of ECS instances in the current scaling group to a specified value.
 * `adjustment_value` - (Optional, Int) The number of ECS instances to be adjusted in the scaling rule. This parameter is required and applicable only to simple scaling rules. The number of ECS instances to be adjusted in a single scaling activity cannot exceed 500. Value range:
-  - QuantityChangeInCapacity：(0, 500] U (-500, 0]
-  - PercentChangeInCapacity：[0, 10000] U [-100, 0]
-  - TotalCapacity：[0, 1000]
+  - `QuantityChangeInCapacity`: (0, 500] U (-500, 0]
+  - `PercentChangeInCapacity`: [0, 10000] U [-100, 0]
+  - `TotalCapacity`: [0, 1000]
 * `scaling_rule_name` - (Optional, Computed, String) Name shown for the scaling rule, which must contain 2-64 characters (English or Chinese), starting with numbers, English letters or Chinese characters, and can contain number, underscores `_`, hypens `-`, and decimal point `.`. If this parameter value is not specified, the default value is scaling rule id.
 * `cooldown` - (Optional, Int) The cooldown time of the scaling rule. This parameter is applicable only to simple scaling rules. Value range: [0, 86,400], in seconds. The default value is empty，if not set, the return value will be 0, which is the default value of integer.
 * `scaling_rule_type` - (Optional, ForceNew, String, Available since v1.58.0) The scaling rule type, either "SimpleScalingRule", "TargetTrackingScalingRule", "StepScalingRule", "PredictiveScalingRule". Default to `SimpleScalingRule`.
@@ -138,8 +138,8 @@ The following arguments are supported:
 * `metric_name` - (Optional, String, Available since v1.58.0) A CloudMonitor metric name.
 * `target_value` - (Optional, Float, Available since v1.58.0) The target value for the metric.
 * `disable_scale_in` - (Optional, Bool, Available since v1.58.0) Indicates whether scale in by the target tracking policy is disabled. Default to `false`.
-* `step_adjustment` - (Optional, Available since v1.58.0) Steps for StepScalingRule. See [`step_adjustment`](#step_adjustment) below.
-* `alarm_dimension` - (Optional, ForceNew, Available since v1.216.0) AlarmDimension for StepScalingRule. See [`alarm_dimension`](#alarm_dimension) below.
+* `step_adjustment` - (Optional, List, Available since v1.58.0) Steps for StepScalingRule. See [`step_adjustment`](#step_adjustment) below.
+* `alarm_dimension` - (Optional, ForceNew, List, Available since v1.216.0) AlarmDimension for StepScalingRule. See [`alarm_dimension`](#alarm_dimension) below.
 * `predictive_scaling_mode` - (Optional, Computed, String, Available since v1.222.0) The mode of the predictive scaling rule. Valid values: `PredictAndScale`, `PredictOnly`.
 * `initial_max_size` - (Optional, Computed, Int, Available since v1.222.0) The maximum number of ECS instances that can be added to the scaling group. If you specify InitialMaxSize, you must also specify PredictiveValueBehavior.
 * `predictive_value_behavior` - (Optional, Computed, String, Available since v1.222.0) The action on the predicted maximum value. Valid values: `MaxOverridePredictiveValue`, `PredictiveValueOverrideMax`, `PredictiveValueOverrideMaxWithBuffer`.
@@ -147,7 +147,8 @@ The following arguments are supported:
 * `predictive_task_buffer_time` - (Optional, Computed, Int, Available since v1.222.0) The amount of buffer time before the prediction task runs. By default, all prediction tasks that are automatically created by a predictive scaling rule run on the hour. You can specify a buffer time to run prediction tasks and prepare resources in advance. Valid values: `0` to `60`. Unit: minutes.
 * `hybrid_monitor_namespace` - (Optional, String, Available since v1.245.0) The ID of the Hybrid Cloud Monitoring metric repository.
 * `metric_type` - (Optional, Computed, String, Available since v1.245.0) The type of the metric. Valid values: `system`, `custom`, `hybrid`.
-* `hybrid_metrics` - (Optional, Available since v1.245.0) The Hybrid Cloud Monitoring metrics. See [`hybrid_metrics`](#hybrid_metrics) below.
+* `hybrid_metrics` - (Optional, List, Available since v1.245.0) The Hybrid Cloud Monitoring metrics. See [`hybrid_metrics`](#hybrid_metrics) below.
+* `alarm_options` - (Optional, Computed, List, Available since v2.9.0) Alarm options for a target tracking scaling rule. See [`alarm_options`](#alarm_options) below.
 
 ---
 
@@ -169,7 +170,7 @@ The HybridMetrics mapping supports the following:
 * `metric_name` - (Optional, String) The name of the Hybrid Cloud Monitoring metric.
 * `statistic` - (Optional, String) The statistical method of the metric value. Valid values: `Average`, `Minimum`, `Maximum`.
 * `expression` - (Optional, String) The metric expression that consists of multiple Hybrid Cloud Monitoring metrics. It calculates a result used to trigger scaling events. The expression must comply with the Reverse Polish Notation (RPN) specification, and the operators can only be + - × /.
-* `dimensions` - (Optional) The structure of volumeMounts.
+* `dimensions` - (Optional, List) The structure of volumeMounts.
   See [`dimensions`](#hybrid_metrics-dimensions) below for details.
 
 ---
@@ -190,12 +191,31 @@ The alarmDimension mapping supports the following:
 * `dimension_key` - (Optional, String) The dimension key of the metric.
 * `dimension_value` - (Optional, ForceNew, String) The dimension value of the metric.
 
+---
+
+### `alarm_options`
+
+The `alarm_options` mapping supports the following. It takes effect only when `scaling_rule_type` is `TargetTrackingScalingRule`.
+
+* `period` - (Optional, Int, Available since v2.9.0) The period, in seconds, for collecting metric data. Valid values:
+  - `15`.
+  - `60`.
+  - `120`.
+  - `300`.
+  - `900`.
+  Defaults to `60`.
+
+An empty `alarm_options {}` block uses the default period `60`. Removing a configured block explicitly resets the remote period to `60`; updating unrelated arguments does not send `AlarmOptions.Period`. If a legacy state has no `alarm_options_configured` marker, first apply once with the intended `alarm_options` block to record the configuration intent before removing it; declaring a block that matches the remote period does not change that period.
+
+Terraform reads and imports `period` from the associated alarm tasks. When the block is configured, remote period changes are detected as drift. If no associated alarm period is returned, or if the alarms report different periods, Terraform clears the configured block so that the next plan can restore a single value.
+
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The scaling rule ID.
 * `ari` - (Computed, String) The unique identifier of the scaling rule.
+* `alarm_options_configured` - (Bool, Available since v2.9.0) Whether the configuration declares `alarm_options`. This read-only marker distinguishes explicit block removal from an imported or externally managed period, which is preserved while the block is absent.
 
 ## Import
 

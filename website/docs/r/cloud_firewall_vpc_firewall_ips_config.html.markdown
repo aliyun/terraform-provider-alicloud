@@ -57,10 +57,10 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_vpc_firewall_ips_conf
 
 The following arguments are supported:
 
-* `basic_rules` - (Required, Int) Base rule switch. Value:
+* `basic_rules` - (Required, Int) Base rule switch. Valid values:
   - `1`: on.
   - `0`: Off.
-* `enable_all_patch` - (Required, Int) Virtual patch switch. Value:
+* `enable_all_patch` - (Required, Int) Virtual patch switch. Valid values:
   - `1`: on.
   - `0`: Off.
 * `lang` - (Optional, String) Language
@@ -75,7 +75,7 @@ The following arguments are supported:
   - `1`: Loose rule group.
   - `2`: Medium rule group.
   - `3`: Strict rule group.
-* `run_mode` - (Required, Int) IPS defense mode. Value:
+* `run_mode` - (Required, Int) IPS defense mode. Valid values:
   - `1`: Intercept mode.
   - `0`: Observation mode.
 * `vpc_firewall_id` - (Required, ForceNew, String) The ID of the VPC firewall instance. Value:

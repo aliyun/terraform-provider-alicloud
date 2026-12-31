@@ -6,9 +6,12 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/denverdino/aliyungo/common"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
@@ -38,14 +41,57 @@ const (
 	diskPoolDeletedWaiterStatus = "Deleted"
 )
 
-// diskPoolWriteRetryPolicy retries the 403 OperationDenied.InvalidStatus the
-// service returns while the DiskPool is in a transient lifecycle state that
-// denies the write — a destroy retried while the previous delete is still
-// Deleting, or an update racing a concurrent lifecycle operation. The CRM
-// marks the code transient, so the write policy retries it within the
-// operation timeout instead of failing the apply/destroy outright (formal
-// review F-04).
-var diskPoolWriteRetryPolicy = helper.DefaultWritePolicy().WithExtraCodes("OperationDenied.InvalidStatus")
+// diskPoolRetryableErrorCodes are the exact 403 codes a DiskPool write retries
+// before it executes: OperationDenied.InvalidStatus (the DiskPool lifecycle
+// status denies the write; the product marks it transient) and
+// LastTokenProcessing (documented by the public API: a request with the same
+// ClientToken is still executing and should be retried later).
+var diskPoolRetryableErrorCodes = map[string]struct{}{
+	"OperationDenied.InvalidStatus": {},
+	"LastTokenProcessing":           {},
+}
+
+// diskPoolRetryableError matches those codes exactly. WithExtraCodes cannot be
+// used here: its shared matcher treats an expected code as a prefix of the
+// observed one, so the public terminal OperationDenied would also retry.
+func diskPoolRetryableError(err error) bool {
+	if err == nil {
+		return false
+	}
+	switch e := err.(type) {
+	case *tea.SDKError:
+		_, ok := diskPoolRetryableErrorCodes[tea.StringValue(e.Code)]
+		return ok
+	case *errors.ServerError:
+		_, ok := diskPoolRetryableErrorCodes[e.ErrorCode()]
+		return ok
+	case *errs.ProviderError:
+		_, ok := diskPoolRetryableErrorCodes[e.ErrorCode()]
+		return ok
+	case *common.Error:
+		_, ok := diskPoolRetryableErrorCodes[e.Code]
+		return ok
+	case *errs.ComplexError:
+		return diskPoolRetryableError(e.Cause)
+	default:
+		return false
+	}
+}
+
+// diskPoolWriteRetryPolicy covers the idempotent DiskPool writes (Update,
+// ModifyDiskPoolAttribute and Delete). Besides the transient infrastructure and
+// 5xx budgets, it retries the two pre-execution 403 codes in
+// diskPoolRetryableErrorCodes within the operation budget.
+var diskPoolWriteRetryPolicy = helper.DefaultWritePolicy().WithExtraRetryable(diskPoolRetryableError)
+
+// diskPoolCreateRetryPolicy keeps Create replay-safe. The public ClientToken
+// contract only describes a client request identifier and gives no dedup
+// scope, validity window or response-recovery guarantee, so Create follows
+// NonIdempotentWritePolicy: only pre-execution rejections (throttling and the
+// two retryable 403 codes) retry within the operation budget, while 5xx and
+// transport errors are returned immediately to avoid creating a duplicate
+// DiskPool.
+var diskPoolCreateRetryPolicy = helper.NonIdempotentWritePolicy().WithExtraRetryable(diskPoolRetryableError)
 
 // GetDiskPool reports a missing DiskPool through either code, so all are
 // matched before a NotFound error is synthesized. NoSuchResource is what the
@@ -66,15 +112,12 @@ func (s *EbsService) diskPoolRpcPost(ctx context.Context, action string, request
 	return response, err
 }
 
-// CreateDiskPool creates a DiskPool. ClientToken is the standard idempotency
-// parameter of Alibaba Cloud OpenAPIs: the resource builds it once per
-// operation, outside the retry closure, so it stays stable across retries of
-// the same request — the server-side dedup contract. The write retry policy
-// therefore applies and retries the transient 403 OperationDenied.InvalidStatus
-// like Update/Delete do, instead of failing a create that raced a concurrent
-// lifecycle operation (AI review 269582257, formal review F-04).
+// CreateDiskPool creates a DiskPool. ClientToken identifies the request
+// across retries of the same attempt but the public contract does not promise
+// idempotent replay, so the conservative create policy retries only
+// pre-execution rejections and never replays an ambiguous 5xx or timeout.
 func (s *EbsService) CreateDiskPool(ctx context.Context, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
-	return s.diskPoolRpcPost(ctx, "CreateDiskPool", request, timeout, diskPoolWriteRetryPolicy)
+	return s.diskPoolRpcPost(ctx, "CreateDiskPool", request, timeout, diskPoolCreateRetryPolicy)
 }
 
 // DescribeDiskPool returns the DiskPool object. A missing DiskPool is reported
@@ -129,24 +172,28 @@ func (s *EbsService) ListDiskPools(ctx context.Context, request map[string]inter
 	return response, err
 }
 
-// UpdateDiskPool updates the DiskPool capacity (and type when it changes). A
-// retried update re-requests the same target capacity, so re-applying it
-// converges on the same desired state and the standard idempotent write
-// policy applies (review F-12). The write policy also retries the transient
-// 403 OperationDenied.InvalidStatus the service returns while the DiskPool is
-// in a lifecycle state that denies the update (formal review F-04).
+// UpdateDiskPool updates the DiskPool capacity. A retried update re-requests
+// the same absolute target capacity, so re-applying it converges on the same
+// desired state and the idempotent write policy applies. The policy also
+// retries the pre-execution 403 codes OperationDenied.InvalidStatus and
+// LastTokenProcessing.
 func (s *EbsService) UpdateDiskPool(ctx context.Context, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
 	return s.diskPoolRpcPost(ctx, "UpdateDiskPool", request, timeout, diskPoolWriteRetryPolicy)
 }
 
+// ModifyDiskPoolAttribute updates the DiskPool auto-resize policy. A retried
+// call re-sends the same complete target policy, so the idempotent write policy
+// applies and retries the pre-execution 403 codes OperationDenied.InvalidStatus
+// and LastTokenProcessing.
+func (s *EbsService) ModifyDiskPoolAttribute(ctx context.Context, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
+	return s.diskPoolRpcPost(ctx, "ModifyDiskPoolAttribute", request, timeout, diskPoolWriteRetryPolicy)
+}
+
 // DeleteDiskPool deletes the DiskPool. A missing DiskPool counts as a successful
-// delete so repeated destroys converge. The write policy retries the transient
-// 403 OperationDenied.InvalidStatus the service returns while the DiskPool is
-// still in a lifecycle state that denies the delete — for example a destroy
-// retried after a delete wait timeout while the previous delete is still
-// Deleting (formal review F-04). ClientToken is the contract's idempotency
-// parameter: it is built once per delete call, before the retry closure, so
-// every retry of the same delete reuses it (formal review F-04).
+// delete so repeated destroys converge. The write policy retries the
+// pre-execution 403 codes OperationDenied.InvalidStatus and
+// LastTokenProcessing. ClientToken is built once per delete call, before the
+// retry closure, so every retry of the same delete reuses it.
 func (s *EbsService) DeleteDiskPool(ctx context.Context, id, regionId string, timeout time.Duration) error {
 	request := map[string]interface{}{
 		"DiskPoolId":  id,

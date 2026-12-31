@@ -18,6 +18,7 @@ import (
 	"github.com/aliyun/credentials-go/credentials"
 	clientpkg "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	clientconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
@@ -25,6 +26,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
+
+const esaOriginProtectionContractTransientMessage = "Failed to call the service. Try again later or contact technical support."
 
 func esaOriginProtectionSDKErr(code, message string, status int) error {
 	return &tea.SDKError{
@@ -34,7 +37,28 @@ func esaOriginProtectionSDKErr(code, message string, status int) error {
 	}
 }
 
-// Create reconciles remote state before every replay, so it uses the bounded write policy without weakening terminal 4xx handling.
+func esaOriginProtectionFastRetryBackoff(t *testing.T) {
+	t.Helper()
+	origCreate, origUpdate, origRead, origDelete := esaOriginProtectionCreatePolicy, esaOriginProtectionUpdatePolicy, esaOriginProtectionReadPolicy, esaOriginProtectionDeletePolicy
+	fasten := func(p helper.RetryPolicy) helper.RetryPolicy {
+		p.InitialBackoff = time.Millisecond
+		p.BackoffStep = time.Millisecond
+		p.MaxBackoff = time.Millisecond
+		return p
+	}
+	esaOriginProtectionCreatePolicy = fasten(origCreate)
+	esaOriginProtectionUpdatePolicy = fasten(origUpdate)
+	esaOriginProtectionReadPolicy = fasten(origRead)
+	esaOriginProtectionDeletePolicy = fasten(origDelete)
+	t.Cleanup(func() {
+		esaOriginProtectionCreatePolicy = origCreate
+		esaOriginProtectionUpdatePolicy = origUpdate
+		esaOriginProtectionReadPolicy = origRead
+		esaOriginProtectionDeletePolicy = origDelete
+	})
+}
+
+// Create reconciles remote state before every replay and keeps the non-idempotent write budgets without weakening terminal 4xx handling.
 func TestUnitAliCloudESAOriginProtectionRetryClassification(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -42,14 +66,20 @@ func TestUnitAliCloudESAOriginProtectionRetryClassification(t *testing.T) {
 		createWant helper.RetryErrorClass
 		updateWant helper.RetryErrorClass
 	}{
-		{"internalException", esaOriginProtectionSDKErr("InternalException", "Failed to call the service. Try again later or contact technical support.", 400), helper.RetryClassCustom, helper.RetryClassCustom},
+		{"functionArgError", esaOriginProtectionSDKErr("FunctionArgError", "Failed to check the configured function parameters.", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
+		{"internalException", esaOriginProtectionSDKErr("InternalException", esaOriginProtectionContractTransientMessage, 400), helper.RetryClassCustom, helper.RetryClassCustom},
+		{"internalExceptionNonContractMessage", esaOriginProtectionSDKErr("InternalException", "Invalid request context.", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
+		{"internalExceptionZeroStatus", &tea.SDKError{Code: tea.String("InternalException"), Message: tea.String(esaOriginProtectionContractTransientMessage)}, helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
+		{"invalidParameterConfigs", esaOriginProtectionSDKErr("InvalidParameter.Configs", "Invalid parameter configurations.", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
+		{"invalidParameterPrefixCollision", esaOriginProtectionSDKErr("InvalidParameter", "bad parameter", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
+		{"internalPrefixCollision", esaOriginProtectionSDKErr("Internal", "partial code", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
+		{"embeddedCodeInMessage", &tea.SDKError{Code: tea.String("UnknownCode"), Message: tea.String("InvalidParameter.Configs"), StatusCode: tea.Int(400)}, helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
+		{"embeddedCodeInData", &tea.SDKError{Code: tea.String("UnknownCode"), Message: tea.String("bad"), Data: tea.String("InvalidParameter.Configs"), StatusCode: tea.Int(400)}, helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
 		{"functionConflict", esaOriginProtectionSDKErr("FunctionConflict", "feature configuration conflicts", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
 		{"configConflicts", esaOriginProtectionSDKErr("ConfigConflicts", "duplicate configuration", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
-		{"functionArgError", esaOriginProtectionSDKErr("FunctionArgError", "invalid function parameters", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
 		{"functionArgConflict", esaOriginProtectionSDKErr("FunctionArgConflict.OriginProtection", "mutually exclusive", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
 		{"functionQuotaCheckFailed", esaOriginProtectionSDKErr("FunctionQuotaCheckFailed", "quota", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
 		{"argQuotaCheckFailed", esaOriginProtectionSDKErr("ArgQuotaCheckFailed", "quota", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
-		{"invalidParameterConfigs", esaOriginProtectionSDKErr("InvalidParameter.Configs", "bad config", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
 		{"originProtectionNotExist", esaOriginProtectionSDKErr("OriginProtectionNotExist", "not configured", 400), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
 		{"siteNotFound", esaOriginProtectionSDKErr("SiteNotFound", "site not found", 404), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
 
@@ -57,6 +87,14 @@ func TestUnitAliCloudESAOriginProtectionRetryClassification(t *testing.T) {
 		{"throttling", esaOriginProtectionSDKErr("Throttling", "throttled", 400), helper.RetryClassThrottling, helper.RetryClassThrottling},
 		{"messageCode5xx", esaOriginProtectionSDKErr("SomeCode", "code: 500, boom", 400), helper.RetryClassServer5xx, helper.RetryClassServer5xx},
 		{"serviceUnavailable", esaOriginProtectionSDKErr("ServiceUnavailable", "unavailable", 503), helper.RetryClassTransientInfra, helper.RetryClassTransientInfra},
+
+		// Only HTTP 400 InternalException with the contract message takes the custom
+		// class; other statuses keep the bounded shared classes or stay terminal.
+		{"internalExceptionOn500", esaOriginProtectionSDKErr("InternalException", esaOriginProtectionContractTransientMessage, 500), helper.RetryClassServer5xx, helper.RetryClassServer5xx},
+		{"internalExceptionOn503", esaOriginProtectionSDKErr("InternalException", esaOriginProtectionContractTransientMessage, 503), helper.RetryClassTransientInfra, helper.RetryClassTransientInfra},
+		{"functionArgErrorOn500", esaOriginProtectionSDKErr("FunctionArgError", "Failed to check the configured function parameters.", 500), helper.RetryClassServer5xx, helper.RetryClassServer5xx},
+		{"invalidParameterConfigsOn503", esaOriginProtectionSDKErr("InvalidParameter.Configs", "Invalid parameter configurations.", 503), helper.RetryClassTransientInfra, helper.RetryClassTransientInfra},
+		{"internalExceptionOn200Body", esaOriginProtectionSDKErr("InternalException", esaOriginProtectionContractTransientMessage, 200), helper.RetryClassNonRetryable, helper.RetryClassNonRetryable},
 	}
 
 	for _, c := range cases {
@@ -70,13 +108,31 @@ func TestUnitAliCloudESAOriginProtectionRetryClassification(t *testing.T) {
 				t.Fatalf("update policy ClassifyRetryError(%s) = %v, want %v", c.name, got, c.updateWant)
 			}
 		})
-		t.Run("recoveryRead/"+c.name, func(t *testing.T) {
-			want := c.updateWant
-			if got := helper.ClassifyRetryError(c.err, esaOriginProtectionRecoveryReadPolicy.ExtraRetryable); got != want {
-				t.Fatalf("recovery read policy ClassifyRetryError(%s) = %v, want %v", c.name, got, want)
+		t.Run("delete/"+c.name, func(t *testing.T) {
+			if got := helper.ClassifyRetryError(c.err, esaOriginProtectionDeletePolicy.ExtraRetryable); got != c.updateWant {
+				t.Fatalf("delete policy ClassifyRetryError(%s) = %v, want %v", c.name, got, c.updateWant)
+			}
+		})
+		t.Run("read/"+c.name, func(t *testing.T) {
+			if got := helper.ClassifyRetryError(c.err, esaOriginProtectionReadPolicy.ExtraRetryable); got != c.updateWant {
+				t.Fatalf("read policy ClassifyRetryError(%s) = %v, want %v", c.name, got, c.updateWant)
 			}
 		})
 	}
+
+	t.Run("complex-error-wrapping-contract-transient-retries", func(t *testing.T) {
+		wrapped := errs.ComplexError{Cause: esaOriginProtectionSDKErr("InternalException", esaOriginProtectionContractTransientMessage, 400)}
+		if !esaOriginProtectionIsTransientRetryCode(&wrapped) || !esaOriginProtectionIsTransientRetryCode(wrapped) {
+			t.Fatal("complex error wrapping a contract transient error must retry")
+		}
+		wrappedNonContract := errs.ComplexError{Cause: esaOriginProtectionSDKErr("InternalException", "Invalid request context.", 400)}
+		if esaOriginProtectionIsTransientRetryCode(&wrappedNonContract) || esaOriginProtectionIsTransientRetryCode(wrappedNonContract) {
+			t.Fatal("complex error wrapping InternalException without the contract message must not retry")
+		}
+		if esaOriginProtectionIsTransientRetryCode(nil) {
+			t.Fatal("nil error must not be classified as transient")
+		}
+	})
 }
 
 // TestUnitAliCloudESAOriginProtectionRetryGate pins bounded 5xx, transport, throttling, and contract-code retries with terminal 4xx rejection.
@@ -95,8 +151,10 @@ func TestUnitAliCloudESAOriginProtectionRetryGate(t *testing.T) {
 		wantServer5xxAttempts int
 		wantTransientAttempts int
 	}{
-		{"create", fast(esaOriginProtectionCreatePolicy), 2, 4},
+		{"create", fast(esaOriginProtectionCreatePolicy), 1, 1},
 		{"update", fast(esaOriginProtectionUpdatePolicy), 2, 4},
+		{"delete", fast(esaOriginProtectionDeletePolicy), 2, 4},
+		{"read", fast(esaOriginProtectionReadPolicy), 3, 4},
 	}
 
 	run := func(policy helper.RetryPolicy, failFor func(attempt int) error) (int, error) {
@@ -123,7 +181,8 @@ func TestUnitAliCloudESAOriginProtectionRetryGate(t *testing.T) {
 	}
 
 	terminal := esaOriginProtectionSDKErr("FunctionArgConflict.OriginProtection", "mutually exclusive", 400)
-	internal := esaOriginProtectionSDKErr("InternalException", "try again later", 400)
+	internal := esaOriginProtectionSDKErr("InternalException", esaOriginProtectionContractTransientMessage, 400)
+	internalNonContract := esaOriginProtectionSDKErr("InternalException", "Invalid request context.", 400)
 	server5xx := esaOriginProtectionSDKErr("InternalError", "boom", 500)
 	transient := esaOriginProtectionSDKErr("ServiceUnavailable", "unavailable", 503)
 	transport := &url.Error{Op: "Post", URL: "https://esa.example.com", Err: io.EOF}
@@ -149,6 +208,13 @@ func TestUnitAliCloudESAOriginProtectionRetryGate(t *testing.T) {
 			}
 		})
 		t.Run(p.name+"/transport-error-retries", func(t *testing.T) {
+			if p.wantTransientAttempts == 1 {
+				attempts, err := run(p.policy, always(transport))
+				if err == nil || attempts != 1 {
+					t.Fatalf("transport attempts = %d, want 1 for a non-idempotent write: err=%v", attempts, err)
+				}
+				return
+			}
 			attempts, err := run(p.policy, failFirst(transport, p.wantTransientAttempts-1))
 			if err != nil || attempts != p.wantTransientAttempts {
 				t.Fatalf("transport attempts = %d, want %d: err=%v", attempts, p.wantTransientAttempts, err)
@@ -160,13 +226,90 @@ func TestUnitAliCloudESAOriginProtectionRetryGate(t *testing.T) {
 				t.Fatalf("InternalException must retry to success: err=%v attempts=%d", err, attempts)
 			}
 		})
+		t.Run(p.name+"/internalException-non-contract-message-terminal", func(t *testing.T) {
+			attempts, err := run(p.policy, always(internalNonContract))
+			if err == nil || attempts != 1 {
+				t.Fatalf("InternalException without the contract message must fail after one attempt: err=%v attempts=%d", err, attempts)
+			}
+		})
 		t.Run(p.name+"/throttling-retries", func(t *testing.T) {
 			attempts, err := run(p.policy, failFirst(throttling, 2))
 			if err != nil || attempts != 3 {
 				t.Fatalf("throttling must retry to success: err=%v attempts=%d", err, attempts)
 			}
 		})
+		t.Run(p.name+"/functionArgError-terminal", func(t *testing.T) {
+			attempts, err := run(p.policy, always(esaOriginProtectionSDKErr("FunctionArgError", "Failed to check the configured function parameters.", 400)))
+			if err == nil || attempts != 1 || !strings.Contains(err.Error(), "FunctionArgError") {
+				t.Fatalf("FunctionArgError must fail after one attempt preserving the error: err=%v attempts=%d", err, attempts)
+			}
+		})
+		t.Run(p.name+"/invalidParameterConfigs-terminal", func(t *testing.T) {
+			attempts, err := run(p.policy, always(esaOriginProtectionSDKErr("InvalidParameter.Configs", "Invalid parameter configurations.", 400)))
+			if err == nil || attempts != 1 || !strings.Contains(err.Error(), "InvalidParameter.Configs") {
+				t.Fatalf("InvalidParameter.Configs must fail after one attempt preserving the error: err=%v attempts=%d", err, attempts)
+			}
+		})
+		t.Run(p.name+"/invalidParameter-prefix-terminal", func(t *testing.T) {
+			attempts, err := run(p.policy, always(esaOriginProtectionSDKErr("InvalidParameter", "bad parameter", 400)))
+			if err == nil || attempts != 1 {
+				t.Fatalf("InvalidParameter must fail after one attempt: err=%v attempts=%d", err, attempts)
+			}
+		})
+		t.Run(p.name+"/quota-terminal", func(t *testing.T) {
+			for _, code := range []string{"ArgQuotaCheckFailed", "FunctionQuotaCheckFailed"} {
+				attempts, err := run(p.policy, always(esaOriginProtectionSDKErr(code, "quota", 400)))
+				if err == nil || attempts != 1 {
+					t.Fatalf("%s must fail after one attempt: err=%v attempts=%d", code, err, attempts)
+				}
+			}
+		})
+		t.Run(p.name+"/transient-code-on-500-keeps-bounded-budget", func(t *testing.T) {
+			attempts, err := run(p.policy, always(esaOriginProtectionSDKErr("InternalException", esaOriginProtectionContractTransientMessage, 500)))
+			if err == nil || attempts != p.wantServer5xxAttempts {
+				t.Fatalf("InternalException on 500 attempts = %d, want %d: err=%v", attempts, p.wantServer5xxAttempts, err)
+			}
+		})
+		t.Run(p.name+"/transient-code-on-503-keeps-transient-budget", func(t *testing.T) {
+			attempts, err := run(p.policy, always(esaOriginProtectionSDKErr("FunctionArgError", "Failed to check the configured function parameters.", 503)))
+			if err == nil || attempts != p.wantTransientAttempts {
+				t.Fatalf("FunctionArgError on 503 attempts = %d, want %d: err=%v", attempts, p.wantTransientAttempts, err)
+			}
+		})
 	}
+
+	t.Run("create/non-idempotent-ambiguous-outcomes-fail-once", func(t *testing.T) {
+		createPolicy := fast(esaOriginProtectionCreatePolicy)
+		for name, failure := range map[string]error{
+			"server5xx":          server5xx,
+			"serviceUnavailable": transient,
+			"transport":          transport,
+		} {
+			attempts, err := run(createPolicy, always(failure))
+			if err == nil || attempts != 1 {
+				t.Fatalf("create %s attempts = %d, want 1: err=%v", name, attempts, err)
+			}
+		}
+	})
+
+	t.Run("policy-presets-match-operation-idempotency", func(t *testing.T) {
+		if create, preset := esaOriginProtectionCreatePolicy, helper.NonIdempotentWritePolicy(); create.MaxThrottlingRetries != preset.MaxThrottlingRetries || create.MaxTransientInfraRetries != preset.MaxTransientInfraRetries || create.MaxServer5xxRetries != preset.MaxServer5xxRetries {
+			t.Fatal("create policy must keep NonIdempotentWritePolicy budgets")
+		}
+		for _, testCase := range []struct {
+			name string
+			got  helper.RetryPolicy
+			want helper.RetryPolicy
+		}{
+			{"update", esaOriginProtectionUpdatePolicy, helper.DefaultWritePolicy()},
+			{"delete", esaOriginProtectionDeletePolicy, helper.DefaultWritePolicy()},
+			{"read", esaOriginProtectionReadPolicy, helper.DefaultReadPolicy()},
+		} {
+			if testCase.got.MaxThrottlingRetries != testCase.want.MaxThrottlingRetries || testCase.got.MaxTransientInfraRetries != testCase.want.MaxTransientInfraRetries || testCase.got.MaxServer5xxRetries != testCase.want.MaxServer5xxRetries {
+				t.Fatalf("%s policy must keep its shared preset budgets", testCase.name)
+			}
+		}
+	})
 }
 
 func TestUnitAliCloudESAOriginProtectionMutualExclusion(t *testing.T) {
@@ -693,14 +836,14 @@ func TestUnitAliCloudESAOriginProtectionRetryCreate(t *testing.T) {
 	policy.InitialBackoff = time.Millisecond
 	policy.BackoffStep = time.Millisecond
 	policy.MaxBackoff = time.Millisecond
-	oldReadPolicy := esaOriginProtectionRecoveryReadPolicy
-	esaOriginProtectionRecoveryReadPolicy.InitialBackoff = time.Millisecond
-	esaOriginProtectionRecoveryReadPolicy.BackoffStep = time.Millisecond
-	esaOriginProtectionRecoveryReadPolicy.MaxBackoff = time.Millisecond
-	t.Cleanup(func() { esaOriginProtectionRecoveryReadPolicy = oldReadPolicy })
+	oldReadPolicy := esaOriginProtectionReadPolicy
+	esaOriginProtectionReadPolicy.InitialBackoff = time.Millisecond
+	esaOriginProtectionReadPolicy.BackoffStep = time.Millisecond
+	esaOriginProtectionReadPolicy.MaxBackoff = time.Millisecond
+	t.Cleanup(func() { esaOriginProtectionReadPolicy = oldReadPolicy })
 	retryTimeout := func(timeout time.Duration) time.Duration { return timeout }
 	server5xx := esaOriginProtectionSDKErr("InternalError", "boom", 500)
-	internal := esaOriginProtectionSDKErr("InternalException", "try again later", 400)
+	internal := esaOriginProtectionSDKErr("InternalException", esaOriginProtectionContractTransientMessage, 400)
 	configConflict := esaOriginProtectionSDKErr("ConfigConflicts", "duplicate configuration", 400)
 	readFailure := esaOriginProtectionSDKErr("ReadFailed", "read failed", 400)
 
@@ -727,26 +870,25 @@ func TestUnitAliCloudESAOriginProtectionRetryCreate(t *testing.T) {
 		}
 	})
 
-	t.Run("server-5xx-retries-after-notfound-pre-read", func(t *testing.T) {
+	t.Run("server-5xx-does-not-replay-create", func(t *testing.T) {
 		createCalls, readCalls, recoverCalls := 0, 0, 0
 		create := func(context.Context) (map[string]interface{}, error) {
 			createCalls++
-			if createCalls == 1 {
-				return nil, server5xx
-			}
-			return map[string]interface{}{"RequestId": "created"}, nil
+			return nil, server5xx
 		}
 		read := func(context.Context) (map[string]interface{}, error) {
 			readCalls++
 			return nil, esaOriginProtectionSDKErr("OriginProtectionNotExist", "not configured", 400)
 		}
-		recover := func(int, error) (map[string]interface{}, error) {
+		var recoveredErr error
+		recover := func(attempts int, createErr error) (map[string]interface{}, error) {
 			recoverCalls++
+			recoveredErr = createErr
 			return nil, nil
 		}
 		adoptedRemote, attempts, err := esaOriginProtectionRetryCreate(context.Background(), time.Second, retryTimeout, policy, create, read, recover)
-		if err != nil || adoptedRemote != nil || attempts != 2 || createCalls != 2 || readCalls != 2 || recoverCalls != 0 {
-			t.Fatalf("err=%v attempts=%d create=%d read=%d recover=%d, want bounded 5xx retry", err, attempts, createCalls, readCalls, recoverCalls)
+		if err != nil || adoptedRemote != nil || attempts != 1 || createCalls != 1 || readCalls != 1 || recoverCalls != 1 || recoveredErr == nil || !strings.Contains(recoveredErr.Error(), "InternalError") {
+			t.Fatalf("err=%v attempts=%d create=%d read=%d recover=%d recoveredErr=%v, want single non-idempotent create with recovery", err, attempts, createCalls, readCalls, recoverCalls, recoveredErr)
 		}
 	})
 
@@ -763,7 +905,7 @@ func TestUnitAliCloudESAOriginProtectionRetryCreate(t *testing.T) {
 			create := func(context.Context) (map[string]interface{}, error) {
 				createCalls++
 				if createCalls == 1 {
-					return nil, server5xx
+					return nil, internal
 				}
 				return map[string]interface{}{"RequestId": "created"}, nil
 			}
@@ -868,7 +1010,7 @@ func TestUnitAliCloudESAOriginProtectionRetryCreate(t *testing.T) {
 		}
 	})
 
-	t.Run("baseline-contract-transient-is-retried", func(t *testing.T) {
+	t.Run("baseline-parameter-codes-are-terminal", func(t *testing.T) {
 		for _, code := range []string{"FunctionArgError", "InvalidParameter.Configs"} {
 			t.Run(code, func(t *testing.T) {
 				createCalls, readCalls, recoverCalls := 0, 0, 0
@@ -878,18 +1020,15 @@ func TestUnitAliCloudESAOriginProtectionRetryCreate(t *testing.T) {
 				}
 				read := func(context.Context) (map[string]interface{}, error) {
 					readCalls++
-					if readCalls == 1 {
-						return nil, esaOriginProtectionSDKErr(code, "try again later", 400)
-					}
-					return map[string]interface{}{}, nil
+					return nil, esaOriginProtectionSDKErr(code, "invalid parameter configuration", 400)
 				}
 				recover := func(int, error) (map[string]interface{}, error) {
 					recoverCalls++
 					return nil, nil
 				}
 				adoptedRemote, attempts, err := esaOriginProtectionRetryCreate(context.Background(), time.Second, retryTimeout, policy, create, read, recover)
-				if err != nil || adoptedRemote != nil || attempts != 1 || createCalls != 1 || readCalls != 2 || recoverCalls != 0 {
-					t.Fatalf("err=%v attempts=%d create=%d read=%d recover=%d, want contract-transient baseline retry", err, attempts, createCalls, readCalls, recoverCalls)
+				if err == nil || !strings.Contains(err.Error(), code) || adoptedRemote != nil || attempts != 0 || createCalls != 0 || readCalls != 1 || recoverCalls != 0 {
+					t.Fatalf("err=%v attempts=%d create=%d read=%d recover=%d, want terminal baseline error after one read", err, attempts, createCalls, readCalls, recoverCalls)
 				}
 			})
 		}
@@ -904,7 +1043,7 @@ func TestUnitAliCloudESAOriginProtectionRetryCreate(t *testing.T) {
 		read := func(context.Context) (map[string]interface{}, error) {
 			readCalls++
 			if readCalls == 1 {
-				return nil, esaOriginProtectionSDKErr("InternalException", "try again later", 400)
+				return nil, esaOriginProtectionSDKErr("InternalException", esaOriginProtectionContractTransientMessage, 400)
 			}
 			return map[string]interface{}{}, nil
 		}
@@ -957,8 +1096,8 @@ func TestUnitAliCloudESAOriginProtectionRetryCreate(t *testing.T) {
 			t.Fatalf("err=%v attempts=%d create=%d read=%d recover=%d, want pre-existing on rejection before any write", err, attempts, createCalls, readCalls, recoverCalls)
 		}
 	})
-	t.Run("terminal-parameter-errors-fail-baseline-before-create", func(t *testing.T) {
-		for _, code := range []string{"FunctionArgError", "InvalidParameter.Configs"} {
+	t.Run("terminal-codes-fail-baseline-before-create", func(t *testing.T) {
+		for _, code := range []string{"ArgQuotaCheckFailed", "FunctionQuotaCheckFailed", "InvalidParameter", "FunctionConflict"} {
 			t.Run(code, func(t *testing.T) {
 				createCalls, readCalls, recoverCalls := 0, 0, 0
 				create := func(context.Context) (map[string]interface{}, error) {
@@ -1180,6 +1319,11 @@ func TestUnitAliCloudESAOriginProtectionSchemaValidation(t *testing.T) {
 
 func newEsaOriginProtectionRPCClient(t *testing.T, handler http.Handler) *clientpkg.AliyunClient {
 	t.Helper()
+	return newEsaOriginProtectionRPCClientWithConfig(t, handler)
+}
+
+func newEsaOriginProtectionRPCClientWithConfig(t *testing.T, handler http.Handler, configure ...func(*clientconfig.Config)) *clientpkg.AliyunClient {
+	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
@@ -1201,6 +1345,9 @@ func newEsaOriginProtectionRPCClient(t *testing.T, handler http.Handler) *client
 		SkipRegionValidation: true,
 		ClientReadTimeout:    2000,
 		ClientConnectTimeout: 2000,
+	}
+	for _, configureFunc := range configure {
+		configureFunc(conf)
 	}
 	apiClient, err := clientpkg.NewClient(conf)
 	if err != nil {
@@ -1437,6 +1584,301 @@ func TestUnitAliCloudESAOriginProtectionDelete(t *testing.T) {
 		err := resourceAliCloudEsaOriginProtectionDelete(d, client)
 		if err == nil || !strings.Contains(err.Error(), "Forbidden") || deleteCalls != 1 {
 			t.Fatalf("err=%v delete=%d, want terminal error preserved after one Delete", err, deleteCalls)
+		}
+	})
+
+	t.Run("contract-transient-internal-exception-retries", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		deleteCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			deleteCalls++
+			w.Header().Set("Content-Type", "application/json")
+			if deleteCalls <= 2 {
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "InternalException", "Message": esaOriginProtectionContractTransientMessage})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "delete"})
+		}))
+		d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+		d.SetId("123")
+		if err := resourceAliCloudEsaOriginProtectionDelete(d, client); err != nil || deleteCalls != 3 {
+			t.Fatalf("err=%v delete=%d, want retry to success after two contract transient failures", err, deleteCalls)
+		}
+	})
+
+	t.Run("terminal-and-prefix-codes-fail-once", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		for _, testCase := range []struct {
+			code    string
+			message string
+		}{
+			{code: "ArgQuotaCheckFailed", message: "quota"},
+			{code: "FunctionQuotaCheckFailed", message: "quota"},
+			{code: "InvalidParameter", message: "terminal"},
+			{code: "ConfigConflicts", message: "terminal"},
+			{code: "FunctionArgError", message: "Failed to check the configured function parameters."},
+			{code: "InvalidParameter.Configs", message: "Invalid parameter configurations."},
+			{code: "InternalException", message: "Invalid request context."},
+		} {
+			t.Run(testCase.code, func(t *testing.T) {
+				deleteCalls := 0
+				client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					deleteCalls++
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusBadRequest)
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": testCase.code, "Message": testCase.message})
+				}))
+				d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+				d.SetId("123")
+				err := resourceAliCloudEsaOriginProtectionDelete(d, client)
+				if err == nil || deleteCalls != 1 || !strings.Contains(err.Error(), testCase.code) {
+					t.Fatalf("err=%v delete=%d, want %s fail after one request preserving the error", err, deleteCalls, testCase.code)
+				}
+			})
+		}
+	})
+
+	t.Run("serviceUnavailable-single-layer-budget", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		deleteCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			deleteCalls++
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "ServiceUnavailable", "Message": "unavailable"})
+		}))
+		d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+		d.SetId("123")
+		if err := resourceAliCloudEsaOriginProtectionDelete(d, client); err == nil {
+			t.Fatal("503 must fail after the single-layer write budget")
+		}
+		if deleteCalls != 4 {
+			t.Fatalf("delete calls on 503 = %d, want 4 (initial request plus 3 transient retries)", deleteCalls)
+		}
+	})
+
+	t.Run("server5xx-write-budget", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		deleteCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			deleteCalls++
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "InternalError", "Message": "boom"})
+		}))
+		d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+		d.SetId("123")
+		if err := resourceAliCloudEsaOriginProtectionDelete(d, client); err == nil {
+			t.Fatal("500 must fail after the write 5xx budget")
+		}
+		if deleteCalls != 2 {
+			t.Fatalf("delete calls on 500 = %d, want 2 (initial request plus 1 server 5xx retry)", deleteCalls)
+		}
+	})
+
+	t.Run("deadline-stops-retry-and-retains-last-error", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		deleteCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			deleteCalls++
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "InternalException", "Message": esaOriginProtectionContractTransientMessage})
+		}))
+		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Millisecond)
+		defer cancel()
+		deadline, _ := ctx.Deadline()
+		start := time.Now()
+		_, err := esaOriginProtectionRetry(ctx, client, deadline, esaOriginProtectionDeletePolicy, func(ctx context.Context) (map[string]interface{}, error) {
+			return client.RpcPostWithContext(ctx, "ESA", "2024-09-10", "DeleteOriginProtection", map[string]interface{}{}, map[string]interface{}{"SiteId": "123"})
+		})
+		if err == nil || !strings.Contains(err.Error(), "InternalException") {
+			t.Fatalf("error = %v, want retained last API error", err)
+		}
+		if deleteCalls < 2 {
+			t.Fatalf("delete calls = %d, want retries before deadline", deleteCalls)
+		}
+		if elapsed := time.Since(start); elapsed > 2*time.Second {
+			t.Fatalf("delete retry exceeded deadline bound: %v", elapsed)
+		}
+	})
+}
+
+func TestUnitAliCloudESAOriginProtectionReadTimeout(t *testing.T) {
+	if timeout := resourceAliCloudEsaOriginProtection().Timeouts.Read; timeout == nil || *timeout != esaOriginProtectionDefaultReadTimeout {
+		t.Fatalf("resource read timeout default = %v, want %v", timeout, esaOriginProtectionDefaultReadTimeout)
+	}
+
+	getResponse := map[string]interface{}{"RequestId": "get", "OriginProtection": "on", "OriginConverge": "on", "AutoConfirmIPList": "off", "SiteId": 123}
+
+	t.Run("read-single-request", func(t *testing.T) {
+		getCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			getCalls++
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(getResponse)
+		}))
+		d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123", "origin_converge": "off"})
+		d.SetId("123")
+		if err := resourceAliCloudEsaOriginProtectionRead(d, client); err != nil {
+			t.Fatalf("read returned error: %v", err)
+		}
+		if getCalls != 1 || d.Get("origin_converge") != "on" || d.Get("auto_confirm_ip_list") != "off" || d.Get("site_id") != "123" {
+			t.Fatalf("get=%d origin=%v auto=%v site=%v, want single converged read", getCalls, d.Get("origin_converge"), d.Get("auto_confirm_ip_list"), d.Get("site_id"))
+		}
+	})
+
+	t.Run("contract-transient-internal-exception-retries", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		getCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			getCalls++
+			w.Header().Set("Content-Type", "application/json")
+			if getCalls <= 2 {
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "InternalException", "Message": esaOriginProtectionContractTransientMessage})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(getResponse)
+		}))
+		d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+		d.SetId("123")
+		if err := resourceAliCloudEsaOriginProtectionRead(d, client); err != nil || getCalls != 3 {
+			t.Fatalf("err=%v get=%d, want retry to success after two contract transient failures", err, getCalls)
+		}
+	})
+
+	t.Run("terminal-and-prefix-codes-fail-once", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		for _, testCase := range []struct {
+			code    string
+			message string
+		}{
+			{code: "ArgQuotaCheckFailed", message: "quota"},
+			{code: "FunctionQuotaCheckFailed", message: "quota"},
+			{code: "InvalidParameter", message: "terminal"},
+			{code: "ConfigConflicts", message: "terminal"},
+			{code: "FunctionArgError", message: "Failed to check the configured function parameters."},
+			{code: "InvalidParameter.Configs", message: "Invalid parameter configurations."},
+			{code: "InternalException", message: "Invalid request context."},
+		} {
+			t.Run(testCase.code, func(t *testing.T) {
+				getCalls := 0
+				client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					getCalls++
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusBadRequest)
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": testCase.code, "Message": testCase.message})
+				}))
+				d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+				d.SetId("123")
+				err := resourceAliCloudEsaOriginProtectionRead(d, client)
+				if err == nil || getCalls != 1 || !strings.Contains(err.Error(), testCase.code) {
+					t.Fatalf("err=%v get=%d, want %s fail after one request preserving the error", err, getCalls, testCase.code)
+				}
+			})
+		}
+	})
+
+	t.Run("deadline-bounded-read-retains-last-error", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		getCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			getCalls++
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "InternalException", "Message": esaOriginProtectionContractTransientMessage})
+		}))
+		d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+		d.SetId("123")
+		start := time.Now()
+		err := esaOriginProtectionReadWithDeadline(context.Background(), d, client, time.Now().Add(120*time.Millisecond))
+		if err == nil || !strings.Contains(err.Error(), "InternalException") {
+			t.Fatalf("error = %v, want deadline error retaining the last API error", err)
+		}
+		if getCalls < 2 {
+			t.Fatalf("get calls = %d, want retries before deadline", getCalls)
+		}
+		if elapsed := time.Since(start); elapsed > 2*time.Second {
+			t.Fatalf("read retry exceeded deadline bound: %v", elapsed)
+		}
+	})
+
+	t.Run("expired-deadline-skips-request", func(t *testing.T) {
+		getCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			getCalls++
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(getResponse)
+		}))
+		d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+		d.SetId("123")
+		if err := esaOriginProtectionReadWithDeadline(context.Background(), d, client, time.Now().Add(-time.Second)); err == nil || getCalls != 0 {
+			t.Fatalf("err=%v get=%d, want failure without issuing a request for an expired deadline", err, getCalls)
+		}
+	})
+
+	t.Run("negative-max-retry-timeout-still-reads", func(t *testing.T) {
+		getCalls := 0
+		client := newEsaOriginProtectionRPCClientWithConfig(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			getCalls++
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(getResponse)
+		}), func(conf *clientconfig.Config) { conf.MaxRetryTimeout = -1 })
+		d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+		d.SetId("123")
+		if err := resourceAliCloudEsaOriginProtectionRead(d, client); err != nil || getCalls != 1 {
+			t.Fatalf("err=%v get=%d, want the bounded read to still issue one request", err, getCalls)
+		}
+	})
+
+	t.Run("describe-timeout-bounds-retry", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		getCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			getCalls++
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "InternalException", "Message": esaOriginProtectionContractTransientMessage})
+		}))
+		svc := EsaServiceV2{client}
+		start := time.Now()
+		if _, err := svc.DescribeEsaOriginProtectionWithTimeout(context.Background(), "123", 120*time.Millisecond); err == nil || !strings.Contains(err.Error(), "InternalException") {
+			t.Fatalf("error = %v, want timeout-bounded describe retaining the last API error", err)
+		}
+		if getCalls < 2 {
+			t.Fatalf("get calls = %d, want retries before timeout", getCalls)
+		}
+		if elapsed := time.Since(start); elapsed > 2*time.Second {
+			t.Fatalf("describe exceeded timeout bound: %v", elapsed)
+		}
+	})
+
+	t.Run("describe-non-positive-timeout-skips-request", func(t *testing.T) {
+		getCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			getCalls++
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(getResponse)
+		}))
+		svc := EsaServiceV2{client}
+		if _, err := svc.DescribeEsaOriginProtectionWithTimeout(context.Background(), "123", 0); err == nil || getCalls != 0 {
+			t.Fatalf("err=%v get=%d, want non-positive timeout to fail without a request", err, getCalls)
+		}
+	})
+
+	t.Run("describe-legacy-signature", func(t *testing.T) {
+		getCalls := 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			getCalls++
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(getResponse)
+		}))
+		svc := EsaServiceV2{client}
+		object, err := svc.DescribeEsaOriginProtection("123")
+		if err != nil || object["OriginConverge"] != "on" || getCalls != 1 {
+			t.Fatalf("err=%v object=%v get=%d, want legacy Describe to issue one request", err, object, getCalls)
 		}
 	})
 }
@@ -1836,8 +2278,8 @@ func TestUnitAliCloudESAOriginProtectionUpdateContext(t *testing.T) {
 		}
 	})
 
-	t.Run("update-pre-read-terminal-parameter-errors-fail-fast", func(t *testing.T) {
-		for _, code := range []string{"FunctionArgError", "InvalidParameter.Configs"} {
+	t.Run("update-pre-read-terminal-codes-fail-fast", func(t *testing.T) {
+		for _, code := range []string{"ArgQuotaCheckFailed", "FunctionQuotaCheckFailed", "InvalidParameter", "FunctionConflict"} {
 			t.Run(code, func(t *testing.T) {
 				getCalls, updateCalls := 0, 0
 				client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1865,19 +2307,22 @@ func TestUnitAliCloudESAOriginProtectionUpdateContext(t *testing.T) {
 		}
 	})
 
-	t.Run("trailing-read-retries-only-explicit-transient-messages", func(t *testing.T) {
+	t.Run("trailing-read-retries-contract-transient-codes-by-exact-match", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
 		for _, testCase := range []struct {
 			name      string
 			code      string
 			message   string
 			wantRetry bool
 		}{
-			{name: "InternalException/transient", code: "InternalException", message: "Failed to call the service. Try again later.", wantRetry: true},
-			{name: "FunctionArgError/transient", code: "FunctionArgError", message: "Function parameter check failed; try again later.", wantRetry: true},
-			{name: "InvalidParameter.Configs/transient", code: "InvalidParameter.Configs", message: "The configuration is temporarily unavailable; try again later.", wantRetry: true},
-			{name: "InternalException/terminal", code: "InternalException", message: "Invalid request context."},
+			{name: "InternalException/contract-message", code: "InternalException", message: esaOriginProtectionContractTransientMessage, wantRetry: true},
+			{name: "InternalException/non-contract-message", code: "InternalException", message: "Invalid request context."},
 			{name: "FunctionArgError/terminal", code: "FunctionArgError", message: "Function parameter check failed."},
 			{name: "InvalidParameter.Configs/terminal", code: "InvalidParameter.Configs", message: "Invalid parameter configuration."},
+			{name: "ArgQuotaCheckFailed/terminal", code: "ArgQuotaCheckFailed", message: "quota"},
+			{name: "FunctionQuotaCheckFailed/terminal", code: "FunctionQuotaCheckFailed", message: "quota"},
+			{name: "InvalidParameter/prefix-terminal", code: "InvalidParameter", message: "bad parameter"},
+			{name: "ConfigConflicts/terminal", code: "ConfigConflicts", message: "duplicate"},
 		} {
 			t.Run(testCase.name, func(t *testing.T) {
 				getCalls, updateCalls := 0, 0
@@ -1962,6 +2407,42 @@ func TestUnitAliCloudESAOriginProtectionUpdateContext(t *testing.T) {
 			t.Fatalf("Update and trailing Read took %v, want one 2s operation budget rather than independent budgets", elapsed)
 		}
 	})
+
+	t.Run("deadline-exhaustion-retains-last-api-error", func(t *testing.T) {
+		esaOriginProtectionFastRetryBackoff(t)
+		getCalls, updateCalls := 0, 0
+		client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if err := r.ParseForm(); err != nil {
+				t.Errorf("parse form: %v", err)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			switch r.Form.Get("Action") {
+			case "GetOriginProtection":
+				getCalls++
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "get", "OriginProtection": "on", "OriginConverge": "on", "AutoConfirmIPList": "off", "SiteId": 123})
+			case "UpdateOriginProtection":
+				updateCalls++
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "InternalException", "Message": esaOriginProtectionContractTransientMessage})
+			default:
+				t.Errorf("unexpected action %q", r.Form.Get("Action"))
+			}
+		}))
+		d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123", "origin_converge": "off"})
+		d.SetId("123")
+		start := time.Now()
+		err := resourceAliCloudEsaOriginProtectionUpdateWithAutoConfirm(context.Background(), d, client, nil, 120*time.Millisecond)
+		if err == nil || !strings.Contains(err.Error(), "InternalException") {
+			t.Fatalf("error = %v, want deadline error retaining the last API error", err)
+		}
+		if getCalls != 1 || updateCalls < 2 {
+			t.Fatalf("get=%d update=%d, want one pre-read and retries before deadline", getCalls, updateCalls)
+		}
+		if elapsed := time.Since(start); elapsed > 2*time.Second {
+			t.Fatalf("update retry exceeded deadline bound: %v", elapsed)
+		}
+	})
 }
 
 var esaOriginProtectionCoreType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{
@@ -1971,6 +2452,7 @@ var esaOriginProtectionCoreType = tftypes.Object{AttributeTypes: map[string]tfty
 	"origin_converge":      tftypes.String,
 	"timeouts": tftypes.Object{AttributeTypes: map[string]tftypes.Type{
 		"create": tftypes.String,
+		"read":   tftypes.String,
 		"update": tftypes.String,
 		"delete": tftypes.String,
 	}},
@@ -2091,6 +2573,7 @@ func TestUnitAliCloudESAOriginProtectionCoreLateCreate(t *testing.T) {
 				"site_id": tftypes.NewValue(tftypes.String, "123"),
 				"timeouts": tftypes.NewValue(esaOriginProtectionCoreType.AttributeTypes["timeouts"], map[string]tftypes.Value{
 					"create": tftypes.NewValue(tftypes.String, "30ms"),
+					"read":   tftypes.NewValue(tftypes.String, nil),
 					"update": tftypes.NewValue(tftypes.String, nil),
 					"delete": tftypes.NewValue(tftypes.String, nil),
 				}),
@@ -2160,4 +2643,235 @@ func TestUnitAliCloudESAOriginProtectionCoreLateCreate(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUnitAliCloudESAOriginProtectionCoreReadTimeout(t *testing.T) {
+	esaOriginProtectionFastRetryBackoff(t)
+
+	const configuredReadTimeout = 250 * time.Millisecond
+	var mu sync.Mutex
+	remoteProtection, remoteConverge, remoteAutoConfirm := "off", "off", "on"
+	readFailing := false
+	getCalls := 0
+	client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse form: %v", err)
+			return
+		}
+		action := r.Form.Get("Action")
+		w.Header().Set("Content-Type", "application/json")
+		mu.Lock()
+		defer mu.Unlock()
+		switch action {
+		case "GetOriginProtection":
+			getCalls++
+			if readFailing {
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "InternalException", "Message": esaOriginProtectionContractTransientMessage})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "get", "OriginProtection": remoteProtection, "OriginConverge": remoteConverge, "AutoConfirmIPList": remoteAutoConfirm, "SiteId": 123})
+		case "CreateOriginProtection":
+			remoteProtection = "on"
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "create", "OriginProtection": remoteProtection})
+		case "UpdateOriginProtection":
+			if values, ok := r.Form["OriginConverge"]; ok && len(values) > 0 {
+				remoteConverge = values[0]
+			}
+			if values, ok := r.Form["AutoConfirmIPList"]; ok && len(values) > 0 {
+				remoteAutoConfirm = values[0]
+			}
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "update"})
+		default:
+			t.Errorf("unexpected action %q", action)
+		}
+	}))
+	provider := &schema.Provider{ResourcesMap: map[string]*schema.Resource{
+		"alicloud_esa_origin_protection": resourceAliCloudEsaOriginProtection(),
+	}}
+	provider.SetMeta(client)
+	server := provider.GRPCProvider()
+	attributes := map[string]tftypes.Value{
+		"site_id": tftypes.NewValue(tftypes.String, "123"),
+		"timeouts": tftypes.NewValue(esaOriginProtectionCoreType.AttributeTypes["timeouts"], map[string]tftypes.Value{
+			"create": tftypes.NewValue(tftypes.String, "10s"),
+			"read":   tftypes.NewValue(tftypes.String, configuredReadTimeout.String()),
+			"update": tftypes.NewValue(tftypes.String, nil),
+			"delete": tftypes.NewValue(tftypes.String, nil),
+		}),
+	}
+	config := esaOriginProtectionCoreDynamic(t, esaOriginProtectionCoreObject(t, attributes))
+	ctx := context.Background()
+	createPlan, err := server.PlanResourceChange(ctx, &tfprotov5.PlanResourceChangeRequest{
+		TypeName: "alicloud_esa_origin_protection", PriorState: esaOriginProtectionCoreNull(t), ProposedNewState: config, Config: config,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	esaOriginProtectionCoreNoErrors(t, "create plan", createPlan.Diagnostics)
+	created, err := server.ApplyResourceChange(ctx, &tfprotov5.ApplyResourceChangeRequest{
+		TypeName: "alicloud_esa_origin_protection", PriorState: esaOriginProtectionCoreNull(t), PlannedState: createPlan.PlannedState, Config: config, PlannedPrivate: createPlan.PlannedPrivate, PlannedIdentity: createPlan.PlannedIdentity,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	esaOriginProtectionCoreNoErrors(t, "create apply", created.Diagnostics)
+	createdAttributes := esaOriginProtectionCoreAttributes(t, created.NewState)
+	if got := esaOriginProtectionCoreString(t, createdAttributes["id"]); got != "123" {
+		t.Fatalf("created id = %q, want 123", got)
+	}
+
+	mu.Lock()
+	readFailing = true
+	getCalls = 0
+	mu.Unlock()
+
+	start := time.Now()
+	type readOutcome struct {
+		resp *tfprotov5.ReadResourceResponse
+		err  error
+	}
+	refreshedCh := make(chan readOutcome, 1)
+	go func() {
+		refreshed, err := server.ReadResource(ctx, &tfprotov5.ReadResourceRequest{
+			TypeName: "alicloud_esa_origin_protection", CurrentState: created.NewState, Private: created.Private, CurrentIdentity: created.NewIdentity,
+		})
+		refreshedCh <- readOutcome{resp: refreshed, err: err}
+	}()
+	var refreshed *tfprotov5.ReadResourceResponse
+	select {
+	case outcome := <-refreshedCh:
+		if outcome.err != nil {
+			t.Fatal(outcome.err)
+		}
+		refreshed = outcome.resp
+	case <-time.After(configuredReadTimeout + 2*time.Second):
+		t.Fatalf("refresh did not stop within the configured read timeout %v; it fell back to the SDK read default", configuredReadTimeout)
+	}
+	elapsed := time.Since(start)
+	var diagnosticText []string
+	for _, diagnostic := range refreshed.Diagnostics {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			diagnosticText = append(diagnosticText, diagnostic.Summary+" "+diagnostic.Detail)
+		}
+	}
+	out := strings.Join(diagnosticText, "\n")
+	if len(diagnosticText) == 0 || !strings.Contains(out, "InternalException") {
+		t.Fatalf("refresh diagnostics = %q, want the deadline error retaining the last API error", out)
+	}
+	if !strings.Contains(out, "context deadline exceeded") {
+		t.Fatalf("refresh diagnostics = %q, want the configured read timeout deadline", out)
+	}
+	if elapsed < configuredReadTimeout {
+		t.Fatalf("refresh returned after %v, before the configured read timeout %v", elapsed, configuredReadTimeout)
+	}
+	mu.Lock()
+	observedGets := getCalls
+	mu.Unlock()
+	if observedGets < 2 {
+		t.Fatalf("refresh get calls = %d, want retries bounded by the configured read timeout", observedGets)
+	}
+}
+
+func TestUnitAliCloudESAOriginProtectionWriteParameterCodes(t *testing.T) {
+	esaOriginProtectionFastRetryBackoff(t)
+
+	writes := []struct {
+		name        string
+		code        string
+		message     string
+		wantCalls   int
+		wantSuccess bool
+	}{
+		{name: "functionArgError-terminal", code: "FunctionArgError", message: "Failed to check the configured function parameters.", wantCalls: 1},
+		{name: "invalidParameterConfigs-terminal", code: "InvalidParameter.Configs", message: "Invalid parameter configurations.", wantCalls: 1},
+		{name: "internalException-non-contract-terminal", code: "InternalException", message: "Invalid request context.", wantCalls: 1},
+		{name: "internalException-contract-retries", code: "InternalException", message: esaOriginProtectionContractTransientMessage, wantCalls: 2, wantSuccess: true},
+	}
+
+	t.Run("create", func(t *testing.T) {
+		for _, testCase := range writes {
+			t.Run(testCase.name, func(t *testing.T) {
+				createCalls := 0
+				remoteProtection := "off"
+				client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if err := r.ParseForm(); err != nil {
+						t.Errorf("parse form: %v", err)
+						return
+					}
+					w.Header().Set("Content-Type", "application/json")
+					switch r.Form.Get("Action") {
+					case "GetOriginProtection":
+						_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "get", "OriginProtection": remoteProtection, "OriginConverge": "off", "AutoConfirmIPList": "on", "SiteId": 123})
+					case "CreateOriginProtection":
+						createCalls++
+						if !testCase.wantSuccess || createCalls < testCase.wantCalls {
+							w.WriteHeader(http.StatusBadRequest)
+							_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": testCase.code, "Message": testCase.message})
+							return
+						}
+						remoteProtection = "on"
+						_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "create", "OriginProtection": remoteProtection})
+					case "UpdateOriginProtection":
+						_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "update"})
+					default:
+						t.Errorf("unexpected action %q", r.Form.Get("Action"))
+					}
+				}))
+				d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123"})
+				d.MarkNewResource()
+				err := resourceAliCloudEsaOriginProtectionCreate(d, client)
+				if testCase.wantSuccess {
+					if err != nil || createCalls != testCase.wantCalls || d.Id() != "123" {
+						t.Fatalf("err=%v create=%d id=%q, want retry to success after one contract transient rejection", err, createCalls, d.Id())
+					}
+					return
+				}
+				if err == nil || createCalls != testCase.wantCalls || !strings.Contains(err.Error(), testCase.code) || d.Id() != "" {
+					t.Fatalf("err=%v create=%d id=%q, want %s fail after one request preserving the error", err, createCalls, d.Id(), testCase.code)
+				}
+			})
+		}
+	})
+
+	t.Run("update", func(t *testing.T) {
+		for _, testCase := range writes {
+			t.Run(testCase.name, func(t *testing.T) {
+				updateCalls := 0
+				client := newEsaOriginProtectionRPCClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if err := r.ParseForm(); err != nil {
+						t.Errorf("parse form: %v", err)
+						return
+					}
+					w.Header().Set("Content-Type", "application/json")
+					switch r.Form.Get("Action") {
+					case "GetOriginProtection":
+						_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "get", "OriginProtection": "on", "OriginConverge": "on", "AutoConfirmIPList": "off", "SiteId": 123})
+					case "UpdateOriginProtection":
+						updateCalls++
+						if !testCase.wantSuccess || updateCalls < testCase.wantCalls {
+							w.WriteHeader(http.StatusBadRequest)
+							_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": testCase.code, "Message": testCase.message})
+							return
+						}
+						_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "update"})
+					default:
+						t.Errorf("unexpected action %q", r.Form.Get("Action"))
+					}
+				}))
+				d := schema.TestResourceDataRaw(t, resourceAliCloudEsaOriginProtection().Schema, map[string]interface{}{"site_id": "123", "origin_converge": "off"})
+				d.SetId("123")
+				err := resourceAliCloudEsaOriginProtectionUpdateWithAutoConfirm(context.Background(), d, client, nil, 5*time.Second)
+				if testCase.wantSuccess {
+					if err != nil || updateCalls != testCase.wantCalls {
+						t.Fatalf("err=%v update=%d, want retry to success after one contract transient rejection", err, updateCalls)
+					}
+					return
+				}
+				if err == nil || updateCalls != testCase.wantCalls || !strings.Contains(err.Error(), testCase.code) {
+					t.Fatalf("err=%v update=%d, want %s fail after one request preserving the error", err, updateCalls, testCase.code)
+				}
+			})
+		}
+	})
 }

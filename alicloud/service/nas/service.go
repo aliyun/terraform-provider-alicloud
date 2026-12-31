@@ -1,6 +1,7 @@
 package nas
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -625,6 +626,10 @@ func (s *NasService) DescribeNasLifecyclePolicy(id string) (object map[string]in
 }
 
 func (s *NasService) DescribeNasDataFlow(id string) (object map[string]interface{}, err error) {
+	return s.DescribeNasDataFlowWithContext(context.Background(), id)
+}
+
+func (s *NasService) DescribeNasDataFlowWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
 	action := "DescribeDataFlows"
@@ -637,19 +642,13 @@ func (s *NasService) DescribeNasDataFlow(id string) (object map[string]interface
 		"FileSystemId": parts[0],
 		"MaxResults":   20,
 	}
-	idExist := false
+	lastToken := ""
 	for {
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-			response, err = client.RpcPost("NAS", "2017-06-26", action, nil, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		response, err = helper.RetryWithPolicy(ctx, 5*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return nil, ctxErr
 			}
-			return nil
+			return client.RpcPostWithContext(ctx, "NAS", "2017-06-26", action, nil, request)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
@@ -658,35 +657,63 @@ func (s *NasService) DescribeNasDataFlow(id string) (object map[string]interface
 			}
 			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		v, err := jsonpath.Get("$.DataFlowInfo.DataFlow", response)
-		if err != nil {
-			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.DataFlowInfo.DataFlow", response)
+		nextToken, _ := response["NextToken"].(string)
+		if nextToken != "" && nextToken == lastToken {
+			return object, errs.WrapErrorf(fmt.Errorf("DescribeDataFlows returned a repeated NextToken %q", nextToken), errs.FailedGetAttributeMsg, id, "$.NextToken", response)
 		}
-		if len(v.([]interface{})) < 1 {
+		rawDataFlowInfo, exist := response["DataFlowInfo"]
+		if !exist || rawDataFlowInfo == nil {
+			if nextToken != "" {
+				request["NextToken"] = nextToken
+				lastToken = nextToken
+				continue
+			}
+			// DescribeDataFlows omits DataFlowInfo entirely when the file system
+			// has no data flow left (verified against live 200 responses).
 			return object, errs.WrapErrorf(errs.NotFoundErr("NAS", id), errs.NotFoundWithResponse, response)
 		}
-		for _, v := range v.([]interface{}) {
-			if fmt.Sprint(v.(map[string]interface{})["DataFlowId"]) == parts[1] {
-				idExist = true
-				return v.(map[string]interface{}), nil
+		dataFlowInfo, ok := rawDataFlowInfo.(map[string]interface{})
+		if !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("unexpected DataFlowInfo type %T", rawDataFlowInfo), errs.FailedGetAttributeMsg, id, "$.DataFlowInfo", response)
+		}
+		rawDataFlow, exist := dataFlowInfo["DataFlow"]
+		if !exist || rawDataFlow == nil {
+			if nextToken != "" {
+				request["NextToken"] = nextToken
+				lastToken = nextToken
+				continue
+			}
+			return object, errs.WrapErrorf(errs.NotFoundErr("NAS", id), errs.NotFoundWithResponse, response)
+		}
+		v, ok := rawDataFlow.([]interface{})
+		if !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("unexpected DataFlow type %T", rawDataFlow), errs.FailedGetAttributeMsg, id, "$.DataFlowInfo.DataFlow", response)
+		}
+		for _, item := range v {
+			itemMap, ok := item.(map[string]interface{})
+			if !ok {
+				return object, errs.WrapErrorf(fmt.Errorf("unexpected DataFlow item type %T", item), errs.FailedGetAttributeMsg, id, "$.DataFlowInfo.DataFlow", response)
+			}
+			if fmt.Sprint(itemMap["DataFlowId"]) == parts[1] {
+				return itemMap, nil
 			}
 		}
-
-		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
-			request["NextToken"] = nextToken
-		} else {
+		if nextToken == "" {
 			break
 		}
+		request["NextToken"] = nextToken
+		lastToken = nextToken
 	}
-	if !idExist {
-		return object, errs.WrapErrorf(errs.NotFoundErr("NAS", id), errs.NotFoundWithResponse, response)
-	}
-	return
+	return object, errs.WrapErrorf(errs.NotFoundErr("NAS", id), errs.NotFoundWithResponse, response)
 }
 
 func (s *NasService) NasDataFlowStateRefreshFunc(id string, failStates []string) retry.StateRefreshFunc {
+	return s.NasDataFlowStateRefreshFuncWithContext(context.Background(), id, failStates)
+}
+
+func (s *NasService) NasDataFlowStateRefreshFuncWithContext(ctx context.Context, id string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeNasDataFlow(id)
+		object, err := s.DescribeNasDataFlowWithContext(ctx, id)
 		if err != nil {
 			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.

@@ -1,6 +1,7 @@
 package esa
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -12,10 +13,11 @@ import (
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	validators "github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
+
+var esaRoutineCodeDeploymentCreatePolicy = helper.NonIdempotentWritePolicy()
 
 func resourceAliCloudEsaRoutineCodeDeployment() *schema.Resource {
 	return &schema.Resource{
@@ -102,18 +104,18 @@ func resourceAliCloudEsaRoutineCodeDeploymentCreate(d *schema.ResourceData, meta
 	}
 	request["CodeVersions"] = string(codeVersionsJson)
 
-	var response map[string]interface{}
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RpcPost("ESA", "2024-09-10", action, nil, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"Site.ServiceBusy", "TooManyRequests", "LockFailed"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	ctx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutCreate))
+	defer cancel()
+	policy := esaRoutineCodeDeploymentCreatePolicy.WithExtraCodes(
+		"Site.ServiceBusy",
+		"TooManyRequests",
+		"LockFailed",
+		"InternalException",
+		"InternalOperationError",
+		"RoutineUserServiceStatusHalt",
+	)
+	response, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), policy, func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(ctx, "ESA", "2024-09-10", action, nil, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {

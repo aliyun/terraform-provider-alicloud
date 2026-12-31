@@ -33,9 +33,9 @@ resource "alicloud_cms_contact_group" "default" {
 
 The following arguments are supported:
 
-* `name` - (Required) The name of the contact group.
-* `contacts` - (Optional) The IDs of the contacts that belong to the contact group. A non-empty configured list is the authoritative membership: on update, the stored members are replaced with exactly the configured list. Omitting the argument keeps the current members. Setting an empty list (`contacts = []`) recreates the group without members, because the API keeps the stored members when the field is omitted or empty and cannot detach every member in place.
-* `workspace` - (Optional, ForceNew) The name of the CMS workspace the contact group belongs to. Omit it to use the default workspace of the account; an empty string is rejected because the API selects the default workspace only when the field is absent. The value is immutable after creation, and the state keeps the workspace the API reports for groups outside the default workspace, so an imported group converges instead of being replaced.
+* `name` - (Required, String) The name of the contact group.
+* `contacts` - (Optional, List of String) The IDs of the contacts that belong to the contact group. A non-empty configured list is the authoritative membership: on update, the stored members are replaced with exactly the configured list. Omitting the argument keeps the current members. Setting an empty list (`contacts = []`) recreates the group without members, because the API keeps the stored members when the field is omitted or empty and cannot detach every member in place.
+* `workspace` - (Optional, ForceNew, String) The name of the CMS workspace the contact group belongs to. Omit it to use the default workspace of the account; an empty string is rejected because the API selects the default workspace only when the field is absent. The value is immutable after creation, and the state keeps the workspace the API reports for groups outside the default workspace, so an imported group converges instead of being replaced.
 
 ## Attributes Reference
 

@@ -56,7 +56,7 @@ resource "alicloud_threat_detection_cycle_task" "default" {
 
 The following arguments are supported:
 
-* `enable` - (Required, Int) Whether to enable. Value:
+* `enable` - (Required, Int) Whether to enable. Valid values:
   - `1`: On
   - `0`: Closed
 * `first_date_str` - (Required, Int) First execution time.

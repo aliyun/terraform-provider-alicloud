@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "b1e0169e1d99d82851e79e66eda7ba9c2032806c4a3e1e92a56776fc0d2a9940",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-2",
+      "blocks": [
+        2
+      ],
+      "originalSha256": "f1be6f70486b39c2788544a728c2f2ff58e5d1215965f8383fb266e281994e2f",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-3",
+      "blocks": [
+        3
+      ],
+      "originalSha256": "91740d6a233d78fe2752aab7973b9cf7ff0dfba946f1266d68528aa002567331",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-4",
+      "blocks": [
+        4
+      ],
+      "originalSha256": "89d8afa846d7ba56d4795834ec6c27f52312119dc7bf51dd2e63d7b48e7e3b8c",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-5",
+      "blocks": [
+        5
+      ],
+      "originalSha256": "3abc599cd77afcd3024d1d290094125cd6b3dce030f7d59c9cbb4afa3244a18c",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-6",
+      "blocks": [
+        6
+      ],
+      "originalSha256": "2911469a45c55f32cd5b24f90f21bf378b0656dd62385569d8e22042bc572669",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-7",
+      "blocks": [
+        7
+      ],
+      "originalSha256": "e7977113c9746377c4188e7ab759fe710d6c70db5917c9d9cbef00d03f102d12",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-8",
+      "blocks": [
+        8
+      ],
+      "originalSha256": "9cb6c94ff4367f2f9bf2f7770cf2b3e5fa9360ce26d93f2c72fa2af42e9f3803",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-9",
+      "blocks": [
+        9
+      ],
+      "originalSha256": "f619dfc2a3be1a4480bd70fead77da658c9ec5e3c5bf91be4ae00ac1f37bd733",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

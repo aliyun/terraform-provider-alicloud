@@ -1,3 +1,107 @@
+## 2.9.0 (December 30, 2026)
+
+NOTES:
+
+- The new Terraform Actions require Terraform 1.14 or later.
+- Use `chart_namespace_name` instead of `namespace_name` on `alicloud_cr_chart_namespace`, and `ssl_vpn_client_cert_name` instead of `name` on `alicloud_ssl_vpn_client_cert`.
+- Use `acl_uuid` to identify the target policy on `alicloud_cloud_firewall_vpc_firewall_control_policy_order`. The `old_order` argument is deprecated.
+- Changing `description` on `alicloud_alikafka_instance_allowed_ip_attachment` forces replacement.
+
+FEATURES:
+
+- **New Resource:** `alicloud_apig_consumer`
+- **New Resource:** `alicloud_apig_consumer_authorization_rule`
+- **New Resource:** `alicloud_auto_scaling_alarm_task`
+- **New Resource:** `alicloud_bastionhost_policy`
+- **New Resource:** `alicloud_bss_open_api_fund_account_alarm`
+- **New Resource:** `alicloud_cdn_preload_object_cache`
+- **New Resource:** `alicloud_ecs_instance_public_ip_to_eip`
+- **New Resource:** `alicloud_ecs_service_settings`
+- **New Resource:** `alicloud_eflo_vcc_grant_rule`
+- **New Resource:** `alicloud_epg_egress_proxy_configuration`
+- **New Resource:** `alicloud_epg_egress_proxy_rule`
+- **New Resource:** `alicloud_epg_egress_proxy_rule_group`
+- **New Resource:** `alicloud_esa_edge_container_app_image_secret`
+- **New Resource:** `alicloud_esa_routine_environment_variables`
+- **New Resource:** `alicloud_esa_user_waf_ruleset`
+- **New Resource:** `alicloud_hbr_snapshot_expire_time`
+- **New Resource:** `alicloud_kvstore_parameter_group`
+- **New Resource:** `alicloud_live_live_a_i_studio`
+- **New Resource:** `alicloud_live_live_a_i_subtitle`
+- **New Resource:** `alicloud_live_playlist`
+- **New Resource:** `alicloud_live_record_notify_config`
+- **New Resource:** `alicloud_nas_agentic_space`
+- **New Resource:** `alicloud_pai_resource_group`
+- **New Resource:** `alicloud_pai_resource_log`
+- **New Resource:** `alicloud_pai_workspace_dataset_job_config`
+- **New Resource:** `alicloud_pai_workspace_image`
+- **New Resource:** `alicloud_pai_workspace_permission`
+- **New Resource:** `alicloud_pai_workspace_resource`
+- **New Resource:** `alicloud_polardb_license_order`
+- **New Resource:** `alicloud_pvtz_custom_line`
+- **New Resource:** `alicloud_sls_consumer_group`
+- **New Resource:** `alicloud_ssl_certificates_service_warehouse`
+- **New Resource:** `alicloud_threat_detection_product`
+- **New Resource:** `alicloud_threat_detection_unknown_threat_detect_strategy`
+- **New Resource:** `alicloud_threat_detection_vul_auto_config`
+- **New Resource:** `alicloud_threat_detection_web_lock_bind`
+- **New Data Source:** `alicloud_apig_consumer_authorization_rules`
+- **New Data Source:** `alicloud_apig_consumers`
+- **New Data Source:** `alicloud_apig_policy_class`
+- **New Data Source:** `alicloud_bastionhost_policies`
+- **New Data Source:** `alicloud_bss_open_api_fund_account_alarm`
+- **New Data Source:** `alicloud_cas_server_certificate` (alias for `alicloud_ssl_certificates_service_pca_server_certificate`)
+- **New Data Source:** `alicloud_cdn_preload_object_caches`
+- **New Data Source:** `alicloud_ebs_list_replica_edge_supported`
+- **New Data Source:** `alicloud_eflo_er_route_entries`
+- **New Data Source:** `alicloud_epg_egress_proxy_configurations`
+- **New Data Source:** `alicloud_epg_egress_proxy_rule_groups`
+- **New Data Source:** `alicloud_esa_error_pages_redirect_rules` ([#11658](https://github.com/aliyun/terraform-provider-alicloud/pull/11658))
+- **New Data Source:** `alicloud_esa_routine_environment_variables`
+- **New Data Source:** `alicloud_esa_user_waf_rulesets`
+- **New Data Source:** `alicloud_esa_waiting_room_preview_page`
+- **New Data Source:** `alicloud_ess_scaling_activities`
+- **New Data Source:** `alicloud_kvstore_parameter_groups`
+- **New Data Source:** `alicloud_live_playlist`
+- **New Data Source:** `alicloud_nas_agentic_spaces`
+- **New Data Source:** `alicloud_pai_llm_trace_evaluation_templates`
+- **New Data Source:** `alicloud_polardb_license_orders`
+- **New Data Source:** `alicloud_rds_db_instance_i_p_array`
+- **New Data Source:** `alicloud_ssl_certificates_service_pca_server_certificate`
+- **New Data Source:** `alicloud_threat_detection_products`
+- **New Action:** `alicloud_adb_db_cluster_lake_version_ssl_certificate_renew`
+- **New Action:** `alicloud_ecs_system_event_modify_attribute`
+- **New Action:** `alicloud_msc_sub_contact_verification_message`
+- **New Action:** `alicloud_ros_import_stacks_to_stack_group`
+
+ENHANCEMENTS:
+
+- Support `force_delete` on `alicloud_alikafka_instance` and `alicloud_realtime_compute_vvp_instance`. When explicitly enabled, deletion unsubscribes a prepaid Kafka instance or converts an eligible subscription workspace to pay-as-you-go before releasing it.
+- Support `force_delete` for subscription instances of AnalyticDB for MySQL Lakehouse Edition, GPDB, MongoDB, Redis, Tair, RDS disaster recovery, Simple Application Server, SLB and EIP.
+- Support routing controller sizing and cluster conversion settings on `alicloud_adb_db_cluster_lake_version`. Expose the SSL endpoint and certificate expiration time.
+- Support auto-renewal settings on APIG gateways and payment and storage pool settings on PolarDB-X instances.
+- Support topic replication and minimum in-sync replica settings on ApsaraMQ for Kafka.
+- Support automatic runtime upgrades in ACK node pool management policies and in-place updates to EBS disk pool automatic expansion settings.
+- Support `queue_pair_number` for RDMA network interfaces and allow updates to `network_interface_traffic_mode` on `alicloud_ecs_network_interface` ([#11684](https://github.com/aliyun/terraform-provider-alicloud/pull/11684)).
+- Support OSS output delivery, resource groups and working directories for ECS invocations. Expose image, source disk and IOPS information on ECS disks.
+- Expose installation conditions on `alicloud_cms_addon_release` and support `call_source` on `alicloud_cms_alert_rule_v2`.
+- Support tags on Config aggregators, snapshot delivery settings on Config deliveries and evaluation triggers on Config rules.
+- Support Agentic file systems on NAS access points and automatic refresh settings on NAS data flows.
+- Support inline servers on NLB server groups, custom lines on PrivateZone records and IP version filters on VPC route target groups.
+- Support RAM password expiration for initial passwords and risk password interception for API calls.
+- Support SQL Server managed certificates and expose the current minor engine version on RDS instances.
+- Support template IDs on ROS stacks and resource groups and validation options on ROS templates.
+- Support ingestion processors and sharding policies on SLS log and metric stores, index TTL and telemetry configurations for Logtail.
+
+BUG FIXES:
+
+- Wait for CMS add-on installation and integration policy deletion to complete. Avoid spurious changes when the API returns an empty IP match rule while preserving explicitly configured empty blocks.
+- Suppress capacity drift for NAS file systems of storage type `Capacity` and ignore ordering differences in access point secondary group IDs.
+- Refresh Redis bandwidth from intranet attributes and send the selected data node IDs when scaling down PolarDB-X storage nodes.
+- Wait for RDS storage and instance class changes to become visible and reconcile PostgreSQL TDE keys after updates.
+- Avoid clearing unchanged optional fields when updating Realtime Compute SQL files. Ignore server-generated timestamps in Logtail configurations.
+- Report permission errors when importing an inaccessible VPC and return endpoint errors instead of panicking on SLB listeners.
+
 ## 2.8.0 (December 23, 2026)
 
 NOTES:

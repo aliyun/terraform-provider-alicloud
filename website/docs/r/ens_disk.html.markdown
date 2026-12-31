@@ -47,7 +47,7 @@ The following arguments are supported:
 
 * `category` - (Required, ForceNew, String) The category of the disk. Valid values: `cloud_efficiency` (high-efficiency cloud disk), `cloud_ssd` (full Flash cloud disk).
 * `disk_name` - (Optional, String) The name of the disk.
-* `encrypted` - (Optional, ForceNew, Bool) Specifies whether to encrypt the new system disk. Valid values: `true`, `false`(default).
+* `encrypted` - (Optional, ForceNew, Bool) Specifies whether to encrypt the new system disk. Defaults to `false`. Valid values: `true`, `false`.
 * `ens_region_id` - (Required, ForceNew, String) The ID of the edge node.
 * `kms_key_id` - (Optional, ForceNew, Computed, String) The ID of the KMS key used by the cloud disk. If `encrypted` is set to `true`, the service default key is used when KMSKeyId is empty.
 * `payment_type` - (Required, ForceNew, String) The billing method of the instance. Valid values: `PayAsYouGo`.
@@ -56,8 +56,8 @@ The following arguments are supported:
 
 The SnapshotId and Size parameters have the following limitations:
 
-- If the snapshot capacity corresponding to the `snapshot_id` parameter is greater than the specified `size` parameter, the Size of the cloud disk created is the Size of the specified snapshot.
-- If the snapshot capacity corresponding to the `snapshot_id` parameter is less than the set `size` parameter value, the Size of the cloud disk created is the specified `size` parameter value.
+* If the snapshot capacity corresponding to the `snapshot_id` parameter is greater than the specified `size` parameter, the Size of the cloud disk created is the Size of the specified snapshot.
+* If the snapshot capacity corresponding to the `snapshot_id` parameter is less than the set `size` parameter value, the Size of the cloud disk created is the specified `size` parameter value.
 
 * `tags` - (Optional, Map, Available since v1.248.0) The label to which the instance is bound.
 

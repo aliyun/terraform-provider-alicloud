@@ -452,6 +452,16 @@ func TestUnitClassifyRetryError(t *testing.T) {
 			want: RetryClassTransientInfra,
 		},
 		{
+			name: "coded action timeout on http 408 stays non-retryable by default",
+			err:  &tea.SDKError{StatusCode: tea.Int(408), Code: tea.String("DescribeLiveAIStudio.Timeout"), Message: tea.String("code: 408, the request timed out")},
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "coded action timeout on http 408 without status code stays non-retryable by default",
+			err:  &tea.SDKError{Code: tea.String("ModifyLiveAIStudio.Timeout"), Message: tea.String("code: 408, the request timed out")},
+			want: RetryClassNonRetryable,
+		},
+		{
 			name: "transport post failure",
 			err:  errors.New(`Post "https://adb.aliyuncs.com": dial tcp: connection reset`),
 			want: RetryClassTransientInfra,
@@ -489,6 +499,11 @@ func TestUnitClassifyRetryError(t *testing.T) {
 		{
 			name: "common HTTP 400 preserves leading message 500",
 			err:  &common.Error{StatusCode: 400, ErrorResponse: common.ErrorResponse{Code: "InternalError", Message: "code: 500, internal error"}},
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "tea HTTP 400 InternalError without a 5xx message uses server_5xx",
+			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("InternalError"), Message: tea.String("task not found")},
 			want: RetryClassServer5xx,
 		},
 		{
@@ -771,6 +786,91 @@ func TestUnitRetryWithPolicyTransientInfraAndThrottlingAndExtraCodes(t *testing.
 	})
 }
 
+func TestUnitRetryWithPolicyActionTimeoutsUseBoundedInfraBudget(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	testCases := []struct {
+		name         string
+		code         string
+		policy       RetryPolicy
+		messageOnly  bool
+		wantAttempts int
+	}{
+		{name: "describe timeout follows the read transient-infra budget", code: "DescribeLiveAIStudio.Timeout", policy: DefaultReadPolicy().WithActionTimeoutRetries(), wantAttempts: 4},
+		{name: "modify timeout follows the write transient-infra budget", code: "ModifyLiveAIStudio.Timeout", policy: DefaultWritePolicy().WithActionTimeoutRetries(), wantAttempts: 4},
+		{name: "delete timeout follows the write transient-infra budget", code: "DeleteLiveAIStudio.Timeout", policy: DefaultWritePolicy().WithActionTimeoutRetries(), wantAttempts: 4},
+		{name: "default write policy keeps non-idempotent creates at a single attempt", code: "CreateSavedQuery.Timeout", policy: DefaultWritePolicy(), wantAttempts: 1},
+		{name: "default write policy keeps action timeouts at a single attempt without status code", code: "CreateMailAddress.Timeout", policy: DefaultWritePolicy(), messageOnly: true, wantAttempts: 1},
+		{name: "non-idempotent write policy keeps timeouts at a single attempt", code: "CreateSavedQuery.Timeout", policy: NonIdempotentWritePolicy(), wantAttempts: 1},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			timeoutErr := &tea.SDKError{
+				StatusCode: tea.Int(408),
+				Code:       tea.String(tc.code),
+				Message:    tea.String("code: 408, the request timed out"),
+			}
+			if tc.messageOnly {
+				timeoutErr.StatusCode = nil
+			}
+			attempts := 0
+			_, err := RetryWithPolicy(context.Background(), 10*time.Second, fastPolicy(tc.policy), func() (string, error) {
+				attempts++
+				return "", timeoutErr
+			})
+			if err == nil {
+				t.Fatal("expected the timeout error to be returned")
+			}
+			if attempts != tc.wantAttempts {
+				t.Fatalf("got %d attempts, want %d", attempts, tc.wantAttempts)
+			}
+		})
+	}
+}
+
+func TestUnitRetryWithPolicyUndecodable408ActionTimeouts(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	err408 := retryPolicyHTTPStatusError(408)
+	if got := ClassifyRetryError(err408, nil); got != RetryClassNonRetryable {
+		t.Fatalf("undecodable 408 classification = %s, want %s", got, RetryClassNonRetryable)
+	}
+
+	t.Run("default policy keeps undecodable 408 at a single attempt", func(t *testing.T) {
+		attempts := 0
+		_, err := RetryWithPolicy(context.Background(), 10*time.Second, fastPolicy(DefaultWritePolicy()), func() (string, error) {
+			attempts++
+			return "", err408
+		})
+		if err == nil {
+			t.Fatal("expected the 408 error to be returned")
+		}
+		if attempts != 1 {
+			t.Fatalf("got %d attempts, want 1", attempts)
+		}
+	})
+
+	t.Run("opt-in policy retries undecodable 408 within the transient budget", func(t *testing.T) {
+		attempts := 0
+		_, err := RetryWithPolicy(context.Background(), 10*time.Second, fastPolicy(DefaultReadPolicy().WithActionTimeoutRetries()), func() (string, error) {
+			attempts++
+			return "", err408
+		})
+		if err == nil {
+			t.Fatal("expected the 408 error to be returned")
+		}
+		if attempts != 4 {
+			t.Fatalf("got %d attempts, want 4", attempts)
+		}
+	})
+}
+
 func TestUnitRetryWithPolicyEnvCapOnlyTightens(t *testing.T) {
 	originalJitter := incrementalWaitJitter
 	incrementalWaitJitter = func() float64 { return 0.0 }
@@ -998,5 +1098,75 @@ func TestUnitRetryWithPolicyNoNewAttemptAfterContextEnd(t *testing.T) {
 	}
 	if attempts != 0 {
 		t.Fatalf("no attempt may be launched after the context ended, got %d", attempts)
+	}
+}
+
+// MessageClassServer5xx isolates the product's
+// "code: 5xx" message-class server errors — the legacy NeedRetry loops kept
+// retrying those for the caller's whole budget — so a RetryWithPolicy
+// migration can OR it into ExtraRetryable instead of losing them to the
+// bounded structured-5xx budget. Structured 5xx carriers (a 5xx Code or HTTP
+// status without the message prefix) stay outside the class.
+func TestUnitMessageClassServer5xx(t *testing.T) {
+	testCases := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"nil error", nil, false},
+		{"plain error", errors.New("code: 500, internal error"), false},
+		{"tea message 500", &tea.SDKError{Code: tea.String("InternalError"), Message: tea.String("code: 500, internal error")}, true},
+		{"tea message 503 without code", &tea.SDKError{Message: tea.String("code: 503, service unavailable")}, true},
+		{"tea message 4xx", &tea.SDKError{Message: tea.String("code: 400, bad request")}, false},
+		{"tea structured 5xx without message prefix", &tea.SDKError{Code: tea.String("InternalError"), StatusCode: tea.Int(500)}, false},
+		{"tea message without prefix", &tea.SDKError{Message: tea.String("internal error")}, false},
+		{"tea excluded already-enabled message", &tea.SDKError{Message: tea.String("code: 500, 您已开通过")}, false},
+		{"sdk server error message 502", sdkErrors.NewServerError(400, `{"Code":"InternalError","Message":"code: 502, gateway"}`, ""), true},
+		{"sdk server error without prefix", sdkErrors.NewServerError(400, `{"Code":"InternalError","Message":"bad gateway"}`, ""), false},
+		{"common error message 500", &common.Error{StatusCode: 400, ErrorResponse: common.ErrorResponse{Code: "InternalError", Message: "code: 500, internal error"}}, true},
+		{"common error without prefix", &common.Error{StatusCode: 400, ErrorResponse: common.ErrorResponse{Code: "InternalError", Message: "internal error"}}, false},
+	}
+
+	for _, testCase := range testCases {
+		if got := MessageClassServer5xx(testCase.err); got != testCase.want {
+			t.Errorf("case %q: MessageClassServer5xx() = %v, want %v", testCase.name, got, testCase.want)
+		}
+	}
+}
+
+// With MessageClassServer5xx ORed into
+// ExtraRetryable, message-class 5xx errors ride the unlimited custom budget
+// and survive past the structured 5xx budget, while structured 5xx codes keep
+// the bounded MaxServer5xxRetries budget (1 retry = 2 attempts here).
+func TestUnitRetryWithPolicyMessageClass5xxBudget(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	message5xx := &tea.SDKError{Code: tea.String("InternalError"), Message: tea.String("code: 500, internal error")}
+	structured5xx := &tea.SDKError{Code: tea.String("InternalError"), StatusCode: tea.Int(500)}
+
+	bounded := fastPolicy(RetryPolicy{MaxServer5xxRetries: 1}.WithExtraRetryable(MessageClassServer5xx))
+
+	attempts := 0
+	_, err := RetryWithPolicy(context.Background(), 10*time.Second, bounded, func() (map[string]interface{}, error) {
+		attempts++
+		if attempts < 3 {
+			return nil, message5xx
+		}
+		return map[string]interface{}{"RuleId": "rule-1"}, nil
+	})
+	if err != nil || attempts != 3 {
+		t.Fatalf("message-class 5xx must stay retryable past the structured 5xx budget: attempts=%d err=%v", attempts, err)
+	}
+
+	structuredAttempts := 0
+	_, structuredErr := RetryWithPolicy(context.Background(), 10*time.Second, bounded, func() (map[string]interface{}, error) {
+		structuredAttempts++
+		return nil, structured5xx
+	})
+	if structuredErr == nil || structuredAttempts != 2 {
+		t.Fatalf("structured 5xx must keep the bounded budget: attempts=%d err=%v", structuredAttempts, structuredErr)
 	}
 }

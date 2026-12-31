@@ -199,8 +199,8 @@ You can call the [DescribeVpcs](https://www.alibabacloud.com/help/en/doc-detail/
 * `idle_interval` - (Optional, Computed, Int, Available since v1.288.0) The idle duration of the compute nodes allowed by the cluster.
 * `is_enterprise_security_group` - (Optional, ForceNew, Bool, Available since v1.288.0) Specifies whether to use an enterprise security group. Valid values:
 
-  - true: An enterprise security group is automatically created and used.
-  - false: A basic security group is automatically created and used.
+  - `true`: An enterprise security group is automatically created and used.
+  - `false`: A basic security group is automatically created and used.
 * `manager` - (Optional, ForceNew, Set) The configurations of the cluster management node. See [`manager`](#manager) below.
 * `max_core_count` - (Optional, Computed, Int, Available since v1.288.0) The total number of CPU cores of the compute nodes that the cluster can manage. Valid values: `0` to `100000`.
 * `max_count` - (Optional, Computed, Int, Available since v1.288.0) The number of compute nodes that the cluster can manage. Valid values: `0` to `5000`.
@@ -290,39 +290,39 @@ The manager-dns supports the following:
 
 The manager-manager_node supports the following:
 
-* `auto_renew` - (Optional, ForceNew, Bool) Whether to automatically renew. This parameter takes effect only when the value of InstanceChargeType is PrePaid. Value range:
-  - true: Automatic renewal.
-  - false: Do not renew automatically (default).
+* `auto_renew` - (Optional, ForceNew, Bool) Whether to automatically renew. This parameter takes effect only when the value of InstanceChargeType is PrePaid. Defaults to `false`. Value range:
+  - `true`: Automatic renewal.
+  - `false`: Do not renew automatically.
 * `auto_renew_period` - (Optional, ForceNew, Int) The renewal duration of a single automatic renewal. Value range:
   - When PeriodUnit = Week: 1, 2, 3.
   - When PeriodUnit = Month: 1, 2, 3, 6, 12, 24, 36, 48, 60.
 
-Default value: `1`.
+Defaults to `1`.
 
-* `duration` - (Optional, ForceNew, Computed, Int) The duration of the preemptible instance, in hours. Value:
+* `duration` - (Optional, ForceNew, Computed, Int) The duration of the preemptible instance, in hours. Valid values:
   - : After the instance is created, Alibaba Cloud will ensure that the instance will not be automatically released after one hour of operation. After one hour, the system will compare the bid price with the market price in real time and check the resource inventory to determine the holding and recycling of the instance.
-  - 0: After creation, Alibaba Cloud does not guarantee the running time of the instance. The system compares the bid price with the market price in real time and checks the resource inventory to determine the holding and recycling of the instance.
+  - `0`: After creation, Alibaba Cloud does not guarantee the running time of the instance. The system compares the bid price with the market price in real time and checks the resource inventory to determine the holding and recycling of the instance.
 
-Default value: `1`.
+Defaults to `1`.
 
 * `enable_ht` - (Optional, ForceNew, Bool) Specifies whether to enable hyper-threading on the management node.
 * `image_id` - (Optional, ForceNew, String) The ID of the image used by the management node.
 * `instance_charge_type` - (Optional, ForceNew, String) The instance billing method of the management node. Valid values:
 
-  - PostPaid: pay-as-you-go
-  - PrePaid: subscription
+  - `PostPaid`: pay-as-you-go
+  - `PrePaid`: subscription
 * `instance_type` - (Optional, ForceNew, String) The instance type of the management node.
 * `period` - (Optional, ForceNew, Int) The duration of the resource purchase. The unit is specified by PeriodUnit. The parameter InstanceChargeType takes effect only when the value is PrePaid and is a required value. Once DedicatedHostId is specified, the value range cannot exceed the subscription duration of the DDH. Value range:
   - When PeriodUnit = Week, the values of Period are 1, 2, 3, and 4.
   - When PeriodUnit = Month, the values of Period are 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 48, and 60.
-* `period_unit` - (Optional, ForceNew, String) The unit of duration of the year-to-month billing method. Value range:
-  - Week.
-  - Month (default).
+* `period_unit` - (Optional, ForceNew, String) The unit of duration of the year-to-month billing method. Defaults to `Month`. Value range:
+  - `Week`
+  - `Month`
 * `spot_price_limit` - (Optional, ForceNew, Float) Set the maximum price per hour for the instance. The maximum number of decimals is 3. It takes effect when the value of the SpotStrategy parameter is SpotWithPriceLimit.
-* `spot_strategy` - (Optional, ForceNew, String) The bidding strategy for pay-as-you-go instances. This parameter takes effect when the value of the InstanceChargeType parameter is PostPaid. Value range:
-  - NoSpot: normal pay-as-you-go instances (default).
-  - SpotWithPriceLimit: set the upper limit price for the preemptible instance.
-  - SpotAsPriceGo: The system automatically bids, following the actual price of the current market.
+* `spot_strategy` - (Optional, ForceNew, String) The bidding strategy for pay-as-you-go instances. This parameter takes effect when the value of the InstanceChargeType parameter is PostPaid. Defaults to `NoSpot`. Value range:
+  - `NoSpot`: normal pay-as-you-go instances.
+  - `SpotWithPriceLimit`: set the upper limit price for the preemptible instance.
+  - `SpotAsPriceGo`: The system automatically bids, following the actual price of the current market.
 * `system_disk` - (Optional, ForceNew, Set) System disk configuration of the management node. See [`system_disk`](#manager-manager_node-system_disk) below.
 
 ---
@@ -347,22 +347,22 @@ The manager-scheduler supports the following:
 The manager-manager_node-system_disk supports the following:
 
 * `category` - (Optional, ForceNew, String) Manage the system disk configuration of the node. Value range:
-  - cloud_efficiency: The Ultra cloud disk.
-  - cloud_ssd:SSD cloud disk.
-  - cloud_essd:ESSD cloud disk.
-  - cloud: ordinary cloud disk.
-* `level` - (Optional, ForceNew, String) When creating an ESSD cloud disk to use as a system disk, set the performance level of the cloud disk. Value range:
-  - PL0: maximum random read/write IOPS 10000 for a single disk.
-  - PL1 (default): Maximum random read/write IOPS 50000 for a single disk.
-  - PL2: maximum random read/write IOPS 100000 for a single disk.
-  - PL3: maximum random read/write IOPS 1 million for a single disk.
+  - `cloud_efficiency`: The Ultra cloud disk.
+  - `cloud_ssd`: SSD cloud disk.
+  - `cloud_essd`: ESSD cloud disk.
+  - `cloud`: ordinary cloud disk.
+* `level` - (Optional, ForceNew, String) When creating an ESSD cloud disk to use as a system disk, set the performance level of the cloud disk. Defaults to `PL1`. Value range:
+  - `PL0`: maximum random read/write IOPS 10000 for a single disk.
+  - `PL1`: Maximum random read/write IOPS 50000 for a single disk.
+  - `PL2`: maximum random read/write IOPS 100000 for a single disk.
+  - `PL3`: maximum random read/write IOPS 1 million for a single disk.
 * `size` - (Optional, ForceNew, Int) The system disk size of the management node. Unit: GiB. Value range:
   - Ordinary cloud tray: 20~500.
   - ESSD cloud disk:
-  - PL0:1~2048.
-  - PL1:20~2048.
-  - PL2:461~2048.
-  - PL3:1261~2048.
+  - `PL0`: 1~2048.
+  - `PL1`: 20~2048.
+  - `PL2`: 461~2048.
+  - `PL3`: 1261~2048.
   - Other cloud disk types: 20~2048.
 
 ---
@@ -418,8 +418,8 @@ The queues-compute_nodes supports the following:
 * `image_id` - (Optional, ForceNew, String, Available since v1.288.0) The ID of the image used by the compute node.
 * `instance_charge_type` - (Optional, ForceNew, String, Available since v1.288.0) The instance billing method of the compute node. Valid values:
 
-  - PostPaid: pay-as-you-go
-  - PrePaid: subscription
+  - `PostPaid`: pay-as-you-go
+  - `PrePaid`: subscription
 * `period_unit` - (Optional, ForceNew, String, Available since v1.288.0) The unit of duration of the year-to-month billing method. Valid values:
 
   - Week
@@ -427,11 +427,11 @@ The queues-compute_nodes supports the following:
 * `period` - (Optional, ForceNew, Int, Available since v1.288.0) The duration of the resource purchase. The unit is specified by `period_unit`.
 * `auto_renew` - (Optional, ForceNew, Bool, Available since v1.288.0) Specifies whether to enable auto-renewal. This parameter takes effect only when `instance_charge_type` is set to PrePaid.
 * `auto_renew_period` - (Optional, ForceNew, Int, Available since v1.288.0) The renewal duration of a single automatic renewal.
-* `spot_strategy` - (Optional, ForceNew, String, Available since v1.288.0) The bidding strategy for pay-as-you-go instances. Valid values:
+* `spot_strategy` - (Optional, ForceNew, String, Available since v1.288.0) The bidding strategy for pay-as-you-go instances. Defaults to `NoSpot`. Valid values:
 
-  - NoSpot: normal pay-as-you-go instances (default).
-  - SpotWithPriceLimit: set the upper limit price for the preemptible instance.
-  - SpotAsPriceGo: The system automatically bids, following the actual price of the current market.
+  - `NoSpot`: normal pay-as-you-go instances.
+  - `SpotWithPriceLimit`: set the upper limit price for the preemptible instance.
+  - `SpotAsPriceGo`: The system automatically bids, following the actual price of the current market.
 * `spot_price_limit` - (Optional, ForceNew, Float, Available since v1.288.0) The maximum price per hour for the instance. The maximum number of decimals is 3. It takes effect when `spot_strategy` is set to SpotWithPriceLimit.
 * `duration` - (Optional, ForceNew, Int, Available since v1.288.0) The duration of the preemptible instance, in hours.
 * `enable_ht` - (Optional, ForceNew, Bool, Available since v1.288.0) Specifies whether to enable hyper-threading on the compute node.
@@ -445,10 +445,10 @@ The queues-compute_nodes-system_disk supports the following:
 
 * `category` - (Optional, ForceNew, String, Available since v1.288.0) The category of the system disk. Valid values:
 
-  - cloud_efficiency: The Ultra cloud disk.
-  - cloud_ssd: SSD cloud disk.
-  - cloud_essd: ESSD cloud disk.
-  - cloud: ordinary cloud disk.
+  - `cloud_efficiency`: The Ultra cloud disk.
+  - `cloud_ssd`: SSD cloud disk.
+  - `cloud_essd`: ESSD cloud disk.
+  - `cloud`: ordinary cloud disk.
 * `size` - (Optional, ForceNew, Int, Available since v1.288.0) The system disk size of the compute node. Unit: GiB.
 * `level` - (Optional, ForceNew, String, Available since v1.288.0) The performance level of the ESSD cloud disk used as the system disk. Valid values:
 

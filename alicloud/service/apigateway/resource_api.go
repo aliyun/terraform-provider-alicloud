@@ -54,10 +54,14 @@ func ResourceApi() *schema.Resource {
 			},
 
 			"app_code_auth_type": {
-				Type:         schema.TypeString,
-				Optional:     true,
-				Computed:     true,
-				ValidateFunc: validation.StringInSlice([]string{"DISABLE", "HEADER", "HEADER_QUERY"}, false),
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				// The API contract also accepts DEFAULT (follow the group
+				// setting) and DescribeApi reports it for APIs created without
+				// an explicit AppCodeAuthType, so the value round-trips through
+				// generated configs (e.g. import plans).
+				ValidateFunc: validation.StringInSlice([]string{"DEFAULT", "DISABLE", "HEADER", "HEADER_QUERY"}, false),
 			},
 
 			"request_config": {

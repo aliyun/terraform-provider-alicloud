@@ -1,6 +1,7 @@
 package mongodb
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strconv"
@@ -117,6 +118,11 @@ func resourceAliCloudMongoDBInstance() *schema.Resource {
 				Optional:     true,
 				Computed:     true,
 				ValidateFunc: validators.StringInSlice([]string{"PrePaid", "PostPaid"}, false),
+			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'PrePaid' instance. When set to true, the instance is converted to 'PostPaid' before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a PrePaid instance.",
 			},
 			"period": {
 				Type:             schema.TypeInt,
@@ -1689,6 +1695,7 @@ func resourceAliCloudMongoDBInstanceUpdate(d *schema.ResourceData, meta interfac
 
 func resourceAliCloudMongoDBInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
+	ctx := context.Background()
 	ddsService := NewMongoDBService(client)
 	action := "DeleteDBInstance"
 	var response map[string]interface{}
@@ -1697,43 +1704,136 @@ func resourceAliCloudMongoDBInstanceDelete(d *schema.ResourceData, meta interfac
 
 	object, err := ddsService.DescribeMongoDBInstance(d.Id())
 	if err != nil {
+		if errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+			return nil
+		}
 		return errs.WrapError(err)
 	}
 
 	if fmt.Sprint(object["ChargeType"]) == "PrePaid" {
-		return errs.WrapError(errs.Error("'PrePaid' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+		if !d.Get("force_delete").(bool) {
+			return errs.WrapError(errs.Error("'PrePaid' instance cannot be destroyed: set 'force_delete' to true to convert it to 'PostPaid' before deletion, or unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+		}
+		// DeleteDBInstance rejects an instance with release protection enabled, so refuse to
+		// perform the irreversible charge type conversion before it.
+		if fmt.Sprint(object["DBInstanceReleaseProtection"]) == "true" {
+			return errs.WrapError(errs.Error("'PrePaid' instance cannot be converted and destroyed while release protection is enabled: set 'db_instance_release_protection' to false and run 'terraform apply' before destroying it, or unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+		}
+		// Conversion, confirmation, and deletion share a single delete budget; the regular PostPaid path keeps its original timeout semantics.
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, d.Timeout(schema.TimeoutDelete))
+		defer cancel()
+		err = transformMongoDBInstanceChargeTypeForDelete(ctx, d, meta)
+		if err != nil {
+			if errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) {
+				// A NotFound error from the conversion API does not prove that the instance itself is gone.
+				confirmation := helper.BuildStateConf(nil, []string{"exists"}, d.Timeout(schema.TimeoutDelete), 0, func() (interface{}, string, error) {
+					if ctx.Err() != nil {
+						return nil, "", ctx.Err()
+					}
+					object, describeErr := ddsService.DescribeMongoDBInstance(d.Id())
+					if describeErr != nil {
+						return nil, "", describeErr
+					}
+					return object, "exists", nil
+				})
+				_, describeErr := confirmation.WaitForStateContext(ctx)
+				if errs.NotFoundError(describeErr) || errs.IsExpectedErrors(describeErr, []string{"InvalidDBInstanceId.NotFound"}) {
+					return nil
+				}
+			}
+			if ctx.Err() != nil {
+				return errs.WrapErrorf(err, "failed to convert the 'PrePaid' instance to 'PostPaid' within the delete budget (%v); the instance may have been converted, please run 'terraform destroy' again", ctx.Err())
+			}
+			return errs.WrapError(err)
+		}
 	}
 
 	request := map[string]interface{}{
 		"DBInstanceId": d.Id(),
+		"ClientToken":  helper.BuildClientToken("DeleteDBInstance"),
 	}
-
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
-		response, err = client.RpcPost("Dds", "2015-12-01", action, nil, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus"}) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	// Keep both the transient infrastructure and the generic 5xx budgets bounded (R5.8):
+	// the default write policy retries transient infra errors 3 times and generic 5xx
+	// errors once, and message-class "code: 5xx" errors already classify as generic 5xx.
+	_, err = helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), helper.DefaultWritePolicy().WithExtraCodes("OperationDenied.DBInstanceStatus"), func() (map[string]interface{}, error) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
 		}
-		return nil
+		response, err = client.RpcPost("Dds", "2015-12-01", action, nil, request, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		return response, nil
 	})
-	logs.AddDebug(action, response, request)
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound"}) || errs.NotFoundError(err) {
 			return nil
 		}
+		if ctx.Err() != nil {
+			return errs.WrapErrorf(err, "failed to delete the instance within the delete budget after converting it to 'PostPaid' (%v); please run 'terraform destroy' again", ctx.Err())
+		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	stateConf := helper.BuildStateConf([]string{"Creating", "Deleting"}, []string{}, d.Timeout(schema.TimeoutDelete), 1*time.Minute, ddsService.RdsMongodbDBInstanceStateRefreshFunc(d.Id(), []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
+	return nil
+}
+
+// transformMongoDBInstanceChargeTypeForDelete converts a 'PrePaid' instance to
+// 'PostPaid' so that the subsequent DeleteDBInstance can actually release it.
+func transformMongoDBInstanceChargeTypeForDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*tfclient.AliyunClient)
+	ddsService := NewMongoDBService(client)
+	action := "TransformInstanceChargeType"
+	request := map[string]interface{}{
+		"InstanceId": d.Id(),
+		"ChargeType": "PostPaid",
+	}
+	// Retry the transient business codes returned while the instance is still
+	// transitioning (e.g. NodeCreating, DBInstanceClassChanging).
+	policy := helper.DefaultWritePolicy().WithExtraCodes("InsufficientBalance", "ResourceNotAvailable", "Task.Conflict", "OperationDenied.DBInstanceStatus")
+	_, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), policy, func() (map[string]interface{}, error) {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		response, err := client.RpcPost("Dds", "2015-12-01", action, nil, request, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		return response, nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	// The billing method conversion is order-driven: DescribeDBInstanceAttribute may keep
+	// reporting the previous ChargeType until the conversion order takes effect, so also wait
+	// until the new value is actually applied before deleting the instance.
+	stateConf := helper.BuildStateConf([]string{}, []string{"PostPaid"}, d.Timeout(schema.TimeoutDelete), 30*time.Second, func() (interface{}, string, error) {
+		if ctx.Err() != nil {
+			return nil, "", ctx.Err()
+		}
+		object, err := ddsService.DescribeMongoDBInstance(d.Id())
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		status := fmt.Sprint(object["DBInstanceStatus"])
+		chargeType := fmt.Sprint(object["ChargeType"])
+		if status == "Running" && chargeType == "PostPaid" {
+			return object, "PostPaid", nil
+		}
+		return object, fmt.Sprintf("%s/%s", status, chargeType), nil
+	})
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
 	return nil
 }
 

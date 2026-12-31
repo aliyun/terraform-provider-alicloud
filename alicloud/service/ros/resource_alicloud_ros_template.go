@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync/atomic"
 	"time"
 
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -34,6 +35,12 @@ func resourceAlicloudRosTemplate() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"resource_group_id": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.StringIsNotEmpty,
+			},
 			"rotate_strategy": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -57,18 +64,35 @@ func resourceAlicloudRosTemplate() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"validation_options": {
+				Type:     schema.TypeList,
+				Optional: true,
+				MinItems: 1,
+				MaxItems: 1,
+				Elem: &schema.Schema{
+					Type:         schema.TypeString,
+					ValidateFunc: validation.StringInSlice([]string{"BasicValidation"}, false),
+				},
+			},
 		},
 	}
 }
 
+var rosTemplateDescribe = func(service RosService, id string) (map[string]interface{}, error) {
+	return service.DescribeRosTemplate(id)
+}
+
 func resourceAlicloudRosTemplateCreate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*client.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	var response map[string]interface{}
 	action := "CreateTemplate"
 	request := make(map[string]interface{})
 	var err error
 	if v, ok := d.GetOk("description"); ok {
 		request["Description"] = v
+	}
+	if v, ok := d.GetOk("resource_group_id"); ok {
+		request["ResourceGroupId"] = v
 	}
 
 	if v, ok := d.GetOk("template_body"); ok {
@@ -79,10 +103,13 @@ func resourceAlicloudRosTemplateCreate(d *schema.ResourceData, meta interface{})
 	if v, ok := d.GetOk("template_url"); ok {
 		request["TemplateURL"] = v
 	}
+	if v, ok := d.GetOk("validation_options"); ok {
+		request["ValidationOptions"] = v
+	}
 
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
+		response, err = rosTemplateRpcPostWithContext(context.Background(), client, action, request)
 		if err != nil {
 			if helper.NeedRetry(err) {
 				wait()
@@ -102,9 +129,9 @@ func resourceAlicloudRosTemplateCreate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudRosTemplateUpdate(d, meta)
 }
 func resourceAlicloudRosTemplateRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*client.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rosService := RosService{client}
-	object, err := rosService.DescribeRosTemplate(d.Id())
+	object, err := rosTemplateDescribe(rosService, d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_ros_template rosService.DescribeRosTemplate Failed!!! %s", err)
@@ -114,6 +141,7 @@ func resourceAlicloudRosTemplateRead(d *schema.ResourceData, meta interface{}) e
 		return errs.WrapError(err)
 	}
 	d.Set("description", object["Description"])
+	d.Set("resource_group_id", object["ResourceGroupId"])
 	d.Set("template_body", object["TemplateBody"])
 	d.Set("template_name", object["TemplateName"])
 
@@ -152,6 +180,9 @@ func rosTemplateUpdateRequest(d *schema.ResourceData) map[string]interface{} {
 	if !d.IsNewResource() && d.HasChange("rotate_strategy") {
 		update = true
 	}
+	if !d.IsNewResource() && d.HasChange("validation_options") {
+		update = true
+	}
 	if !update {
 		return nil
 	}
@@ -173,6 +204,9 @@ func rosTemplateUpdateRequest(d *schema.ResourceData) map[string]interface{} {
 		request["RotateStrategy"] = v
 	} else if d.HasChange("rotate_strategy") {
 		request["RotateStrategy"] = "None"
+	}
+	if v, ok := d.GetOk("validation_options"); ok {
+		request["ValidationOptions"] = v
 	}
 	return request
 }
@@ -210,6 +244,12 @@ func rosTemplateUpdateResultKnown(err error) bool {
 	if err == nil {
 		return true
 	}
+	if errors.Is(err, tfclient.ErrUnreadableResponse) {
+		return false
+	}
+	if errors.Is(err, tfclient.ErrRpcRequestNotSent) {
+		return true
+	}
 	// A cancelled or timed-out operation abandons an attempt that may still
 	// commit server-side, so its outcome stays unknown.
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
@@ -224,7 +264,7 @@ func rosTemplateUpdateResultKnown(err error) bool {
 }
 
 func resourceAlicloudRosTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*client.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	rosService := RosService{client}
 	var err error
 	var response map[string]interface{}
@@ -235,11 +275,50 @@ func resourceAlicloudRosTemplateUpdate(d *schema.ResourceData, meta interface{})
 			return errs.WrapError(err)
 		}
 	}
+
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+	if v, ok := d.GetOk("resource_group_id"); ok && !d.IsNewResource() && d.HasChange("resource_group_id") {
+		action := "MoveResourceGroup"
+		request := map[string]interface{}{
+			"RegionId":           client.RegionId,
+			"ResourceType":       "template",
+			"ResourceId":         d.Id(),
+			"NewResourceGroupId": v,
+		}
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy().WithExtraCodes("TemplateBeingProcessed"), func() (map[string]interface{}, error) {
+			return rosTemplateRpcPostWithContext(opCtx, client, action, request)
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		logs.AddDebug(action, response, request)
+	}
 	if request := rosTemplateUpdateRequest(d); request != nil {
 		action := "UpdateTemplate"
-		response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), rosTemplateUpdatePolicy(request), func() (map[string]interface{}, error) {
-			return client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
+		type updateResult struct {
+			response map[string]interface{}
+			err      error
+		}
+		var updateStarted atomic.Bool
+		var updateResults atomic.Value
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), rosTemplateUpdatePolicy(request), func() (map[string]interface{}, error) {
+			resultCh := make(chan updateResult, 1)
+			updateResults.Store(resultCh)
+			updateStarted.Store(true)
+			callResponse, callErr := rosTemplateRpcPostWithContext(opCtx, client, action, request)
+			resultCh <- updateResult{response: callResponse, err: callErr}
+			return callResponse, callErr
 		})
+		if err != nil && (errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled)) {
+			if !updateStarted.Load() {
+				err = fmt.Errorf("%s %w: %v", action, tfclient.ErrRpcRequestNotSent, err)
+			} else if resultCh, _ := updateResults.Load().(chan updateResult); resultCh != nil {
+				result := <-resultCh
+				response, err = result.response, result.err
+			}
+		}
 		if err != nil {
 			if rosTemplateUpdateCarriesContent(request) && !rosTemplateUpdateResultKnown(err) {
 				return errs.WrapErrorf(err, "the result of UpdateTemplate on template %s is unknown: the request carries the template content and may have created a version before the failure; check the latest template version before retrying", d.Id())
@@ -252,14 +331,14 @@ func resourceAlicloudRosTemplateUpdate(d *schema.ResourceData, meta interface{})
 	return resourceAlicloudRosTemplateRead(d, meta)
 }
 func resourceAlicloudRosTemplateDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*client.AliyunClient)
+	client := meta.(*tfclient.AliyunClient)
 	action := "DeleteTemplate"
 	request := map[string]interface{}{
 		"TemplateId": d.Id(),
 	}
 
 	response, err := helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutDelete), helper.DefaultWritePolicy().WithExtraCodes("TemplateBeingProcessed"), func() (map[string]interface{}, error) {
-		return client.RpcPost("ROS", "2019-09-10", action, nil, request, false)
+		return rosTemplateRpcPostWithContext(context.Background(), client, action, request)
 	})
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"ChangeSetNotFound", "StackNotFound", "TemplateNotFound"}) {

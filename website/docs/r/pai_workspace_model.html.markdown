@@ -72,7 +72,7 @@ resource "alicloud_pai_workspace_model" "default" {
 
 The following arguments are supported:
 
-* `accessibility` - (Optional, Computed, String) The visibility of the model in the workspace. Default value: `PRIVATE`. Valid values:
+* `accessibility` - (Optional, Computed, String) The visibility of the model in the workspace. Defaults to `PRIVATE`. Valid values:
   - `PRIVATE`: In this workspace, it is only visible to you and the administrator.
   - `PUBLIC`: In this workspace, it is visible to everyone.
 * `domain` - (Optional, String) The domain of the model. Describe the domain in which the model solves the problem. For example: nlp (natural language processing), cv (computer vision), etc.

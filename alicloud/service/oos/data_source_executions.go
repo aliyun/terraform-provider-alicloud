@@ -268,11 +268,17 @@ func dataSourceAlicloudOosExecutionsRead(d *schema.ResourceData, meta interface{
 
 		resp, err := jsonpath.Get("$.Executions", response)
 		if err != nil {
-			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.Executions", response)
+			return errs.WrapErrorf(err, "Getting datasource %s attribute by path %s failed", "alicloud_oos_executions", "$.Executions")
 		}
-		result, _ := resp.([]interface{})
-		for _, v := range result {
-			item := v.(map[string]interface{})
+		result, ok := resp.([]interface{})
+		if !ok {
+			return errs.WrapError(errs.Error("unexpected type %T for $.Executions, expected array", resp))
+		}
+		for i, v := range result {
+			item, ok := v.(map[string]interface{})
+			if !ok {
+				return errs.WrapError(errs.Error("unexpected type %T for $.Executions[%d], expected object", v, i))
+			}
 			if len(idsMap) > 0 {
 				if _, ok := idsMap[fmt.Sprint(item["ExecutionId"])]; !ok {
 					continue

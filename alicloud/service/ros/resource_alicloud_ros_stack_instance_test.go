@@ -3,6 +3,8 @@ package ros_test
 import (
 	"fmt"
 	"os"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -85,14 +87,20 @@ func TestAccAliCloudROSStackInstance_basic0(t *testing.T) {
 					"operation_description": "tf-acctest",
 				}),
 				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{}),
+					testAccCheck(map[string]string{
+						"operation_description": "tf-acctest",
+					}),
 				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
+				ResourceName: resourceId,
+				ImportState:  true,
+				// status is transient: UpdateStackInstances is asynchronous, so
+				// the state captured right after the update in the previous
+				// step may still show OUTDATED while the import re-read
+				// already sees CURRENT.
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"timeout_in_minutes", "retain_stacks", "operation_description", "operation_preferences"},
+				ImportStateVerifyIgnore: []string{"timeout_in_minutes", "retain_stacks", "operation_description", "operation_preferences", "status"},
 			},
 		},
 	})
@@ -134,7 +142,7 @@ func TestAccAliCloudROSStackInstance_basic1(t *testing.T) {
 					},
 					"timeout_in_minutes":    "60",
 					"operation_preferences": `{\"FailureToleranceCount\": 1,\"MaxConcurrentCount\": 2}`,
-					"operation_description": "tf-acctest",
+					"operation_description": asciiDescription256,
 					"retain_stacks":         "true",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -143,6 +151,7 @@ func TestAccAliCloudROSStackInstance_basic1(t *testing.T) {
 						"stack_group_name":          acctest.CHECKSET,
 						"stack_instance_region_id":  acctest.CHECKSET,
 						"parameter_overrides.#":     "2",
+						"operation_description":     asciiDescription256,
 					}),
 				),
 			},
@@ -151,6 +160,30 @@ func TestAccAliCloudROSStackInstance_basic1(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"timeout_in_minutes", "retain_stacks", "operation_description", "operation_preferences"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"operation_description": "",
+				}),
+				ExpectError: regexp.MustCompile(`expected length of operation_description to be in the range \(1 - 256\)`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"operation_description": asciiDescription256 + "a",
+				}),
+				ExpectError: regexp.MustCompile(`expected length of operation_description to be in the range \(1 - 256\)`),
+			},
+			// End on a valid configuration so the post-test destroy is not
+			// blocked by a rejected config.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"operation_description": "tf-acctest",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"operation_description": "tf-acctest",
+					}),
+				),
 			},
 		},
 	})
@@ -163,6 +196,10 @@ var AlicloudROSStackInstanceMap0 = map[string]string{
 	"status":                    acctest.CHECKSET,
 	"stack_instance_region_id":  acctest.CHECKSET,
 }
+
+// asciiDescription256 is a 256-character string used to test the upper
+// length boundary of operation_description.
+var asciiDescription256 = strings.Repeat("tf-acctest", 25) + "tf-acc"
 
 func AlicloudROSStackInstanceBasicDependence0(name string) string {
 	return fmt.Sprintf(` 

@@ -235,7 +235,7 @@ replaced by the environment value, while a first block that omits
 declare its own `role_arn`; a chained block that omits it is rejected with
 an error instead of silently re-assuming the primary role. A chained block
 that omits `session_name` uses `terraform`, and its session expiration
-defaults to 3600 seconds. The
+defaults to `3600` seconds. The
 `ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION` environment variable and the
 profile's `expired_seconds` are not applied to chained hops either.
 
@@ -258,7 +258,7 @@ role's maximum session duration.
 
 Every hop of a chain shares the same HTTP timeouts for its STS calls. They
 follow the provider-level `client_connect_timeout` / `client_read_timeout`
-values, which default to 60 seconds; when either is explicitly configured as
+values, which default to `60` seconds; when either is explicitly configured as
 0, the chain uses a 10-second default for that timeout instead, so a stalled
 STS endpoint fails the chain fast. A single (unchained) `assume_role` block
 keeps the previous no-default behavior.
@@ -313,6 +313,57 @@ provider "alicloud" {
   profile                 = "ExternalProfile" # Replace this with your own External type profile name.
 }
 ```
+
+### Terraform State Backend Credentials
+
+The `terraform { backend "oss" {} }` block that stores Terraform state in an OSS bucket is implemented by Terraform
+core, not by this provider. It resolves its own credentials when `terraform init` runs and does not inherit
+`access_key`, `secret_key`, `profile` or any other authentication setting from the `provider "alicloud"` block.
+
+When the provider is configured with a shared credentials file, the backend block can declare the same `profile` and
+read the same file. The profile is looked up in the default credentials file location; when the provider uses a
+non-default `shared_credentials_file`, the backend block must declare the same path:
+
+```terraform
+terraform {
+  backend "oss" {
+    profile                 = "customprofile"
+    shared_credentials_file = "/Users/tf_user/.aliyun/creds"
+    region                  = "cn-hangzhou"
+    bucket                  = "terraform-oss-backend-1024"
+    key                     = "prod/terraform.tfstate"
+    tablestore_endpoint     = "https://tf-oss-backend.cn-hangzhou.Tablestore.aliyuncs.com"
+    tablestore_table        = "terraform-oss-backend-1024"
+    encrypt                 = true
+  }
+}
+```
+
+When the provider is configured with static credentials, the backend block must declare its own `access_key` and
+`secret_key` (plus `security_token` for STS credentials), or the credentials must be supplied another way supported by
+the backend. Backend blocks cannot reference input variables, so pass the values directly or use
+`terraform init -backend-config="access_key=..."`:
+
+```terraform
+terraform {
+  backend "oss" {
+    region              = "cn-hangzhou"
+    bucket              = "terraform-oss-backend-1024"
+    key                 = "prod/terraform.tfstate"
+    tablestore_endpoint = "https://tf-oss-backend.cn-hangzhou.Tablestore.aliyuncs.com"
+    tablestore_table    = "terraform-oss-backend-1024"
+    encrypt             = true
+    access_key          = "<Your-Access-Key-ID>"
+    secret_key          = "<Your-Access-Key-Secret>"
+  }
+}
+```
+
+If the backend block has no credentials of its own, `terraform init` fails before the provider is ever loaded: a
+local IDE typically reports `400 Authorization header is invalid`, while Cloud Shell reports
+`403 OSS Access Key Id does not exist`. See the
+[Terraform OSS backend documentation](https://developer.hashicorp.com/terraform/language/backend/oss)
+for the full list of supported arguments and environment variables.
 
 ### Custom User-Agent Information
 
@@ -403,8 +454,8 @@ In addition to [generic `provider` arguments](https://developer.hashicorp.com/te
   Environment variable `ALICLOUD_ACCOUNT_ID` has been deprecated since v1.228.0.
 
 * `account_type` - (Optional, Available since v1.240.0) Alibaba Cloud [Account Type](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/guides/getting-account).
-  It used to indicate caller identity's account type. Can also be set with the `ALIBABA_CLOUD_ACCOUNT_TYPE` environment variable. Valid values:
-  - `Domestic`(Default): China-Site Account.
+  It used to indicate caller identity's account type. Can also be set with the `ALIBABA_CLOUD_ACCOUNT_TYPE` environment variable. Defaults to `Domestic`. Valid values:
+  - `Domestic`: China-Site Account.
   - `International`: International-Site Account.
 
 * `shared_credentials_file` - (Optional, Available since v1.49.0) This is the path to the shared credentials file.
@@ -514,7 +565,7 @@ The `assume_role_with_oidc` configuration block supports the following arguments
   as long as the file keeps containing a valid OIDC token.
 * `role_session_name` - (Optional) The session name to use when assuming the role. If omitted, `terraform` is passed to the AssumeRoleWithOIDC call as session name.
   Can also be set with the `ALIBABA_CLOUD_ROLE_SESSION_NAME` environment variable.
-* `session_expiration` - (Optional) The validity period of the STS token. Unit: seconds. Valid value range: 900 to 3600. Default value: `3600`.
+* `session_expiration` - (Optional) The validity period of the STS token. Unit: seconds. Defaults to `3600`. Valid value range: 900 to 3600.
 * `policy` - (Optional) The policy that specifies the permissions of the returned STS token. You can use this parameter to grant the STS token fewer permissions than the permissions granted to the RAM role.
 
 ### `sign_version`
@@ -565,7 +616,7 @@ The following arguments are supported:
 
 The `ecs_instance` configuration block applies to the [alicloud_instance](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/instance) resource only. The following arguments are supported:
 
-* `replace_on_image_update` - (Optional) Whether a change to `image_id` is planned as a replacement of the instance instead of an in-place update. Default value: `false`. Valid values:
+* `replace_on_image_update` - (Optional) Whether a change to `image_id` is planned as a replacement of the instance instead of an in-place update. Defaults to `false`. Valid values:
   - `false`: The instance is stopped if it is running, its system disk is replaced with a new one created from the new image, and the instance is started again. It keeps its ID, its private IP address and its data disks, and `terraform plan` reports an in-place update.
   - `true`: The existing instance is destroyed and a new one is created from the new image, and `terraform plan` reports `forces replacement`.
 
@@ -890,6 +941,8 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 * `mns_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `mns_open` endpoints.
 
 * `rocketmq` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom rocketmq endpoints.
+
+* `paillmtrace` - (Optional) Use this to override the default PAI LLMTrace endpoint URL constructed from the `region`.
 
 * `aiworkspace` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom aiworkspace endpoints.
 

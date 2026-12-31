@@ -47,7 +47,7 @@ The following arguments are supported:
 * `max_entries` - (Required, ForceNew, Int) The maximum number of entries that the prefix list can contain.  Valid values: `1` to `200`.
 * `prefix_list_name` - (Required, String) The name of the prefix. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with `http://`, `https://`, `com.aliyun`, or `com.alibabacloud`. It can contain letters, digits, colons (:), underscores (_), periods (.), and hyphens (-).
 * `description` - (Optional, String) The description of the prefix list. The description must be 2 to 256 characters in length and cannot start with `http://` or `https://`.
-* `entry` - (Required) The Entry. See [`entry`](#entry) below.
+* `entry` - (Required, List) The Entry. See [`entry`](#entry) below.
 
 ---
 
@@ -56,12 +56,12 @@ The following arguments are supported:
 The entry supports the following:
 
 * `cidr` - (Optional, String) The CIDR block in entry. This parameter is empty by default.  Take note of the following items:
-  * The total number of entries must not exceed the `max_entries` value.
-  * CIDR block types are determined by the IP address family. You cannot combine `IPv4` and `IPv6` CIDR blocks in a single entry.
-  * CIDR blocks must be unique across all entries in a prefix list. For example, you cannot specify 192.168.1.0/24 twice in the entries of the prefix list.
-  * IP addresses are supported. The system converts IP addresses into CIDR blocks. For example, if you specify 192.168.1.100, the system converts it into the 192.168.1.100/32 CIDR block.
-  * If an IPv6 CIDR block is used, the system converts it to the zero compression format and changes uppercase letters into lowercase ones. For example, if you specify 2001:0DB8:0000:0000:0000:0000:0000:0000/32, the system converts it into 2001:db8::/32.
-  * For more information about CIDR blocks, see the "What is CIDR block?" section of the [Network FAQ](https://www.alibabacloud.com/help/doc-detail/40637.htm) topic.  * The total number of entries must not exceed the `max_entries` value.
+  - The total number of entries must not exceed the `max_entries` value.
+  - CIDR block types are determined by the IP address family. You cannot combine `IPv4` and `IPv6` CIDR blocks in a single entry.
+  - CIDR blocks must be unique across all entries in a prefix list. For example, you cannot specify 192.168.1.0/24 twice in the entries of the prefix list.
+  - IP addresses are supported. The system converts IP addresses into CIDR blocks. For example, if you specify 192.168.1.100, the system converts it into the 192.168.1.100/32 CIDR block.
+  - If an IPv6 CIDR block is used, the system converts it to the zero compression format and changes uppercase letters into lowercase ones. For example, if you specify 2001:0DB8:0000:0000:0000:0000:0000:0000/32, the system converts it into 2001:db8::/32.
+  - For more information about CIDR blocks, see the "What is CIDR block?" section of the [Network FAQ](https://www.alibabacloud.com/help/doc-detail/40637.htm) topic.  * The total number of entries must not exceed the `max_entries` value.
 * `description` - (Optional, String) The description in entry. The description must be 2 to 32 characters in length and cannot start with `http://` or `https://`.
 
 ## Attributes Reference

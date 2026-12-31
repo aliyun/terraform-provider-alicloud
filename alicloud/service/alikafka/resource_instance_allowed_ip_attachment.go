@@ -49,6 +49,12 @@ func ResourceInstanceAllowedIpAttachment() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"description": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
 		},
 	}
 }
@@ -66,6 +72,9 @@ func resourceInstanceAllowedIpAttachmentCreate(d *schema.ResourceData, meta inte
 	request["AllowedListType"] = d.Get("allowed_type")
 	request["PortRange"] = d.Get("port_range")
 	request["AllowedListIp"] = d.Get("allowed_ip")
+	if v, ok := d.GetOk("description"); ok {
+		request["Description"] = v
+	}
 
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {

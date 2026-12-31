@@ -33,7 +33,7 @@ The following arguments are supported:
 * `accelerator_id` - (Required, String) The ID of the GA instance.
 * `listener_id` - (Optional, String) The ID of the listener.
 * `endpoint_group_id` - (Optional, String) The ID of the endpoint group.
-* `status` - (Optional, String) The access policy of traffic for the backend instance. Valid Values: `allow`, `deny`.
+* `status` - (Optional, String) The access policy of traffic for the backend instance. Valid values: `allow`, `deny`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

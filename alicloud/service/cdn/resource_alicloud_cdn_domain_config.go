@@ -153,7 +153,7 @@ func resourceAliCloudCdnDomainConfigCreate(d *schema.ResourceData, meta interfac
 		return errs.WrapError(err)
 	}
 
-	return resourceAliCloudCdnDomainConfigRead(d, meta)
+	return cdnDomainConfigRead(d, meta)
 }
 
 func resourceAliCloudCdnDomainConfigUpdate(d *schema.ResourceData, meta interface{}) error {
@@ -243,10 +243,36 @@ func resourceAliCloudCdnDomainConfigUpdate(d *schema.ResourceData, meta interfac
 		return errs.WrapError(err)
 	}
 
-	return resourceAliCloudCdnDomainConfigRead(d, meta)
+	// An update that changed function_args or parent_id re-sent the full
+	// function_args set; the read below then re-records the empty-value args
+	// that the API will not echo back from the set that was just sent.
+	return cdnDomainConfigRead(d, meta)
 }
 
 func resourceAliCloudCdnDomainConfigRead(d *schema.ResourceData, meta interface{}) error {
+	return cdnDomainConfigRead(d, meta)
+}
+
+// cdnDomainConfigRead refreshes the resource from DescribeCdnDomainConfigs.
+//
+// DescribeCdnDomainConfigs omits function args whose ArgValue is an empty
+// string, so such args are unverifiable from the remote response: whether
+// they still exist remotely cannot be distinguished from the API simply not
+// echoing them. Dropping them from the state on every refresh makes each
+// default plan (which refreshes first) show a permanent in-place update that
+// re-sends the same config forever (issue #4357), so they are retained from
+// the current set instead: on a plain refresh that is the state (an entry
+// already recorded there), and after Create/Update it is the set the request
+// just carried. Only empty-value entries are retained; a non-empty entry the
+// API stops returning is dropped, keeping drift of the reported args visible.
+//
+// This retention cannot move to plan time in SDKv2: function_args is a
+// Required non-Computed TypeSet, so the CustomizeDiff mutators
+// (SetNew/SetNewComputed/Clear) reject it ("only operates on computed keys"),
+// and DiffSuppressFunc cannot flatten the set either, because diffSet writes
+// the element-count diff ("function_args.#") directly, bypassing any
+// DiffSuppressFunc, which only ever sees the per-element attribute diffs.
+func cdnDomainConfigRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	cdnService := &CdnService{client: client}
 
@@ -272,6 +298,11 @@ func resourceAliCloudCdnDomainConfigRead(d *schema.ResourceData, meta interface{
 		"oss_pri_buckets", "private_oss_tbl", "private_oss_ram_unauthorized", "cert", "cert_name",
 		"consistent_hash", "cert_type", "https", "dkey", "pkey"}
 
+	// returnedArgNames records the function arg names returned by the API in
+	// this read. DescribeCdnDomainConfigs omits args whose ArgValue is an empty
+	// string, so they cannot be rebuilt from the API response alone.
+	returnedArgNames := make(map[string]bool)
+
 	for _, k := range args {
 
 		arg := k.(map[string]interface{})
@@ -280,10 +311,37 @@ func resourceAliCloudCdnDomainConfigRead(d *schema.ResourceData, meta interface{
 			continue
 		}
 
+		returnedArgNames[fmt.Sprint(arg["ArgName"])] = true
+
 		funArgs = append(funArgs, map[string]string{
 			"arg_name":  arg["ArgName"].(string),
 			"arg_value": arg["ArgValue"].(string),
 		})
+	}
+
+	// Retain the unverifiable empty-value entries: they are in the current
+	// set (the state on a plain refresh, the set the request just carried
+	// after a Create/Update) with an empty arg_value, and the API did not
+	// report them. Non-empty entries the API did not report are dropped so
+	// their drift stays visible.
+	if currentFunArgs, ok := d.Get("function_args").(*schema.Set); ok {
+		for _, raw := range currentFunArgs.List() {
+			currentArg, ok := raw.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			currentArgName, okName := currentArg["arg_name"].(string)
+			currentArgValue, okValue := currentArg["arg_value"].(string)
+			if !okName || !okValue {
+				continue
+			}
+			if currentArgValue == "" && !returnedArgNames[currentArgName] && !helper.InArray(currentArgName, ignoreFunctionArg) {
+				funArgs = append(funArgs, map[string]string{
+					"arg_name":  currentArgName,
+					"arg_value": "",
+				})
+			}
+		}
 	}
 
 	parts := strings.Split(d.Id(), ":")

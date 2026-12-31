@@ -118,7 +118,7 @@ func (d *contactsDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 				Optional:    true,
 				Computed:    true,
 				ElementType: types.StringType,
-				Description: "A list of contact IDs used to filter the results. When omitted, all contacts that match the other filters are returned; when set, the returned list is the intersection of the configured IDs and the other filters, so an explicitly empty list yields no contacts.",
+				Description: "A list of contact IDs used to filter the results. When set, the configured list is preserved as-is in the exported `ids` (including missing, duplicate and reordered ids) and only `contacts` is narrowed to the intersection of the configured IDs and the other filters, so an explicitly empty list yields no contacts. When omitted, `ids` is computed from the matched contacts.",
 			},
 			"name_regex": schema.StringAttribute{
 				Optional: true,
@@ -316,12 +316,6 @@ func (d *contactsDataSource) Read(ctx context.Context, req datasource.ReadReques
 
 	objects, contactIds, records := contactsStateFromObjects(result)
 
-	idsList, diags := types.ListValueFrom(ctx, types.StringType, contactIds)
-	resp.Diagnostics.Append(diags...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
 	state.Id = types.StringValue(helper.DataResourceIdHash([]string{
 		contactJoinValues(ids),
 		state.NameRegex.ValueString(),
@@ -332,7 +326,18 @@ func (d *contactsDataSource) Read(ctx context.Context, req datasource.ReadReques
 		contactBoolHashValue(state.QueryUngroupedContacts),
 		state.Workspace.ValueString(),
 	}))
-	state.Ids = idsList
+	// A configured ids list is preserved in the returned state: Terraform
+	// requires a configured data source argument to keep its value, so the
+	// intersection with the other filters is reported only through contacts.
+	// When ids is omitted, the computed output lists the matched contact ids.
+	if !idsConfigured {
+		idsList, diags := types.ListValueFrom(ctx, types.StringType, contactIds)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		state.Ids = idsList
+	}
 	state.Contacts = objects
 	if err := contactsWriteOutputFile(state.OutputFile, records); err != nil {
 		resp.Diagnostics.AddError(

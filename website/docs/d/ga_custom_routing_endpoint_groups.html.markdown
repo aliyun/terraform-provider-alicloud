@@ -45,7 +45,7 @@ The following arguments are supported:
 * `accelerator_id` - (Required, String) The ID of the GA instance.
 * `listener_id` - (Optional, String) The ID of the custom routing listener.
 * `endpoint_group_id` - (Optional, String) The ID of the endpoint group.
-* `status` - (Optional, String) The status of the endpoint group. Valid Values: `init`, `active`, `updating`, `deleting`.
+* `status` - (Optional, String) The status of the endpoint group. Valid values: `init`, `active`, `updating`, `deleting`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

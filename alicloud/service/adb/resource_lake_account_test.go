@@ -30,7 +30,7 @@ func TestAccAliCloudAdbLakeAccount_basic5218(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbLakeAccountBasicDependence5218)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -147,7 +147,7 @@ func TestAccAliCloudAdbLakeAccount_basic5218_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbLakeAccountBasicDependence5218)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -232,7 +232,7 @@ func TestAccAliCloudAdbLakeAccount_basic5220(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbLakeAccountBasicDependence5218)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -349,7 +349,7 @@ func TestAccAliCloudAdbLakeAccount_basic5220_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbLakeAccountBasicDependence5218)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Shanghai})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -432,29 +432,39 @@ func AliCloudAdbLakeAccountBasicDependence5218(name string) string {
 
 	data "alicloud_adb_zones" "default" {
 	}
-	
-	data "alicloud_vpcs" "default" {
-  		name_regex = "^default-NODELETING$"
+
+	# Test-exclusive network, same rationale as
+	# AliCloudAdbDbClusterLakeVersionBasicDependence0: the shared ACC/test
+	# accounts do not always carry the "default-NODELETING" VPC, which left
+	# data.alicloud_vswitches.default.ids an empty list and broke every test
+	# step at plan time. The VPC and vswitch are owned by the test itself and
+	# are destroyed by the acceptance-test framework together with the cluster.
+	resource "alicloud_vpc" "default" {
+		vpc_name   = var.name
+		cidr_block = "172.16.0.0/16"
 	}
-	
-	data "alicloud_vswitches" "default" {
-  		vpc_id  = data.alicloud_vpcs.default.ids.0
-  		zone_id = data.alicloud_adb_zones.default.ids.0
+
+	resource "alicloud_vswitch" "default" {
+		vpc_id     = alicloud_vpc.default.id
+		cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 0)
+		zone_id    = data.alicloud_adb_zones.default.ids.0
 	}
-	
+
 	resource "alicloud_ram_user" "default" {
   		name = var.name
 	}
 
 	resource "alicloud_adb_db_cluster_lake_version" "default" {
-  		db_cluster_version            = "5.0"
-  		vpc_id                        = data.alicloud_vpcs.default.ids.0
-  		vswitch_id                    = data.alicloud_vswitches.default.ids.0
-  		zone_id                       = data.alicloud_adb_zones.default.ids.0
-  		compute_resource              = "128ACU"
-  		storage_resource              = "0ACU"
-  		payment_type                  = "PayAsYouGo"
-  		enable_default_resource_group = false
+  		db_cluster_version                 = "5.0"
+  		vpc_id                             = alicloud_vpc.default.id
+  		vswitch_id                         = alicloud_vswitch.default.id
+  		zone_id                            = data.alicloud_adb_zones.default.ids.0
+  		compute_resource                   = "128ACU"
+  		storage_resource                   = "0ACU"
+  		payment_type                       = "PayAsYouGo"
+  		enable_default_resource_group      = false
+  		routing_controller_node_size       = "4"
+  		routing_controller_node_count_paid = 2
 	}
 `, name)
 }

@@ -43,7 +43,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Vpc Endpoint Service name.
 * `vpc_endpoint_service_name` - (Optional, String) The name of the endpoint service.
 * `auto_accept_connection` - (Optional, Bool) Specifies whether to automatically accept endpoint connection requests. Valid values: : `true`, `false`.
-* `service_business_status` - (Optional, String) The service state of the endpoint service. Default value: `Normal`. Valid values: `Normal`, `FinancialLocked` and `SecurityLocked`.
+* `service_business_status` - (Optional, String) The service state of the endpoint service. Defaults to `Normal`. Valid values: `Normal`, `FinancialLocked` and `SecurityLocked`.
 * `status` - (Optional, String) The state of the endpoint service. Valid values: `Active`, `Creating`, `Deleted`, `Deleting` and `Pending`.
 * `tags` - (Optional, ForceNew, Map, Available since v1.232.0)  A mapping of tags to assign to the resource.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

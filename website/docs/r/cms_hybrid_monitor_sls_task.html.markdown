@@ -109,12 +109,12 @@ resource "alicloud_cms_hybrid_monitor_sls_task" "default" {
 
 The following arguments are supported:
 
-* `attach_labels` - (Optional) The label of the monitoring task. See [`attach_labels`](#attach_labels) below.
-* `collect_interval` - (Optional, Computed, Int) The interval at which metrics are collected. Valid values: `15`, `60`(default value). Unit: seconds.
+* `attach_labels` - (Optional, List) The label of the monitoring task. See [`attach_labels`](#attach_labels) below.
+* `collect_interval` - (Optional, Computed, Int) The interval at which metrics are collected. Defaults to `60`. Valid values: `15`, `60`. Unit: seconds.
 * `collect_target_type` - (Required, ForceNew, String) The type of the collection target, enter the name of the Logstore group.
 * `description` - (Optional, String) The description of the metric import task.
 * `namespace` - (Required, ForceNew, String) The name of the namespace.
-* `sls_process_config` - (Required) The configurations of the logs that are imported from Log Service. See [`sls_process_config`](#sls_process_config) below.
+* `sls_process_config` - (Required, List) The configurations of the logs that are imported from Log Service. See [`sls_process_config`](#sls_process_config) below.
 * `task_name` - (Required, ForceNew, String) The name of the metric import task, enter the name of the metric for logs imported from Log Service.
 
 ---
@@ -123,10 +123,10 @@ The following arguments are supported:
 
 The sls_process_config supports the following:
 
-* `express` - (Optional) The extended fields that specify the results of basic operations that are performed on aggregation results. See [`express`](#sls_process_config-express) below.
-* `filter` - (Optional) The conditions that are used to filter logs imported from Log Service. See [`filter`](#sls_process_config-filter) below.
-* `group_by` - (Optional) The dimension based on which data is aggregated. This parameter is equivalent to the GROUP BY clause in SQL. See [`group_by`](#sls_process_config-group_by) below.
-* `statistics` - (Optional) The method that is used to aggregate logs imported from Log Service. See [`statistics`](#sls_process_config-statistics) below.
+* `express` - (Optional, List) The extended fields that specify the results of basic operations that are performed on aggregation results. See [`express`](#sls_process_config-express) below.
+* `filter` - (Optional, List) The conditions that are used to filter logs imported from Log Service. See [`filter`](#sls_process_config-filter) below.
+* `group_by` - (Optional, List) The dimension based on which data is aggregated. This parameter is equivalent to the GROUP BY clause in SQL. See [`group_by`](#sls_process_config-group_by) below.
+* `statistics` - (Optional, List) The method that is used to aggregate logs imported from Log Service. See [`statistics`](#sls_process_config-statistics) below.
 
 ---
 
@@ -159,8 +159,8 @@ The group_by supports the following:
 
 The filter supports the following:
 
-* `filters` - (Optional) The conditions that are used to filter logs imported from Log Service. See [`filters`](#sls_process_config-filter-filters) below.
-* `relation` - (Optional, String) The relationship between multiple filter conditions. Valid values: `and`(default value), `or`.
+* `filters` - (Optional, List) The conditions that are used to filter logs imported from Log Service. See [`filters`](#sls_process_config-filter-filters) below.
+* `relation` - (Optional, String) The relationship between multiple filter conditions. Defaults to `and`. Valid values: `and`, `or`.
 
 ---
 

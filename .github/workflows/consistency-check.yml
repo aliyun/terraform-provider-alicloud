@@ -191,7 +191,7 @@ jobs:
             ${{ steps.go-cache.outputs.build }}
           key: provider-go-download-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.go-version') }}-${{ hashFiles('go.mod', 'go.sum') }}
       - name: Run consistency checker unit tests
-        run: go test ./scripts/consistency/
+        run: go test ./scripts/doccheck/...
       - name: Run consistency check
         env:
           DIFF_BASE: ${{ steps.change-range.outputs.diff_base }}

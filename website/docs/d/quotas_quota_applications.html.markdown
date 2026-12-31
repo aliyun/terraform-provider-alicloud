@@ -44,7 +44,7 @@ data "alicloud_quotas_quota_applications" "default" {
 
 The following arguments are supported:
 
-* `dimensions` - (Optional) The quota dimensions. See [`dimensions`](#dimensions) below.
+* `dimensions` - (Optional, List) The quota dimensions. See [`dimensions`](#dimensions) below.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `ids` - (Optional, Computed, List) A list of Application Info IDs.
 * `key_word` - (Optional, String) The key word.
@@ -52,7 +52,7 @@ The following arguments are supported:
 * `product_code` - (Required, String) The product code.
 * `quota_action_code` - (Optional, String) The ID of quota action.
 * `quota_category` - (Optional, String) The quota category. Valid values: `CommonQuota`, `FlowControl`, `WhiteListLabel`.
-* `status` - (Optional, String) The status of the quota application. Valid Values: `Agree`, `Disagree` and `Process`.
+* `status` - (Optional, String) The status of the quota application. Valid values: `Agree`, `Disagree` and `Process`.
 
 ---
 

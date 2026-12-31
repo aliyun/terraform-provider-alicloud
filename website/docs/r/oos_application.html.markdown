@@ -44,6 +44,11 @@ resource "alicloud_oos_application" "default" {
   resource_group_id = data.alicloud_resource_manager_resource_groups.default.groups.0.id
   application_name  = "${var.name}-${random_integer.default.result}"
   description       = var.name
+  deployment_type   = "ECS"
+  alarm_config {
+    health_check_url = "/healthcheck"
+  }
+  delete_alarm_rules_before_update = true
   tags = {
     Created = "TF"
   }
@@ -56,10 +61,29 @@ resource "alicloud_oos_application" "default" {
 
 The following arguments are supported:
 
-* `application_name` - (Required, String) The name of the application.
-* `description` - (Optional, String) Application group description information.
+* `application_name` - (Required, String) The name of the application. The OOS API does not support renaming an application; keep the original name after creation. **Note: The parameter is immutable after resource creation.**
+* `application_source` - (Optional, Computed, String, Available since v2.9.0) The source of the application. The value is a non-empty JSON object string, such as one produced by `jsonencode`. If omitted, the value returned by the API is preserved. Empty strings and malformed JSON are not supported.
+* `description` - (Optional, String) The description of the application.
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group.
+* `service_id` - (Optional, ForceNew, Computed, String, Available since v2.9.0) The ID of the Compute Nest service associated with the application template. Obtain the ID from the Compute Nest `ListServices` API; the service must be visible to the same Alibaba Cloud account and correspond to the application template. If omitted, the value returned by the API is used. Changing this argument forces resource replacement.
+* `deployment_type` - (Optional, ForceNew, Computed, String, Available since v2.9.0) The deployment type of the application. For example, `ECS`. If omitted, the value returned by the API is used. Changing this argument forces resource replacement.
+* `delete_alarm_rules_before_update` - (Optional, Bool, Available since v2.9.0) Whether to delete existing alarm rules before every update that calls `UpdateApplication`, including updates where only other arguments change. This argument is write-only and is not returned by the API.
+* `alarm_config` - (Optional, Computed, List, Available since v2.9.0) The alarm configuration of the application. Omitting the block, using a Terraform JSON `null` or empty array `[]`, or using a `dynamic` block with `for_each = []` preserves the value returned by the API and produces no change. Only an explicit empty `alarm_config {}` block clears the remote alarm settings. See [`alarm_config`](#alarm_config) below.
 * `tags` - (Optional, Map) The tag of the resource.
+
+The `application_source` JSON keys are case-sensitive. For example, use `application_source = jsonencode({ Platform = "github", Owner = "githubUser", RepoName = "githubUser/repoName" })` for the API's GitHub source shape.
+
+---
+
+### `alarm_config`
+
+The `alarm_config` object supports the following:
+
+* `template_ids` - (Optional, Set, Available since v2.9.0) The IDs of the alarm rule templates.
+* `health_check_url` - (Optional, String, Available since v2.9.0) The health check URL of the application.
+* `contact_groups` - (Optional, Set, Available since v2.9.0) The names of the alarm contact groups.
+
+---
 
 ## Attributes Reference
 

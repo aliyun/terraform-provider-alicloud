@@ -38,5 +38,14 @@ func ServicePackage() conns.ServicePackage {
 			// yundun alias
 			{TypeName: "alicloud_yundun_bastionhost_instances", Factory: DataSourceInstances},
 		},
+		// New entities follow the frozen routePlan: they are hand-written on
+		// terraform-plugin-framework, so they register under the Framework
+		// (non-SDK) slices.
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_bastionhost_policy", Factory: NewPolicyResource},
+		},
+		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_bastionhost_policies", Factory: NewPoliciesDataSource},
+		},
 	}
 }

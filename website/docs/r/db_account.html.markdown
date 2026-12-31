@@ -74,8 +74,8 @@ The following arguments are supported:
 * `account_description` - (Optional, Computed, String) The description of the account. The value must be 2 to 256 characters in length. The value can contain letters, digits, underscores (_), and hyphens (-), and must start with a letter. It conflicts with `description` and is ignored when `description` is set.
 * `description` - (Optional, Deprecated from v1.120.0, String) Database description. It cannot begin with https://. It must start with a Chinese character or English letter. It can include Chinese and English characters, underlines (_), hyphens (-), and numbers. The length may be 2-256 characters. The attribute has been deprecated from 1.120.0 and using `account_description` instead.
 * `type` - (Optional, ForceNew, Deprecated from v1.120.0, String) Privilege type of account. The SQLServer engine does not support create high privilege accounts. Valid values: `Normal`, `Super`. This parameter conflicts with `account_type`.
-  - Normal: Common privilege.
-  - Super: High privilege.
+  - `Normal`: Common privilege.
+  - `Super`: High privilege.
 
     Default to `Normal`. The attribute has been deprecated from 1.120.0 and using `account_type` instead.
 * `account_type` - (Optional, ForceNew, Computed, String) The account type. Valid values: `Normal`/`Super`/`Sysadmin`. This parameter conflicts with `type`.

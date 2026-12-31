@@ -12,6 +12,7 @@ import (
 	"log"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
@@ -223,5 +224,24 @@ func TestUnitAccAlicloudEcsActivation(t *testing.T) {
 		case "nil":
 			assert.Nil(t, err)
 		}
+	}
+}
+
+func TestUnitAccAlicloudEcsActivationInstanceNameValidation(t *testing.T) {
+	p := unitTestProviderResources()
+	validateFunc := p["alicloud_ecs_activation"].Schema["instance_name"].ValidateFunc
+	assert.NotNil(t, validateFunc)
+
+	for _, name := range []string{"ab", strings.Repeat("a", 50)} {
+		_, errs := validateFunc(name, "instance_name")
+		assert.Empty(t, errs, name)
+	}
+	for _, name := range []string{"a", strings.Repeat("a", 51)} {
+		_, errs := validateFunc(name, "instance_name")
+		assert.NotEmpty(t, errs, name)
+	}
+	_, errs := validateFunc("a", "instance_name")
+	if assert.Len(t, errs, 1) {
+		assert.Contains(t, errs[0].Error(), "The name must be `2` to `50` characters in length")
 	}
 }

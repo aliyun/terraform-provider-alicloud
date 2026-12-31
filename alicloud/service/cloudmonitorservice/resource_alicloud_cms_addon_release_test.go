@@ -1,7 +1,9 @@
 package cloudmonitorservice_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"regexp"
 	"testing"
 
@@ -343,6 +345,7 @@ var AliCloudCmsAddonReleaseMap8556 = map[string]string{
 	"aliyun_lang":        acctest.CHECKSET,
 	"create_time":        acctest.CHECKSET,
 	"region_id":          acctest.CHECKSET,
+	"conditions.#":       acctest.CHECKSET,
 }
 
 func AliCloudCmsAddonReleaseBasicDependence8556(name string) string {
@@ -406,4 +409,277 @@ func TestUnitAliCloudCmsAddonReleaseRegionIdsValidation(t *testing.T) {
 	}
 }
 
+// TestUnitCmsAddonReleaseReadIPMatchRule covers the Read mapping of
+// entity_rules.0.ip_match_rule against the CMS addon-release response:
+//   - the API returns an empty ipMatchRule object for an omitted rule, which
+//     must not produce a phantom block in state;
+//   - a populated ipMatchRule keeps its ip_field_key / ip_cidr values.
+func TestUnitCmsAddonReleaseReadIPMatchRule(t *testing.T) {
+	registered := unitTestProviderResources()["alicloud_cms_addon_release"]
+	if registered == nil {
+		t.Fatal("alicloud_cms_addon_release is not declared in cloudmonitorservice.ServicePackage")
+	}
+
+	cases := []struct {
+		name         string
+		ipMatchRule  map[string]interface{}
+		wantRule     bool
+		wantFieldKey string
+		wantCIDR     string
+	}{
+		{
+			name:        "empty ipMatchRule is treated as no rule",
+			ipMatchRule: map[string]interface{}{},
+			wantRule:    false,
+		},
+		{
+			name: "non-empty ipMatchRule is preserved",
+			ipMatchRule: map[string]interface{}{
+				"ipFieldKey": "host.ip",
+				"ipCIDR":     "10.0.0.0/8",
+			},
+			wantRule:     true,
+			wantFieldKey: "host.ip",
+			wantCIDR:     "10.0.0.0/8",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cli := cmsEventRulesTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodGet {
+					t.Errorf("request method = %s, want GET", r.Method)
+				}
+				if got, want := r.URL.Path, "/integration-policies/policy-1/addon-releases/release-1"; got != want {
+					t.Errorf("request path = %q, want %q", got, want)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				if err := json.NewEncoder(w).Encode(map[string]interface{}{
+					"requestId": "test-request-id",
+					"release": map[string]interface{}{
+						"addonName":   "cloud-acs-ecs",
+						"version":     "2.0.9",
+						"releaseName": "release-1",
+						"policyId":    "policy-1",
+						"workspace":   "test-cms2-ws",
+						"entityRules": map[string]interface{}{
+							"entityRules": map[string]interface{}{
+								"entityTypes": []interface{}{"acs.ecs.instance"},
+								"regionIds":   []interface{}{"cn-hongkong"},
+								"ipMatchRule": tc.ipMatchRule,
+							},
+						},
+					},
+				}); err != nil {
+					t.Errorf("encode response: %v", err)
+				}
+			})
+
+			d := schema.TestResourceDataRaw(t, registered.Schema, map[string]interface{}{
+				"integration_policy_id": "policy-1",
+				"addon_name":            "cloud-acs-ecs",
+				"addon_version":         "2.0.9",
+				"workspace":             "test-cms2-ws",
+				"entity_rules": []interface{}{map[string]interface{}{
+					"entity_types": []interface{}{"acs.ecs.instance"},
+					"region_ids":   []interface{}{"cn-hongkong"},
+				}},
+			})
+			d.SetId("policy-1:release-1")
+
+			if err := registered.Read(d, cli); err != nil {
+				t.Fatalf("Read returned error: %v", err)
+			}
+
+			entityRules, ok := d.Get("entity_rules").([]interface{})
+			if !ok || len(entityRules) != 1 {
+				t.Fatalf("entity_rules = %#v, want a single block", d.Get("entity_rules"))
+			}
+			entityRule, ok := entityRules[0].(map[string]interface{})
+			if !ok {
+				t.Fatalf("entity_rules.0 = %#v, want a map", entityRules[0])
+			}
+			ipMatchRules, ok := entityRule["ip_match_rule"].([]interface{})
+			if !ok {
+				t.Fatalf("entity_rules.0.ip_match_rule = %#v, want a list", entityRule["ip_match_rule"])
+			}
+
+			if !tc.wantRule {
+				if len(ipMatchRules) != 0 {
+					t.Fatalf("entity_rules.0.ip_match_rule = %#v, want an empty list", ipMatchRules)
+				}
+				return
+			}
+
+			if len(ipMatchRules) != 1 {
+				t.Fatalf("entity_rules.0.ip_match_rule = %#v, want a single block", ipMatchRules)
+			}
+			ipMatchRule, ok := ipMatchRules[0].(map[string]interface{})
+			if !ok {
+				t.Fatalf("entity_rules.0.ip_match_rule.0 = %#v, want a map", ipMatchRules[0])
+			}
+			if got := ipMatchRule["ip_field_key"]; got != tc.wantFieldKey {
+				t.Errorf("ip_field_key = %#v, want %q", got, tc.wantFieldKey)
+			}
+			if got := ipMatchRule["ip_cidr"]; got != tc.wantCIDR {
+				t.Errorf("ip_cidr = %#v, want %q", got, tc.wantCIDR)
+			}
+		})
+	}
+}
+
 // Test Cms AddonRelease. <<< Resource test cases, automatically generated.
+
+// Case AddonRelease entity_rules ip_match_rule omitted, configured and removed.
+func TestAccAliCloudCmsAddonRelease_complete_entityRulesIPMatchRule(t *testing.T) {
+	// Keep the provider request/response trace in the remote task log, so the
+	// acceptance evidence can show the exact entityRules.ipMatchRule wire call.
+	t.Setenv("DEBUG", "terraform")
+	var v map[string]interface{}
+	resourceId := "alicloud_cms_addon_release.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudCmsAddonReleaseMap8556)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cloudmonitorservice.NewCmsServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeCmsAddonRelease")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfacccms%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCmsAddonReleaseBasicDependence8556)
+
+	entityRulesWithoutIPMatchRule := func(regionIds []string) []map[string]interface{} {
+		return []map[string]interface{}{
+			{
+				"resource_group_id": "resourceGroupId",
+				"instance_ids":      []string{"a", "b", "c"},
+				"entity_types":      []string{"a", "b", "c"},
+				"region_ids":        regionIds,
+			},
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.TestSalveRegions)
+		},
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"integration_policy_id": "${alicloud_cms_integration_policy.cloud.id}",
+					"addon_name":            "cloud-acs-ecs",
+					"addon_version":         "2.0.7",
+					"workspace":             "${alicloud_cms_integration_policy.cloud.workspace}",
+					"entity_rules":          entityRulesWithoutIPMatchRule([]string{"a", "b", "c"}),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"entity_rules.#":                 "1",
+						"entity_rules.0.ip_match_rule.#": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"entity_rules": entityRulesWithoutIPMatchRule([]string{"d", "e", "f"}),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"entity_rules.#":                 "1",
+						"entity_rules.0.ip_match_rule.#": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"entity_rules": []map[string]interface{}{
+						{
+							"resource_group_id": "resourceGroupId",
+							"instance_ids":      []string{"a", "b", "c"},
+							"entity_types":      []string{"a", "b", "c"},
+							"region_ids":        []string{"d", "e", "f"},
+							"ip_match_rule": []map[string]interface{}{
+								{
+									"ip_field_key": "ip",
+									"ip_cidr":      "127.0.0.1/32",
+								},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"entity_rules.#":                              "1",
+						"entity_rules.0.ip_match_rule.#":              "1",
+						"entity_rules.0.ip_match_rule.0.ip_field_key": "ip",
+						"entity_rules.0.ip_match_rule.0.ip_cidr":      "127.0.0.1/32",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"entity_rules": entityRulesWithoutIPMatchRule([]string{"d", "e", "f"}),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"entity_rules.#":                              "1",
+						"entity_rules.0.ip_match_rule.#":              "0",
+						"entity_rules.0.ip_match_rule.0.ip_field_key": acctest.REMOVEKEY,
+						"entity_rules.0.ip_match_rule.0.ip_cidr":      acctest.REMOVEKEY,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"entity_rules": []map[string]interface{}{
+						{
+							"resource_group_id": "resourceGroupId",
+							"instance_ids":      []string{"a", "b", "c"},
+							"entity_types":      []string{"a", "b", "c"},
+							"region_ids":        []string{"d", "e", "f"},
+							"ip_match_rule":     []map[string]interface{}{{}},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"entity_rules.#":                 "1",
+						"entity_rules.0.ip_match_rule.#": "1",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "entity_rules.0.ip_match_rule"},
+			},
+		},
+	})
+}

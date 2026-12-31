@@ -310,5 +310,11 @@ func resourceAliCloudCmsIntegrationPolicyDelete(d *schema.ResourceData, meta int
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
+	cmsServiceV2 := CmsServiceV2{client}
+	stateConf := helper.BuildStateConf([]string{}, []string{""}, d.Timeout(schema.TimeoutDelete), 5*time.Second, cmsServiceV2.CmsIntegrationPolicyStateRefreshFunc(d.Id(), "$.policy.policyId", []string{}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+
 	return nil
 }

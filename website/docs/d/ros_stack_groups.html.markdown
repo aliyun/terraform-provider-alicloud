@@ -35,7 +35,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List)  A list of Stack Group IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Stack Group name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, String) The status of Stack Group. Valid Values: `ACTIVE`, `DELETED`.
+* `status` - (Optional, String) The status of Stack Group. Valid values: `ACTIVE`, `DELETED`.
 
 ## Attributes Reference
 

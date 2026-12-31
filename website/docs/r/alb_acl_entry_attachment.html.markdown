@@ -36,9 +36,12 @@ resource "alicloud_alb_acl" "default" {
 }
 
 resource "alicloud_alb_acl_entry_attachment" "default" {
-  acl_id      = alicloud_alb_acl.default.id
-  entry       = "168.10.10.0/24"
-  description = var.name
+  acl_id = alicloud_alb_acl.default.id
+
+  entries {
+    entry       = "168.10.10.0/24"
+    description = var.name
+  }
 }
 ```
 
@@ -77,7 +80,7 @@ The following arguments are supported:
 * `acl_id` - (Required, ForceNew, String) The ID of the ACL.
 * `entry` - (Optional, ForceNew, Deprecated from v1.292.0+, String) The CIDR block of the ACL entry. Exactly one of `entry` and `entries` must be specified. Field `entry` has been deprecated from provider version 1.292.0 and it will be removed in the future version. Please use the new field `entries`.
 * `description` - (Optional, ForceNew, String) The description of the entry. Only valid when `entry` is set. The description must be `1` to `256` characters in length.
-* `entries` - (Optional, Available since v1.292.0) One or more entry blocks. Exactly one of `entry` and `entries` must be specified. The order of the blocks is not significant. See [`entries`](#entries) below for details.
+* `entries` - (Optional, List, Available since v1.292.0) One or more entry blocks. Exactly one of `entry` and `entries` must be specified. The order of the blocks is not significant. See [`entries`](#entries) below for details.
 
 ---
 

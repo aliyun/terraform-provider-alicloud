@@ -51,7 +51,7 @@ variable "failure_tolerance_count" {
 }
 
 variable "operation_timeout" {
-  description = "Timeout in minutes for the stack instances operation (1-1440 minutes)"
+  description = "Timeout in minutes for the stack instances operation (10-1440 minutes)"
   type        = number
   default     = 60
 }

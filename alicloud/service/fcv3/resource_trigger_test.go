@@ -2,6 +2,7 @@ package fcv3_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -574,3 +575,136 @@ func TestAccAliCloudFcv3Trigger_basic6985_raw(t *testing.T) {
 }
 
 // Test Fcv3 Trigger. <<< Resource test cases, automatically generated.
+
+const (
+	// eventBridgeTriggerConfig is the declared EventBridge trigger configuration. Function Compute
+	// enriches it with its own default keys in the response, which must not produce a plan diff.
+	eventBridgeTriggerConfig = `{"eventSourceConfig":{"eventSourceType":"Default"},"eventRuleFilterPattern":"{\"source\":[\"acs.ecs\"],\"type\":[\"ecs:Disk:ConvertToPostpaidCompleted\"]}"}`
+	// eventBridgeTriggerConfigReordered carries the same members in a different order.
+	eventBridgeTriggerConfigReordered = `{"eventRuleFilterPattern":"{\"source\":[\"acs.ecs\"],\"type\":[\"ecs:Disk:ConvertToPostpaidCompleted\"]}","eventSourceConfig":{"eventSourceType":"Default"}}`
+	// eventBridgeTriggerConfigExtended declares an additional key that the service also reports.
+	eventBridgeTriggerConfigExtended = `{"eventSourceConfig":{"eventSourceType":"Default"},"eventRuleFilterPattern":"{\"source\":[\"acs.ecs\"],\"type\":[\"ecs:Disk:ConvertToPostpaidCompleted\"]}","triggerEnable":false}`
+)
+
+func AlicloudFcv3TriggerBasicDependenceEventBridge(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+resource "alicloud_fcv3_function" "function" {
+  memory_size = "512"
+  cpu         = 0.5
+  handler     = "index.Handler"
+  code {
+    zip_file = "UEsDBBQACAAIAAAAAAAAAAAAAAAAAAAAAAAIAAAAaW5kZXgucHmEkEFKxEAQRfd9ig9ZTCJOooIwDMwNXLqXnnQlaalUhU5lRj2KZ/FOXkESGR114bJ/P/7jV4b1xRq1hijtFpM1682cuNgPmgysbRulPT0fRxXnMtwrSPyeCdYRokSLnuMLJTTkbUqEvDMbxm1VdcRD6Tk+T1LW2ldB66knsYdA5iNX17ebm6tN2VnPhcswMPmREPuBacb+CiapLarAj9gT6/H97dVlCNScY3mtYvRkxdZlwDKDEnanPWVLdrdkeXEGlFEazVdfPVHaVeHc3N15CUwppwOJXeK7HshAB8NuOU7J6sP4SRXuH/EvbUfMiqMmDqv5M5FNSfAj/wgAAP//UEsHCPl//NYAAQAArwEAAFBLAQIUABQACAAIAAAAAAD5f/zWAAEAAK8BAAAIAAAAAAAAAAAAAAAAAAAAAABpbmRleC5weVBLBQYAAAAAAQABADYAAAA2AQAAAAA="
+  }
+  function_name = var.name
+  runtime       = "python3.9"
+  disk_size     = "512"
+  log_config {
+    log_begin_rule = "None"
+  }
+}
+`, name)
+}
+
+// fcv3TriggerHclString escapes a JSON document for use as an HCL quoted string attribute.
+func fcv3TriggerHclString(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s)
+}
+
+// Case TestTrigger_EventBridge: the service backfills trigger_config with its own default keys.
+// The second plan must stay empty, a reordered declaration must be a no-op, and adding or
+// removing a declared key from the declaration still triggers an in-place update.
+func TestAccAliCloudFcv3Trigger_eventbridge(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_fcv3_trigger.default"
+	ra := acctest.ResourceAttrInit(resourceId, map[string]string{
+		"create_time":  acctest.CHECKSET,
+		"trigger_name": acctest.CHECKSET,
+	})
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return fcv3.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeTrigger")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sfcv3trigger%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudFcv3TriggerBasicDependenceEventBridge)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"function_name":  "${alicloud_fcv3_function.function.function_name}",
+					"trigger_type":   "eventbridge",
+					"trigger_name":   name,
+					"description":    "create",
+					"qualifier":      "LATEST",
+					"trigger_config": fcv3TriggerHclString(eventBridgeTriggerConfig),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"function_name":  acctest.CHECKSET,
+						"trigger_type":   "eventbridge",
+						"trigger_name":   name,
+						"description":    "create",
+						"qualifier":      "LATEST",
+						"trigger_config": eventBridgeTriggerConfig,
+					}),
+				),
+			},
+			{
+				// AC1: the second plan is empty although the service added its own keys, and a
+				// declaration with reordered members is a no-op.
+				Config: testAccConfig(map[string]interface{}{
+					"trigger_config": fcv3TriggerHclString(eventBridgeTriggerConfigReordered),
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				// AC2: adding a declared key updates the trigger in place.
+				Config: testAccConfig(map[string]interface{}{
+					"trigger_config": fcv3TriggerHclString(eventBridgeTriggerConfigExtended),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"trigger_config": eventBridgeTriggerConfigExtended,
+					}),
+				),
+			},
+			{
+				// AC2: removing a declared key from the configuration triggers an in-place update.
+				// The service merges triggerConfig and keeps the previously set value.
+				Config: testAccConfig(map[string]interface{}{
+					"trigger_config": fcv3TriggerHclString(eventBridgeTriggerConfig),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"trigger_config": eventBridgeTriggerConfig,
+					}),
+				),
+			},
+			{
+				// AC3: import. The service value contains its own default keys, which cannot be
+				// reconstructed without the declared configuration, so trigger_config is ignored.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"trigger_config"},
+			},
+			{
+				// AC2: the configuration converges after the updates.
+				Config:             testAccConfig(nil),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+		},
+	})
+}

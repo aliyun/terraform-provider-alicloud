@@ -56,7 +56,7 @@ resource "alicloud_threat_detection_honeypot_preset" "default" {
 The following arguments are supported:
 
 * `honeypot_image_name` - (Required, ForceNew, String) Honeypot mirror name
-* `meta` - (Required, ForceNew) Honeypot template custom parameters. See [`meta`](#meta) below.
+* `meta` - (Required, ForceNew, List) Honeypot template custom parameters. See [`meta`](#meta) below.
 * `node_id` - (Required, ForceNew, String) Unique id of management node
 * `preset_name` - (Required, String) Honeypot template custom name
 

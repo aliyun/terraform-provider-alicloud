@@ -11,6 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -30,8 +31,9 @@ func resourceAlicloudRosStackInstance() *schema.Resource {
 		},
 		Schema: map[string]*schema.Schema{
 			"operation_description": {
-				Type:     schema.TypeString,
-				Optional: true,
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validators.StringLenBetweenRune(1, 256),
 			},
 			"operation_preferences": {
 				Type:     schema.TypeString,
@@ -111,6 +113,9 @@ func resourceAlicloudRosStackInstanceCreate(d *schema.ResourceData, meta interfa
 	}
 	if v, ok := d.GetOk("operation_preferences"); ok {
 		request["OperationPreferences"] = v
+	}
+	if v, ok := d.GetOk("operation_description"); ok {
+		request["OperationDescription"] = v
 	}
 	request["ClientToken"] = helper.BuildClientToken("CreateStackInstances")
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)

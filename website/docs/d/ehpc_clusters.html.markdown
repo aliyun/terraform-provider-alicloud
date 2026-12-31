@@ -41,12 +41,12 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Cluster name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `status` - (Optional, String) The status of the resource. Valid values: `creating`, `exception`, `initing`, `releasing`, `running`, `stopped`, `uninit`.
-  * `uninit`: The cluster is not initialized.
-  * `creating`: The cluster is being created.
-  * `initing`: Accepted by the current Provider, but does not match clusters whose API status is `init`.
-  * `running`: The cluster is running.
-  * `exception`: The cluster encounters an exception.
-  * `releasing`: The cluster is being released.
+  - `uninit`: The cluster is not initialized.
+  - `creating`: The cluster is being created.
+  - `initing`: Accepted by the current Provider, but does not match clusters whose API status is `init`.
+  - `running`: The cluster is running.
+  - `exception`: The cluster encounters an exception.
+  - `releasing`: The cluster is being released.
 
   -> **NOTE:** The `ListClusters` API returns `init` for a cluster that is being initialized. The current Provider accepts only `initing` and compares it literally with the API response. Therefore, no supported `status` value currently selects initializing clusters.
 
@@ -71,11 +71,11 @@ The clusters supports the following attributes:
 * `compute_instance_type` - (String) Cluster compute node specifications.
 * `create_time` - (String) The creation time of the resource.
 * `deploy_mode` - (String) Cluster deployment mode. Possible values:
-  - Standard: separate deployment of account nodes, scheduling nodes, login nodes, and compute nodes.
-  - Advanced:HA mode deployment.
-  - Simple: the account node and the scheduling node are deployed on one node, and the login node and the compute node are deployed separately.
-  - Tiny: account nodes, scheduling nodes, and login nodes are deployed on one node, and compute nodes are deployed separately.
-  - OneBox: account node, scheduling node, login node and compute node are deployed on one node.
+  - `Standard`: separate deployment of account nodes, scheduling nodes, login nodes, and compute nodes.
+  - `Advanced`: HA mode deployment.
+  - `Simple`: the account node and the scheduling node are deployed on one node, and the login node and the compute node are deployed separately.
+  - `Tiny`: account nodes, scheduling nodes, and login nodes are deployed on one node, and compute nodes are deployed separately.
+  - `OneBox`: account node, scheduling node, login node and compute node are deployed on one node.
 * `description` - (String) The description of E-HPC cluster.
 * `ha_enable` - (Bool) Whether to turn on high availability. > If high availability is enabled, each control role in the cluster will use two primary and secondary instances.
 * `id` - (String) The ID of the Cluster.

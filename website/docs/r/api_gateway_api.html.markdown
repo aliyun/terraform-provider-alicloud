@@ -28,7 +28,7 @@ Basic Usage
 
 ```terraform
 provider "alicloud" {
-  region = "cn-beijing"
+  region = "cn-hangzhou"
 }
 
 resource "alicloud_api_gateway_group" "example" {
@@ -87,6 +87,10 @@ Backend Usage
 </div></div>
 
 ```terraform
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 resource "alicloud_api_gateway_group" "example" {
   name        = "tf-example"
   description = "tf-example"
@@ -137,8 +141,8 @@ The following arguments are supported:
 * `group_id` - (Required, ForceNew, String) The api gateway that the api belongs to. Defaults to `null`.
 * `description` - (Required, String) The description of the api. Defaults to `null`.
 * `auth_type` - (Required, String) The authorization Type including APP and ANONYMOUS. Defaults to `null`.
-* `app_code_auth_type` - (Optional, Computed, String, Available since v1.292.0) The App Code authentication type, only valid when `auth_type` is `APP`. Valid values: `DISABLE`, `HEADER` and `HEADER_QUERY`. If not set, the default value `DEFAULT` is used.
-* `disable_internet` - (Optional, Bool, Available since v2.8.0) Specifies whether to disable internet access to the API. If set to `true`, the API can only be called through the internal network. If set to `false`, the API can be called from both the internet and the internal network.
+* `app_code_auth_type` - (Optional, Computed, String, Available since v1.292.0) The App Code authentication type, only valid when `auth_type` is `APP`. Valid values: `DEFAULT`, `DISABLE`, `HEADER` and `HEADER_QUERY`. If not set, the default value `DEFAULT` is used, which follows the group setting.
+* `disable_internet` - (Optional, Bool, Available since v2.8.0) Specifies whether to disable internet access to the API. If set to `true`, the API can only be called through the internal network. If set to `false`, the API can be called from both the internet and the internal network. Removing this attribute from the configuration reverts the setting to the default `false`, because ModifyApi applies the service default when the parameter is absent.
 * `request_config` - (Required, List) The `request_config` block defines how users can send requests to your API. See [`request_config`](#request_config) below.
 * `service_type` - (Required, String) The type of backend service. Valid values: `MOCK`, `HTTP-VPC`, `FunctionCompute`, `HTTP`.
 * `http_service_config` - (Optional, List) `http_service_config` defines the config when `service_type` selected `HTTP`. See [`http_service_config`](#http_service_config) below.
@@ -149,7 +153,7 @@ The following arguments are supported:
 * `constant_parameters` - (Optional, List) `constant_parameters` defines the constant parameters of the api. See [`constant_parameters`](#constant_parameters) below.
 * `system_parameters` - (Optional, List) `system_parameters` defines the system parameters of the api. See [`system_parameters`](#system_parameters) below.
 * `stage_names` - (Optional, Type: list, Set) Stages that the api need to be deployed. Valid values: `RELEASE`, `PRE`, `TEST`, or any custom stage name created via `alicloud_api_gateway_stage_model`.
-* `force_nonce_check` - (Optional, Computed, Type: bool, Bool, Available since v1.140) Whether to prevent API replay attack. Default value: `false`.
+* `force_nonce_check` - (Optional, Computed, Type: bool, Bool, Available since v1.140) Whether to prevent API replay attack. Defaults to `false`.
 * `backend_id` - (Optional, String, Available since v1.279.0) The ID of the API Gateway Backend. When specified, the API references an existing backend created by `alicloud_api_gateway_backend`.
 * `backend_enabled` - (Optional, Bool, Available since v1.279.0) Specifies whether to enable the backend service. When set to `true`, the `backend_id` will be sent to the API.
 
@@ -200,8 +204,8 @@ The http_vpc_service_config mapping supports the following:
 
 The fc_service_config mapping supports the following:
 
-* `function_version` - (Optional, String) The function compute version of function compute service. Supports values of `2.0`, `3.0`. Default value: `2.0`.
-* `function_type` - (Optional, String, Available since v1.219.0) The type of function compute service. Supports values of `FCEvent`,`HttpTrigger`. Default value: `FCEvent`. Valid values: `FCEvent`, `HttpTrigger`.
+* `function_version` - (Optional, String) The function compute version of function compute service. Supports values of `2.0`, `3.0`. Defaults to `2.0`.
+* `function_type` - (Optional, String, Available since v1.219.0) The type of function compute service. Supports values of `FCEvent`,`HttpTrigger`. Defaults to `FCEvent`. Valid values: `FCEvent`, `HttpTrigger`.
 * `region` - (Required, String) The region that the function compute service belongs to.
 * `function_name` - (Optional, String) The function name of function compute service. Required if `function_type` is `FCEvent`.
 * `service_name` - (Optional, String) The service name of function compute service. Required if `function_type` is `FCEvent` and `function_version` is `2.0`.
@@ -213,9 +217,9 @@ The fc_service_config mapping supports the following:
 * `arn_role` - (Required, String) RAM role arn attached to the Function Compute service. This governs both who / what can invoke your Function, as well as what resources our Function has access to. See [User Permissions](https://www.alibabacloud.com/help/doc-detail/52885.htm) for more details.
 * `timeout` - (Required, Int) Backend service time-out time; unit: millisecond.
 * `content_type_category` - (Optional, Computed, String, Available since v1.281.0) The strategy for setting the Content-Type header when calling an HTTP backend service. Valid values:
-  * `DEFAULT`: Use the default value provided by API Gateway.
-  * `CUSTOM`: Use a custom value.
-  * `CLIENT`: Use the Content-Type header from the client request.
+  - `DEFAULT`: Use the default value provided by API Gateway.
+  - `CUSTOM`: Use a custom value.
+  - `CLIENT`: Use the Content-Type header from the client request.
 * `content_type_value` - (Optional, Computed, String, Available since v1.281.0) The value of the Content-Type header when `content_type_category` is `DEFAULT` or `CUSTOM`. This field is ignored when `content_type_category` is set to `CLIENT`.
 
 ---

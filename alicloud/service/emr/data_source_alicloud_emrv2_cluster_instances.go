@@ -1,6 +1,7 @@
 package emr
 
 import (
+	"context"
 	"strings"
 	"time"
 
@@ -177,33 +178,48 @@ func dataSourceEmrV2ClusterInstancesRead(d *schema.ResourceData, meta interface{
 		request["NodeGroupIds"] = mergedNodeGroupIds
 	}
 
+	var nodeGroupNamesFiltered bool
 	if v, ok := d.GetOk("node_group_names"); ok && len(v.([]interface{})) > 0 {
 		if clusterId, exists := request["ClusterId"]; exists && clusterId.(string) != "" {
-			nodeGroups, err := emrService.ListEmrV2NodeGroups(clusterId.(string), []string{})
-			if err == nil {
-				ngnSet := map[string]struct{}{}
-				for _, ngn := range v.([]interface{}) {
-					ngnSet[ngn.(string)] = struct{}{}
-				}
-				var nodeGroupIds []string
-				if len(nodeGroups) > 0 {
-					for _, item := range nodeGroups {
-						nodeGroupMap := item.(map[string]interface{})
-						if "TERMINATED" == nodeGroupMap["NodeGroupState"].(string) {
-							continue
-						}
-						if _, exists := ngnSet[nodeGroupMap["NodeGroupName"].(string)]; exists {
-							nodeGroupIds = append(nodeGroupIds, nodeGroupMap["NodeGroupId"].(string))
-						}
-					}
-					if len(nodeGroupIds) > 0 {
-						request["NodeGroupIds"] = nodeGroupIds
-					}
-				}
-			} else {
-				if !strings.Contains(err.Error(), "The specified parameter ClusterId is not valid") {
+			nodeGroupNamesFiltered = true
+			nodeGroups, err := emrService.ListEmrV2NodeGroupsAll(context.Background(), clusterId.(string))
+			if err != nil {
+				if len(nodeGroups) == 0 && strings.Contains(err.Error(), "The specified parameter ClusterId is not valid") {
+					nodeGroups = nil
+				} else {
 					return errs.WrapError(err)
 				}
+			}
+			ngnSet := map[string]struct{}{}
+			for _, ngn := range v.([]interface{}) {
+				ngnSet[ngn.(string)] = struct{}{}
+			}
+			seenNodeGroupIds := map[string]struct{}{}
+			var nodeGroupIds []string
+			for _, item := range nodeGroups {
+				nodeGroupMap, ok := item.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				if state, _ := nodeGroupMap["NodeGroupState"].(string); state == "TERMINATED" {
+					continue
+				}
+				name, _ := nodeGroupMap["NodeGroupName"].(string)
+				if _, exists := ngnSet[name]; !exists {
+					continue
+				}
+				nodeGroupId, _ := nodeGroupMap["NodeGroupId"].(string)
+				if nodeGroupId == "" {
+					continue
+				}
+				if _, dup := seenNodeGroupIds[nodeGroupId]; dup {
+					continue
+				}
+				seenNodeGroupIds[nodeGroupId] = struct{}{}
+				nodeGroupIds = append(nodeGroupIds, nodeGroupId)
+			}
+			if len(nodeGroupIds) > 0 {
+				request["NodeGroupIds"] = nodeGroupIds
 			}
 		}
 	}
@@ -226,7 +242,12 @@ func dataSourceEmrV2ClusterInstancesRead(d *schema.ResourceData, meta interface{
 	var err error
 	var objects []interface{}
 
-	for {
+	// Without a matched NodeGroupIds filter or explicit node_group_ids, ListNodes would return
+	// every node in the cluster, so keep the empty result instead of an unfiltered query.
+	_, hasNodeGroupFilter := request["NodeGroupIds"]
+	skipListNodes := nodeGroupNamesFiltered && !hasNodeGroupFilter
+
+	for !skipListNodes {
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
 			response, err = client.RpcPost("Emr", "2021-03-20", action, nil, request, true)

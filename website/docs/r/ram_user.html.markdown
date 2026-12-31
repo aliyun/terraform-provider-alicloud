@@ -53,7 +53,7 @@ The following arguments are supported:
 * `mobile` - (Optional, String) Phone number of the RAM user. This number must contain an international area code prefix, just look like this: 86-18600008888.
 * `email` - (Optional, String) Email of the RAM user.
 * `comments` - (Optional, String) Comment of the RAM user. This parameter can have a string of 1 to 128 characters.
-* `force` - (Optional, Bool) This parameter is used for resource destroy. Default value: `false`.
+* `force` - (Optional, Bool) This parameter is used for resource destroy. Defaults to `false`.
 * `tags` - (Optional, Map, Available since v1.292.0) A mapping of tags to assign to the RAM user.
 
 ## Attributes Reference

@@ -53,8 +53,10 @@ resource "alicloud_api_gateway_access_control_list" "default" {
 
 The following arguments are supported:
 
-* `access_control_list_name` - (Required, ForceNew, String) Access control list name.
-* `acl_entrys` - (Optional, Sensitive, Deprecated from v1.228.0) Information list of access control policies. You can add at most 50 IP addresses or CIDR blocks to an ACL in each call. If the IP address or CIDR block that you want to add to an ACL already exists, the IP address or CIDR block is not added. The entries that you add must be CIDR blocks. See [`acl_entrys`](#acl_entrys) below.
+* `access_control_list_name` - (Required, String) Access control list name.
+
+  -> **NOTE:** Available since v2.9.0, changing `access_control_list_name` renames the access control list in place with `SetAccessControlListAttribute` instead of destroying and recreating it, so the ACL ID stays unchanged.
+* `acl_entrys` - (Optional, Sensitive, Deprecated from v1.228.0, List) Information list of access control policies. You can add at most 50 IP addresses or CIDR blocks to an ACL in each call. If the IP address or CIDR block that you want to add to an ACL already exists, the IP address or CIDR block is not added. The entries that you add must be CIDR blocks. See [`acl_entrys`](#acl_entrys) below.
 
   -> **NOTE:** Field `acl_entrys` has been deprecated from provider version 1.228.0, and it will be removed in the future version. Please use the new resource `alicloud_api_gateway_acl_entry_attachment`.
 * `address_ip_version` - (Optional, ForceNew, Computed, String) The IP version. Valid values: `ipv4` and `ipv6`.

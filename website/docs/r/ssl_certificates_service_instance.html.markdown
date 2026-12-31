@@ -14,7 +14,7 @@ For information about Certificate Management Service (Original SSL Certificate) 
 
 -> **NOTE:** Available since v1.287.0.
 
-~> **NOTE:** This resource manages the certificate **instance** — the purchased subscription slot that a certificate can later be issued into — and the certificate application details recorded on it. It does **not** submit the certificate application and does **not** issue a certificate. A newly created instance stays in the `inactive` state. Submitting the application against this instance is done with `alicloud_ssl_certificates_service_certificate_apply`; publishing the domain validation records it reports, and waiting for the certificate authority to issue the certificate, are separate steps again.
+-> **NOTE:** This resource manages the certificate **instance** — the purchased subscription slot that a certificate can later be issued into — and the certificate application details recorded on it. It does **not** submit the certificate application and does **not** issue a certificate. A newly created instance stays in the `inactive` state. Submitting the application against this instance is done with `alicloud_ssl_certificates_service_certificate_apply`; publishing the domain validation records it reports, and waiting for the certificate authority to issue the certificate, are separate steps again.
 
 -> **NOTE:** Creating this resource places a real prepaid subscription order through `BssOpenApi::CreateInstance` and is billed on creation. The available specifications and their prices differ per account; call [DescribePricingModule](https://next.api.alibabacloud.com/document/BssOpenApi/2017-12-14/DescribePricingModule) with `ProductCode` and `ProductType` set to `cas` to list what your account can order. Destroying the resource refunds the order when the instance is still protected, then deletes it.
 
@@ -65,11 +65,11 @@ The following arguments are supported:
 enable: Enabled
 disable: Disabled
 
-~> **NOTE:** When managed renewal is enabled, the certificate authority issues a **new certificate** for the instance instead of extending the existing one. The renewed certificate has a different certificate ID and certificate identifier, so any value read from this instance or referenced by downstream resources changes after a renewal. Make sure the resources that consume the certificate take their value from the certificate attributes rather than from a hardcoded ID.
+-> **NOTE:** When managed renewal is enabled, the certificate authority issues a **new certificate** for the instance instead of extending the existing one. The renewed certificate has a different certificate ID and certificate identifier, so any value read from this instance or referenced by downstream resources changes after a renewal. Make sure the resources that consume the certificate take their value from the certificate attributes rather than from a hardcoded ID.
 
 * `company_id` - (Optional, Computed, String) The company information ID. Required for OV and EV certificates — without it the certificate application cannot be submitted for this instance.
 
-  ~> **NOTE:** The address recorded on the instance — `city` and `province` — comes from the company referenced by `company_id`, and from a server-side default when no company is referenced. Certificate authorities reject non-standard addresses, so the address is taken from the company record rather than accepted per instance; set it on `alicloud_ssl_certificates_service_company` instead. Both attributes are read-only here.
+  -> **NOTE:** The address recorded on the instance — `city` and `province` — comes from the company referenced by `company_id`, and from a server-side default when no company is referenced. Certificate authorities reject non-standard addresses, so the address is taken from the company record rather than accepted per instance; set it on `alicloud_ssl_certificates_service_company` instead. Both attributes are read-only here.
 
 * `contact_id_list` - (Optional, Set) The list of contact IDs. At least one contact ID is required, otherwise the certificate application cannot be submitted for this instance.
 * `country_code` - (Optional, Computed, String) The code of the country or region where the certificate organization is located. For example, CN indicates China and US indicates the United States. This field is required when a Certificate Signing Request (CSR) is generated for a DV certificate. The default value is CN.
@@ -80,18 +80,18 @@ disable: Disabled
 
   -> **NOTE:** When you bind multiple domain names to a certificate, this parameter is required. This parameter and `csr` cannot both be empty.
 
-  ~> **NOTE:** Which of `domain` and `csr` is authoritative depends on `generate_csr_method`:
+  -> **NOTE:** Which of `domain` and `csr` is authoritative depends on `generate_csr_method`:
 
 | `generate_csr_method` | Which value wins |
 | --- | --- |
 | `online` | The system generates the CSR and `domain` is used as you set it. Leave `csr` unset; the generated value is read back into state. |
 | `upload` | The domain is taken from the `CN` field of the CSR you upload, so leave `domain` unset and let it be read back from the certificate. Setting it to a value that disagrees with the CSR is rejected by the API. |
 
-* `generate_csr_method` - (Optional, Computed, String) The method used to generate the Certificate Signing Request (CSR). Default value: `online`. Valid values: `online`, `upload`.
+* `generate_csr_method` - (Optional, Computed, String) The method used to generate the Certificate Signing Request (CSR). Defaults to `online`. Valid values: `online`, `upload`.
 online: The system generates the CSR. In this case, the Csr parameter is ignored.
 upload: You upload the CSR. In this case, the Csr parameter is required.
 * `instance_name` - (Optional, Computed, String) The name of the instance. When a certificate is issued, this value is used as the default name of the certificate.
-* `key_algorithm` - (Optional, Computed, String) The certificate algorithm. Default value: `RSA_2048`.
+* `key_algorithm` - (Optional, Computed, String) The certificate algorithm. Defaults to `RSA_2048`.
   - `RSA_2048`
   - `RSA_3072`
   - `RSA_4096`
@@ -106,11 +106,11 @@ upload: You upload the CSR. In this case, the Csr parameter is required.
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
 * `pricing_cycle` - (Optional, ForceNew, Int) The unit of the subscription period.
-  - PricingCycle=1: The unit of the subscription period is year.
-  - PricingCycle=2: The unit of the subscription period is month.
-  - PricingCycle=3: The unit of the subscription period is day.
+  - `PricingCycle=1`: The unit of the subscription period is year.
+  - `PricingCycle=2`: The unit of the subscription period is month.
+  - `PricingCycle=3`: The unit of the subscription period is day.
 
-Default value: `PricingCycle=2`
+Defaults to `PricingCycle=2`.
 
 This parameter applies only to specific product types (ProductType is ddos_originpre_public_cn, ddosDip, ddoscoo, ddos_originpre_public_intl, ddosDip_intl, or ddoscoo_intl).
 

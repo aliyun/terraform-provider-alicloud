@@ -16,7 +16,7 @@ For information about ESA Origin Protection and how to use it, see [What is Orig
 
 -> **NOTE:** `auto_confirm_ip_list` and `origin_converge` cannot both be set to `on`. The Provider rejects this combination with a `FunctionArgConflict.OriginProtection` diagnostic during planning when both values are known, and again before Create or Update requests when final values are available.
 
--> **NOTE:** After an ambiguous Create failure, the Provider reads the remote protection before retrying and adopts the SiteId when it observes `on`. An already dispatched Create request and any ambiguous outcome are reconciled for up to 30 seconds beyond the create deadline. If a delayed response or recovery read confirms the protection within that window, the Provider uses the remaining settlement budget to finish the configured trailing Update and Read before returning; it never starts another Create. The API does not provide an operation token, so if another actor concurrently changes the Site to `on` during this window, that change is indistinguishable from the Provider's own request and the SiteId is also adopted. Manage each Site with only one Terraform configuration, or use `terraform import` to take ownership explicitly.
+-> **NOTE:** After an ambiguous Create failure, the Provider reconciles the remote protection and adopts the SiteId when it observes `on`; an ambiguous 5xx or transport outcome is not replayed. An already dispatched Create request and any ambiguous outcome are reconciled for up to 30 seconds beyond the create deadline. If a delayed response or recovery read confirms the protection within that window, the Provider uses the remaining settlement budget to finish the configured trailing Update and Read before returning; it never starts another Create for the same ambiguous outcome. The API does not provide an operation token, so if another actor concurrently changes the Site to `on` during this window, that change is indistinguishable from the Provider's own request and the SiteId is also adopted. Manage each Site with only one Terraform configuration, or use `terraform import` to take ownership explicitly.
 
 ## Example Usage
 
@@ -91,6 +91,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Origin Protection.
 * `delete` - (Defaults to 5 mins) Used when delete the Origin Protection.
+* `read` - (Defaults to 5 mins, Available since v2.9.0) Used when read the Origin Protection.
 * `update` - (Defaults to 5 mins) Used when update the Origin Protection.
 
 ## Import

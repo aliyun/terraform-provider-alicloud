@@ -78,7 +78,7 @@ The following arguments are supported:
 * `ai_mode` - (Optional, Computed, String, Available since v1.272.1) HTTP DDoS Intelligent Protection Mode. Valid values:
   - `observe`: Observe.
   - `defense`: Block.
-* `ai_template` - (Optional, Computed, String, Available since v1.272.1) HTTP DDoS Intelligent Protection Level. Values:
+* `ai_template` - (Optional, Computed, String, Available since v1.272.1) HTTP DDoS Intelligent Protection Level. Valid values:
   - `level0`: Very Loose.
   - `level30`: Loose.
   - `level60`: Normal.
@@ -99,7 +99,7 @@ The following arguments are supported:
   - `edge_smart`: Edge cache layer + intelligent cache layer.
   - `edge_regional`: Edge cache layer + regional cache layer.
   - `edge_regional_smart`: Edge cache layer + regional cache layer + intelligent cache layer.
-* `cache_reserve_enable` - (Optional, String, Available since v1.251.0) Site cache hold switch. Value:
+* `cache_reserve_enable` - (Optional, String, Available since v1.251.0) Site cache hold switch. Valid values:
   - `on`
   - `off`
 * `cache_reserve_instance_id` - (Optional, String, Available since v1.251.0) The ID of the cache instance.
@@ -130,7 +130,7 @@ The following arguments are supported:
   - `off`
 * `ipv6_region` - (Optional, Computed, String, Available since v1.251.0) The region in which Ipv6 is enabled. The default value is x.x:
   - `x.x`: Global.
-  - 'Cn.cn ': Mainland China.
+  - `Cn.cn`: Mainland China.
 * `paused` - (Optional, Bool, Available since v1.266.0) Specifies whether to temporarily pause ESA on the website. If you set this parameter to true, all requests to the domains in your DNS records go directly to your origin server. Valid values:
   - `true`
   - `false`
@@ -139,7 +139,7 @@ The following arguments are supported:
   - `off`: off.
 * `real_client_ip_header_name` - (Optional, String, Available since v1.276.0) Real client IP header name.
 * `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group
-* `seo_bypass` - (Optional, String, Available since v1.251.0) Release the search engine crawler configuration. Value:
+* `seo_bypass` - (Optional, String, Available since v1.251.0) Release the search engine crawler configuration. Valid values:
   - `on`
   - `off`
 * `site_name` - (Required, ForceNew, String) The website name.

@@ -37,7 +37,7 @@ resource "alicloud_hbase_instance" "hbase" {
 The following arguments are supported:
 
 * `instance_type` - (Optional, String) The hbase instance type of create hbase cluster instance.
-* `charge_type` - (Optional, String, Available in 1.115.0+) The charge type of create hbase cluster instance, `PrePaid` or `PostPaid`. Default Value: `PostPaid`.
+* `charge_type` - (Optional, String, Available in 1.115.0+) The charge type of create hbase cluster instance, `PrePaid` or `PostPaid`. Defaults to `PostPaid`.
 * `region_id` - (Optional, String, Available in 1.115.0+) The dest region id, default client region.
 * `zone_id` - (Optional, String, Available in 1.115.0+) The zone id, belong to regionId.
 * `engine` - (Optional, String, Available in 1.115.0+) The engine name, `singlehbase`, `hbase`, `hbaseue`, `bds`. Valid values: `singlehbase`, `hbase`, `hbaseue`, `bds`.

@@ -34,7 +34,7 @@ func Provider() *schema.Provider {
 }
 
 // rdsAccountTestClient stands up a credential-free AliyunClient whose RDS
-// transport is pointed at an in-process httptest server, mirroring the
+// and KMS transports point at an in-process httptest server, mirroring the
 // ecs-snapshot unit-test construction. This avoids gomonkey binary patching
 // (which the macOS arm64 kernel refuses) and runs under a plain `go test`.
 func rdsAccountTestClient(t *testing.T, handler http.HandlerFunc) *client.AliyunClient {
@@ -64,6 +64,7 @@ func rdsAccountTestClient(t *testing.T, handler http.HandlerFunc) *client.Aliyun
 		t.Fatal(err)
 	}
 	endpoints.Store("rds", endpoint)
+	endpoints.Store("kms", endpoint)
 	return client
 }
 

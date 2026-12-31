@@ -97,6 +97,12 @@ type RetryPolicy struct {
 	// (e.g. IncorrectInstanceStatus) within the operation timeout without
 	// consuming the 5xx budget.
 	ExtraRetryable func(error) bool
+
+	// RetryActionTimeouts treats HTTP/message 408 action timeouts as bounded
+	// transient-infrastructure errors. It is opt-in because the shared default
+	// policies are also used by non-idempotent creates that must send at most
+	// one request on an ambiguous timeout.
+	RetryActionTimeouts bool
 }
 
 // DefaultReadPolicy returns the standard retry policy for idempotent read/list
@@ -158,6 +164,13 @@ func (p RetryPolicy) WithExtraRetryable(fn func(error) bool) RetryPolicy {
 	p.ExtraRetryable = func(err error) bool {
 		return prev(err) || fn(err)
 	}
+	return p
+}
+
+// WithActionTimeoutRetries returns a copy of p that treats HTTP/message 408
+// action timeouts as bounded RetryClassTransientInfra errors.
+func (p RetryPolicy) WithActionTimeoutRetries() RetryPolicy {
+	p.RetryActionTimeouts = true
 	return p
 }
 
@@ -333,6 +346,35 @@ func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 	return RetryClassNonRetryable
 }
 
+// isActionTimeoutError reports whether err is an HTTP or message-level 408
+// action timeout (for example an Action.Timeout error).
+func isActionTimeoutError(err error) bool {
+	if err == nil {
+		return false
+	}
+	unwrapped := unwrapComplexError(err)
+	var msg string
+	var statusCode int
+	switch e := unwrapped.(type) {
+	case *tea.SDKError:
+		msg = tea.StringValue(e.Message)
+		statusCode = tea.IntValue(e.StatusCode)
+	case *errors.ServerError:
+		msg = e.Message()
+		statusCode = e.HttpStatus()
+	case *common.Error:
+		msg = e.Message
+		statusCode = e.StatusCode
+	}
+	if statusCode == 0 {
+		var statusErr interface{ HTTPStatusCode() int }
+		if stdErrors.As(err, &statusErr) {
+			statusCode = statusErr.HTTPStatusCode()
+		}
+	}
+	return statusCode == 408 || extractStatusCodeFromMessage(msg) == 408
+}
+
 func effectiveServer5xxBudget(policyBudget int) int {
 	raw, ok := os.LookupEnv(EnvRetryMax5xx)
 	if !ok || strings.TrimSpace(raw) == "" {
@@ -418,6 +460,39 @@ func NeedRetry(err error) bool {
 	}
 
 	return false
+}
+
+// MessageClassServer5xx reports whether err is a structured API error whose
+// Message carries the product-style "code: 5xx" prefix — the error class the
+// legacy NeedRetry loops kept retrying for the caller's whole budget. A write
+// migrating a legacy auto-retry loop onto RetryWithPolicy can OR it into
+// ExtraRetryable to preserve that behaviour: the class then falls under the
+// unlimited custom budget instead of the bounded MaxServer5xxRetries budget
+// that structured 5xx codes (a 5xx Code or HTTP status) get, and the SDK-level
+// auto-retry stays off.
+func MessageClassServer5xx(err error) bool {
+	if err == nil {
+		return false
+	}
+	err = unwrapComplexError(err)
+
+	codeRegex := regexp.MustCompile("^code: 5[\\d]{2}")
+	msg := ""
+	switch e := err.(type) {
+	case *tea.SDKError:
+		msg = tea.StringValue(e.Message)
+	case *errors.ServerError:
+		msg = e.Message()
+	case *common.Error:
+		msg = e.Message
+	}
+	if msg == "" {
+		return false
+	}
+	if strings.Contains(msg, "code: 500, 您已开通过") {
+		return false
+	}
+	return codeRegex.MatchString(msg)
 }
 
 var incrementalWaitJitter = rand.Float64
@@ -616,6 +691,9 @@ func RetryWithPolicy[T any](ctx context.Context, timeout time.Duration, policy R
 		}
 
 		class := ClassifyRetryError(err, policy.ExtraRetryable)
+		if class == RetryClassNonRetryable && policy.RetryActionTimeouts && isActionTimeoutError(err) {
+			class = RetryClassTransientInfra
+		}
 		if class == RetryClassNonRetryable {
 			return response, err
 		}

@@ -320,7 +320,7 @@ class ScopeTest(unittest.TestCase):
     def test_document_config_and_master_fall_back_to_full_checks(self):
         docs = load('run-document-checks')
         for paths, full in [(['.markdown-link-check.json'], False),
-                            (['.github/markdownlint/rules/note-attachment.js'], False),
+                            (['.github/markdownlint/website-docs.json'], False),
                             (['scripts/ci/run-document-checks.py'], False),
                             (['website/docs/r/new.md'], True),
                             (['go.mod', 'go.sum'], True)]:

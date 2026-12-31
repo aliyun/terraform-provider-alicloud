@@ -14,7 +14,7 @@ For information about Kafka instance and how to use it, see [CreatePostPayOrder]
 
 -> **NOTE:** Available since v1.59.0.
 
--> **NOTE:** Destroying a `Subscription` instance fails with an error since v1.295.0. To destroy it, unsubscribe the instance in the Alibaba Cloud console or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
+-> **NOTE:** Destroying a `PrePaid` instance fails with an error since v1.295.0. To destroy it, set `force_delete = true` to unsubscribe the instance automatically before deletion (available since v2.9.0), unsubscribe the instance in the Alibaba Cloud console, or wait for it to expire. To remove the instance from the state only, run `terraform state rm`.
 
 -> **NOTE:** Creation or modification may took about 10-40 minutes.
 
@@ -83,7 +83,7 @@ resource "alicloud_alikafka_instance" "default" {
 
 ### Removing alicloud_alikafka_instance from your configuration
 
-The alicloud_alikafka_instance resource allows you to manage your alikafka instance, but Terraform cannot destroy it if your instance type is pre paid(post paid type can destroy normally). Removing this resource from your configuration will remove it from your statefile and management, but will not destroy the instance. You can resume managing the instance via the alikafka Console.
+The alicloud_alikafka_instance resource allows you to manage your alikafka instance. A `PostPaid` instance is released when it is destroyed. Destroying a `PrePaid` instance fails with an error unless `force_delete` is set to `true`, in which case the instance is unsubscribed automatically before deletion (available since v2.9.0); you can also unsubscribe it in the Alibaba Cloud console or wait for it to expire. Running `terraform state rm` only removes the resource from the statefile and management without releasing the instance.
 
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_alikafka_instance&spm=docs.r.alikafka_instance.example&intl_lang=EN_US)
 
@@ -97,7 +97,7 @@ The following arguments are supported:
 
   - `4`: eip/vpc instance
   - `5`: vpc instance.
-* `instance_type` - (Optional, ForceNew, Computed, String, Available since v1.253.0) The type of the Instance. Default value: `alikafka`. Valid values:
+* `instance_type` - (Optional, ForceNew, Computed, String, Available since v1.253.0) The type of the Instance. Defaults to `alikafka`. Valid values:
   - `alikafka`: Kafka Instance.
   - `alikafka_serverless`: Serverless ApsaraMQ for Kafka Instance.
   - `alikafka_confluent`: ApsaraMQ for Confluent Instance.
@@ -125,10 +125,11 @@ The following arguments are supported:
 * `name` - (Optional, Computed, String) Name of your Kafka instance. The length should between 3 and 64 characters. If not set, will use instance id as instance name.
 
   -> **NOTE:** If `instance_type` is set to `alikafka_serverless`, this parameter is not supported. The name of a serverless instance cannot be specified and is managed by the system.
-* `paid_type` - (Optional, String) The billing method of the instance. Default value: `PostPaid`. Valid values: `PostPaid`, `PrePaid`. When modify this value, it only support adjust from `PostPaid` to `PrePaid`.
+* `paid_type` - (Optional, String) The billing method of the instance. Defaults to `PostPaid`. Valid values: `PostPaid`, `PrePaid`. When modify this value, it only support adjust from `PostPaid` to `PrePaid`.
 
   -> **NOTE:** When you create an instance, the provider maps `paid_type` and `instance_type` to the `PaidType` parameter of the corresponding order API. `PostPaid` instances are created by calling the `CreatePostPayOrder` API, with `PaidType` set to `1` when `instance_type` is `alikafka` or `alikafka_confluent` and `3` when `instance_type` is `alikafka_serverless`. `PrePaid` instances are created by calling the `CreatePrePayOrder` API, with `PaidType` set to `0` when `instance_type` is `alikafka` or `alikafka_serverless` and `4` when `instance_type` is `alikafka_confluent`. After creation, adjusting the billing method from `PostPaid` to `PrePaid` is performed by calling the `ConvertPostPayOrder` API.
-* `spec_type` - (Optional, String) The instance edition. Default value: `normal`. Valid values:
+* `force_delete` - (Optional, Bool, Available since v2.9.0) Used to forcibly delete a `PrePaid` instance. When set to `true`, the instance is unsubscribed before deletion, which settles the remaining subscription period. When the product stop policy delays the release of the stopped instance beyond the configured `timeouts.delete`, the instance is released asynchronously by the product after the destroy completes. Defaults to `false`.
+* `spec_type` - (Optional, String) The instance edition. Defaults to `normal`. Valid values:
   - If `instance_type` is set to `alikafka`. Valid values: `normal`, `professional`, `professionalForHighRead`.
   - If `instance_type` is set to `alikafka_serverless`. Valid values: `basic`, `normal`, `professional`.
   - If `instance_type` is set to `alikafka_confluent`. Valid values: `professional`, `enterprise`.
@@ -139,9 +140,9 @@ The following arguments are supported:
 * `vswitch_id` - (Optional, ForceNew, Computed, String) The ID of attaching vswitch to instance.
 * `security_group` - (Optional, ForceNew, Computed, String, Available since v1.93.0) The ID of security group for this instance. If the security group is empty, system will create a default one.
 * `service_version` - (Optional, Computed, String, Available since v1.112.0) The version of the Instance. Valid values:
-  - If `instance_type` is set to `alikafka`. Default value: `2.2.0`. Valid values: `2.2.0`, `2.6.2`.
-  - If `instance_type` is set to `alikafka_serverless`. Default value: `3.3.1`. Valid values: `3.3.1`.
-  - If `instance_type` is set to `alikafka_confluent`. Default value: `7.4.0`. Valid values: `7.4.0`.
+  - If `instance_type` is set to `alikafka`. Defaults to `2.2.0`. Valid values: `2.2.0`, `2.6.2`.
+  - If `instance_type` is set to `alikafka_serverless`. Defaults to `3.3.1`. Valid values: `3.3.1`.
+  - If `instance_type` is set to `alikafka_confluent`. Defaults to `7.4.0`. Valid values: `7.4.0`.
 * `config` - (Optional, Computed, String, Available since v1.112.0) The initial configurations of the ApsaraMQ for Kafka instance. The values must be valid JSON strings.
 * `kms_key_id` - (Optional, ForceNew, String, Available since v1.180.0) The ID of the key that is used to encrypt data on standard SSDs in the region of the instance. For more information, see [How to use it](https://www.alibabacloud.com/help/en/apsaramq-for-kafka/cloud-message-queue-for-kafka/developer-reference/api-alikafka-2019-09-16-updateinstanceconfig).
 * `tags` - (Optional, Map, Available since v1.63.0) A mapping of tags to assign to the resource.
@@ -149,10 +150,10 @@ The following arguments are supported:
 * `zone_id` - (Optional, ForceNew, Computed, String, Available since v1.185.0) The zone ID of the instance. The value can be in zone x or region id-x format.
 
   -> **NOTE:** : When the available zone is insufficient, another availability zone may be deployed.
-* `enable_auto_group` - (Optional, Bool, Available since v1.241.0) Specify whether to enable the flexible group creation feature. Default value: `false`. Valid values:
+* `enable_auto_group` - (Optional, Bool, Available since v1.241.0) Specify whether to enable the flexible group creation feature. Defaults to `false`. Valid values:
   - `true`: Enables the flexible group creation feature.
   - `false`: Disabled the flexible group creation feature.
-* `enable_auto_topic` - (Optional, Computed, String, Available since v1.241.0) Specify whether to enable the automatic topic creation feature. Default value: `disable`. Valid values:
+* `enable_auto_topic` - (Optional, Computed, String, Available since v1.241.0) Specify whether to enable the automatic topic creation feature. Defaults to `disable`. Valid values:
   - `enable`: Enables the automatic topic creation feature.
   - `disable`: Disabled the automatic topic creation feature.
 * `default_topic_partition_num` - (Optional, Computed, Int, Available since v1.241.0) The number of partitions in a topic that is automatically created.

@@ -11,6 +11,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -319,6 +320,145 @@ func TestAccAliCloudPolarDBGlobalDatabaseNetwork_complete(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudPolarDBGlobalDatabaseNetwork_removeStandbyCluster(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_polardb_global_database_network.default"
+	standbyResourceId := "alicloud_polardb_cluster.standby"
+	ra := acctest.ResourceAttrInit(resourceId, ResourceGlobalDatabaseNetworkMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return polardb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribePolarDBGlobalDatabaseNetwork")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sPolarDBGlobalDatabaseNetwork-name%d", defaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, ResourceGlobalDatabaseNetworkRemoveStandbyDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_cluster_id": "${alicloud_polardb_cluster.default.id}",
+					"description":   name,
+					"gdn_version":   "1.0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_cluster_id": CHECKSET,
+						"gdn_version":   "1.0",
+					}),
+					testAccCheckPolarDBGlobalDatabaseNetworkMemberState(resourceId, standbyResourceId, true, false),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"target_db_cluster_id", "force"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"target_db_cluster_id": "${data.alicloud_polardb_clusters.standby.ids[0]}",
+					"force":                true,
+					"timeouts":             []map[string]interface{}{{"update": "30m"}},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"target_db_cluster_id": CHECKSET,
+						"force":                "true",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "target_db_cluster_id", standbyResourceId, "id"),
+					testAccCheckPolarDBGlobalDatabaseNetworkMemberState(resourceId, standbyResourceId, false, true),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"target_db_cluster_id", "force"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"target_db_cluster_id": acctest.REMOVEKEY,
+					"force":                acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"target_db_cluster_id": acctest.REMOVEKEY,
+						"force":                acctest.REMOVEKEY,
+					}),
+					testAccCheckPolarDBGlobalDatabaseNetworkNoPendingRemoval(resourceId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"target_db_cluster_id", "force"},
+			},
+		},
+	})
+}
+
+func testAccCheckPolarDBGlobalDatabaseNetworkMemberState(resourceId, memberResourceId string, present bool, requireActive bool) resource.TestCheckFunc {
+	return func(state *terraform.State) error {
+		rs, ok := state.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		member, ok := state.RootModule().Resources[memberResourceId]
+		if !ok {
+			return fmt.Errorf("resource %s not found in state", memberResourceId)
+		}
+		client := acctest.Provider.Meta().(*client.AliyunClient)
+		request := map[string]interface{}{"GDNId": rs.Primary.ID}
+		response, err := client.RpcPost("polardb", "2017-08-01", "DescribeGlobalDatabaseNetwork", nil, request, false)
+		logs.AddDebug("DescribeGlobalDatabaseNetwork", response, request)
+		if err != nil {
+			return err
+		}
+		if requireActive {
+			if status := fmt.Sprint(response["GDNStatus"]); status != "active" {
+				return fmt.Errorf("DescribeGlobalDatabaseNetwork GDNStatus=%q, want active", status)
+			}
+		}
+		found := false
+		if clusters, ok := response["DBClusters"].([]interface{}); ok {
+			for _, item := range clusters {
+				cluster, ok := item.(map[string]interface{})
+				if ok && fmt.Sprint(cluster["DBClusterId"]) == member.Primary.ID {
+					found = true
+					break
+				}
+			}
+		}
+		if found != present {
+			return fmt.Errorf("DescribeGlobalDatabaseNetwork member %s present=%t, want %t", member.Primary.ID, found, present)
+		}
+		return nil
+	}
+}
+
+func testAccCheckPolarDBGlobalDatabaseNetworkNoPendingRemoval(resourceId string) resource.TestCheckFunc {
+	return func(state *terraform.State) error {
+		rs, ok := state.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		if v := rs.Primary.Attributes["target_db_cluster_id"]; v != "" {
+			return fmt.Errorf("target_db_cluster_id = %q after removal, want empty", v)
+		}
+		if v := rs.Primary.Attributes["force"]; v != "" && v != "false" {
+			return fmt.Errorf("force = %q after removal, want false or unset", v)
+		}
+		return nil
+	}
+}
+
 func testAccCheckPolarDBGlobalDatabaseNetworkGlobalDomainName(resourceId string, enabled bool) resource.TestCheckFunc {
 	return func(state *terraform.State) error {
 		rs, ok := state.RootModule().Resources[resourceId]
@@ -380,4 +520,44 @@ resource "alicloud_polardb_cluster" "default" {
 }
 
 `, name)
+}
+
+func ResourceGlobalDatabaseNetworkRemoveStandbyDependence(name string) string {
+	return fmt.Sprintf(`
+%s
+variable "name" {
+	default = "%s"
+}
+
+data "alicloud_resource_manager_resource_groups" "default" {}
+
+data "alicloud_polardb_clusters" "standby" {
+	description_regex = "^${var.name}-standby$"
+}
+
+resource "alicloud_polardb_cluster" "default" {
+	db_type           = "MySQL"
+	db_version        = "8.0"
+	pay_type          = "PostPaid"
+	db_node_count     = 2
+	db_node_class     = "polar.mysql.x4.large"
+	vswitch_id        = local.vswitch_id
+	description       = "${var.name}-primary"
+	resource_group_id = data.alicloud_resource_manager_resource_groups.default.ids.0
+}
+
+resource "alicloud_polardb_cluster" "standby" {
+	db_type           = "MySQL"
+	db_version        = "8.0"
+	pay_type          = "PostPaid"
+	db_node_count     = 2
+	db_node_class     = "polar.mysql.x4.large"
+	vswitch_id        = local.vswitch_id
+	creation_category = "Normal"
+	clone_data_point  = "LATEST"
+	creation_option   = "CreateGdnStandby"
+	gdn_id            = alicloud_polardb_global_database_network.default.id
+	description       = "${var.name}-standby"
+}
+`, PolarDBCommonTestCase, name)
 }

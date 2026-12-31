@@ -27,7 +27,7 @@ data "alicloud_cdn_service" "open" {
 
 The following arguments are supported:
 
-* `enable` - (Optional, String) Setting the value to `On` to enable the service. If has been enabled, return the result. Default value: `Off`. Valid values: `On`, `Off`.
+* `enable` - (Optional, String) Setting the value to `On` to enable the service. If has been enabled, return the result. Defaults to `Off`. Valid values: `On`, `Off`.
 * `internet_charge_type` - (Optional, String) The billing method used when this data source opens the CDN service. Valid values: `PayByTraffic` and `PayByBandwidth`. Defaults to `PayByTraffic`.
 It is required when `enable` is `On`. It only takes effect when the service is opened; this data source never changes the billing method of an already opened service. To change the billing method of an opened service, use the CDN console or the `ModifyCdnService` API instead.
 

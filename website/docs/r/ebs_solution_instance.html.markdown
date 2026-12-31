@@ -122,7 +122,7 @@ resource "alicloud_ebs_solution_instance" "default" {
 The following arguments are supported:
 
 * `description` - (Optional, String) Solution Instance Description.
-* `parameters` - (Optional) Solution Instance Creation Parameters. See [`parameters`](#parameters) below.
+* `parameters` - (Optional, List) Solution Instance Creation Parameters. See [`parameters`](#parameters) below.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `solution_id` - (Required, ForceNew, String) Solution ID.
 * `solution_instance_name` - (Optional, Computed, String) Solution Instance Name.

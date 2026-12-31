@@ -51,7 +51,7 @@ The following arguments are supported:
 * `field_value` - (Optional, String) Represents the whiteout target value in effect for the resource.
 * `operator` - (Optional, String) The decision operator in effect on behalf of the resource.
 * `source` - (Optional, ForceNew, String) Business Source:
-  - agentless: agentless detection.
+  - `agentless`: agentless detection.
 * `target_type` - (Optional, String) The type of target in effect on behalf of the resource.
 * `target_value` - (Optional, String) Represents the specific value of the target type in effect for the resource.
 

@@ -12,7 +12,7 @@ Provides a OOS Execution resource. For information about Alicloud OOS Execution 
 
 -> **NOTE:** Available since v1.93.0.
 
--> **NOTE:** For executions launched by a trigger task (e.g. `ACS::TimerTrigger`, `ACS::EventTrigger` or `ACS::AlarmTrigger`), the parent execution stays in `Waiting` until the trigger end date and only reaches `Success` at that time. Terraform completes the creation as soon as such an execution reaches `Waiting` or `Running` instead of waiting for a terminal state, and destroying it cancels and removes the waiting execution with force.
+-> **NOTE:** An execution pauses in `Waiting` until an external condition is met, for example a timer trigger's preset time (`ACS::TimerTrigger`), a configured system event (`ACS::EventTrigger`), an alarm condition (`ACS::AlarmTrigger`), an approval task (`ACS::Approve` or a high-risk action confirmation), or a `Debug` step. Terraform completes the creation as soon as an execution reaches `Waiting` (or `Running` for trigger executions) instead of waiting for a terminal state, and destroying a waiting execution cancels and removes it with force.
 
 ## Example Usage
 
@@ -29,7 +29,7 @@ resource "random_integer" "default" {
 }
 
 resource "alicloud_oos_template" "default" {
-  content       = <<EOF
+  content       = <<-EOF
   {
     "FormatVersion": "OOS-2019-06-01",
     "Description": "Update Describe instances of given status",
@@ -64,7 +64,7 @@ resource "alicloud_oos_template" "default" {
 resource "alicloud_oos_execution" "example" {
   template_name = alicloud_oos_template.default.template_name
   description   = "From TF Test"
-  parameters    = <<EOF
+  parameters    = <<-EOF
     {"Status":"Running"}
      EOF
   tags = {
@@ -81,8 +81,8 @@ resource "alicloud_oos_execution" "example" {
 The following arguments are supported:
 
 * `description` - (Optional, ForceNew, String) The description of OOS Execution.
-* `loop_mode` - (Optional, ForceNew, String) The loop mode of OOS execution. Supported values:
-  - `Automatic`: Do not pause (default).
+* `loop_mode` - (Optional, ForceNew, String) The loop mode of OOS execution. Defaults to `Automatic`. Supported values:
+  - `Automatic`: Do not pause.
   - `FirstBatchPause`: Pause after the first batch.
   - `EveryBatchPause`: Pause after each batch.
 * `mode` - (Optional, ForceNew, String) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Default to `Automatic`. Valid values: `Automatic`, `Debug`.

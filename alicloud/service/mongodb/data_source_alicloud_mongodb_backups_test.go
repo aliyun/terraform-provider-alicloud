@@ -1,12 +1,16 @@
 package mongodb_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/mongodb"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 )
 
@@ -108,4 +112,71 @@ func testAccCheckAliCloudMongodbBackupsDataSourceConfig(rand int, attrMap map[st
 	}
 `, rand, strings.Join(pairs, " \n "))
 	return config
+}
+
+func mongodbBackupsUnitDataSource(t *testing.T) *schema.Resource {
+	t.Helper()
+	for _, registered := range mongodb.ServicePackage().SDKDataSources {
+		if registered.TypeName == "alicloud_mongodb_backups" {
+			return registered.Factory()
+		}
+	}
+	t.Fatal("alicloud_mongodb_backups is not registered in SDKDataSources")
+	return nil
+}
+
+func TestUnitMongodbBackupsDataSourceSkipsEntriesWithoutBackupID(t *testing.T) {
+	dataSource := mongodbBackupsUnitDataSource(t)
+	tfClient := mongodbBackupUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
+		if err := req.ParseForm(); err != nil {
+			t.Errorf("parse request form: %v", err)
+			return
+		}
+		if action := req.Form.Get("Action"); action != "DescribeBackups" {
+			t.Errorf("request Action = %q, want DescribeBackups", action)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if backupID := req.Form.Get("BackupId"); backupID != "" {
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId": "test-request-id",
+				"Backups": map[string]interface{}{"Backup": []interface{}{map[string]interface{}{
+					"BackupId":     backupID,
+					"BackupStatus": "Success",
+				}}},
+			}); err != nil {
+				t.Errorf("encode mock response: %v", err)
+			}
+			return
+		}
+		if err := json.NewEncoder(w).Encode(map[string]interface{}{
+			"RequestId": "test-request-id",
+			"Backups": map[string]interface{}{"Backup": []interface{}{
+				map[string]interface{}{"BackupId": "", "BackupStatus": "Creating"},
+				map[string]interface{}{"BackupJobId": "job-2", "BackupStatus": "Success"},
+				map[string]interface{}{"BackupId": "backup-1", "BackupStatus": "Success"},
+			}},
+		}); err != nil {
+			t.Errorf("encode mock response: %v", err)
+		}
+	})
+	d := schema.TestResourceDataRaw(t, dataSource.Schema, map[string]interface{}{
+		"db_instance_id": "dds-example",
+		"enable_details": true,
+	})
+	if err := dataSource.Read(d, tfClient); err != nil {
+		t.Fatalf("data source read must skip entries without a usable BackupId: %v", err)
+	}
+	ids := d.Get("ids").([]interface{})
+	if len(ids) != 1 || ids[0] != "dds-example:backup-1" {
+		t.Fatalf("ids = %#v, want [dds-example:backup-1]", ids)
+	}
+	if got := d.Get("backups.#").(int); got != 1 {
+		t.Fatalf("backups.# = %d, want 1", got)
+	}
+	if got := d.Get("backups.0.id"); got != "dds-example:backup-1" {
+		t.Fatalf("backups.0.id = %v, want dds-example:backup-1", got)
+	}
+	if got := d.Get("backups.0.backup_id"); got != "backup-1" {
+		t.Fatalf("backups.0.backup_id = %v, want backup-1", got)
+	}
 }

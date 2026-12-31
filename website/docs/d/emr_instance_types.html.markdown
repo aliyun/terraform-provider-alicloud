@@ -42,7 +42,7 @@ The following arguments are supported:
   - `ZOOKEEPER`: ZooKeeper.
   - `DRUID`: Druid.
 * `instance_type` - (Optional, String, Available in 1.71.2+) Filter the specific ecs instance type to create emr cluster.
-* `support_local_storage` - (Optional, Bool, Available in 1.61.0+) Whether the current storage disk is local or not. Default Value: `false`.
+* `support_local_storage` - (Optional, Bool, Available in 1.61.0+) Whether the current storage disk is local or not. Defaults to `false`.
 * `support_node_type` - (Optional, List, Available in 1.63.0+) The specific supported node type list.
 Possible values may be any one or combination of these: ["MASTER", "CORE", "TASK", "GATEWAY"]
 * `zone_id` - (Optional, String, Available in 1.69.0+) The supported resources of specific zoneId.

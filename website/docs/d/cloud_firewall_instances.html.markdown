@@ -44,7 +44,7 @@ The following attributes are exported in addition to the arguments listed above:
 The instances supports the following attributes:
 
 * `status` - (String) The Status of Instance.
-* `renewal_status` - (String) Automatic renewal status. Valid values: `AutoRenewal`,`ManualRenewal`. Default Value: `ManualRenewal`.
+* `renewal_status` - (String) Automatic renewal status. Defaults to `ManualRenewal`. Valid values: `AutoRenewal`,`ManualRenewal`.
 * `id` - (String) The ID of the Instance.
 * `instance_id` - (String) The first ID of the resource.
 * `end_time` - (String) The end time of the resource..

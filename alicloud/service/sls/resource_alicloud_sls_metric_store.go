@@ -1,6 +1,7 @@
 package sls
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -22,6 +23,9 @@ func resourceAliCloudSlsMetricStore() *schema.Resource {
 		Read:   resourceAliCloudSlsMetricStoreRead,
 		Update: resourceAliCloudSlsMetricStoreUpdate,
 		Delete: resourceAliCloudSlsMetricStoreDelete,
+		CustomizeDiff: func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+			return validatePlannedStoreShardingPolicy(d)
+		},
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -82,6 +86,8 @@ func resourceAliCloudSlsMetricStore() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validators.IntAtLeast(61),
 			},
+			"ingest_processor": storeProcessorSchema(),
+			"sharding_policy":  storeShardingPolicySchema(),
 			"mode": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -218,7 +224,35 @@ func resourceAliCloudSlsMetricStoreCreate(d *schema.ResourceData, meta interface
 	projectName := d.Get("project_name").(string)
 	metricStoreName := d.Get("metric_store_name").(string)
 	metricStore := buildSlsMetricStore(d)
+	policy, err := expandStoreShardingPolicy(d.Get("sharding_policy"), d.Get("shard_count").(int))
+	if err != nil {
+		return err
+	}
+	id := fmt.Sprintf("%s:%s", projectName, metricStoreName)
+	if policy != nil {
+		_, err = slsStoreRequest(client, id, "POST", "CreateMetricStore", "/metricstores", metricStoreWithPolicy{metricStore, policy}, d.Timeout(schema.TimeoutCreate), helper.NonIdempotentWritePolicy())
+	} else {
+		err = createMetricStoreSettings(d, client, projectName, metricStore)
+	}
+	if err != nil {
+		return err
+	}
 
+	d.SetId(id)
+	if processor, managed := storeProcessorID(d); managed && processor != "" {
+		if err := updateStoreProcessorAndWait(client, id, "metricstores", "GetMetricStore", "UpdateMetricStoreProcessor", processor, d.Timeout(schema.TimeoutCreate)); err != nil {
+			return err
+		}
+	}
+	return resourceAliCloudSlsMetricStoreRead(d, meta)
+}
+
+type metricStoreWithPolicy struct {
+	*sls.MetricStore
+	ShardingPolicy map[string]interface{} `json:"shardingPolicy"`
+}
+
+func createMetricStoreSettings(d *schema.ResourceData, client *client.AliyunClient, projectName string, metricStore *sls.MetricStore) error {
 	var requestinfo *sls.Client
 	err := retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		raw, err := client.WithLogClient(func(slsClient *sls.Client) (interface{}, error) {
@@ -240,9 +274,7 @@ func resourceAliCloudSlsMetricStoreCreate(d *schema.ResourceData, meta interface
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_sls_metric_store", "CreateMetricStoreV2", errs.AliyunLogGoSdkERROR)
 	}
-
-	d.SetId(fmt.Sprintf("%s:%s", projectName, metricStoreName))
-	return resourceAliCloudSlsMetricStoreRead(d, meta)
+	return nil
 }
 
 func resourceAliCloudSlsMetricStoreRead(d *schema.ResourceData, meta interface{}) error {
@@ -317,11 +349,52 @@ func resourceAliCloudSlsMetricStoreRead(d *schema.ResourceData, meta interface{}
 	parts := strings.Split(d.Id(), ":")
 	d.Set("project_name", parts[0])
 
+	_, managedPolicy := d.GetOk("sharding_policy")
+	_, managedProcessor := storeProcessorID(d)
+	if managedPolicy || managedProcessor {
+		response, err := slsStoreRequest(client, d.Id(), "GET", "GetMetricStore", "/metricstores/"+parts[1], nil, time.Minute, helper.DefaultReadPolicy())
+		if err != nil {
+			return err
+		}
+		if managedPolicy {
+			if err := readStoreShardingPolicy(d, response["shardingPolicy"]); err != nil {
+				return err
+			}
+		}
+		if managedProcessor {
+			if err := readStoreProcessor(d, response["processorId"]); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
 func resourceAliCloudSlsMetricStoreUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	policy, err := expandStoreShardingPolicy(d.Get("sharding_policy"), d.Get("shard_count").(int))
+	if err != nil {
+		return err
+	}
+	if policy != nil && d.HasChange("sharding_policy") {
+		path := "/metricstores/" + d.Get("metric_store_name").(string)
+		if _, err := slsStoreRequest(client, d.Id(), "PUT", "UpdateMetricStore", path, metricStoreWithPolicy{buildSlsMetricStore(d), policy}, d.Timeout(schema.TimeoutUpdate), helper.DefaultWritePolicy()); err != nil {
+			return err
+		}
+	} else if d.HasChanges("ttl", "auto_split", "max_split_shard_count", "append_meta", "hot_ttl", "infrequent_access_ttl", "encrypt_conf") {
+		if err := updateMetricStoreSettings(d, client); err != nil {
+			return err
+		}
+	}
+	if processor, changed := plannedStoreProcessorChange(d); changed {
+		if err := applyStoreProcessor(client, d.Id(), "metricstores", "GetMetricStore", "UpdateMetricStoreProcessor", processor, d.Timeout(schema.TimeoutUpdate)); err != nil {
+			return err
+		}
+	}
+	return resourceAliCloudSlsMetricStoreRead(d, meta)
+}
+
+func updateMetricStoreSettings(d *schema.ResourceData, client *client.AliyunClient) error {
 	parts := strings.Split(d.Id(), ":")
 	projectName := parts[0]
 
@@ -347,8 +420,27 @@ func resourceAliCloudSlsMetricStoreUpdate(d *schema.ResourceData, meta interface
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "UpdateMetricStoreV2", errs.AliyunLogGoSdkERROR)
 	}
+	return nil
+}
 
-	return resourceAliCloudSlsMetricStoreRead(d, meta)
+func slsStoreRequest(client *client.AliyunClient, id, method, action, path string, body interface{}, timeout time.Duration, policy helper.RetryPolicy) (map[string]interface{}, error) {
+	response, err := helper.RetryWithPolicy(context.Background(), timeout, policy, func() (map[string]interface{}, error) {
+		return doSLSStoreRequest(client, id, method, action, path, body)
+	})
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return response, nil
+}
+
+func doSLSStoreRequest(client *client.AliyunClient, id, method, action, path string, body interface{}) (map[string]interface{}, error) {
+	project, name, ok := strings.Cut(id, ":")
+	if !ok || project == "" || name == "" {
+		return nil, fmt.Errorf("invalid SLS store ID %q: expected <project>:<store>", id)
+	}
+	params := helper.RoaParam(method, "2020-12-30", action, path)
+	host := map[string]*string{"project": helper.StringPointer(project)}
+	return client.Do("Sls", params, nil, body, nil, host, false)
 }
 
 func resourceAliCloudSlsMetricStoreDelete(d *schema.ResourceData, meta interface{}) error {

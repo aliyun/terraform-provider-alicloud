@@ -26,6 +26,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/apigateway"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/appstreaming"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/arms"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/autoscaling"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bailian"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bastionhost"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bpstudio"
@@ -89,6 +90,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/emr"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/emrserverlessspark"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ens"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/epg"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/esa"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ess"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/eventbridge"
@@ -140,6 +142,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ots"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/pai"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/paiflow"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/paillmtrace"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/paistudio"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/paiworkspace"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardbx"
@@ -284,8 +288,10 @@ var servicePackages = []conns.ServicePackage{
 	emr.ServicePackage(),
 	emrserverlessspark.ServicePackage(),
 	ens.ServicePackage(),
+	epg.ServicePackage(),
 	esa.ServicePackage(),
 	ess.ServicePackage(),
+	autoscaling.ServicePackage(),
 	eventbridge.ServicePackage(),
 	expressconnect.ServicePackage(),
 	expressconnectrouter.ServicePackage(),
@@ -332,6 +338,8 @@ var servicePackages = []conns.ServicePackage{
 	ots.ServicePackage(),
 	pai.ServicePackage(),
 	paiflow.ServicePackage(),
+	paillmtrace.ServicePackage(),
+	paistudio.ServicePackage(),
 	paiworkspace.ServicePackage(),
 	polardb.ServicePackage(),
 	polardbx.ServicePackage(),

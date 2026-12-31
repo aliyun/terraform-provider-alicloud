@@ -76,7 +76,7 @@ The following arguments are supported:
   When `external_source_type` is `MNS`, The following attributes are supported:
   `QueueName` - The queue name of MNS.
 * `description` - (Optional, String) The description of the event source.
-* `linked_external_source` - (Optional, Bool) Specifies whether to connect to an external data source. Default value: `false`.
+* `linked_external_source` - (Optional, Bool) Specifies whether to connect to an external data source. Defaults to `false`.
 
 ## Attributes Reference
 

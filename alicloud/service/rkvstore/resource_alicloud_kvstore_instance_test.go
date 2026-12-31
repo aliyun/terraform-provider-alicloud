@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -2173,6 +2174,67 @@ func TestAccAliCloudKVStoreRedisInstance_prePaidDestroyError(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"payment_type": "PostPaid",
+					}),
+				),
+			},
+		},
+	})
+}
+
+// Destroying a PrePaid instance with force_delete = true converts it to PostPaid
+// and then deletes it for real, instead of returning an error.
+func TestAccAliCloudKVStoreRedisInstance_prePaidForceDelete(t *testing.T) {
+	var v r_kvstore.DBInstanceAttribute
+	resourceId := "alicloud_kvstore_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudKVStoreMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewR_kvstoreService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeKvstoreInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccKvstoreRedisInstancePrePaidForceDelete%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKVStoreRedisInstanceVpcBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"instance_class":   "redis.shard.with.proxy.small.ce",
+					"db_instance_name": name,
+					"instance_type":    "Redis",
+					"engine_version":   "6.0",
+					"shard_count":      "2",
+					"payment_type":     "PrePaid",
+					"period":           "1",
+					"force_delete":     "false",
+					"zone_id":          "${data.alicloud_kvstore_zones.default.zones.0.id}",
+					"vswitch_id":       "${data.alicloud_vswitches.default.ids.0}",
+					"timeouts": []map[string]interface{}{
+						{
+							"update": "1h",
+							"delete": "1h",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type": "PrePaid",
+						"force_delete": "false",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"force_delete": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force_delete": "true",
 					}),
 				),
 			},
@@ -4961,4 +5023,250 @@ func importedAdditionalBandwidth(state *terraform.InstanceState) map[string]int 
 		blocks[value] = bandwidth
 	}
 	return blocks
+}
+
+type kvstoreReadMock struct {
+	instanceType        string
+	attributeBandwidth  int
+	intranetBandwidth   *int
+	intranetErrorCode   string
+	intranetErrorStatus int
+}
+
+func intPtr(v int) *int {
+	return &v
+}
+
+func newKvstoreReadTestClient(t *testing.T, mock kvstoreReadMock) (*client.AliyunClient, *int32) {
+	t.Helper()
+	var intranetCalls int32
+	c := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeInstanceAttribute":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"Instances": map[string]interface{}{
+					"DBInstanceAttribute": []interface{}{map[string]interface{}{
+						"InstanceId":        "r-test",
+						"InstanceType":      mock.instanceType,
+						"Bandwidth":         mock.attributeBandwidth,
+						"Capacity":          1,
+						"Config":            "",
+						"IsSupportTDE":      false,
+						"ChargeType":        "PostPaid",
+						"InstanceStatus":    "Normal",
+						"InstanceName":      "test",
+						"RealInstanceClass": "redis.master.small.default",
+						"ZoneId":            "cn-hangzhou-h",
+						"ShardCount":        1,
+					}},
+				},
+			})
+		case "DescribeDBInstanceNetInfo":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"NetInfoItems": map[string]interface{}{
+					"InstanceNetInfo": []interface{}{map[string]interface{}{
+						"DBInstanceNetType": "2",
+						"ConnectionString":  "r-test.redis.rds.aliyuncs.com",
+						"Port":              "6379",
+					}},
+				},
+			})
+		case "DescribeIntranetAttribute":
+			atomic.AddInt32(&intranetCalls, 1)
+			if mock.intranetErrorCode != "" {
+				status := mock.intranetErrorStatus
+				if status == 0 {
+					status = http.StatusBadRequest
+				}
+				replicaPublicError(w, status, mock.intranetErrorCode, "mock error")
+				return
+			}
+			body := map[string]interface{}{"RequestId": "mock"}
+			if mock.intranetBandwidth != nil {
+				body["IntranetBandwidth"] = *mock.intranetBandwidth
+			}
+			writeRedisTairInstanceJSON(t, w, body)
+		case "DescribeRoleZoneInfo":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"Node":       map[string]interface{}{"NodeInfo": []interface{}{}},
+				"TotalCount": 0,
+			})
+		case "DescribeBackupPolicy":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"RequestId":             "mock",
+				"PreferredBackupPeriod": "Tuesday",
+				"PreferredBackupTime":   "02:00Z-03:00Z",
+			})
+		case "DescribeSecurityGroupConfiguration":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"Items": map[string]interface{}{"EcsSecurityGroupRelation": []interface{}{}},
+			})
+		case "DescribeInstanceSSL":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"SSLEnabled": false})
+		case "DescribeSecurityIps":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"SecurityIpGroups": map[string]interface{}{
+					"SecurityIpGroup": []interface{}{map[string]interface{}{
+						"SecurityIpGroupName":      "default",
+						"SecurityIpGroupAttribute": "",
+						"SecurityIpList":           "127.0.0.1",
+					}},
+				},
+			})
+		case "DescribeEngineVersion":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"IsAutoUpgradeOpen": "1"})
+		case "DescribeGlobalSecurityIPGroupRelation":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"GlobalSecurityIPGroupRel": []interface{}{}})
+		default:
+			t.Errorf("unexpected action %q", r.Form.Get("Action"))
+			replicaPublicError(w, http.StatusBadRequest, "UnexpectedAction", r.Form.Get("Action"))
+		}
+	})
+	return c, &intranetCalls
+}
+
+func TestUnitKvstoreInstanceReadBandwidth(t *testing.T) {
+	res := rkvstore.ResourceAliCloudKvstoreInstance()
+	for _, tc := range []struct {
+		name               string
+		instanceType       string
+		attributeBandwidth int
+		intranetBandwidth  *int
+		wantBandwidth      int
+		wantCalls          int32
+	}{
+		{
+			name:               "non-memcache uses intranet bandwidth",
+			instanceType:       "Redis",
+			attributeBandwidth: 16,
+			intranetBandwidth:  intPtr(96),
+			wantBandwidth:      96,
+			wantCalls:          1,
+		},
+		{
+			name:               "missing intranet bandwidth falls back to instance attribute",
+			instanceType:       "Redis",
+			attributeBandwidth: 16,
+			wantBandwidth:      16,
+			wantCalls:          1,
+		},
+		{
+			name:               "memcache uses instance attribute without intranet call",
+			instanceType:       "Memcache",
+			attributeBandwidth: 16,
+			intranetBandwidth:  intPtr(96),
+			wantBandwidth:      16,
+			wantCalls:          0,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, calls := newKvstoreReadTestClient(t, kvstoreReadMock{
+				instanceType:       tc.instanceType,
+				attributeBandwidth: tc.attributeBandwidth,
+				intranetBandwidth:  tc.intranetBandwidth,
+			})
+			d := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{"bandwidth": 11})
+			d.SetId("r-test")
+			if !assert.NoError(t, res.Read(d, c)) {
+				return
+			}
+			assert.Equal(t, tc.wantBandwidth, d.Get("bandwidth"))
+			assert.Equal(t, tc.wantCalls, atomic.LoadInt32(calls))
+		})
+	}
+}
+
+func TestUnitKvstoreInstanceReadBandwidthErrors(t *testing.T) {
+	res := rkvstore.ResourceAliCloudKvstoreInstance()
+	for _, tc := range []struct {
+		name        string
+		errorCode   string
+		wantErr     bool
+		wantContain string
+	}{
+		{name: "not found keeps previous bandwidth", errorCode: "InvalidInstanceId.NotFound"},
+		{name: "permission denied returns error", errorCode: "Forbidden.RAM", wantErr: true, wantContain: "Forbidden.RAM"},
+		{name: "other api error returns error", errorCode: "InvalidParameter", wantErr: true, wantContain: "InvalidParameter"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := newKvstoreReadTestClient(t, kvstoreReadMock{
+				instanceType:        "Redis",
+				attributeBandwidth:  16,
+				intranetErrorCode:   tc.errorCode,
+				intranetErrorStatus: http.StatusBadRequest,
+			})
+			d := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{"bandwidth": 88})
+			d.SetId("r-test")
+			err := res.Read(d, c)
+			if tc.wantErr {
+				if assert.Error(t, err) {
+					assert.Contains(t, err.Error(), tc.wantContain)
+				}
+				assert.Equal(t, 88, d.Get("bandwidth"))
+				return
+			}
+			assert.NoError(t, err)
+			assert.Equal(t, 88, d.Get("bandwidth"))
+		})
+	}
+}
+
+func TestUnitKvstoreInstanceImportBandwidthNoDrift(t *testing.T) {
+	res := rkvstore.ResourceAliCloudKvstoreInstance()
+	for _, tc := range []struct {
+		name               string
+		instanceType       string
+		attributeBandwidth int
+		intranetBandwidth  int
+		wantBandwidth      int
+		wantCalls          int32
+	}{
+		{
+			name:               "non-memcache import",
+			instanceType:       "Redis",
+			attributeBandwidth: 16,
+			intranetBandwidth:  96,
+			wantBandwidth:      96,
+			wantCalls:          1,
+		},
+		{
+			name:               "memcache import",
+			instanceType:       "Memcache",
+			attributeBandwidth: 16,
+			intranetBandwidth:  96,
+			wantBandwidth:      16,
+			wantCalls:          0,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, calls := newKvstoreReadTestClient(t, kvstoreReadMock{
+				instanceType:       tc.instanceType,
+				attributeBandwidth: tc.attributeBandwidth,
+				intranetBandwidth:  intPtr(tc.intranetBandwidth),
+			})
+			d := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{})
+			d.SetId("r-test")
+			states, err := res.Importer.State(d, c)
+			if !assert.NoError(t, err) || !assert.Len(t, states, 1) {
+				return
+			}
+			imported := states[0]
+			if !assert.NoError(t, res.Read(imported, c)) {
+				return
+			}
+			assert.Equal(t, tc.wantBandwidth, imported.Get("bandwidth"))
+			assert.Equal(t, tc.wantCalls, atomic.LoadInt32(calls))
+
+			config := sdktf.NewResourceConfigRaw(map[string]interface{}{"bandwidth": tc.wantBandwidth})
+			diff, err := res.Diff(context.Background(), imported.State(), config, nil)
+			if !assert.NoError(t, err) {
+				return
+			}
+			if diff != nil {
+				if attr, ok := diff.GetAttribute("bandwidth"); ok && (attr.Old != attr.New || attr.NewComputed || attr.NewRemoved || attr.RequiresNew) {
+					t.Fatalf("imported bandwidth must not drift on plan: attr=%#v stateAttrs=%#v", attr, imported.State().Attributes)
+				}
+			}
+		})
+	}
 }

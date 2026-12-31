@@ -4,11 +4,14 @@ package nas
 import (
 	"fmt"
 	"log"
+	"reflect"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -33,7 +36,8 @@ func resourceAliCloudNasAccessPoint() *schema.Resource {
 		Schema: map[string]*schema.Schema{
 			"access_group": {
 				Type:     schema.TypeString,
-				Required: true,
+				Optional: true,
+				Computed: true,
 			},
 			"access_point_id": {
 				Type:     schema.TypeString,
@@ -43,7 +47,21 @@ func resourceAliCloudNasAccessPoint() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"agentic_space_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
+			"arn": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"create_time": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"domain_name": {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
@@ -55,6 +73,10 @@ func resourceAliCloudNasAccessPoint() *schema.Resource {
 				Type:     schema.TypeString,
 				Required: true,
 				ForceNew: true,
+			},
+			"modify_time": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"posix_user": {
 				Type:     schema.TypeList,
@@ -77,9 +99,12 @@ func resourceAliCloudNasAccessPoint() *schema.Resource {
 							ForceNew: true,
 						},
 						"posix_secondary_group_ids": {
-							Type:     schema.TypeList,
-							Computed: true,
-							Elem:     &schema.Schema{Type: schema.TypeInt},
+							Type:             schema.TypeList,
+							Optional:         true,
+							Computed:         true,
+							ForceNew:         true,
+							Elem:             &schema.Schema{Type: schema.TypeInt},
+							DiffSuppressFunc: nasAccessPointPosixSecondaryGroupIdsOrderSuppress,
 						},
 					},
 				},
@@ -93,6 +118,10 @@ func resourceAliCloudNasAccessPoint() *schema.Resource {
 				Optional: true,
 				Computed: true,
 				ForceNew: true,
+			},
+			"root_path_status": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"root_path_permission": {
 				Type:     schema.TypeList,
@@ -152,7 +181,12 @@ func resourceAliCloudNasAccessPointCreate(d *schema.ResourceData, meta interface
 	request = make(map[string]interface{})
 	request["FileSystemId"] = d.Get("file_system_id")
 
-	request["AccessGroup"] = d.Get("access_group")
+	if v, ok := d.GetOk("access_group"); ok {
+		request["AccessGroup"] = v
+	}
+	if v, ok := d.GetOk("agentic_space_id"); ok {
+		request["AgenticSpaceId"] = v
+	}
 	request["VpcId"] = d.Get("vpc_id")
 	if v, ok := d.GetOk("access_point_name"); ok {
 		request["AccessPointName"] = v
@@ -188,6 +222,14 @@ func resourceAliCloudNasAccessPointCreate(d *schema.ResourceData, meta interface
 		jsonPathResult8, err := jsonpath.Get("$[0].posix_group_id", v)
 		if err == nil && jsonPathResult8 != "" {
 			request["PosixGroupId"] = jsonPathResult8
+		}
+	}
+	if v, ok := d.GetOk("posix_user"); ok {
+		jsonPathResult9, err := jsonpath.Get("$[0].posix_secondary_group_ids", v)
+		if err == nil {
+			if posixSecondaryGroupIds := convert.ConvertListToCommaSeparate(convert.ConvertToInterfaceArray(jsonPathResult9)); posixSecondaryGroupIds != "" {
+				request["PosixSecondaryGroupIds"] = posixSecondaryGroupIds
+			}
 		}
 	}
 	request["VswId"] = d.Get("vswitch_id")
@@ -240,10 +282,19 @@ func resourceAliCloudNasAccessPointRead(d *schema.ResourceData, meta interface{}
 
 	d.Set("access_group", objectRaw["AccessGroup"])
 	d.Set("access_point_name", objectRaw["AccessPointName"])
+	d.Set("agentic_space_id", objectRaw["AgenticSpaceId"])
+	d.Set("arn", objectRaw["ARN"])
 	d.Set("create_time", objectRaw["CreateTime"])
+	d.Set("domain_name", objectRaw["DomainName"])
 	d.Set("enabled_ram", objectRaw["EnabledRam"])
-	d.Set("region_id", objectRaw["RegionId"])
+	d.Set("modify_time", objectRaw["ModifyTime"])
+	regionId := objectRaw["RegionId"]
+	if regionId == nil || fmt.Sprint(regionId) == "" {
+		regionId = client.Region
+	}
+	d.Set("region_id", regionId)
 	d.Set("root_path", objectRaw["RootPath"])
+	d.Set("root_path_status", objectRaw["RootPathStatus"])
 	d.Set("status", objectRaw["Status"])
 	d.Set("vswitch_id", objectRaw["VSwitchId"])
 	d.Set("vpc_id", objectRaw["VpcId"])
@@ -314,7 +365,9 @@ func resourceAliCloudNasAccessPointUpdate(d *schema.ResourceData, meta interface
 	if d.HasChange("access_group") {
 		update = true
 	}
-	request["AccessGroup"] = d.Get("access_group")
+	if v, ok := d.GetOk("access_group"); ok {
+		request["AccessGroup"] = v
+	}
 	if d.HasChange("enabled_ram") {
 		update = true
 
@@ -387,4 +440,56 @@ func resourceAliCloudNasAccessPointDelete(d *schema.ResourceData, meta interface
 	}
 
 	return nil
+}
+
+func nasAccessPointPosixSecondaryGroupIdsOrderSuppress(k, old, new string, d *schema.ResourceData) bool {
+	var oldGroups, newGroups []interface{}
+	if d != nil {
+		oldPosixUser, newPosixUser := d.GetChange("posix_user")
+		oldGroups = nasAccessPointPosixSecondaryGroupIdsFromPosixUser(oldPosixUser)
+		newGroups = nasAccessPointPosixSecondaryGroupIdsFromPosixUser(newPosixUser)
+	} else {
+		oldGroups = nasAccessPointPosixSecondaryGroupIdMembers(old)
+		newGroups = nasAccessPointPosixSecondaryGroupIdMembers(new)
+	}
+	if len(oldGroups) == 0 || len(newGroups) == 0 || len(oldGroups) != len(newGroups) {
+		return false
+	}
+	oldMembers := nasAccessPointPosixSecondaryGroupIdStrings(oldGroups)
+	newMembers := nasAccessPointPosixSecondaryGroupIdStrings(newGroups)
+	sort.Strings(oldMembers)
+	sort.Strings(newMembers)
+	return reflect.DeepEqual(oldMembers, newMembers)
+}
+
+func nasAccessPointPosixSecondaryGroupIdsFromPosixUser(raw interface{}) []interface{} {
+	list, ok := raw.([]interface{})
+	if !ok || len(list) == 0 {
+		return nil
+	}
+	item, ok := list[0].(map[string]interface{})
+	if !ok {
+		return nil
+	}
+	return convert.ConvertToInterfaceArray(item["posix_secondary_group_ids"])
+}
+
+func nasAccessPointPosixSecondaryGroupIdMembers(raw string) []interface{} {
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	members := make([]interface{}, 0, len(parts))
+	for _, part := range parts {
+		members = append(members, strings.TrimSpace(part))
+	}
+	return members
+}
+
+func nasAccessPointPosixSecondaryGroupIdStrings(raw []interface{}) []string {
+	members := make([]string, len(raw))
+	for i, value := range raw {
+		members[i] = fmt.Sprint(value)
+	}
+	return members
 }

@@ -108,9 +108,9 @@ output "alb_load_balancers_id_0" {
 The following arguments are supported:
 
 * `address_type` - (Optional, String) The type of IP address that the ALB instance uses to provide services. Valid values: `Intranet`, `Internet`.
-* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `ids` - (Optional, Computed, List)  A list of Load Balancer IDs.
-* `load_balancer_business_status` - (Optional, String, Available since v1.142.0) Load Balancing of the Service Status. Valid Values: `Abnormal`and `Normal`.
+* `load_balancer_business_status` - (Optional, String, Available since v1.142.0) Load Balancing of the Service Status. Valid values: `Abnormal`and `Normal`.
 * `load_balancer_ids` - (Optional, List) The load balancer ids.
 * `load_balancer_name` - (Optional, String) The name of the resource.
 * `status` - (Optional, String) The load balancer status. Valid values: `Active`, `Configuring`, `CreateFailed`, `Inactive` and `Provisioning`.

@@ -16,13 +16,15 @@ This data source provides the Function Compute custom domains of the current Ali
 
 ```terraform
 data "alicloud_fc_custom_domains" "fc_domains" {
-  name_regex = "sample_fc_custom_domain"
+  name_regex = "sample-fc-custom-domain"
 }
 
 output "first_fc_custom_domain_name" {
-  value = data.alicloud_fc_custom_domains.fc_domains_ds.domains.0.domain_name
+  value = length(data.alicloud_fc_custom_domains.fc_domains.domains) > 0 ? data.alicloud_fc_custom_domains.fc_domains.domains.0.domain_name : null
 }
 ```
+
+When the filter matches no custom domain, `domains` is an empty list and `first_fc_custom_domain_name` is `null`.
 
 ## Argument Reference
 

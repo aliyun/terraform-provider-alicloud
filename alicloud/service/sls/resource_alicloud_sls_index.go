@@ -203,6 +203,10 @@ func resourceAliCloudSlsIndex() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"ttl": {
+				Type:     schema.TypeInt,
+				Computed: true,
+			},
 		},
 	}
 }
@@ -315,6 +319,9 @@ func resourceAliCloudSlsIndexRead(d *schema.ResourceData, meta interface{}) erro
 	}
 	d.Set("log_reduce", objectRaw["log_reduce"])
 	d.Set("max_text_len", objectRaw["max_text_len"])
+	if err := d.Set("ttl", objectRaw["ttl"]); err != nil {
+		return errs.WrapError(err)
+	}
 
 	lineMaps := make([]map[string]interface{}, 0)
 	lineMap := make(map[string]interface{})

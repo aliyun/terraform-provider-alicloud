@@ -104,7 +104,7 @@ The applications supports the following attributes:
 * `repo_origin_type` - (String) The repo origin type.
 * `custom_host_alias` - (String) Custom host mapping in the container. For example: [{"hostName":"samplehost","ip":"127.0.0.1"}].
 * `edas_container_version` - (String) The operating environment used by the Pandora application.
-* `envs` - (String) The virtual switch where the elastic network card of the application instance is located. The switch must be located in the aforementioned VPC. The switch also has a binding relationship with the SAE namespace. If it is left blank, the default is the vSwitch ID bound to the namespace.
+* `envs` - (String) The environment variables of the application, as a JSON-encoded string. For example, `[{"name":"envtest","value":"envtest"}]`.
 * `id` - (String) The ID of the Application.
 * `image_url` - (String) Mirror address. Only Image type applications can configure the mirror address.
 * `jar_start_args` - (String) The JAR package starts application parameters. Application default startup command: $JAVA_HOME/bin/java $JarStartOptions -jar $CATALINA_OPTS "$`package_path`" $JarStartArgs.

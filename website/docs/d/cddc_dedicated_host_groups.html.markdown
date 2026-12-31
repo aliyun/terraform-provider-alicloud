@@ -49,15 +49,15 @@ The groups supports the following attributes:
 
 * `allocation_policy` -  (String) The policy that is used to allocate resources in the dedicated cluster. Valid values:`Evenly`,`Intensively`
 * `bastion_instance_id` - (String) The Bastion Instance id of the Dedicated Host Group.
-* `cpu_allocate_ration` - (Float) The CPU overcommitment ratio of the dedicated cluster. If you set this parameter to 200, the CPU resources that can be allocated are twice as many as the CPU resources that are provided. This maximizes the CPU utilization. Valid values: `100` to `300`. Default value: `200`.
+* `cpu_allocate_ration` - (Float) The CPU overcommitment ratio of the dedicated cluster. If you set this parameter to 200, the CPU resources that can be allocated are twice as many as the CPU resources that are provided. This maximizes the CPU utilization. Defaults to `200`. Valid values: `100` to `300`.
 * `cpu_allocated_amount` - (Float) The CPU Allocated Amount of the Dedicated Host Group.
-* `cpu_allocation_ratio` - (Int) The CPU overcommitment ratio of the dedicated cluster.Valid values: `100` to `300`. Default value: `200`.
+* `cpu_allocation_ratio` - (Int) The CPU overcommitment ratio of the dedicated cluster. Defaults to `200`. Valid values: `100` to `300`.
 * `create_time` - (String) The Created Time of the Dedicated Host Group.
 * `dedicated_host_count_group_by_host_type` - The Dedicated Host Count Group by Host Type of the Dedicated Host Group.
 * `dedicated_host_group_desc` -(String) The name of the dedicated cluster. The name must be 1 to 64 characters in length and can contain letters, digits, underscores (_), and hyphens (-). It must start with a letter.
 * `dedicated_host_group_id` - (String) Dedicated Host Group ID.
 * `deploy_type` - (String) The Deployment Type of the Dedicated Host Group.
-* `disk_allocate_ration` - (Float) The storage overcommitment ratio of the dedicated cluster.Valid values: `100` to `300`. Default value: `200`.
+* `disk_allocate_ration` - (Float) The storage overcommitment ratio of the dedicated cluster. Defaults to `200`. Valid values: `100` to `300`.
 * `disk_allocated_amount` - (Float) The Disk Allocated Amount of the Dedicated Host Group.
 * `disk_allocation_ratio` - (Int) The Disk Allocation Ratio of the Dedicated Host Group.
 * `disk_used_amount` - (Float) The DiskUsedAmount of the Dedicated Host Group.
@@ -67,7 +67,7 @@ The groups supports the following attributes:
 * `host_replace_policy` - (String) The policy based on which the system handles host failures. Valid values:`Auto`,`Manual`
 * `id` - (String) The ID of the Dedicated Host Group.
 * `instance_number` - (Int) The Total Instance Number of the Dedicated Host Group.
-* `mem_allocate_ration` - (Float) The maximum memory usage of each host in the dedicated cluster.Valid values: `0` to `90`. Default value: `90`.
+* `mem_allocate_ration` - (Float) The maximum memory usage of each host in the dedicated cluster. Defaults to `90`. Valid values: `0` to `90`.
 * `mem_allocated_amount` - (Float) The MemAllocatedAmount of the Dedicated Host Group.
 * `mem_allocation_ratio` - (Int) The Memory Allocation Ratio of the Dedicated Host Group.
 * `mem_used_amount` - (Float) The MemUsedAmount of the Dedicated Host Group.

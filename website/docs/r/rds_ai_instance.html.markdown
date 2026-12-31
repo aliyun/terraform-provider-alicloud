@@ -74,21 +74,21 @@ The following arguments are supported:
   The password must be 8 to 32 characters in length and contain three or more characters: uppercase letters, lowercase letters, numbers, and underscores (_).
 * `database_password` - (Optional, Sensitive, String) The RDS Database access password.
   The password must be 8 to 32 characters in length and contain three or more characters: uppercase letters, lowercase letters, numbers, and underscores (_).
-* `initialize_with_existing_data` - (Optional, Bool) Whether to recover from existing PG data. Valid values:
+* `initialize_with_existing_data` - (Optional, Bool) Whether to recover from existing PG data. Defaults to `false`. Valid values:
   - `true`: Yes.
-  - `false` (default): No.
-
-  -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
-
-* `public_endpoint_enabled` - (Optional, Bool) Whether to enable the public network connection address. Valid values:
-  - `true` (default): Yes.
   - `false`: No.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `public_network_access_enabled` - (Optional, Bool) Whether to enable the public network NAT gateway. Valid values:
+* `public_endpoint_enabled` - (Optional, Bool) Whether to enable the public network connection address. Defaults to `true`. Valid values:
   - `true`: Yes.
-  - `false` (default): No.
+  - `false`: No.
+
+  -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
+
+* `public_network_access_enabled` - (Optional, Bool) Whether to enable the public network NAT gateway. Defaults to `false`. Valid values:
+  - `true`: Yes.
+  - `false`: No.
 
 * `ssl_enabled` - (Optional, Int) Enable or disable SSL. Valid values:
   - `1`: Open

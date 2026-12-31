@@ -231,12 +231,13 @@ func resourceAlicloudOosExecutionCreate(d *schema.ResourceData, meta interface{}
 	if err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
-	// Timer/event/alarm trigger executions stay in Waiting until the schedule
-	// ends and only reach a terminal state at the end date, so treat
-	// Waiting/Running as creation-complete instead of waiting for the fixed
-	// terminal states, which would always time out.
-	pendingStates := []string{"Started", "Queued", "Running", "Waiting"}
-	targetStates := []string{"Success", "Failed", "Cancelled"}
+	// Waiting means the execution is parked until an external condition is met
+	// (trigger schedule, approval, or Debug step), so it is creation-complete
+	// for every execution instead of pending until timeout. Trigger executions
+	// also cycle back through Running between waits, so Running is
+	// creation-complete for them as well.
+	pendingStates := []string{"Started", "Queued", "Running"}
+	targetStates := []string{"Waiting", "Success", "Failed", "Cancelled"}
 	if oosIsTriggerExecutionCategory(fmt.Sprint(execution["Category"])) {
 		pendingStates = []string{"Started", "Queued"}
 		targetStates = []string{"Waiting", "Running", "Success", "Failed", "Cancelled"}

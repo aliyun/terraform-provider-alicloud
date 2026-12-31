@@ -87,9 +87,9 @@ The following arguments are supported:
 * `archive_backup_keep_count` - (Optional, Computed, Int, Available since v1.69.0) Instance archive backup keep count. Valid when the `enable_backup_log` is `true` and instance is MySQL local disk. When `archive_backup_keep_policy` is `ByMonth`, valid values: `1-31`. When `archive_backup_keep_policy` is `ByWeek`, valid values: `1-7`.
 * `archive_backup_keep_policy` - (Optional, Computed, String, Available since v1.69.0) Instance archive backup keep policy. Valid when the `enable_backup_log` is `true` and instance is MySQL local disk. Valid values: `ByMonth`, `ByWeek`, `KeepAll`.
 * `released_keep_policy` - (Optional, Computed, String, Available since v1.147.0) The policy based on which ApsaraDB RDS retains archived backup files if the instance is released. Defaults to `None`. Valid values:
-  * `None`: No archived backup files are retained.
-  * `Lastest`: Only the most recent archived backup file is retained.
-  * `All`: All archived backup files are retained.
+  - `None`: No archived backup files are retained.
+  - `Lastest`: Only the most recent archived backup file is retained.
+  - `All`: All archived backup files are retained.
 * `category` - (Optional, Computed, String, Available since v1.190.0) Whether to enable second level backup. Valid values: `Flash`, `Standard`. Note: It only takes effect when the BackupPolicyMode parameter is DataBackupPolicy.
 
   -> **NOTE:** You can configure a backup policy by using this parameter and the PreferredBackupPeriod parameter. For example, if you set the PreferredBackupPeriod parameter to Saturday,Sunday and the BackupInterval parameter to -1, a snapshot backup is performed on every Saturday and Sunday.If the instance runs PostgreSQL, the BackupInterval parameter is supported only when the instance is equipped with standard SSDs or enhanced SSDs (ESSDs).This parameter takes effect only when you set the BackupPolicyMode parameter to DataBackupPolicy.
@@ -114,8 +114,8 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is suitable only for instances that run SQL Server on RDS Cluster Edition. This parameter takes effect only when BackupMethod is set to Physical. If BackupMethod is set to Snapshot, backups are forcefully performed on the primary instance that runs SQL Server on RDS Cluster Edition.
 
-* `enable_increment_data_backup` - (Optional, Computed, Bool, Available since v1.229.1) Specifies whether to enable incremental backup. Valid values:
-  - `false` (default): disables the feature.
+* `enable_increment_data_backup` - (Optional, Computed, Bool, Available since v1.229.1) Specifies whether to enable incremental backup. Defaults to `false`. Valid values:
+  - `false`: disables the feature.
   - `true`: enables the feature.
 
   -> **NOTE:** This parameter takes effect only on instances that run SQL Server with cloud disks. This parameter takes effect only when BackupPolicyMode is set to DataBackupPolicy.

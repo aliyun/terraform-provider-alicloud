@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -938,3 +939,87 @@ func TestAccAliCloudVpcPrefixList_basic3120_twin(t *testing.T) {
 }
 
 // Test Vpc PrefixList. <<< Resource test cases, automatically generated.
+
+// Handwritten case: the provider-side regex on prefix_list_description used to reject
+// space-containing values such as "test test", which the OpenAPI contract of
+// CreateVpcPrefixList/ModifyVpcPrefixList allows (1~256 chars, no http:// or https:// prefix).
+func TestAccAliCloudVpcPrefixList_descriptionWithSpaces(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc_prefix_list.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPCPrefixListMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return NewVpcServiceV2(testAccProvider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeVpcPrefixList")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%svpcprefixlist%d", defaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudVPCPrefixListBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			testAccPreCheck(t)
+		},
+		ProviderFactories: testAccProviderFactory,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_version":  "IPV4",
+					"max_entries": "50",
+					"entrys": []map[string]interface{}{
+						{
+							"cidr":        "192.168.0.0/16",
+							"description": "${var.name}",
+						},
+					},
+					"prefix_list_name":        "${var.name}",
+					"prefix_list_description": "test test",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ip_version":              "IPV4",
+						"max_entries":             "50",
+						"entrys.#":                "1",
+						"prefix_list_name":        name,
+						"prefix_list_description": "test test",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"prefix_list_description": "test test update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"prefix_list_description": "test test update",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"prefix_list_description": "http://prefix-list-description",
+				}),
+				ExpectError: regexp.MustCompile(`cannot start with`),
+			},
+			{
+				// The ExpectError step above leaves an invalid config as the last
+				// written one. Restore a valid Config (matching the previous state)
+				// so the post-test destroy runs against a valid plan. This apply
+				// is a no-op against the existing resource.
+				Config: testAccConfig(map[string]interface{}{
+					"prefix_list_description": "test test update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"prefix_list_description": "test test update",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}

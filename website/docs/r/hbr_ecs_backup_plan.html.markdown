@@ -104,15 +104,15 @@ The following arguments are support:
 * `retention` - (Required, String) Backup retention days, the minimum is 1.
 * `backup_type` - (Required, ForceNew, String) Backup type. Valid values: `COMPLETE`.
 * `schedule` - (Required, String) Backup strategy. Optional format: `I|{startTime}|{interval}`. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task has not completed yet, the next backup task will not be triggered.
-  * `startTime` Backup start time, UNIX time seconds.
-  * `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
+  - `startTime` Backup start time, UNIX time seconds.
+  - `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
 * `disabled` - (Optional, Computed, Bool) Whether to disable the backup task. Valid values: `true`, `false`.
 * `options` - (Optional, String) Windows operating system with application consistency using VSS, for example `{"UseVSS":false}`.
   - `UseVSS`: Specifies whether to use VSS to define backup paths for Windows ECS instances. Set it to `true` when application consistency is required. After VSS is enabled, multiple backup directories cannot be backed up at the same time.
 * `speed_limit` - (Optional, String) Flow control. The format is: `{start}|{end}|{bandwidth}`. Use `|` to separate multiple flow control configurations, multiple flow control configurations not allowed to have overlapping times.
-  * `start` starting hour
-  * `end` end hour
-  * `bandwidth` limit rate, in KiB
+  - `start` starting hour
+  - `end` end hour
+  - `bandwidth` limit rate, in KiB
 * `path` - (Optional, List) List of backup path. e.g. `["/home", "/var"]`.
 
   -> **NOTE:** If `path` is empty, it means that all directories will be backed up.

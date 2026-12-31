@@ -1,6 +1,7 @@
 package ecs
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -240,6 +241,49 @@ func (s *Service) DiskAvailable(zone map[string]interface{}, diskCategory DiskCa
 	return tferrs.WrapError(tferrs.Error("%s is not available in %s zone of %s region", diskCategory, zone["ZoneId"], s.client.Region))
 }
 
+// ModifyInstanceSecurityGroups replaces the whole security group set of the
+// instance in one atomic ModifyInstanceAttribute call. Unlike the legacy
+// JoinSecurityGroups/LeaveSecurityGroups incremental updates, the whole-set
+// replacement also supports switching the instance between normal and
+// enterprise security groups, and the instance never stays in a half-updated
+// group set when the target list changes. It is only used for VPC instances:
+// ModifyInstanceAttribute rejects classic-network instances
+// (InvalidNetworkType.NotSupported), which keep the legacy incremental path.
+func (s *Service) ModifyInstanceSecurityGroups(instanceId string, securityGroupIds []string, timeout time.Duration) error {
+	if len(securityGroupIds) == 0 {
+		return tferrs.WrapError(tferrs.Error("the instance %s must join at least one security group", instanceId))
+	}
+	if timeout <= 0 {
+		// RetryWithPolicy only derives a deadline context for timeout > 0,
+		// while DefaultWritePolicy retries throttling errors without bound;
+		// a zero timeout (nil timeouts config or an explicit zero) would
+		// therefore retry forever. Fall back to a bounded budget.
+		timeout = 5 * time.Minute
+	}
+	action := "ModifyInstanceAttribute"
+	request := map[string]interface{}{
+		"RegionId":         s.client.RegionId,
+		"InstanceId":       instanceId,
+		"SecurityGroupIds": securityGroupIds,
+	}
+	// autoRetry=false keeps helper.RetryWithPolicy the single retry owner. The
+	// write is idempotent (it resets the whole security group set to the same
+	// target list), so DefaultWritePolicy applies: unbounded throttling retries,
+	// transient infra errors up to 3, generic 500s at most 1. Instance-status
+	// conflicts (IncorrectInstanceStatus, InvalidOperation.InvalidEcsState) are
+	// contract rejections, not transient failures, so they surface immediately
+	// instead of being retried without a bound.
+	response, err := helper.RetryWithPolicy(context.Background(), timeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return s.client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceId, action, tferrs.AlibabaCloudSdkGoERROR)
+	}
+
+	return nil
+}
+
 func (s *Service) JoinSecurityGroups(instanceId string, securityGroupIds []string) error {
 	request := ecs.CreateJoinSecurityGroupRequest()
 	request.InstanceId = instanceId
@@ -247,7 +291,10 @@ func (s *Service) JoinSecurityGroups(instanceId string, securityGroupIds []strin
 	for _, sid := range securityGroupIds {
 		request.SecurityGroupId = sid
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateJoinSecurityGroupResponse())
-		if err != nil && tferrs.IsExpectedErrors(err, []string{"InvalidInstanceId.AlreadyExists"}) {
+		// InvalidInstanceId.AlreadyExists means the instance already joined
+		// this group, which is the desired end state; any other error is a
+		// real failure and must abort the apply instead of being swallowed.
+		if err != nil && !tferrs.IsExpectedErrors(err, []string{"InvalidInstanceId.AlreadyExists"}) {
 			return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceId, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		}
 		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
@@ -263,7 +310,11 @@ func (s *Service) LeaveSecurityGroups(instanceId string, securityGroupIds []stri
 	for _, sid := range securityGroupIds {
 		request.SecurityGroupId = sid
 		raw, err := s.client.EcsSdkRpc(request, ecs.CreateLeaveSecurityGroupResponse())
-		if err != nil && tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+		// InvalidSecurityGroupId.NotFound means the group is already gone,
+		// which is the desired end state; any other error (e.g. leaving the
+		// last group, InvalidOperation.AtLeastInOneGroup) is a real failure
+		// and must abort the apply instead of being swallowed.
+		if err != nil && !tferrs.IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
 			return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, instanceId, request.GetActionName(), tferrs.AlibabaCloudSdkGoERROR)
 		}
 		logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
@@ -1408,6 +1459,89 @@ func (s *Service) DescribeTaskById(id string) (task *ecs.DescribeTaskAttributeRe
 		return task, tferrs.GetNotFoundErrorFromString(tferrs.GetNotFoundMessage("task", id))
 	}
 	return task, nil
+}
+
+// DescribeTask reads any asynchronous ECS task through DescribeTasks.
+// DescribeTaskAttribute only supports ImportImage, ExportImage and
+// ModifyDiskSpec, so tasks such as ModifyDiskDeployment must be queried here.
+func (s *Service) DescribeTask(taskId string, timeout time.Duration) (task map[string]interface{}, err error) {
+	if timeout <= 0 {
+		return task, context.DeadlineExceeded
+	}
+	query := make(map[string]interface{})
+	request := make(map[string]interface{})
+	request["RegionId"] = s.client.RegionId
+	request["TaskIds"] = taskId
+	response, err := helper.RetryWithPolicy(context.Background(), timeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return s.client.RpcPost("Ecs", "2014-05-26", "DescribeTasks", query, request, false)
+	})
+	if err != nil {
+		return task, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, taskId, "DescribeTasks", tferrs.AlibabaCloudSdkGoERROR)
+	}
+	logs.AddDebug("DescribeTasks", response, request)
+
+	taskList, _ := jsonpath.Get("$.TaskSet.Task", response)
+	if tasks, ok := taskList.([]interface{}); ok {
+		for _, item := range tasks {
+			if object, ok := item.(map[string]interface{}); ok && fmt.Sprint(object["TaskId"]) == taskId {
+				return object, nil
+			}
+		}
+	}
+	return task, tferrs.GetNotFoundErrorFromString(tferrs.GetNotFoundMessage("task", taskId))
+}
+
+// AsyncTaskStateRefreshFunc polls an ECS task through DescribeTasks. A task
+// that is not visible yet is reported as Processing. Persistent absence is
+// bounded by half of the caller's update timeout budget (with a one-minute
+// floor when the timeout is not positive) and turns into a diagnostic error
+// instead of polling until the whole update timeout expires or failing after a
+// fixed number of polls. Any non-empty status other than Processing and
+// Finished is a terminal failure, including Failed and statuses the API may
+// introduce later.
+func (s *Service) AsyncTaskStateRefreshFunc(taskId string, failStates []string, timeout time.Duration) retry.StateRefreshFunc {
+	const defaultNotFoundBudget = time.Minute
+	deadline := time.Now().Add(timeout)
+	notFoundBudget := timeout / 2
+	if notFoundBudget <= 0 {
+		notFoundBudget = defaultNotFoundBudget
+	}
+	var notFoundSince time.Time
+	var lastNotFoundErr error
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeTask(taskId, time.Until(deadline))
+		if err != nil {
+			if tferrs.NotFoundError(err) {
+				lastNotFoundErr = err
+				if notFoundSince.IsZero() {
+					notFoundSince = time.Now()
+				}
+				if elapsed := time.Since(notFoundSince); elapsed >= notFoundBudget {
+					return nil, "", tferrs.WrapErrorf(lastNotFoundErr, "task %s was not found in DescribeTasks for %s (budget %s)", taskId, elapsed.Round(time.Second), notFoundBudget)
+				}
+				return map[string]interface{}{}, "Processing", nil
+			}
+			return nil, "", tferrs.WrapError(err)
+		}
+		notFoundSince = time.Time{}
+		status := ""
+		if v, ok := object["TaskStatus"]; ok && v != nil {
+			status = strings.TrimSpace(fmt.Sprint(v))
+		}
+		detail := fmt.Sprintf("task %s, action %s, resource %s", taskId, object["TaskAction"], object["ResourceId"])
+		switch status {
+		case "", "Processing":
+			return object, "Processing", nil
+		case "Finished":
+			return object, status, nil
+		}
+		for _, failState := range failStates {
+			if status == failState {
+				return object, status, tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprintf("%s (%s)", status, detail)))
+			}
+		}
+		return object, status, tferrs.WrapError(tferrs.Error(tferrs.FailedToReachTargetStatus, fmt.Sprintf("unexpected terminal task status %s (%s)", status, detail)))
+	}
 }
 
 func (s *Service) DescribeSnapshot(id string) (*ecs.Snapshot, error) {

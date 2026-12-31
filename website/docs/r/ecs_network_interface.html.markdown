@@ -81,6 +81,7 @@ The following arguments are supported:
 * `primary_ip_address` - (Optional, ForceNew, Computed, String) The primary private IP address of the ENI. The specified IP address must be available within the CIDR block of the VSwitch. If this parameter is not specified, an available IP address is assigned from the VSwitch CIDR block at random. This parameter conflicts with `private_ip`.
 * `private_ip_addresses` - (Optional, Computed, Set) Specifies secondary private IP address N of the ENI. This IP address must be an available IP address within the CIDR block of the VSwitch to which the ENI belongs. This parameter conflicts with `private_ips`, `secondary_private_ip_address_count`, `private_ips_count`, `ipv4_prefixes`, `ipv4_prefix_count`.
 * `queue_number` - (Optional, Computed, Int) The queue number of the ENI.
+* `queue_pair_number` - (Optional, Computed, Int, Available since v2.9.0) The number of queues for the RDMA ENI.
 * `resource_group_id` - (Optional, ForceNew, String) The resource group id.
 * `secondary_private_ip_address_count` - (Optional, Computed, Int) The number of private IP addresses that can be automatically created by ECS. This parameter conflicts with `private_ips_count`, `private_ip_addresses`, `private_ips`, `ipv4_prefixes`, `ipv4_prefix_count`.
 * `security_group_ids` - (Optional, Computed, Set) The ID of security group N. The security groups and the ENI must belong to the same VPC. The valid values of N are based on the maximum number of security groups to which an ENI can be added. This parameter conflicts with `security_groups`.
@@ -96,9 +97,12 @@ The following arguments are supported:
 
   -> **NOTE:** You cannot specify both the `ipv4_prefixes` and `ipv4_prefix_count` parameters.
 * `ipv4_prefixes` - (Optional, Computed, Set, Available since v1.213.0) A list of IPv4 prefixes to be assigned to the ENI. Support up to 10. This parameter conflicts with `ipv4_prefix_count`, `private_ip_addresses`, `secondary_private_ip_address_count`, `private_ip_addresses`, `private_ips_count`.
-* `instance_type` - (Optional, ForceNew, Computed, String, Available since v1.223.0) The type of the ENI. Default value: `Secondary`. Valid values: `Secondary`, `Trunk`.
-* `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String, Available since v1.223.0) The communication mode of the ENI. Default value: `Standard`. Valid values: `Standard`, `HighPerformance`.
-* `source_dest_check` - (Optional, Bool, Available since v1.252.0) Indicates whether the source and destination IP address check feature is enabled. To improve network security, enable this feature. Default value: `false`. Valid values: `true`, `false`.
+* `instance_type` - (Optional, ForceNew, Computed, String, Available since v1.223.0) The type of the ENI. Defaults to `Secondary`. Valid values: `Secondary`, `Trunk`.
+* `network_interface_traffic_mode` - (Optional, Computed, String, Available since v1.223.0) The communication mode of the ENI. Defaults value: `Standard`. Valid values: `Standard`, `HighPerformance`.
+
+  -> **NOTE:** From version 2.9.0, `network_interface_traffic_mode` can be modified.
+
+* `source_dest_check` - (Optional, Bool, Available since v1.252.0) Indicates whether the source and destination IP address check feature is enabled. To improve network security, enable this feature. Defaults to `false`. Valid values: `true`, `false`.
 * `delete_on_release` - (Optional, Computed, Bool) Specifies whether to release the ENI when the associated instance is released. Valid values: `true`, `false`.
 * `name` - (Optional, Deprecated since v1.123.1, String) Field `name` has been deprecated from provider version 1.123.1. New field `network_interface_name` instead
 * `private_ip` - (Optional, ForceNew, Deprecated since v1.123.1, String) Field `private_ip` has been deprecated from provider version 1.123.1. New field `primary_ip_address` instead. This parameter conflicts with `primary_ip_address`.

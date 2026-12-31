@@ -94,7 +94,7 @@ The following arguments are supported:
 
 * `command_content` - (Required, ForceNew, String) The content of the script to run on the cloud desktop. The script type is specified by `command_type`. The content can be plain text or Base64-encoded content, and the Base64-encoded content cannot exceed 16 KB. When the content is Base64-encoded, set `content_encoding` to `Base64`; when `content_encoding` is omitted or set to `PlainText`, the content is passed as plain text. For example, `ipconfig` with `command_type` set to `RunBatScript` and `content_encoding` set to `PlainText`.
 * `command_type` - (Required, ForceNew, String) The Script Type. Valid values: `RunBatScript`, `RunPowerShellScript`.
-* `content_encoding` - (Optional, String) That Returns the Data Encoding Method. Valid values: `Base64`, `PlainText`.
+* `content_encoding` - (Optional, String) The encoding method of the script content. Valid values: `Base64`, `PlainText`.
 * `desktop_id` - (Required, ForceNew, String) The desktop id of the Desktop.
 * `timeout` - (Optional, String) The timeout period for script execution the unit is seconds. Default to: `60`.
 

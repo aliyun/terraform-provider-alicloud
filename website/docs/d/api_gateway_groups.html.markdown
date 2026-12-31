@@ -53,10 +53,10 @@ The groups supports the following attributes:
 * `sub_domain` - (String) Second-level domain name automatically assigned to the API group.
 * `created_time` - (String) Creation time (Greenwich mean time).
 * `modified_time` - (String) Last modification time (Greenwich mean time).
-* `traffic_limit` - (Int) Upper QPS limit of the API group; default value: `500`, which can be increased by submitting an application.
+* `traffic_limit` - (Int) Upper QPS limit of the API group. Defaults to `500`, which can be increased by submitting an application.
 * `billing_status` - (String) Billing status.
-  - NORMAL: The API group is normal.
-  - LOCKED: Locked due to outstanding payment.
+  - `NORMAL`: The API group is normal.
+  - `LOCKED`: Locked due to outstanding payment.
 * `illegal_status` - (String) Locking in invalid state.
-  - NORMAL: The API group is normal.
-  - LOCKED: Locked due to illegality.
+  - `NORMAL`: The API group is normal.
+  - `LOCKED`: Locked due to illegality.

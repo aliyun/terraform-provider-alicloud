@@ -95,7 +95,7 @@ The following arguments are supported:
 * `addr_pool_id` - (Required, ForceNew, String) The ID of the address pool.
 * `evaluation_count` - (Required, Int) The number of consecutive times of failed health check attempts. Valid values: `1`, `2`, `3`.
 * `interval` - (Required, Int) The health check interval. Unit: seconds. Valid values: `60`.
-* `isp_city_node` - (Required) The Monitoring node. See [`isp_city_node`](#isp_city_node) below for details.
+* `isp_city_node` - (Required, List) The Monitoring node. See [`isp_city_node`](#isp_city_node) below for details.
 * `lang` - (Optional, String) The lang.
 * `monitor_extend_info` - (Required, String) The extended information. This value follows the json format. For more details, see the [description of MonitorExtendInfo in the Request parameters table for details](https://www.alibabacloud.com/help/en/alibaba-cloud-dns/latest/api-alidns-2015-01-09-adddnsgtmmonitor).
 * `protocol_type` - (Required, String) The health check protocol. Valid values: `HTTP`, `HTTPS`, `PING`, `TCP`.

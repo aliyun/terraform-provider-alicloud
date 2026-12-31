@@ -467,6 +467,488 @@ func TestUnitCmsAlertRuleV2RegionConsistency(t *testing.T) {
 	}
 }
 
+func TestUnitCmsAlertRuleV2CallSourceQueryParam(t *testing.T) {
+	schemaResource := sdkv2.Provider().ResourcesMap["alicloud_cms_alert_rule_v2"]
+	attr, ok := schemaResource.Schema["call_source"]
+	if !ok {
+		t.Fatal("call_source schema attribute is missing")
+	}
+	if attr.Type != schema.TypeString || !attr.Optional || attr.Computed || attr.Required || attr.ForceNew {
+		t.Fatalf("call_source schema = %#v, want optional non-Computed non-ForceNew string", attr)
+	}
+	conditionValues := map[string]cty.Value{
+		"type": cty.StringVal("APM_SIMPLE_CONDITION"), "operator": cty.StringVal("GT"), "aggregate": cty.StringVal("AVG"), "threshold": cty.NumberIntVal(1),
+	}
+	run := func(t *testing.T, options cmsAlertRuleV2PublicApplyOptions) []map[string]string {
+		t.Helper()
+		var queries []map[string]string
+		options.capturedWriteQueries = &queries
+		options.conditionValues = conditionValues
+		if options.queryValues == nil {
+			options.queryValues = map[string]cty.Value{}
+		}
+		if _, err := cmsAlertRuleV2PublicApplyWithOptions(t, options); err != nil {
+			t.Fatalf("public apply failed: %v", err)
+		}
+		return queries
+	}
+	decodeState := func(t *testing.T, state tfprotov5.DynamicValue) cty.Value {
+		t.Helper()
+		value, err := msgpack.Unmarshal(state.MsgPack, schemaResource.CoreConfigSchema().ImpliedType())
+		if err != nil {
+			t.Fatalf("decoding state failed: %v", err)
+		}
+		return value
+	}
+	t.Run("read preserves configured call_source independently of managedBy", func(t *testing.T) {
+		tests := []struct {
+			name      string
+			managedBy interface{}
+			omit      bool
+		}{
+			{name: "absent", omit: true},
+			{name: "empty", managedBy: ""},
+			{name: "non-string", managedBy: 123},
+			{name: "different", managedBy: "integrationCenter"},
+		}
+		for _, test := range tests {
+			t.Run(test.name, func(t *testing.T) {
+				var capturedState tfprotov5.DynamicValue
+				queries := run(t, cmsAlertRuleV2PublicApplyOptions{
+					additionalTopValues: map[string]cty.Value{"call_source": cty.StringVal("bailian")},
+					readResponseModifier: func(rule map[string]interface{}) {
+						if test.omit {
+							delete(rule, "managedBy")
+							return
+						}
+						rule["managedBy"] = test.managedBy
+					},
+					standaloneRead:     true,
+					standaloneReadPlan: true,
+					capturedState:      &capturedState,
+				})
+				if len(queries) != 1 {
+					t.Fatalf("write count = %d, want 1", len(queries))
+				}
+				if got := decodeState(t, capturedState).GetAttr("call_source"); got.IsNull() || got.AsString() != "bailian" {
+					t.Fatalf("state call_source = %#v, want bailian", got)
+				}
+			})
+		}
+	})
+	t.Run("never configured call_source is absent from create update and delete", func(t *testing.T) {
+		var capturedState tfprotov5.DynamicValue
+		queries := run(t, cmsAlertRuleV2PublicApplyOptions{
+			update:             true,
+			proveUpdate:        true,
+			standaloneRead:     true,
+			standaloneReadPlan: true,
+			destroyAfterApply:  true,
+			capturedState:      &capturedState,
+		})
+		if len(queries) != 4 {
+			t.Fatalf("write count = %d, want 4", len(queries))
+		}
+		for index, query := range queries {
+			if got, ok := query["callSource"]; ok {
+				t.Fatalf("write %d must not send callSource, got %q", index, got)
+			}
+		}
+		if got := decodeState(t, capturedState).GetAttr("call_source"); !got.IsNull() {
+			t.Fatalf("state call_source = %#v, want null", got)
+		}
+	})
+	t.Run("configured call_source is sent in create update and delete query", func(t *testing.T) {
+		var capturedState tfprotov5.DynamicValue
+		queries := run(t, cmsAlertRuleV2PublicApplyOptions{
+			additionalTopValues:        map[string]cty.Value{"call_source": cty.StringVal("bailian")},
+			update:                     true,
+			proveUpdate:                true,
+			proveUpdateContentTemplate: true,
+			standaloneRead:             true,
+			standaloneReadPlan:         true,
+			destroyAfterApply:          true,
+			capturedState:              &capturedState,
+		})
+		if len(queries) != 3 {
+			t.Fatalf("write count = %d, want 3", len(queries))
+		}
+		for index, query := range queries {
+			if got := query["callSource"]; got != "bailian" {
+				t.Fatalf("write %d callSource query = %q, want bailian", index, got)
+			}
+		}
+		if got := decodeState(t, capturedState).GetAttr("call_source"); got.IsNull() || got.AsString() != "bailian" {
+			t.Fatalf("state call_source = %#v, want bailian", got)
+		}
+	})
+	t.Run("explicit empty call_source is rejected before any write", func(t *testing.T) {
+		attempts := 0
+		var queries []map[string]string
+		_, err := cmsAlertRuleV2PublicApplyWithOptions(t, cmsAlertRuleV2PublicApplyOptions{
+			conditionValues:      conditionValues,
+			queryValues:          map[string]cty.Value{"type": cty.StringVal("PROMETHEUS_SINGLE_QUERY"), "expr": cty.StringVal("up > 0")},
+			additionalTopValues:  map[string]cty.Value{"call_source": cty.StringVal("")},
+			validateBeforeApply:  true,
+			writeAttempts:        &attempts,
+			capturedWriteQueries: &queries,
+		})
+		if err == nil || !strings.Contains(err.Error(), "call_source") {
+			t.Fatalf("explicit empty call_source error = %v, want field-specific public validation", err)
+		}
+		if attempts != 0 || len(queries) != 0 {
+			t.Fatalf("explicit empty call_source reached the API: attempts=%d queries=%#v", attempts, queries)
+		}
+	})
+	t.Run("removing call_source updates in place and converges", func(t *testing.T) {
+		var createdState, capturedState tfprotov5.DynamicValue
+		var capturedPlan tfprotov5.PlanResourceChangeResponse
+		queries := run(t, cmsAlertRuleV2PublicApplyOptions{
+			additionalTopValues:         map[string]cty.Value{"content_template": cty.StringVal("alert after source removal")},
+			resolvedAdditionalTopValues: map[string]cty.Value{},
+			createAdditionalTopValues: map[string]cty.Value{
+				"call_source":      cty.StringVal("bailian"),
+				"content_template": cty.StringVal("alert before source removal"),
+			},
+			update:               true,
+			applyResolvedConfig:  true,
+			standaloneRead:       true,
+			standaloneReadPlan:   true,
+			destroyAfterApply:    true,
+			capturedCreatedState: &createdState,
+			capturedState:        &capturedState,
+			capturedPlan:         &capturedPlan,
+		})
+		if len(queries) != 3 {
+			t.Fatalf("write count = %d, want 3", len(queries))
+		}
+		if got := queries[0]["callSource"]; got != "bailian" {
+			t.Fatalf("create callSource query = %q, want bailian", got)
+		}
+		for index := 1; index < len(queries); index++ {
+			if got, ok := queries[index]["callSource"]; ok {
+				t.Fatalf("write %d must not send callSource, got %q", index, got)
+			}
+		}
+		if len(capturedPlan.RequiresReplace) != 0 {
+			t.Fatalf("removal plan requires replacement: %v", capturedPlan.RequiresReplace)
+		}
+		created := decodeState(t, createdState)
+		current := decodeState(t, capturedState)
+		if created.GetAttr("id").AsString() != current.GetAttr("id").AsString() {
+			t.Fatalf("resource id changed from %s to %s", created.GetAttr("id").AsString(), current.GetAttr("id").AsString())
+		}
+		if got := current.GetAttr("call_source"); !got.IsNull() && got.AsString() != "" {
+			t.Fatalf("state call_source = %#v, want null or empty after removal", got)
+		}
+	})
+	t.Run("removing only call_source sends an update without the query parameter", func(t *testing.T) {
+		var createdState, capturedState tfprotov5.DynamicValue
+		var capturedPlan tfprotov5.PlanResourceChangeResponse
+		var requests []map[string]interface{}
+		queries := run(t, cmsAlertRuleV2PublicApplyOptions{
+			resolvedAdditionalTopValues: map[string]cty.Value{},
+			createAdditionalTopValues:   map[string]cty.Value{"call_source": cty.StringVal("bailian")},
+			update:                      true,
+			applyResolvedConfig:         true,
+			standaloneRead:              true,
+			standaloneReadPlan:          true,
+			capturedCreatedState:        &createdState,
+			capturedState:               &capturedState,
+			capturedPlan:                &capturedPlan,
+			capturedWriteRequests:       &requests,
+		})
+		if len(queries) != 2 || len(requests) != 2 {
+			t.Fatalf("write count = %d requests = %d, want 2", len(queries), len(requests))
+		}
+		if got := requests[1]["action"]; got != "UPDATE" {
+			t.Fatalf("second action = %#v, want UPDATE", got)
+		}
+		if got := queries[0]["callSource"]; got != "bailian" {
+			t.Fatalf("create callSource query = %q, want bailian", got)
+		}
+		if got, ok := queries[1]["callSource"]; ok {
+			t.Fatalf("removal update must not send callSource, got %q", got)
+		}
+		if len(capturedPlan.RequiresReplace) != 0 {
+			t.Fatalf("removal-only plan requires replacement: %v", capturedPlan.RequiresReplace)
+		}
+		created := decodeState(t, createdState)
+		current := decodeState(t, capturedState)
+		if created.GetAttr("id").AsString() != current.GetAttr("id").AsString() {
+			t.Fatalf("resource id changed from %s to %s", created.GetAttr("id").AsString(), current.GetAttr("id").AsString())
+		}
+		if got := current.GetAttr("call_source"); !got.IsNull() && got.AsString() != "" {
+			t.Fatalf("state call_source = %#v, want null or empty after removal", got)
+		}
+	})
+	t.Run("changing only call_source updates in place with the new query value", func(t *testing.T) {
+		var createdState, capturedState tfprotov5.DynamicValue
+		var capturedPlan tfprotov5.PlanResourceChangeResponse
+		var requests []map[string]interface{}
+		queries := run(t, cmsAlertRuleV2PublicApplyOptions{
+			additionalTopValues:         map[string]cty.Value{"call_source": cty.StringVal("integrationCenter")},
+			resolvedAdditionalTopValues: map[string]cty.Value{},
+			createAdditionalTopValues:   map[string]cty.Value{"call_source": cty.StringVal("bailian")},
+			update:                      true,
+			applyResolvedConfig:         true,
+			standaloneRead:              true,
+			standaloneReadPlan:          true,
+			capturedCreatedState:        &createdState,
+			capturedState:               &capturedState,
+			capturedPlan:                &capturedPlan,
+			capturedWriteRequests:       &requests,
+		})
+		if len(queries) != 2 || len(requests) != 2 {
+			t.Fatalf("write count = %d requests = %d, want 2", len(queries), len(requests))
+		}
+		if got := requests[1]["action"]; got != "UPDATE" {
+			t.Fatalf("second action = %#v, want UPDATE", got)
+		}
+		if requests[0]["displayName"] != requests[1]["displayName"] || requests[0]["contentTemplate"] != requests[1]["contentTemplate"] {
+			t.Fatalf("source-only update changed another request field: create=%#v update=%#v", requests[0], requests[1])
+		}
+		if got := queries[0]["callSource"]; got != "bailian" {
+			t.Fatalf("create callSource query = %q, want bailian", got)
+		}
+		if got := queries[1]["callSource"]; got != "integrationCenter" {
+			t.Fatalf("update callSource query = %q, want integrationCenter", got)
+		}
+		if len(capturedPlan.RequiresReplace) != 0 {
+			t.Fatalf("source change plan requires replacement: %v", capturedPlan.RequiresReplace)
+		}
+		created := decodeState(t, createdState)
+		current := decodeState(t, capturedState)
+		if created.GetAttr("id").AsString() != current.GetAttr("id").AsString() {
+			t.Fatalf("resource id changed from %s to %s", created.GetAttr("id").AsString(), current.GetAttr("id").AsString())
+		}
+		if got := current.GetAttr("call_source"); got.IsNull() || got.AsString() != "integrationCenter" {
+			t.Fatalf("state call_source = %#v, want integrationCenter", got)
+		}
+	})
+}
+
+func TestUnitCmsAlertRuleV2ReadOnlyDiscriminatorsRejectUpdate(t *testing.T) {
+	schemaResource := sdkv2.Provider().ResourcesMap["alicloud_cms_alert_rule_v2"]
+	topType := schemaResource.CoreConfigSchema().ImpliedType()
+	datasourceType := topType.AttributeTypes()["datasource_config"].ElementType()
+	normalCondition := map[string]cty.Value{
+		"type": cty.StringVal("APM_SIMPLE_CONDITION"), "operator": cty.StringVal("GT"), "aggregate": cty.StringVal("AVG"), "threshold": cty.NumberIntVal(1),
+	}
+	normalQuery := map[string]cty.Value{
+		"type": cty.StringVal("PROMETHEUS_SINGLE_QUERY"), "expr": cty.StringVal("up > 0"),
+	}
+	normalDatasource := cty.ListVal([]cty.Value{cmsAlertRuleV2PublicNullObject(datasourceType, map[string]cty.Value{
+		"type": cty.StringVal("PROMETHEUS"),
+	})})
+	combinations := []struct {
+		name       string
+		condition  bool
+		query      bool
+		datasource bool
+	}{
+		{name: "none"},
+		{name: "condition", condition: true},
+		{name: "query", query: true},
+		{name: "datasource", datasource: true},
+		{name: "condition_query", condition: true, query: true},
+		{name: "condition_datasource", condition: true, datasource: true},
+		{name: "query_datasource", query: true, datasource: true},
+		{name: "all", condition: true, query: true, datasource: true},
+	}
+	updates := []struct {
+		name             string
+		configure        func(create, update map[string]cty.Value)
+		wantCreateSource string
+		wantUpdateSource string
+	}{
+		{
+			name: "source_add",
+			configure: func(create, update map[string]cty.Value) {
+				create["call_source"] = cty.NullVal(cty.String)
+				update["call_source"] = cty.StringVal("bailian")
+			},
+			wantUpdateSource: "bailian",
+		},
+		{
+			name: "source_change",
+			configure: func(create, update map[string]cty.Value) {
+				create["call_source"] = cty.StringVal("bailian")
+				update["call_source"] = cty.StringVal("integrationCenter")
+			},
+			wantCreateSource: "bailian",
+			wantUpdateSource: "integrationCenter",
+		},
+		{
+			name: "source_remove",
+			configure: func(create, update map[string]cty.Value) {
+				create["call_source"] = cty.StringVal("bailian")
+			},
+			wantCreateSource: "bailian",
+		},
+		{
+			name: "display_name",
+			configure: func(create, update map[string]cty.Value) {
+				create["display_name"] = cty.StringVal("wire-test")
+				update["display_name"] = cty.StringVal("wire-test-updated")
+			},
+		},
+		{
+			name: "content_template",
+			configure: func(create, update map[string]cty.Value) {
+				create["content_template"] = cty.StringVal("wire-test-content")
+				update["content_template"] = cty.StringVal("wire-test-content-updated")
+			},
+		},
+	}
+	assertSource := func(t *testing.T, queries []map[string]string, index int, want string) {
+		t.Helper()
+		got, exists := queries[index]["callSource"]
+		if want == "" && exists {
+			t.Fatalf("write %d unexpectedly sent callSource %q", index, got)
+		}
+		if want != "" && got != want {
+			t.Fatalf("write %d callSource = %q, want %q", index, got, want)
+		}
+	}
+	assertNormalBlocks := func(t *testing.T, rule map[string]interface{}, combination struct {
+		name       string
+		condition  bool
+		query      bool
+		datasource bool
+	}) {
+		t.Helper()
+		if !combination.condition {
+			condition := rule["conditionConfig"].(map[string]interface{})
+			if condition["type"] != "APM_SIMPLE_CONDITION" || condition["operator"] != "GT" || condition["aggregate"] != "AVG" || condition["threshold"] != float64(1) {
+				t.Fatalf("normal condition was not preserved: %#v", condition)
+			}
+		}
+		if !combination.query {
+			query := rule["queryConfig"].(map[string]interface{})
+			if query["type"] != "PROMETHEUS_SINGLE_QUERY" || query["expr"] != "up > 0" {
+				t.Fatalf("normal query was not preserved: %#v", query)
+			}
+		}
+		if !combination.datasource {
+			datasource := rule["datasourceConfig"].(map[string]interface{})
+			if datasource["type"] != "PROMETHEUS" {
+				t.Fatalf("normal datasource was not preserved: %#v", datasource)
+			}
+		}
+	}
+	for _, combination := range combinations {
+		for _, update := range updates {
+			t.Run(combination.name+"/"+update.name, func(t *testing.T) {
+				hasUnknown := combination.condition || combination.query || combination.datasource
+				additionalTopValues := map[string]cty.Value{"datasource_config": normalDatasource}
+				createAdditionalTopValues := map[string]cty.Value{"datasource_config": normalDatasource}
+				update.configure(createAdditionalTopValues, additionalTopValues)
+				if combination.condition {
+					additionalTopValues["condition_config"] = cty.NullVal(topType.AttributeTypes()["condition_config"])
+				}
+				if combination.query {
+					additionalTopValues["query_config"] = cty.NullVal(topType.AttributeTypes()["query_config"])
+				}
+				if combination.datasource {
+					additionalTopValues["datasource_config"] = cty.NullVal(topType.AttributeTypes()["datasource_config"])
+				}
+				legacyModifier := func(rule map[string]interface{}) {
+					if combination.condition {
+						rule["conditionConfig"] = map[string]interface{}{"type": "UNKNOWN_CONDITION", "legacyType": "v1", "legacyRaw": "original-condition"}
+					}
+					if combination.query {
+						rule["queryConfig"] = map[string]interface{}{"type": "UNKNOWN_QUERY", "legacyType": "v1", "legacyRaw": "original-query"}
+					}
+					if combination.datasource {
+						rule["datasourceConfig"] = map[string]interface{}{"type": "UNKNOWN", "legacyType": "v1", "legacyRaw": "original-datasource"}
+					}
+				}
+				var requests []map[string]interface{}
+				var queries []map[string]string
+				var storedRules []map[string]interface{}
+				var capturedPlan tfprotov5.PlanResourceChangeResponse
+				options := cmsAlertRuleV2PublicApplyOptions{
+					conditionValues:             normalCondition,
+					queryValues:                 normalQuery,
+					createConditionValues:       normalCondition,
+					createQueryValues:           normalQuery,
+					additionalTopValues:         additionalTopValues,
+					resolvedAdditionalTopValues: map[string]cty.Value{},
+					createAdditionalTopValues:   createAdditionalTopValues,
+					update:                      true,
+					applyResolvedConfig:         true,
+					importBeforeFinalPlan:       update.name == "display_name" || update.name == "content_template",
+					capturedWriteRequests:       &requests,
+					capturedWriteQueries:        &queries,
+					capturedStoredRules:         &storedRules,
+					capturedPlan:                &capturedPlan,
+				}
+				if hasUnknown {
+					options.storedRuleModifier = legacyModifier
+					options.readResponseModifier = legacyModifier
+				} else {
+					options.standaloneRead = true
+					options.standaloneReadPlan = true
+				}
+				_, err := cmsAlertRuleV2PublicApplyWithOptions(t, options)
+				if hasUnknown {
+					expectedError := "condition_config.type=UNKNOWN_CONDITION"
+					if !combination.condition && combination.query {
+						expectedError = "query_config.type=UNKNOWN_QUERY"
+					} else if !combination.condition && !combination.query && combination.datasource {
+						expectedError = "datasource_config.type=UNKNOWN"
+					}
+					if err == nil || !strings.Contains(err.Error(), expectedError+" is read-only and cannot be used on the write path") {
+						t.Fatalf("legacy update error = %v, want %s rejection", err, expectedError)
+					}
+					if len(requests) != 1 || len(queries) != 1 || requests[0]["action"] != "CREATE" {
+						t.Fatalf("legacy update issued a dangerous write: requests=%#v queries=%#v", requests, queries)
+					}
+				} else {
+					if err != nil {
+						t.Fatalf("normal update failed: %v", err)
+					}
+					if len(requests) != 2 || len(queries) != 2 || requests[1]["action"] != "UPDATE" {
+						t.Fatalf("normal update did not reach UPDATE: requests=%#v queries=%#v", requests, queries)
+					}
+				}
+				if len(capturedPlan.RequiresReplace) != 0 {
+					t.Fatalf("update requires replacement: %v", capturedPlan.RequiresReplace)
+				}
+				assertSource(t, queries, 0, update.wantCreateSource)
+				if !hasUnknown {
+					assertSource(t, queries, 1, update.wantUpdateSource)
+				}
+				if len(storedRules) != 1 || storedRules[0]["uuid"] != "test-rule-id" {
+					t.Fatalf("stored rule identity changed: %#v", storedRules)
+				}
+				stored := storedRules[0]
+				assertNormalBlocks(t, stored, combination)
+				legacyBlocks := []struct {
+					name      string
+					typeValue string
+					rawValue  string
+				}{
+					{name: "conditionConfig", typeValue: "UNKNOWN_CONDITION", rawValue: "original-condition"},
+					{name: "queryConfig", typeValue: "UNKNOWN_QUERY", rawValue: "original-query"},
+					{name: "datasourceConfig", typeValue: "UNKNOWN", rawValue: "original-datasource"},
+				}
+				for _, block := range legacyBlocks {
+					unknown := block.name == "conditionConfig" && combination.condition || block.name == "queryConfig" && combination.query || block.name == "datasourceConfig" && combination.datasource
+					if !unknown {
+						continue
+					}
+					want := map[string]interface{}{"type": block.typeValue, "legacyType": "v1", "legacyRaw": block.rawValue}
+					if got := stored[block.name]; !reflect.DeepEqual(got, want) {
+						t.Fatalf("legacy %s changed after rejected update: got %#v want %#v", block.name, got, want)
+					}
+				}
+			})
+		}
+	}
+}
+
 func testAccCmsAlertRuleV2PrepareApmServices(t *testing.T, name string) string {
 	t.Helper()
 	fixtureProvider := sdkv2.Provider()
@@ -8825,6 +9307,7 @@ func testAccCmsAlertRuleV2RunWithImportMode(t *testing.T, testCase resource.Test
 		if disabledActionIntegration {
 			importStep.ImportStateVerifyIgnore = []string{"action_integration_config"}
 		}
+		importStep.ImportStateVerifyIgnore = append(importStep.ImportStateVerifyIgnore, "call_source")
 		verifiedSteps = append(verifiedSteps, importStep)
 		if generatedImport {
 			verifiedSteps = append(verifiedSteps, resource.TestStep{
@@ -8957,6 +9440,51 @@ func TestAccAliCloudCmsAlertRuleV2_basic13068(t *testing.T) {
 			}},
 			PlanOnly:           true,
 			ExpectNonEmptyPlan: true,
+		},
+	)
+}
+
+func testAccCmsAlertRuleV2CallSourceConfig(name, callSource string) string {
+	config := testAccCmsAlertRuleV2AdditionalConfig(name, "", `  datasource_config { type = "UMODEL" }`, testAccCmsAlertRuleV2MetricQuery, testAccCmsAlertRuleV2MetricCondition, "", "")
+	if callSource == "" {
+		return config
+	}
+	return strings.Replace(config, "  display_name    = var.name\n", "  display_name    = var.name\n  call_source     = \""+callSource+"\"\n", 1)
+}
+
+func TestAccAliCloudCmsAlertRuleV2_callSource(t *testing.T) {
+	resourceId := "alicloud_cms_alert_rule_v2.default"
+	name := fmt.Sprintf("tfacccms%d", tfacctest.RandIntRange(10000, 99999))
+	config := testAccCmsAlertRuleV2CallSourceConfig(name, "bailian")
+	updated := strings.Replace(config, `alert on $${metric}`, `alert on $${metric} updated`, 1)
+	removed := strings.Replace(testAccCmsAlertRuleV2CallSourceConfig(name, ""), `alert on $${metric}`, `alert on $${metric} source removed`, 1)
+	testAccCmsAlertRuleV2AdditionalRun(t,
+		resource.TestStep{
+			Config: config,
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(resourceId, "call_source", "bailian"),
+			),
+		},
+		resource.TestStep{
+			Config: updated,
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
+			}},
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(resourceId, "call_source", "bailian"),
+				resource.TestCheckResourceAttr(resourceId, "content_template", "alert on ${metric} updated"),
+			),
+		},
+		resource.TestStep{
+			Config: removed,
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
+			}},
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(resourceId, "call_source", ""),
+				resource.TestCheckResourceAttr(resourceId, "content_template", "alert on ${metric} source removed"),
+				resource.TestCheckResourceAttr(resourceId, "display_name", name),
+			),
 		},
 	)
 }
@@ -14035,16 +14563,25 @@ type cmsAlertRuleV2PublicApplyOptions struct {
 	applyResolvedConfig                     bool
 	update                                  bool
 	proveUpdate                             bool
+	returnAfterProvenUpdate                 bool
+	validateBeforeApply                     bool
 	proveUpdateConfigFromRaw                bool
 	proveUpdateOnlyRcaClear                 bool
+	proveUpdateContentTemplate              bool
 	expectedWriteActions                    []string
 	finalPlan                               bool
+	importBeforeFinalPlan                   bool
 	readResponseModifier                    func(map[string]interface{})
+	storedRuleModifier                      func(map[string]interface{})
 	standaloneRead                          bool
 	standaloneReadPlan                      bool
 	standaloneReadWithoutPriorState         bool
 	standaloneReadGeneratedConfig           bool
 	standaloneReadGeneratedConfigOmitWindow bool
+	standaloneReadPlanOmittedTopValues      []string
+	standaloneReadPlanCapture               *tfprotov5.PlanResourceChangeResponse
+	skipStandaloneReadPlanEmptyCheck        bool
+	planOmittedTopValues                    []string
 	writeErrorMessages                      []string
 	writeErrorCode                          string
 	writeErrorStatus                        int
@@ -14057,7 +14594,12 @@ type cmsAlertRuleV2PublicApplyOptions struct {
 	writeAttempts                           *int
 	storedRuleCount                         *int
 	capturedWriteRequests                   *[]map[string]interface{}
+	capturedWriteQueries                    *[]map[string]string
+	capturedStoredRules                     *[]map[string]interface{}
+	capturedCreatedState                    *tfprotov5.DynamicValue
 	capturedState                           *tfprotov5.DynamicValue
+	capturedPlan                            *tfprotov5.PlanResourceChangeResponse
+	destroyAfterApply                       bool
 }
 
 func cmsAlertRuleV2PublicApplyResult(t *testing.T, conditionValues, queryValues map[string]cty.Value, resolvedConditionValues map[string]cty.Value, additionalTopValues ...map[string]cty.Value) (map[string]interface{}, error) {
@@ -14102,7 +14644,17 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 		rawValues[name] = value
 	}
 	raw := cmsAlertRuleV2PublicNullObject(topType, rawValues)
-	config := cmsAlertRuleV2PublicDynamicValue(t, raw, topType)
+	configValues := rawValues
+	if len(options.planOmittedTopValues) > 0 {
+		configValues = make(map[string]cty.Value, len(rawValues))
+		for name, value := range rawValues {
+			configValues[name] = value
+		}
+		for _, name := range options.planOmittedTopValues {
+			configValues[name] = cty.NullVal(topType.AttributeTypes()[name])
+		}
+	}
+	config := cmsAlertRuleV2PublicDynamicValue(t, cmsAlertRuleV2PublicNullObject(topType, configValues), topType)
 	priorState := cmsAlertRuleV2PublicDynamicValue(t, cty.NullVal(topType), topType)
 	hasResolvedConfig := options.resolvedConditionValues != nil || options.resolvedQueryValues != nil || options.resolvedAdditionalTopValues != nil
 	resolvedRaw := cty.NilVal
@@ -14157,6 +14709,15 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 		}
 		return clonedRule
 	}
+	defer func() {
+		if options.capturedStoredRules != nil {
+			captured := make([]map[string]interface{}, len(storedRules))
+			for index, rule := range storedRules {
+				captured[index] = cloneRule(rule)
+			}
+			*options.capturedStoredRules = captured
+		}
+	}()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
@@ -14168,6 +14729,13 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 			createRequest = request
 			if options.capturedWriteRequests != nil {
 				*options.capturedWriteRequests = append(*options.capturedWriteRequests, cloneRule(request))
+			}
+			if options.capturedWriteQueries != nil {
+				queryValues := make(map[string]string)
+				for key := range r.URL.Query() {
+					queryValues[key] = r.URL.Query().Get(key)
+				}
+				*options.capturedWriteQueries = append(*options.capturedWriteQueries, queryValues)
 			}
 			action, _ := createRequest["action"].(string)
 			updateAction := action == "UPDATE" || action == "PATCH"
@@ -14188,6 +14756,12 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 				rule["uuid"] = fmt.Sprintf("test-rule-id-%d", len(storedRules)+1)
 				if len(storedRules) == 0 {
 					rule["uuid"] = "test-rule-id"
+				}
+				if callSource := r.URL.Query().Get("callSource"); callSource != "" {
+					rule["managedBy"] = callSource
+				}
+				if options.storedRuleModifier != nil {
+					options.storedRuleModifier(rule)
 				}
 				storedRules = append(storedRules, rule)
 				if options.storedRuleCount != nil {
@@ -14232,6 +14806,9 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 							}
 						}
 						updatedRule["uuid"] = rule["uuid"]
+						if managedBy, ok := rule["managedBy"]; ok {
+							updatedRule["managedBy"] = managedBy
+						}
 						storedRules[index] = updatedRule
 					}
 				}
@@ -14300,6 +14877,20 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 
 	provider.SetMeta(client)
 	providerServer := schema.NewGRPCProviderServer(provider)
+	if options.validateBeforeApply {
+		validated, err := providerServer.ValidateResourceTypeConfig(context.Background(), &tfprotov5.ValidateResourceTypeConfigRequest{
+			TypeName: "alicloud_cms_alert_rule_v2",
+			Config:   config,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("validate through the public entry failed: %v", err)
+		}
+		for _, item := range validated.Diagnostics {
+			if item.Severity == tfprotov5.DiagnosticSeverityError {
+				return nil, fmt.Errorf("validate through the public entry failed: %s: %s", item.Summary, item.Detail)
+			}
+		}
+	}
 	if options.update {
 		createConfig := cmsAlertRuleV2PublicDynamicValue(t, createRaw, topType)
 		createPlan, err := providerServer.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
@@ -14336,6 +14927,9 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 			return nil, fmt.Errorf("create apply through the public entry returned no new state")
 		}
 		priorState = created.NewState
+		if options.capturedCreatedState != nil {
+			*options.capturedCreatedState = *created.NewState
+		}
 		if options.capturedState != nil {
 			*options.capturedState = *created.NewState
 		}
@@ -14345,7 +14939,9 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 				updateSource = raw
 			}
 			updateRawValues := updateSource.AsValueMap()
-			if !options.proveUpdateOnlyRcaClear {
+			if options.proveUpdateContentTemplate {
+				updateRawValues["content_template"] = cty.StringVal("wire-test-content-updated")
+			} else if !options.proveUpdateOnlyRcaClear {
 				updateRawValues["display_name"] = cty.StringVal("wire-test-updated")
 			}
 			updateConfig := cmsAlertRuleV2PublicDynamicValue(t, cmsAlertRuleV2PublicNullObject(topType, updateRawValues), topType)
@@ -14395,6 +14991,39 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 			}
 		}
 	}
+	if options.returnAfterProvenUpdate {
+		return createRequest, nil
+	}
+	if options.importBeforeFinalPlan {
+		if priorState == nil {
+			return nil, fmt.Errorf("import before final plan requires prior state")
+		}
+		stateValue, err := msgpack.Unmarshal(priorState.MsgPack, topType)
+		if err != nil {
+			return nil, fmt.Errorf("decoding state for import before final plan failed: %v", err)
+		}
+		importValues := make(map[string]cty.Value, len(topType.AttributeTypes()))
+		for name, attributeType := range topType.AttributeTypes() {
+			importValues[name] = cty.NullVal(attributeType)
+		}
+		importValues["id"] = stateValue.GetAttr("id")
+		imported, err := providerServer.ReadResource(context.Background(), &tfprotov5.ReadResourceRequest{
+			TypeName:     "alicloud_cms_alert_rule_v2",
+			CurrentState: cmsAlertRuleV2PublicDynamicValue(t, cty.ObjectVal(importValues), topType),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("import read before final plan failed: %v", err)
+		}
+		for _, item := range imported.Diagnostics {
+			if item.Severity == tfprotov5.DiagnosticSeverityError {
+				return nil, fmt.Errorf("import read before final plan failed: %s: %s", item.Summary, item.Detail)
+			}
+		}
+		if imported.NewState == nil {
+			return nil, fmt.Errorf("import read before final plan returned no state")
+		}
+		priorState = imported.NewState
+	}
 	plan, err := providerServer.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_cms_alert_rule_v2",
 		PriorState:       priorState,
@@ -14408,6 +15037,9 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 		if item.Severity == tfprotov5.DiagnosticSeverityError {
 			return nil, fmt.Errorf("plan through the public entry failed: %s: %s", item.Summary, item.Detail)
 		}
+	}
+	if options.capturedPlan != nil {
+		*options.capturedPlan = *plan
 	}
 	applyConfig := config
 	plannedState := plan.PlannedState
@@ -14506,6 +15138,16 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 				generatedValues["query_config"] = cty.ListVal([]cty.Value{cty.ObjectVal(generatedQueryValues)})
 				followingConfig = cmsAlertRuleV2PublicDynamicValue(t, cty.ObjectVal(generatedValues), topType)
 			}
+			if len(options.standaloneReadPlanOmittedTopValues) > 0 {
+				omittedValues := make(map[string]cty.Value, len(rawValues))
+				for name, value := range rawValues {
+					omittedValues[name] = value
+				}
+				for _, name := range options.standaloneReadPlanOmittedTopValues {
+					omittedValues[name] = cty.NullVal(topType.AttributeTypes()[name])
+				}
+				followingConfig = cmsAlertRuleV2PublicDynamicValue(t, cmsAlertRuleV2PublicNullObject(topType, omittedValues), topType)
+			}
 			followingPlan, err := providerServer.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 				TypeName:         "alicloud_cms_alert_rule_v2",
 				PriorState:       refreshed.NewState,
@@ -14520,11 +15162,16 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 					return nil, fmt.Errorf("plan after standalone read failed: %s: %s", item.Summary, item.Detail)
 				}
 			}
-			if len(followingPlan.RequiresReplace) != 0 {
-				return nil, fmt.Errorf("plan after standalone read requires replacement: %v", followingPlan.RequiresReplace)
+			if options.standaloneReadPlanCapture != nil {
+				*options.standaloneReadPlanCapture = *followingPlan
 			}
-			if followingPlan.PlannedState == nil || !bytes.Equal(followingPlan.PlannedState.MsgPack, refreshed.NewState.MsgPack) {
-				return nil, fmt.Errorf("plan after standalone read is not empty")
+			if !options.skipStandaloneReadPlanEmptyCheck {
+				if len(followingPlan.RequiresReplace) != 0 {
+					return nil, fmt.Errorf("plan after standalone read requires replacement: %v", followingPlan.RequiresReplace)
+				}
+				if followingPlan.PlannedState == nil || !bytes.Equal(followingPlan.PlannedState.MsgPack, refreshed.NewState.MsgPack) {
+					return nil, fmt.Errorf("plan after standalone read is not empty")
+				}
 			}
 		}
 		if options.capturedState != nil {
@@ -14533,6 +15180,26 @@ func cmsAlertRuleV2PublicApplyWithOptions(t *testing.T, options cmsAlertRuleV2Pu
 	}
 	if !options.standaloneRead && options.capturedState != nil && applied.NewState != nil {
 		*options.capturedState = *applied.NewState
+	}
+	if options.destroyAfterApply && applied.NewState != nil {
+		destroyState := cmsAlertRuleV2PublicDynamicValue(t, cty.NullVal(topType), topType)
+		destroyed, err := providerServer.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+			TypeName:     "alicloud_cms_alert_rule_v2",
+			PriorState:   applied.NewState,
+			PlannedState: destroyState,
+			Config:       destroyState,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("destroy apply through the public entry failed: %v", err)
+		}
+		for _, item := range destroyed.Diagnostics {
+			if item.Severity == tfprotov5.DiagnosticSeverityError {
+				return nil, fmt.Errorf("destroy apply through the public entry failed: %s: %s", item.Summary, item.Detail)
+			}
+		}
+		if destroyed.NewState == nil {
+			return nil, fmt.Errorf("destroy apply through the public entry returned no new state")
+		}
 	}
 	if createRequest == nil {
 		return nil, fmt.Errorf("create request was not captured")
@@ -15186,6 +15853,29 @@ func TestUnitCmsAlertRuleV2PublicCreateWireValues(t *testing.T) {
 				})}),
 			}
 			legacyCondition := map[string]cty.Value{"type": cty.StringVal("CLOUD_MONITORING_CONDITION")}
+			readOnly := refreshed.value == "EXPRESS" || refreshed.value == "PROMETHEUS"
+			expectedWriteActions := []string{"CREATE", "UPDATE"}
+			if readOnly {
+				expectedWriteActions = []string{"CREATE", "PATCH"}
+			}
+			escalationModifier := func(rule map[string]interface{}) {
+				condition := rule["conditionConfig"].(map[string]interface{})
+				if refreshed.value == "" {
+					delete(condition, "escalationType")
+				} else {
+					condition["escalationType"] = refreshed.value
+				}
+				if refreshed.composite {
+					delete(condition, "simpleEscalation")
+					condition["compositeEscalation"] = map[string]interface{}{
+						"relation": "AND", "severity": "CRITICAL", "times": 1,
+						"escalations": []interface{}{map[string]interface{}{
+							"comparisonOperator": ">", "metricName": "CPUUtilization", "statistics": "Average", "threshold": "90", "period": 60,
+						}},
+					}
+				}
+			}
+			var storedRules []map[string]interface{}
 			request, err := cmsAlertRuleV2PublicApplyWithOptions(t, cmsAlertRuleV2PublicApplyOptions{
 				conditionValues:          legacyCondition,
 				resolvedConditionValues:  legacyCondition,
@@ -15193,39 +15883,39 @@ func TestUnitCmsAlertRuleV2PublicCreateWireValues(t *testing.T) {
 				update:                   true,
 				proveUpdate:              true,
 				proveUpdateConfigFromRaw: true,
-				readResponseModifier: func(rule map[string]interface{}) {
-					condition := rule["conditionConfig"].(map[string]interface{})
-					if refreshed.value == "" {
-						delete(condition, "escalationType")
-					} else {
-						condition["escalationType"] = refreshed.value
-					}
-					if refreshed.composite {
-						delete(condition, "simpleEscalation")
-						condition["compositeEscalation"] = map[string]interface{}{
-							"relation": "AND", "severity": "CRITICAL", "times": 1,
-							"escalations": []interface{}{map[string]interface{}{
-								"comparisonOperator": ">", "metricName": "CPUUtilization", "statistics": "Average", "threshold": "90", "period": 60,
-							}},
-						}
-					}
-				},
+				expectedWriteActions:     expectedWriteActions,
+				storedRuleModifier:       escalationModifier,
+				readResponseModifier:     escalationModifier,
+				capturedStoredRules:      &storedRules,
 			})
 			if err != nil {
 				t.Fatalf("refreshed read-only escalation blocked an unrelated update: %v", err)
 			}
-			if request["action"] != "UPDATE" {
-				t.Fatalf("lifecycle did not exercise UPDATE: %#v", request)
+			if request["action"] != expectedWriteActions[1] {
+				t.Fatalf("lifecycle action = %#v, want %s", request["action"], expectedWriteActions[1])
 			}
-			condition := request["conditionConfig"].(map[string]interface{})
-			preserveSimple := refreshed.value == "SIMPLE" || refreshed.value == ""
-			preserveComposite := refreshed.value == "COMPOSITE"
-			for _, key := range []string{"escalationType", "simpleEscalation", "compositeEscalation"} {
-				value, present := condition[key]
-				expected := (key == "simpleEscalation" && preserveSimple) || (key == "compositeEscalation" && preserveComposite) || (key == "escalationType" && (preserveSimple || preserveComposite))
-				if expected != present {
-					t.Fatalf("unexpected preservation for %s: present=%t want=%t value=%#v condition=%#v", key, present, expected, value, condition)
+			if readOnly {
+				if condition, present := request["conditionConfig"]; present {
+					t.Fatalf("read-only escalation condition was unexpectedly written: %#v", condition)
 				}
+			} else {
+				condition := request["conditionConfig"].(map[string]interface{})
+				preserveSimple := refreshed.value == "SIMPLE" || refreshed.value == ""
+				preserveComposite := refreshed.value == "COMPOSITE"
+				for _, key := range []string{"escalationType", "simpleEscalation", "compositeEscalation"} {
+					value, present := condition[key]
+					expected := (key == "simpleEscalation" && preserveSimple) || (key == "compositeEscalation" && preserveComposite) || (key == "escalationType" && (preserveSimple || preserveComposite))
+					if expected != present {
+						t.Fatalf("unexpected preservation for %s: present=%t want=%t value=%#v condition=%#v", key, present, expected, value, condition)
+					}
+				}
+			}
+			if len(storedRules) != 1 {
+				t.Fatalf("stored rule count = %d, want 1", len(storedRules))
+			}
+			storedCondition := storedRules[0]["conditionConfig"].(map[string]interface{})
+			if readOnly && (storedCondition["escalationType"] != refreshed.value || storedCondition["simpleEscalation"] == nil) {
+				t.Fatalf("unrelated PATCH changed the read-only escalation config: %#v", storedCondition)
 			}
 		})
 	}
@@ -16405,17 +17095,27 @@ func TestUnitCmsAlertRuleV2PublicCreateObserveResourceWireValues(t *testing.T) {
 		options.update = true
 		options.proveUpdate = true
 		options.proveUpdateConfigFromRaw = true
-		options.readResponseModifier = func(rule map[string]interface{}) {
+		options.expectedWriteActions = []string{"CREATE", "PATCH"}
+		readOnlyObserveModifier := func(rule map[string]interface{}) {
 			rule["observeResourceConfig"] = map[string]interface{}{
 				"relationType": "UMODEL_ENTITY", "resources": []interface{}{"resource-a"},
 			}
 		}
+		options.storedRuleModifier = readOnlyObserveModifier
+		options.readResponseModifier = readOnlyObserveModifier
+		var storedRules []map[string]interface{}
+		options.capturedStoredRules = &storedRules
 		request, err := cmsAlertRuleV2PublicApplyWithOptions(t, options)
-		if err != nil || request["action"] != "UPDATE" {
+		if err != nil || request["action"] != "PATCH" {
 			t.Fatalf("state-only observe update failed: request=%#v err=%v", request, err)
 		}
 		if value, ok := request["observeResourceConfig"]; ok {
-			t.Fatalf("state-only UMODEL_ENTITY observe config reached UPDATE: %#v", value)
+			t.Fatalf("state-only UMODEL_ENTITY observe config reached PATCH: %#v", value)
+		}
+		if len(storedRules) != 1 || !reflect.DeepEqual(storedRules[0]["observeResourceConfig"], map[string]interface{}{
+			"relationType": "UMODEL_ENTITY", "resources": []interface{}{"resource-a"},
+		}) {
+			t.Fatalf("state-only observe config changed after PATCH: %#v", storedRules)
 		}
 	})
 	t.Run("fully omitted observe config is not written on update", func(t *testing.T) {
@@ -16628,12 +17328,14 @@ func TestUnitCmsAlertRuleV2StatePresentRawNullBlocksUpdate(t *testing.T) {
 		options.update = true
 		options.proveUpdate = true
 		options.proveUpdateConfigFromRaw = true
+		options.returnAfterProvenUpdate = true
+		options.expectedWriteActions = []string{"CREATE", "PATCH"}
 		observe := cty.ListVal([]cty.Value{cmsAlertRuleV2PublicNullObject(observeType, map[string]cty.Value{
 			"relation_type": cty.StringVal("CLOUD_INSTANCE"), "resources": cmsAlertRuleV2PublicNativeValue([]interface{}{"resource-a"}),
 		})})
 		options.resolvedAdditionalTopValues = map[string]cty.Value{"observe_resource_config": observe}
 		options.createAdditionalTopValues = map[string]cty.Value{"observe_resource_config": observe}
-		options.readResponseModifier = func(rule map[string]interface{}) {
+		readOnlyObserveModifier := func(rule map[string]interface{}) {
 			observe, _ := rule["observeResourceConfig"].(map[string]interface{})
 			if observe == nil {
 				observe = make(map[string]interface{})
@@ -16641,21 +17343,36 @@ func TestUnitCmsAlertRuleV2StatePresentRawNullBlocksUpdate(t *testing.T) {
 			}
 			observe["relationType"] = "UMODEL_ENTITY"
 		}
+		options.storedRuleModifier = readOnlyObserveModifier
+		options.readResponseModifier = readOnlyObserveModifier
 		var capturedWriteRequests []map[string]interface{}
+		var storedRules []map[string]interface{}
 		options.capturedWriteRequests = &capturedWriteRequests
+		options.capturedStoredRules = &storedRules
 		_, err := cmsAlertRuleV2PublicApplyWithOptions(t, options)
 		if err != nil {
 			t.Fatalf("unrelated update with read-back UMODEL_ENTITY failed: %v", err)
 		}
-		if len(capturedWriteRequests) < 2 {
-			t.Fatalf("unrelated observe update did not reach the API: %#v", capturedWriteRequests)
+		if len(capturedWriteRequests) != 2 {
+			t.Fatalf("unrelated observe update emitted an unexpected extra write: %#v", capturedWriteRequests)
 		}
-		updateRequest := capturedWriteRequests[1]
-		if updateRequest["action"] != "UPDATE" || updateRequest["displayName"] != "wire-test-updated" {
-			t.Fatalf("second request is not the display-name UPDATE: %#v", updateRequest)
+		for index, updateRequest := range capturedWriteRequests[1:] {
+			if updateRequest["action"] != "PATCH" {
+				t.Fatalf("update %d action = %#v, want PATCH", index+1, updateRequest["action"])
+			}
+			if value, ok := updateRequest["observeResourceConfig"]; ok {
+				t.Fatalf("read-only relation was unexpectedly written during update %d: %#v", index+1, value)
+			}
 		}
-		if value, ok := updateRequest["observeResourceConfig"]; ok {
-			t.Fatalf("read-only relation was unexpectedly written during unrelated update: %#v", value)
+		if capturedWriteRequests[1]["displayName"] != "wire-test-updated" {
+			t.Fatalf("second request is not the display-name PATCH: %#v", capturedWriteRequests[1])
+		}
+		if len(storedRules) != 1 {
+			t.Fatalf("stored rule count = %d, want 1", len(storedRules))
+		}
+		storedObserve := storedRules[0]["observeResourceConfig"].(map[string]interface{})
+		if storedObserve["relationType"] != "UMODEL_ENTITY" || !reflect.DeepEqual(storedObserve["resources"], []interface{}{"resource-a"}) {
+			t.Fatalf("unrelated PATCH changed the read-only observe config: %#v", storedObserve)
 		}
 	})
 	t.Run("SLS query state present but raw parent omitted", func(t *testing.T) {

@@ -34,9 +34,9 @@ output "alicloud_threat_detection_check_item_config_example_check_id" {
 
 The following arguments are supported:
 
-* `lang` - (Optional, String) The language of the content within the request and response. Default value: `zh`. Valid values: `zh` (Chinese), `en` (English).
-* `page_number` - (Optional) The page number. Must be greater than 0.
-* `page_size` - (Optional) Number of records per page. Must be greater than 0.
+* `lang` - (Optional, String) The language of the content within the request and response. Defaults to `zh`. Valid values: `zh` (Chinese), `en` (English).
+* `page_number` - (Optional, Int) The page number. Must be greater than 0.
+* `page_size` - (Optional, Int) Number of records per page. Must be greater than 0.
 * `task_sources` - (Optional, List) List of task sources.
 * `ids` - (Optional, Computed, List) A list of Check Item Config IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

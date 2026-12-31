@@ -87,9 +87,9 @@ The following arguments are supported:
 
 * `description` - (Optional, ForceNew, String) The description of the VBR switching group.
 It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https`.
-* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Value range:
-  - *true**: The check request is sent and the instance is not started. Check whether the required parameters, request format, and instance status are filled in. If the check does not pass, the corresponding error is returned. If the check passes, DRYRUN.SUCCESS is returned.
-  - *false** (default): Send a normal request and start the instance directly after passing the check.
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Defaults to `false`. Value range:
+  - `true`: The check request is sent and the instance is not started. Check whether the required parameters, request format, and instance status are filled in. If the check does not pass, the corresponding error is returned. If the check passes, DRYRUN.SUCCESS is returned.
+  - `false`: Send a normal request and start the instance directly after passing the check.
 * `vbr_ha_name` - (Optional, ForceNew, String) VBR switch group name.
 * `peer_vbr_id` - (Required, ForceNew, String) The instance ID of another VBR in The VBR switching group.
 * `vbr_id` - (Required, ForceNew, String) The VBR instance ID.

@@ -76,10 +76,10 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew, String) The ID of the instance.
 * `vpc_id` - (Required, ForceNew, String) The ID of the VPC.
 * `vswitch_id` - (Required, ForceNew, String) The ID of the vSwitch.
-* `module_name` - (Required, ForceNew, String) The name of the module that you want to access. Valid Values:
+* `module_name` - (Required, ForceNew, String) The name of the module that you want to access. Valid values:
   - `Registry`: the image repository.
   - `Chart`: a Helm chart.
-* `enable_create_dns_record_in_pvzt` - (Optional, Bool) Specifies whether to automatically create an Alibaba Cloud DNS PrivateZone record. Valid Values:
+* `enable_create_dns_record_in_pvzt` - (Optional, Bool) Specifies whether to automatically create an Alibaba Cloud DNS PrivateZone record. Valid values:
   - `true`: automatically creates a PrivateZone record.
   - `false`: does not automatically create a PrivateZone record.
 

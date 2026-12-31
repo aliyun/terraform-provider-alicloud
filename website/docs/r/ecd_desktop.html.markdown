@@ -95,11 +95,11 @@ The following arguments are supported:
 * `host_name` - (Optional, Computed, String) The hostname of the Desktop. It takes effect only for Windows desktops in an AD office site. The value must be 2 to 15 characters and can contain letters, digits and hyphens (-); it cannot start or end with a hyphen, cannot contain consecutive hyphens, and cannot consist of digits only. For multiple desktops, the `name_prefix[begin_number,bits]name_suffix` format can be used to assign sequential hostnames. If it is not specified, the hostname assigned by the system is used.
 
   -> **NOTE:** The host name is set when the desktop is created and is not managed afterwards. Changing `host_name` neither recreates nor modifies the desktop, so the difference between the configuration and the actual host name is not reported.
-* `desktop_timers` - (Optional, Available in 2.2.0+) The list of scheduled timer tasks for the Desktop. Up to 20 timers can be configured. See [`desktop_timers`](#desktop_timers) below.
+* `desktop_timers` - (Optional, List, Available in 2.2.0+) The list of scheduled timer tasks for the Desktop. Up to 20 timers can be configured. See [`desktop_timers`](#desktop_timers) below.
 * `payment_type` - (Optional, Computed, String) The payment type of the Desktop. Valid values: `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`.
 * `period` - (Optional, Int) The duration of the desktop. Valid values: `1`, `2`, `3`, `6` when `period_unit` is `Month`, or `1`, `2`, `3`, `4`, `5` when `period_unit` is `Year`.
-* `period_unit` - (Optional, String) The period unit of the desktop. Supported values:
-  - `Month`: Month (default).
+* `period_unit` - (Optional, String) The period unit of the desktop. Defaults to `Month`. Supported values:
+  - `Month`: Month.
   - `Year`: Year.
 * `policy_group_id` - (Required, String) The policy group id of the Desktop.
 * `root_disk_size_gib` - (Optional, Int) The root disk size gib of the Desktop.

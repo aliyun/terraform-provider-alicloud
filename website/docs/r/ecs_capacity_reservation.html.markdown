@@ -66,7 +66,7 @@ The following arguments are supported:
 * `end_time_type` - (Optional, Computed, String) Release mode of capacity reservation service. Value range:Limited: release at specified time. The EndTime parameter must be specified at the same time.Unlimited: manual release. No time limit. Valid values: `Limited`, `Unlimited`.
 * `instance_amount` - (Required, Int) The total number of instances that need to be reserved within the capacity reservation.
 * `instance_type` - (Required, ForceNew, String) Instance type. Currently, you can only set the capacity reservation service for one instance type.
-* `match_criteria` - (ForceNew, Optional, Computed, String) The type of private resource pool generated after the capacity reservation service takes effect. Value range:Open: Open mode.Target: dedicated mode.Default value: `Open` Valid values: `Open`, `Target`.
+* `match_criteria` - (ForceNew, Optional, Computed, String) The type of private resource pool generated after the capacity reservation service takes effect. Defaults to `Open`. Value range:Open: Open mode.Target: dedicated mode. Valid values: `Open`, `Target`.
 * `platform` - (ForceNew, Optional, Computed, String) platform of the capacity reservation, value range `windows`, `linux`. Valid values: `linux`, `windows`.
 * `resource_group_id` - (ForceNew, Optional, String) The resource group id.
 * `tags` - (Optional, Map) The tag of the resource.

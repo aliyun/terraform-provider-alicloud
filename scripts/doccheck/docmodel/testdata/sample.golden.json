@@ -1,0 +1,356 @@
+{
+  "path": "testdata/sample.markdown",
+  "num_lines": 71,
+  "frontmatter": {
+    "start_line": 1,
+    "end_line": 7,
+    "fields": {
+      "description": "Provides a sample thing resource.",
+      "layout": "alicloud",
+      "page_title": "Alicloud: alicloud_sample_thing",
+      "subcategory": "Sample"
+    },
+    "raw": "---\nsubcategory: \"Sample\"\nlayout: \"alicloud\"\npage_title: \"Alicloud: alicloud_sample_thing\"\ndescription: |-\n  Provides a sample thing resource.\n---"
+  },
+  "title": "alicloud_sample_thing",
+  "title_line": 9,
+  "sections": [
+    {
+      "level": 1,
+      "title": "alicloud_sample_thing",
+      "line": 9,
+      "end_line": 71,
+      "children": [
+        {
+          "level": 2,
+          "title": "Example Usage",
+          "line": 21,
+          "end_line": 30
+        },
+        {
+          "level": 2,
+          "title": "Argument Reference",
+          "line": 31,
+          "end_line": 47,
+          "children": [
+            {
+              "level": 3,
+              "title": "target",
+              "line": 43,
+              "end_line": 47
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "title": "Attributes Reference",
+          "line": 48,
+          "end_line": 53
+        },
+        {
+          "level": 2,
+          "title": "Timeouts",
+          "line": 54,
+          "end_line": 71
+        }
+      ]
+    }
+  ],
+  "headings": [
+    {
+      "level": 1,
+      "text": "alicloud_sample_thing",
+      "raw": "# alicloud_sample_thing",
+      "line": 9
+    },
+    {
+      "level": 2,
+      "text": "Example Usage",
+      "raw": "## Example Usage",
+      "line": 21
+    },
+    {
+      "level": 2,
+      "text": "Argument Reference",
+      "raw": "## Argument Reference",
+      "line": 31
+    },
+    {
+      "level": 3,
+      "text": "target",
+      "raw": "### `target`",
+      "line": 43
+    },
+    {
+      "level": 2,
+      "text": "Attributes Reference",
+      "raw": "## Attributes Reference",
+      "line": 48
+    },
+    {
+      "level": 2,
+      "text": "Timeouts",
+      "raw": "## Timeouts",
+      "line": 54
+    }
+  ],
+  "bullets": [
+    {
+      "line": 35,
+      "end_line": 36,
+      "indent": 0,
+      "marker": "*",
+      "depth": 0,
+      "name": "name",
+      "text": "`name` - (Required, String) The name of the thing.",
+      "body": "* `name` - (Required, String) The name of the thing.\n  It must be unique within a region.",
+      "section": "Argument Reference"
+    },
+    {
+      "line": 37,
+      "end_line": 40,
+      "indent": 0,
+      "marker": "*",
+      "depth": 0,
+      "name": "type",
+      "text": "`type` - (Optional, String) The type of the thing. Default value: `basic`.",
+      "body": "* `type` - (Optional, String) The type of the thing. Default value: `basic`.\n  Valid values: `basic`, `advanced`.\n  * `rule` - (Optional, List) Nested rule entry:\n    - `mode` - (Optional, String) The rule mode.",
+      "section": "Argument Reference"
+    },
+    {
+      "line": 39,
+      "end_line": 40,
+      "indent": 2,
+      "marker": "*",
+      "depth": 1,
+      "parent_line": 37,
+      "name": "rule",
+      "text": "`rule` - (Optional, List) Nested rule entry:",
+      "body": "  * `rule` - (Optional, List) Nested rule entry:\n    - `mode` - (Optional, String) The rule mode.",
+      "section": "Argument Reference"
+    },
+    {
+      "line": 40,
+      "end_line": 40,
+      "indent": 4,
+      "marker": "-",
+      "depth": 2,
+      "parent_line": 39,
+      "name": "mode",
+      "text": "`mode` - (Optional, String) The rule mode.",
+      "body": "    - `mode` - (Optional, String) The rule mode.",
+      "section": "Argument Reference"
+    },
+    {
+      "line": 41,
+      "end_line": 41,
+      "indent": 0,
+      "marker": "*",
+      "depth": 0,
+      "name": "tags",
+      "text": "`tags` - (Optional, Map) A mapping of tags.",
+      "body": "* `tags` - (Optional, Map) A mapping of tags.",
+      "section": "Argument Reference"
+    },
+    {
+      "line": 45,
+      "end_line": 45,
+      "indent": 0,
+      "marker": "*",
+      "depth": 0,
+      "name": "target_id",
+      "text": "`target_id` - (Required, String) The identifier of the target.",
+      "body": "* `target_id` - (Required, String) The identifier of the target.",
+      "section": "Argument Reference",
+      "block": "target"
+    },
+    {
+      "line": 46,
+      "end_line": 46,
+      "indent": 0,
+      "marker": "*",
+      "depth": 0,
+      "name": "target_kind",
+      "text": "`target_kind` - (Optional, String) The kind of target.",
+      "body": "* `target_kind` - (Optional, String) The kind of target.",
+      "section": "Argument Reference",
+      "block": "target"
+    },
+    {
+      "line": 52,
+      "end_line": 52,
+      "indent": 0,
+      "marker": "*",
+      "depth": 0,
+      "name": "id",
+      "text": "`id` - The ID of the resource.",
+      "body": "* `id` - The ID of the resource.",
+      "section": "Attributes Reference"
+    }
+  ],
+  "notes": [
+    {
+      "line": 13,
+      "marker": "-\u003e",
+      "kind": "note",
+      "style": "marker",
+      "standard": true,
+      "raw": "-\u003e **NOTE:** Available since v1.0.0."
+    },
+    {
+      "line": 15,
+      "marker": "~\u003e",
+      "kind": "warning",
+      "style": "marker",
+      "standard": true,
+      "raw": "~\u003e **WARNING:** Use with care."
+    },
+    {
+      "line": 17,
+      "marker": "\u003e",
+      "kind": "note",
+      "style": "blockquote",
+      "standard": false,
+      "raw": "\u003e **NOTE:** Blockquoted note style."
+    },
+    {
+      "line": 19,
+      "kind": "note",
+      "style": "codespan",
+      "standard": false,
+      "raw": "`NOTE`: Inline codespan note style."
+    }
+  ],
+  "fences": [
+    {
+      "line": 23,
+      "end_line": 29,
+      "lang": "terraform",
+      "info": "terraform",
+      "content": "resource \"alicloud_sample_thing\" \"example\" {\n  name = \"demo\"\n}\n\n-\u003e **NOTE:** This marker lives inside a fenced block and is not a note."
+    },
+    {
+      "line": 67,
+      "end_line": 67,
+      "lang": "",
+      "indented": true,
+      "content": "    indented code block line"
+    },
+    {
+      "line": 69,
+      "end_line": 71,
+      "lang": "go",
+      "info": "go",
+      "content": "fmt.Println(\"hi\")"
+    }
+  ],
+  "tables": [
+    {
+      "line": 58,
+      "end_line": 61,
+      "header": [
+        "Operation",
+        "Description"
+      ],
+      "rows": [
+        [
+          "create",
+          "Defaults to 5 minutes."
+        ],
+        [
+          "delete",
+          "Defaults to 5 minutes."
+        ]
+      ]
+    }
+  ],
+  "links": [
+    {
+      "line": 56,
+      "target": "https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts",
+      "text": "timeouts"
+    },
+    {
+      "line": 63,
+      "target": "https://example.com/provider",
+      "text": "provider"
+    },
+    {
+      "line": 63,
+      "target": "https://example.com/auto",
+      "text": "https://example.com/auto"
+    },
+    {
+      "line": 65,
+      "target": "https://example.com/image.png",
+      "text": "sample",
+      "image": true
+    }
+  ],
+  "inline_codes": [
+    {
+      "line": 19,
+      "text": "NOTE"
+    },
+    {
+      "line": 35,
+      "text": "name"
+    },
+    {
+      "line": 37,
+      "text": "type"
+    },
+    {
+      "line": 37,
+      "text": "basic"
+    },
+    {
+      "line": 38,
+      "text": "basic"
+    },
+    {
+      "line": 38,
+      "text": "advanced"
+    },
+    {
+      "line": 39,
+      "text": "rule"
+    },
+    {
+      "line": 40,
+      "text": "mode"
+    },
+    {
+      "line": 41,
+      "text": "tags"
+    },
+    {
+      "line": 43,
+      "text": "target"
+    },
+    {
+      "line": 45,
+      "text": "target_id"
+    },
+    {
+      "line": 46,
+      "text": "target_kind"
+    },
+    {
+      "line": 52,
+      "text": "id"
+    },
+    {
+      "line": 56,
+      "text": "timeouts"
+    },
+    {
+      "line": 60,
+      "text": "create"
+    },
+    {
+      "line": 61,
+      "text": "delete"
+    }
+  ]
+}

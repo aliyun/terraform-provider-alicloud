@@ -112,7 +112,7 @@ The `conditions` block supports the following arguments:
 
 The `effect_time_range` object supports the following arguments:
 
-~> **NOTE:** Each `effect_time_range` element must specify all three arguments below. The resource is served at protocol v5, where the fields of an object-type list element carry no optional marker.
+-> **NOTE:** Each `effect_time_range` element must specify all three arguments below. The resource is served at protocol v5, where the fields of an object-type list element carry no optional marker.
 
 * `day_in_week` - (Required, List) The days of the week the window takes effect, where `0` is Sunday and `6` is Saturday. Valid values: `0` to `6`. The list must be in ascending order without duplicates.
 * `start_time_in_minute` - (Required, Int) The minute of the day the effective range starts. Valid values: `0` to `1438`. The range cannot cross days.

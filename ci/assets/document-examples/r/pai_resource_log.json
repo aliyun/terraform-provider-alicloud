@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [1],
+      "originalSha256": "7bc259b5c63bba48a19556ddefcd9dd80e87d464bf757fefb47c972301e507b6",
+      "documentationOnly": "The example enables SLS log delivery on a pre-existing EAS dedicated resource group (`resource_id`). The parent PAI/Resource Terraform resource is not available in this Provider yet, so the example cannot create that resource group in a fresh documentation-example account and no runnable self-contained scene exists. The lifecycle is covered by TestAccAliCloudPAIResourceLog_basic0 with a borrowed ready resource group."
+    }
+  ]
+}

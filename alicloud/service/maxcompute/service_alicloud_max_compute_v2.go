@@ -449,18 +449,18 @@ func (s *MaxComputeServiceV2) DescribeMaxComputeRoleUserAttachment(id string) (o
 }
 
 // describeMaxComputeRoleUserAttachmentWithRoaGet is the testable core of
-// DescribeMaxComputeRoleUserAttachment. It accepts a roaGet func so the
-// externally-deleted-member error branch (and the rest of the Read path)
-// can be exercised by unit tests without a real AliyunClient; production
-// wires in s.client.RoaGet via the thin wrapper above. This mirrors the
-// WithApi injection pattern used by MaxComputeTenantRoleUserAttachmentStateRefreshFuncWithApi.
+// DescribeMaxComputeRoleUserAttachment. It accepts a roaGet func so target
+// identity matching and role-level error propagation can be exercised by unit
+// tests without a real AliyunClient; production wires in s.client.RoaGet via
+// the thin wrapper above. This mirrors the WithApi injection pattern used by
+// MaxComputeTenantRoleUserAttachmentStateRefreshFuncWithApi.
 func (s *MaxComputeServiceV2) describeMaxComputeRoleUserAttachmentWithRoaGet(id string, roaGet func(apiProductCode string, apiVersion string, pathName string, query map[string]*string, headers map[string]*string, body interface{}) (map[string]interface{}, error)) (object map[string]interface{}, err error) {
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
 	parts := strings.Split(id, "&")
 	if len(parts) != 3 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 3, len(parts)))
+		return nil, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 3, len(parts)))
 	}
 	projectName := parts[0]
 	roleName := parts[1]
@@ -484,16 +484,8 @@ func (s *MaxComputeServiceV2) describeMaxComputeRoleUserAttachmentWithRoaGet(id 
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
-		// When the linked RAM/ALIYUN user referenced by a role is deleted
-		// externally, the project role user list API returns a non-404 error
-		// whose message contains "baseId and tenantId do not match" instead
-		// of an empty user list. Treat that case as NotFound so the resource
-		// Read drops the attachment from state instead of failing refresh/apply.
-		// String match is a stop-gap until MaxCompute exposes a stable error
-		// code for the externally-deleted member case.
-		if strings.Contains(err.Error(), "baseId and tenantId do not match") {
-			return object, errs.WrapErrorf(errs.NotFoundErr("RoleUserAttachment", id), errs.NotFoundMsg, err)
-		}
+		// A role-level list failure may be caused by any member of the role, so it
+		// must not be treated as "this attachment no longer exists".
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 

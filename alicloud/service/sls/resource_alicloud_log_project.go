@@ -55,6 +55,11 @@ func resourceAliCloudSlsProject() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"recycle_bin_enabled": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
 			"project_name": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -62,11 +67,6 @@ func resourceAliCloudSlsProject() *schema.Resource {
 				ExactlyOneOf: []string{"project_name", "name"},
 				ForceNew:     true,
 				ValidateFunc: validators.StringMatch(regexp.MustCompile("^[0-9a-zA-Z_-]+$"), "The name of the log project. It is the only in one Alicloud account. The project name is globally unique in Alibaba Cloud and cannot be modified after it is created. The naming rules are as follows:- The project name must be globally unique. - The name can contain only lowercase letters, digits, and hyphens (-). - It must start and end with a lowercase letter or number. - The value contains 3 to 63 characters."),
-			},
-			"recycle_bin_enabled": {
-				Type:     schema.TypeBool,
-				Optional: true,
-				Computed: true,
 			},
 			"resource_group_id": {
 				Type:     schema.TypeString,
@@ -121,28 +121,12 @@ func equivalentLogProjectPolicies(old, new string) bool {
 	return a.RawEquals(b.Value)
 }
 
-// logProjectConfiguredRecycleBinEnabled reports whether recycle_bin_enabled was
-// explicitly configured and its value. It distinguishes an omitted argument
-// (leave the request field out) from an explicit false (send false).
-func logProjectConfiguredRecycleBinEnabled(d *schema.ResourceData) (bool, bool, error) {
-	rawConfig := d.GetRawConfig()
-	if rawConfig.IsNull() {
-		return false, false, nil
+func logProjectKnownAttribute(object cty.Value, name string) (cty.Value, bool) {
+	if object.IsNull() || !object.IsKnown() || !object.Type().IsObjectType() || !object.Type().HasAttribute(name) {
+		return cty.NilVal, false
 	}
-	rawValue, diagnostics := d.GetRawConfigAt(cty.GetAttrPath("recycle_bin_enabled"))
-	if diagnostics.HasError() {
-		return false, false, fmt.Errorf("error retrieving recycle_bin_enabled from configuration: %s", diagnostics[0].Summary)
-	}
-	if !rawValue.IsKnown() {
-		return false, false, fmt.Errorf("recycle_bin_enabled is still unknown at apply time")
-	}
-	if rawValue.IsNull() {
-		return false, false, nil
-	}
-	if rawValue.Type() != cty.Bool {
-		return false, false, fmt.Errorf("unexpected recycle_bin_enabled configuration type %s", rawValue.Type().FriendlyName())
-	}
-	return rawValue.True(), true, nil
+	value := object.GetAttr(name)
+	return value, value.IsKnown() && !value.IsNull()
 }
 
 func resourceAliCloudSlsProjectCreate(d *schema.ResourceData, meta interface{}) error {
@@ -170,15 +154,12 @@ func resourceAliCloudSlsProjectCreate(d *schema.ResourceData, meta interface{}) 
 	if v, ok := d.GetOk("resource_group_id"); ok {
 		request["resourceGroupId"] = v
 	}
-	if v, ok := d.GetOk("data_redundancy_type"); ok {
-		request["dataRedundancyType"] = v
+	config := d.GetRawConfig()
+	if v, ok := logProjectKnownAttribute(config, "data_redundancy_type"); ok {
+		request["dataRedundancyType"] = v.AsString()
 	}
-	recycleBinEnabled, configured, err := logProjectConfiguredRecycleBinEnabled(d)
-	if err != nil {
-		return errs.WrapError(err)
-	}
-	if configured {
-		request["recycleBinEnabled"] = recycleBinEnabled
+	if v, ok := logProjectKnownAttribute(config, "recycle_bin_enabled"); ok {
+		request["recycleBinEnabled"] = v.True()
 	}
 	body = request
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -227,7 +208,9 @@ func resourceAliCloudSlsProjectRead(d *schema.ResourceData, meta interface{}) er
 		d.Set("data_redundancy_type", v)
 	}
 	if v, ok := objectRaw["recycleBinEnabled"]; ok && v != nil {
-		d.Set("recycle_bin_enabled", v)
+		if err := d.Set("recycle_bin_enabled", v); err != nil {
+			return errs.WrapError(err)
+		}
 	}
 
 	objectRaw, err = slsServiceV2.DescribeListTagResources(d.Id())
@@ -268,19 +251,20 @@ func resourceAliCloudSlsProjectUpdate(d *schema.ResourceData, meta interface{}) 
 	body = make(map[string]interface{})
 	hostMap = make(map[string]*string)
 	hostMap["project"] = helper.StringPointer(d.Id())
-	if !d.IsNewResource() && (d.HasChange("description") || d.HasChange("recycle_bin_enabled")) {
-		update = true
+	if !d.IsNewResource() {
+		update = d.HasChange("description")
+		const key = "recycle_bin_enabled"
+		if d.HasChange(key) {
+			if v, planned := logProjectKnownAttribute(d.GetRawPlan(), key); planned {
+				request["recycleBinEnabled"] = v.True()
+				update = true
+			} else if d.GetRawPlan().IsNull() {
+				request["recycleBinEnabled"] = d.Get(key).(bool)
+				update = true
+			}
+		}
 	}
 	request["description"] = d.Get("description")
-	if update {
-		recycleBinEnabled, configured, err := logProjectConfiguredRecycleBinEnabled(d)
-		if err != nil {
-			return errs.WrapError(err)
-		}
-		if configured {
-			request["recycleBinEnabled"] = recycleBinEnabled
-		}
-	}
 	body = request
 	if update {
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)

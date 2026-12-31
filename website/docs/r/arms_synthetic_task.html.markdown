@@ -211,15 +211,15 @@ resource "alicloud_arms_synthetic_task" "default" {
 
 The following arguments are supported:
 
-* `available_assertions` - (Optional) Assertion List. See [`available_assertions`](#available_assertions) below.
-* `common_setting` - (Optional, Computed) Common settings. See [`common_setting`](#common_setting) below.
-* `custom_period` - (Optional) Custom Cycle. See [`custom_period`](#custom_period) below.
+* `available_assertions` - (Optional, List) Assertion List. See [`available_assertions`](#available_assertions) below.
+* `common_setting` - (Optional, Computed, List) Common settings. See [`common_setting`](#common_setting) below.
+* `custom_period` - (Optional, List) Custom Cycle. See [`custom_period`](#custom_period) below.
 * `frequency` - (Required, String) Frequency.
 * `monitor_category` - (Required, ForceNew, Int) The classification of selected monitors. Supported values:
   - `1`: PC.
   - `2`: Mobile.
-* `monitor_conf` - (Required) Monitoring configuration. See [`monitor_conf`](#monitor_conf) below.
-* `monitors` - (Required) List of selected monitors. See [`monitors`](#monitors) below.
+* `monitor_conf` - (Required, List) Monitoring configuration. See [`monitor_conf`](#monitor_conf) below.
+* `monitors` - (Required, List) List of selected monitors. See [`monitors`](#monitors) below.
 * `resource_group_id` - (Optional, Computed, String) Describes which resource group the resource belongs.
 * `status` - (Optional, Computed, String) The task status. Supported values:
   - `CREATING`: The task is being created.
@@ -241,6 +241,7 @@ The following arguments are supported:
   - `4`: HTTP.
   - `5`: Website speed test.
   - `6`: File download.
+
 ---
 
 ### `available_assertions`
@@ -258,19 +259,19 @@ The available_assertions supports the following:
 
 The common_setting supports the following:
 
-* `custom_host` - (Optional) Custom host. See [`custom_host`](#common_setting-custom_host) below.
+* `custom_host` - (Optional, List) Custom host. See [`custom_host`](#common_setting-custom_host) below.
 * `ip_type` - (Optional, Int) IP Type:
-  - 0: Automatic
-  - 1:IPv4
-  - 2:IPv6.
+  - `0`: Automatic
+  - `1`: IPv4
+  - `2`: IPv6.
 * `is_open_trace` - (Optional, Bool) Whether to enable link tracking.
 * `monitor_samples` - (Optional, Int) Whether the monitoring samples are evenly distributed:
-  - 0: No
+  - `0`: No
 1: Yes.
 * `trace_client_type` - (Optional, Int) Link trace client type:
-  - 0:ARMS Agent
-  - 1:OpenTelemetry
-  - 2:Jaeger.
+  - `0`: ARMS Agent
+  - `1`: OpenTelemetry
+  - `2`: Jaeger.
 * `xtrace_region` - (Optional, String) The link data is reported to the region.
 
 ---
@@ -279,10 +280,10 @@ The common_setting supports the following:
 
 The common_setting-custom_host supports the following:
 
-* `hosts` - (Required) The host list. See [`hosts`](#common_setting-custom_host-hosts) below.
+* `hosts` - (Required, List) The host list. See [`hosts`](#common_setting-custom_host-hosts) below.
 * `select_type` - (Required, Int) Selection method:
-  - 0: Random
-  - 1: Polling.
+  - `0`: Random
+  - `1`: Polling.
 
 ---
 
@@ -309,13 +310,13 @@ The custom_period supports the following:
 
 The monitor_conf supports the following:
 
-* `api_http` - (Optional) HTTP(S) task configuration information. See [`api_http`](#monitor_conf-api_http) below.
-* `file_download` - (Optional) File download type task configuration. See [`file_download`](#monitor_conf-file_download) below.
-* `net_dns` - (Optional) The configuration parameters of the DNS dial test. Required when TaskType is 3. See [`net_dns`](#monitor_conf-net_dns) below.
-* `net_icmp` - (Optional) ICMP dialing configuration parameters. Required when TaskType is 1. See [`net_icmp`](#monitor_conf-net_icmp) below.
-* `net_tcp` - (Optional) The configuration parameters of TCP dial test. Required when TaskType is 2. See [`net_tcp`](#monitor_conf-net_tcp) below.
-* `stream` - (Optional) Streaming Media Dial Test Configuration. See [`stream`](#monitor_conf-stream) below.
-* `website` - (Optional) Website speed measurement type task configuration. See [`website`](#monitor_conf-website) below.
+* `api_http` - (Optional, List) HTTP(S) task configuration information. See [`api_http`](#monitor_conf-api_http) below.
+* `file_download` - (Optional, List) File download type task configuration. See [`file_download`](#monitor_conf-file_download) below.
+* `net_dns` - (Optional, List) The configuration parameters of the DNS dial test. Required when TaskType is 3. See [`net_dns`](#monitor_conf-net_dns) below.
+* `net_icmp` - (Optional, List) ICMP dialing configuration parameters. Required when TaskType is 1. See [`net_icmp`](#monitor_conf-net_icmp) below.
+* `net_tcp` - (Optional, List) The configuration parameters of TCP dial test. Required when TaskType is 2. See [`net_tcp`](#monitor_conf-net_tcp) below.
+* `stream` - (Optional, List) Streaming Media Dial Test Configuration. See [`stream`](#monitor_conf-stream) below.
+* `website` - (Optional, List) Website speed measurement type task configuration. See [`website`](#monitor_conf-website) below.
 
 ---
 
@@ -325,7 +326,7 @@ The monitor_conf-api_http supports the following:
 
 * `connect_timeout` - (Optional, Int) Connection timeout, in ms. Default 5000. Optional range: 1000-300000ms.
 * `method` - (Optional, String) HTTP method, GET or POST.
-* `request_body` - (Optional) HTTP request body. See [`request_body`](#monitor_conf-api_http-request_body) below.
+* `request_body` - (Optional, List) HTTP request body. See [`request_body`](#monitor_conf-api_http-request_body) below.
 * `request_headers` - (Optional, Map) HTTP request header.
 * `target_url` - (Required, String) Dial test target address (request path).
 * `timeout` - (Optional, Int) Timeout, unit: ms. Default 10000. Optional range: 1000-300000ms.
@@ -339,8 +340,8 @@ The monitor_conf-file_download supports the following:
 * `connection_timeout` - (Optional, Int) Connection timeout time, in ms. Default 5000. Optional range: 1000-120000ms.
 * `custom_header_content` - (Optional, Map) Custom request header content, JSON Map.
 * `download_kernel` - (Optional, Int) Download the kernel.
-  - 1:curl
-  - 0:WinInet
+  - `1`: curl
+  - `0`: WinInet
 Default 1.
 * `ignore_certificate_auth_error` - (Optional, Int) Ignore CA Certificate authorization error 0: Do not ignore, 1: ignore, default 1.
 * `ignore_certificate_canceled_error` - (Optional, Int) Ignore certificate revocation error 0: Do not ignore, 1: ignore, default 1.
@@ -351,18 +352,18 @@ Default 1.
 * `ignore_invalid_host_error` - (Optional, Int) Invalid host error ignored, 0: not ignored, 1: Ignored, default 1.
 * `monitor_timeout` - (Optional, Int) Monitoring timeout time, ms, default 60000, optional range: 1000~120000ms.
 * `quick_protocol` - (Optional, Int) Quick agreement
-  - 1:http1
-  - 2:http2
-  - 3:http3
+  - `1`: http1
+  - `2`: http2
+  - `3`: http3
 Default 1.
 * `redirection` - (Optional, Int) Whether to support redirection, 0: not supported, 1: Supported, default 1.
 * `target_url` - (Required, String) File download link.
 * `transmission_size` - (Optional, Int) The transmission size, in KB. The default value is 2048KB. The transmission size of the downloaded file must be between 1 and 20480KB.
 * `validate_keywords` - (Optional, String) Verify keywords.
 * `verify_way` - (Optional, Int) The verification method.
-  - 0: Do not validate
-  - 1: Validation string
-  - 2:MD5 validation.
+  - `0`: Do not validate
+  - `1`: Validation string
+  - `2`: MD5 validation.
 * `white_list` - (Optional, String) DNS hijack whitelist. Match rules support IP, IP wildcard, subnet mask, and CNAME. Multiple match rules can be filled in. Multiple match rules are separated by vertical bars (|). For example, <www.aliyun.com:203.0.3.55> | 203.3.44.67 indicates that all other IP addresses under the <www.aliyun.com> domain except 203.0.3.55 and 203.3.44.67 are hijacked.
 
 ---
@@ -371,14 +372,14 @@ Default 1.
 
 The monitor_conf-net_dns supports the following:
 
-* `dns_server_ip_type` - (Optional, Int) The IP address type of the DNS server.
-  - 0 (default):ipv4
-  - 1:ipv6
+* `dns_server_ip_type` - (Optional, Int) The IP address type of the DNS server. Defaults to `0`.
+  - `0`: ipv4
+  - `1`: ipv6
 2: Automatic.
 * `ns_server` - (Optional, String) The IP address of the NS server. The default value is 114.114.114.114.
-* `query_method` - (Optional, Int) DNS query method.
-  - 0 (default): Recursive
-  - 1: Iteration.
+* `query_method` - (Optional, Int) DNS query method. Defaults to `0`.
+  - `0`: Recursive
+  - `1`: Iteration.
 * `target_url` - (Required, String) The destination address (domain name) of the DNS dial test.
 * `timeout` - (Optional, Int) DNS dial test timeout. The unit is milliseconds (ms), the minimum value is 1000, the maximum value is 45000, and the default value is 5000.
 
@@ -420,11 +421,11 @@ The monitor_conf-stream supports the following:
 
 * `custom_header_content` - (Optional, Map) Custom header, in JSON Map format.
 * `player_type` - (Optional, Int) Player, do not pass the default 12.
-  - 12:VLC
-  - 2:FlashPlayer.
+  - `12`: VLC
+  - `2`: FlashPlayer.
 * `stream_address_type` - (Optional, Int) Resource address type:
-  - 1: Resource address.
-  - 0: page address, not 0 by default.
+  - `1`: Resource address.
+  - `0`: page address, not 0 by default.
 * `stream_monitor_timeout` - (Optional, Int) Monitoring duration, in seconds, up to 60s, not 60 by default.
 * `stream_type` - (Optional, Int) Audio and video flags: 0-video, 1-audio.
 * `target_url` - (Optional, String) The streaming media resource address.
@@ -436,17 +437,17 @@ The monitor_conf-stream supports the following:
 
 The monitor_conf-website supports the following:
 
-* `automatic_scrolling` - (Optional, Int) Whether to support automatic scrolling screen, loading page.
-  - 0 (default): No
+* `automatic_scrolling` - (Optional, Int) Whether to support automatic scrolling screen, loading page. Defaults to `0`.
+  - `0`: No
 1: Yes.
-* `custom_header` - (Optional, Int) Custom header.
-  - 0 (default): Off
-  - 1: Modify the first package
-  - 2: Modify all packages.
+* `custom_header` - (Optional, Int) Custom header. Defaults to `0`.
+  - `0`: Off
+  - `1`: Modify the first package
+  - `2`: Modify all packages.
 * `custom_header_content` - (Optional, Map) Custom header, in JSON Map format.
-* `disable_cache` - (Optional, Int) Whether to disable caching.
-  - 0: not disabled
-  - 1 (default): Disabled.
+* `disable_cache` - (Optional, Int) Whether to disable caching. Defaults to `1`.
+  - `0`: not disabled
+  - `1`: Disabled.
 * `disable_compression` - (Optional, Int) The Accept-Encoding field is used to determine whether to Accept compressed files. 0-do not disable, 1-disable, the default is 0.
 * `dns_hijack_whitelist` - (Optional, String) When a domain name (such as <www.aliyun.com>) is resolved, if the resolved IP address or CNAME is not in the DNS hijacking white list, the user will fail to access or return a target IP address that is not Aliyun. If the IP or CNAME in the resolution result is in the DNS white list, it will be determined that DNS hijacking has not occurred.  Fill in the format: Domain name: matching rules. Match rules support IP, IP wildcard, subnet mask, and CNAME. Multiple match rules can be filled in. Multiple match rules are separated by vertical bars (|). For example, <www.aliyun.com:203.0.3.55> | 203.3.44.67 indicates that all other IP addresses under the <www.aliyun.com> domain except 203.0.3.55 and 203.3.44.67 are hijacked.
 * `element_blacklist` - (Optional, String) If an element configured in the element blacklist appears during page loading, the element is not requested to be loaded.

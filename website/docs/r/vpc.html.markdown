@@ -53,9 +53,9 @@ resource "alicloud_vpc" "default" {
 
 The following arguments are supported:
 
-* `is_default` - (Optional, ForceNew, Computed, Bool) Specifies whether to create the default VPC in the specified region. Valid values:
+* `is_default` - (Optional, ForceNew, Computed, Bool) Specifies whether to create the default VPC in the specified region. Defaults to `false`. Valid values:
   - `true`
-  - `false`(default)
+  - `false`
 
   -> **NOTE:** When `is_default` is `true`, a region can contain only one default VPC and concurrent default VPC creation in the same region is not supported. After a default VPC is created, its CIDR block cannot be modified, but secondary IPv4 CIDR blocks can be added. A default VPC provides 300,000 private IP addresses for cloud resources and this quota cannot be increased. A router and route table are automatically created with the default VPC. Each default VPC supports up to three user CIDR blocks; if multiple user CIDR blocks overlap, the CIDR block with the shorter mask takes effect.
 
@@ -67,11 +67,11 @@ The following arguments are supported:
 * `description` - (Optional, String) The new description of the VPC.
 The description must be 1 to 256 characters in length, and cannot start with `http://` or `https://`.
 * `dns_hostname_status` - (Optional, Computed, String, Available since v1.240.0) Whether to enable the DNS hostname feature. Valid values: `ENABLED`, `DISABLED`.
-* `dry_run` - (Optional, Bool, Available since v1.119.0) Whether to PreCheck only this request. Value:
+* `dry_run` - (Optional, Bool, Available since v1.119.0) Whether to PreCheck only this request. Defaults to `false`. Valid values:
   - `true`: The check request is sent without creating a VPC. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
-  - `false` (default): Sends a normal request, returns an HTTP 2xx status code and directly creates a VPC.
-* `enable_ipv6` - (Optional, Computed, Bool, Available since v1.119.0) Whether to enable the IPv6 network segment. Value:
-  - `false` (default): Not enabled.
+  - `false`: Sends a normal request, returns an HTTP 2xx status code and directly creates a VPC.
+* `enable_ipv6` - (Optional, Computed, Bool, Available since v1.119.0) Whether to enable the IPv6 network segment. Defaults to `false`. Valid values:
+  - `false`: Not enabled.
   - `true`: enabled.
 
   -> **NOTE:** If you use the `alicloud_vpc_ipv6_cidr_block` resource to add an IPv6 CIDR block to the VPC, you do not need to set `enable_ipv6`.
@@ -88,8 +88,8 @@ The description must be 1 to 256 characters in length, and cannot start with `ht
 
   -> **NOTE:**  When `EnableIpv6` is set to `true`, this parameter is required.
 
-* `ipv6_isp` - (Optional, Computed, Deprecated since v1.280.0, String) The IPv6 address segment type of the VPC. Please use the new resource `alicloud_vpc_ipv6_cidr_block`. Value:
-  - `BGP` (default): Alibaba Cloud BGP IPv6.
+* `ipv6_isp` - (Optional, Computed, Deprecated since v1.280.0, String) The IPv6 address segment type of the VPC. Please use the new resource `alicloud_vpc_ipv6_cidr_block`. Defaults to `BGP`. Valid values:
+  - `BGP`: Alibaba Cloud BGP IPv6.
   - `ChinaMobile`: China Mobile (single line).
   - `ChinaUnicom`: China Unicom (single line).
   - `ChinaTelecom`: China Telecom (single line).
@@ -117,7 +117,7 @@ The following arguments will be discarded. Please use new fields as soon as poss
 
 * `name` - (Deprecated since v1.119.0, String). Field `name` has been deprecated from provider version 1.119.0. New field `vpc_name` instead.
 * `router_table_id` - (Deprecated since v1.227.1, String). Field `router_table_id` has been deprecated from provider version 1.227.1. New field `route_table_id` instead.
-* `secondary_cidr_blocks` - (Deprecated since v1.185.0) Field `secondary_cidr_blocks` has been deprecated from provider version 1.185.0 and it will be removed in the future version. Please use the new resource `alicloud_vpc_ipv4_cidr_block`. `secondary_cidr_blocks` attributes and `alicloud_vpc_ipv4_cidr_block` resource cannot be used at the same time.
+* `secondary_cidr_blocks` - (Deprecated since v1.185.0, List of String) Field `secondary_cidr_blocks` has been deprecated from provider version 1.185.0 and it will be removed in the future version. Please use the new resource `alicloud_vpc_ipv4_cidr_block`. `secondary_cidr_blocks` attributes and `alicloud_vpc_ipv4_cidr_block` resource cannot be used at the same time.
 * `secondary_cidr_mask` - (Deprecated since v1.248.0, Int) Field `secondary_cidr_mask` has been deprecated from provider version 1.248.0. New resource `alicloud_vpc_ipv4_cidr_block` instead.
 
 ## Attributes Reference
@@ -140,7 +140,7 @@ The following attributes are exported:
 The ipv6_cidr_blocks supports the following attributes:
 
 * `ipv6_cidr_block` - (String) The IPv6 CIDR block of the VPC.
-* `ipv6_isp` - (String) Valid values: `BGP` (default): Alibaba Cloud BGP IPv6.
+* `ipv6_isp` - (String) Defaults to `BGP`. Valid values: `BGP`: Alibaba Cloud BGP IPv6.
 
 ## Timeouts
 

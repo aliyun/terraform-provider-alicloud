@@ -188,7 +188,7 @@ The filter supports the following:
 * `last_modify_end_time_stamp` - (Optional, Int) The end timestamp of the last modification time of the filter file, in seconds. Value range:[1262275200, 253402271999]
 * `lower_size_bound` - (Optional, Int) The minimum size of the filter file, in B. Value range: greater than or equal to 0 B, less than or equal to 48.8 TB.
 * `prefix` - (Optional, String) The match prefix of the filter rule.
-* `storage_class` - (Optional, String) The storage type of the filter file. Multiple storage types can be specified. Optional values: Standard: Standard storage IA: low-frequency access Archive: Archive storage ColdArchive: cold Archive storage All (default): All storage types
+* `storage_class` - (Optional, String) The storage type of the filter file. Multiple storage types can be specified. Defaults to `All`. Valid values: `Standard`: Standard storage, `IA`: low-frequency access, `Archive`: Archive storage, `ColdArchive`: cold Archive storage, `All`: All storage types.
 * `upper_size_bound` - (Optional, Int) The maximum size of the filter file, in B. Value range: greater than 0 B, less than or equal to 48.8 TB.
 
 ---

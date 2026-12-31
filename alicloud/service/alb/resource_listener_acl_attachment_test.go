@@ -2,21 +2,13 @@ package alb_test
 
 import (
 	"fmt"
-	"log"
-	"os"
-	"reflect"
+	"net/http"
+	"sync"
 	"testing"
 
-	"github.com/agiledragon/gomonkey/v2"
-	"github.com/alibabacloud-go/tea-rpc/client"
-	util "github.com/alibabacloud-go/tea-utils/service"
-	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/alb"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -178,203 +170,268 @@ resource "alicloud_alb_listener_acl_attachment" "default2" {
 `, name)
 }
 
-func unitTestProviderResources() map[string]*schema.Resource {
-	return map[string]*schema.Resource{
-		"alicloud_alb_listener_acl_attachment": alb.ResourceListenerAclAttachment(),
-	}
-}
-
 func TestUnitAlicloudAlbListenerAclAttachment(t *testing.T) {
-	p := unitTestProviderResources()
-	resourceSchema := p["alicloud_alb_listener_acl_attachment"]
-	dInit, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)
-	dExisted, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)
-	dInit.MarkNewResource()
+	resourceSchema := alb.ResourceListenerAclAttachment()
 	attributes := map[string]interface{}{
-		"acl_id":      "CreateAlbListenerAclAttachmentValue",
-		"acl_type":    "CreateAlbListenerAclAttachmentValue",
-		"listener_id": "CreateAlbListenerAclAttachmentValue",
+		"acl_id":      "acl-unit",
+		"acl_type":    "White",
+		"listener_id": "lsn-unit",
 	}
-	for key, value := range attributes {
-		err := dInit.Set(key, value)
-		assert.Nil(t, err)
-		err = dExisted.Set(key, value)
-		assert.Nil(t, err)
-		if err != nil {
-			log.Printf("[ERROR] the field %s setting error", key)
+	newData := func(t *testing.T, newResource bool) *schema.ResourceData {
+		t.Helper()
+		d, _ := schema.InternalMap(resourceSchema.Schema).Data(nil, nil)
+		if newResource {
+			d.MarkNewResource()
 		}
+		for key, value := range attributes {
+			if err := d.Set(key, value); err != nil {
+				t.Fatalf("setting %s: %v", key, err)
+			}
+		}
+		return d
 	}
-	region := os.Getenv("ALICLOUD_REGION")
-	rawClient, err := sweep.SharedClientForRegion(region)
-	if err != nil {
-		t.Skipf("Skipping the test case with err: %s", err)
-		t.Skipped()
+	const aclAvailable = `{"TotalCount":1,"Acls":[{"AclId":"acl-unit","AclStatus":"Available"}]}`
+	listenerBody := func(attached bool, status string) string {
+		if !attached {
+			return `{"ListenerId":"lsn-unit","ListenerStatus":"Running","AclConfig":{"AclType":"White","AclRelations":[]}}`
+		}
+		return `{"ListenerId":"lsn-unit","ListenerStatus":"Running","AclConfig":{"AclType":"White","AclRelations":[{"AclId":"acl-unit","Status":"` + status + `"}]}}`
+	}
+	const emptyResponse = `{}`
+	errorBody := func(code string) string {
+		return `{"Code":"` + code + `","Message":"` + code + `","RequestId":"unit-test"}`
+	}
+	newServer := func(t *testing.T, initialAttached bool, answer func(action string, attempt int, attached *bool) (int, string)) (*tfclient.AliyunClient, func() []string, func() bool) {
+		t.Helper()
+		var mu sync.Mutex
+		attached := initialAttached
+		attempts := map[string]int{}
+		var actions []string
+		endpoint := startAlbUnitTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+			if err := r.ParseForm(); err != nil {
+				t.Errorf("parsing request form: %v", err)
+				return
+			}
+			action := r.Form.Get("Action")
+			mu.Lock()
+			actions = append(actions, action)
+			attempts[action]++
+			attempt := attempts[action]
+			status, body := answer(action, attempt, &attached)
+			mu.Unlock()
+			writeAlbUnitJSON(w, status, body)
+		})
+		return newAlbUnitTestClient(t, endpoint), func() []string {
+				mu.Lock()
+				defer mu.Unlock()
+				return append([]string(nil), actions...)
+			}, func() bool {
+				mu.Lock()
+				defer mu.Unlock()
+				return attached
+			}
+	}
+	createAnswer := func(associate func(attempt int) (int, string)) func(string, int, *bool) (int, string) {
+		return func(action string, attempt int, attached *bool) (int, string) {
+			switch action {
+			case "ListAcls":
+				return http.StatusOK, aclAvailable
+			case "AssociateAclsWithListener":
+				status, body := associate(attempt)
+				if status == http.StatusOK {
+					*attached = true
+				}
+				return status, body
+			case "GetListenerAttribute":
+				if *attached {
+					return http.StatusOK, listenerBody(true, "Associated")
+				}
+				return http.StatusOK, listenerBody(false, "")
+			}
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
+		}
 	}
 
-	rawClient = rawClient.(*tfclient.AliyunClient)
-	ReadMockResponse := map[string]interface{}{
-		"AclConfig": map[string]interface{}{
-			"AclRelations": []interface{}{
-				map[string]interface{}{
-					"AclId":  "CreateAlbListenerAclAttachmentValue",
-					"Status": "CreateAlbListenerAclAttachmentValue",
-				},
-			},
-			"AclType": "CreateAlbListenerAclAttachmentValue",
-		},
-		"ListenerStatus": "Running",
-	}
-	CreateMockResponse := map[string]interface{}{}
-	failedResponseMock := func(errorCode string) (map[string]interface{}, error) {
-		return nil, &tea.SDKError{
-			Code:       helper.String(errorCode),
-			Data:       helper.String(errorCode),
-			Message:    helper.String(errorCode),
-			StatusCode: tea.Int(400),
-		}
-	}
-	notFoundResponseMock := func(errorCode string) (map[string]interface{}, error) {
-		return nil, errs.GetNotFoundErrorFromString(errs.GetNotFoundMessage("alicloud_alb_listener_acl_attachment", errorCode))
-	}
-	successResponseMock := func(operationMockResponse map[string]interface{}) (map[string]interface{}, error) {
-		if len(operationMockResponse) > 0 {
-			helper.MapMerge(ReadMockResponse, operationMockResponse)
-		}
-		return ReadMockResponse, nil
-	}
 	// Create
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlbClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
-		return nil, &tea.SDKError{
-			Code:       helper.String("loadEndpoint error"),
-			Data:       helper.String("loadEndpoint error"),
-			Message:    helper.String("loadEndpoint error"),
-			StatusCode: tea.Int(400),
-		}
-	})
-	err = resourceSchema.Create(dInit, rawClient)
-	patches.Reset()
-	assert.NotNil(t, err)
-	ReadMockResponseDiff := map[string]interface{}{}
-	errorCodes := []string{"NonRetryableError", "Throttling", "nil"}
-	for index, errorCode := range errorCodes {
-		retryIndex := index - 1 // a counter used to cover retry scenario; the same below
-		patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if *action == "AssociateAclsWithListener" {
-				switch errorCode {
-				case "NonRetryableError":
-					return failedResponseMock(errorCode)
-				default:
-					retryIndex++
-					if retryIndex >= len(errorCodes)-1 {
-						successResponseMock(ReadMockResponseDiff)
-						return CreateMockResponse, nil
-					}
-					return failedResponseMock(errorCodes[retryIndex])
-				}
-			}
-			return ReadMockResponse, nil
+	t.Run("CreateClientAbnormal", func(t *testing.T) {
+		client, actions, _ := newServer(t, false, func(action string, _ int, _ *bool) (int, string) {
+			return http.StatusBadRequest, errorBody("loadEndpoint error")
 		})
-		err := resourceSchema.Create(dInit, rawClient)
-		patches.Reset()
-		switch errorCode {
-		case "NonRetryableError":
-			assert.NotNil(t, err)
-		default:
-			assert.Nil(t, err)
-			dCompare, _ := schema.InternalMap(resourceSchema.Schema).Data(dInit.State(), nil)
-			for key, value := range attributes {
-				_ = dCompare.Set(key, value)
+		err := resourceSchema.Create(newData(t, true), client)
+		assert.NotNil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "ListAcls"))
+	})
+	t.Run("CreateNonRetryableError", func(t *testing.T) {
+		client, actions, attached := newServer(t, false, createAnswer(func(_ int) (int, string) {
+			return http.StatusBadRequest, errorBody("NonRetryableError")
+		}))
+		err := resourceSchema.Create(newData(t, true), client)
+		assert.NotNil(t, err)
+		assert.False(t, attached())
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "AssociateAclsWithListener"))
+	})
+	t.Run("CreateThrottlingRetrySuccess", func(t *testing.T) {
+		client, actions, _ := newServer(t, false, createAnswer(func(attempt int) (int, string) {
+			if attempt == 1 {
+				return http.StatusBadRequest, errorBody("Throttling")
 			}
-			assert.Equal(t, dCompare.State().Attributes, dInit.State().Attributes)
+			return http.StatusOK, emptyResponse
+		}))
+		d := newData(t, true)
+		err := resourceSchema.Create(d, client)
+		assert.Nil(t, err)
+		assert.Equal(t, "lsn-unit:acl-unit", d.Id())
+		for key, want := range attributes {
+			assert.Equal(t, want, d.Get(key))
 		}
-		if retryIndex >= len(errorCodes)-1 {
-			break
-		}
-	}
+		assert.Equal(t, "Associated", d.Get("status"))
+		assert.Equal(t, 2, countAlbUnitAction(actions(), "AssociateAclsWithListener"))
+	})
+	t.Run("CreateNormal", func(t *testing.T) {
+		client, actions, _ := newServer(t, false, createAnswer(func(_ int) (int, string) {
+			return http.StatusOK, emptyResponse
+		}))
+		d := newData(t, true)
+		err := resourceSchema.Create(d, client)
+		assert.Nil(t, err)
+		assert.Equal(t, "lsn-unit:acl-unit", d.Id())
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "AssociateAclsWithListener"))
+	})
 
 	// Read
-	attributesDiff := map[string]interface{}{}
-	diff, err := acctest.NewInstanceDiff("alicloud_alb_listener_acl_attachment", attributes, attributesDiff, dInit.State())
-	if err != nil {
-		t.Error(err)
-	}
-	dExisted, _ = schema.InternalMap(resourceSchema.Schema).Data(dInit.State(), diff)
-	errorCodes = []string{"NonRetryableError", "Throttling", "nil", "{}"}
-	for index, errorCode := range errorCodes {
-		retryIndex := index - 1
-		patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if *action == "GetListenerAttribute" {
-				switch errorCode {
-				case "{}":
-					return notFoundResponseMock(errorCode)
-				case "NonRetryableError":
-					return failedResponseMock(errorCode)
-				default:
-					retryIndex++
-					if errorCodes[retryIndex] == "nil" {
-						return ReadMockResponse, nil
-					}
-					return failedResponseMock(errorCodes[retryIndex])
-				}
+	t.Run("ReadNotFound", func(t *testing.T) {
+		d := newData(t, false)
+		d.SetId("lsn-unit:acl-unit")
+		client, actions, _ := newServer(t, true, func(action string, _ int, _ *bool) (int, string) {
+			if action == "GetListenerAttribute" {
+				return http.StatusNotFound, errorBody("ResourceNotFound.Listener")
 			}
-			return ReadMockResponse, nil
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
 		})
-		err := resourceSchema.Read(dExisted, rawClient)
-		patches.Reset()
-		switch errorCode {
-		case "NonRetryableError":
-			assert.NotNil(t, err)
-		case "{}":
-			assert.Nil(t, err)
-		}
-	}
+		err := resourceSchema.Read(d, client)
+		assert.Nil(t, err)
+		assert.Equal(t, "", d.Id())
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "GetListenerAttribute"))
+	})
+	t.Run("ReadMissingRelation", func(t *testing.T) {
+		d := newData(t, false)
+		d.SetId("lsn-unit:acl-unit")
+		client, _, _ := newServer(t, false, func(action string, _ int, _ *bool) (int, string) {
+			if action == "GetListenerAttribute" {
+				return http.StatusOK, listenerBody(false, "")
+			}
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
+		})
+		err := resourceSchema.Read(d, client)
+		assert.Nil(t, err)
+		assert.Equal(t, "", d.Id())
+	})
+	t.Run("ReadNonRetryableError", func(t *testing.T) {
+		d := newData(t, false)
+		d.SetId("lsn-unit:acl-unit")
+		client, actions, _ := newServer(t, true, func(action string, _ int, _ *bool) (int, string) {
+			if action == "GetListenerAttribute" {
+				return http.StatusBadRequest, errorBody("NonRetryableError")
+			}
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
+		})
+		err := resourceSchema.Read(d, client)
+		assert.NotNil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "GetListenerAttribute"))
+	})
+	t.Run("ReadThrottlingRetrySuccess", func(t *testing.T) {
+		d := newData(t, false)
+		d.SetId("lsn-unit:acl-unit")
+		client, actions, _ := newServer(t, true, func(action string, attempt int, attached *bool) (int, string) {
+			if action != "GetListenerAttribute" {
+				return http.StatusBadRequest, errorBody("UnexpectedAction")
+			}
+			if attempt == 1 {
+				return http.StatusBadRequest, errorBody("Throttling")
+			}
+			return http.StatusOK, listenerBody(*attached, "Associated")
+		})
+		err := resourceSchema.Read(d, client)
+		assert.Nil(t, err)
+		assert.Equal(t, "Associated", d.Get("status"))
+		assert.Equal(t, "acl-unit", d.Get("acl_id"))
+		assert.Equal(t, 2, countAlbUnitAction(actions(), "GetListenerAttribute"))
+	})
+	t.Run("ReadNormal", func(t *testing.T) {
+		d := newData(t, false)
+		d.SetId("lsn-unit:acl-unit")
+		client, actions, _ := newServer(t, true, func(action string, _ int, attached *bool) (int, string) {
+			if action != "GetListenerAttribute" {
+				return http.StatusBadRequest, errorBody("UnexpectedAction")
+			}
+			return http.StatusOK, listenerBody(*attached, "Associated")
+		})
+		err := resourceSchema.Read(d, client)
+		assert.Nil(t, err)
+		assert.Equal(t, "Associated", d.Get("status"))
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "GetListenerAttribute"))
+	})
 
 	// Delete
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "NewAlbClient", func(_ *tfclient.AliyunClient) (*client.Client, error) {
-		return nil, &tea.SDKError{
-			Code:       helper.String("loadEndpoint error"),
-			Data:       helper.String("loadEndpoint error"),
-			Message:    helper.String("loadEndpoint error"),
-			StatusCode: tea.Int(400),
-		}
-	})
-	err = resourceSchema.Delete(dExisted, rawClient)
-	patches.Reset()
-	assert.NotNil(t, err)
-	attributesDiff = map[string]interface{}{}
-	diff, err = acctest.NewInstanceDiff("alicloud_alb_listener_acl_attachment", attributes, attributesDiff, dInit.State())
-	if err != nil {
-		t.Error(err)
-	}
-	dExisted, _ = schema.InternalMap(resourceSchema.Schema).Data(dInit.State(), diff)
-	errorCodes = []string{"NonRetryableError", "Throttling", "nil"}
-	for index, errorCode := range errorCodes {
-		retryIndex := index - 1
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-			if *action == "DissociateAclsFromListener" {
-				switch errorCode {
-				case "NonRetryableError":
-					return failedResponseMock(errorCode)
-				default:
-					retryIndex++
-					if errorCodes[retryIndex] == "nil" {
-						ReadMockResponse = map[string]interface{}{
-							"ListenerStatus": "Running",
-						}
-						return ReadMockResponse, nil
-					}
-					return failedResponseMock(errorCodes[retryIndex])
+	deleteAnswer := func(dissociate func(attempt int) (int, string)) func(string, int, *bool) (int, string) {
+		return func(action string, attempt int, attached *bool) (int, string) {
+			switch action {
+			case "DissociateAclsFromListener":
+				status, body := dissociate(attempt)
+				if status == http.StatusOK {
+					*attached = false
 				}
+				return status, body
+			case "GetListenerAttribute":
+				if *attached {
+					return http.StatusOK, listenerBody(true, "Associated")
+				}
+				return http.StatusOK, listenerBody(false, "")
 			}
-			return ReadMockResponse, nil
-		})
-		err := resourceSchema.Delete(dExisted, rawClient)
-		patches.Reset()
-		switch errorCode {
-		case "NonRetryableError":
-			assert.NotNil(t, err)
-		case "nil":
-			assert.Nil(t, err)
+			return http.StatusBadRequest, errorBody("UnexpectedAction")
 		}
 	}
+	newDeleteData := func(t *testing.T) *schema.ResourceData {
+		d := newData(t, false)
+		d.SetId("lsn-unit:acl-unit")
+		return d
+	}
+	t.Run("DeleteClientAbnormal", func(t *testing.T) {
+		client, actions, _ := newServer(t, true, func(action string, _ int, _ *bool) (int, string) {
+			return http.StatusBadRequest, errorBody("loadEndpoint error")
+		})
+		err := resourceSchema.Delete(newDeleteData(t), client)
+		assert.NotNil(t, err)
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "DissociateAclsFromListener"))
+	})
+	t.Run("DeleteNonRetryableError", func(t *testing.T) {
+		client, actions, attached := newServer(t, true, deleteAnswer(func(_ int) (int, string) {
+			return http.StatusBadRequest, errorBody("NonRetryableError")
+		}))
+		err := resourceSchema.Delete(newDeleteData(t), client)
+		assert.NotNil(t, err)
+		assert.True(t, attached())
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "DissociateAclsFromListener"))
+	})
+	t.Run("DeleteThrottlingRetrySuccess", func(t *testing.T) {
+		client, actions, attached := newServer(t, true, deleteAnswer(func(attempt int) (int, string) {
+			if attempt == 1 {
+				return http.StatusBadRequest, errorBody("Throttling")
+			}
+			return http.StatusOK, emptyResponse
+		}))
+		err := resourceSchema.Delete(newDeleteData(t), client)
+		assert.Nil(t, err)
+		assert.False(t, attached())
+		assert.Equal(t, 2, countAlbUnitAction(actions(), "DissociateAclsFromListener"))
+	})
+	t.Run("DeleteNormal", func(t *testing.T) {
+		client, actions, attached := newServer(t, true, deleteAnswer(func(_ int) (int, string) {
+			return http.StatusOK, emptyResponse
+		}))
+		err := resourceSchema.Delete(newDeleteData(t), client)
+		assert.Nil(t, err)
+		assert.False(t, attached())
+		assert.Equal(t, 1, countAlbUnitAction(actions(), "DissociateAclsFromListener"))
+	})
 }

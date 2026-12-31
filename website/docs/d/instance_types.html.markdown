@@ -12,9 +12,9 @@ This data source provides the ECS instance types of Alibaba Cloud.
 
 -> **NOTE:** Available since v1.0.0.
 
-~> **NOTE:** By default, only the upgraded instance types are returned. If you want to get outdated instance types, you must set `is_outdated` to true.
+-> **NOTE:** By default, only the upgraded instance types are returned. If you want to get outdated instance types, you must set `is_outdated` to true.
 
-~> **NOTE:** If one instance type is sold out, it will not be exported.
+-> **NOTE:** If one instance type is sold out, it will not be exported.
 
 ## Example Usage
 
@@ -94,7 +94,7 @@ The following arguments are supported:
 * `spot_strategy` - (Optional, String) Filter the results by ECS spot type. Valid values: `NoSpot`, `SpotWithPriceLimit` and `SpotAsPriceGo`. Default to `NoSpot`.
 * `eni_amount` - (Optional, Int) Filter the result whose network interface number is no more than `eni_amount`.
 * `kubernetes_node_role` - (Optional, String) Filter the result which is used to create a [kubernetes cluster](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cs_kubernetes)
- and [managed kubernetes cluster](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cs_managed_kubernetes). Optional Values: `Master` and `Worker`.
+ and [managed kubernetes cluster](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cs_managed_kubernetes). Valid values: `Master` and `Worker`.
 * `is_outdated` - (Optional, type: bool, Bool) If true, outdated instance types are included in the results. Default to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `system_disk_category` - (Optional, String, Available since v1.120.0) Filter the results by system disk category. Valid values: `cloud`, `ephemeral_ssd`, `cloud_essd`, `cloud_efficiency`, `cloud_ssd`, `cloud_essd_entry`, `cloud_auto`.

@@ -14,6 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -62,6 +63,26 @@ func resourceAliCloudCmsAddonRelease() *schema.Resource {
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					equal, _ := helper.CompareJsonTemplateAreEquivalent(old, new)
 					return equal
+				},
+			},
+			"conditions": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"status": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"message": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+					},
 				},
 			},
 			"create_time": {
@@ -254,7 +275,9 @@ func resourceAliCloudCmsAddonReleaseCreate(d *schema.ResourceData, meta interfac
 						}
 					}
 
-					entityRulesMap["ipMatchRule"] = ipMatchRuleMap
+					if len(ipMatchRuleMap) > 0 {
+						entityRulesMap["ipMatchRule"] = ipMatchRuleMap
+					}
 				}
 
 				if v, ok := entityRulesArg["tags"]; ok {
@@ -333,6 +356,22 @@ func resourceAliCloudCmsAddonReleaseCreate(d *schema.ResourceData, meta interfac
 	releasereleaseNameVar, _ := jsonpath.Get("$.release.releaseName", response)
 	d.SetId(fmt.Sprintf("%v:%v", releaseenvironmentIdVar, releasereleaseNameVar))
 
+	if !d.Get("dry_run").(bool) {
+		cmsServiceV2 := CmsServiceV2{client}
+		stateConf := &retry.StateChangeConf{
+			Pending:      []string{""},
+			Target:       []string{"True"},
+			Refresh:      cmsServiceV2.CmsAddonReleaseInstallStateRefreshFunc(d.Id()),
+			Timeout:      d.Timeout(schema.TimeoutCreate),
+			Delay:        5 * time.Second,
+			PollInterval: 5 * time.Second,
+			MinTimeout:   3 * time.Second,
+		}
+		if _, err := stateConf.WaitForState(); err != nil {
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		}
+	}
+
 	return resourceAliCloudCmsAddonReleaseRead(d, meta)
 }
 
@@ -360,6 +399,7 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 	d.Set("workspace", objectRaw["workspace"])
 	d.Set("addon_release_name", objectRaw["releaseName"])
 	d.Set("integration_policy_id", objectRaw["policyId"])
+	d.Set("conditions", flattenCmsAddonReleaseConditions(objectRaw["conditions"]))
 
 	if entityRulesObj, ok := objectRaw["entityRules"]; ok {
 		if entityRulesObjMap, ok := entityRulesObj.(map[string]interface{}); ok {
@@ -384,9 +424,8 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 						entityRulesMap["region_ids"] = regionIds
 					}
 
+					ipMatchRuleMap := map[string]interface{}{}
 					if ipMatchRule, ok := entityRulesArg["ipMatchRule"]; ok {
-						ipMatchRuleMaps := make([]map[string]interface{}, 0)
-						ipMatchRuleMap := map[string]interface{}{}
 						if ipMatchRuleArg, ok := ipMatchRule.(map[string]interface{}); ok {
 							if ipFieldKey, ok := ipMatchRuleArg["ipFieldKey"]; ok {
 								ipMatchRuleMap["ip_field_key"] = ipFieldKey
@@ -396,10 +435,12 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 								ipMatchRuleMap["ip_cidr"] = ipCIDR
 							}
 						}
+					}
 
-						ipMatchRuleMaps = append(ipMatchRuleMaps, ipMatchRuleMap)
-
-						entityRulesMap["ip_match_rule"] = ipMatchRuleMaps
+					if len(ipMatchRuleMap) > 0 {
+						entityRulesMap["ip_match_rule"] = []map[string]interface{}{ipMatchRuleMap}
+					} else if cmsAddonReleaseKeepEmptyIPMatchRule(d) {
+						entityRulesMap["ip_match_rule"] = []map[string]interface{}{{}}
 					}
 
 					if v, ok := entityRulesArg["tags"]; ok {
@@ -459,6 +500,35 @@ func resourceAliCloudCmsAddonReleaseRead(d *schema.ResourceData, meta interface{
 	}
 
 	return nil
+}
+
+func cmsAddonReleaseKeepEmptyIPMatchRule(d *schema.ResourceData) bool {
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() {
+		entityRules, ok := d.Get("entity_rules").([]interface{})
+		if !ok || len(entityRules) == 0 {
+			return false
+		}
+		entityRulesMap, ok := entityRules[0].(map[string]interface{})
+		if !ok {
+			return false
+		}
+		ipMatchRule, ok := entityRulesMap["ip_match_rule"].([]interface{})
+		return ok && len(ipMatchRule) > 0
+	}
+	if !rawConfig.Type().HasAttribute("entity_rules") {
+		return false
+	}
+	entityRules := rawConfig.GetAttr("entity_rules")
+	if entityRules.IsNull() || !entityRules.IsKnown() || entityRules.LengthInt() == 0 {
+		return false
+	}
+	entityRulesBlock := entityRules.Index(cty.NumberIntVal(0))
+	if entityRulesBlock.IsNull() || !entityRulesBlock.IsKnown() || !entityRulesBlock.Type().IsObjectType() || !entityRulesBlock.Type().HasAttribute("ip_match_rule") {
+		return false
+	}
+	ipMatchRule := entityRulesBlock.GetAttr("ip_match_rule")
+	return ipMatchRule.IsKnown() && !ipMatchRule.IsNull() && ipMatchRule.LengthInt() > 0
 }
 
 func resourceAliCloudCmsAddonReleaseUpdate(d *schema.ResourceData, meta interface{}) error {
@@ -529,7 +599,9 @@ func resourceAliCloudCmsAddonReleaseUpdate(d *schema.ResourceData, meta interfac
 						}
 					}
 
-					entityRulesMap["ipMatchRule"] = ipMatchRuleMap
+					if len(ipMatchRuleMap) > 0 {
+						entityRulesMap["ipMatchRule"] = ipMatchRuleMap
+					}
 				}
 
 				if v, ok := entityRulesArg["tags"]; ok {
@@ -603,9 +675,47 @@ func resourceAliCloudCmsAddonReleaseUpdate(d *schema.ResourceData, meta interfac
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
+
+		if !d.Get("dry_run").(bool) {
+			cmsServiceV2 := CmsServiceV2{client}
+			stateConf := &retry.StateChangeConf{
+				Pending:      []string{""},
+				Target:       []string{"True"},
+				Refresh:      cmsServiceV2.CmsAddonReleaseInstallStateRefreshFunc(d.Id()),
+				Timeout:      d.Timeout(schema.TimeoutUpdate),
+				Delay:        5 * time.Second,
+				PollInterval: 5 * time.Second,
+				MinTimeout:   3 * time.Second,
+			}
+			if _, err := stateConf.WaitForState(); err != nil {
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+			}
+		}
 	}
 
 	return resourceAliCloudCmsAddonReleaseRead(d, meta)
+}
+
+func flattenCmsAddonReleaseConditions(raw interface{}) []map[string]interface{} {
+	result := make([]map[string]interface{}, 0)
+	conditions, ok := raw.([]interface{})
+	if !ok {
+		return result
+	}
+	for _, item := range conditions {
+		condition, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		entry := map[string]interface{}{}
+		for _, key := range []string{"type", "status", "message"} {
+			if value, ok := condition[key]; ok && value != nil {
+				entry[key] = fmt.Sprint(value)
+			}
+		}
+		result = append(result, entry)
+	}
+	return result
 }
 
 func resourceAliCloudCmsAddonReleaseDelete(d *schema.ResourceData, meta interface{}) error {

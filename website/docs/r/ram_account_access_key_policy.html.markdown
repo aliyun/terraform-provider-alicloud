@@ -45,9 +45,9 @@ resource "alicloud_ram_account_access_key_policy" "default" {
 The following arguments are supported:
 
 * `access_key_policy` - (Required, String) The account-level network access restriction policy, in JSON format. For the structure of the policy document, see [SetAccessKeyPolicy](https://www.alibabacloud.com/help/en/ram/developer-reference/api-ims-2019-08-15-setaccesskeypolicy). The document can contain at most 160,000 characters and supports the following fields:
-  * `Version` - (Optional) The policy version. The only valid value is `1`.
-  * `Status` - (Required) Whether the policy is enforced. Valid values: `Active`, `Inactive`.
-  * `Statements` - (Required) A non-null array of policy statements. The document can contain at most 8 statements, including at most 1 `ClassicWhiteList` statement. Each statement supports the following fields:
+  - `Version` - (Optional) The policy version. The only valid value is `1`.
+  - `Status` - (Required) Whether the policy is enforced. Valid values: `Active`, `Inactive`.
+  - `Statements` - (Required) A non-null array of policy statements. The document can contain at most 8 statements, including at most 1 `ClassicWhiteList` statement. Each statement supports the following fields:
     * `Type` - (Required) The network type. Valid values: `ClassicWhiteList`, `VPCWhiteList`.
     * `Value` - (Required for `VPCWhiteList`) The VPC ID or `AllowAllVPC`. This field must not be set for `ClassicWhiteList`.
     * `IPList` - (Required) An array of allowed IP addresses and CIDR blocks. Each statement can contain at most 50 entries. If a `ClassicWhiteList` `IPList` contains `0.0.0.0/0`, it must also contain `::/0`, and vice versa. A `VPCWhiteList` statement whose `Value` is `AllowAllVPC` must use exactly `["0.0.0.0/0", "::/0"]`. When `Value` is a specific VPC ID, `IPList` must not contain `0.0.0.0/0` or `::/0`.

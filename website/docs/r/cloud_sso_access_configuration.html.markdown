@@ -14,6 +14,8 @@ For information about Cloud SSO Access Configuration and how to use it, see [Wha
 
 -> **NOTE:** Available since v1.145.0.
 
+-> **NOTE:** A CloudSSO management account can have only one directory. If your account already has a directory, set the `directory_id` variable to that directory ID so the example reuses it instead of creating a new directory.
+
 ## Example Usage
 
 Basic Usage
@@ -29,20 +31,37 @@ variable "name" {
   default = "terraform-example"
 }
 
+variable "directory_id" {
+  description = "The ID of an existing CloudSSO directory to reuse. Leave empty to create a new directory."
+  default     = ""
+}
+
 provider "alicloud" {
   region = "cn-shanghai"
 }
 
-data "alicloud_cloud_sso_directories" "default" {
+resource "random_integer" "default" {
+  count = var.directory_id == "" ? 1 : 0
+  min   = 10000
+  max   = 99999
+}
+
+resource "alicloud_cloud_sso_directory" "default" {
+  count          = var.directory_id == "" ? 1 : 0
+  directory_name = "${var.name}-${random_integer.default[0].result}"
+}
+
+locals {
+  directory_id = var.directory_id != "" ? var.directory_id : one(alicloud_cloud_sso_directory.default[*].id)
 }
 
 resource "alicloud_cloud_sso_access_configuration" "default" {
-  directory_id              = data.alicloud_cloud_sso_directories.default.directories.0.id
+  directory_id              = local.directory_id
   access_configuration_name = var.name
   permission_policies {
     permission_policy_type     = "Inline"
     permission_policy_name     = var.name
-    permission_policy_document = <<EOF
+    permission_policy_document = <<-EOF
     {
         "Statement":[
       {
@@ -72,7 +91,7 @@ The following arguments are supported:
 * `relay_state` - (Optional, String) The RelayState of the Access Configuration, Cloud SSO users use this access configuration to access the RD account, the initial access page address. Must be the Alibaba Cloud console page, the default is the console home page.
 * `description` - (Optional, String) The description of the access configuration. The description can be up to `1024` characters in length.
 * `permission_policies` - (Optional, Set) The Policy List. See [`permission_policies`](#permission_policies) below.
-* `force_remove_permission_policies` - (Optional, Bool) This parameter is used to force deletion `permission_policies`. Valid Value: `true`, `false`.
+* `force_remove_permission_policies` - (Optional, Bool) This parameter is used to force deletion `permission_policies`. Valid values: `true`, `false`.
 
   -> **NOTE:** The `permission_policies` will be removed automatically when the resource is deleted, please operate with caution. If there are left more permission policies in the access configuration, please remove them before deleting the access configuration.
 

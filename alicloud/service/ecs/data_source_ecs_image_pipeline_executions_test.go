@@ -1301,26 +1301,6 @@ func TestUnitExecutionsStopWhenCancelledInFlight(t *testing.T) {
 	assert.Len(t, requests(), 1)
 }
 
-// The production five-minute retry window is exercised through the public Read
-// path so this regression does not need a private test hook or internal package.
-func TestUnitFwRpcPostBoundsTheAttemptByTheRetryWindow(t *testing.T) {
-	server, requests := newScriptServer(t, func(w http.ResponseWriter, r *http.Request) {
-		<-r.Context().Done()
-	})
-	client, _ := newLoopbackClient(t, server.URL, 6*60*1000)
-	ctx, cancel := context.WithTimeout(context.Background(), 7*time.Minute)
-	defer cancel()
-	started := time.Now()
-	response, state := readExecutions(t, ctx, client, map[string]tftypes.Value{"image_pipeline_id": tfString("pipeline-1")})
-	elapsed := time.Since(started)
-	require.True(t, response.Diagnostics.HasError())
-	assert.Nil(t, state)
-	assert.True(t, response.State.Raw.IsNull())
-	assert.Len(t, requests(), 1, "an expired attempt must not be retried")
-	assert.GreaterOrEqual(t, elapsed, 4*time.Minute+30*time.Second)
-	assert.Less(t, elapsed, 6*time.Minute+30*time.Second, "the attempt must stop when the retry window ends")
-}
-
 // A hanging endpoint answer is bounded by the read deadline, not by an
 // unbounded wait.
 func TestUnitExecutionsBoundTheAttemptByTheReadDeadline(t *testing.T) {

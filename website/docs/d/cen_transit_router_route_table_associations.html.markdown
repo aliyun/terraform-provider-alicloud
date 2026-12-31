@@ -32,10 +32,10 @@ The following arguments are supported:
 * `transit_router_attachment_id` - (Optional, String) The ID of the network instance connection.
 * `transit_router_attachment_resource_id` - (Optional, String) The ID of the next hop.
 * `transit_router_attachment_resource_type` - (Optional, String) The type of next hop. Valid values:
-  * `VPC`: virtual private cloud (VPC)
-  * `VBR`: virtual border router (VBR)
-  * `TR`: transit router
-  * `VPN`: VPN connection
+  - `VPC`: virtual private cloud (VPC)
+  - `VBR`: virtual border router (VBR)
+  - `TR`: transit router
+  - `VPN`: VPN connection
 
 * `status` - (Optional, String) The status of the association forwarding. Valid values: `Active`, `Associating`, `Dissociating`. The legacy values `Creating` and `Deleting` remain accepted for backward compatibility and never match an association.
 * `ids` - (Optional, Computed, List) A list of transit router attachment IDs.

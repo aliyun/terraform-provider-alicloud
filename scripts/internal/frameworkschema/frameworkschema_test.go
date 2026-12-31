@@ -237,6 +237,77 @@ func (r *demoResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 	}
 }
 
+func TestUnitParseStaticDefaultsAndOneOfValidators(t *testing.T) {
+	source := `package demo
+
+import (
+	"context"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+)
+
+func (r *demoResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"mode": schema.StringAttribute{
+				Optional: true,
+				Default:  stringdefault.StaticString("standard"),
+				Validators: []validator.String{
+					stringvalidator.LengthBetween(1, 10),
+					stringvalidator.OneOf("fast", "slow"),
+				},
+			},
+			"enabled": schema.BoolAttribute{
+				Optional: true,
+				Default:  booldefault.StaticBool(true),
+			},
+			"size": schema.Int64Attribute{
+				Optional: true,
+				Default:  int64default.StaticInt64(10),
+			},
+			"auto": schema.StringAttribute{
+				Optional: true,
+				Default:  stringdefault.StaticString(nameValue),
+			},
+			"dynamic_domain": schema.StringAttribute{
+				Optional:   true,
+				Validators: []validator.String{stringvalidator.OneOf(domainValues...)},
+			},
+		},
+	}
+}
+`
+	fields := Parse(source)
+	for _, test := range []struct {
+		path     string
+		property string
+		want     interface{}
+	}{
+		{"mode", "Default", "standard"},
+		{"enabled", "Default", "true"},
+		{"size", "Default", "10"},
+	} {
+		if got := fields[test.path][test.property]; got != test.want {
+			t.Errorf("%s %s = %v, want %v", test.path, test.property, got, test.want)
+		}
+	}
+	if _, ok := fields["auto"]["Default"]; ok {
+		t.Errorf("non-literal static default must be ignored, got %v", fields["auto"]["Default"])
+	}
+	if _, ok := fields["dynamic_domain"]["PossibleValues"]; ok {
+		t.Errorf("non-literal OneOf must be ignored, got %v", fields["dynamic_domain"]["PossibleValues"])
+	}
+	got, ok := fields["mode"]["PossibleValues"].([]string)
+	if !ok || len(got) != 2 || got[0] != "fast" || got[1] != "slow" {
+		t.Errorf("mode PossibleValues = %v, want [fast slow]", fields["mode"]["PossibleValues"])
+	}
+}
+
 func keys(m map[string]map[string]interface{}) []string {
 	out := make([]string, 0, len(m))
 	for k := range m {

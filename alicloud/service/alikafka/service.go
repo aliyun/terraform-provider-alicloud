@@ -1,6 +1,7 @@
 package alikafka
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"regexp"
@@ -1044,7 +1045,6 @@ func (s *AlikafkaService) DescribeAliKafkaInstance(id string) (object map[string
 		"InstanceId": []string{id},
 	}
 
-	idExist := false
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		response, err = client.RpcPost("alikafka", "2019-09-16", action, nil, request, true)
@@ -1063,27 +1063,67 @@ func (s *AlikafkaService) DescribeAliKafkaInstance(id string) (object map[string
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
+	return parseAliKafkaInstance(id, response)
+}
+
+// DescribeAliKafkaInstanceWithContext reads one AliKafka instance with the
+// caller's operation context: the retry loop stops when ctx ends and an
+// in-flight request is aborted, so the stage cannot outlive the caller's
+// deadline.
+func (s *AlikafkaService) DescribeAliKafkaInstanceWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	var response map[string]interface{}
+	action := "GetInstanceList"
+
+	client := s.client
+
+	request := map[string]interface{}{
+		"RegionId":   s.client.RegionId,
+		"InstanceId": []string{id},
+	}
+
+	response, err = helper.RetryWithPolicy(ctx, 0, instanceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(ctx, "alikafka", "2019-09-16", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+
+	if err != nil {
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	return parseAliKafkaInstance(id, response)
+}
+
+// instanceReadPolicy keeps the transient retry set of the GetInstanceList
+// contract as a custom class, so a failing read keeps retrying until the
+// caller's context ends instead of stopping at the fixed read-policy counts.
+func instanceReadPolicy() helper.RetryPolicy {
+	return helper.DefaultReadPolicy().WithExtraCodes(errs.ThrottlingUser, "ONS_SYSTEM_FLOW_CONTROL", "FlowControl", "ONS_SYSTEM_ERROR").WithExtraRetryable(func(err error) bool {
+		return helper.NeedRetry(err) || helper.MessageClassServer5xx(err) // retry-guard:ignore context-bounded read keeps the legacy NeedRetry set as a custom class still bounded by the caller's deadline
+	})
+}
+
+func parseAliKafkaInstance(id string, response map[string]interface{}) (object map[string]interface{}, err error) {
 	resp, err := jsonpath.Get("$.InstanceList.InstanceVO", response)
 	if err != nil {
 		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.InstanceList.InstanceVO", response)
 	}
 
-	if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
+	list, ok := resp.([]interface{})
+	if !ok || len(list) < 1 {
 		return object, errs.WrapErrorf(errs.NotFoundErr("AliKafka:Instance", id), errs.NotFoundWithResponse, response)
 	}
 
-	for _, v := range resp.([]interface{}) {
-		if fmt.Sprint(v.(map[string]interface{})["InstanceId"]) == id && fmt.Sprint(v.(map[string]interface{})["ServiceStatus"]) != "10" {
-			idExist = true
-			return v.(map[string]interface{}), nil
+	for _, v := range list {
+		instance, ok := v.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if fmt.Sprint(instance["InstanceId"]) == id && fmt.Sprint(instance["ServiceStatus"]) != "10" {
+			return instance, nil
 		}
 	}
 
-	if !idExist {
-		return object, errs.WrapErrorf(errs.NotFoundErr("AliKafka:Instance", id), errs.NotFoundWithResponse, response)
-	}
-
-	return object, nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("AliKafka:Instance", id), errs.NotFoundWithResponse, response)
 }
 
 func (s *AlikafkaService) GetQuotaTip(instanceId string) (object map[string]interface{}, err error) {

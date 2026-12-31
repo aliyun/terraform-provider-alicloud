@@ -7,18 +7,19 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	validators "github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/go-cty/cty"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -36,6 +37,7 @@ func resourceAliCloudEsaOriginProtection() *schema.Resource {
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
+			Read:   schema.DefaultTimeout(esaOriginProtectionDefaultReadTimeout),
 			Update: schema.DefaultTimeout(5 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
@@ -63,19 +65,50 @@ func resourceAliCloudEsaOriginProtection() *schema.Resource {
 }
 
 var (
+	// ESA/2024-09-10 OpenAPI documents FunctionArgError and InvalidParameter.Configs
+	// as invalid input, while InternalException is the only HTTP 400 code with
+	// explicit retry-later semantics ("Failed to call the service. Try again later
+	// or contact technical support."). Retry that code on HTTP 400 only when the
+	// response message carries the contract wording; every other code, message,
+	// status or prefix variant stays terminal or keeps its bounded shared budget.
+	esaOriginProtectionTransientRetryCode    = "InternalException"
+	esaOriginProtectionTransientRetryMessage = "Try again later"
+
+	// CreateOriginProtection has no idempotency token, so ambiguous 5xx and transport
+	// failures are never replayed; only explicit contract transient 400 rejections and
+	// throttling retry, and any replay re-reads the remote protection first.
+	esaOriginProtectionCreatePolicy = helper.NonIdempotentWritePolicy().WithExtraRetryable(esaOriginProtectionIsTransientRetryCode)
 	// SiteId scopes one protection object; uniqueness conflicts and pre-replay reads make bounded retries converge on that object.
-	esaOriginProtectionCreatePolicy       = helper.DefaultWritePolicy().WithExtraCodes("InternalException")
-	esaOriginProtectionUpdatePolicy       = helper.DefaultWritePolicy().WithExtraCodes("InternalException")
-	esaOriginProtectionRecoveryReadPolicy = helper.DefaultReadPolicy().WithExtraRetryable(esaOriginProtectionTransientRecoveryReadError)
+	esaOriginProtectionUpdatePolicy = helper.DefaultWritePolicy().WithExtraRetryable(esaOriginProtectionIsTransientRetryCode)
+	esaOriginProtectionReadPolicy   = helper.DefaultReadPolicy().WithExtraRetryable(esaOriginProtectionIsTransientRetryCode)
+	esaOriginProtectionDeletePolicy = helper.DefaultWritePolicy().WithExtraRetryable(esaOriginProtectionIsTransientRetryCode)
 )
 
-const esaOriginProtectionCreateJoinGrace = 30 * time.Second
+const (
+	esaOriginProtectionDefaultReadTimeout = 5 * time.Minute
+	esaOriginProtectionCreateJoinGrace    = 30 * time.Second
+)
 
-func esaOriginProtectionTransientRecoveryReadError(err error) bool {
-	if !errs.IsExpectedErrors(err, []string{"InternalException", "FunctionArgError", "InvalidParameter.Configs"}) {
-		return false
+func esaOriginProtectionIsTransientRetryCode(err error) bool {
+	for err != nil {
+		switch e := err.(type) {
+		case *tea.SDKError:
+			if tea.IntValue(e.StatusCode) != http.StatusBadRequest {
+				return false
+			}
+			if tea.StringValue(e.Code) != esaOriginProtectionTransientRetryCode {
+				return false
+			}
+			return strings.Contains(tea.StringValue(e.Message), esaOriginProtectionTransientRetryMessage)
+		case *errs.ComplexError:
+			err = e.Cause
+		case errs.ComplexError:
+			err = e.Cause
+		default:
+			return false
+		}
 	}
-	return strings.Contains(strings.ToLower(err.Error()), "try again later")
+	return false
 }
 
 type esaOriginProtectionCreateResult struct {
@@ -177,7 +210,7 @@ func esaOriginProtectionCreateWithBudget(d *schema.ResourceData, meta interface{
 		describe := func(ctx context.Context, remaining time.Duration, siteID string) (map[string]interface{}, error) {
 			query := map[string]interface{}{"SiteId": siteID}
 			request := make(map[string]interface{})
-			return helper.RetryWithPolicy(ctx, client.GetRetryTimeout(remaining), esaOriginProtectionRecoveryReadPolicy, func() (map[string]interface{}, error) {
+			return helper.RetryWithPolicy(ctx, client.GetRetryTimeout(remaining), esaOriginProtectionReadPolicy, func() (map[string]interface{}, error) {
 				return client.RpcGetWithContext(ctx, "ESA", "2024-09-10", "GetOriginProtection", query, request)
 			})
 		}
@@ -233,7 +266,7 @@ func esaOriginProtectionRetryCreate(ctx context.Context, timeout time.Duration, 
 	defer cancel()
 	deadline, _ := opCtx.Deadline()
 	readWithPolicy := func() (map[string]interface{}, error) {
-		return helper.RetryWithPolicy(opCtx, retryTimeout(time.Until(deadline)), esaOriginProtectionRecoveryReadPolicy, func() (map[string]interface{}, error) {
+		return helper.RetryWithPolicy(opCtx, retryTimeout(time.Until(deadline)), esaOriginProtectionReadPolicy, func() (map[string]interface{}, error) {
 			return read(opCtx)
 		})
 	}
@@ -348,9 +381,26 @@ func esaOriginProtectionSiteIDString(value interface{}) string {
 
 func resourceAliCloudEsaOriginProtectionRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutRead))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+
+	return esaOriginProtectionReadWithDeadline(opCtx, d, client, deadline)
+}
+
+func esaOriginProtectionReadWithDeadline(ctx context.Context, d *schema.ResourceData, client *client.AliyunClient, deadline time.Time) error {
 	esaServiceV2 := EsaServiceV2{client}
 
-	objectRaw, err := esaServiceV2.DescribeEsaOriginProtection(d.Id())
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return errs.WrapError(context.DeadlineExceeded)
+	}
+	timeout := client.GetRetryTimeout(remaining)
+	if timeout <= 0 {
+		timeout = remaining
+	}
+
+	objectRaw, err := esaServiceV2.DescribeEsaOriginProtectionWithTimeout(ctx, d.Id(), timeout)
 	if err != nil {
 		if !d.IsNewResource() && (errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"OriginProtectionNotExist"})) {
 			log.Printf("[DEBUG] Resource alicloud_esa_origin_protection DescribeEsaOriginProtection Failed!!! %s", err)
@@ -431,13 +481,64 @@ func esaOriginProtectionBuildValidatedUpdateRequest(d *schema.ResourceData, adop
 	return request, nil
 }
 
+func esaOriginProtectionRetry(ctx context.Context, client *client.AliyunClient, deadline time.Time, policy helper.RetryPolicy, call func(context.Context) (map[string]interface{}, error)) (map[string]interface{}, error) {
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return nil, context.DeadlineExceeded
+	}
+	timeout := client.GetRetryTimeout(remaining)
+	if timeout <= 0 {
+		timeout = remaining
+	}
+	var lastErrMu sync.Mutex
+	var lastErr error
+	response, err := helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		resp, callErr := call(ctx)
+		if callErr != nil {
+			lastErrMu.Lock()
+			lastErr = callErr
+			lastErrMu.Unlock()
+		}
+		return resp, callErr
+	})
+	if err != nil && errors.Is(err, context.DeadlineExceeded) {
+		lastErrMu.Lock()
+		observed := lastErr
+		lastErrMu.Unlock()
+		if observed != nil {
+			err = fmt.Errorf("%w (last API error: %v)", err, observed)
+		}
+	}
+	return response, err
+}
+
 func esaOriginProtectionRetryUpdate(ctx context.Context, timeout time.Duration, retryTimeout func(time.Duration) time.Duration, policy helper.RetryPolicy, update func(context.Context) (map[string]interface{}, error)) (map[string]interface{}, error) {
 	opCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	deadline, _ := opCtx.Deadline()
-	return helper.RetryWithPolicy(opCtx, retryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
-		return update(opCtx)
+	var lastErrMu sync.Mutex
+	var lastErr error
+	response, err := helper.RetryWithPolicy(opCtx, retryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
+		resp, callErr := update(opCtx)
+		if callErr != nil {
+			lastErrMu.Lock()
+			lastErr = callErr
+			lastErrMu.Unlock()
+		}
+		return resp, callErr
 	})
+	if err != nil && errors.Is(err, context.DeadlineExceeded) {
+		lastErrMu.Lock()
+		observed := lastErr
+		lastErrMu.Unlock()
+		if observed != nil {
+			err = fmt.Errorf("%w (last API error: %v)", err, observed)
+		}
+	}
+	return response, err
 }
 
 func esaOriginProtectionReadWithContext(ctx context.Context, timeout time.Duration, d *schema.ResourceData, client *client.AliyunClient) error {
@@ -455,7 +556,7 @@ func esaOriginProtectionReadObjectWithRPC(ctx context.Context, timeout time.Dura
 	query := map[string]interface{}{"SiteId": siteID}
 	var lastErr error
 	var lastErrMu sync.Mutex
-	object, err := helper.RetryWithPolicy(opCtx, retryTimeout(time.Until(deadline)), esaOriginProtectionRecoveryReadPolicy, func() (map[string]interface{}, error) {
+	object, err := helper.RetryWithPolicy(opCtx, retryTimeout(time.Until(deadline)), esaOriginProtectionReadPolicy, func() (map[string]interface{}, error) {
 		object, err := read(opCtx)
 		lastErrMu.Lock()
 		lastErr = err
@@ -595,25 +696,17 @@ func resourceAliCloudEsaOriginProtectionUpdateWithAutoConfirm(ctx context.Contex
 func resourceAliCloudEsaOriginProtectionDelete(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutDelete))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+
 	action := "DeleteOriginProtection"
-	var request map[string]interface{}
-	var response map[string]interface{}
 	query := make(map[string]interface{})
-	var err error
-	request = make(map[string]interface{})
+	request := make(map[string]interface{})
 	request["SiteId"] = d.Id()
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.RpcPost("ESA", "2024-09-10", action, query, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	response, err := esaOriginProtectionRetry(opCtx, client, deadline, esaOriginProtectionDeletePolicy, func(ctx context.Context) (map[string]interface{}, error) {
+		return client.RpcPostWithContext(ctx, "ESA", "2024-09-10", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 

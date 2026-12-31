@@ -1,6 +1,7 @@
 package alikafka
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -8,10 +9,12 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/bssopenapi"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/denverdino/aliyungo/common"
@@ -95,6 +98,11 @@ func ResourceInstance() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validators.StringInSlice([]string{string(common.PrePaid), string(common.PostPaid)}, false),
 				Default:      PostPaid,
+			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'PrePaid' instance. When set to true, the instance is unsubscribed before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a 'PrePaid' instance.",
 			},
 			"spec_type": {
 				Type:     schema.TypeString,
@@ -1459,32 +1467,65 @@ func resourceInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 func resourceInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	alikafkaService := NewAlikafkaService(client)
+	deadline := time.Now().Add(d.Timeout(schema.TimeoutDelete))
+
+	// Pre paid instance can not be released by ReleaseInstance. When
+	// force_delete is enabled, unsubscribe it through BssOpenApi RefundInstance
+	// and wait for the instance to disappear from the instance list.
+	if d.Get("paid_type").(string) == string(PrePaid) {
+		if !d.Get("force_delete").(bool) {
+			return errs.WrapError(errs.Error("'PrePaid' instance cannot be destroyed: set 'force_delete' to true to unsubscribe it before deletion, unsubscribe it in the console, or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+		}
+		if err := refundPrePaidInstance(d, client, deadline); err != nil {
+			if time.Until(deadline) <= 0 {
+				return errs.WrapErrorf(err, "failed to unsubscribe the 'PrePaid' instance within the delete budget; the instance may already be unsubscribed, please run 'terraform destroy' again")
+			}
+			return err
+		}
+		// The refund stops the PrePaid instance immediately (alikafka rejects
+		// ImmediatelyRelease=1) and the product releases it according to its
+		// stop policy. Wait for the expired state within the delete budget so
+		// DeleteInstance can remove the record; once the instance is confirmed
+		// unsubscribed, an asynchronous release beyond the delete budget must
+		// not keep the destroy failing and retaining state.
+		type goneMarker struct{}
+		releaseConf := helper.BuildStateConf([]string{}, []string{"15", "gone"}, time.Until(deadline), 0, func() (interface{}, string, error) {
+			object, describeErr := describeAliKafkaInstanceBeforeDeadline(alikafkaService, d.Id(), deadline)
+			if describeErr != nil {
+				if errs.NotFoundError(describeErr) {
+					return goneMarker{}, "gone", nil
+				}
+				return nil, "", describeErr
+			}
+			return object, fmt.Sprint(object["ServiceStatus"]), nil
+		})
+		released, err := releaseConf.WaitForState()
+		if err != nil {
+			if time.Until(deadline) <= 0 {
+				log.Printf("[WARN] AliKafka instance %s is unsubscribed but has not reached the expired state within the delete budget; its release follows the product stop policy, clearing the Terraform state", d.Id())
+				return nil
+			}
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		}
+		if _, gone := released.(goneMarker); gone {
+			return nil
+		}
+		return deleteAlikafkaInstance(d, client, alikafkaService, deadline)
+	}
 
 	action := "ReleaseInstance"
-	var err error
-	var response map[string]interface{}
 	request := map[string]interface{}{
 		"InstanceId":          d.Id(),
 		"RegionId":            client.RegionId,
 		"ForceDeleteInstance": true,
 	}
 
-	// Pre paid instance can not be release.
-	if d.Get("paid_type").(string) == string(PrePaid) {
-		return errs.WrapError(errs.Error("'Subscription' instance cannot be destroyed: please unsubscribe it in the console or wait for it to expire. To remove it from the state only, run 'terraform state rm'."))
+	releaseRemaining := time.Until(deadline)
+	if releaseRemaining <= 0 {
+		return errs.WrapErrorf(fmt.Errorf("delete budget exhausted"), "failed to delete AliKafka instance %s within the delete budget; please run 'terraform destroy' again", d.Id())
 	}
-
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
-		response, err = client.RpcPost("alikafka", "2019-09-16", action, nil, request, false)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"ONS_SYSTEM_FLOW_CONTROL"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	response, err := helper.RetryWithPolicy(context.Background(), deleteStageRetryBudget(client, releaseRemaining), deleteRetryPolicy().WithExtraCodes("ONS_SYSTEM_FLOW_CONTROL"), func() (map[string]interface{}, error) {
+		return client.RpcPost("alikafka", "2019-09-16", action, nil, request, false)
 	})
 	logs.AddDebug(action, response, request)
 
@@ -1496,43 +1537,197 @@ func resourceInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 		return errs.WrapError(fmt.Errorf("%s failed, response: %v", action, response))
 	}
 
-	stateConf := helper.BuildStateConf([]string{}, []string{"15"}, d.Timeout(schema.TimeoutDelete), 5*time.Second, alikafkaService.AliKafkaInstanceStateRefreshFunc(d.Id(), "ServiceStatus", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"15"}, time.Until(deadline), 5*time.Second, instanceStateRefreshUntil(alikafkaService, d.Id(), "ServiceStatus", deadline))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
-	action = "DeleteInstance"
-	request = map[string]interface{}{
+	return deleteAlikafkaInstance(d, client, alikafkaService, deadline)
+}
+
+// deleteRetryPolicy keeps the delete-stage writes retrying every retryable
+// failure (throttling, transient infrastructure, message-class and structured
+// 5xx) until the shared delete deadline instead of stopping at the fixed
+// write-policy retry counts.
+func deleteRetryPolicy() helper.RetryPolicy {
+	return helper.DefaultWritePolicy().WithExtraRetryable(func(err error) bool {
+		return helper.ClassifyRetryError(err, nil) != helper.RetryClassNonRetryable
+	})
+}
+
+// deleteStageRetryBudget bounds a delete stage by the remaining shared delete
+// budget even when a configured max_retry_timeout exceeds it.
+func deleteStageRetryBudget(client *client.AliyunClient, remaining time.Duration) time.Duration {
+	if remaining <= 0 {
+		return 0
+	}
+	budget := client.GetRetryTimeout(remaining)
+	if budget <= 0 || budget > remaining {
+		return remaining
+	}
+	return budget
+}
+
+// deleteAlikafkaInstance calls DeleteInstance for an instance that has reached
+// the released state and waits until it disappears from the instance list.
+func deleteAlikafkaInstance(d *schema.ResourceData, client *client.AliyunClient, alikafkaService *AlikafkaService, deadline time.Time) error {
+	remaining := time.Until(deadline)
+	if remaining <= 0 {
+		return errs.WrapErrorf(fmt.Errorf("delete budget exhausted"), "failed to delete AliKafka instance %s within the delete budget; please run 'terraform destroy' again", d.Id())
+	}
+	action := "DeleteInstance"
+	request := map[string]interface{}{
 		"InstanceId": d.Id(),
 		"RegionId":   client.RegionId,
 	}
-
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), func() *retry.RetryError {
-		response, err = client.RpcPost("alikafka", "2019-09-16", action, nil, request, false)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	response, err := helper.RetryWithPolicy(context.Background(), deleteStageRetryBudget(client, remaining), deleteRetryPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("alikafka", "2019-09-16", action, nil, request, false)
 	})
 	logs.AddDebug(action, response, request)
-
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
-
 	if fmt.Sprint(response["Success"]) == "false" {
 		return errs.WrapError(fmt.Errorf("%s failed, response: %v", action, response))
 	}
-
-	stateConf = helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, alikafkaService.AliKafkaInstanceStateRefreshFunc(d.Id(), "ServiceStatus", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{}, time.Until(deadline), 0, instanceStateRefreshUntil(alikafkaService, d.Id(), "ServiceStatus", deadline))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
+	return nil
+}
 
+// describeAliKafkaInstanceBeforeDeadline reads one instance with the retry loop
+// and the request itself bounded by the remaining delete budget, so a failing
+// read cannot outlive the delete deadline.
+func describeAliKafkaInstanceBeforeDeadline(alikafkaService *AlikafkaService, id string, deadline time.Time) (map[string]interface{}, error) {
+	if time.Until(deadline) <= 0 {
+		return nil, fmt.Errorf("delete budget exhausted before describing AliKafka instance %s", id)
+	}
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	defer cancel()
+	return alikafkaService.DescribeAliKafkaInstanceWithContext(ctx, id)
+}
+
+func instanceStateRefreshUntil(alikafkaService *AlikafkaService, id, attribute string, deadline time.Time) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := describeAliKafkaInstanceBeforeDeadline(alikafkaService, id, deadline)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		return object, fmt.Sprint(object[attribute]), nil
+	}
+}
+
+// refundPrePaidInstance unsubscribes a PrePaid instance through the
+// BssOpenApi RefundInstance API with ImmediatelyRelease=0 (alikafka rejects
+// ImmediatelyRelease=1 with InvalidParameter; 0 stops the instance immediately
+// and the product releases it according to its stop policy). The billing
+// identity (ProductCode/ProductType) is read back from the billing entry
+// instead of being guessed from configuration, so international commodities
+// are refunded with their actual product type. The billing lookup, the
+// confirmation read and the refund call consume the same delete deadline: each
+// stage is bound to the remaining budget and an abandoned attempt is cancelled
+// at the deadline instead of continuing on its own retry loop. It is idempotent:
+// an absent or already-refunding instance succeeds so a repeated destroy does
+// not fail. Any other refund failure is returned and retains the Terraform
+// state.
+func refundPrePaidInstance(d *schema.ResourceData, client *client.AliyunClient, deadline time.Time) error {
+	action := "RefundInstance"
+	alikafkaService := NewAlikafkaService(client)
+	billingService := bssopenapi.NewBssOpenApiService(client)
+	billingRemaining := time.Until(deadline)
+	if billingRemaining <= 0 {
+		return fmt.Errorf("delete budget exhausted before querying the AliKafka billing identity of %s", d.Id())
+	}
+	billingBudget := deleteStageRetryBudget(client, billingRemaining)
+	if billingBudget <= 0 {
+		return fmt.Errorf("delete budget exhausted before querying the AliKafka billing identity of %s", d.Id())
+	}
+	billingCtx, cancelBilling := context.WithTimeout(context.Background(), billingBudget)
+	defer cancelBilling()
+	billing, err := helper.RetryWithPolicy(billingCtx, 0, helper.DefaultReadPolicy().WithExtraCodes("SystemBusyError"), func() (map[string]interface{}, error) {
+		return billingService.QueryAvailableInstancesWithoutProductTypeWithContext(billingCtx, d.Id(), "", "alikafka", "alikafka")
+	})
+	if err != nil {
+		if time.Until(deadline) <= 0 {
+			return errs.WrapErrorf(err, "failed to confirm the AliKafka billing identity before refunding %s within the delete budget", d.Id())
+		}
+		// Any billing-query failure is ambiguous: the instance may already be
+		// released (its billing row is gone) or the billing identity may be
+		// unresolvable. Confirm with the instance API; only a confirmed absent
+		// instance is a successful (idempotent) destroy.
+		if _, describeErr := describeAliKafkaInstanceBeforeDeadline(alikafkaService, d.Id(), deadline); describeErr != nil {
+			if errs.NotFoundError(describeErr) {
+				return nil
+			}
+			return errs.WrapErrorf(describeErr, "failed to confirm the absence of AliKafka instance %s after a billing query error", d.Id())
+		}
+		return errs.WrapErrorf(err, "failed to confirm the AliKafka billing identity before refunding %s", d.Id())
+	}
+	productCode, _ := billing["ProductCode"].(string)
+	productType, _ := billing["ProductType"].(string)
+	subscriptionType, _ := billing["SubscriptionType"].(string)
+	if productCode == "" || productType == "" || subscriptionType != "Subscription" {
+		return fmt.Errorf("cannot confirm the AliKafka billing identity before refunding %s: ProductCode=%q ProductType=%q SubscriptionType=%q", d.Id(), productCode, productType, subscriptionType)
+	}
+	if status, _ := billing["Status"].(string); status == "Expired" {
+		// A previous refund (or expiry) already unsubscribed the instance; skip
+		// the refund call and let the caller remove the released instance.
+		return nil
+	}
+
+	request := map[string]interface{}{
+		"InstanceId":         d.Id(),
+		"ClientToken":        helper.BuildClientToken(action),
+		"ImmediatelyRelease": "0",
+		"ProductCode":        productCode,
+		"ProductType":        productType,
+	}
+	var endpoint string
+	siteCorrected := false
+	refundPolicy := deleteRetryPolicy().WithExtraCodes("SystemBusyError", "ResourceStatusError").
+		WithExtraRetryable(func(err error) bool {
+			if siteCorrected || client.IsInternationalAccount() || !errs.IsExpectedErrors(err, []string{"NotApplicable"}) {
+				return false
+			}
+			siteCorrected = true
+			endpoint = config.BssOpenAPIEndpointInternational
+			return true
+		})
+	refundRemaining := time.Until(deadline)
+	if refundRemaining <= 0 {
+		return fmt.Errorf("delete budget exhausted before unsubscribing the AliKafka instance %s", d.Id())
+	}
+	response, err := helper.RetryWithPolicy(context.Background(), deleteStageRetryBudget(client, refundRemaining), refundPolicy, func() (map[string]interface{}, error) {
+		return client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, false, endpoint)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		// An already-refunding instance means the refund has been accepted.
+		if errs.IsExpectedErrors(err, []string{"ExistRefundingOrderError"}) {
+			return nil
+		}
+		if errs.IsExpectedErrors(err, []string{"ResourceNotExists"}) {
+			if time.Until(deadline) <= 0 {
+				return errs.WrapErrorf(err, "failed to confirm the absence of AliKafka instance %s within the delete budget", d.Id())
+			}
+			// ResourceNotExists is ambiguous: the instance may already be gone,
+			// or the ProductCode/ProductType may match no billing row of the
+			// still-existing instance. Only a confirmed absence is a success.
+			if _, describeErr := describeAliKafkaInstanceBeforeDeadline(alikafkaService, d.Id(), deadline); describeErr != nil {
+				if errs.NotFoundError(describeErr) {
+					return nil
+				}
+				return errs.WrapErrorf(describeErr, "failed to confirm the absence of AliKafka instance %s after a ResourceNotExists RefundInstance response", d.Id())
+			}
+			return errs.WrapErrorf(err, "RefundInstance for AliKafka instance %s returned ResourceNotExists while the instance still exists: check that ProductCode (%s) and ProductType (%s) match the instance billing record", d.Id(), productCode, productType)
+		}
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
 	return nil
 }
 

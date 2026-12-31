@@ -1,6 +1,8 @@
 package pai
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"time"
@@ -27,6 +29,16 @@ func resourceAliCloudPaiService() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
+		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
+			if !d.NewValueKnown("service_config") {
+				return d.SetNewComputed("service_config_labels_origin")
+			}
+			serviceConfig, _ := d.Get("service_config").(string)
+			if paiServiceConfigHasLabels(serviceConfig) {
+				return d.SetNew("service_config_labels_origin", paiServiceConfigLabelsOriginConfigured)
+			}
+			return d.SetNew("service_config_labels_origin", paiServiceConfigLabelsOriginDerived)
+		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
 			Update: schema.DefaultTimeout(16 * time.Minute),
@@ -50,13 +62,28 @@ func resourceAliCloudPaiService() *schema.Resource {
 				Required:     true,
 				ValidateFunc: validation.StringIsJSON,
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					origin, _ := d.Get("service_config_labels_origin").(string)
+					if origin == paiServiceConfigLabelsOriginDerived && paiServiceConfigHasLabels(new) {
+						return false
+					}
 					equal, _ := helper.CompareJsonTemplateAreEquivalent(old, new)
-					return equal
+					if equal {
+						return true
+					}
+					if origin != paiServiceConfigLabelsOriginDerived {
+						return false
+					}
+					oldTags, _ := d.GetChange("tags")
+					return paiServiceConfigEquivalentIgnoringTagLabels(old, new, paiServiceConfigTagsMap(oldTags))
 				},
 				StateFunc: func(v interface{}) string {
 					jsonString, _ := validators.NormalizeJsonString(v)
 					return jsonString
 				},
+			},
+			"service_config_labels_origin": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"service_uid": {
 				Type:     schema.TypeString,
@@ -153,12 +180,102 @@ func resourceAliCloudPaiServiceRead(d *schema.ResourceData, meta interface{}) er
 
 	e := jsonata.MustCompile("$merge($map($.Labels, function($v, $k) {{$lookup($v, \"LabelKey\"): $lookup($v, \"LabelValue\")}}))")
 	evaluation, _ := e.Eval(objectRaw)
-	d.Set("tags", tags.TagsToMap(evaluation))
+	tagsMap := tags.TagsToMap(evaluation)
+	d.Set("tags", tagsMap)
 	e = jsonata.MustCompile("$.ServiceConfig")
 	evaluation, _ = e.Eval(objectRaw)
+	if remoteServiceConfig, ok := evaluation.(string); ok {
+		origin, _ := d.Get("service_config_labels_origin").(string)
+		if origin == "" {
+			if paiServiceConfigHasLabels(remoteServiceConfig) {
+				origin = paiServiceConfigLabelsOriginConfigured
+			} else {
+				origin = paiServiceConfigLabelsOriginDerived
+			}
+		}
+		d.Set("service_config_labels_origin", origin)
+	}
 	d.Set("service_config", evaluation)
 
 	return nil
+}
+
+const (
+	paiServiceConfigLabelsOriginConfigured = "configured"
+	paiServiceConfigLabelsOriginDerived    = "derived"
+)
+
+// EAS mirrors service tags into service_config.labels, so labels that mirror the resource tags,
+// optionally alongside ignored system labels, can be server-derived.
+func paiServiceConfigLabelsMatchTags(labels interface{}, tagsMap map[string]interface{}) bool {
+	labelsMap, ok := labels.(map[string]interface{})
+	if !ok {
+		return false
+	}
+	for key, tagValue := range tagsMap {
+		labelValue, exists := labelsMap[key]
+		if !exists {
+			return false
+		}
+		labelString, labelOK := labelValue.(string)
+		tagString, tagOK := tagValue.(string)
+		if !labelOK || !tagOK || labelString != tagString {
+			return false
+		}
+	}
+	for key, labelValue := range labelsMap {
+		if _, exists := tagsMap[key]; exists {
+			continue
+		}
+		if !tags.TagIgnored(key, labelValue) {
+			return false
+		}
+	}
+	return true
+}
+
+func paiServiceConfigTagsMap(value interface{}) map[string]interface{} {
+	if tagsMap, ok := value.(map[string]interface{}); ok {
+		return tagsMap
+	}
+	return map[string]interface{}{}
+}
+
+func paiServiceConfigHasLabels(serviceConfig string) bool {
+	var parsed map[string]interface{}
+	if json.Unmarshal([]byte(serviceConfig), &parsed) != nil {
+		return false
+	}
+	labels, exists := parsed["labels"]
+	if !exists || labels == nil {
+		return false
+	}
+	switch value := labels.(type) {
+	case map[string]interface{}:
+		return len(value) > 0
+	case []interface{}:
+		return len(value) > 0
+	default:
+		return true
+	}
+}
+
+func paiServiceConfigEquivalentIgnoringTagLabels(old, new string, tagsMap map[string]interface{}) bool {
+	var oldConfig, newConfig map[string]interface{}
+	if json.Unmarshal([]byte(old), &oldConfig) != nil || json.Unmarshal([]byte(new), &newConfig) != nil {
+		return false
+	}
+	labels, exists := oldConfig["labels"]
+	if !exists || !paiServiceConfigLabelsMatchTags(labels, tagsMap) {
+		return false
+	}
+	delete(oldConfig, "labels")
+	oldNormalized, err := json.Marshal(oldConfig)
+	if err != nil {
+		return false
+	}
+	equal, _ := helper.CompareJsonTemplateAreEquivalent(string(oldNormalized), new)
+	return equal
 }
 
 func resourceAliCloudPaiServiceUpdate(d *schema.ResourceData, meta interface{}) error {
@@ -289,6 +406,14 @@ func resourceAliCloudPaiServiceUpdate(d *schema.ResourceData, meta interface{}) 
 		paiServiceV2 := PaiServiceV2{client}
 		if err := paiServiceV2.SetResourceTags(d, "service"); err != nil {
 			return errs.WrapError(err)
+		}
+	}
+	if d.IsNewResource() || d.HasChange("service_config") {
+		serviceConfig, _ := d.Get("service_config").(string)
+		if paiServiceConfigHasLabels(serviceConfig) {
+			d.Set("service_config_labels_origin", paiServiceConfigLabelsOriginConfigured)
+		} else {
+			d.Set("service_config_labels_origin", paiServiceConfigLabelsOriginDerived)
 		}
 	}
 	return resourceAliCloudPaiServiceRead(d, meta)

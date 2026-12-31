@@ -133,7 +133,7 @@ The following arguments are supported:
 
 * `zone_id` - (Required, ForceNew, String) The name of the Private Zone Record.
 * `vpc_ids` - (Optional, Computed, Conflict with `vpcs`, Set) The id List of the VPC with the same region, for example:["vpc-1","vpc-2"].
-* `vpcs` - (Optional, Computed, Conflict with `vpc_ids`, Available since v1.62.1) See [`vpcs`](#vpcs) below.Recommend to use `vpcs`.
+* `vpcs` - (Optional, Computed, Conflict with `vpc_ids`, List, Available since v1.62.1) See [`vpcs`](#vpcs) below.Recommend to use `vpcs`.
 * `lang` - (Optional, ForceNew, String, Available since v1.62.1) The language of code.
 * `user_client_ip` - (Optional, ForceNew, String, Available since v1.62.1) The user custom IP address.
 

@@ -47,7 +47,7 @@ The following arguments are supported:
 * `default_quota` - (Optional, String) Used to implement computing resource allocation. Valid values: `subQuota` Nickname
 If the calculation Quota is not specified, the default Quota resource will be consumed by jobs initiated by the project. For more information about computing resource usage, see [Computing Resource Usage](https://www.alibabacloud.com/help/en/maxcompute/user-guide/use-of-computing-resources).
 * `ip_white_list` - (Optional, List) IP whitelist See [`ip_white_list`](#ip_white_list) below.
-* `is_logical` - (Optional, String) Whether to logically delete. Default value: `true`. Value: (ture/false),
+* `is_logical` - (Optional, String) Whether to logically delete. Defaults to `true`. Valid values: `true`, `false`.
 
   -> **NOTE:** -- ture: In this case, the project status will be changed to' deleting' and completely deleted after 14 days. -- false: delete immediately, that is, completely deleted and permanently irrecoverable.
 
@@ -55,7 +55,7 @@ If the calculation Quota is not specified, the default Quota resource will be co
 * `project_name` - (Optional, ForceNew, Computed, String) The name begins with a letter, containing letters, digits, and underscores (_). It can be 3 to 28 characters in length and is globally unique.
 * `properties` - (Optional, Computed, List) Project base attributes See [`properties`](#properties) below.
 * `security_properties` - (Optional, Computed, List) Security-related attributes See [`security_properties`](#security_properties) below.
-* `status` - (Optional, Computed, String) The project status. Default value: `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING) Valid values: `AVAILABLE`, `READONLY`, `DELETING`, `FROZEN`.
+* `status` - (Optional, Computed, String) The project status. Defaults to `AVAILABLE`. Valid values: `AVAILABLE`, `READONLY`, `DELETING`, `FROZEN`.
 * `three_tier_model` - (Optional, Computed, Bool, Available since v1.253.0) Indicates whether data storage by schema is supported. Valid values:
   - `true`: supported.
 * `tags` - (Optional, Map) The tag of the resource
@@ -100,7 +100,7 @@ Shorten the backup cycle: The system will automatically delete backup data that 
 Unit: scan volume (GB)* complexity.
 * `table_lifecycle` - (Optional, Computed, List) Set whether the lifecycle of the table in the project needs to be configured, that is, set the ODPS. table.lifecycle property, See [`table_lifecycle`](#properties-table_lifecycle) below.
 * `timezone` - (Optional, Computed, String) Project time zone, example value: Asia/Shanghai
-* `type_system` - (Optional, String) Data type version. Value:(1/2/hive)
+* `type_system` - (Optional, String) Data type version. Valid values: `1`, `2`, `hive`.
 1: The original MaxCompute type system.
 2: New type system introduced by MaxCompute 2.0.
 hive: the type system of the Hive compatibility mode introduced by MaxCompute 2.0.
@@ -112,7 +112,7 @@ hive: the type system of the Hive compatibility mode introduced by MaxCompute 2.
 The properties-encryption supports the following:
 
 * `algorithm` - (Optional, String) The encryption algorithm supported by the key, including AES256, AESCTR, and RC4.
-* `enable` - (Optional, Bool) Only enable function is supported. Value: (true)
+* `enable` - (Optional, Bool) Only enable function is supported. Valid values: `true`.
 
   -> **NOTE:** cannot be turned off after the function is turned on
 

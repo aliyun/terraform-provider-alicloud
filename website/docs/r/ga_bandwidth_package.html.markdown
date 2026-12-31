@@ -49,22 +49,22 @@ The following arguments are supported:
 * `bandwidth_type` - (Optional, String) The bandwidth type of the bandwidth. Valid values: `Advanced`, `Basic`, `Enhanced`. If `type` is set to `Basic`, this parameter is required.
 
   -> **NOTE:** At present, only basic can be configured to enhanced, but not enhanced and advanced to other types of accelerated bandwidth.
-* `payment_type` - (Optional, ForceNew, String) The payment type of the bandwidth. Default value: `Subscription`. Valid values: `PayAsYouGo`, `Subscription`.
+* `payment_type` - (Optional, ForceNew, String) The payment type of the bandwidth. Defaults to `Subscription`. Valid values: `PayAsYouGo`, `Subscription`.
 * `billing_type` - (Optional, ForceNew, String) The billing type. Valid values: `PayBy95`, `PayByTraffic`.
 
   -> **NOTE:** `billing_type` is valid only when `payment_type` is set to `PayAsYouGo`.
 * `ratio` - (Optional, ForceNew, Int) The minimum percentage for the pay-by-95th-percentile metering method. Valid values: `30` to `100`.
 
   -> **NOTE:** `ratio` is valid only when `billing_type` is set to `PayBy95`.
-* `cbn_geographic_region_ida` - (Optional, ForceNew, Computed, String) Interworking area A of cross domain acceleration package. Only international stations support returning this parameter. Default value: `China-mainland`.
-* `cbn_geographic_region_idb` - (Optional, ForceNew, Computed, String) Interworking area B of cross domain acceleration package. Only international stations support returning this parameter. Default value: `Global`.
+* `cbn_geographic_region_ida` - (Optional, ForceNew, Computed, String) Interworking area A of cross domain acceleration package. Only international stations support returning this parameter. Defaults to `China-mainland`.
+* `cbn_geographic_region_idb` - (Optional, ForceNew, Computed, String) Interworking area B of cross domain acceleration package. Only international stations support returning this parameter. Defaults to `Global`.
 * `auto_pay` - (Optional, Bool) Whether to pay automatically. Valid values:
   - `false`: If automatic payment is not enabled, you need to go to the order center to complete the payment after the order is generated.
   - `true`: Enable automatic payment, automatic payment order.
 * `duration` - (Optional, String) The subscription duration.
 
   -> **NOTE:** The ForceNew attribute has be removed from version 1.148.0. If `payment_type` is set to `Subscription`, this parameter is required.
-* `auto_use_coupon` - (Optional, Bool) Whether use vouchers. Default value: `false`. Valid values:
+* `auto_use_coupon` - (Optional, Bool) Whether use vouchers. Defaults to `false`. Valid values:
   - `false`: Not used.
   - `true`: Use.
 * `renewal_status` - (Optional, Computed, String, Available since v1.169.0) Whether to renew a bandwidth packet. automatically or not. Valid values:

@@ -72,8 +72,8 @@ resource "alicloud_vpc_ipv6_address" "default" {
 
 The following arguments are supported:
 
-* `address_type` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The type of the IPv6 address. Value:
-  - `IPv6Address` (default): indicates that the current instance is a single IPv6 address.
+* `address_type` - (Optional, ForceNew, Computed, String, Available since v1.245.0) The type of the IPv6 address. Defaults to `IPv6Address`. Valid values:
+  - `IPv6Address`: indicates that the current instance is a single IPv6 address.
   - `IPv6Prefix`: indicates that the current instance is a contiguous block of IPv6 addresses.
 * `ipv6_address` - (Optional, ForceNew, Computed, String) IPv6 address
 * `ipv6_address_description` - (Optional, String) The description of the IPv6 Address. The description must be 2 to 256 characters in length. It cannot start with http:// or https://.

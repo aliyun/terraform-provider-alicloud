@@ -341,6 +341,135 @@ func TestAccAliCloudBastionhostUser_basic0(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudBastionhostUser_statusNoDrift(t *testing.T) {
+	var v map[string]interface{}
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	resourceId := "alicloud_bastionhost_user.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudBastionhostUserMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return bastionhost.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeBastionhostUser")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sbastionhostuser%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudBastionhostUserBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			// status is configured as Normal from creation, mirroring the
+			// customer configuration on AD/LDAP-synced users.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"user_name":   fmt.Sprintf("tf-testAccLocal-%d", rand),
+					"source":      "Local",
+					"instance_id": "${local.instance_id}",
+					"password":    "tf-testAcc-oAupFqRaH24MdOSrsIKsu3qw",
+					"status":      "Normal",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"user_name":   fmt.Sprintf("tf-testAccLocal-%d", rand),
+						"source":      "Local",
+						"instance_id": acctest.CHECKSET,
+						"password":    "tf-testAcc-oAupFqRaH24MdOSrsIKsu3qw",
+						"status":      "Normal",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true, ImportStateVerifyIgnore: []string{"password"},
+			},
+			// Re-apply with an unrelated change while status stays Normal; the
+			// step's empty follow-up plan asserts no perpetual status drift.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"user_name":   fmt.Sprintf("tf-testAccLocal-%d", rand),
+					"source":      "Local",
+					"instance_id": "${local.instance_id}",
+					"password":    "tf-testAcc-oAupFqRaH24MdOSrsIKsu3qw",
+					"status":      "Normal",
+					"comment":     "tf-testAccStatusNoDrift-comment",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"user_name":   fmt.Sprintf("tf-testAccLocal-%d", rand),
+						"source":      "Local",
+						"instance_id": acctest.CHECKSET,
+						"password":    "tf-testAcc-oAupFqRaH24MdOSrsIKsu3qw",
+						"status":      "Normal",
+						"comment":     "tf-testAccStatusNoDrift-comment",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true, ImportStateVerifyIgnore: []string{"password"},
+			},
+			// A legacy configuration that still pins the server-managed
+			// RemoteDNChanged keeps validating (R-COMPAT-01) and must not
+			// produce a diff nor leave the collapsed lock state: this step's
+			// empty follow-up plan asserts the no-drift guarantee.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"user_name":   fmt.Sprintf("tf-testAccLocal-%d", rand),
+					"source":      "Local",
+					"instance_id": "${local.instance_id}",
+					"password":    "tf-testAcc-oAupFqRaH24MdOSrsIKsu3qw",
+					"status":      "RemoteDNChanged",
+					"comment":     "tf-testAccStatusNoDrift-comment",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"user_name":   fmt.Sprintf("tf-testAccLocal-%d", rand),
+						"source":      "Local",
+						"instance_id": acctest.CHECKSET,
+						"password":    "tf-testAcc-oAupFqRaH24MdOSrsIKsu3qw",
+						"status":      "Normal",
+						"comment":     "tf-testAccStatusNoDrift-comment",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true, ImportStateVerifyIgnore: []string{"password"},
+			},
+			// Unsetting an explicit Normal status must not produce a diff either.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"user_name":   fmt.Sprintf("tf-testAccLocal-%d", rand),
+					"source":      "Local",
+					"instance_id": "${local.instance_id}",
+					"password":    "tf-testAcc-oAupFqRaH24MdOSrsIKsu3qw",
+					"comment":     "tf-testAccStatusNoDrift-comment",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"user_name":   fmt.Sprintf("tf-testAccLocal-%d", rand),
+						"source":      "Local",
+						"instance_id": acctest.CHECKSET,
+						"password":    "tf-testAcc-oAupFqRaH24MdOSrsIKsu3qw",
+						"comment":     "tf-testAccStatusNoDrift-comment",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true, ImportStateVerifyIgnore: []string{"password"},
+			},
+		},
+	})
+}
+
 func TestAccAliCloudBastionhostUser_basic1(t *testing.T) {
 	var v map[string]interface{}
 	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)

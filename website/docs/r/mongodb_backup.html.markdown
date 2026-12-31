@@ -81,7 +81,7 @@ resource "alicloud_mongodb_backup" "default" {
 
 The following arguments are supported:
 
-* `backup_method` - (Optional, ForceNew, String) Backup Method. Valid values: `Snapshot`, `Physical`, `Logical`. Default value: `Physical`.
+* `backup_method` - (Optional, ForceNew, String) Backup Method. Defaults to `Physical`. Valid values: `Snapshot`, `Physical`, `Logical`.
 * `backup_retention_period` - (Optional, ForceNew, Int) Backup retention days. Valid values: `7` - `730`, `-1` (Long-term retention). Not passing means consistent with the default backup policy.
 * `db_instance_id` - (Required, ForceNew, String) The ID of the MongoDB instance.
 

@@ -195,7 +195,7 @@ The following arguments are supported:
 * `accelerator_id` - (Required, ForceNew, String) The ID of the Global Accelerator instance to which the endpoint group will be added.
 * `listener_id` - (Required, ForceNew, String) The ID of the listener that is associated with the endpoint group.
 * `endpoint_group_region` - (Required, ForceNew, String) The ID of the region where the endpoint group is deployed.
-* `endpoint_group_type` - (Optional, ForceNew, Computed, String) The endpoint group type. Default value: `default`. Valid values: `default`, `virtual`.
+* `endpoint_group_type` - (Optional, ForceNew, Computed, String) The endpoint group type. Defaults to `default`. Valid values: `default`, `virtual`.
 
   -> **NOTE:** Currently, only `HTTP` or `HTTPS` protocol listener can directly create a `virtual` Endpoint Group. If it is `TCP` protocol listener, and you want to create a `virtual` Endpoint Group, please ensure that the `default` Endpoint Group has been created.
 * `endpoint_request_protocol` - (Optional, Computed, String) The protocol that is used by the backend server. Valid values: `HTTP`, `HTTPS`.
@@ -216,7 +216,7 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.223.0, `health_check_protocol` can be set to `TCP`, `HTTP`, `HTTPS`.
 * `health_check_interval_seconds` - (Optional, Int) The interval between two consecutive health checks. Unit: seconds.
-* `threshold_count` - (Optional, Computed, Int) The number of consecutive failed heath checks that must occur before the endpoint is deemed unhealthy. Default value: `3`.
+* `threshold_count` - (Optional, Computed, Int) The number of consecutive failed heath checks that must occur before the endpoint is deemed unhealthy. Defaults to `3`.
 * `traffic_percentage` - (Optional, Int) The weight of the endpoint group when the corresponding listener is associated with multiple endpoint groups.
 * `name` - (Optional, String) The name of the endpoint group.
 * `description` - (Optional, String) The description of the endpoint group.
@@ -250,10 +250,10 @@ The endpoint_configurations supports the following:
 * `sub_address` - (Optional, Computed, String, Available since v1.232.0) The private IP address of the ENI.
 
   -> **NOTE:** `sub_address` is valid only when `type` is set to `ENI`.
-* `enable_proxy_protocol` - (Optional, Bool, Available since v1.207.1) Specifies whether to preserve client IP addresses by using the ProxyProtocol module. Default Value: `false`. Valid values:
+* `enable_proxy_protocol` - (Optional, Bool, Available since v1.207.1) Specifies whether to preserve client IP addresses by using the ProxyProtocol module. Defaults to `false`. Valid values:
   - `true`: preserves client IP addresses by using the ProxyProtocol module.
   - `false`: does not preserve client IP addresses by using the ProxyProtocol module.
-* `enable_clientip_preservation` - (Optional, Computed, Bool) Indicates whether client IP addresses are reserved. Default Value: `false`. Valid values:
+* `enable_clientip_preservation` - (Optional, Computed, Bool) Indicates whether client IP addresses are reserved. Defaults to `false`. Valid values:
   - `true`: Client IP addresses are reserved.
   - `false`: Client IP addresses are not reserved.
 * `vpc_id` - (Optional, String, Available since v1.262.0) The ID of the Virtual Private Cloud (VPC). This parameter is required only when the endpoint type is set to IpTarget.

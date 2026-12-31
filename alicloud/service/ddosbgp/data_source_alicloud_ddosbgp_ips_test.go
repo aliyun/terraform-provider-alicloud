@@ -12,7 +12,6 @@ import (
 
 func TestAccAliCloudDdosbgpIpsDataSource(t *testing.T) {
 	rand := tfacctest.RandInt()
-	acctest.CheckoutSupportedRegions(t, true, config.DdosBgpSupportRegions)
 	idsConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAlicloudDdosbgpIpsDataSourceName(rand, map[string]string{
 			"ids": `["${alicloud_ddosbgp_ip.default.id}"]`,
@@ -76,6 +75,7 @@ func TestAccAliCloudDdosbgpIpsDataSource(t *testing.T) {
 	}
 
 	preCheck := func() {
+		acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		acctest.PreCheck(t)
 	}
 	alicloudDdosbgpIpsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, statusConf, productNameConf, allConf)

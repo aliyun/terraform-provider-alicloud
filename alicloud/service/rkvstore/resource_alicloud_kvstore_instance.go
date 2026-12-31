@@ -33,7 +33,7 @@ func ResourceAliCloudKvstoreInstance() *schema.Resource {
 		Read:          ResourceAliCloudKvstoreInstanceRead,
 		Update:        ResourceAliCloudKvstoreInstanceUpdate,
 		Delete:        ResourceAliCloudKvstoreInstanceDelete,
-		CustomizeDiff: kvstoreBackupLogDiff,
+		CustomizeDiff: kvstoreInstanceResourceCustomizeDiff,
 		Importer: &schema.ResourceImporter{
 			State: func(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
 				// force_upgrade and order_type are operation-intent parameters
@@ -123,9 +123,10 @@ func ResourceAliCloudKvstoreInstance() *schema.Resource {
 				Computed: true,
 			},
 			"bandwidth": {
-				Type:     schema.TypeInt,
-				Optional: true,
-				Computed: true,
+				Type:             schema.TypeInt,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: kvstoreBandwidthDiffSuppressFunc,
 			},
 			"bandwidth_burst": {
 				Type:     schema.TypeBool,
@@ -208,6 +209,11 @@ func ResourceAliCloudKvstoreInstance() *schema.Resource {
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					return !d.IsNewResource()
 				},
+			},
+			"force_delete": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "Used to forcibly delete a 'PrePaid' instance. When set to true, the instance is converted to 'PostPaid' before deletion, which settles the remaining subscription period. Set this explicitly when you need to destroy a PrePaid instance.",
 			},
 			"global_instance_id": {
 				Type:     schema.TypeString,
@@ -753,6 +759,62 @@ func kvstorePrivateEndpoint(netInfoList []interface{}) (connectionString string,
 	return
 }
 
+// kvstoreInstanceResourceCustomizeDiff chains the backup-log plan deferral and the
+// bandwidth plan convergence so a single CustomizeDiff slot keeps both behaviors.
+func kvstoreInstanceResourceCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+	if err := kvstoreBackupLogDiff(ctx, diff, meta); err != nil {
+		return err
+	}
+	return kvstoreInstanceCustomizeDiff(ctx, diff, meta)
+}
+
+// kvstoreInstanceCustomizeDiff marks bandwidth as computed whenever a plan already changes a
+// field that affects the total intranet bandwidth while additional_bandwidth is managed.
+func kvstoreInstanceCustomizeDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	rawConfig := diff.GetRawConfig()
+	additionalConfigured := additionalBandwidthConfiguredFromRawConfig(rawConfig)
+	additionalUnknown := additionalBandwidthUnknownFromRawConfig(rawConfig)
+	if !additionalConfigured && !additionalUnknown {
+		return nil
+	}
+	if kvstoreBandwidthConfiguredFromRawConfig(rawConfig) {
+		return nil
+	}
+	if !diff.HasChanges(
+		"additional_bandwidth",
+		"instance_class",
+		"shard_count",
+		"read_only_count",
+		"slave_read_only_count",
+		"replica_count",
+		"slave_replica_count",
+		"zone_id",
+		"availability_zone",
+		"secondary_zone_id",
+		"vswitch_id",
+		"engine_version",
+	) {
+		return nil
+	}
+	if err := diff.SetNewComputed("bandwidth"); err != nil {
+		return fmt.Errorf("marking bandwidth as computed while additional_bandwidth is managed: %w", err)
+	}
+	return nil
+}
+
+// kvstoreShouldApplyBandwidth reports whether Update must send ModifyInstanceBandwidth.
+func kvstoreShouldApplyBandwidth(d *schema.ResourceData) bool {
+	return d.HasChange("bandwidth") && !additionalBandwidthConfigured(d)
+}
+
+// kvstoreBandwidthDiffSuppressFunc keeps bandwidth from planning a permanent diff when it is
+// configured together with additional_bandwidth. additional_bandwidth then governs the total
+// intranet bandwidth, so the ignored bandwidth must not keep proposing a competing value.
+func kvstoreBandwidthDiffSuppressFunc(_ string, _, _ string, d *schema.ResourceData) bool {
+	rawConfig := d.GetRawConfig()
+	return additionalBandwidthConfiguredFromRawConfig(rawConfig) && kvstoreBandwidthConfiguredFromRawConfig(rawConfig)
+}
+
 func ResourceAliCloudKvstoreInstanceRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	r_kvstoreService := R_kvstoreService{client}
@@ -791,7 +853,23 @@ func ResourceAliCloudKvstoreInstanceRead(d *schema.ResourceData, meta interface{
 		d.Set("private_connection_port", privatePort)
 	}
 
-	d.Set("bandwidth", object["Bandwidth"])
+	if fmt.Sprint(object["InstanceType"]) != string(KVStoreMemcache) {
+		intranetAttr, err := r_kvstoreService.DescribeInstanceIntranetAttribute(d.Id())
+		if err != nil {
+			if errs.NotFoundError(err) {
+				log.Printf("[WARN] Keeping the previous bandwidth of %s: %s", d.Id(), err)
+			} else {
+				return errs.WrapError(err)
+			}
+		} else if intranetAttr["IntranetBandwidth"] != nil {
+			d.Set("bandwidth", intranetAttr["IntranetBandwidth"])
+		} else {
+			log.Printf("[WARN] DescribeIntranetAttribute of %s reports no IntranetBandwidth, falling back to the value of DescribeInstanceAttribute", d.Id())
+			d.Set("bandwidth", object["Bandwidth"])
+		}
+	} else {
+		d.Set("bandwidth", object["Bandwidth"])
+	}
 	d.Set("capacity", object["Capacity"])
 
 	// additional_bandwidth is not part of DescribeInstanceAttribute, but DescribeRoleZoneInfo
@@ -2095,7 +2173,7 @@ func ResourceAliCloudKvstoreInstanceUpdate(d *schema.ResourceData, meta interfac
 		"InstanceId": d.Id(),
 	}
 
-	if d.HasChange("bandwidth") {
+	if kvstoreShouldApplyBandwidth(d) {
 		update = true
 
 		if v, ok := d.GetOkExists("bandwidth"); ok {
@@ -2261,7 +2339,12 @@ func ResourceAliCloudKvstoreInstanceDelete(d *schema.ResourceData, meta interfac
 	}
 
 	if fmt.Sprint(instance["ChargeType"]) == string(PrePaid) {
-		return errs.WrapError(errs.Error("'PrePaid' instance cannot be destroyed: please convert it to 'PostPaid' (set payment_type = \"PostPaid\" and re-apply) or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		if !d.Get("force_delete").(bool) {
+			return errs.WrapError(errs.Error("'PrePaid' instance cannot be destroyed: please convert it to 'PostPaid' (set payment_type = \"PostPaid\" and re-apply), set 'force_delete' to true to convert it to 'PostPaid' before deletion, or unsubscribe it in the console. To remove it from the state only, run 'terraform state rm'."))
+		}
+		if err := transformKvstoreInstanceChargeTypeForDelete(d, meta); err != nil {
+			return errs.WrapError(err)
+		}
 	}
 
 	var response map[string]interface{}
@@ -2294,6 +2377,46 @@ func ResourceAliCloudKvstoreInstanceDelete(d *schema.ResourceData, meta interfac
 	}
 
 	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 60*time.Second, r_kvstoreService.KvstoreInstanceStateRefreshFunc(d.Id(), []string{}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+
+	return nil
+}
+
+// transformKvstoreInstanceChargeTypeForDelete converts a PrePaid kvstore instance to PostPaid before force deletion.
+// It mirrors the TransformInstanceChargeType orchestration used by Update, but forces ChargeType to PostPaid
+// so the subsequent DeleteInstance can proceed. The remaining subscription period is settled by the cloud.
+func transformKvstoreInstanceChargeTypeForDelete(d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*tfclient.AliyunClient)
+	r_kvstoreService := R_kvstoreService{client}
+	action := "TransformInstanceChargeType"
+	request := map[string]interface{}{
+		"InstanceId": d.Id(),
+		"RegionId":   client.RegionId,
+		"ChargeType": string(PostPaid),
+		"AutoPay":    true,
+	}
+	_, err := helper.RetryWithPolicy(context.Background(), client.GetRetryTimeout(d.Timeout(schema.TimeoutDelete)), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		response, err := client.RpcPost("R-kvstore", "2015-01-01", action, nil, request, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug(action, response, request)
+		return response, nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	// Wait for the instance to return to Normal after the transform.
+	instanceStatusConf := helper.BuildStateConf([]string{}, []string{"Normal"}, d.Timeout(schema.TimeoutDelete), 10*time.Second, r_kvstoreService.KvstoreInstanceAttributeRefreshFunc(d.Id(), "InstanceStatus"))
+	if _, err := instanceStatusConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+
+	// Verify ChargeType has converged to PostPaid before deletion.
+	stateConf := helper.BuildStateConf([]string{}, []string{string(PostPaid)}, d.Timeout(schema.TimeoutDelete), 10*time.Second, r_kvstoreService.KvstoreInstanceAttributeRefreshFunc(d.Id(), "ChargeType"))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
