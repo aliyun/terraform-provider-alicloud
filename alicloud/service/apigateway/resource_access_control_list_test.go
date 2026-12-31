@@ -11,6 +11,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 // Test ApiGateway AccessControlList. >>> Resource test cases, automatically generated.
@@ -44,6 +45,26 @@ func TestAccAliCloudApiGatewayAccessControlList_basic6378(t *testing.T) {
 						"access_control_list_name": name,
 					}),
 				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"access_control_list_name": name + "r",
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"access_control_list_name": name + "r",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{

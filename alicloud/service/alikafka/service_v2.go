@@ -2,6 +2,7 @@
 package alikafka
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -38,18 +39,8 @@ func (s *AlikafkaServiceV2) DescribeAlikafkaTopic(id string) (object map[string]
 	request["RegionId"] = client.RegionId
 	action := "GetTopicList"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("alikafka", "2019-09-16", action, query, request, true)
-
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"ONS_SYSTEM_FLOW_CONTROL"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	response, err = helper.RetryWithPolicy(context.Background(), time.Minute, alikafkaTopicCallPolicy(helper.DefaultReadPolicy().WithExtraCodes("ONS_SYSTEM_FLOW_CONTROL", "FlowControl", "ONS_SYSTEM_ERROR", "Topic.StatusNotRunning", "BIZ_INSTANCE_CANNOT_OPERATE", "Topic.RebalanceOperationForbidden"), context.Background(), client, parts[0]), func() (map[string]interface{}, error) {
+		return client.RpcPost("alikafka", "2019-09-16", action, query, request, false)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {

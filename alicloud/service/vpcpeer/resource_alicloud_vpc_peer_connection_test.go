@@ -3,9 +3,12 @@ package vpcpeer_test
 import (
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,6 +17,7 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	credential "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
@@ -1189,3 +1193,110 @@ resource "alicloud_vpc" "defaultPcQrL1" {
 }
 
 // Test VpcPeer PeerConnection. <<< Resource test cases, automatically generated.
+
+func vpcPeerConnectionUnitClient(t *testing.T, handler http.HandlerFunc) *tfclient.AliyunClient {
+	t.Helper()
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	endpoints := &sync.Map{}
+	endpoints.Store("vpcpeer", strings.TrimPrefix(server.URL, "http://"))
+	staticCredential, err := credential.NewCredential(new(credential.Config).
+		SetType("access_key").SetAccessKeyId("unit-test-access-key").SetAccessKeySecret("unit-test-secret-key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	clientConfig := &config.Config{
+		AccessKey: "unit-test-access-key", SecretKey: "unit-test-secret-key", Credential: staticCredential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http", AccountId: "123456789012345",
+		Endpoints: endpoints, SignVersion: &sync.Map{}, SkipRegionValidation: true,
+		ClientReadTimeout: 5000, ClientConnectTimeout: 5000,
+	}
+	unitClient, err := tfclient.NewClient(clientConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return unitClient
+}
+
+// Regression for the omitted accepting_ali_uid defect: Create must never send
+// the TypeInt zero value as AcceptingAliUid. Since the defaulting change on
+// master, an omitted accepting_ali_uid is auto-filled with the running account
+// UID instead of being skipped, while an explicit value is still sent as-is.
+func TestUnitAliCloudVpcPeerConnectionAcceptingAliUidRequest(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		uid        int
+		configured bool
+		wantValue  string
+	}{
+		{name: "omitted", wantValue: "123456789012345"},
+		{name: "configured", uid: 1234567890, configured: true, wantValue: "1234567890"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := vpcpeer.ResourcePeerConnection()
+			r.Timeouts.Create = schema.DefaultTimeout(30 * time.Second)
+			var mu sync.Mutex
+			createForm := map[string]string(nil)
+			client := vpcPeerConnectionUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
+				if err := req.ParseForm(); err != nil {
+					t.Errorf("parse RPC request: %v", err)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch req.Form.Get("Action") {
+				case "CreateVpcPeerConnection":
+					form := make(map[string]string, len(req.PostForm))
+					for key, values := range req.PostForm {
+						if len(values) > 0 {
+							form[key] = values[0]
+						}
+					}
+					mu.Lock()
+					createForm = form
+					mu.Unlock()
+					_, _ = w.Write([]byte(`{"RequestId":"mock","InstanceId":"pc-unit"}`))
+				case "GetVpcPeerConnectionAttribute":
+					_, _ = w.Write([]byte(`{"RequestId":"mock","InstanceId":"pc-unit","Status":"Activated","AcceptingOwnerUid":1234567890,"AcceptingRegionId":"cn-hangzhou","AcceptingVpcId":"vpc-accepting","VpcId":"vpc-requesting","Name":"unit-test","RegionId":"cn-hangzhou"}`))
+				default:
+					t.Errorf("unexpected RPC action: %s", req.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"UnexpectedAction","Message":"unit-test"}`))
+				}
+			})
+
+			d := r.Data(nil)
+			d.MarkNewResource()
+			for key, value := range map[string]interface{}{
+				"vpc_id":              "vpc-requesting",
+				"accepting_region_id": "cn-hangzhou",
+				"accepting_vpc_id":    "vpc-accepting",
+			} {
+				if err := d.Set(key, value); err != nil {
+					t.Fatalf("set %s: %v", key, err)
+				}
+			}
+			if tc.configured {
+				if err := d.Set("accepting_ali_uid", tc.uid); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := r.Create(d, client); err != nil {
+				t.Fatalf("Create: %v", err)
+			}
+
+			mu.Lock()
+			form := createForm
+			mu.Unlock()
+			if form == nil {
+				t.Fatal("CreateVpcPeerConnection was not sent")
+			}
+			value, present := form["AcceptingAliUid"]
+			if !present {
+				t.Fatal("AcceptingAliUid was not sent")
+			}
+			if value != tc.wantValue {
+				t.Fatalf("AcceptingAliUid = %q (present=%v), want %q; the original defect sent 0 when accepting_ali_uid was omitted", value, present, tc.wantValue)
+			}
+		})
+	}
+}

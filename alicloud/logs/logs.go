@@ -8,6 +8,7 @@
 package logs
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -81,6 +82,10 @@ func isSensitiveKey(key string) bool {
 		// clear. The neighboring MSE EncryptedDataKey does not end with
 		// encrypteddata and stays public.
 		"encryptedcode", "encrypteddata",
+		// ParameterValue/parameter_value carry template and stack parameter
+		// values (ROS change sets, stack instances, overrides). The sibling
+		// ParameterKey identifier stays readable.
+		"parametervalue",
 		"token", "accesstokens", "authtokens",
 	} {
 		if strings.HasSuffix(normalized, suffix) {
@@ -94,7 +99,37 @@ func isSensitiveKey(key string) bool {
 // sensitive key are masked at every depth, and string values that embed a
 // JSON document with sensitive keys are re-marshaled with those keys masked.
 func maskSensitiveValue(v interface{}) interface{} {
+	return maskSensitiveValueAt(v, 0)
+}
+
+func maskSensitiveValueAt(v interface{}, depth int) interface{} {
+	if depth > maskMaxStructuredDepth {
+		return sensitiveValueMask
+	}
 	switch t := v.(type) {
+	case json.RawMessage:
+		if t == nil {
+			return nil
+		}
+		if !json.Valid(t) {
+			return sensitiveValueMask
+		}
+		decoder := json.NewDecoder(bytes.NewReader(t))
+		decoder.UseNumber()
+		var parsed interface{}
+		if err := decoder.Decode(&parsed); err != nil {
+			return sensitiveValueMask
+		}
+		return maskSensitiveValue(parsed)
+	case map[string]json.RawMessage:
+		if t == nil {
+			return nil
+		}
+		entries := make(map[string]interface{}, len(t))
+		for k, val := range t {
+			entries[k] = val
+		}
+		return maskSensitiveValue(entries)
 	case map[string]interface{}:
 		masked := make(map[string]interface{}, len(t))
 		for k, val := range t {
@@ -102,20 +137,61 @@ func maskSensitiveValue(v interface{}) interface{} {
 				masked[k] = sensitiveValueMask
 				continue
 			}
-			masked[k] = maskSensitiveValue(val)
+			masked[k] = maskSensitiveValueAt(val, depth+1)
 		}
 		return masked
 	case []interface{}:
 		masked := make([]interface{}, len(t))
 		for i, val := range t {
-			masked[i] = maskSensitiveValue(val)
+			masked[i] = maskSensitiveValueAt(val, depth+1)
 		}
 		return masked
 	case string:
-		if masked, ok := maskSensitiveJSON(t); ok {
+		if masked, ok := maskSensitiveJSONAt(t, depth+1); ok {
 			return masked
 		}
 		return t
+	default:
+		return maskSensitiveTypedContainerAt(v, depth)
+	}
+}
+
+// maskSensitiveTypedContainerAt handles typed slices, arrays and string-keyed
+// maps that the type switch above does not match, such as
+// []map[string]interface{}. They used to fall through unchanged and print
+// their sensitive entries in the clear.
+func maskSensitiveTypedContainerAt(v interface{}, depth int) interface{} {
+	rv := reflect.ValueOf(v)
+	if !rv.IsValid() {
+		return v
+	}
+	switch rv.Kind() {
+	case reflect.Slice, reflect.Array:
+		// Keep []byte payloads in their original form for JSON encoding.
+		if rv.Type().Elem().Kind() == reflect.Uint8 {
+			return v
+		}
+		if rv.Kind() == reflect.Slice && rv.IsNil() {
+			return v
+		}
+		masked := make([]interface{}, rv.Len())
+		for i := 0; i < rv.Len(); i++ {
+			masked[i] = maskSensitiveValueAt(rv.Index(i).Interface(), depth+1)
+		}
+		return masked
+	case reflect.Map:
+		if rv.Type().Key().Kind() != reflect.String || rv.IsNil() {
+			return v
+		}
+		masked := make(map[string]interface{}, rv.Len())
+		for _, key := range rv.MapKeys() {
+			if isSensitiveKey(key.String()) {
+				masked[key.String()] = sensitiveValueMask
+				continue
+			}
+			masked[key.String()] = maskSensitiveValueAt(rv.MapIndex(key).Interface(), depth+1)
+		}
+		return masked
 	default:
 		return v
 	}
@@ -124,6 +200,10 @@ func maskSensitiveValue(v interface{}) interface{} {
 // maskSensitiveJSON masks sensitive keys inside s when s is itself a JSON
 // object or array; unrelated strings are returned unchanged.
 func maskSensitiveJSON(s string) (string, bool) {
+	return maskSensitiveJSONAt(s, 0)
+}
+
+func maskSensitiveJSONAt(s string, depth int) (string, bool) {
 	trimmed := strings.TrimSpace(s)
 	if !strings.HasPrefix(trimmed, "{") && !strings.HasPrefix(trimmed, "[") {
 		return s, false
@@ -133,7 +213,7 @@ func maskSensitiveJSON(s string) (string, bool) {
 		return s, false
 	}
 	orig, origErr := json.Marshal(parsed)
-	masked, maskedErr := json.Marshal(maskSensitiveValue(parsed))
+	masked, maskedErr := json.Marshal(maskSensitiveValueAt(parsed, depth))
 	if origErr != nil || maskedErr != nil || string(orig) == string(masked) {
 		return s, false
 	}
@@ -163,6 +243,9 @@ func maskSensitiveStructuredValue(v interface{}, depth int) interface{} {
 	}
 	if depth > maskMaxStructuredDepth {
 		return sensitiveValueMask
+	}
+	if raw, ok := v.(json.RawMessage); ok {
+		return maskSensitiveValue(raw)
 	}
 	rv := reflect.ValueOf(v)
 	switch rv.Kind() {

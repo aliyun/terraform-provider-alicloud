@@ -39,7 +39,7 @@ resource "alicloud_alb_acl" "default" {
 
 The following arguments are supported:
 
-* `acl_entries` - (Optional, Deprecated from v1.166.0+) The list of the ACL entries. You can add up to `20` entries in each call.  See [`acl_entries`](#acl_entries) below for details.
+* `acl_entries` - (Optional, Deprecated from v1.166.0+, List) The list of the ACL entries. You can add up to `20` entries in each call.  See [`acl_entries`](#acl_entries) below for details.
 
   -> **NOTE:** "Field `acl_entries` has been deprecated from provider version 1.166.0 and it will be removed in the future version. Please use the new resource `alicloud_alb_acl_entry_attachment`.",
 * `acl_name` - (Optional, String) The name of the ACL. The name must be `2` to `128` characters in length, and can contain letters, digits, hyphens (-) and underscores (_). It must start with a letter.

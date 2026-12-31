@@ -1469,3 +1469,99 @@ func TestAccAliCloudALBServerGroup_stickySessionServerWithoutCookie(t *testing.T
 		},
 	})
 }
+
+func TestAccAliCloudALBServerGroup_serversBatching(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependence0)
+	// AddServersToServerGroup and RemoveServersFromServerGroup accept at most
+	// 200 servers per call. Binding 201 servers exceeds the limit, so the
+	// provider must split the change into batches of 200 and 1.
+	var servers []map[string]interface{}
+	var changedServers []map[string]interface{}
+	for i := 2; i < 203; i++ {
+		serverIp := fmt.Sprintf("${cidrhost(data.alicloud_vpcs.default.vpcs.0.cidr_block, %d)}", i)
+		servers = append(servers, map[string]interface{}{
+			"server_id":         serverIp,
+			"server_type":       "Ip",
+			"server_ip":         serverIp,
+			"port":              "80",
+			"remote_ip_enabled": "false",
+			"weight":            "10",
+		})
+		changedServers = append(changedServers, map[string]interface{}{
+			"server_id":         serverIp,
+			"server_type":       "Ip",
+			"server_ip":         serverIp,
+			"port":              "80",
+			"remote_ip_enabled": "false",
+			"weight":            "20",
+			// The weight and description change together, so the update goes
+			// through UpdateServerGroupServersAttribute in place instead of a
+			// remove/add round trip that detaches every backend.
+			"description": "changed",
+		})
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Ip",
+					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "false",
+						},
+					},
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"servers": servers,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name":       name,
+						"server_group_type":       "Ip",
+						"vpc_id":                  acctest.CHECKSET,
+						"health_check_config.#":   "1",
+						"sticky_session_config.#": "1",
+						"servers.#":               "201",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"servers": changedServers,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"servers.#": "201",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}

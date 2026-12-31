@@ -75,8 +75,8 @@ The following arguments are supported:
 * `group_name` - (Required, ForceNew, String) The name of the group.
 * `policy_name` - (Required, ForceNew, String) The name of the policy.
 * `policy_type` - (Required, ForceNew, String) Policy type. Valid values: `System`, `Custom`.
-  - Custom: Custom policy.
-  - System: System policy.
+  - `Custom`: Custom policy.
+  - `System`: System policy.
 
 ## Attributes Reference
 

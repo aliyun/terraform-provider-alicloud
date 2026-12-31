@@ -7,6 +7,7 @@ import posixpath
 from pathlib import PurePosixPath
 import re
 import subprocess
+import sys
 
 
 def hcl_tokens(text, *, brace_offsets=None, source_offsets=None):
@@ -333,6 +334,38 @@ def linked_sources(doc, text):
     return result
 
 
+def same_example_inputs(doc, prior, current):
+    """Compare the page inputs used by both CheckScope and the example planner."""
+    return ([block['content'] for block in extract(doc, current)] ==
+            [block['content'] for block in extract(doc, prior, strict=False)] and
+            linked_sources(doc, current) == linked_sources(doc, prior))
+
+
+def prose_only(base, head):
+    """Check existing Markdown pages after the gate has ruled out non-page inputs."""
+    # With renames disabled each raw record is a header and one NUL-delimited path.
+    # Read the exact Git blobs, never files or symlink targets in the checkout.
+    raw = subprocess.check_output(['git', 'diff', '--raw', '--no-abbrev', '--no-renames',
+                                   '--no-ext-diff', '-z', base, head, '--', 'website/docs'])
+    entries = iter(raw.split(b'\0')[:-1])
+    for header in entries:
+        old_mode, new_mode, old, new, status = header.split()
+        path = next(entries)
+        if (status != b'M' or old_mode != b':' + new_mode or new_mode not in (b'100644', b'100755')
+                or not path.endswith((b'.markdown', b'.md'))):
+            return False
+        try:
+            doc = repository_path(path.decode('utf-8'))
+            prior, current = (subprocess.check_output(['git', 'cat-file', 'blob', oid]).decode('utf-8')
+                              for oid in (old, new))
+            if '\0' in prior or '\0' in current or not same_example_inputs(doc, prior, current):
+                return False
+        except ValueError:
+            # Keep malformed pages in the full check for diagnostics.
+            return False
+    return bool(raw)
+
+
 def is_identity_import(name, labels, attrs, children):
     identity = attrs.get('identity')
     return (name == 'import' and not labels and not children and 'to' in attrs and 'id' not in attrs
@@ -563,6 +596,32 @@ def validate_case(case):
     validate_configuration(case['mainTf'], snapshot=True)
 
 
+def renamed_example_page(doc, prior, full_docs, changed, base, head, read):
+    """Match only a type rename. The new page still goes through the full planner."""
+    if not prior or doc in full_docs:
+        return None
+    root, filename = doc.rsplit('/', 1)
+    old = 'alicloud_' + filename.removesuffix('.html.markdown')
+    kind = 'resource' if root.endswith('/r') else 'data'
+    # Require an actual declaration rather than a mention in prose or a comment.
+    if not any(name == kind and labels[:1] == [old]
+               for block in extract(doc, prior)
+               for name, labels, _ in hcl_entries(hcl_tokens(block['content']))[1]):
+        return None
+
+    matches = []
+    for target in full_docs & changed:
+        directory, filename = target.rsplit('/', 1)
+        if directory != root or read(base, target) is not None:
+            continue
+        if any(read(ref, manifest_path(target)) is not None for ref in (base, head)):
+            continue
+        new = 'alicloud_' + filename.removesuffix('.html.markdown')
+        if re.sub(r'\b' + re.escape(old) + r'\b', new, prior) == read(head, target):
+            matches.append(target)
+    return matches[0] if len(matches) == 1 else None
+
+
 def plan(base, head, full_docs, git, read):
     changed = set(git('diff', '--no-renames', '--name-only', base, head).splitlines())
     docs = set(full_docs) | {file for file in changed if file.startswith(DOC_ROOTS) and file.endswith('.html.markdown')}
@@ -606,16 +665,19 @@ def plan(base, head, full_docs, git, read):
             implicit = read(head, manifest) is None and read(base, manifest) is None
             current_text, prior_text = read(head, doc), read(base, doc)
             if current_text is None:
+                target = implicit and renamed_example_page(doc, prior_text, full_docs, changed, base, head, read)
+                if target:
+                    result['proseReview'].append(dict(document=doc, status='NOT_VERIFIED',
+                        reason='Type renamed. Review wording and migration to ' + target))
+                    continue
                 raise ValueError('Removed document requires explicit scope review: ' + doc)
             if doc in full_docs or prior_text is not None and current_text != prior_text:
                 result['proseReview'].append(dict(document=doc, status='NOT_VERIFIED',
                     reason='Lifecycle results do not prove wording; QA must verify affected assertions'))
             # Prose-only edits do not activate historical unchanged example defects.
             if (doc not in full_docs and doc not in dependencies and prior_text is not None and
-                    [block['content'] for block in extract(doc, current_text)] ==
-                    [block['content'] for block in extract(doc, prior_text, strict=False)] and
                     read(head, manifest_path(doc)) == read(base, manifest_path(doc)) and
-                    linked_sources(doc, current_text) == linked_sources(doc, prior_text)):
+                    same_example_inputs(doc, prior_text, current_text)):
                 continue
             current = _inventory(head, doc, read)
             try:
@@ -744,3 +806,7 @@ def proof(case, task_id):
                 importStatus='SKIPPED_NOT_APPLICABLE' if skip_import else 'PASS',
                 assertions=assertions,
                 proseAssertions='NOT_VERIFIED')
+
+
+if __name__ == '__main__':
+    print('prose-only' if prose_only(*sys.argv[1:]) else 'check')

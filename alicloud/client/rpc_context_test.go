@@ -2,7 +2,9 @@ package client
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -360,6 +362,248 @@ func TestUnitRpcPostWithContextUsesConfiguredReadTimeout(t *testing.T) {
 	}
 	if elapsed > 2*time.Second {
 		t.Fatalf("the attempt returned after %s; client_read_timeout=300ms was not applied", elapsed)
+	}
+}
+
+// TestUnitRpcGetWithContextUseNumberPreservesJSONNumber pins the GET counterpart of
+// RpcPostWithContextUseNumber: response numbers stay json.Number so large integer IDs are not
+// decoded as float64 and turned into scientific notation by fmt.Sprint, including values above
+// the float64 exact-integer bound (2^53).
+func TestUnitRpcGetWithContextUseNumberPreservesJSONNumber(t *testing.T) {
+	var mu sync.Mutex
+	var methods []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		methods = append(methods, r.Method)
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ContactId":12345678,"PreciseId":9007199254740993,"Items":[{"ContactId":87654321}]}`))
+	}))
+	t.Cleanup(server.Close)
+	client := newContextRPCTestClient(t, server.URL)
+
+	result, err := client.RpcGetWithContextUseNumber(context.Background(), "foasconsole", "2019-06-01", "DescribeContacts", nil, nil)
+	if err != nil {
+		t.Fatalf("RpcGetWithContextUseNumber returned an unexpected error: %v", err)
+	}
+	mu.Lock()
+	gotMethods := append([]string(nil), methods...)
+	mu.Unlock()
+	if len(gotMethods) != 1 || gotMethods[0] != http.MethodGet {
+		t.Fatalf("HTTP methods = %v, want exactly one GET request", gotMethods)
+	}
+	value, ok := result["ContactId"].(json.Number)
+	if !ok {
+		t.Fatalf("ContactId = %T(%v), want json.Number", result["ContactId"], result["ContactId"])
+	}
+	if value.String() != "12345678" {
+		t.Fatalf("ContactId = %q, want 12345678", value.String())
+	}
+	if formatted := fmt.Sprint(value); formatted != "12345678" {
+		t.Fatalf("fmt.Sprint(ContactId) = %q, want 12345678", formatted)
+	}
+	precise, ok := result["PreciseId"].(json.Number)
+	if !ok {
+		t.Fatalf("PreciseId = %T(%v), want json.Number above the float64 exact-integer bound", result["PreciseId"], result["PreciseId"])
+	}
+	if precise.String() != "9007199254740993" {
+		t.Fatalf("PreciseId = %q, want 9007199254740993 without float64 rounding", precise.String())
+	}
+	items, ok := result["Items"].([]interface{})
+	if !ok || len(items) != 1 {
+		t.Fatalf("Items = %T(%v), want one element", result["Items"], result["Items"])
+	}
+	item, ok := items[0].(map[string]interface{})
+	if !ok {
+		t.Fatalf("Items[0] = %T, want map[string]interface{}", items[0])
+	}
+	nested, ok := item["ContactId"].(json.Number)
+	if !ok || nested.String() != "87654321" {
+		t.Fatalf("Items[0].ContactId = %T(%v), want json.Number 87654321", item["ContactId"], item["ContactId"])
+	}
+}
+
+// TestUnitRpcGetWithContextKeepsFloat64Decoding confirms the existing GET path is unchanged:
+// RpcGetWithContext still decodes JSON numbers as float64.
+func TestUnitRpcGetWithContextKeepsFloat64Decoding(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ContactId":12345678,"PreciseId":9007199254740993}`))
+	}))
+	t.Cleanup(server.Close)
+	client := newContextRPCTestClient(t, server.URL)
+
+	result, err := client.RpcGetWithContext(context.Background(), "foasconsole", "2019-06-01", "DescribeContacts", nil, nil)
+	if err != nil {
+		t.Fatalf("RpcGetWithContext returned an unexpected error: %v", err)
+	}
+	if value, ok := result["ContactId"].(float64); !ok || value != 12345678 {
+		t.Fatalf("ContactId = %T(%v), want float64(12345678)", result["ContactId"], result["ContactId"])
+	}
+	if _, ok := result["PreciseId"].(float64); !ok {
+		t.Fatalf("PreciseId = %T(%v), want float64 on the existing GET path", result["PreciseId"], result["PreciseId"])
+	}
+}
+
+func TestUnitRpcGetWithContextUseNumberInFlightRequestHonoursBudget(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		<-r.Context().Done()
+	}))
+	t.Cleanup(func() {
+		server.CloseClientConnections()
+		server.Close()
+	})
+	client := newContextRPCTestClient(t, server.URL)
+
+	t.Run("remaining deadline bounds the request", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
+		defer cancel()
+		started := time.Now()
+		_, err := client.RpcGetWithContextUseNumber(ctx, "foasconsole", "2019-06-01", "DescribeContacts", nil, nil)
+		if err == nil {
+			t.Fatalf("a hung request must not report success")
+		}
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("error = %v, want context.DeadlineExceeded in its chain", err)
+		}
+		if elapsed := time.Since(started); elapsed > 3*time.Second {
+			t.Fatalf("the hung request returned after %s; the remaining budget was not applied to the HTTP attempt", elapsed)
+		}
+	})
+
+	t.Run("cancellation interrupts the request", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		go func() {
+			time.Sleep(150 * time.Millisecond)
+			cancel()
+		}()
+		started := time.Now()
+		_, err := client.RpcGetWithContextUseNumber(ctx, "foasconsole", "2019-06-01", "DescribeContacts", nil, nil)
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("error = %v, want context.Canceled", err)
+		}
+		if elapsed := time.Since(started); elapsed > 3*time.Second {
+			t.Fatalf("the cancelled request returned after %s", elapsed)
+		}
+	})
+}
+
+func TestUnitRpcGetWithContextUseNumberCancelStopsFurtherRequests(t *testing.T) {
+	var mu sync.Mutex
+	requests := 0
+	started := make(chan struct{}, 1)
+	finished := make(chan struct{}, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests++
+		mu.Unlock()
+		started <- struct{}{}
+		<-r.Context().Done()
+		finished <- struct{}{}
+	}))
+	t.Cleanup(func() {
+		server.CloseClientConnections()
+		server.Close()
+	})
+	client := newContextRPCTestClient(t, server.URL)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	result := make(chan error, 1)
+	go func() {
+		_, err := client.RpcGetWithContextUseNumber(ctx, "foasconsole", "2019-06-01", "DescribeContacts", nil, nil)
+		result <- err
+	}()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("the request never reached the server")
+	}
+	cancel()
+	select {
+	case err := <-result:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("error = %v, want context.Canceled", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatalf("the cancelled call did not return")
+	}
+	select {
+	case <-finished:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("cancelling the lifecycle did not end the in-flight HTTP request")
+	}
+	time.Sleep(300 * time.Millisecond)
+	mu.Lock()
+	defer mu.Unlock()
+	if requests != 1 {
+		t.Fatalf("HTTP attempts = %d, want exactly 1 after cancellation", requests)
+	}
+}
+
+func TestUnitRpcGetWithContextUseNumberRejectsNilContextBeforeSend(t *testing.T) {
+	var requests int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&requests, 1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	t.Cleanup(server.Close)
+	client := newContextRPCTestClient(t, server.URL)
+
+	//nolint:staticcheck // this call deliberately exercises the nil-context rejection path
+	_, err := client.RpcGetWithContextUseNumber(nil, "foasconsole", "2019-06-01", "DescribeContacts", nil, nil)
+	if !errors.Is(err, ErrRpcRequestNotSent) {
+		t.Fatalf("error = %v, want ErrRpcRequestNotSent in its chain", err)
+	}
+	if !strings.Contains(err.Error(), "nil context") {
+		t.Fatalf("error = %v, want it to name the nil context cause", err)
+	}
+	if got := atomic.LoadInt32(&requests); got != 0 {
+		t.Fatalf("requests = %d, want no transport call for a nil context", got)
+	}
+}
+
+func TestUnitRpcGetWithContextUseNumberRejectsEndedContextBeforeSend(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		newContext func() (context.Context, context.CancelFunc)
+		wantCause  error
+	}{
+		{
+			name: "cancelled",
+			newContext: func() (context.Context, context.CancelFunc) {
+				ctx, cancel := context.WithCancel(context.Background())
+				cancel()
+				return ctx, cancel
+			},
+			wantCause: context.Canceled,
+		},
+		{
+			name: "deadline expired",
+			newContext: func() (context.Context, context.CancelFunc) {
+				return context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+			},
+			wantCause: context.DeadlineExceeded,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var requests int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				atomic.AddInt32(&requests, 1)
+			}))
+			t.Cleanup(server.Close)
+			client := newContextRPCTestClient(t, server.URL)
+			ctx, cancel := tc.newContext()
+			defer cancel()
+			_, err := client.RpcGetWithContextUseNumber(ctx, "foasconsole", "2019-06-01", "DescribeContacts", nil, nil)
+			if !errors.Is(err, ErrRpcRequestNotSent) || !errors.Is(err, tc.wantCause) {
+				t.Fatalf("error = %v, want ErrRpcRequestNotSent wrapping %v", err, tc.wantCause)
+			}
+			if got := atomic.LoadInt32(&requests); got != 0 {
+				t.Fatalf("requests = %d, want no transport call", got)
+			}
+		})
 	}
 }
 

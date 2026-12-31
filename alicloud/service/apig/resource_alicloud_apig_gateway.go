@@ -2,9 +2,14 @@
 package apig
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
+	"strconv"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -20,8 +25,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-// gatewayLogFeatureName is the gateway feature that carries the SLS log configuration.
-const gatewayLogFeatureName = "log-request-response"
+// gatewayLogConfigFeatureName controls access log delivery; log-request-response only controls body capture.
+const gatewayLogConfigFeatureName = "log-config"
 
 func ResourceGateway() *schema.Resource {
 	return &schema.Resource{
@@ -31,6 +36,32 @@ func ResourceGateway() *schema.Resource {
 		Delete: resourceGatewayDelete,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
+		},
+		// BssOpenApi only holds renewal settings for prepaid instances, and both Read and
+		// Update stop at a charge type check, so a renewal configuration on any other
+		// payment type would otherwise be accepted and never applied.
+		CustomizeDiff: func(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+			// A payment type that is not resolved yet is re-checked by the create and
+			// update guards once apply knows it; the zero value this diff reports for an
+			// unknown attribute must not reject a plan on its own.
+			rawConfig := diff.GetRawConfig()
+			paymentTypeUnknown := false
+			if rawConfig.IsKnown() && !rawConfig.IsNull() && rawConfig.Type().IsObjectType() &&
+				rawConfig.Type().HasAttribute("payment_type") {
+				paymentTypeUnknown = !rawConfig.GetAttr("payment_type").IsKnown()
+			}
+			if !paymentTypeUnknown {
+				if err := checkGatewayRenewalPaymentType(diff.Get("payment_type").(string), gatewayRenewalAttributesInConfig(rawConfig)); err != nil {
+					return err
+				}
+			}
+			// The companion requirement depends only on the renewal values, so it is
+			// checked even when the payment type is still unknown. Unknown renewal values
+			// are left to the create and update guards, which run on the apply values.
+			if err := checkGatewayRenewalCompanionInRawConfig(rawConfig); err != nil {
+				return err
+			}
+			return checkGatewayRenewalPeriodStatusInRawConfig(diff)
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(11 * time.Minute),
@@ -202,6 +233,26 @@ func ResourceGateway() *schema.Resource {
 				ForceNew:     true,
 				ValidateFunc: validators.StringInSlice([]string{"PayAsYouGo", "Subscription"}, false),
 			},
+			"renew_period": {
+				Type:         schema.TypeInt,
+				Optional:     true,
+				Computed:     true,
+				RequiredWith: []string{"renewal_status"},
+				ValidateFunc: validators.IntInSlice([]int{1, 2, 3, 6, 12}),
+			},
+			"renewal_period_unit": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				RequiredWith: []string{"renewal_status"},
+				ValidateFunc: validators.StringInSlice([]string{"M", "Y"}, false),
+			},
+			"renewal_status": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validators.StringInSlice([]string{"AutoRenewal", "ManualRenewal", "NotRenewal"}, false),
+			},
 			"resource_group_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -244,6 +295,7 @@ func ResourceGateway() *schema.Resource {
 			"vswitch": {
 				Type:     schema.TypeList,
 				Optional: true,
+				Computed: true,
 				ForceNew: true,
 				MaxItems: 1,
 				Elem: &schema.Resource{
@@ -325,8 +377,164 @@ func ResourceGateway() *schema.Resource {
 	}
 }
 
+// gatewayRenewalAttributesInConfig reports the renewal attributes the
+// configuration itself sets. Values inherited from state are deliberately
+// excluded: the attributes are Optional+Computed, so every read of a Subscription
+// gateway populates them, and a plan that only changes payment_type must not be
+// rejected because of a value the configuration never asked for.
+func gatewayRenewalAttributesInConfig(rawConfig cty.Value) []string {
+	configured := make([]string, 0, 3)
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() {
+		return configured
+	}
+	for _, name := range []string{"renew_period", "renewal_period_unit", "renewal_status"} {
+		if !rawConfig.Type().HasAttribute(name) {
+			continue
+		}
+		value := rawConfig.GetAttr(name)
+		if !value.IsNull() && value.IsKnown() {
+			configured = append(configured, name)
+		}
+	}
+	return configured
+}
+
+// checkGatewayRenewalPaymentType rejects the renewal attributes for every
+// payment type that BssOpenApi does not expose renewal settings for. Without it a
+// non-Subscription configuration is accepted while Read never refreshes the
+// attributes and Update never calls SetRenewal, so the apply silently changes
+// nothing in the cloud.
+func checkGatewayRenewalPaymentType(paymentType string, configured []string) error {
+	if len(configured) == 0 || paymentType == "Subscription" {
+		return nil
+	}
+	return fmt.Errorf("%s can only be set when payment_type is Subscription, but payment_type is %q", strings.Join(configured, ", "), paymentType)
+}
+
+// checkGatewayRenewalCompanion rejects an AutoRenewal setting without the
+// renewal period pair. BssOpenApi requires both half of the pair once the status
+// is AutoRenewal, and a write that violates it fails after the gateway exists, so
+// every path that can send the setting validates it first.
+func checkGatewayRenewalCompanion(renewalStatus string, hasPeriod, hasPeriodUnit bool) error {
+	if renewalStatus != "AutoRenewal" {
+		return nil
+	}
+	if !hasPeriod {
+		return fmt.Errorf("attribute 'renew_period' is required when 'renewal_status' is AutoRenewal")
+	}
+	if !hasPeriodUnit {
+		return fmt.Errorf("attribute 'renewal_period_unit' is required when 'renewal_status' is AutoRenewal")
+	}
+	return nil
+}
+
+// checkGatewayRenewalCompanionInRawConfig runs the companion check on the plan
+// values. A value the plan does not know yet is deferred to the apply guards in the
+// same way the payment type guard handles an unknown value.
+func checkGatewayRenewalCompanionInRawConfig(rawConfig cty.Value) error {
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() {
+		return nil
+	}
+	if !rawConfig.Type().HasAttribute("renewal_status") ||
+		!rawConfig.Type().HasAttribute("renew_period") ||
+		!rawConfig.Type().HasAttribute("renewal_period_unit") {
+		return nil
+	}
+	status := rawConfig.GetAttr("renewal_status")
+	period := rawConfig.GetAttr("renew_period")
+	periodUnit := rawConfig.GetAttr("renewal_period_unit")
+	if !status.IsKnown() || !period.IsKnown() || !periodUnit.IsKnown() {
+		return nil
+	}
+	statusValue := ""
+	if !status.IsNull() {
+		statusValue = status.AsString()
+	}
+	return checkGatewayRenewalCompanion(statusValue, !period.IsNull(), !periodUnit.IsNull())
+}
+
+// checkGatewayRenewalCompanionInResourceData runs the companion check on the
+// values apply is about to write.
+func checkGatewayRenewalCompanionInResourceData(d *schema.ResourceData) error {
+	rawStatus, ok := d.GetOk("renewal_status")
+	if !ok {
+		return nil
+	}
+	_, hasPeriod := d.GetOk("renew_period")
+	_, hasPeriodUnit := d.GetOk("renewal_period_unit")
+	return checkGatewayRenewalCompanion(rawStatus.(string), hasPeriod, hasPeriodUnit)
+}
+
+// checkGatewayRenewalPeriodStatus rejects a renewal period that the
+// configuration still carries while the status is ManualRenewal or NotRenewal.
+// BssOpenApi answers SetRenewal successfully but does not keep the period
+// meaningful once the status left AutoRenewal: depending on the account the
+// duration is either retained read-only or cleared on the status switch. In
+// both cases the write would silently do nothing for the period, and once the
+// read reports no duration the state period is zeroed, so a configuration that
+// carries the period can no longer plan at all. The caller therefore passes
+// whether the period is present in the configuration (plan/create) or newly
+// written compared to state (apply backstop), not merely whether it changed.
+func checkGatewayRenewalPeriodStatus(renewalStatus string, periodCarried, periodUnitCarried bool) error {
+	if renewalStatus == "AutoRenewal" || (!periodCarried && !periodUnitCarried) {
+		return nil
+	}
+	return fmt.Errorf("renew_period and renewal_period_unit can only be set or changed when renewal_status is AutoRenewal, but renewal_status is %q", renewalStatus)
+}
+
+// checkGatewayRenewalPeriodStatusInRawConfig checks the period rule on the
+// configuration rather than the diff against state. A period that is carried
+// unchanged through a status switch is rejected as well: after BssOpenApi stops
+// reporting the duration the read zeroes the state period, and the carried
+// configuration value would otherwise fail every later plan. A status or period
+// the plan does not know yet, or a configuration that does not set the status,
+// is left to the apply guard.
+func checkGatewayRenewalPeriodStatusInRawConfig(diff *schema.ResourceDiff) error {
+	rawConfig := diff.GetRawConfig()
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() ||
+		!rawConfig.Type().HasAttribute("renewal_status") {
+		return nil
+	}
+	status := rawConfig.GetAttr("renewal_status")
+	if !status.IsKnown() || status.IsNull() {
+		return nil
+	}
+	configured := gatewayRenewalAttributesInConfig(rawConfig)
+	return checkGatewayRenewalPeriodStatus(status.AsString(),
+		helper.InArray("renew_period", configured), helper.InArray("renewal_period_unit", configured))
+}
+
+// gatewayRenewalAttributesAtCreate reports the resolved renewal configuration.
+// A new resource has no prior state, so every value present in ResourceData is
+// user configuration rather than a renewal value inherited from an earlier Read.
+func gatewayRenewalAttributesAtCreate(d *schema.ResourceData) []string {
+	configured := make([]string, 0, 3)
+	for _, name := range []string{"renew_period", "renewal_period_unit", "renewal_status"} {
+		if _, ok := d.GetOk(name); ok {
+			configured = append(configured, name)
+		}
+	}
+	return configured
+}
+
 func resourceGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+
+	// Apply resolves values that were unknown during plan, so CustomizeDiff can let
+	// a renewal configuration through that still has to be rejected. Rejecting here
+	// keeps the create API untouched, otherwise the failed apply would leave a
+	// gateway behind that Terraform never records in state.
+	configuredRenewal := gatewayRenewalAttributesAtCreate(d)
+	if err := checkGatewayRenewalPaymentType(d.Get("payment_type").(string), configuredRenewal); err != nil {
+		return errs.WrapError(err)
+	}
+	if err := checkGatewayRenewalCompanionInResourceData(d); err != nil {
+		return errs.WrapError(err)
+	}
+	if err := checkGatewayRenewalPeriodStatus(d.Get("renewal_status").(string),
+		helper.InArray("renew_period", configuredRenewal), helper.InArray("renewal_period_unit", configuredRenewal)); err != nil {
+		return errs.WrapError(err)
+	}
 
 	action := fmt.Sprintf("/v1/gateways")
 	var request map[string]interface{}
@@ -396,9 +604,13 @@ func resourceGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 
 	if v := d.Get("log_config"); !helper.IsNil(v) {
 		sls := make(map[string]interface{})
-		enable1, _ := jsonpath.Get("$[0].sls[0].enable", d.Get("log_config"))
-		if enable1 != nil && enable1 != "" {
-			sls["enable"] = enable1
+		enable, _ := jsonpath.Get("$[0].sls[0].enable", v)
+		projectName, _ := jsonpath.Get("$[0].sls[0].project_name", v)
+		if name, _ := projectName.(string); name != "" {
+			// Bind the custom project after creation, without enabling the default project first.
+			sls["enable"] = false
+		} else if enable != nil && enable != "" {
+			sls["enable"] = enable
 		}
 
 		if len(sls) > 0 {
@@ -457,10 +669,20 @@ func resourceGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func resourceGatewayRead(d *schema.ResourceData, meta interface{}) error {
+	return resourceGatewayReadWithDeadline(d, meta, time.Time{})
+}
+
+func resourceGatewayReadWithDeadline(d *schema.ResourceData, meta interface{}, deadline time.Time) error {
 	client := meta.(*client.AliyunClient)
 	apigServiceV2 := NewService(client)
 
-	objectRaw, err := apigServiceV2.DescribeApigGateway(d.Id())
+	var objectRaw map[string]interface{}
+	var err error
+	if deadline.IsZero() {
+		objectRaw, err = apigServiceV2.DescribeApigGateway(d.Id())
+	} else {
+		objectRaw, err = apigServiceV2.DescribeApigGatewayWithDeadline(d.Id(), deadline)
+	}
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_apig_gateway DescribeApigGateway Failed!!! %s", err)
@@ -616,45 +838,60 @@ func resourceGatewayRead(d *schema.ResourceData, meta interface{}) error {
 		return err
 	}
 
-	featureRaw, featureErr := apigServiceV2.DescribeApigGatewayFeature(d.Id(), gatewayLogFeatureName)
+	// The renewal backfill runs before the log_config handling because that path
+	// can return early for gateways without a log configuration, and those early
+	// returns would otherwise leave the BssOpenApi renewal view unrefreshed.
+	if d.Get("payment_type").(string) == "Subscription" {
+		var renewalRaw map[string]interface{}
+		var queryErr error
+		if deadline.IsZero() {
+			renewalRaw, queryErr = apigServiceV2.DescribeGatewayQueryAvailableInstances(d)
+		} else {
+			// The renewal lookup is bounded to a share of the remaining read
+			// budget: it retries a completed-but-empty walk until its own budget
+			// is exhausted, so without a bound it would monopolize the shared
+			// deadline and starve the feature query that follows, reporting a
+			// successful update as a failed apply. The feature query keeps the
+			// reserved slice, and the lookup itself is capped like the
+			// standalone refresh so a long final read cannot hang on an absent
+			// billing record.
+			renewalRaw, queryErr = apigServiceV2.DescribeGatewayQueryAvailableInstancesByIDWithDeadline(d.Id(), time.Now().Add(gatewayReadRenewalLookupBudget(time.Until(deadline))))
+		}
+		if err := setGatewayRenewalState(d, renewalRaw, queryErr); err != nil {
+			return err
+		}
+	}
+
+	var state gatewayLogConfigState
+	var featureErr error
+	if deadline.IsZero() {
+		state, featureErr = apigServiceV2.readGatewayLogConfig(d.Id())
+	} else {
+		state, featureErr = apigServiceV2.readGatewayLogConfigWithDeadline(d.Id(), deadline)
+	}
 	if featureErr != nil {
 		if present, _, _ := gatewayLogConfigCurrentState(d); !present && errs.NotFoundError(featureErr) {
-			// A gateway that does not manage log_config keeps refreshing when the auxiliary
-			// feature API reports the gateway as absent; other errors stay visible.
+			// Keep refreshing unmanaged gateways when the auxiliary feature API reports absence.
 			log.Printf("[WARN] Resource alicloud_apig_gateway DescribeApigGatewayFeature Failed!!! %s", featureErr)
 			return nil
 		}
 		return errs.WrapError(featureErr)
 	}
-	// Always rewrite log_config so an out-of-band change is visible. An existing empty or disabled
-	// block keeps its own shape to avoid re-adding it on every plan, while a stale project is dropped.
-	projectName, enabled := "", false
-	if featureRaw != nil {
-		if raw, ok := featureRaw["projectName"]; ok {
-			value, ok := raw.(string)
-			if !ok {
-				return errs.WrapErrorf(errs.Error("gateway feature projectName is not a string"), errs.FailedGetAttributeMsg, d.Id(), gatewayLogFeatureName, featureRaw)
-			}
-			projectName = value
-		}
-		if raw, ok := featureRaw["enable"]; ok {
-			value, ok := raw.(bool)
-			if !ok {
-				return errs.WrapErrorf(errs.Error("gateway feature enable is not a bool"), errs.FailedGetAttributeMsg, d.Id(), gatewayLogFeatureName, featureRaw)
-			}
-			enabled = value
-		}
+	projectName := state.projectName
+	if state.useDefaultProject {
+		projectName = ""
 	}
 	logConfigMaps := make([]map[string]interface{}, 0)
-	if projectName != "" || enabled {
+	if projectName != "" || state.enabled {
 		slsMaps := []map[string]interface{}{
 			{
-				"enable":       enabled,
+				"enable":       state.enabled,
 				"project_name": projectName,
 			},
 		}
 		logConfigMaps = append(logConfigMaps, map[string]interface{}{"sls": slsMaps})
 	} else if present, currentProjectName, currentEnabled := gatewayLogConfigCurrentState(d); present && currentProjectName == "" && !currentEnabled {
+		// Preserve an empty or disabled block, but drop stale enabled settings to expose drift.
 		return nil
 	}
 	if err := d.Set("log_config", logConfigMaps); err != nil {
@@ -662,6 +899,84 @@ func resourceGatewayRead(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	return nil
+}
+
+// setGatewayRenewalState writes the BssOpenApi renewal view into state. It must
+// return before touching any renewal attribute when the query failed, otherwise a
+// transient BssOpenApi failure would erase an already known renewal configuration.
+// A budget exhausted while the billing record of the gateway is not visible
+// (ErrGatewayRenewalInstanceAbsent) is an attribute-level absence: the renewal
+// values already in state stay untouched and the read continues. Every other
+// lookup failure — including the view-level failures the service classifies as
+// ErrGatewayRenewalViewUnavailable — fails the Read instead of degrading: a
+// billing view that cannot be queried says nothing about the renewal settings,
+// so a refresh that reports success behind unrefreshed renewal state hides the
+// failure from the caller.
+// Renewal period and unit only carry a value while auto renewal is on:
+// QueryAvailableInstances documents RenewalDuration as the auto-renewal cycle and
+// still reports it for a ManualRenewal instance that keeps one, so once BSS
+// reports no duration for a ManualRenewal or NotRenewal instance the period is
+// cleared from state (0/"") instead of being silently retained.
+func setGatewayRenewalState(d *schema.ResourceData, renewalRaw map[string]interface{}, queryErr error) error {
+	if queryErr != nil {
+		if errors.Is(queryErr, ErrGatewayRenewalInstanceAbsent) {
+			return nil
+		}
+		// A view-level failure — the caller may not see the billing view, or the
+		// endpoint never answered — says nothing about the record, so the stored
+		// renewal values stay untouched, but the Read reports the failure instead
+		// of continuing behind unrefreshed renewal state: nothing is written back
+		// either way, so a permission failure can never fabricate a refreshed
+		// value.
+		return errs.WrapError(queryErr)
+	}
+	if fmt.Sprint(renewalRaw["RenewStatus"]) != "AutoRenewal" && !gatewayRenewalDurationReported(renewalRaw) {
+		if err := d.Set("renew_period", 0); err != nil {
+			return errs.WrapError(err)
+		}
+		if err := d.Set("renewal_period_unit", ""); err != nil {
+			return errs.WrapError(err)
+		}
+		if err := d.Set("renewal_status", renewalRaw["RenewStatus"]); err != nil {
+			return errs.WrapError(err)
+		}
+		return nil
+	}
+	if err := d.Set("renew_period", renewalRaw["RenewalDuration"]); err != nil {
+		return errs.WrapError(err)
+	}
+	if err := d.Set("renewal_period_unit", renewalRaw["RenewalDurationUnit"]); err != nil {
+		return errs.WrapError(err)
+	}
+	if err := d.Set("renewal_status", renewalRaw["RenewStatus"]); err != nil {
+		return errs.WrapError(err)
+	}
+	return nil
+}
+
+// gatewayRenewalDurationReported reports whether the BssOpenApi view carries a
+// meaningful renewal duration. A missing key, 0 or an empty string is BSS
+// reporting "no duration while auto renewal is off", not a value to write back.
+func gatewayRenewalDurationReported(renewalRaw map[string]interface{}) bool {
+	raw, ok := renewalRaw["RenewalDuration"]
+	if !ok || raw == nil {
+		return false
+	}
+	switch value := raw.(type) {
+	case float64:
+		return value != 0
+	case int:
+		return value != 0
+	case int64:
+		return value != 0
+	case json.Number:
+		parsed, err := value.Int64()
+		return err == nil && parsed != 0
+	case string:
+		parsed, err := strconv.Atoi(strings.TrimSpace(value))
+		return err == nil && parsed != 0
+	}
+	return false
 }
 
 func gatewayLogConfigCurrentState(d *schema.ResourceData) (bool, string, bool) {
@@ -680,7 +995,81 @@ func gatewayLogConfigCurrentState(d *schema.ResourceData) (bool, string, bool) {
 	return true, projectName, enabled
 }
 
+type gatewayLogConfigState struct {
+	present              bool
+	hasEnable            bool
+	enabled              bool
+	projectName          string
+	useDefaultProject    bool
+	hasUseDefaultProject bool
+}
+
+func gatewayLogConfigFeatureState(featureRaw map[string]interface{}) (gatewayLogConfigState, error) {
+	state := gatewayLogConfigState{present: featureRaw != nil}
+	if raw, found := featureRaw["enable"]; found {
+		if state.enabled, state.hasEnable = raw.(bool); !state.hasEnable {
+			return gatewayLogConfigState{}, fmt.Errorf("gateway feature enable is not a bool")
+		}
+	}
+	if raw, found := featureRaw["projectName"]; found {
+		var ok bool
+		if state.projectName, ok = raw.(string); !ok {
+			return gatewayLogConfigState{}, fmt.Errorf("gateway feature projectName is not a string")
+		}
+	}
+	if raw, found := featureRaw["useDefaultProject"]; found {
+		if state.useDefaultProject, state.hasUseDefaultProject = raw.(bool); !state.hasUseDefaultProject {
+			return gatewayLogConfigState{}, fmt.Errorf("gateway feature useDefaultProject is not a bool")
+		}
+	}
+	return state, nil
+}
+
+func (s *Service) readGatewayLogConfig(gatewayID string) (gatewayLogConfigState, error) {
+	featureRaw, err := s.DescribeApigGatewayFeature(gatewayID, gatewayLogConfigFeatureName)
+	return gatewayLogConfigFromFeature(gatewayID, featureRaw, err)
+}
+
+// readGatewayLogConfigWithDeadline reads the log-config feature within the
+// caller's remaining budget instead of a private 1-minute window, so the final
+// read of an update cannot outlive the read budget the update reserved for it
+// (re-test rule: the feature query keeps the reserved
+// slice, so a slow answer fails the bounded read instead of restarting behind
+// its own timeout).
+func (s *Service) readGatewayLogConfigWithDeadline(gatewayID string, deadline time.Time) (gatewayLogConfigState, error) {
+	featureRaw, err := s.DescribeApigGatewayFeatureWithDeadline(gatewayID, gatewayLogConfigFeatureName, deadline)
+	return gatewayLogConfigFromFeature(gatewayID, featureRaw, err)
+}
+
+func gatewayLogConfigFromFeature(gatewayID string, featureRaw map[string]interface{}, err error) (gatewayLogConfigState, error) {
+	if err != nil {
+		return gatewayLogConfigState{}, err
+	}
+	state, err := gatewayLogConfigFeatureState(featureRaw)
+	if err != nil {
+		return state, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, gatewayID, gatewayLogConfigFeatureName, featureRaw)
+	}
+	return state, nil
+}
+
+func gatewayLogConfigConverged(state gatewayLogConfigState, enable bool, projectName string) bool {
+	if !state.present || !state.hasEnable || state.enabled != enable {
+		return false
+	}
+	if !enable {
+		return state.projectName == projectName
+	}
+	if projectName != "" {
+		return state.projectName == projectName && !state.useDefaultProject
+	}
+	return state.useDefaultProject || (!state.hasUseDefaultProject && state.projectName == "")
+}
+
 func suppressGatewayLogConfigProjectOmission(key, old, new string, d *schema.ResourceData) bool {
+	return gatewayLogConfigProjectOmitted(d)
+}
+
+func gatewayLogConfigProjectOmitted(d *schema.ResourceData) bool {
 	raw := d.GetRawConfig()
 	if raw.IsNull() || !raw.IsKnown() {
 		return false
@@ -697,7 +1086,180 @@ func suppressGatewayLogConfigProjectOmission(key, old, new string, d *schema.Res
 	return projectName.IsKnown() && projectName.IsNull()
 }
 
+// gatewayUpdateFinalReadReserve returns the slice of the update budget reserved
+// for the final read. Every write phase of an update (name, move-group,
+// log_config, renewal, tags) shares writeDeadline, the deadline that remains
+// after this reserve, while the final read runs with the full updateDeadline,
+// so it always keeps the reserve plus whatever the writes did not spend. A
+// convergence wait can therefore never consume the whole budget and leave the
+// state-refreshing read with nothing, and the read's own queries (gateway
+// describe, BssOpenApi renewal view, gateway feature) all get a real window.
+// The reserve is capped at half of the timeout so a small timeout still leaves
+// the majority of the budget for the writes.
+func gatewayUpdateFinalReadReserve(updateTimeout time.Duration) time.Duration {
+	reserve := 1 * time.Minute
+	if reserve > updateTimeout/2 {
+		reserve = updateTimeout / 2
+	}
+	return reserve
+}
+
+// gatewayReadFeatureQueryReserve returns the slice of a deadline-bounded read
+// that is kept for the queries that follow the BssOpenApi renewal lookup. The
+// renewal lookup retries a completed-but-empty walk until its own budget is
+// gone, so it could otherwise consume the whole read deadline and leave the
+// gateway feature query with nothing. The reserve is capped at half of the
+// remaining budget so a nearly exhausted read still gives the renewal lookup
+// the majority of what is left.
+func gatewayReadFeatureQueryReserve(remaining time.Duration) time.Duration {
+	reserve := 30 * time.Second
+	if reserve > remaining/2 {
+		reserve = remaining / 2
+	}
+	if reserve < 0 {
+		reserve = 0
+	}
+	return reserve
+}
+
+// gatewayReadRenewalLookupBudget returns the budget the BssOpenApi renewal
+// lookup may spend inside a deadline-bounded read. It is the remaining budget
+// without the feature-query reserve, capped at the same one-minute window the
+// standalone refresh uses, so an absent billing record cannot hold the final
+// read of an update open for the whole update timeout either.
+func gatewayReadRenewalLookupBudget(remaining time.Duration) time.Duration {
+	budget := remaining - gatewayReadFeatureQueryReserve(remaining)
+	if budget > gatewayRenewalLookupCap {
+		budget = gatewayRenewalLookupCap
+	}
+	if budget < 0 {
+		budget = 0
+	}
+	return budget
+}
+
+// gatewayRenewalLookupCap mirrors the one-minute standalone refresh budget of
+// DescribeGatewayQueryAvailableInstances for the deadline-bounded read path.
+const gatewayRenewalLookupCap = 1 * time.Minute
+
+// updateGatewayLogConfig applies the log-config feature changes within the
+// writeDeadline the caller reserved from the update budget. The phase must
+// stop when the shared write budget is spent instead of restarting a private
+// full-timeout window: a private window can overrun the budget that the later
+// renewal and tag writes, and the reserved final read, still have to run on.
+func updateGatewayLogConfig(d *schema.ResourceData, service *Service, writeDeadline time.Time) error {
+	deadline := writeDeadline
+	gatewayID := d.Id()
+	remainingTimeout := func() (time.Duration, error) {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return 0, fmt.Errorf("timed out updating gateway %s feature %s", gatewayID, gatewayLogConfigFeatureName)
+		}
+		return remaining, nil
+	}
+	put := func(enable bool, projectName string) error {
+		if _, err := remainingTimeout(); err != nil {
+			return err
+		}
+		value := map[string]interface{}{"enable": enable}
+		if projectName != "" {
+			value["projectName"] = projectName
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return err
+		}
+		return service.UpdateApigGatewayFeatureWithDeadline(gatewayID, gatewayLogConfigFeatureName, string(encoded), deadline)
+	}
+	waitFor := func(target string, converged func(gatewayLogConfigState) bool) error {
+		remaining, err := remainingTimeout()
+		if err != nil {
+			return err
+		}
+		stateConf := helper.BuildStateConf([]string{"pending"}, []string{target}, remaining, 0, func() (interface{}, string, error) {
+			state, err := service.readGatewayLogConfigWithDeadline(gatewayID, deadline)
+			if err != nil {
+				return nil, "", err
+			}
+			if converged(state) {
+				return state, target, nil
+			}
+			return state, "pending", nil
+		})
+		if _, err := stateConf.WaitForState(); err != nil {
+			return fmt.Errorf("waiting for gateway %s feature %s: %w", gatewayID, gatewayLogConfigFeatureName, err)
+		}
+		return nil
+	}
+
+	_, projectName, enable := gatewayLogConfigCurrentState(d)
+	current, err := service.readGatewayLogConfigWithDeadline(gatewayID, deadline)
+	if err != nil {
+		return err
+	}
+	if projectName == "" && !current.useDefaultProject && current.projectName != "" && gatewayLogConfigProjectOmitted(d) {
+		projectName = current.projectName
+	}
+	if gatewayLogConfigConverged(current, enable, projectName) {
+		return nil
+	}
+
+	// An enabled gateway must stop delivery before it can bind to another project.
+	rebind := enable && current.enabled && ((projectName != "" && (current.projectName != projectName || current.useDefaultProject)) ||
+		(projectName == "" && !current.useDefaultProject && current.projectName != ""))
+	if rebind {
+		if err := put(false, ""); err != nil {
+			return err
+		}
+		if err := waitFor("disabled", func(state gatewayLogConfigState) bool { return state.present && state.hasEnable && !state.enabled }); err != nil {
+			return err
+		}
+	}
+	if err := put(enable, projectName); err != nil {
+		if rebind {
+			return fmt.Errorf("gateway %s access log delivery was disabled, but enabling it with target projectName=%q failed; apply again to restore delivery: %w", gatewayID, projectName, err)
+		}
+		return err
+	}
+	return waitFor(fmt.Sprintf("enable=%t, projectName=%q", enable, projectName), func(state gatewayLogConfigState) bool {
+		return gatewayLogConfigConverged(state, enable, projectName)
+	})
+}
+
 func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
+	updateTimeout := d.Timeout(schema.TimeoutUpdate)
+	updateDeadline := time.Now().Add(updateTimeout)
+	writeDeadline := updateDeadline.Add(-gatewayUpdateFinalReadReserve(updateTimeout))
+	updateCtx, cancel := context.WithDeadline(context.Background(), writeDeadline)
+	defer cancel()
+	// Repeating the plan-time check keeps the rejection ahead of every write API even
+	// when apply does not re-run CustomizeDiff. HasChange matches what the apply is
+	// about to write, so a renewal value that only exists in state is not rejected.
+	renewalChanged := make([]string, 0, 3)
+	for _, name := range []string{"renew_period", "renewal_period_unit", "renewal_status"} {
+		if d.HasChange(name) {
+			renewalChanged = append(renewalChanged, name)
+		}
+	}
+	if err := checkGatewayRenewalPaymentType(d.Get("payment_type").(string), renewalChanged); err != nil {
+		return errs.WrapError(err)
+	}
+	if len(renewalChanged) > 0 {
+		if err := checkGatewayRenewalCompanionInResourceData(d); err != nil {
+			return errs.WrapError(err)
+		}
+		// The period-status rule is re-checked here, ahead of the first write API of
+		// this update: resourceGatewayUpdate writes gateway_name, resource_group_id
+		// and log_config before setGatewayRenewalWithCalls runs, so a period
+		// configuration defect must be rejected before any of those writes land
+		// instead of leaving unrelated remote changes behind a failed apply. setGatewayRenewalWithCalls keeps the same check as defense
+		// in depth. HasChange matches what the apply is about to write, so a period
+		// that only exists in state is not rejected.
+		renewalStatus, _ := d.Get("renewal_status").(string)
+		if err := checkGatewayRenewalPeriodStatus(renewalStatus, d.HasChange("renew_period"), d.HasChange("renewal_period_unit")); err != nil {
+			return errs.WrapError(err)
+		}
+	}
 	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -721,17 +1283,8 @@ func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
 
 	body = request
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RoaPut("APIG", "2024-03-27", action, query, nil, body, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		response, err = apigRetryCall(updateCtx, writeDeadline, func() (map[string]interface{}, error) {
+			return client.RoaPut("APIG", "2024-03-27", action, query, nil, body, true) // retry-guard:ignore master's update loop re-threaded onto the shared write deadline; retry composition pinned by unit tests
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
@@ -755,17 +1308,8 @@ func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
 	query["Service"] = helper.StringPointer("APIG")
 	body = request
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RoaPost("APIG", "2024-03-27", action, query, nil, body, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		response, err = apigRetryCall(updateCtx, writeDeadline, func() (map[string]interface{}, error) {
+			return client.RoaPost("APIG", "2024-03-27", action, query, nil, body, true) // retry-guard:ignore master's update loop re-threaded onto the shared write deadline; retry composition pinned by unit tests
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
@@ -773,90 +1317,179 @@ func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
 		}
 		apigServiceV2 := NewService(client)
 		expectedResourceGroupId := d.Get("resource_group_id").(string)
-		stateConf := helper.BuildStateConf([]string{}, []string{expectedResourceGroupId}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, apigServiceV2.ApigGatewayStateRefreshFunc(d.Id(), "resourceGroupId", []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{expectedResourceGroupId}, time.Until(writeDeadline), 5*time.Second, apigServiceV2.ApigGatewayStateRefreshFuncWithApi(d.Id(), "resourceGroupId", []string{}, func(id string) (map[string]interface{}, error) {
+			return apigServiceV2.DescribeApigGatewayWithDeadline(id, writeDeadline)
+		}))
 		if _, err := stateConf.WaitForState(); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
 	if d.HasChange("log_config") {
-		apigServiceV2 := NewService(client)
-		enable := false
-		projectName := ""
-		if v := d.Get("log_config"); !helper.IsNil(v) {
-			enableRaw, _ := jsonpath.Get("$[0].sls[0].enable", v)
-			enable = fmt.Sprint(enableRaw) == "true"
-			projectNameRaw, _ := jsonpath.Get("$[0].sls[0].project_name", v)
-			if projectNameRaw != nil {
-				projectName = fmt.Sprint(projectNameRaw)
-			}
-		}
-		featureAction := fmt.Sprintf("/v1/gateways/%s/gateway-features/%s", gatewayId, gatewayLogFeatureName)
-		// UpdateGatewayFeature replaces the whole value, so keep keys this resource does not manage.
-		featureValue := make(map[string]interface{})
-		currentFeature, featureErr := apigServiceV2.DescribeApigGatewayFeature(gatewayId, gatewayLogFeatureName)
-		if featureErr != nil {
-			return errs.WrapError(featureErr)
-		}
-		for k, v := range currentFeature {
-			featureValue[k] = v
-		}
-		featureValue["gatewayId"] = gatewayId
-		featureValue["enable"] = enable
-		featureValue["projectName"] = projectName
-		encodedValue, marshalErr := json.Marshal(featureValue)
-		if marshalErr != nil {
-			return marshalErr
-		}
-		if err := apigServiceV2.UpdateApigGatewayFeature(gatewayId, gatewayLogFeatureName, string(encodedValue)); err != nil {
+		if err := updateGatewayLogConfig(d, NewService(client), writeDeadline); err != nil {
 			return errs.WrapError(err)
 		}
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			featureRaw, err := apigServiceV2.DescribeApigGatewayFeature(gatewayId, gatewayLogFeatureName)
-			if err != nil {
-				if helper.ClassifyRetryError(err, nil) != helper.RetryClassNonRetryable {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			currentEnable := false
-			currentProjectName := ""
-			if featureRaw != nil {
-				if raw, ok := featureRaw["projectName"]; ok {
-					value, ok := raw.(string)
-					if !ok {
-						return retry.NonRetryableError(errs.WrapErrorf(errs.Error("gateway feature projectName is not a string"), errs.FailedGetAttributeMsg, gatewayId, gatewayLogFeatureName, featureRaw))
-					}
-					currentProjectName = value
-				}
-				if raw, ok := featureRaw["enable"]; ok {
-					value, ok := raw.(bool)
-					if !ok {
-						return retry.NonRetryableError(errs.WrapErrorf(errs.Error("gateway feature enable is not a bool"), errs.FailedGetAttributeMsg, gatewayId, gatewayLogFeatureName, featureRaw))
-					}
-					currentEnable = value
-				}
-			}
-			if currentEnable != enable || currentProjectName != projectName {
-				wait()
-				return retry.RetryableError(fmt.Errorf("gateway feature %s not converged: enable=%t, project_name=%q", gatewayLogFeatureName, currentEnable, currentProjectName))
-			}
-			return nil
-		})
-		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), featureAction, errs.AlibabaCloudSdkGoERROR)
-		}
+	}
+
+	// The renewal write and the tag write share writeDeadline with the other
+	// write phases: they must stop before the final-read reserve so the read
+	// that persists the applied result is never left without a budget.
+	if err := setGatewayRenewal(d, client, writeDeadline); err != nil {
+		return err
 	}
 
 	if d.HasChange("tags") {
 		apigServiceV2 := NewService(client)
-		if err := apigServiceV2.SetResourceTags(d, "gateway"); err != nil {
+		if err := apigServiceV2.SetResourceTags(d, "gateway", writeDeadline); err != nil {
 			return errs.WrapError(err)
 		}
 	}
-	return resourceGatewayRead(d, meta)
+	// The final read runs with the full updateDeadline: the reserve below, plus
+	// whatever the writes did not spend, is the read's own budget, and its
+	// sub-queries (gateway describe, BssOpenApi renewal view, gateway feature)
+	// all honour that deadline.
+	return resourceGatewayReadWithDeadline(d, meta, updateDeadline)
+}
+
+// setGatewayRenewal applies the renewal attributes through the BssOpenApi
+// SetRenewal operation. The gateway charge type is read first because the renewal
+// settings only exist for prepaid instances: a change against any other charge type
+// is reported instead of being dropped, which would leave the configuration applied
+// without effect. The create tail — this function runs from the create flow right
+// after the gateway exists — keeps replaying terminal SetRenewal refusals for a
+// short window, because the billing record of a just-created gateway becomes
+// visible to BssOpenApi with a delay; a plain update passes no such window, so its
+// terminal refusals fail the write with the business error preserved.
+func setGatewayRenewal(d *schema.ResourceData, client *client.AliyunClient, updateDeadline time.Time) error {
+	terminalRetryUntil := time.Time{}
+	if d.IsNewResource() {
+		terminalRetryUntil = time.Now().Add(gatewayRenewalCreateTailWindow)
+	}
+	return setGatewayRenewalWithPost(d, client, updateDeadline, terminalRetryUntil, func(ctx context.Context, endpoint string, request map[string]interface{}) (map[string]interface{}, error) {
+		return client.RpcPostWithContextAndEndpoint(ctx, "BssOpenApi", "2017-12-14", "SetRenewal", nil, request, endpoint)
+	})
+}
+
+// setGatewayRenewalWithPost carries the SetRenewal flow. The request call is
+// passed in so the renewal unit tests can drive the retry policy of this path
+// without reaching the real endpoint. terminalRetryUntil bounds the create-tail
+// replay of terminal SetRenewal refusals; a zero time disables it.
+func setGatewayRenewalWithPost(d *schema.ResourceData, client *client.AliyunClient, updateDeadline time.Time, terminalRetryUntil time.Time, post func(ctx context.Context, endpoint string, request map[string]interface{}) (map[string]interface{}, error)) error {
+	return setGatewayRenewalWithCalls(d, client, updateDeadline, terminalRetryUntil, post, func(service *Service, id string) (map[string]interface{}, error) {
+		return service.DescribeGatewayQueryAvailableInstancesByIDWithDeadline(id, updateDeadline)
+	})
+}
+
+// setGatewayRenewalWithCalls also carries the lookup used to confirm the write,
+// so the renewal unit tests can drive the whole flow end to end without reaching
+// BssOpenApi.
+func setGatewayRenewalWithCalls(d *schema.ResourceData, client *client.AliyunClient, updateDeadline time.Time, terminalRetryUntil time.Time, post func(ctx context.Context, endpoint string, request map[string]interface{}) (map[string]interface{}, error), query func(service *Service, id string) (map[string]interface{}, error)) error {
+	update := d.HasChange("renewal_status") || d.HasChange("renew_period") || d.HasChange("renewal_period_unit")
+	if !update {
+		return nil
+	}
+	apigServiceV2 := NewService(client)
+	objectRaw, err := apigServiceV2.DescribeApigGatewayWithDeadline(d.Id(), updateDeadline)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	chargeType := fmt.Sprint(convertApigGatewaydatachargeTypeResponse(objectRaw["chargeType"]))
+	enableSetRenewal := chargeType == "Subscription"
+	if update && !enableSetRenewal {
+		return errs.WrapError(fmt.Errorf("renewal_status, renew_period and renewal_period_unit can only be managed for Subscription gateways, but gateway %s reports payment type %q", d.Id(), chargeType))
+	}
+
+	action := "SetRenewal"
+	request := make(map[string]interface{})
+	request["InstanceIDs"] = d.Id()
+	if v, ok := d.GetOk("renewal_status"); ok {
+		request["RenewalStatus"] = v.(string)
+	}
+	if v, ok := d.GetOk("renew_period"); ok {
+		request["RenewalPeriod"] = strconv.Itoa(v.(int))
+	}
+	if v, ok := d.GetOk("renewal_period_unit"); ok {
+		request["RenewalPeriodUnit"] = v.(string)
+	}
+	// Renewal period and unit only take effect for AutoRenewal, so require them
+	// explicitly instead of sending a status change that cannot be applied.
+	if update {
+		if err := checkGatewayRenewalCompanionInResourceData(d); err != nil {
+			return errs.WrapError(err)
+		}
+		// An unresolved (empty) status is rejected here as well, matching the
+		// create guard: BssOpenApi requires RenewalStatus on SetRenewal whenever
+		// a period changes, so sending the request would only fail with
+		// MissingParameter after the earlier writes of this update are done.
+		renewalStatus, _ := d.Get("renewal_status").(string)
+		if err := checkGatewayRenewalPeriodStatus(renewalStatus, d.HasChange("renew_period"), d.HasChange("renewal_period_unit")); err != nil {
+			return errs.WrapError(err)
+		}
+	}
+
+	var response map[string]interface{}
+	request["ProductCode"] = "apigateway"
+	request["SubscriptionType"] = "Subscription"
+	if time.Until(updateDeadline) <= 0 {
+		return errs.WrapError(context.DeadlineExceeded)
+	}
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+	ctx, cancel := context.WithDeadline(context.Background(), updateDeadline)
+	defer cancel()
+	// lastSetRenewalErr records the business error of the latest SetRenewal
+	// attempt. When the create-tail window runs to the operation deadline, the
+	// retry machinery reports the exhausted budget as a bare context deadline
+	// error and the business refusal that actually stopped the write would be
+	// lost; surfacing the last business error keeps the diagnosis in the
+	// provider error. helper.RetryWithPolicy runs the
+	// attempt closure in its own goroutine and abandons it at the budget
+	// deadline, so an abandoned attempt may still be writing the shared
+	// variable after the retry call returns; the write is guarded by a mutex
+	// the same way the lookup's instance-absent flag is.
+	var lastSetRenewalErr error
+	var setRenewalErrMutex sync.Mutex
+	setLastSetRenewalErr := func(v error) {
+		setRenewalErrMutex.Lock()
+		defer setRenewalErrMutex.Unlock()
+		lastSetRenewalErr = v
+	}
+	readLastSetRenewalErr := func() error {
+		setRenewalErrMutex.Lock()
+		defer setRenewalErrMutex.Unlock()
+		return lastSetRenewalErr
+	}
+	response, err = gatewayRenewalBssRetry(ctx, time.Until(updateDeadline), client.IsInternationalAccount(), gatewayRenewalWritePolicy(terminalRetryUntil), func(ctx context.Context, endpoint string) (map[string]interface{}, error) {
+		response, postErr := post(ctx, endpoint, request)
+		setLastSetRenewalErr(postErr)
+		return response, postErr
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if lastErr := readLastSetRenewalErr(); errors.Is(err, context.DeadlineExceeded) && lastErr != nil && !errors.Is(lastErr, context.DeadlineExceeded) {
+			err = lastErr
+		}
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	// BssOpenApi may keep returning the previous renewal settings for a while
+	// after a successful SetRenewal, so wait until the requested values are
+	// visible instead of persisting a stale state.
+	expected := map[string]interface{}{}
+	if v, ok := request["RenewalStatus"]; ok {
+		expected["RenewalStatus"] = v
+	}
+	if v, ok := request["RenewalPeriod"]; ok {
+		expected["RenewalPeriod"] = v
+	}
+	if v, ok := request["RenewalPeriodUnit"]; ok {
+		expected["RenewalPeriodUnit"] = v
+	}
+	convergeErr := waitForGatewayRenewalConvergence(d.Id(), expected, time.Until(updateDeadline), wait, func() (map[string]interface{}, error) {
+		return query(apigServiceV2, d.Id())
+	})
+	if convergeErr != nil {
+		return errs.WrapError(convergeErr)
+	}
+	return nil
 }
 
 func resourceGatewayDelete(d *schema.ResourceData, meta interface{}) error {

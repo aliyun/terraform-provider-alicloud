@@ -47,8 +47,8 @@ resource "alicloud_cen_transit_router" "example" {
 The following arguments are supported:
 
 * `cen_id` - (Required, ForceNew, String) The ID of the Cloud Enterprise Network (CEN) instance.
-* `support_multicast` - (Optional, ForceNew, Computed, Bool, Available since v1.195.0) Specifies whether to enable the multicast feature for the Enterprise Edition transit router. Valid values:
-  - `false` (default): no
+* `support_multicast` - (Optional, ForceNew, Computed, Bool, Available since v1.195.0) Specifies whether to enable the multicast feature for the Enterprise Edition transit router. Defaults to `false`. Valid values:
+  - `false`: no
   - `true`: yes
 The multicast feature is supported only in specific regions. You can call [ListTransitRouterAvailableResource](https://www.alibabacloud.com/help/en/doc-detail/261356.html) to query the regions that support multicast.
 * `tags` - (Optional, Map, Available since v1.193.1) The tag of the resource
@@ -64,6 +64,7 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. It formats as `<cen_id>:<transit_router_id>`.
 * `create_time` - (String, Available since v1.247.0) The time when the transit router was created.
+* `default_route_table_id` - (String, Available since v2.8.0) The ID of the default system route table of the transit router. The transit router owns exactly one system route table; the ID is empty only when the route table is not visible yet. Resolving the ID requires the `cen:ListTransitRouterRouteTables` permission in addition to `cen:ListTransitRouters`; when the RAM principal is denied that permission, the attribute keeps its previous value (empty on the first read) with a warning instead of failing the resource.
 * `region_id` - (String, Available since v1.247.0) The ID of the region where the transit router is deployed.
 * `status` - (String) The status of the transit router.
 * `transit_router_id` - (String) The ID of the transit router.

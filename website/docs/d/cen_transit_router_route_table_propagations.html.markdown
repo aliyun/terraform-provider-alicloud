@@ -21,17 +21,31 @@ variable "name" {
   default = "terraform-example"
 }
 
-provider "alicloud" {
-  region = "cn-hangzhou"
+data "alicloud_cen_transit_router_available_resources" "default" {
 }
 
-data "alicloud_express_connect_physical_connections" "default" {
-  name_regex = "^preserved-NODELETING"
+locals {
+  master_zone = data.alicloud_cen_transit_router_available_resources.default.resources[0].master_zones[0]
+  slave_zone  = data.alicloud_cen_transit_router_available_resources.default.resources[0].slave_zones[1]
 }
 
-resource "random_integer" "default" {
-  min = 1
-  max = 2999
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "192.168.0.0/16"
+}
+
+resource "alicloud_vswitch" "default_master" {
+  vswitch_name = var.name
+  cidr_block   = "192.168.1.0/24"
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = local.master_zone
+}
+
+resource "alicloud_vswitch" "default" {
+  vswitch_name = var.name
+  cidr_block   = "192.168.2.0/24"
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = local.slave_zone
 }
 
 resource "alicloud_cen_instance" "default" {
@@ -43,25 +57,20 @@ resource "alicloud_cen_transit_router" "default" {
   cen_id = alicloud_cen_instance.default.id
 }
 
-resource "alicloud_express_connect_virtual_border_router" "default" {
-  local_gateway_ip           = "10.0.0.1"
-  peer_gateway_ip            = "10.0.0.2"
-  peering_subnet_mask        = "255.255.255.252"
-  physical_connection_id     = data.alicloud_express_connect_physical_connections.default.connections.0.id
-  virtual_border_router_name = var.name
-  vlan_id                    = random_integer.default.id
-  min_rx_interval            = 1000
-  min_tx_interval            = 1000
-  detect_multiplier          = 10
-}
-
-resource "alicloud_cen_transit_router_vbr_attachment" "default" {
+resource "alicloud_cen_transit_router_vpc_attachment" "default" {
   cen_id                                = alicloud_cen_instance.default.id
+  vpc_id                                = alicloud_vpc.default.id
   transit_router_id                     = alicloud_cen_transit_router.default.transit_router_id
-  vbr_id                                = alicloud_express_connect_virtual_border_router.default.id
-  auto_publish_route_enabled            = true
   transit_router_attachment_name        = var.name
   transit_router_attachment_description = var.name
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default_master.id
+    zone_id    = local.master_zone
+  }
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default.id
+    zone_id    = local.slave_zone
+  }
 }
 
 resource "alicloud_cen_transit_router_route_table" "default" {
@@ -70,13 +79,15 @@ resource "alicloud_cen_transit_router_route_table" "default" {
 }
 
 resource "alicloud_cen_transit_router_route_table_propagation" "default" {
-  transit_router_attachment_id  = alicloud_cen_transit_router_vbr_attachment.default.transit_router_attachment_id
+  transit_router_attachment_id  = alicloud_cen_transit_router_vpc_attachment.default.transit_router_attachment_id
   transit_router_route_table_id = alicloud_cen_transit_router_route_table.default.transit_router_route_table_id
 }
 
 data "alicloud_cen_transit_router_route_table_propagations" "ids" {
-  transit_router_route_table_id = alicloud_cen_transit_router_route_table_propagation.default.transit_router_route_table_id
-  ids                           = [alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id]
+  transit_router_route_table_id           = alicloud_cen_transit_router_route_table_propagation.default.transit_router_route_table_id
+  transit_router_attachment_resource_id   = alicloud_vpc.default.id
+  transit_router_attachment_resource_type = "VPC"
+  ids                                     = [alicloud_cen_transit_router_route_table_propagation.default.transit_router_attachment_id]
 }
 
 output "cen_transit_router_route_table_propagation_id_0" {
@@ -91,6 +102,8 @@ The following arguments are supported:
 * `ids` - (Optional, Computed, List) A list of Transit Router Route Table Propagation IDs.
 * `transit_router_route_table_id` - (Required, String) The ID of the route table of the Enterprise Edition transit router.
 * `transit_router_attachment_id` - (Optional, String) The ID of the network instance connection.
+* `transit_router_attachment_resource_id` - (Optional, String, Available since v2.7.0) The ID of the network instance.
+* `transit_router_attachment_resource_type` - (Optional, String, Available since v2.7.0) The type of the network instance. Valid values: `VPC`, `VBR`, `TR`, `VPN`.
 * `status` - (Optional, String) The status of the route learning correlation. Valid values: `Active`, `Enabling`, `Disabling`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 

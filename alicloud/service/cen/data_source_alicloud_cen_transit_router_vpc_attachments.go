@@ -52,6 +52,11 @@ func dataSourceAliCloudCenTransitRouterVpcAttachments() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validators.StringInSlice([]string{"Attached", "Attaching", "Detaching"}, false),
 			},
+			"order_type": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validators.StringInSlice([]string{"PayByCenOwner", "PayByResourceOwner"}, false),
+			},
 			"output_file": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -91,6 +96,10 @@ func dataSourceAliCloudCenTransitRouterVpcAttachments() *schema.Resource {
 							Computed: true,
 						},
 						"payment_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"order_type": {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
@@ -178,6 +187,10 @@ func dataSourceAliCloudCenTransitRouterVpcAttachmentsRead(d *schema.ResourceData
 		request["Status"] = v
 	}
 
+	if v, ok := d.GetOk("order_type"); ok {
+		request["OrderType"] = v
+	}
+
 	var objects []map[string]interface{}
 	idsMap := make(map[string]string)
 	if v, ok := d.GetOk("ids"); ok {
@@ -260,6 +273,7 @@ func dataSourceAliCloudCenTransitRouterVpcAttachmentsRead(d *schema.ResourceData
 			"transit_router_id":                     object["TransitRouterId"],
 			"resource_type":                         object["ResourceType"],
 			"payment_type":                          convertCenTransitRouterVpcAttachmentPaymentTypeResponse(object["ChargeType"].(string)),
+			"order_type":                            object["OrderType"],
 			"vpc_owner_id":                          fmt.Sprint(object["VpcOwnerId"]),
 			"auto_publish_route_enabled":            object["AutoPublishRouteEnabled"],
 			"transit_router_attachment_name":        object["TransitRouterAttachmentName"],

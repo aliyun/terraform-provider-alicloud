@@ -1,6 +1,7 @@
 package ess
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -114,10 +115,24 @@ func (s *EssService) DescribeEssAlarm(id string) (alarm ess.Alarm, err error) {
 }
 
 func (s *EssService) DescribeEssLifecycleHook(id string) (hook ess.LifecycleHook, err error) {
+	return s.describeEssLifecycleHook(id, true)
+}
+
+// DescribeEssLifecycleHookNoRetry is DescribeEssLifecycleHook with SDK-level
+// auto retry disabled, for callers that own retries through helper.Retry.
+func (s *EssService) DescribeEssLifecycleHookNoRetry(id string) (hook ess.LifecycleHook, err error) {
+	return s.describeEssLifecycleHook(id, false)
+}
+
+func (s *EssService) describeEssLifecycleHook(id string, autoRetry bool) (hook ess.LifecycleHook, err error) {
 	request := ess.CreateDescribeLifecycleHooksRequest()
 	request.LifecycleHookId = &[]string{id}
 	request.RegionId = s.client.RegionId
-	raw, err := s.client.WithEssClient(func(essClient *ess.Client) (interface{}, error) {
+	withClient := s.client.WithEssClient
+	if !autoRetry {
+		withClient = s.client.WithEssClientNoRetry
+	}
+	raw, err := withClient(func(essClient *ess.Client) (interface{}, error) {
 		return essClient.DescribeLifecycleHooks(request)
 	})
 	if err != nil {
@@ -589,39 +604,230 @@ func (s *EssService) DescribeEssScalingRule(id string) (object map[string]interf
 	return object, nil
 }
 
-func (s *EssService) DescribeEssInstanceRefresh(id string) (object map[string]interface{}, err error) {
+func parseInstanceRefreshResourceId(id string) (string, string, error) {
+	strs, err := helper.ParseResourceId(id, 2)
+	if err != nil || strs[0] == "" || strs[1] == "" {
+		return "", "", errs.WrapErrorf(fmt.Errorf("invalid instance refresh resource ID %q: expected scaling_group_id:instance_refresh_task_id", id), errs.DefaultErrorMsg, id, "ParseResourceId", errs.ProviderERROR)
+	}
+	return strs[0], strs[1], nil
+}
 
+const (
+	instanceRefreshDescribeMaxResults = 50
+	instanceRefreshDescribeMaxPages   = 20
+	instanceRefreshDescribeReadBudget = 2 * time.Minute
+)
+
+// selectInstanceRefreshTask returns the task whose identity exactly matches the
+// requested scaling group and task IDs and reports whether any entry had
+// unverifiable identity.
+func selectInstanceRefreshTask(tasks []interface{}, scalingGroupId, instanceRefreshTaskId string) (map[string]interface{}, bool) {
+	unverifiable := false
+	for _, item := range tasks {
+		task, ok := item.(map[string]interface{})
+		if !ok {
+			unverifiable = true
+			continue
+		}
+		taskId, ok := task["InstanceRefreshTaskId"].(string)
+		if !ok || taskId == "" {
+			unverifiable = true
+			continue
+		}
+		if taskId != instanceRefreshTaskId {
+			continue
+		}
+		groupId, ok := task["ScalingGroupId"].(string)
+		if !ok || groupId == "" {
+			unverifiable = true
+			continue
+		}
+		if groupId != scalingGroupId {
+			continue
+		}
+		return task, unverifiable
+	}
+	return nil, unverifiable
+}
+
+type instanceRefreshPage struct {
+	task         map[string]interface{}
+	unverifiable bool
+	taskCount    int
+	totalCount   int
+	hasTotal     bool
+	nextToken    string
+}
+
+func instanceRefreshResponseInt(value interface{}) (int, bool) {
+	switch typed := value.(type) {
+	case float64:
+		if typed < 0 || typed != float64(int64(typed)) {
+			return 0, false
+		}
+		return int(typed), true
+	case int:
+		if typed < 0 {
+			return 0, false
+		}
+		return typed, true
+	case int64:
+		if typed < 0 {
+			return 0, false
+		}
+		return int(typed), true
+	case json.Number:
+		parsed, err := typed.Int64()
+		if err != nil || parsed < 0 {
+			return 0, false
+		}
+		return int(parsed), true
+	case string:
+		parsed, err := strconv.Atoi(typed)
+		if err != nil || parsed < 0 {
+			return 0, false
+		}
+		return parsed, true
+	default:
+		return 0, false
+	}
+}
+
+func parseInstanceRefreshPage(response map[string]interface{}, scalingGroupId, instanceRefreshTaskId, id string) (instanceRefreshPage, error) {
+	var page instanceRefreshPage
+	if response == nil {
+		return page, errs.WrapErrorf(fmt.Errorf("DescribeInstanceRefreshes returned an empty response for %s", id), errs.FailedGetAttributeMsg, id, "$", response)
+	}
+	if rawToken, exists := response["NextToken"]; exists {
+		token, ok := rawToken.(string)
+		if !ok {
+			return page, errs.WrapErrorf(fmt.Errorf("invalid NextToken value %v in DescribeInstanceRefreshes response for %s", rawToken, id), errs.FailedGetAttributeMsg, id, "$.NextToken", response)
+		}
+		page.nextToken = token
+	}
+	if rawTotal, exists := response["TotalCount"]; exists {
+		count, ok := instanceRefreshResponseInt(rawTotal)
+		if !ok {
+			return page, errs.WrapErrorf(fmt.Errorf("invalid TotalCount value %v in DescribeInstanceRefreshes response for %s", rawTotal, id), errs.FailedGetAttributeMsg, id, "$.TotalCount", response)
+		}
+		page.totalCount = count
+		page.hasTotal = true
+	}
+	if raw, exists := response["InstanceRefreshTasks"]; exists && raw != nil {
+		container, ok := raw.(map[string]interface{})
+		if !ok {
+			return page, errs.WrapErrorf(fmt.Errorf("unexpected InstanceRefreshTasks value type %T", raw), errs.FailedGetAttributeMsg, id, "$.InstanceRefreshTasks", response)
+		}
+		if rawTasks, exists := container["InstanceRefreshTask"]; exists && rawTasks != nil {
+			tasks, ok := rawTasks.([]interface{})
+			if !ok {
+				return page, errs.WrapErrorf(fmt.Errorf("unexpected InstanceRefreshTask value type %T", rawTasks), errs.FailedGetAttributeMsg, id, "$.InstanceRefreshTasks.InstanceRefreshTask", response)
+			}
+			page.taskCount = len(tasks)
+			page.task, page.unverifiable = selectInstanceRefreshTask(tasks, scalingGroupId, instanceRefreshTaskId)
+			return page, nil
+		}
+	}
+	// The service omits InstanceRefreshTasks when no task matches; that is an
+	// explicit empty result only when TotalCount proves it and no further page is offered.
+	if !page.hasTotal || page.totalCount != 0 || page.nextToken != "" {
+		return page, errs.WrapErrorf(fmt.Errorf("DescribeInstanceRefreshes response for %s does not contain an explicit InstanceRefreshTask list", id), errs.FailedGetAttributeMsg, id, "$.InstanceRefreshTasks.InstanceRefreshTask", response)
+	}
+	return page, nil
+}
+
+func instanceRefreshDescribeAbsent(id string, unverifiable bool, received, totalCount int, hasTotal bool, response map[string]interface{}) (map[string]interface{}, error) {
+	if hasTotal && received != totalCount {
+		return nil, errs.WrapErrorf(fmt.Errorf("DescribeInstanceRefreshes returned %d of %d tasks for %s", received, totalCount, id), errs.DefaultErrorMsg, id, "DescribeInstanceRefreshes", errs.ProviderERROR)
+	}
+	if unverifiable {
+		return nil, errs.WrapErrorf(fmt.Errorf("cannot verify InstanceRefreshTask identity for %s in DescribeInstanceRefreshes response", id), errs.FailedGetAttributeMsg, id, "$.InstanceRefreshTasks.InstanceRefreshTask", response)
+	}
+	return nil, errs.WrapErrorf(errs.NotFoundErr("InstanceRefreshTasks", id), errs.NotFoundMsg, errs.ProviderERROR)
+}
+
+type instanceRefreshDescribeRequest func(request map[string]interface{}) (map[string]interface{}, error)
+
+func (s *EssService) describeInstanceRefreshPaginated(id string, describe instanceRefreshDescribeRequest) (object map[string]interface{}, err error) {
+	scalingGroupId, instanceRefreshTaskId, err := parseInstanceRefreshResourceId(id)
+	if err != nil {
+		return object, err
+	}
 	var response map[string]interface{}
-	client := s.client
-	strs, _ := helper.ParseResourceId(id, 2)
-	scalingGroupId, instanceRefreshTaskId := strs[0], strs[1]
-
 	request := map[string]interface{}{
 		"InstanceRefreshTaskId.1": instanceRefreshTaskId,
 		"RegionId":                s.client.RegionId,
 		"ScalingGroupId":          scalingGroupId,
+		"MaxResults":              instanceRefreshDescribeMaxResults,
 	}
+	nextToken := ""
+	seenTokens := map[string]bool{}
+	unverifiable := false
+	received := 0
+	totalCount := 0
+	hasTotal := false
+	for pageIndex := 0; ; pageIndex++ {
+		if pageIndex >= instanceRefreshDescribeMaxPages {
+			return object, errs.WrapErrorf(fmt.Errorf("DescribeInstanceRefreshes exceeded the %d page pagination bound while reading %s", instanceRefreshDescribeMaxPages, id), errs.DefaultErrorMsg, id, "DescribeInstanceRefreshes", errs.ProviderERROR)
+		}
+		if nextToken == "" {
+			delete(request, "NextToken")
+		} else {
+			request["NextToken"] = nextToken
+		}
+		response, err = describe(request)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "DescribeInstanceRefreshes", errs.AlibabaCloudSdkGoERROR)
+		}
+		logs.AddDebug("DescribeInstanceRefreshes", response, request)
+		page, pageErr := parseInstanceRefreshPage(response, scalingGroupId, instanceRefreshTaskId, id)
+		if pageErr != nil {
+			return object, pageErr
+		}
+		if page.task != nil {
+			return page.task, nil
+		}
+		if page.unverifiable {
+			unverifiable = true
+		}
+		received += page.taskCount
+		if page.hasTotal {
+			if !hasTotal {
+				totalCount, hasTotal = page.totalCount, true
+			} else if totalCount != page.totalCount {
+				return object, errs.WrapErrorf(fmt.Errorf("DescribeInstanceRefreshes TotalCount changed across pages for %s", id), errs.DefaultErrorMsg, id, "DescribeInstanceRefreshes", errs.ProviderERROR)
+			}
+		}
+		if hasTotal && received >= totalCount {
+			break
+		}
+		if page.nextToken == "" {
+			break
+		}
+		if seenTokens[page.nextToken] || page.nextToken == nextToken {
+			return object, errs.WrapErrorf(fmt.Errorf("DescribeInstanceRefreshes repeated NextToken while reading %s", id), errs.DefaultErrorMsg, id, "DescribeInstanceRefreshes", errs.ProviderERROR)
+		}
+		seenTokens[page.nextToken] = true
+		nextToken = page.nextToken
+	}
+	return instanceRefreshDescribeAbsent(id, unverifiable, received, totalCount, hasTotal, response)
+}
 
-	response, err = client.RpcPost("Ess", "2014-08-28", "DescribeInstanceRefreshes", nil, request, true)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "DescribeInstanceRefreshes", errs.AlibabaCloudSdkGoERROR)
-	}
-	logs.AddDebug("DescribeInstanceRefreshes", response, request)
+func (s *EssService) DescribeEssInstanceRefresh(id string) (object map[string]interface{}, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), instanceRefreshDescribeReadBudget)
+	defer cancel()
+	return helper.RetryWithPolicy(ctx, instanceRefreshDescribeReadBudget, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return s.DescribeInstanceRefreshWithContext(ctx, id)
+	})
+}
 
-	get, err := jsonpath.Get("$.InstanceRefreshTasks", response)
-	if err != nil || get == nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("InstanceRefreshTasks", id), errs.NotFoundMsg, errs.ProviderERROR)
-	}
-	v, err := jsonpath.Get("$.InstanceRefreshTasks.InstanceRefreshTask", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.InstanceRefreshTasks.InstanceRefreshTask", response)
-	}
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("InstanceRefreshTasks", id), errs.NotFoundMsg, errs.ProviderERROR)
-	}
-
-	object = v.([]interface{})[0].(map[string]interface{})
-	return object, nil
+// DescribeInstanceRefreshWithContext is a single-attempt DescribeInstanceRefreshes
+// bound to ctx: the HTTP round trip is cancelled with ctx and SDK auto retry is
+// disabled so callers own retry decisions through helper.RetryWithPolicy.
+func (s *EssService) DescribeInstanceRefreshWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	return s.describeInstanceRefreshPaginated(id, func(request map[string]interface{}) (map[string]interface{}, error) {
+		return s.client.RpcPostWithContext(ctx, "Ess", "2014-08-28", "DescribeInstanceRefreshes", nil, request)
+	})
 }
 
 func (s *EssService) DescribeEssScalingRuleWithAlarm(id string) (object map[string]interface{}, err error) {

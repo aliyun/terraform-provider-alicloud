@@ -62,6 +62,27 @@ func writeRdsHTTP400Error(t *testing.T, w http.ResponseWriter, code, message str
 	}
 }
 
+func accelerateDBInstanceRetryPolicies(t *testing.T) {
+	t.Helper()
+	readPolicy := dbInstanceAttributeReadPolicy
+	autoWritePolicy := modifyDBInstanceAutoUpgradeMinorVersionWritePolicy
+	kernelWritePolicy := upgradeDBInstanceKernelVersionWritePolicy
+	accelerate := func(policy helper.RetryPolicy) helper.RetryPolicy {
+		policy.InitialBackoff = time.Millisecond
+		policy.BackoffStep = time.Millisecond
+		policy.MaxBackoff = 2 * time.Millisecond
+		return policy
+	}
+	dbInstanceAttributeReadPolicy = accelerate(readPolicy)
+	modifyDBInstanceAutoUpgradeMinorVersionWritePolicy = accelerate(autoWritePolicy)
+	upgradeDBInstanceKernelVersionWritePolicy = accelerate(kernelWritePolicy)
+	t.Cleanup(func() {
+		dbInstanceAttributeReadPolicy = readPolicy
+		modifyDBInstanceAutoUpgradeMinorVersionWritePolicy = autoWritePolicy
+		upgradeDBInstanceKernelVersionWritePolicy = kernelWritePolicy
+	})
+}
+
 func TestRdsDatabaseReadHTTP400NotFound(t *testing.T) {
 	for _, tc := range []struct {
 		code, message string
@@ -552,7 +573,136 @@ func TestRdsWaitInstanceRetriesTransient(t *testing.T) {
 	}
 }
 
+func TestUnitRdsDBInstanceAutoUpgradeMinorVersionRefreshFunc(t *testing.T) {
+	accelerateDBInstanceRetryPolicies(t)
+	t.Run("converges to target while running", func(t *testing.T) {
+		var calls int32
+		client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			n := atomic.AddInt32(&calls, 1)
+			if n == 1 {
+				writeRdsHTTP400Error(t, w, "InvalideStatus.Format", "instance is transitioning")
+				return
+			}
+			value := "Auto"
+			if n > 2 {
+				value = "Manual"
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []map[string]interface{}{{"DBInstanceId": "rm-test", "DBInstanceStatus": "Running", "AutoUpgradeMinorVersion": value}}}})
+		})
+		service := RdsService{client}
+		deadline := time.Now().Add(10 * time.Second)
+		ctx, cancel := context.WithDeadline(context.Background(), deadline)
+		defer cancel()
+		refresh := service.dbInstanceAutoUpgradeMinorVersionRefreshFuncWithContext(ctx, "rm-test", deadline)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Manual"}, time.Until(deadline), time.Millisecond, refresh)
+		_, err := stateConf.WaitForStateContext(ctx)
+		assert.NoError(t, err)
+		assert.Equal(t, int32(3), atomic.LoadInt32(&calls))
+	})
+
+	t.Run("deleting does not satisfy target", func(t *testing.T) {
+		client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []map[string]interface{}{{"DBInstanceId": "rm-test", "DBInstanceStatus": "Deleting", "AutoUpgradeMinorVersion": "Manual"}}}})
+		})
+		service := RdsService{client}
+		deadline := time.Now().Add(time.Second)
+		ctx, cancel := context.WithDeadline(context.Background(), deadline)
+		defer cancel()
+		refresh := service.dbInstanceAutoUpgradeMinorVersionRefreshFuncWithContext(ctx, "rm-test", deadline)
+		stateConf := helper.BuildStateConf([]string{}, []string{"Manual"}, time.Until(deadline), time.Millisecond, refresh)
+		_, err := stateConf.WaitForStateContext(ctx)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "Deleting")
+	})
+
+	t.Run("target value while not running does not satisfy", func(t *testing.T) {
+		var calls int32
+		client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			atomic.AddInt32(&calls, 1)
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []map[string]interface{}{{"DBInstanceId": "rm-test", "DBInstanceStatus": "Creating", "AutoUpgradeMinorVersion": "Manual"}}}})
+		})
+		service := RdsService{client}
+		deadline := time.Now().Add(20 * time.Millisecond)
+		ctx, cancel := context.WithDeadline(context.Background(), deadline)
+		defer cancel()
+		refresh := service.dbInstanceAutoUpgradeMinorVersionRefreshFuncWithContext(ctx, "rm-test", deadline)
+		_, state, err := refresh()
+		assert.NoError(t, err)
+		assert.Equal(t, "Creating", state)
+		assert.Equal(t, int32(1), atomic.LoadInt32(&calls))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Manual"}, time.Until(deadline), time.Millisecond, refresh)
+		_, err = stateConf.WaitForStateContext(ctx)
+		assert.Error(t, err)
+	})
+
+	t.Run("cancellation and exhausted budget stop reads", func(t *testing.T) {
+		var calls int32
+		client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			atomic.AddInt32(&calls, 1)
+		})
+		service := RdsService{client}
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		refresh := service.dbInstanceAutoUpgradeMinorVersionRefreshFuncWithContext(ctx, "rm-test", time.Now().Add(time.Second))
+		_, _, err := refresh()
+		assert.Error(t, err)
+		refresh = service.dbInstanceAutoUpgradeMinorVersionRefreshFuncWithContext(context.Background(), "rm-test", time.Now().Add(-time.Second))
+		_, _, err = refresh()
+		assert.Error(t, err)
+		assert.Zero(t, atomic.LoadInt32(&calls))
+	})
+
+	t.Run("in-flight cancellation stops describe", func(t *testing.T) {
+		var calls int32
+		started := make(chan struct{})
+		serverCancelled := make(chan struct{})
+		client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			atomic.AddInt32(&calls, 1)
+			close(started)
+			select {
+			case <-r.Context().Done():
+				close(serverCancelled)
+			case <-time.After(1500 * time.Millisecond):
+			}
+		})
+		service := RdsService{client}
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		refresh := service.dbInstanceAutoUpgradeMinorVersionRefreshFuncWithContext(ctx, "rm-test", time.Now().Add(5*time.Second))
+		result := make(chan error, 1)
+		go func() {
+			_, _, err := refresh()
+			result <- err
+		}()
+		select {
+		case <-started:
+		case <-time.After(time.Second):
+			cancel()
+			t.Fatal("describe did not start")
+		}
+		cancel()
+		select {
+		case err := <-result:
+			assert.Error(t, err)
+			assert.Contains(t, strings.ToLower(err.Error()), "context canceled")
+		case <-time.After(2 * time.Second):
+			cancel()
+			t.Fatal("in-flight describe did not stop after cancellation")
+		}
+		select {
+		case <-serverCancelled:
+		case <-time.After(2 * time.Second):
+			t.Fatal("server did not observe cancellation")
+		}
+		assert.Equal(t, int32(1), atomic.LoadInt32(&calls))
+	})
+}
+
 func TestUnitAliCloudDBInstanceContextReadRetriesTransientInvalidParameter(t *testing.T) {
+	accelerateDBInstanceRetryPolicies(t)
 	var calls int32
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if atomic.AddInt32(&calls, 1) == 1 {
@@ -568,8 +718,9 @@ func TestUnitAliCloudDBInstanceContextReadRetriesTransientInvalidParameter(t *te
 	assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
 }
 
-func TestUnitAliCloudDBInstanceContextReadRetriesRetryLater(t *testing.T) {
-	for _, code := range []string{"ConnectTimeoutRetryLater", "TimeoutRetryLater"} {
+func TestUnitAliCloudDBInstanceContextReadRetriesTransientErrors(t *testing.T) {
+	accelerateDBInstanceRetryPolicies(t)
+	for _, code := range []string{"ConnectTimeoutRetryLater", "TimeoutRetryLater", "InvalideStatus.Format"} {
 		t.Run(code, func(t *testing.T) {
 			var calls int32
 			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
@@ -588,10 +739,31 @@ func TestUnitAliCloudDBInstanceContextReadRetriesRetryLater(t *testing.T) {
 	}
 }
 
+func TestUnitAliCloudDBInstanceKernelVersionWaitRetriesInvalidStatus(t *testing.T) {
+	accelerateDBInstanceRetryPolicies(t)
+	var calls int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if atomic.AddInt32(&calls, 1) == 1 {
+			writeRdsHTTP400Error(t, w, "InvalideStatus.Format", "instance is transitioning")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []map[string]interface{}{{"DBInstanceId": "rm-test", "DBInstanceStatus": "Running", "CurrentKernelVersion": "rds_20260228"}}}})
+	})
+	service := RdsService{client}
+	deadline := time.Now().Add(8 * time.Second)
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	defer cancel()
+	err := waitDBInstanceKernelVersionReached(ctx, &service, "rm-test", "MySQL", "rds_20260228", deadline)
+	assert.NoError(t, err)
+	assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
+}
+
 func TestUnitAliCloudDBInstanceContextReadRetryLaterStopsAtDeadline(t *testing.T) {
 	var calls int32
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		atomic.AddInt32(&calls, 1)
+		time.Sleep(75 * time.Millisecond)
 		writeRdsHTTP400Error(t, w, "TimeoutRetryLater", "retry later")
 	})
 	service := RdsService{client}
@@ -733,21 +905,29 @@ func TestRdsNeedRetryWrappedError(t *testing.T) {
 	}
 }
 
-func TestRdsSingleQueryPreservesRetryDecision(t *testing.T) {
+func TestUnitRdsSingleQueryPreservesRetryDecision(t *testing.T) {
 	for _, tc := range []struct {
-		query, code string
-		retryable   bool
+		query, code, message string
+		retryable            bool
 	}{
-		{"parent", "InvalidParameter", true},
-		{"parent", "ServiceUnavailable", true},
-		{"parent", "InternalError", false},
-		{"parent", "Forbidden.RAM", false},
-		{"database", "InternalError", true},
-		{"database", "InvalidParameter", false},
-		{"database", "Forbidden.RAM", false},
+		{query: "parent", code: "InvalidParameter", retryable: true},
+		{query: "parent", code: "ServiceUnavailable", retryable: true},
+		{query: "parent", code: "InternalError", retryable: false},
+		{query: "parent", code: "Forbidden.RAM", retryable: false},
+		{query: "database", code: "InternalError", retryable: true},
+		{query: "database", code: "SqlExecuteFailed", message: "Could not find database ID 6. Database may be in transition.", retryable: true},
+		{query: "database", code: "SqlExecuteFailed", message: "SQL statement failed", retryable: false},
+		{query: "database", code: "InvalidParameter", retryable: false},
+		{query: "database", code: "Forbidden.RAM", retryable: false},
 	} {
-		t.Run(tc.query+"/"+tc.code, func(t *testing.T) {
-			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) { writeRdsError(t, w, 400, tc.code) })
+		t.Run(tc.query+"/"+tc.code+"/"+tc.message, func(t *testing.T) {
+			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if tc.message != "" {
+					writeRdsHTTP400Error(t, w, tc.code, tc.message)
+					return
+				}
+				writeRdsError(t, w, 400, tc.code)
+			})
 			s := RdsService{client}
 			var err error
 			if tc.query == "parent" {
@@ -761,6 +941,20 @@ func TestRdsSingleQueryPreservesRetryDecision(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("database InternalError uses bounded 5xx budget", func(t *testing.T) {
+		policy := rdsDatabaseReadPolicy()
+		policy.InitialBackoff = time.Millisecond
+		policy.BackoffStep = time.Millisecond
+		policy.MaxBackoff = time.Millisecond
+		var calls int32
+		_, err := helper.RetryWithPolicy(context.Background(), time.Second, policy, func() (map[string]interface{}, error) {
+			atomic.AddInt32(&calls, 1)
+			return nil, newTestServerError(t, 500, "InternalError", "backend failed")
+		})
+		assert.Error(t, err)
+		assert.Equal(t, int32(3), calls)
+	})
 }
 
 func TestRdsQueryRetriesRespectDeadline(t *testing.T) {
@@ -1205,14 +1399,25 @@ func fastAbsencePolling(t *testing.T) {
 	oldInterval := dbSecurityIpsAbsencePollInterval
 	oldCoverWindow := dbSecurityIpsCoverAbsenceWindow
 	oldDeleteWindow := dbSecurityIpsDeleteAbsenceWindow
+	oldInstanceDelay := dbSecurityIpsInstancePollDelay
+	oldInstanceInterval := dbSecurityIpsInstancePollInterval
 	dbSecurityIpsAbsencePollInterval = time.Millisecond
 	dbSecurityIpsCoverAbsenceWindow = 30 * time.Millisecond
 	dbSecurityIpsDeleteAbsenceWindow = 30 * time.Millisecond
+	dbSecurityIpsInstancePollDelay = time.Millisecond
+	dbSecurityIpsInstancePollInterval = time.Millisecond
 	t.Cleanup(func() {
 		dbSecurityIpsAbsencePollInterval = oldInterval
 		dbSecurityIpsCoverAbsenceWindow = oldCoverWindow
 		dbSecurityIpsDeleteAbsenceWindow = oldDeleteWindow
+		dbSecurityIpsInstancePollDelay = oldInstanceDelay
+		dbSecurityIpsInstancePollInterval = oldInstanceInterval
 	})
+}
+
+func UseFastDBSecurityIpsAbsencePollingForTest(t *testing.T) {
+	t.Helper()
+	fastAbsencePolling(t)
 }
 
 func (f *fakeSecurityIpsGroupAccess) modifyGroup(instanceId, groupName, ips, mode string, timeout time.Duration) error {
@@ -1313,6 +1518,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsStillExists(t *testing.T) {
 }
 
 func TestUnitAliCloudDBInstanceDeleteSecurityIpsDeleteError(t *testing.T) {
+	fastAbsencePolling(t)
 	access := &fakeSecurityIpsGroupAccess{
 		present:   true,
 		coverErr:  errors.NewServerError(403, `{"Code":"IncorrectDBInstanceState","Message":"state"}`, ""),
@@ -1370,6 +1576,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsCoverErrorReadBackFails(t *testi
 }
 
 func TestUnitAliCloudDBInstanceDeleteSecurityIpsDeleteErrorReadBackFails(t *testing.T) {
+	fastAbsencePolling(t)
 	access := &fakeSecurityIpsGroupAccess{
 		present:              true,
 		deleteErr:            errors.NewServerError(500, `{"Code":"InternalError","Message":"delete failed"}`, ""),

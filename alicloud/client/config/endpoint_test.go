@@ -70,6 +70,37 @@ func TestUnitEfloControllerEndpoint(t *testing.T) {
 	}
 }
 
+func TestUnitCloudSiemEndpoint(t *testing.T) {
+	// The Location service cannot resolve cloud-siem and the global host does
+	// not resolve, so the product is pinned to the centralized threat analysis
+	// data management center host on both sites.
+	endpoint, ok := irregularProductEndpoint["cloud_siem"]
+	assert.True(t, ok)
+	assert.Equal(t, "cloud-siem.cn-shanghai.aliyuncs.com", endpoint)
+
+	intlEndpoint, ok := irregularProductEndpointForIntlRegion["cloud_siem"]
+	assert.True(t, ok)
+	assert.Equal(t, "cloud-siem.ap-southeast-1.aliyuncs.com", intlEndpoint)
+
+	t.Setenv("ALIBABA_CLOUD_ENDPOINT_CLOUD_SIEM", "")
+	t.Setenv("CLOUD_SIEM_ENDPOINT", "")
+	for _, tt := range []struct {
+		region      string
+		accountType string
+		want        string
+	}{
+		{region: "cn-hangzhou", accountType: "Domestic", want: endpoint},
+		{region: "cn-hangzhou", accountType: "International", want: endpoint},
+		{region: "cn-hongkong", accountType: "Domestic", want: intlEndpoint},
+		{region: "eu-west-1", accountType: "International", want: intlEndpoint},
+	} {
+		config := &Config{RegionId: tt.region, AccountType: tt.accountType, Endpoints: new(sync.Map)}
+		actual, err := config.resolveEndpointForRegion(context.Background(), "cloud_siem", tt.region, nil)
+		require.NoError(t, err)
+		assert.Equal(t, tt.want, actual, tt.region+"/"+tt.accountType)
+	}
+}
+
 func newSilentListener(t *testing.T) (string, func(), <-chan struct{}) {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")

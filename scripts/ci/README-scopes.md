@@ -102,6 +102,24 @@ leaves every member unset and the plan fails the "must be specified" validation
 before a zero-mutation comparison is even possible. The resource ACC import
 tests list the same fields in `ImportStateVerifyIgnore`; examples embedding an
 account still verify the import of their remaining supported resources.
+The ROS change set (`alicloud_ros_change_set`) joins the generated-config
+exception list because its stack `parameters` are read as a sensitive set:
+`-generate-config-out` redacts the required `parameter_value` inside generated
+`parameters` blocks, so `import-plan` fails required-argument validation before
+a zero-mutation comparison can run. Its apply and destroy phases remain
+required, and examples embedding a change set still verify the import of their
+remaining supported resources.
+Framework resources whose schema has no top-level `id` attribute do not carry
+one in Terraform state. Instead of reading a missing `id`, the selector
+reconstructs their documented composite import ID from the state instance
+through an explicit per-type rule and logs `[import-id] <address>` when it
+does so. `alicloud_rds_postgres_extensions` uses its documented
+`<db_instance_id>:<db_name>:<extension>[,<extension>...]` format with the
+sorted, deduplicated `extensions` set from state. A resource without `id`,
+without a registered composite-ID rule, or with an attribute that cannot be
+represented in its import ID (including characters that would break the
+generated quoted HCL string or trigger interpolation) still fails closed instead
+of emitting an invalid import block.
 Run `go test ./scripts/import` to check this selection against actual registration
 and verify that missing/documented import capabilities cannot silently pass.
 
@@ -246,9 +264,19 @@ The documentation job follows the workflow's
 [document example contract](https://code.alibaba-inc.com/terraflow/terraform-agent-workflow/blob/f614b8b7cfd0892dfb4c26325bb65347f1019a8e/skills/invoke-terraform-acc-test-remote/references/document-examples.md).
 Direct documentation changes select changed scenes, assertions and declared
 inputs. Implementation/service impact selects all scenes of the affected type.
-Unchanged HCL under a prose-only edit does not run again; the report explicitly
-keeps wording assertions NOT_VERIFIED for independent QA. Test-only changes
-continue to select ACC without selecting documentation lifecycles.
+
+For MR and master push runs, `CheckScope` in `ci/templates/provider-integration.yaml`
+uses the pinned checker to compare the HCL blocks and linked Terraform sources
+of edited Markdown pages. If those inputs are unchanged and no other example
+trigger applies, it skips `DocsExampleTest` without starting a remote test. The log
+marks wording as `NOT_VERIFIED` for independent QA. New, removed, renamed or
+unparseable pages still select the job. Provider Docs Checks run independently.
+Test-only changes continue to select ACC without selecting documentation lifecycles.
+
+A deleted page requires review unless a single newly added page of the same
+kind is in the affected implementation scope and differs only by the declared
+Terraform type name. Neither page may have a scenario manifest. All examples
+on the new page still run and both paths remain visible for wording review.
 
 A self-contained HCL fence is one runnable scene and uses the standard
 lifecycle, import and cleanup checks. A standalone identity `import` fence is

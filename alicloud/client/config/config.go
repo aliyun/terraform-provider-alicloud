@@ -286,12 +286,90 @@ func (c *Config) validateRegion(validRegions []Region) error {
 		"You can skip checking this region by setting provider parameter 'skip_region_validation'.", c.RegionId)
 }
 
+// synchronizedCredential serializes access to credentials-go providers that keep mutable session state without internal locking.
+type synchronizedCredential struct {
+	credential credential.Credential
+	mu         sync.Mutex
+}
+
+func (c *synchronizedCredential) GetAccessKeyId() (*string, error) {
+	model, err := c.GetCredential()
+	if err != nil {
+		return nil, err
+	}
+	if model == nil {
+		return nil, stderrors.New("credential provider returned a nil credential model")
+	}
+	return model.AccessKeyId, nil
+}
+
+func (c *synchronizedCredential) GetAccessKeySecret() (*string, error) {
+	model, err := c.GetCredential()
+	if err != nil {
+		return nil, err
+	}
+	if model == nil {
+		return nil, stderrors.New("credential provider returned a nil credential model")
+	}
+	return model.AccessKeySecret, nil
+}
+
+func (c *synchronizedCredential) GetSecurityToken() (*string, error) {
+	model, err := c.GetCredential()
+	if err != nil {
+		return nil, err
+	}
+	if model == nil {
+		return nil, stderrors.New("credential provider returned a nil credential model")
+	}
+	return model.SecurityToken, nil
+}
+
+func (c *synchronizedCredential) GetBearerToken() *string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.credential.GetBearerToken()
+}
+
+func (c *synchronizedCredential) GetType() *string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.credential.GetType()
+}
+
+func (c *synchronizedCredential) GetCredential() (*credential.CredentialModel, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.credential.GetCredential()
+}
+
+// SynchronizeCredential makes every subsequent Config and direct Credential access share one synchronization boundary.
+func (c *Config) SynchronizeCredential() {
+	if c.Credential == nil {
+		return
+	}
+	if _, ok := c.Credential.(*synchronizedCredential); ok {
+		return
+	}
+	c.Credential = &synchronizedCredential{credential: c.Credential}
+}
+
+func (c *Config) lockedCredential() (credential.Credential, func()) {
+	if synchronized, ok := c.Credential.(*synchronizedCredential); ok {
+		synchronized.mu.Lock()
+		return synchronized.credential, synchronized.mu.Unlock
+	}
+	return c.Credential, func() {}
+}
+
 // CredentialWithFallback returns the current credential model. Chain refresh
 // errors are returned to the caller so it can fail instead of reusing a stale
 // session; other credential errors keep the historical behavior (log and
 // return nil so the caller falls back to the static config fields).
 func (c *Config) CredentialWithFallback() (*credential.CredentialModel, error) {
-	credentialModel, err := c.Credential.GetCredential()
+	credential, unlock := c.lockedCredential()
+	defer unlock()
+	credentialModel, err := credential.GetCredential()
 	if err != nil {
 		if len(c.AssumeRoleChain) > 0 {
 			return nil, err
@@ -319,7 +397,9 @@ func (p failedCredentialsProvider) GetProviderName() string {
 }
 
 func (c *Config) AuthCredential(stsSupported bool) auth.Credential {
-	credentialModel, err := c.Credential.GetCredential()
+	credential, unlock := c.lockedCredential()
+	defer unlock()
+	credentialModel, err := credential.GetCredential()
 	if err != nil {
 		if len(c.AssumeRoleChain) > 0 {
 			return failedCredentialsProvider{err: err}
@@ -995,7 +1075,9 @@ func (c *Config) UserAgent() string {
 }
 
 func (c *Config) NeedRefreshCredential() bool {
-	credentialModel, err := c.Credential.GetCredential()
+	credential, unlock := c.lockedCredential()
+	defer unlock()
+	credentialModel, err := credential.GetCredential()
 	if err != nil || credentialModel == nil {
 		if len(c.AssumeRoleChain) > 0 && err != nil {
 			// Force a rebuild so AuthCredential surfaces the chain refresh
@@ -1012,7 +1094,9 @@ func (c *Config) NeedRefreshCredential() bool {
 // assume_role chain refresh errors. Non-chain credential errors keep the
 // historical behavior (log and fall back to the last values).
 func (c *Config) GetRefreshCredentialWithError() (string, string, string, error) {
-	credentialModel, err := c.Credential.GetCredential()
+	credential, unlock := c.lockedCredential()
+	defer unlock()
+	credentialModel, err := credential.GetCredential()
 	if err != nil {
 		if len(c.AssumeRoleChain) > 0 {
 			return "", "", "", err

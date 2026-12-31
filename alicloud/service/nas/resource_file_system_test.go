@@ -3,7 +3,6 @@ package nas_test
 import (
 	"fmt"
 	"log"
-	"os"
 	"strings"
 	"testing"
 
@@ -238,6 +237,48 @@ func TestAccAliCloudNasFileSystem_basic0(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"snapshot_id"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudNasFileSystem_capacityDriftForCapacityType(t *testing.T) {
+	var v map[string]interface{}
+	acctest.CheckoutSupportedRegions(t, true, config.NasClassicSupportedRegions)
+	resourceId := "alicloud_nas_file_system.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNasFileSystem0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return nas.NewNasServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeNasFileSystem")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sAliCloudNasFileSystemCapacity%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(string) string { return "" })
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// capacity is below the API-reported maximum; the post-apply plan
+				// check fails if the capacity diff is not suppressed.
+				Config: testAccConfig(map[string]interface{}{
+					"protocol_type": "NFS",
+					"storage_type":  "Capacity",
+					"capacity":      5,
+					"description":   name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"protocol_type": "NFS",
+						"storage_type":  "Capacity",
+						"capacity":      acctest.CHECKSET,
+						"description":   name,
+					}),
+				),
 			},
 		},
 	})
@@ -890,12 +931,6 @@ resource "alicloud_vswitch" "CreateVswitchC" {
 
 // Case 10730: Agentic is a valid storage_type for standard file systems (issue 10730).
 func TestAccAliCloudNasFileSystem_basic10730(t *testing.T) {
-	// Agentic file systems are whitelist-gated on the NAS service side; creating one on a
-	// non-whitelisted account is rejected by the API with InvalidAzone.NotSupport. Skip this
-	// case unless the test account has been whitelisted (set TEST_ACC_NAS_AGENTIC_WHITELIST).
-	if os.Getenv("TEST_ACC_NAS_AGENTIC_WHITELIST") == "" {
-		t.Skip("Agentic file system requires the NAS whitelist; set TEST_ACC_NAS_AGENTIC_WHITELIST to run this case on a whitelisted account")
-	}
 	var v map[string]interface{}
 	acctest.CheckoutSupportedRegions(t, true, config.NasClassicSupportedRegions)
 	resourceId := "alicloud_nas_file_system.default"
@@ -912,8 +947,8 @@ func TestAccAliCloudNasFileSystem_basic10730(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
-		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -950,9 +985,12 @@ func TestAccAliCloudNasFileSystem_basic10730(t *testing.T) {
 }
 
 var AlicloudNasFileSystemMap10730 = map[string]string{
-	"status":      acctest.CHECKSET,
-	"create_time": acctest.CHECKSET,
-	"region_id":   acctest.CHECKSET,
+	"status":        acctest.CHECKSET,
+	"create_time":   acctest.CHECKSET,
+	"region_id":     acctest.CHECKSET,
+	"recycle_bin.#": "0",
+	"nfs_acl.#":     "0",
+	"smb_acl.#":     "0",
 }
 
 func AlicloudNasFileSystemBasicDependence10730(name string) string {

@@ -80,7 +80,7 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the RDS instance. Rules are bound to the instance's security group, so changing the instance requires a new rule.
+* `instance_id` - (Required, ForceNew, String) The ID of the RDS instance. Rules are bound to the instance's security group, so changing the instance requires a new rule.
 * `port_range` - (Required, String) The range of ports the rule opens, in the format `startPort/endPort`, for example `1/200`. Each port must be between 1 and 65535 and written in canonical decimal form (a leading zero such as `02383` is rejected), and the start port must not exceed the end port.
 * `ip_protocol` - (Required, String) The transport layer protocol. Valid values: `TCP` and `UDP`. `ModifyDBInstanceSecurityGroupRule` requires the parameter, so the resource requires it up front to keep every later update expressible.
 * `source_cidr_ip` - (Required, String) The source IP address range in IPv4 CIDR format (for example `10.0.0.0/8`); a single address is written as its `/32` CIDR form (for example `10.0.0.1/32`). The value must be the masked form of the block, so it is echoed back unchanged.

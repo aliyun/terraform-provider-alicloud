@@ -12,7 +12,7 @@ Provides a Msc Sub Contact resource.
 
 -> **NOTE:** Available since v1.132.0.
 
--> **NOTE:** When the user creates a contact, the user should use `alicloud_msc_sub_contact_verification_message` to receive the verification message and confirm it.
+-> **NOTE:** When the user creates a contact, use the `alicloud_msc_sub_contact_verification_message` action (requires Terraform 1.14 or later, available since v2.9.0) to send the verification message that the user confirms; the deprecated data source of the same name will be removed in the next major version.
 
 ## Example Usage
 

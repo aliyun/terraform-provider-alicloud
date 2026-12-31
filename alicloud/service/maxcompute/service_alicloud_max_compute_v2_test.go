@@ -8,31 +8,37 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 )
 
-// TestDescribeMaxComputeRoleUserAttachment_ExternallyDeletedMember verifies
-// that when MaxCompute returns a non-404 error whose message indicates the
-// linked RAM/ALIYUN user referenced by a role has been deleted externally
-// ("baseId and tenantId do not match"), the service-layer Read path in
-// DescribeMaxComputeRoleUserAttachment surfaces a errs.NotFoundError so the
-// resource Read drops the attachment from state instead of failing
-// refresh/apply.
-//
-// The test exercises the production describeMaxComputeRoleUserAttachmentWithRoaGet
-// method (the testable core of DescribeMaxComputeRoleUserAttachment) by
-// injecting a fake roaGet func, so it covers the real error-conversion
-// branch including the resource.Retry loop and the NeedRetry guard, instead
-// of copy-pasting the matching logic into the test.
-//
-// The fake roaGet signature matches connectivity.AliyunClient.RoaGet so the
-// injected func stands in for the real SDK call without a live AliyunClient.
-func TestDescribeMaxComputeRoleUserAttachment_ExternallyDeletedMember(t *testing.T) {
+// TestUnitDescribeMaxComputeRoleUserAttachment covers target identity and error
+// classification of DescribeMaxComputeRoleUserAttachment:
+//   - a role-level list error (for example another member was deleted
+//     externally) must not be converted into "this attachment is gone", so a
+//     refresh of a still-existing target keeps its state;
+//   - only an empty list or a list without the target maps to NotFound;
+//   - malformed IDs fail with an error instead of a slice out-of-range panic.
+func TestUnitDescribeMaxComputeRoleUserAttachment(t *testing.T) {
 	const (
-		ramID    = "default_project&role_project_admin&RAM$openapiautomation@test.aliyunid.com:tf-example"
+		ramID    = "default_project&role_project_admin&RAM$openapiautomation@test.aliyunid.com"
 		aliyunID = "default_project&role_project_admin&ALIYUN$openapiautomation@test.aliyunid.com"
+		otherID  = "default_project&role_project_admin&ALIYUN$other@test.aliyunid.com"
 	)
 
 	roaGetFunc := func(err error) func(apiProductCode string, apiVersion string, pathName string, query map[string]*string, headers map[string]*string, body interface{}) (map[string]interface{}, error) {
 		return func(string, string, string, map[string]*string, map[string]*string, interface{}) (map[string]interface{}, error) {
 			return nil, err
+		}
+	}
+
+	usersResponse := func(names ...string) func(string, string, string, map[string]*string, map[string]*string, interface{}) (map[string]interface{}, error) {
+		users := make([]interface{}, 0, len(names))
+		for _, name := range names {
+			users = append(users, map[string]interface{}{"name": name})
+		}
+		return func(string, string, string, map[string]*string, map[string]*string, interface{}) (map[string]interface{}, error) {
+			return map[string]interface{}{
+				"data": map[string]interface{}{
+					"users": users,
+				},
+			}, nil
 		}
 	}
 
@@ -44,18 +50,18 @@ func TestDescribeMaxComputeRoleUserAttachment_ExternallyDeletedMember(t *testing
 		wantErr      bool
 	}{
 		{
-			name: "externally_deleted_ram_member_message_in_message_field",
+			name: "role_level_error_is_not_target_not_found",
 			id:   ramID,
 			roaGet: roaGetFunc(&tea.SDKError{
 				StatusCode: tea.Int(400),
 				Code:       tea.String("ODPS-0000001"),
 				Message:    tea.String("baseId and tenantId do not match"),
 			}),
-			wantNotFound: true,
+			wantNotFound: false,
 			wantErr:      true,
 		},
 		{
-			name: "externally_deleted_aliyun_member_message_in_data_field",
+			name: "role_level_error_with_stable_code_is_not_target_not_found",
 			id:   aliyunID,
 			roaGet: roaGetFunc(&tea.SDKError{
 				StatusCode: tea.Int(400),
@@ -63,7 +69,7 @@ func TestDescribeMaxComputeRoleUserAttachment_ExternallyDeletedMember(t *testing
 				Message:    tea.String("ODPS request failed"),
 				Data:       tea.String(`{"message":"baseId and tenantId do not match"}`),
 			}),
-			wantNotFound: true,
+			wantNotFound: false,
 			wantErr:      true,
 		},
 		{
@@ -78,34 +84,46 @@ func TestDescribeMaxComputeRoleUserAttachment_ExternallyDeletedMember(t *testing
 			wantErr:      true,
 		},
 		{
-			name: "empty_users_response_is_notfound",
-			id:   ramID,
-			roaGet: func(string, string, string, map[string]*string, map[string]*string, interface{}) (map[string]interface{}, error) {
-				return map[string]interface{}{
-					"data": map[string]interface{}{
-						"users": []interface{}{},
-					},
-				}, nil
-			},
+			name:         "empty_users_response_is_notfound",
+			id:           ramID,
+			roaGet:       usersResponse(),
 			wantNotFound: true,
 			wantErr:      true,
 		},
 		{
-			name: "matching_aliyun_user_response_succeeds",
-			id:   aliyunID,
-			roaGet: func(string, string, string, map[string]*string, map[string]*string, interface{}) (map[string]interface{}, error) {
-				return map[string]interface{}{
-					"data": map[string]interface{}{
-						"users": []interface{}{
-							map[string]interface{}{
-								"name": "ALIYUN$openapiautomation@test.aliyunid.com",
-							},
-						},
-					},
-				}, nil
-			},
+			name:         "other_members_present_target_absent_is_notfound",
+			id:           ramID,
+			roaGet:       usersResponse("ALIYUN$other@test.aliyunid.com"),
+			wantNotFound: true,
+			wantErr:      true,
+		},
+		{
+			name:         "matching_aliyun_user_response_succeeds",
+			id:           aliyunID,
+			roaGet:       usersResponse("ALIYUN$other@test.aliyunid.com", "ALIYUN$openapiautomation@test.aliyunid.com"),
 			wantNotFound: false,
 			wantErr:      false,
+		},
+		{
+			name:         "hyphen_separated_id_does_not_panic",
+			id:           "default_project-role_project_admin-ALIYUN$openapiautomation@test.aliyunid.com",
+			roaGet:       usersResponse(otherID, aliyunID),
+			wantNotFound: false,
+			wantErr:      true,
+		},
+		{
+			name:         "two_segment_id_does_not_panic",
+			id:           "default_project&role_project_admin",
+			roaGet:       usersResponse(aliyunID),
+			wantNotFound: false,
+			wantErr:      true,
+		},
+		{
+			name:         "four_segment_id_does_not_panic",
+			id:           "default_project&role_project_admin&user&extra",
+			roaGet:       usersResponse(aliyunID),
+			wantNotFound: false,
+			wantErr:      true,
 		},
 	}
 

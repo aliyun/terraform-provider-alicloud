@@ -49,7 +49,7 @@ output "express_connect_virtual_border_router_id_3" {
 
 The following arguments are supported:
 
-* `filter` - (Optional) Custom filter block as described below. See [`filter`](#filter) below.
+* `filter` - (Optional, List) Custom filter block as described below. See [`filter`](#filter) below.
 * `ids` - (Optional, Computed, List)  A list of Virtual Border Router IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Virtual Border Router name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

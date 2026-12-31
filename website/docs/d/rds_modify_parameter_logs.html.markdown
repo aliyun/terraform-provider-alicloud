@@ -50,5 +50,5 @@ The logs supports the following attributes:
 * `old_parameter_value` - (String) The original value of the parameter.
 * `parameter_name` - (String) The name of the parameter.
 * `status` - (String) The status of the new value specified for the parameter. Valid values:
-  * **Applied**: The new value has taken effect.
-  * **Syncing**: The new value is being applied and has not taken effect.
+  - `Applied`: The new value has taken effect.
+  - `Syncing`: The new value is being applied and has not taken effect.

@@ -114,7 +114,7 @@ The following arguments are supported:
   - `DESCRIBE_CONFIGS`: query configuration, only available for Serverless instances.
 
   -> **NOTE:**  `acl_operation_types` is only supported for Serverless instances.
-* `acl_permission_type` - (Optional, ForceNew, Computed, String, Available since v1.270.0) Authorization method. Value:
+* `acl_permission_type` - (Optional, ForceNew, Computed, String, Available since v1.270.0) Authorization method. Valid values:
   - `DENY`: deny.
   - `ALLOW`: allow.
 

@@ -1,6 +1,7 @@
 package swasopen
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -29,30 +30,16 @@ func NewSimpleApplicationServerServiceV2(client *tfclient.AliyunClient) *SimpleA
 }
 
 func (s *SwasOpenService) DescribeSimpleApplicationServerInstance(id string) (object map[string]interface{}, err error) {
-	var response map[string]interface{}
-	client := s.client
 	action := "ListInstances"
 	request := map[string]interface{}{
 		"RegionId":    s.client.RegionId,
 		"InstanceIds": "[\"" + id + "\"]",
 	}
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("SWAS-OPEN", "2020-06-01", action, nil, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	response, err := helper.RetryWithPolicy(context.Background(), 5*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return s.client.RpcPost("SWAS-OPEN", "2020-06-01", action, nil, request, false)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"InternalError"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("SimpleApplicationServer:Instance", id), errs.NotFoundMsg, errs.ProviderERROR, fmt.Sprint(response["RequestId"]))
-		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	v, err := jsonpath.Get("$.Instances", response)

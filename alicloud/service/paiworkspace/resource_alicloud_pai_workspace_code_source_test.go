@@ -21,6 +21,7 @@ import (
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/stretchr/testify/require"
 )
 
@@ -147,6 +148,60 @@ func TestAccAliCloudPaiWorkspaceCodeSource_basic9010(t *testing.T) {
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{},
 			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"code_repo_access_token": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"code_repo_access_token": "token-02",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "desc-03",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":            "desc-03",
+						"code_repo_access_token": "token-02",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"code_repo_access_token": "token-03",
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"code_repo_access_token": "token-03",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
 		},
 	})
 }
@@ -254,6 +309,300 @@ resource "alicloud_pai_workspace_workspace" "defaultgklBnM" {
 
 
 `, name)
+}
+
+func TestUnitPaiWorkspaceCodeSourceAccessTokenIsSensitive(t *testing.T) {
+	token := paiworkspace.ResourcePaiWorkspaceCodeSource().Schema["code_repo_access_token"]
+	if token == nil {
+		t.Fatal("code_repo_access_token schema is missing")
+	}
+	if !token.Sensitive {
+		t.Fatal("code_repo_access_token must be marked Sensitive")
+	}
+	if token.DiffSuppressFunc != nil {
+		t.Fatal("code_repo_access_token must not suppress diffs; omission is handled as Optional+Computed")
+	}
+	if token.Type != schema.TypeString || !token.Optional || !token.Computed || token.Required || token.WriteOnly {
+		t.Fatalf("code_repo_access_token schema shape changed: type=%v optional=%v computed=%v required=%v writeOnly=%v",
+			token.Type, token.Optional, token.Computed, token.Required, token.WriteOnly)
+	}
+}
+
+func TestUnitPaiWorkspaceCodeSourceAccessTokenRequests(t *testing.T) {
+	type capturedRequest struct {
+		method string
+		path   string
+		body   map[string]interface{}
+	}
+
+	var mu sync.Mutex
+	var requests []capturedRequest
+	stored := map[string]interface{}{}
+	const codeSourceID = "code-unit-1"
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		var body map[string]interface{}
+		if req.Body != nil {
+			raw, err := io.ReadAll(req.Body)
+			if err != nil {
+				t.Errorf("read request body: %v", err)
+			}
+			if len(raw) > 0 {
+				if err := json.Unmarshal(raw, &body); err != nil {
+					t.Errorf("decode request body: %v", err)
+				}
+			}
+		}
+		mu.Lock()
+		requests = append(requests, capturedRequest{method: req.Method, path: req.URL.Path, body: body})
+		response := map[string]interface{}{"RequestId": "unit-request"}
+		switch {
+		case req.Method == http.MethodPost && req.URL.Path == "/api/v1/codesources":
+			stored = map[string]interface{}{"CodeSourceId": codeSourceID}
+			for key, value := range body {
+				stored[key] = value
+			}
+			response["CodeSourceId"] = codeSourceID
+		case req.Method == http.MethodPut && req.URL.Path == "/api/v1/codesources/"+codeSourceID:
+			replaced := map[string]interface{}{"CodeSourceId": codeSourceID}
+			for key, value := range body {
+				replaced[key] = value
+			}
+			stored = replaced
+			response["CodeSourceId"] = codeSourceID
+		case req.Method == http.MethodGet && req.URL.Path == "/api/v1/codesources/"+codeSourceID:
+			for key, value := range stored {
+				response[key] = value
+			}
+		case req.Method == http.MethodDelete:
+			stored = map[string]interface{}{}
+		}
+		mu.Unlock()
+
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			t.Errorf("encode response: %v", err)
+		}
+	}))
+	defer server.Close()
+
+	cli := paiWorkspaceCodeSourceUnitTestClient(t, server)
+	r := paiworkspace.ResourcePaiWorkspaceCodeSource()
+	ctx := context.Background()
+
+	requestCount := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(requests)
+	}
+	lastRequest := func(method string) capturedRequest {
+		t.Helper()
+		mu.Lock()
+		defer mu.Unlock()
+		for i := len(requests) - 1; i >= 0; i-- {
+			if requests[i].method == method {
+				return requests[i]
+			}
+		}
+		t.Fatalf("no %s request captured", method)
+		return capturedRequest{}
+	}
+	assertValue := func(body map[string]interface{}, key string, want interface{}) {
+		t.Helper()
+		got, ok := body[key]
+		if !ok {
+			t.Fatalf("request body is missing %q: %#v", key, body)
+		}
+		if got != want {
+			t.Fatalf("request body %q = %#v, want %#v", key, got, want)
+		}
+	}
+	assertMissing := func(body map[string]interface{}, key string) {
+		t.Helper()
+		if value, ok := body[key]; ok {
+			t.Fatalf("request body must omit %q, got %#v", key, value)
+		}
+	}
+	priorState := func(token string) *sdkterraform.InstanceState {
+		return &sdkterraform.InstanceState{ID: codeSourceID, Attributes: map[string]string{
+			"id":                     codeSourceID,
+			"workspace_id":           "ws-unit",
+			"display_name":           "codesource-unit",
+			"code_repo":              "https://github.com/mattn/go-sqlite3.git",
+			"mount_path":             "/mnt/code/dir_01/",
+			"accessibility":          "PRIVATE",
+			"code_repo_access_token": token,
+		}}
+	}
+	baseConfig := func() map[string]interface{} {
+		return map[string]interface{}{
+			"workspace_id":  "ws-unit",
+			"display_name":  "codesource-unit",
+			"code_repo":     "https://github.com/mattn/go-sqlite3.git",
+			"mount_path":    "/mnt/code/dir_01/",
+			"accessibility": "PRIVATE",
+		}
+	}
+
+	// Create sends a configured token and omits the key when the token is not configured.
+	createData := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+		"workspace_id":           "ws-unit",
+		"display_name":           "codesource-unit",
+		"code_repo":              "https://github.com/mattn/go-sqlite3.git",
+		"mount_path":             "/mnt/code/dir_01/",
+		"accessibility":          "PRIVATE",
+		"code_repo_access_token": "token-01",
+	})
+	if err := r.Create(createData, cli); err != nil {
+		t.Fatalf("create with token: %v", err)
+	}
+	assertValue(lastRequest(http.MethodPost).body, "CodeRepoAccessToken", "token-01")
+
+	createData = schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+		"workspace_id":  "ws-unit",
+		"display_name":  "codesource-unit",
+		"code_repo":     "https://github.com/mattn/go-sqlite3.git",
+		"mount_path":    "/mnt/code/dir_01/",
+		"accessibility": "PRIVATE",
+	})
+	if err := r.Create(createData, cli); err != nil {
+		t.Fatalf("create without token: %v", err)
+	}
+	assertMissing(lastRequest(http.MethodPost).body, "CodeRepoAccessToken")
+
+	// Removing the token from configuration alone plans no change and sends no update request.
+	omittedConfig := baseConfig()
+	prior := priorState("token-02")
+	requestsBefore := requestCount()
+	diff, err := r.Diff(ctx, prior, sdkterraform.NewResourceConfigRaw(omittedConfig), cli)
+	if err != nil {
+		t.Fatalf("diff for omitted token: %v", err)
+	}
+	if diff != nil && !diff.Empty() {
+		t.Fatalf("omitting code_repo_access_token must not plan a change: %#v", diff)
+	}
+	if requestCount() != requestsBefore {
+		t.Fatalf("omitting code_repo_access_token must not send an update request")
+	}
+
+	// Omitting the token while updating another attribute retains and resends the prior token.
+	unrelatedConfig := baseConfig()
+	unrelatedConfig["description"] = "desc-03"
+	prior = priorState("token-02")
+	diff, err = r.Diff(ctx, prior, sdkterraform.NewResourceConfigRaw(unrelatedConfig), cli)
+	if err != nil {
+		t.Fatalf("diff for unrelated update: %v", err)
+	}
+	if diff == nil || diff.Empty() {
+		t.Fatalf("expected a plan for the unrelated description update")
+	}
+	next, diags := r.Apply(ctx, prior, diff, cli)
+	if diags.HasError() {
+		t.Fatalf("apply unrelated update: %v", diags)
+	}
+	updateBody := lastRequest(http.MethodPut).body
+	assertValue(updateBody, "Description", "desc-03")
+	assertValue(updateBody, "CodeRepoAccessToken", "token-02")
+	if got := next.Attributes["code_repo_access_token"]; got != "token-02" {
+		t.Fatalf("state code_repo_access_token = %q, want %q", got, "token-02")
+	}
+	again, err := r.Diff(ctx, next, sdkterraform.NewResourceConfigRaw(unrelatedConfig), cli)
+	if err != nil {
+		t.Fatalf("diff after unrelated update: %v", err)
+	}
+	if again != nil && !again.Empty() {
+		t.Fatalf("omitted token configuration did not converge: %#v", again)
+	}
+
+	// An explicit empty string is interpreted as unset for this Optional+Computed
+	// sensitive field: it plans no change, sends no update and keeps the prior token.
+	emptyConfig := baseConfig()
+	emptyConfig["code_repo_access_token"] = ""
+	prior = priorState("token-02")
+	requestsBefore = requestCount()
+	diff, err = r.Diff(ctx, prior, sdkterraform.NewResourceConfigRaw(emptyConfig), cli)
+	if err != nil {
+		t.Fatalf("diff for explicit empty token: %v", err)
+	}
+	if diff != nil && !diff.Empty() {
+		t.Fatalf("explicit empty code_repo_access_token must be treated as unset: %#v", diff)
+	}
+	if requestCount() != requestsBefore {
+		t.Fatalf("explicit empty code_repo_access_token must not send an update request")
+	}
+
+	// An explicit empty string combined with an unrelated update keeps and resends the prior token.
+	emptyUnrelatedConfig := baseConfig()
+	emptyUnrelatedConfig["code_repo_access_token"] = ""
+	emptyUnrelatedConfig["description"] = "desc-04"
+	prior = priorState("token-02")
+	diff, err = r.Diff(ctx, prior, sdkterraform.NewResourceConfigRaw(emptyUnrelatedConfig), cli)
+	if err != nil {
+		t.Fatalf("diff for empty token with unrelated update: %v", err)
+	}
+	if diff == nil || diff.Empty() {
+		t.Fatalf("expected a plan for the unrelated description update with empty token")
+	}
+	if _, diags = r.Apply(ctx, prior, diff, cli); diags.HasError() {
+		t.Fatalf("apply unrelated update with empty token: %v", diags)
+	}
+	updateBody = lastRequest(http.MethodPut).body
+	assertValue(updateBody, "Description", "desc-04")
+	assertValue(updateBody, "CodeRepoAccessToken", "token-02")
+
+	// Changing the token to another non-empty value sends the new token.
+	rotatedConfig := baseConfig()
+	rotatedConfig["code_repo_access_token"] = "token-03"
+	prior = priorState("token-02")
+	diff, err = r.Diff(ctx, prior, sdkterraform.NewResourceConfigRaw(rotatedConfig), cli)
+	if err != nil {
+		t.Fatalf("diff for rotated token: %v", err)
+	}
+	if diff == nil || diff.Empty() {
+		t.Fatalf("expected a plan for the rotated token")
+	}
+	next, diags = r.Apply(ctx, prior, diff, cli)
+	if diags.HasError() {
+		t.Fatalf("apply rotated token: %v", diags)
+	}
+	updateBody = lastRequest(http.MethodPut).body
+	assertValue(updateBody, "CodeRepoAccessToken", "token-03")
+	if next.ID != codeSourceID {
+		t.Fatalf("rotated token must keep the same code source ID, got %q", next.ID)
+	}
+	if got := next.Attributes["code_repo_access_token"]; got != "token-03" {
+		t.Fatalf("state code_repo_access_token = %q, want %q", got, "token-03")
+	}
+}
+
+func paiWorkspaceCodeSourceUnitTestClient(t *testing.T, server *httptest.Server) *client.AliyunClient {
+	t.Helper()
+	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	endpoints := new(sync.Map)
+	cfg := &config.Config{
+		AccessKey:            "test-key",
+		SecretKey:            "test-secret",
+		Credential:           credential,
+		RegionId:             "cn-hangzhou",
+		AccountId:            "1234567890123456",
+		AccountType:          "test",
+		Protocol:             "http",
+		Endpoints:            endpoints,
+		SignVersion:          new(sync.Map),
+		SkipRegionValidation: true,
+	}
+	cli, err := client.NewClient(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints.Store("paiworkspace", endpoint)
+	endpoints.Store("aiworkspace", endpoint)
+	return cli
 }
 
 func paiWorkspaceCodeSourceUnitResource(t *testing.T) *schema.Resource {

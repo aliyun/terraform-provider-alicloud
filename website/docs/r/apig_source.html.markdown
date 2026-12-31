@@ -31,11 +31,6 @@ variable "name" {
   default = "terraform-example"
 }
 
-variable "cluster_id" {
-  description = "The ID of an existing ACK cluster used as the gateway service source"
-  type        = string
-}
-
 provider "alicloud" {
   region = "cn-hangzhou"
 }
@@ -50,6 +45,22 @@ resource "alicloud_vswitch" "default" {
   vpc_id       = alicloud_vpc.default.id
   zone_id      = "cn-hangzhou-i"
   cidr_block   = "10.0.0.0/24"
+}
+
+resource "alicloud_security_group" "default" {
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.default.id
+}
+
+resource "alicloud_cs_managed_kubernetes" "default" {
+  name                 = var.name
+  cluster_spec         = "ack.pro.small"
+  vswitch_ids          = [alicloud_vswitch.default.id]
+  pod_cidr             = "172.16.0.0/16"
+  service_cidr         = "172.23.0.0/16"
+  slb_internet_enabled = true
+  new_nat_gateway      = true
+  deletion_protection  = false
 }
 
 resource "alicloud_apig_gateway" "default" {
@@ -81,7 +92,12 @@ resource "alicloud_apig_source" "default" {
   type       = "K8S"
   gateway_id = alicloud_apig_gateway.default.id
   k8s_source_info {
-    cluster_id = var.cluster_id
+    cluster_id = alicloud_cs_managed_kubernetes.default.id
+    authorize_security_group_rules {
+      security_group_id = alicloud_security_group.default.id
+      port_ranges       = ["8080/8082"]
+      description       = "Allow gateway access"
+    }
   }
 }
 ```
@@ -93,8 +109,8 @@ resource "alicloud_apig_source" "default" {
 The following arguments are supported:
 
 * `gateway_id` - (Required, ForceNew, String) The ID of the gateway instance.
-* `k8s_source_info` - (Optional, ForceNew, Set) The ACK cluster source information. Required when `type` is `K8S`. See [`k8s_source_info`](#k8s_source_info) below.
-* `nacos_source_info` - (Optional, ForceNew, Set) The MSE Nacos source information. Required when `type` is `MSE_NACOS`. See [`nacos_source_info`](#nacos_source_info) below.
+* `k8s_source_info` - (Optional, ForceNew, List) The ACK cluster source information. Required when `type` is `K8S`. See [`k8s_source_info`](#k8s_source_info) below.
+* `nacos_source_info` - (Optional, ForceNew, List) The MSE Nacos source information. Required when `type` is `MSE_NACOS`. See [`nacos_source_info`](#nacos_source_info) below.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
 * `type` - (Required, ForceNew, String) The type of the source. Valid values: `K8S` (Container Service for Kubernetes), `MSE_NACOS` (MSE Nacos).
 
@@ -105,6 +121,17 @@ The following arguments are supported:
 The k8s_source_info supports the following:
 
 * `cluster_id` - (Optional, ForceNew, String) The ID of the ACK cluster.
+* `authorize_security_group_rules` - (Optional, ForceNew, Set, Available since v2.8.0) The gateway security group authorization rules. This parameter is only used during creation and is not returned by the API; it must be manually configured after import. Adding non-empty rules to an imported Source produces a `ForceNew` replacement plan. Review the plan and schedule a replacement window before applying it. Empty rules, empty strings and empty port ranges are rejected. See [`authorize_security_group_rules`](#k8s_source_info-authorize_security_group_rules) below.
+
+---
+
+### `k8s_source_info-authorize_security_group_rules`
+
+The `authorize_security_group_rules` supports the following:
+
+* `description` - (Optional, ForceNew, String, Available since v2.8.0) The description of the security group authorization rule.
+* `port_ranges` - (Optional, ForceNew, Set, Available since v2.8.0) The port ranges to authorize, for example `8080/8082`.
+* `security_group_id` - (Optional, ForceNew, String, Available since v2.8.0) The ID of the security group to authorize.
 
 ---
 
@@ -146,6 +173,8 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 ## Import
 
 APIG Source can be imported using the id, e.g.
+
+GetSource does not return `authorize_security_group_rules`. If you add non-empty rules after import, the next plan proposes to destroy and replace the Source because the rules are `ForceNew`. Review the plan and arrange a replacement window before applying it.
 
 ```shell
 $ terraform import alicloud_apig_source.example <source_id>

@@ -2099,6 +2099,65 @@ func AliCloudMongoDBInstanceBasicDependence1(name string) string {
 `, name, mongodbTestZonePrimary())
 }
 
+var mongodbInstanceForceDeleteMap = map[string]string{
+	"instance_charge_type": "PrePaid",
+}
+
+// TestAccAliCloudMongoDBInstance_prePaidForceDelete verifies that a PrePaid
+// instance is converted to PostPaid during destroy when force_delete is
+// enabled, and that the final destroy releases the instance for real.
+func TestAccAliCloudMongoDBInstance_prePaidForceDelete(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_mongodb_instance.default"
+	acctest.PreCheckWithRegions(t, true, []config.Region{config.Region(mongodbTestRegion())})
+	serverFunc := func() interface{} {
+		return mongodb.NewMongoDBService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	ra := acctest.ResourceAttrInit(resourceId, mongodbInstanceForceDeleteMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, serverFunc, "DescribeMongoDBInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tf-testAccMongoDBInstanceForceDelete%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudMongoDBInstanceBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"engine_version":       "4.2",
+					"db_instance_class":    "mongo.x8.medium",
+					"db_instance_storage":  "20",
+					"vswitch_id":           "${alicloud_vswitch.default.id}",
+					"instance_charge_type": "PrePaid",
+					"period":               "1",
+					"force_delete":         "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force_delete": "false",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"force_delete": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force_delete": "true",
+					}),
+				),
+			},
+		},
+	})
+}
+
 // mongoDBKMSKeyDependence appends the KMS key referenced by the basic1_twin
 // tests' cloud_disk_encryption_key. It is intentionally not part of the shared
 // BasicDependence constructors: only the instance and sharding basic1_twin

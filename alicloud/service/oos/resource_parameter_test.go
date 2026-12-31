@@ -28,6 +28,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -350,6 +351,130 @@ func TestAccAliCloudOosParameter_valueWo(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestAccAliCloudOosParameter_constraints(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_oos_parameter.default"
+	acctest.CheckoutSupportedRegions(t, true, config.OOSSupportRegions)
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudOOSParameterMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return oos.NewOosService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeOosParameter")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%soosparameter%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudOOSParameterBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			t.Cleanup(func() {
+				testAccDeleteUnmanagedOosParameter(t, name)
+			})
+			testAccCreateUnmanagedOosParameter(t, name)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"parameter_name": "${var.name}",
+					"type":           "String",
+					"value":          "tf-testacc-oos_parameter",
+				}),
+				ResourceName:       resourceId,
+				ImportState:        true,
+				ImportStatePersist: true,
+				ImportStateId:      name,
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Config: testAccConfig(nil),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"constraints": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Config: testAccConfig(map[string]interface{}{
+					"constraints": `{ \"AllowedValues\" : [ \"tf-testacc-oos_parameter\" ] }`,
+				}),
+				PlanOnly: true,
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionReplace),
+					},
+				},
+				Config: testAccConfig(map[string]interface{}{
+					"constraints": `{\"AllowedValues\":[\"tf-testacc-oos_parameter\",\"tf-testacc-oos_parameter2\"]}`,
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+		},
+	})
+}
+
+func testAccCreateUnmanagedOosParameter(t *testing.T, name string) string {
+	rawClient, err := sweep.SharedClientForRegion(os.Getenv("ALICLOUD_REGION"))
+	if err != nil {
+		t.Fatalf("failed to create an OOS client: %s", err)
+	}
+	client := rawClient.(*tfclient.AliyunClient)
+	request := map[string]interface{}{
+		"Name":        name,
+		"Type":        "String",
+		"Value":       "tf-testacc-oos_parameter",
+		"Constraints": `{"AllowedValues":["tf-testacc-oos_parameter"]}`,
+		"ClientToken": helper.BuildClientToken("CreateParameter"),
+	}
+	if _, err := client.RpcPost("oos", "2019-06-01", "CreateParameter", nil, request, true); err != nil {
+		t.Fatalf("failed to create the unmanaged OOS parameter %s: %s", name, err)
+	}
+	wait := helper.IncrementalWait(2*time.Second, 2*time.Second)
+	err = retry.Retry(2*time.Minute, func() *retry.RetryError {
+		_, err := client.RpcPost("oos", "2019-06-01", "GetParameter", nil, map[string]interface{}{"Name": name}, true)
+		if err != nil {
+			if helper.NeedRetry(err) || errs.IsExpectedErrors(err, []string{"EntityNotExists.Parameter"}) {
+				wait()
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("the unmanaged OOS parameter %s was not readable after creation: %s", name, err)
+	}
+	return name
+}
+
+func testAccDeleteUnmanagedOosParameter(t *testing.T, name string) {
+	if name == "" {
+		return
+	}
+	rawClient, err := sweep.SharedClientForRegion(os.Getenv("ALICLOUD_REGION"))
+	if err != nil {
+		t.Logf("cleanup of OOS parameter %s skipped: %s", name, err)
+		return
+	}
+	client := rawClient.(*tfclient.AliyunClient)
+	if _, err := client.RpcPost("oos", "2019-06-01", "DeleteParameter", nil, map[string]interface{}{"Name": name}, false); err != nil && !errs.IsExpectedErrors(err, []string{"EntityNotExists.Parameter"}) {
+		t.Logf("cleanup of OOS parameter %s finished: %s", name, err)
+	}
 }
 
 var AlicloudOOSParameterMap0 = map[string]string{

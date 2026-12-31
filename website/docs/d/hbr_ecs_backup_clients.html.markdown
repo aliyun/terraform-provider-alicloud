@@ -62,8 +62,8 @@ The clients supports the following attributes:
 * `client_version` - (String) The version of client.
 * `create_time` - (String) The creation time of client. Unix time in seconds.
 * `data_network_type` - (String) The data plane access point type. Valid Values: `PUBLIC`, `VPC`, `CLASSIC`.
-* `data_proxy_setting` - (String) The data plane proxy settings. Valid Values: `DISABLE`, `USE_CONTROL_PROXY`, `CUSTOM`.
-  - `USE_CONTROL_PROXY` (Default, the same with control plane)
+* `data_proxy_setting` - (String) The data plane proxy settings. Defaults to `USE_CONTROL_PROXY`. Valid Values: `DISABLE`, `USE_CONTROL_PROXY`, `CUSTOM`.
+  - `USE_CONTROL_PROXY`: The same with control plane.
   - `CUSTOM` (Custom configuration items for the HTTP protocol).
 * `ecs_backup_client_id` - (String) The first ID of the resource.
 * `hostname` - (String) The hostname of ECS instance.

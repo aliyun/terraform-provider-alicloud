@@ -154,17 +154,17 @@ Terraform cannot destroy resource `alicloud_cddc_dedicated_propre_host`. Terrafo
 The following arguments are supported:
 
 * `auto_pay` - (Optional, Bool, Available since v1.215.0) Whether to pay automatically when the host is created.
-* `auto_renew` - (Optional, String) Whether to enable automatic renewal. Valid values:
-  - **true**: On
-  - **false** (default): Off
+* `auto_renew` - (Optional, String) Whether to enable automatic renewal. Defaults to `false`. Valid values:
+  - `true`: On
+  - `false`: Off
 * `dedicated_host_group_id` - (Optional, ForceNew, Computed, String) You have a dedicated cluster ID.
-* `ecs_class_list` - (Required, ForceNew) ECS specifications. See [`ecs_class_list`](#ecs_class_list) below.
+* `ecs_class_list` - (Required, ForceNew, List) ECS specifications. See [`ecs_class_list`](#ecs_class_list) below.
 * `ecs_deployment_set_id` - (Optional, ForceNew, String) The ID of the cloud server deployment set.
 * `ecs_host_name` - (Optional, ForceNew, String) Windows system: length of 2 to 15 characters, allowing the use of upper and lower case letters, numbers. You cannot use only numbers. Other operating systems (such as Linux): the length of 2 to 64 characters, allowing the use of dot (.) to separate characters into multiple segments, each segment allows the use of upper and lower case letters, numbers, but can not use continuous dot (.). Cannot start or end with a dot (.).
 * `ecs_instance_name` - (Optional, ForceNew, String) The instance name. It must be 2 to 128 characters in length and must start with an uppercase or lowercase letter or a Chinese character. It cannot start with http:// or https. Can contain Chinese, English, numbers, half-width colons (:), underscores (_), half-width periods (.), or dashes (-). The default value is the InstanceId of the instance.
-* `ecs_unique_suffix` - (Optional, String) Whether to automatically add an ordered suffix for HostName and InstanceName when creating multiple instances. The ordered suffix starts from 001 and cannot exceed 999. Value Description:
-  - **true**: added.
-  - **false** (default): Do not add.
+* `ecs_unique_suffix` - (Optional, String) Whether to automatically add an ordered suffix for HostName and InstanceName when creating multiple instances. The ordered suffix starts from 001 and cannot exceed 999. Defaults to `false`. Value Description:
+  - `true`: added.
+  - `false`: Do not add.
 When the HostName or InstanceName is set according to the specified sorting format, and the naming suffix name_suffix is not set, that is, when the naming format is name_prefix[begin_number,bits], the UniqueSuffix does not take effect, and the names are only sorted according to the specified order.
 * `ecs_zone_id` - (Required, ForceNew, String) The ID of the zone.
 * `engine` - (Required, ForceNew, String) Database type, value:
@@ -177,7 +177,7 @@ Must be consistent with the parent resource cluster engine attributes.
 
   -> **NOTE:**  If you need to use the default image, you do not need to fill it in.
 * `internet_charge_type` - (Optional, String, Available since v1.215.0) Network billing type. Value range: PayByBandwidth: Billing based on fixed bandwidth. PayByTraffic: charges by using the flow meter. Valid values: `PayByBandwidth`, `PayByTraffic`.
-* `internet_max_bandwidth_out` - (Optional, Int, Available since v1.215.0) The maximum outbound bandwidth of the public network, in Mbit/s. Value range: 0~100.  Default value: `0`. When set to greater than 0, a public IP is automatically created.
+* `internet_max_bandwidth_out` - (Optional, Int, Available since v1.215.0) The maximum outbound bandwidth of the public network, in Mbit/s. Defaults to `0`. Value range: 0~100. When set to greater than 0, a public IP is automatically created.
 * `key_pair_name` - (Optional, ForceNew, String) The key pair name.
 * `os_password` - (Optional, String) Host login password, which can be set later. The password must meet the following requirements:
   - Length is 8~30 characters.
@@ -185,13 +185,13 @@ Must be consistent with the parent resource cluster engine attributes.
   - Special symbol '()\' ~! @#$%^& *-_+ =|{}[]:;',.? /'
 
   -> **NOTE:** - If you need to set the host login password later, fill in an empty string for this parameter. If you need to set a host login password, we recommend that you use the HTTPS protocol to send requests to avoid password leakage.
-* `password_inherit` - (Optional, String) Whether to use the default password of the image.
-  - **false**: (default)Do not use
-  - **true**: Use
+* `password_inherit` - (Optional, String) Whether to use the default password of the image. Defaults to `false`.
+  - `false`: Do not use
+  - `true`: Use
 
   -> **NOTE:**  If the default password of the image is used, the **OSPassword** parameter is not required.
 * `payment_type` - (Required, ForceNew, String) The Payment type. Currently, only **Subscription** is supported. Valid values: `Subscription`.
-* `period` - (Optional, String) Duration of purchase. Default value: `1`.
+* `period` - (Optional, String) Duration of purchase. Defaults to `1`.
 * `period_type` - (Optional, String) The subscription type. Currently, only **Monthly** (subscription) is supported. Valid values: `Monthly`.
 * `resource_group_id` - (Optional, ForceNew, Computed, String, Available since v1.215.0) The ID of the resource group.
 * `security_group_id` - (Required, ForceNew, String) The ID of the security group.
@@ -211,17 +211,17 @@ The ecs_class_list supports the following:
 * `disk_capacity` - (Optional, ForceNew, Int) The capacity of the data disk.
 * `disk_count` - (Optional, ForceNew, Int) Number of mounted data disks.
 * `disk_type` - (Optional, ForceNew, String) Data disk type, value range:
-  - **cloud_essd**: the ESSD cloud disk.
-  - **cloud_ssd**: SSD cloud disk.
-  - **cloud_efficiency**: The ultra cloud disk.
-  - **cloud_auto**: ESSD AutoPL cloud disk.
+  - `cloud_essd`: the ESSD cloud disk.
+  - `cloud_ssd`: SSD cloud disk.
+  - `cloud_efficiency`: The ultra cloud disk.
+  - `cloud_auto`: ESSD AutoPL cloud disk.
 * `instance_type` - (Required, ForceNew, String) ECS specifications.
 * `sys_disk_capacity` - (Required, ForceNew, Int) System disk capacity.
 * `sys_disk_type` - (Required, ForceNew, String) System disk type, value:
-  - **cloud_essd**: the ESSD cloud disk.
-  - **cloud_ssd**: SSD cloud disk.
-  - **cloud_efficiency**: The ultra cloud disk.
-  - **cloud_auto**: ESSD AutoPL cloud disk.
+  - `cloud_essd`: the ESSD cloud disk.
+  - `cloud_ssd`: SSD cloud disk.
+  - `cloud_efficiency`: The ultra cloud disk.
+  - `cloud_auto`: ESSD AutoPL cloud disk.
 * `system_disk_performance_level` - (Optional, ForceNew, String) System disk PL level.
 
 ## Attributes Reference

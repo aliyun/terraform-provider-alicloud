@@ -81,7 +81,7 @@ The following arguments are supported:
 
 * `image_pipeline_id` - (Required, ForceNew, String) The ID of the image template.
 * `status` - (Optional, Computed, String) The status of the image build task. Valid values:
-  - CANCELLED: canceled. The build process has been canceled.
+  - `CANCELLED`: canceled. The build process has been canceled.
 
 ## Attributes Reference
 

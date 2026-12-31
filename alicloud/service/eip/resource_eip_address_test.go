@@ -5,9 +5,13 @@ package eip_test
 import (
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,6 +20,7 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
@@ -1073,6 +1078,379 @@ variable "name" {
   default = "%s"
 }
 `, name)
+}
+
+var alicloudEIPAddressForceDeleteMap = map[string]string{
+	"payment_type": "Subscription",
+	"force_delete": "false",
+}
+
+// TestAccAliCloudEIPAddress_prePaidForceDelete verifies that a Subscription EIP
+// is converted to PayAsYouGo during destroy when force_delete is enabled, and
+// that the final destroy releases the EIP for real.
+func TestAccAliCloudEIPAddress_prePaidForceDelete(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_eip_address.default"
+	ra := acctest.ResourceAttrInit(resourceId, alicloudEIPAddressForceDeleteMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return eip.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeEipAddress")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%seipaddress%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudEIPAddressBasicDependence4)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type": "Subscription",
+					"auto_pay":     "true",
+					"period":       "1",
+					"address_name": name,
+					"force_delete": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"address_name": name,
+						"payment_type": "Subscription",
+						"force_delete": "false",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"force_delete": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"force_delete": "true",
+					}),
+				),
+			},
+		},
+	})
+}
+
+func newEIPForceDeleteClient(t *testing.T, serverURL string) *tfclient.AliyunClient {
+	t.Helper()
+	for _, name := range []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"} {
+		t.Setenv(name, "")
+	}
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").
+		SetAccessKeyId("unit-test-access-key").
+		SetAccessKeySecret("unit-test-access-key-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var endpoints sync.Map
+	endpoint := strings.TrimPrefix(serverURL, "http://")
+	endpoints.Store("vpc", endpoint)
+	endpoints.Store("bssopenapi", endpoint)
+	c, err := tfclient.NewClient(&config.Config{
+		SkipRegionValidation: true,
+		RegionId:             "cn-beijing",
+		Protocol:             "HTTP",
+		AccountType:          "Normal",
+		AccessKey:            "unit-test-access-key",
+		SecretKey:            "unit-test-access-key-secret",
+		Credential:           credential,
+		Endpoints:            &endpoints,
+		SignVersion:          &sync.Map{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestUnitEIPAddressForceDeleteErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		conversionStatus int
+		conversionBody   string
+		describeMode     string
+		wantError        string
+		wantDescribes    int32
+	}{
+		{"billing_http_not_found_existing", 404, `{"Code":"BillingRouteMissing","Message":"billing route missing"}`, "existing", "BillingRouteMissing", 1},
+		{"billing_business_not_found_existing", 200, `{"Success":false,"Code":"InvalidProduct","Message":"Product NotFound"}`, "existing", "InvalidProduct", 1},
+		{"billing_not_found_absent", 404, `{"Code":"BillingRouteMissing","Message":"billing route missing"}`, "not_found", "", 1},
+		{"billing_not_found_describe_denied", 404, `{"Code":"BillingRouteMissing","Message":"billing route missing"}`, "denied", "BillingRouteMissing", 1},
+		{"billing_resource_not_exists_absent", 200, `{"Success":false,"Code":"ResourceNotExists","Message":"resource does not exist"}`, "not_found", "", 1},
+		{"billing_resource_not_exists_existing", 200, `{"Success":false,"Code":"ResourceNotExists","Message":"resource does not exist"}`, "existing", "ResourceNotExists", 1},
+		{"billing_resource_not_exists_describe_denied", 200, `{"Success":false,"Code":"ResourceNotExists","Message":"resource does not exist"}`, "denied", "ResourceNotExists", 1},
+		{"billing_other_error", 400, `{"Code":"NotAuthorized","Message":"conversion rejected"}`, "existing", "NotAuthorized", 0},
+		{"charge_type_wait_not_found", 200, `{"Success":true}`, "not_found", "", 2},
+		{"charge_type_wait_denied", 200, `{"Success":true}`, "denied", "Forbidden.RAM", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var conversions, describes, deletes atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = r.ParseForm()
+				w.Header().Set("Content-Type", "application/json")
+				switch r.Form.Get("Action") {
+				case "ConvertChargeType":
+					conversions.Add(1)
+					if r.Form.Get("InstanceId") != "eip-force-delete" || r.Form.Get("SubscriptionType") != "Subscription" || r.Form.Get("ProductCode") != "eip" {
+						t.Errorf("转换请求参数不符：%v", r.Form)
+					}
+					w.WriteHeader(tc.conversionStatus)
+					_, _ = w.Write([]byte(tc.conversionBody))
+				case "DescribeEipAddresses":
+					describes.Add(1)
+					switch tc.describeMode {
+					case "existing":
+						_, _ = w.Write([]byte(`{"EipAddresses":{"EipAddress":[{"AllocationId":"eip-force-delete","ChargeType":"PrePaid","Status":"Available"}]}}`))
+					case "not_found":
+						_, _ = w.Write([]byte(`{"EipAddresses":{"EipAddress":[]}}`))
+					default:
+						w.WriteHeader(http.StatusBadRequest)
+						_, _ = w.Write([]byte(`{"Code":"Forbidden.RAM","Message":"describe rejected"}`))
+					}
+				case "ReleaseEipAddress":
+					deletes.Add(1)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"UnexpectedDelete","Message":"must not delete"}`))
+				default:
+					t.Errorf("非预期 Action：%s", r.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer server.Close()
+			client := newEIPForceDeleteClient(t, server.URL)
+			res := *acctest.Provider.ResourcesMap["alicloud_eip_address"]
+			res.Timeouts = &schema.ResourceTimeout{Delete: schema.DefaultTimeout(20 * time.Second)}
+			d := res.Data(nil)
+			d.SetId("eip-force-delete")
+			if err := d.Set("payment_type", "Subscription"); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Set("force_delete", true); err != nil {
+				t.Fatal(err)
+			}
+			err := res.Delete(d, client)
+			if tc.wantError == "" {
+				if err != nil {
+					t.Errorf("确认资源不存在后应成功：%v", err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Errorf("应保留错误 %q，实际：%v", tc.wantError, err)
+			}
+			if conversions.Load() != 1 || describes.Load() != tc.wantDescribes || deletes.Load() != 0 {
+				t.Errorf("调用次数 convert/describe/delete = %d/%d/%d，期望 1/%d/0", conversions.Load(), describes.Load(), deletes.Load(), tc.wantDescribes)
+			}
+		})
+	}
+}
+
+func TestUnitEIPAddressForceDeleteDeletionProtection(t *testing.T) {
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		_ = r.ParseForm()
+		t.Errorf("删除保护开启时不应调用任何接口：%s", r.Form.Get("Action"))
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer server.Close()
+	client := newEIPForceDeleteClient(t, server.URL)
+	res := *acctest.Provider.ResourcesMap["alicloud_eip_address"]
+	res.Timeouts = &schema.ResourceTimeout{Delete: schema.DefaultTimeout(20 * time.Second)}
+	d := res.Data(nil)
+	d.SetId("eip-force-delete")
+	if err := d.Set("payment_type", "Subscription"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("force_delete", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("deletion_protection", true); err != nil {
+		t.Fatal(err)
+	}
+	err := res.Delete(d, client)
+	if err == nil || !strings.Contains(err.Error(), "deletion protection") {
+		t.Errorf("删除保护开启时应在计费类型转换前报错，实际：%v", err)
+	}
+	if got := calls.Load(); got != 0 {
+		t.Errorf("删除保护开启时不应调用任何接口，实际 %d 次", got)
+	}
+}
+
+func TestUnitEIPAddressForceDeleteEndpointFallback(t *testing.T) {
+	var conversions atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		w.Header().Set("Content-Type", "application/json")
+		if r.Form.Get("Action") != "ConvertChargeType" {
+			t.Errorf("非预期 Action：%s", r.Form.Get("Action"))
+		}
+		n := conversions.Add(1)
+		if n == 2 && r.Host != config.BssOpenAPIEndpointInternational {
+			t.Errorf("未回退到国际 endpoint：%s", r.Host)
+		}
+		w.WriteHeader(http.StatusBadRequest)
+		if n > 2 {
+			// 给旧实现提供有限的失败出口，避免测试等待整个删除超时。
+			_, _ = w.Write([]byte(`{"Code":"UnexpectedRetry","Message":"fallback repeated"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"Code":"NotApplicable","Message":"account not applicable"}`))
+	}))
+	defer server.Close()
+	client := newEIPForceDeleteClient(t, server.URL)
+	// 代理只返回模拟响应，不转发请求；硬编码的国际域名也不会访问外网。
+	t.Setenv("HTTP_PROXY", server.URL)
+	t.Setenv("NO_PROXY", "")
+	t.Setenv("no_proxy", "")
+	res := *acctest.Provider.ResourcesMap["alicloud_eip_address"]
+	res.Timeouts = &schema.ResourceTimeout{Delete: schema.DefaultTimeout(20 * time.Second)}
+	d := res.Data(nil)
+	d.SetId("eip-force-delete")
+	if err := d.Set("payment_type", "Subscription"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("force_delete", true); err != nil {
+		t.Fatal(err)
+	}
+	err := res.Delete(d, client)
+	if err == nil || !strings.Contains(err.Error(), "NotApplicable") {
+		t.Errorf("应返回国际 endpoint 的 NotApplicable：%v", err)
+	}
+	if got := conversions.Load(); got != 2 {
+		t.Errorf("只允许一次回退，应调用两次，实际 %d 次", got)
+	}
+}
+
+func TestUnitEIPAddressForceDeleteSuccess(t *testing.T) {
+	var conversions, describes, deletes atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Form.Get("Action") {
+		case "ConvertChargeType":
+			conversions.Add(1)
+			_, _ = w.Write([]byte(`{"Success":true}`))
+		case "DescribeEipAddresses":
+			n := describes.Add(1)
+			if deletes.Load() > 0 {
+				_, _ = w.Write([]byte(`{"EipAddresses":{"EipAddress":[]}}`))
+				return
+			}
+			if n > 2 {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(`{"Code":"UnexpectedChargeTypeWait","Message":"charge type did not converge"}`))
+				return
+			}
+			chargeType := "PrePaid"
+			if n == 2 {
+				chargeType = "PostPaid"
+			}
+			_, _ = fmt.Fprintf(w, `{"EipAddresses":{"EipAddress":[{"AllocationId":"eip-force-delete","ChargeType":%q,"Status":"Available"}]}}`, chargeType)
+		case "ReleaseEipAddress":
+			if describes.Load() < 2 {
+				t.Error("计费类型尚未收敛就调用了 ReleaseEipAddress")
+			}
+			if r.Form.Get("AllocationId") != "eip-force-delete" {
+				t.Errorf("释放请求参数不符：%v", r.Form)
+			}
+			deletes.Add(1)
+			_, _ = w.Write([]byte(`{}`))
+		default:
+			t.Errorf("非预期 Action：%s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	defer server.Close()
+	client := newEIPForceDeleteClient(t, server.URL)
+	res := *acctest.Provider.ResourcesMap["alicloud_eip_address"]
+	res.Timeouts = &schema.ResourceTimeout{Delete: schema.DefaultTimeout(30 * time.Second)}
+	d := res.Data(nil)
+	d.SetId("eip-force-delete")
+	if err := d.Set("payment_type", "Subscription"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("force_delete", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := res.Delete(d, client); err != nil {
+		t.Errorf("force_delete 应在计费类型收敛后释放 EIP：%v", err)
+	}
+	if conversions.Load() != 1 || describes.Load() != 3 || deletes.Load() != 1 {
+		t.Errorf("调用次数 convert/describe/delete = %d/%d/%d，期望 1/3/1", conversions.Load(), describes.Load(), deletes.Load())
+	}
+}
+
+func TestUnitEIPAddressForceDeleteDeadline(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		wantDescribes int32
+	}{
+		{"conversion_budget", 0},
+		{"confirmation_budget", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var conversions, describes, deletes atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = r.ParseForm()
+				w.Header().Set("Content-Type", "application/json")
+				switch r.Form.Get("Action") {
+				case "ConvertChargeType":
+					conversions.Add(1)
+					if tc.name == "conversion_budget" {
+						time.Sleep(1500 * time.Millisecond)
+						_, _ = w.Write([]byte(`{"Success":true}`))
+						return
+					}
+					w.WriteHeader(http.StatusNotFound)
+					_, _ = w.Write([]byte(`{"Code":"BillingRouteMissing","Message":"billing route missing"}`))
+				case "DescribeEipAddresses":
+					describes.Add(1)
+					if tc.name == "confirmation_budget" {
+						time.Sleep(4 * time.Second)
+					}
+					_, _ = w.Write([]byte(`{"EipAddresses":{"EipAddress":[{"AllocationId":"eip-force-delete","ChargeType":"PrePaid","Status":"Available"}]}}`))
+				case "ReleaseEipAddress":
+					deletes.Add(1)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"UnexpectedDelete","Message":"must not delete"}`))
+				default:
+					t.Errorf("非预期 Action：%s", r.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer server.Close()
+			client := newEIPForceDeleteClient(t, server.URL)
+			res := *acctest.Provider.ResourcesMap["alicloud_eip_address"]
+			res.Timeouts = &schema.ResourceTimeout{Delete: schema.DefaultTimeout(2 * time.Second)}
+			d := res.Data(nil)
+			d.SetId("eip-force-delete")
+			if err := d.Set("payment_type", "Subscription"); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Set("force_delete", true); err != nil {
+				t.Fatal(err)
+			}
+			start := time.Now()
+			err := res.Delete(d, client)
+			elapsed := time.Since(start)
+			if err == nil {
+				t.Error("删除预算耗尽后应返回错误")
+			}
+			if elapsed > 3200*time.Millisecond {
+				t.Errorf("删除耗时 %s，超过共享预算容差 3200ms", elapsed)
+			}
+			if conversions.Load() != 1 || describes.Load() != tc.wantDescribes || deletes.Load() != 0 {
+				t.Errorf("convert/describe/delete = %d/%d/%d，期望 1/%d/0", conversions.Load(), describes.Load(), deletes.Load(), tc.wantDescribes)
+			}
+		})
+	}
 }
 
 func TestUnitAlicloudEIPAddress(t *testing.T) {

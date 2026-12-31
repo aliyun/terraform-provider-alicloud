@@ -1,6 +1,7 @@
 package vpngateway
 
 import (
+	"regexp"
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
@@ -12,7 +13,13 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 )
+
+// sslVpnClientCertNameRegexp matches the prefixes forbidden by the
+// CreateSslVpnClientCert/ModifySslVpnClientCert Name contract:
+// "长度为1～100个字符,不能以 http:// 或 https:// 开头".
+var sslVpnClientCertNameRegexp = regexp.MustCompile(`(^http://.*)|(^https://.*)`)
 
 func resourceAliyunSslVpnClientCert() *schema.Resource {
 	return &schema.Resource{
@@ -30,10 +37,25 @@ func resourceAliyunSslVpnClientCert() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"ssl_vpn_client_cert_name": {
+				Type:          schema.TypeString,
+				Optional:      true,
+				Computed:      true,
+				ConflictsWith: []string{"name"},
+				ValidateFunc: validation.All(
+					validators.StringLenBetweenRune(1, 100),
+					validation.StringDoesNotMatch(sslVpnClientCertNameRegexp, "It must be `1` to `100` characters in length and cannot start with `http://` or `https://`."),
+				),
+			},
 			"name": {
-				Type:         schema.TypeString,
-				Optional:     true,
-				ValidateFunc: validation.StringLenBetween(2, 128),
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ValidateFunc: validation.All(
+					validators.StringLenBetweenRune(1, 100),
+					validation.StringDoesNotMatch(sslVpnClientCertNameRegexp, "It must be `1` to `100` characters in length and cannot start with `http://` or `https://`."),
+				),
+				Deprecated: "Field 'name' has been deprecated since provider version 2.9.0. New field 'ssl_vpn_client_cert_name' instead.",
 			},
 
 			"status": {
@@ -70,8 +92,10 @@ func resourceAliyunSslVpnClientCertCreate(d *schema.ResourceData, meta interface
 	request := vpc.CreateCreateSslVpnClientCertRequest()
 	request.RegionId = string(client.Region)
 	request.SslVpnServerId = d.Get("ssl_vpn_server_id").(string)
-	if v := d.Get("name").(string); v != "" {
-		request.Name = v
+	if v, ok := d.GetOk("ssl_vpn_client_cert_name"); ok {
+		request.Name = v.(string)
+	} else if v, ok := d.GetOk("name"); ok {
+		request.Name = v.(string)
 	}
 	request.ClientToken = helper.BuildClientToken(request.GetActionName())
 
@@ -119,6 +143,7 @@ func resourceAliyunSslVpnClientCertRead(d *schema.ResourceData, meta interface{}
 		return errs.WrapError(err)
 	}
 
+	d.Set("ssl_vpn_client_cert_name", object.Name)
 	d.Set("name", object.Name)
 	d.Set("status", object.Status)
 	d.Set("ssl_vpn_server_id", object.SslVpnServerId)
@@ -136,7 +161,14 @@ func resourceAliyunSslVpnClientCertUpdate(d *schema.ResourceData, meta interface
 	request.RegionId = client.RegionId
 	request.SslVpnClientCertId = d.Id()
 
-	request.Name = d.Get("name").(string)
+	// Both attributes are Optional+Computed and Read stores the same value in
+	// both, so only a changed new field wins; otherwise renaming via `name`
+	// would resend the stale state value and never converge.
+	if v, ok := d.GetOk("ssl_vpn_client_cert_name"); ok && d.HasChange("ssl_vpn_client_cert_name") {
+		request.Name = v.(string)
+	} else if v, ok := d.GetOk("name"); ok {
+		request.Name = v.(string)
+	}
 	raw, err := client.VpcSdkRpc(request, vpc.CreateModifySslVpnClientCertResponse())
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)

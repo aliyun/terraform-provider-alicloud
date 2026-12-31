@@ -23,9 +23,67 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/denverdino/aliyungo/common"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
+
+// nodePoolManagementConfigured reports whether the attribute at the given path inside
+// the `management` block is declared in the configuration. Get cannot tell an omitted
+// Optional+Computed value from an explicit zero value, so the raw config decides: a null
+// value means the attribute is unset and the API-side default applies.
+func nodePoolManagementConfigured(d *schema.ResourceData, path ...string) bool {
+	rawConfig := d.GetRawConfig()
+	if rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() {
+		return false
+	}
+	return rawConfigPathConfigured(rawConfig, append([]string{"management"}, path...)...)
+}
+
+// nodePoolUpdateManagementBool returns the management boolean at jsonPath and
+// whether an update request must carry it. An attribute declared in the raw
+// configuration is always sent, including an explicit false. An omitted
+// Optional+Computed attribute is echoed when the merged state value is true so
+// active management policy values stay explicit on update; an omitted false stays
+// out because ModifyClusterNodePool preserves existing omitted values (true and
+// false) for an enabled parent feature.
+func nodePoolUpdateManagementBool(d *schema.ResourceData, jsonPath string, path ...string) (interface{}, bool) {
+	value, err := jsonpath.Get(jsonPath, d.Get("management"))
+	if err != nil || value == nil {
+		return nil, false
+	}
+	if nodePoolManagementConfigured(d, path...) {
+		return value, true
+	}
+	b, ok := value.(bool)
+	if !ok || !b {
+		return nil, false
+	}
+	return value, true
+}
+
+// nodePoolUpgradeConfigPayload builds the upgrade_config object of the management
+// request. surge and surge_percentage are Optional but not Computed, so an omitted
+// value is the zero-value target of the plan and must still be sent: skipping it
+// would leave a non-zero remote value impossible to clear, while the Read backfill
+// keeps echoing that value into state and produces a perpetual diff. max_unavailable
+// keeps the positive-value-only behaviour the service expects.
+func nodePoolUpgradeConfigPayload(d *schema.ResourceData) map[string]interface{} {
+	upgrade_config := make(map[string]interface{})
+	surge, _ := jsonpath.Get("$[0].surge", d.Get("management"))
+	if surge != nil && surge != "" {
+		upgrade_config["surge"] = surge
+	}
+	surgePercentage, _ := jsonpath.Get("$[0].surge_percentage", d.Get("management"))
+	if surgePercentage != nil && surgePercentage != "" {
+		upgrade_config["surge_percentage"] = surgePercentage
+	}
+	maxUnavailable, _ := jsonpath.Get("$[0].max_unavailable", d.Get("management"))
+	if maxUnavailable != nil && maxUnavailable != "" && maxUnavailable.(int) > 0 {
+		upgrade_config["max_unavailable"] = maxUnavailable
+	}
+	return upgrade_config
+}
 
 func ResourceAckNodepool() *schema.Resource {
 	return &schema.Resource{
@@ -573,6 +631,11 @@ func ResourceAckNodepool() *schema.Resource {
 										Optional: true,
 										Computed: true,
 									},
+									"auto_upgrade_runtime": {
+										Type:     schema.TypeBool,
+										Optional: true,
+										Computed: true,
+									},
 								},
 							},
 						},
@@ -947,7 +1010,7 @@ func ResourceAckNodepool() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: validators.StringInSlice([]string{"cloud_efficiency", "cloud_ssd", "cloud_essd", "cloud_auto", "cloud_essd_entry", "cloud"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"cloud_efficiency", "cloud_ssd", "cloud_essd", "cloud_auto", "cloud_essd_entry", "cloud_essd_xc0", "cloud"}, false),
 			},
 			"system_disk_encrypt_algorithm": {
 				Type:         schema.TypeString,
@@ -1444,8 +1507,11 @@ func resourceAckNodepoolCreate(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 
-	if v, ok := d.GetOk("login_as_non_root"); ok {
-		scaling_group["login_as_non_root"] = v
+	// login_as_non_root is ForceNew and not Computed: GetOk swallows an explicit
+	// false together with an omitted attribute, so read the raw configuration to
+	// send an explicit false while leaving an omitted value out of the request.
+	if v, ok := rawConfigAttribute(d.GetRawConfig(), "login_as_non_root"); ok && !v.IsNull() && v.IsKnown() && v.Type() == cty.Bool {
+		scaling_group["login_as_non_root"] = v.True()
 	}
 
 	if v, ok := d.GetOk("auto_renew_period"); ok {
@@ -1795,46 +1861,48 @@ func resourceAckNodepoolCreate(d *schema.ResourceData, meta interface{}) error {
 	management := make(map[string]interface{})
 
 	if v := d.Get("management"); !helper.IsNil(v) {
-		upgrade_config := make(map[string]interface{})
-		surge1, _ := jsonpath.Get("$[0].surge", d.Get("management"))
-		if surge1 != nil && surge1 != "" {
-			upgrade_config["surge"] = surge1
-		}
-		surgePercentage, _ := jsonpath.Get("$[0].surge_percentage", d.Get("management"))
-		if surgePercentage != nil && surgePercentage != "" {
-			upgrade_config["surge_percentage"] = surgePercentage
-		}
-		maxUnavailable, _ := jsonpath.Get("$[0].max_unavailable", d.Get("management"))
-		if maxUnavailable != nil && maxUnavailable != "" && maxUnavailable.(int) > 0 {
-			upgrade_config["max_unavailable"] = maxUnavailable
-		}
-
+		upgrade_config := nodePoolUpgradeConfigPayload(d)
 		if len(upgrade_config) > 0 {
 			management["upgrade_config"] = upgrade_config
 		}
 		auto_upgrade_policy := make(map[string]interface{})
-		autoUpgradeKubelet, _ := jsonpath.Get("$[0].auto_upgrade_policy[0].auto_upgrade_kubelet", d.Get("management"))
-		if autoUpgradeKubelet != nil && autoUpgradeKubelet != "" {
+		// auto_upgrade_kubelet is Optional+Computed: Get returns the zero value
+		// both for an explicit `false` and for an omitted attribute, so only a
+		// value declared in the configuration is sent.
+		if nodePoolManagementConfigured(d, "auto_upgrade_policy", "auto_upgrade_kubelet") {
+			autoUpgradeKubelet, _ := jsonpath.Get("$[0].auto_upgrade_policy[0].auto_upgrade_kubelet", d.Get("management"))
 			auto_upgrade_policy["auto_upgrade_kubelet"] = autoUpgradeKubelet
+		}
+		// auto_upgrade_runtime is Optional+Computed with an API-side default,
+		// so only an explicitly declared value is sent: an omitted boolean
+		// reads back as `false` from Get, which would otherwise silently
+		// override the API default on configurations that omit it.
+		if nodePoolManagementConfigured(d, "auto_upgrade_policy", "auto_upgrade_runtime") {
+			autoUpgradeRuntime, _ := jsonpath.Get("$[0].auto_upgrade_policy[0].auto_upgrade_runtime", d.Get("management"))
+			auto_upgrade_policy["auto_upgrade_runtime"] = autoUpgradeRuntime
 		}
 
 		if len(auto_upgrade_policy) > 0 {
 			management["auto_upgrade_policy"] = auto_upgrade_policy
 		}
-		autoUpgrade, _ := jsonpath.Get("$[0].auto_upgrade", v)
-		if autoUpgrade != nil && autoUpgrade != "" {
+		// auto_upgrade, auto_repair and auto_vul_fix are Optional+Computed
+		// booleans: only values declared in the configuration are sent, so the
+		// zero value read from an omitted attribute no longer overrides the
+		// API-side default.
+		if nodePoolManagementConfigured(d, "auto_upgrade") {
+			autoUpgrade, _ := jsonpath.Get("$[0].auto_upgrade", v)
 			management["auto_upgrade"] = autoUpgrade
 		}
-		autoRepair, _ := jsonpath.Get("$[0].auto_repair", v)
-		if autoRepair != nil && autoRepair != "" {
+		if nodePoolManagementConfigured(d, "auto_repair") {
+			autoRepair, _ := jsonpath.Get("$[0].auto_repair", v)
 			management["auto_repair"] = autoRepair
 		}
 		enable3, _ := jsonpath.Get("$[0].enable", v)
 		if enable3 != nil && enable3 != "" {
 			management["enable"] = enable3
 		}
-		autoVulFix, _ := jsonpath.Get("$[0].auto_vul_fix", v)
-		if autoVulFix != nil && autoVulFix != "" {
+		if nodePoolManagementConfigured(d, "auto_vul_fix") {
+			autoVulFix, _ := jsonpath.Get("$[0].auto_vul_fix", v)
 			management["auto_vul_fix"] = autoVulFix
 		}
 		auto_vul_fix_policy := make(map[string]interface{})
@@ -1842,8 +1910,10 @@ func resourceAckNodepoolCreate(d *schema.ResourceData, meta interface{}) error {
 		if vulLevel != nil && vulLevel != "" {
 			auto_vul_fix_policy["vul_level"] = vulLevel
 		}
-		restartNode, _ := jsonpath.Get("$[0].auto_vul_fix_policy[0].restart_node", d.Get("management"))
-		if restartNode != nil && restartNode != "" {
+		// auto_vul_fix_policy.restart_node is Optional+Computed as well and is
+		// gated the same way.
+		if nodePoolManagementConfigured(d, "auto_vul_fix_policy", "restart_node") {
+			restartNode, _ := jsonpath.Get("$[0].auto_vul_fix_policy[0].restart_node", d.Get("management"))
 			auto_vul_fix_policy["restart_node"] = restartNode
 		}
 
@@ -1851,8 +1921,12 @@ func resourceAckNodepoolCreate(d *schema.ResourceData, meta interface{}) error {
 			management["auto_vul_fix_policy"] = auto_vul_fix_policy
 		}
 		auto_repair_policy := make(map[string]interface{})
-		restartNode1, _ := jsonpath.Get("$[0].auto_repair_policy[0].restart_node", d.Get("management"))
-		if restartNode1 != nil && restartNode1 != "" {
+		// auto_repair_policy.restart_node is Optional+Computed and deprecated in
+		// favour of auto_repair_policy_id; only a declared value is sent so the
+		// zero value of an omitted switch no longer overrides the policy bound
+		// through the id.
+		if nodePoolManagementConfigured(d, "auto_repair_policy", "restart_node") {
+			restartNode1, _ := jsonpath.Get("$[0].auto_repair_policy[0].restart_node", d.Get("management"))
 			auto_repair_policy["restart_node"] = restartNode1
 		}
 		autoRepairPolicyId, _ := jsonpath.Get("$[0].auto_repair_policy[0].auto_repair_policy_id", d.Get("management"))
@@ -2404,22 +2478,11 @@ func resourceAckNodepoolRead(d *schema.ResourceData, meta interface{}) error {
 			autoRepairPolicyMaps = append(autoRepairPolicyMaps, autoRepairPolicyMap)
 		}
 		managementMap["auto_repair_policy"] = autoRepairPolicyMaps
-		autoUpgradePolicyMaps := make([]map[string]interface{}, 0)
-		autoUpgradePolicyMap := make(map[string]interface{})
 		auto_upgrade_policyRaw := make(map[string]interface{})
 		if managementRaw["auto_upgrade_policy"] != nil {
 			auto_upgrade_policyRaw = managementRaw["auto_upgrade_policy"].(map[string]interface{})
 		}
-		if len(auto_upgrade_policyRaw) > 0 {
-			autoUpgradePolicyMap["auto_upgrade_kubelet"] = auto_upgrade_policyRaw["auto_upgrade_kubelet"]
-
-			autoUpgradePolicyMaps = append(autoUpgradePolicyMaps, autoUpgradePolicyMap)
-		} else if v, err := jsonpath.Get("$[0].auto_upgrade_policy[0].auto_upgrade_kubelet", d.Get("management")); err == nil && v != nil {
-			// the API omits the policy object when the feature is disabled;
-			// keep the configured value to avoid a perpetual diff
-			autoUpgradePolicyMaps = append(autoUpgradePolicyMaps, map[string]interface{}{"auto_upgrade_kubelet": v})
-		}
-		managementMap["auto_upgrade_policy"] = autoUpgradePolicyMaps
+		managementMap["auto_upgrade_policy"] = flattenNodePoolAutoUpgradePolicy(auto_upgrade_policyRaw, d)
 		autoVulFixPolicyMaps := make([]map[string]interface{}, 0)
 		autoVulFixPolicyMap := make(map[string]interface{})
 		auto_vul_fix_policyRaw := make(map[string]interface{})
@@ -2567,13 +2630,57 @@ func resourceAckNodepoolRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 
+// flattenNodePoolAutoUpgradePolicy converts the API's auto_upgrade_policy object into
+// the schema list. auto_upgrade_kubelet and auto_upgrade_runtime are Optional+Computed
+// booleans: when the API omits the policy object, or the runtime key inside it, the
+// value kept in state is preserved instead of letting the zero-value fallback overwrite
+// an explicit configuration, which would otherwise produce a perpetual plan diff (the
+// same fallback as auto_repair_policy and auto_vul_fix_policy above).
+func flattenNodePoolAutoUpgradePolicy(autoUpgradePolicyRaw map[string]interface{}, d *schema.ResourceData) []map[string]interface{} {
+	autoUpgradePolicyMaps := make([]map[string]interface{}, 0)
+	if len(autoUpgradePolicyRaw) > 0 {
+		autoUpgradePolicyMap := make(map[string]interface{})
+		autoUpgradePolicyMap["auto_upgrade_kubelet"] = autoUpgradePolicyRaw["auto_upgrade_kubelet"]
+		if v, ok := autoUpgradePolicyRaw["auto_upgrade_runtime"]; ok && v != nil {
+			autoUpgradePolicyMap["auto_upgrade_runtime"] = v
+		} else if v, err := jsonpath.Get("$[0].auto_upgrade_policy[0].auto_upgrade_runtime", d.Get("management")); err == nil && v != nil {
+			// the API omits the key while the value still applies remotely;
+			// keep the state value to avoid a perpetual diff
+			autoUpgradePolicyMap["auto_upgrade_runtime"] = v
+		}
+
+		autoUpgradePolicyMaps = append(autoUpgradePolicyMaps, autoUpgradePolicyMap)
+	} else {
+		// the API omits the policy object when the feature is disabled;
+		// keep the configured values to avoid a perpetual diff
+		fallbackUpgradeMap := make(map[string]interface{})
+		if v, err := jsonpath.Get("$[0].auto_upgrade_policy[0].auto_upgrade_kubelet", d.Get("management")); err == nil && v != nil {
+			fallbackUpgradeMap["auto_upgrade_kubelet"] = v
+		}
+		if v, err := jsonpath.Get("$[0].auto_upgrade_policy[0].auto_upgrade_runtime", d.Get("management")); err == nil && v != nil {
+			fallbackUpgradeMap["auto_upgrade_runtime"] = v
+		}
+		if len(fallbackUpgradeMap) > 0 {
+			autoUpgradePolicyMaps = append(autoUpgradePolicyMaps, fallbackUpgradeMap)
+		}
+	}
+	return autoUpgradePolicyMaps
+}
+
 // autoRepairPolicyUpdatePayload builds the auto_repair_policy block of an update request
 // from the merged configuration and state.
 func autoRepairPolicyUpdatePayload(d *schema.ResourceData) map[string]interface{} {
 	management := d.Get("management")
 	policy := make(map[string]interface{})
-	if restartNode, _ := jsonpath.Get("$[0].auto_repair_policy[0].restart_node", management); restartNode != nil && restartNode != "" {
-		policy["restart_node"] = restartNode
+	// restart_node is Optional+Computed and deprecated in favour of
+	// auto_repair_policy_id, so only a declared value is sent. Verified against
+	// ModifyClusterNodePool: omitting restart_node while updating
+	// max_parallel_repairing_nodes preserves its existing value and does not derive an
+	// auto_repair_policy_id.
+	if nodePoolManagementConfigured(d, "auto_repair_policy", "restart_node") {
+		if restartNode, _ := jsonpath.Get("$[0].auto_repair_policy[0].restart_node", management); restartNode != nil && restartNode != "" {
+			policy["restart_node"] = restartNode
+		}
 	}
 	// The service derives an id from the deprecated restart_node switch and only
 	// injects it into responses, so echoing the value held in state would persist
@@ -3182,46 +3289,40 @@ func resourceAckNodepoolUpdate(d *schema.ResourceData, meta interface{}) error {
 		management := make(map[string]interface{})
 
 		if v := d.Get("management"); v != nil {
-			upgrade_config := make(map[string]interface{})
-			surge1, _ := jsonpath.Get("$[0].surge", d.Get("management"))
-			if surge1 != nil && surge1 != "" {
-				upgrade_config["surge"] = surge1
-			}
-			surgePercentage, _ := jsonpath.Get("$[0].surge_percentage", d.Get("management"))
-			if surgePercentage != nil && surgePercentage != "" {
-				upgrade_config["surge_percentage"] = surgePercentage
-			}
-			maxUnavailable, _ := jsonpath.Get("$[0].max_unavailable", d.Get("management"))
-			if maxUnavailable != nil && maxUnavailable != "" && maxUnavailable.(int) > 0 {
-				upgrade_config["max_unavailable"] = maxUnavailable
-			}
-
+			upgrade_config := nodePoolUpgradeConfigPayload(d)
 			if len(upgrade_config) > 0 {
 				management["upgrade_config"] = upgrade_config
 			}
 			auto_upgrade_policy := make(map[string]interface{})
-			autoUpgradeKubelet, _ := jsonpath.Get("$[0].auto_upgrade_policy[0].auto_upgrade_kubelet", d.Get("management"))
-			if autoUpgradeKubelet != nil && autoUpgradeKubelet != "" {
+			// auto_upgrade_kubelet and auto_upgrade_runtime are Optional+Computed:
+			// send an explicitly declared value, and echo a state-backed true so
+			// active policy values stay explicit on update. An omitted false stays
+			// out because ModifyClusterNodePool preserves existing omitted values.
+			if autoUpgradeKubelet, ok := nodePoolUpdateManagementBool(d, "$[0].auto_upgrade_policy[0].auto_upgrade_kubelet", "auto_upgrade_policy", "auto_upgrade_kubelet"); ok {
 				auto_upgrade_policy["auto_upgrade_kubelet"] = autoUpgradeKubelet
+			}
+			if autoUpgradeRuntime, ok := nodePoolUpdateManagementBool(d, "$[0].auto_upgrade_policy[0].auto_upgrade_runtime", "auto_upgrade_policy", "auto_upgrade_runtime"); ok {
+				auto_upgrade_policy["auto_upgrade_runtime"] = autoUpgradeRuntime
 			}
 
 			if len(auto_upgrade_policy) > 0 {
 				management["auto_upgrade_policy"] = auto_upgrade_policy
 			}
-			autoUpgrade, _ := jsonpath.Get("$[0].auto_upgrade", v)
-			if autoUpgrade != nil && autoUpgrade != "" {
+			// auto_upgrade, auto_repair and auto_vul_fix are Optional+Computed
+			// booleans: declared values are sent, state-backed true is echoed to keep
+			// active settings explicit, and an omitted false stays out because the
+			// service preserves existing omitted values.
+			if autoUpgrade, ok := nodePoolUpdateManagementBool(d, "$[0].auto_upgrade", "auto_upgrade"); ok {
 				management["auto_upgrade"] = autoUpgrade
 			}
-			autoRepair, _ := jsonpath.Get("$[0].auto_repair", v)
-			if autoRepair != nil && autoRepair != "" {
+			if autoRepair, ok := nodePoolUpdateManagementBool(d, "$[0].auto_repair", "auto_repair"); ok {
 				management["auto_repair"] = autoRepair
 			}
 			enable3, _ := jsonpath.Get("$[0].enable", v)
 			if enable3 != nil && enable3 != "" {
 				management["enable"] = enable3
 			}
-			autoVulFix, _ := jsonpath.Get("$[0].auto_vul_fix", v)
-			if autoVulFix != nil && autoVulFix != "" {
+			if autoVulFix, ok := nodePoolUpdateManagementBool(d, "$[0].auto_vul_fix", "auto_vul_fix"); ok {
 				management["auto_vul_fix"] = autoVulFix
 			}
 			auto_vul_fix_policy := make(map[string]interface{})
@@ -3229,8 +3330,10 @@ func resourceAckNodepoolUpdate(d *schema.ResourceData, meta interface{}) error {
 			if vulLevel != nil && vulLevel != "" {
 				auto_vul_fix_policy["vul_level"] = vulLevel
 			}
-			restartNode, _ := jsonpath.Get("$[0].auto_vul_fix_policy[0].restart_node", d.Get("management"))
-			if restartNode != nil && restartNode != "" {
+			// auto_vul_fix_policy.restart_node is Optional+Computed as well: echo a
+			// state-backed true along with a declared value; an omitted false relies
+			// on the service preserving the existing value.
+			if restartNode, ok := nodePoolUpdateManagementBool(d, "$[0].auto_vul_fix_policy[0].restart_node", "auto_vul_fix_policy", "restart_node"); ok {
 				auto_vul_fix_policy["restart_node"] = restartNode
 			}
 
@@ -3880,8 +3983,11 @@ func attachExistingInstance(d *schema.ResourceData, meta interface{}, attachInst
 		args.FormatDisk = tea.Bool(v.(bool))
 	}
 
-	if v, ok := d.GetOk("keep_instance_name"); ok {
-		args.KeepInstanceName = tea.Bool(v.(bool))
+	// keep_instance_name is Optional+Computed: GetOkExists reads the state
+	// residue back, so only an explicitly declared value in the raw config is
+	// sent and an omitted one falls back to the API default `true`.
+	if v, ok := rawConfigAttribute(d.GetRawConfig(), "keep_instance_name"); ok && !v.IsNull() && v.IsKnown() && v.Type() == cty.Bool {
+		args.KeepInstanceName = tea.Bool(v.True())
 	}
 
 	args.Instances = tea.StringSlice(attachInstances)

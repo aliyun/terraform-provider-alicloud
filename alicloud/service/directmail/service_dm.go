@@ -1,6 +1,7 @@
 package directmail
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -74,6 +75,7 @@ func (s *DmService) DescribeDirectMailReceivers(id string) (object map[string]in
 	}
 	return
 }
+
 func (s *DmService) DescribeDirectMailDomain(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
@@ -107,6 +109,7 @@ func (s *DmService) DescribeDirectMailDomain(id string) (object map[string]inter
 	object = v.(map[string]interface{})
 	return object, nil
 }
+
 func (s *DmService) DescDomain(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
@@ -140,54 +143,53 @@ func (s *DmService) DescDomain(id string) (object map[string]interface{}, err er
 	object = v.(map[string]interface{})
 	return object, nil
 }
+
 func (s *DmService) DescribeDirectMailMailAddress(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
-	client := s.client
 	action := "QueryMailAddressByParam"
+	client := s.client
+
 	request := map[string]interface{}{
+		"PageNo":   1,
 		"PageSize": helper.PageSizeLarge,
 	}
-	idExist := false
+
 	for {
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-			response, err = client.RpcPost("Dm", "2015-11-23", action, nil, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		response, err = helper.RetryWithPolicy(context.Background(), 5*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("Dm", "2015-11-23", action, nil, request, false)
 		})
+
 		logs.AddDebug(action, response, request)
+
 		if err != nil {
 			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		v, err := jsonpath.Get("$.data.mailAddress", response)
+
+		resp, err := jsonpath.Get("$.data.mailAddress", response)
 		if err != nil {
 			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.data.mailAddress", response)
 		}
-		if len(v.([]interface{})) < 1 {
-			return object, errs.WrapErrorf(errs.NotFoundErr("DirectMail", id), errs.NotFoundWithResponse, response)
+
+		if v, ok := resp.([]interface{}); !ok || len(v) < 1 {
+			return object, errs.WrapErrorf(errs.NotFoundErr("DirectMail:MailAddress", id), errs.NotFoundWithResponse, response)
 		}
-		for _, v := range v.([]interface{}) {
+
+		for _, v := range resp.([]interface{}) {
 			if fmt.Sprint(v.(map[string]interface{})["MailAddressId"]) == id {
-				idExist = true
 				return v.(map[string]interface{}), nil
 			}
 		}
-		if len(v.([]interface{})) < request["PageSize"].(int) {
+
+		if len(resp.([]interface{})) < request["PageSize"].(int) {
 			break
 		}
-		request["PageNumber"] = request["PageNumber"].(int) + 1
+
+		request["PageNo"] = request["PageNo"].(int) + 1
 	}
-	if !idExist {
-		return object, errs.WrapErrorf(errs.NotFoundErr("DirectMail", id), errs.NotFoundWithResponse, response)
-	}
-	return
+
+	return nil, errs.WrapErrorf(errs.NotFoundErr("DirectMail:MailAddress", id), errs.NotFoundWithResponse, response)
 }
+
 func (s *DmService) DescribeDirectMailTag(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client

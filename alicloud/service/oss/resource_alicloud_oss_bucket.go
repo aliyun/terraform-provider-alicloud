@@ -2,9 +2,15 @@ package oss
 
 import (
 	"bytes"
+	"context"
+	"encoding/xml"
 	"fmt"
+	"io"
 	"io/ioutil"
 	"log"
+	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/aliyun/aliyun-oss-go-sdk/oss"
@@ -19,6 +25,26 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+type ossNonRetryableError struct {
+	err error
+}
+
+func (e *ossNonRetryableError) Error() string {
+	return e.err.Error()
+}
+
+func (e *ossNonRetryableError) Unwrap() error {
+	return e.err
+}
+
+type ossPolicyTerminalError struct {
+	message string
+}
+
+func (e *ossPolicyTerminalError) Error() string {
+	return e.message
+}
+
 func ResourceAlicloudOssBucket() *schema.Resource {
 	return &schema.Resource{
 		Create: resourceAlicloudOssBucketCreate,
@@ -27,6 +53,11 @@ func ResourceAlicloudOssBucket() *schema.Resource {
 		Delete: resourceAlicloudOssBucketDelete,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
+		},
+
+		Timeouts: &schema.ResourceTimeout{
+			Create: schema.DefaultTimeout(ossBucketDefaultCreateTimeout),
+			Delete: schema.DefaultTimeout(ossBucketDefaultDeleteTimeout),
 		},
 
 		Schema: map[string]*schema.Schema{
@@ -54,7 +85,10 @@ func ResourceAlicloudOssBucket() *schema.Resource {
 						"allowed_headers": {
 							Type:     schema.TypeList,
 							Optional: true,
-							Elem:     &schema.Schema{Type: schema.TypeString},
+							Elem: &schema.Schema{
+								Type:             schema.TypeString,
+								DiffSuppressFunc: ossCORSAllowedHeaderDiffSuppress,
+							},
 						},
 						"allowed_methods": {
 							Type:     schema.TypeList,
@@ -497,6 +531,147 @@ func ResourceAlicloudOssBucket() *schema.Resource {
 	}
 }
 
+// ossBucketDefaultCreateTimeout bounds the complete Create operation unless
+// the resource timeouts configure a different value.
+const ossBucketDefaultCreateTimeout = 3 * time.Minute
+const ossBucketDefaultDeleteTimeout = 5 * time.Minute
+
+func getOssBucketInfo(ctx context.Context, client *tfclient.AliyunClient, bucketName string) (oss.GetBucketInfoResult, error) {
+	var result oss.GetBucketInfoResult
+	if err := ctx.Err(); err != nil {
+		return result, err
+	}
+	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
+		bucket, err := ossClient.Bucket(bucketName)
+		if err != nil {
+			return nil, err
+		}
+		response, err := bucket.Do(http.MethodGet, "", map[string]interface{}{"bucketInfo": nil}, []oss.Option{oss.WithContext(ctx)}, nil, nil)
+		if response != nil {
+			defer response.Body.Close()
+		}
+		if err != nil {
+			return nil, err
+		}
+		var result oss.GetBucketInfoResult
+		if err := xml.NewDecoder(response.Body).Decode(&result); err != nil {
+			return nil, err
+		}
+		if result.BucketInfo.SseRule.KMSMasterKeyID == "None" {
+			result.BucketInfo.SseRule.KMSMasterKeyID = ""
+		}
+		if result.BucketInfo.SseRule.SSEAlgorithm == "None" {
+			result.BucketInfo.SseRule.SSEAlgorithm = ""
+		}
+		if result.BucketInfo.SseRule.KMSDataEncryption == "None" {
+			result.BucketInfo.SseRule.KMSDataEncryption = ""
+		}
+		return result, nil
+	})
+	if err != nil {
+		return result, err
+	}
+	return raw.(oss.GetBucketInfoResult), nil
+}
+
+func doOssBucketRequest(ctx context.Context, client *tfclient.AliyunClient, bucketName, method string, params map[string]interface{}, options []oss.Option, body io.Reader, expectedStatus int) (*oss.Response, *oss.Client, error) {
+	var requestInfo *oss.Client
+	if err := ctx.Err(); err != nil {
+		return nil, requestInfo, err
+	}
+	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
+		requestInfo = ossClient
+		bucket, err := ossClient.Bucket(bucketName)
+		if err != nil {
+			return nil, err
+		}
+		options = append(options, oss.WithContext(ctx))
+		return bucket.Do(method, "", params, options, body, nil)
+	})
+	response, _ := raw.(*oss.Response)
+	if response != nil {
+		response.Body.Close()
+	}
+	if err != nil {
+		return response, requestInfo, err
+	}
+	if err := oss.CheckRespCode(response.StatusCode, []int{expectedStatus}); err != nil {
+		return response, requestInfo, err
+	}
+	return response, requestInfo, nil
+}
+
+func doOssBucketRequestResult(ctx context.Context, client *tfclient.AliyunClient, bucketName, method string, params map[string]interface{}, options []oss.Option, body io.Reader, expectedStatus int, result interface{}) (*oss.Response, *oss.Client, error) {
+	var requestInfo *oss.Client
+	if err := ctx.Err(); err != nil {
+		return nil, requestInfo, err
+	}
+	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
+		requestInfo = ossClient
+		bucket, err := ossClient.Bucket(bucketName)
+		if err != nil {
+			return nil, err
+		}
+		options = append(options, oss.WithContext(ctx))
+		response, err := bucket.Do(method, "", params, options, body, nil)
+		if response != nil {
+			defer response.Body.Close()
+		}
+		if err != nil {
+			return nil, err
+		}
+		if err := oss.CheckRespCode(response.StatusCode, []int{expectedStatus}); err != nil {
+			return nil, err
+		}
+		if result == nil {
+			return response, nil
+		}
+		if text, ok := result.(*string); ok {
+			data, err := ioutil.ReadAll(response.Body)
+			if err != nil {
+				return nil, err
+			}
+			*text = string(data)
+			return response, nil
+		}
+		if err := xml.NewDecoder(response.Body).Decode(result); err != nil {
+			return nil, err
+		}
+		return response, nil
+	})
+	response, _ := raw.(*oss.Response)
+	return response, requestInfo, err
+}
+
+type ossStateRefreshResult struct {
+	value interface{}
+	state string
+}
+
+func waitForOssBucketState(ctx context.Context, client *tfclient.AliyunClient, refresh func() (interface{}, string, error)) error {
+	deadline, _ := ctx.Deadline()
+	stateConf := helper.BuildStateConf([]string{"pending"}, []string{"done"}, time.Until(deadline), 0, func() (interface{}, string, error) {
+		result, err := retryOssWithPolicy(ctx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (ossStateRefreshResult, error) {
+			value, state, err := refresh()
+			return ossStateRefreshResult{value: value, state: state}, err
+		})
+		if err != nil {
+			return nil, "", err
+		}
+		if result.value == nil {
+			result.value = struct{}{}
+		}
+		return result.value, result.state, nil
+	})
+	_, err := stateConf.WaitForStateContext(ctx)
+	if err != nil && ctx.Err() != nil {
+		if _, ok := err.(*retry.TimeoutError); ok {
+			return ctx.Err()
+		}
+	}
+	return err
+}
+
 func resourceAlicloudOssBucketCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	var bucketName string
@@ -510,34 +685,17 @@ func resourceAlicloudOssBucketCreate(d *schema.ResourceData, meta interface{}) e
 	}
 	request := map[string]string{"bucketName": bucketName}
 	var requestInfo *oss.Client
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return ossClient.IsBucketExist(request["bucketName"])
-	})
-	if err != nil {
-		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_oss_bucket", "IsBucketExist", errs.AliyunOssGoSdk)
-	}
-	logs.AddDebug("IsBucketExist", raw, requestInfo, request)
-	isExist, _ := raw.(bool)
-	if isExist {
-		return errs.WrapError(errs.Error("[ERROR] The specified bucket name: %#v is not available. The bucket namespace is shared by all users of the OSS system. Please select a different name and try again.", request["bucketName"]))
-	}
+	var raw *oss.Response
 	type Request struct {
-		BucketName           string
-		StorageClassOption   oss.Option
-		RedundancyTypeOption oss.Option
-		AclTypeOption        oss.Option
+		BucketName    string
+		AclTypeOption oss.Option
 	}
 
 	req := Request{
-		bucketName,
-		oss.StorageClass(oss.StorageClassType(d.Get("storage_class").(string))),
-		oss.RedundancyType(oss.DataRedundancyType(d.Get("redundancy_type").(string))),
-		oss.ACL(oss.ACLType(d.Get("acl").(string))),
+		BucketName:    bucketName,
+		AclTypeOption: oss.ACL(oss.ACLType(d.Get("acl").(string))),
 	}
 	options := []oss.Option{
-		req.StorageClassOption,
-		req.RedundancyTypeOption,
 		req.AclTypeOption,
 	}
 
@@ -565,49 +723,92 @@ func resourceAlicloudOssBucketCreate(d *schema.ResourceData, meta interface{}) e
 		}
 	}
 
-	raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		return nil, ossClient.CreateBucket(req.BucketName, options...)
+	// The pre-check, write, and visibility wait share one Create deadline.
+	createCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutCreate))
+	defer cancel()
+	createDeadline, _ := createCtx.Deadline()
+	bucketExists := false
+	_, err := retryOssWithPolicy(createCtx, client.GetRetryTimeout(time.Until(createDeadline)), helper.DefaultReadPolicy(), func() (struct{}, error) {
+		_, err := getOssBucketInfo(createCtx, client, request["bucketName"])
+		if err == nil {
+			bucketExists = true
+			return struct{}{}, nil
+		}
+		if ossNoSuchBucketError(err) {
+			return struct{}{}, nil
+		}
+		return struct{}{}, err
 	})
+	if bucketExists {
+		return errs.WrapError(errs.Error("[ERROR] The specified bucket name: %#v is not available. The bucket namespace is shared by all users of the OSS system. Please select a different name and try again.", request["bucketName"]))
+	}
 	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, request["bucketName"], "GetBucketInfo", errs.AliyunOssGoSdk)
+	}
+
+	// PutBucket is not idempotent: repeating it for a name already owned by the
+	// account rewrites that bucket's metadata instead of failing. A write whose
+	// response is lost therefore has an unknown outcome; it is neither retried nor
+	// accepted through a name-only read-back, because either could adopt or
+	// overwrite a bucket created by another caller.
+	createConfiguration := struct {
+		XMLName            xml.Name               `xml:"CreateBucketConfiguration"`
+		StorageClass       oss.StorageClassType   `xml:"StorageClass,omitempty"`
+		DataRedundancyType oss.DataRedundancyType `xml:"DataRedundancyType,omitempty"`
+	}{
+		StorageClass:       oss.StorageClassType(d.Get("storage_class").(string)),
+		DataRedundancyType: oss.DataRedundancyType(d.Get("redundancy_type").(string)),
+	}
+	createBody, err := xml.Marshal(createConfiguration)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, req.BucketName, "CreateBucket", errs.AliyunOssGoSdk)
+	}
+	options = append(options, oss.ContentType(http.DetectContentType(createBody)))
+	raw, requestInfo, err = doOssBucketRequest(createCtx, client, req.BucketName, http.MethodPut, map[string]interface{}{}, options, bytes.NewReader(createBody), http.StatusOK)
+	if err != nil {
+		// OSS reports same-account and cross-account name collisions with the same
+		// BucketAlreadyExists code.
+		if errs.IsExpectedErrors(err, []string{"BucketAlreadyExists"}) {
+			return errs.WrapErrorf(err, "[ERROR] The specified bucket name: %#v is not available. The bucket namespace is shared by all users of the OSS system. Please select a different name and try again.", req.BucketName)
+		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_oss_bucket", "CreateBucket", errs.AliyunOssGoSdk)
 	}
 	logs.AddDebug("CreateBucket", raw, requestInfo, req)
-	err = retry.Retry(3*time.Minute, func() *retry.RetryError {
-		raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			return ossClient.IsBucketExist(request["bucketName"])
-		})
 
-		if err != nil {
-			return retry.NonRetryableError(err)
+	// Keep the created bucket tracked if the subsequent wait or update fails.
+	d.SetId(request["bucketName"])
+
+	err = waitForOssBucketState(createCtx, client, func() (interface{}, string, error) {
+		_, err := getOssBucketInfo(createCtx, client, request["bucketName"])
+		if err == nil {
+			return nil, "done", nil
 		}
-		isExist, _ := raw.(bool)
-		if !isExist {
-			return retry.RetryableError(errs.Error("Trying to ensure new OSS bucket %#v has been created successfully.", request["bucketName"]))
+		if ossNoSuchBucketError(err) {
+			return nil, "pending", nil
 		}
-		logs.AddDebug("IsBucketExist", raw, requestInfo, request)
-		return nil
+		return nil, "", err
 	})
 
 	if err != nil {
-		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_oss_bucket", "IsBucketExist", errs.AliyunOssGoSdk)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_oss_bucket", "GetBucketInfo", errs.AliyunOssGoSdk)
 	}
 
-	// Assign the bucket name as the resource ID
-	d.SetId(request["bucketName"])
-
-	return resourceAlicloudOssBucketUpdate(d, meta)
+	return resourceAlicloudOssBucketUpdateWithContext(createCtx, d, meta)
 }
 
 func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) error {
+	return resourceAlicloudOssBucketReadWithContext(context.Background(), d, meta)
+}
+
+func resourceAlicloudOssBucketReadWithContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
-	ossService := OssService{client}
-	object, err := ossService.DescribeOssBucket(d.Id())
+	object, err := getOssBucketInfo(ctx, client, d.Id())
 	if err != nil {
-		if errs.NotFoundError(err) {
+		if ossNotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
-		return errs.WrapError(err)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketInfo", errs.AliyunOssGoSdk)
 	}
 
 	d.Set("bucket", d.Id())
@@ -634,6 +835,8 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 			data := make([]map[string]interface{}, 0)
 			data = append(data, rule)
 			d.Set("server_side_encryption_rule", data)
+		} else {
+			d.Set("server_side_encryption_rule", make([]map[string]interface{}, 0))
 		}
 	}
 
@@ -659,15 +862,12 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 	var requestInfo *oss.Client
 
 	// Read the CORS
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return ossClient.GetBucketCORS(request["bucketName"])
-	})
+	var cors oss.GetBucketCORSResult
+	raw, requestInfo, err := doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"cors": nil}, nil, nil, http.StatusOK, &cors)
 	if err != nil && !errs.IsExpectedErrors(err, []string{"NoSuchCORSConfiguration"}) {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketCORS", errs.AliyunOssGoSdk)
 	}
 	logs.AddDebug("GetBucketCORS", raw, requestInfo, request)
-	cors, _ := raw.(oss.GetBucketCORSResult)
 	rules := make([]map[string]interface{}, 0, len(cors.CORSRules))
 	for _, r := range cors.CORSRules {
 		rule := make(map[string]interface{})
@@ -684,14 +884,12 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 	}
 
 	// Read the website configuration
-	raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		return ossClient.GetBucketWebsite(d.Id())
-	})
+	var ws oss.GetBucketWebsiteResult
+	raw, requestInfo, err = doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"website": nil}, nil, nil, http.StatusOK, &ws)
 	if err != nil && !errs.IsExpectedErrors(err, []string{"NoSuchWebsiteConfiguration"}) {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketWebsite", errs.AliyunOssGoSdk)
 	}
 	logs.AddDebug("GetBucketWebsite", raw, requestInfo, request)
-	ws, _ := raw.(oss.GetBucketWebsiteResult)
 	websites := make([]map[string]interface{}, 0)
 	if err == nil && &ws != nil {
 		w := make(map[string]interface{})
@@ -710,14 +908,12 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 	}
 
 	// Read the logging configuration
-	raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		return ossClient.GetBucketLogging(d.Id())
-	})
+	var logging oss.GetBucketLoggingResult
+	raw, requestInfo, err = doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"logging": nil}, nil, nil, http.StatusOK, &logging)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketLogging", errs.AliyunOssGoSdk)
 	}
 	logs.AddDebug("GetBucketLogging", raw, requestInfo, request)
-	logging, _ := raw.(oss.GetBucketLoggingResult)
 
 	if &logging != nil {
 		enable := logging.LoggingEnabled
@@ -738,35 +934,43 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 	}
 
 	// Read the bucket referer
-	raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		return ossClient.GetBucketReferer(d.Id())
-	})
+	var referer oss.GetBucketRefererResult
+	raw, requestInfo, err = doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"referer": nil}, nil, nil, http.StatusOK, &referer)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketReferer", errs.AliyunOssGoSdk)
 	}
 	logs.AddDebug("GetBucketReferer", raw, requestInfo, request)
 	referers := make([]map[string]interface{}, 0)
-	referer, _ := raw.(oss.GetBucketRefererResult)
-	if len(referer.RefererList) > 0 {
+	keepExplicitEmpty := false
+	if referer.AllowEmptyReferer && len(referer.RefererList) == 0 {
+		existing := d.Get("referer_config").([]interface{})
+		if len(existing) == 1 {
+			block := existing[0].(map[string]interface{})
+			allowEmpty, _ := block["allow_empty"].(bool)
+			configuredReferers, _ := block["referers"].([]interface{})
+			keepExplicitEmpty = allowEmpty && len(configuredReferers) == 0
+		}
+	}
+	// Preserve an explicitly configured empty block, while still clearing a prior
+	// non-empty block when the remote configuration returns to the empty default.
+	if len(referer.RefererList) > 0 || !referer.AllowEmptyReferer || keepExplicitEmpty {
 		referers = append(referers, map[string]interface{}{
 			"allow_empty": referer.AllowEmptyReferer,
 			"referers":    referer.RefererList,
 		})
-		if err := d.Set("referer_config", referers); err != nil {
-			return errs.WrapError(err)
-		}
+	}
+	if err := d.Set("referer_config", referers); err != nil {
+		return errs.WrapError(err)
 	}
 
 	// Read the lifecycle rule configuration
-	raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		return ossClient.GetBucketLifecycle(d.Id())
-	})
+	var lifecycle oss.GetBucketLifecycleResult
+	raw, requestInfo, err = doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"lifecycle": nil}, nil, nil, http.StatusOK, &lifecycle)
 	if err != nil && !ossNotFoundError(err) {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketLifecycle", errs.AliyunOssGoSdk)
 	}
 	logs.AddDebug("GetBucketLifecycle", raw, requestInfo, request)
 	lrules := make([]map[string]interface{}, 0)
-	lifecycle, _ := raw.(oss.GetBucketLifecycleResult)
 	for _, lifecycleRule := range lifecycle.Rules {
 		rule := make(map[string]interface{})
 		rule["id"] = lifecycleRule.ID
@@ -912,25 +1116,22 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 	}
 
 	// Read Policy
-	raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		params := map[string]interface{}{}
-		params["policy"] = nil
-		return ossClient.Conn.Do("GET", d.Id(), "", params, nil, nil, 0, nil)
-	})
+	params := map[string]interface{}{"policy": nil}
+	var policyBody string
+	raw, requestInfo, err = doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, params, nil, nil, http.StatusOK, &policyBody)
 
-	if err != nil && !ossNotFoundError(err) {
-		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetPolicyByConn", errs.AliyunOssGoSdk)
+	if err != nil {
+		logs.AddDebug("GetPolicyByConn", err, requestInfo, params)
+		if !ossNotFoundError(err) {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetPolicyByConn", errs.AliyunOssGoSdk)
+		}
+	} else {
+		logs.AddDebug("GetPolicyByConn", raw, requestInfo, params)
 	}
-	logs.AddDebug("GetPolicyByConn", raw, requestInfo, request)
 	policy := ""
 	if err == nil {
-		rawResp := raw.(*oss.Response)
-		defer rawResp.Body.Close()
-		rawData, err := ioutil.ReadAll(rawResp.Body)
-		if err != nil {
-			return errs.WrapError(err)
-		}
-		policy = string(rawData)
+		logs.AddDebug("GetPolicyByConnResponseBody", policyBody, requestInfo, params)
+		policy = policyBody
 	}
 
 	if err := d.Set("policy", policy); err != nil {
@@ -938,15 +1139,13 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 	}
 
 	// Read tags
-	raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		return ossClient.GetBucketTagging(d.Id())
-	})
+	var tagging oss.GetBucketTaggingResult
+	raw, requestInfo, err = doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"tagging": nil}, nil, nil, http.StatusOK, &tagging)
 
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketTagging", errs.AliyunOssGoSdk)
 	}
 	logs.AddDebug("GetBucketTagging", raw, requestInfo, request)
-	tagging, _ := raw.(oss.GetBucketTaggingResult)
 	tagsMap := make(map[string]string)
 	if len(tagging.Tags) > 0 {
 		for _, t := range tagging.Tags {
@@ -958,13 +1157,11 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 	}
 
 	// Read the bucket transfer acceleration status
-	raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		return ossClient.GetBucketTransferAcc(d.Id())
-	})
+	var acc oss.TransferAccConfiguration
+	raw, requestInfo, err = doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"transferAcceleration": nil}, nil, nil, http.StatusOK, &acc)
 	if err != nil && !ossNotFoundError(err) && !errs.IsExpectedErrors(err, []string{"TransferAccelerationDisabled"}) {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketTransferAcc", errs.AliyunOssGoSdk)
 	}
-	acc, _ := raw.(oss.TransferAccConfiguration)
 	accMap := make([]map[string]interface{}, 0)
 	if err == nil && &acc != nil {
 		data := map[string]interface{}{
@@ -977,16 +1174,13 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 	}
 
 	// Read the bucket resource-group-id
-	raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return ossClient.GetBucketResourceGroup(d.Id())
-	})
+	var resourceGroup oss.GetBucketResourceGroupResult
+	raw, requestInfo, err = doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"resourceGroup": nil}, nil, nil, http.StatusOK, &resourceGroup)
 	if err != nil && !errs.IsExpectedErrors(err, []string{"NotImplemented"}) {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketResourceGroup", errs.AliyunOssGoSdk)
 	}
 	if err == nil {
 		logs.AddDebug("GetBucketResourceGroup", raw, requestInfo, request)
-		resourceGroup, _ := raw.(oss.GetBucketResourceGroupResult)
 		d.Set("resource_group_id", resourceGroup.ResourceGroupId)
 	}
 
@@ -994,14 +1188,17 @@ func resourceAlicloudOssBucketRead(d *schema.ResourceData, meta interface{}) err
 }
 
 func resourceAlicloudOssBucketUpdate(d *schema.ResourceData, meta interface{}) error {
+	ctx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer cancel()
+	return resourceAlicloudOssBucketUpdateWithContext(ctx, d, meta)
+}
+
+func resourceAlicloudOssBucketUpdateWithContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	if d.HasChange("acl") && !d.IsNewResource() {
 		request := map[string]string{"bucketName": d.Id(), "bucketACL": d.Get("acl").(string)}
 		var requestInfo *oss.Client
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.SetBucketACL(d.Id(), oss.ACLType(d.Get("acl").(string)))
-		})
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"acl": nil}, []oss.Option{oss.ACL(oss.ACLType(d.Get("acl").(string)))}, nil, http.StatusOK)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketACL", errs.AliyunOssGoSdk)
 		}
@@ -1009,25 +1206,25 @@ func resourceAlicloudOssBucketUpdate(d *schema.ResourceData, meta interface{}) e
 	}
 
 	if d.HasChange("cors_rule") {
-		if err := resourceAlicloudOssBucketCorsUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketCorsUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("website") {
-		if err := resourceAlicloudOssBucketWebsiteUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketWebsiteUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("logging") {
-		if err := resourceAlicloudOssBucketLoggingUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketLoggingUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("referer_config") {
-		if err := resourceAlicloudOssBucketRefererUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketRefererUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
@@ -1036,50 +1233,50 @@ func resourceAlicloudOssBucketUpdate(d *schema.ResourceData, meta interface{}) e
 	accessMonitorChange := false
 	if d.HasChange("access_monitor") {
 		accessMonitorChange = true
-		if err := resourceAlicloudOssBucketAccessMonitorUpdate(client, d, true); err != nil {
+		if err := resourceAlicloudOssBucketAccessMonitorUpdate(ctx, client, d, true); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("lifecycle_rule") {
-		if err := resourceAlicloudOssBucketLifecycleRuleUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketLifecycleRuleUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	//set access_monitor status to disable after lifecycle rule
 	if accessMonitorChange {
-		if err := resourceAlicloudOssBucketAccessMonitorUpdate(client, d, false); err != nil {
+		if err := resourceAlicloudOssBucketAccessMonitorUpdate(ctx, client, d, false); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("policy") {
-		if err := resourceAlicloudOssBucketPolicyUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketPolicyUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	if !d.IsNewResource() && d.HasChange("server_side_encryption_rule") {
-		if err := resourceAlicloudOssBucketEncryptionUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketEncryptionUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("tags") {
-		if err := resourceAlicloudOssBucketTaggingUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketTaggingUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("versioning") {
-		if err := resourceAlicloudOssBucketVersioningUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketVersioningUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
 
 	if d.HasChange("transfer_acceleration") {
-		if err := resourceAlicloudOssBucketTransferAccUpdate(client, d); err != nil {
+		if err := resourceAlicloudOssBucketTransferAccUpdate(ctx, client, d); err != nil {
 			return errs.WrapError(err)
 		}
 	}
@@ -1088,12 +1285,11 @@ func resourceAlicloudOssBucketUpdate(d *schema.ResourceData, meta interface{}) e
 		resourceGroupId := d.Get("resource_group_id").(string)
 		request := map[string]string{"bucketName": d.Id(), "resourceGroupId": resourceGroupId}
 		var requestInfo *oss.Client
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.PutBucketResourceGroup(d.Id(), oss.PutBucketResourceGroup{
-				ResourceGroupId: resourceGroupId,
-			})
-		})
+		body, err := xml.Marshal(oss.PutBucketResourceGroup{ResourceGroupId: resourceGroupId})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "PutBucketResourceGroup", errs.AliyunOssGoSdk)
+		}
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"resourceGroup": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "PutBucketResourceGroup", errs.AliyunOssGoSdk)
 		}
@@ -1101,26 +1297,59 @@ func resourceAlicloudOssBucketUpdate(d *schema.ResourceData, meta interface{}) e
 	}
 
 	// TODO refresh oss bucket status before read
-	return resourceAlicloudOssBucketRead(d, meta)
+	return resourceAlicloudOssBucketReadWithContext(ctx, d, meta)
 }
 
-func resourceAlicloudOssBucketCorsUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func ossCORSAllowedHeaderDiffSuppress(_, old, new string, _ *schema.ResourceData) bool {
+	return strings.EqualFold(old, new)
+}
+
+func ossCORSRulesEqual(expected, actual []oss.CORSRule) bool {
+	if len(expected) != len(actual) {
+		return false
+	}
+	for i := range expected {
+		if expected[i].MaxAgeSeconds != actual[i].MaxAgeSeconds ||
+			!slices.Equal(expected[i].AllowedOrigin, actual[i].AllowedOrigin) ||
+			!slices.Equal(expected[i].AllowedMethod, actual[i].AllowedMethod) ||
+			// The OSS service lowercases AllowedHeader values on read-back, so compare
+			// them case-insensitively to let the convergence poll settle.
+			!slices.EqualFunc(expected[i].AllowedHeader, actual[i].AllowedHeader, strings.EqualFold) ||
+			!slices.Equal(expected[i].ExposeHeader, actual[i].ExposeHeader) {
+			return false
+		}
+	}
+	return true
+}
+
+func resourceAlicloudOssBucketCorsUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
+	deadline, _ := ctx.Deadline()
 	cors := d.Get("cors_rule").([]interface{})
 	var requestInfo *oss.Client
 	if cors == nil || len(cors) == 0 {
-		err := retry.Retry(3*time.Minute, func() *retry.RetryError {
-			raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-				requestInfo = ossClient
-				return nil, ossClient.DeleteBucketCORS(d.Id())
-			})
-			if helper.NeedRetry(err) {
-				return retry.RetryableError(err)
+		_, err := retryOssWithPolicy(ctx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy(), func() (struct{}, error) {
+			raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodDelete, map[string]interface{}{"cors": nil}, nil, nil, http.StatusNoContent)
+			if err == nil || !ossRetryableServiceError(err) {
+				logs.AddDebug("DeleteBucketCORS", raw, requestInfo, map[string]string{"bucketName": d.Id()})
 			}
-			logs.AddDebug("DeleteBucketCORS", raw, requestInfo, map[string]string{"bucketName": d.Id()})
-			return nil
+			return struct{}{}, err
 		})
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeleteBucketCORS", errs.AliyunOssGoSdk)
+		}
+		err = waitForOssBucketState(ctx, client, func() (interface{}, string, error) {
+			var result oss.GetBucketCORSResult
+			_, _, err := doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"cors": nil}, nil, nil, http.StatusOK, &result)
+			if errs.IsExpectedErrors(err, []string{"NoSuchCORSConfiguration"}) {
+				return nil, "done", nil
+			}
+			if err != nil {
+				return nil, "", err
+			}
+			return nil, "pending", nil
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketCORS", errs.AliyunOssGoSdk)
 		}
 		return nil
 	}
@@ -1154,10 +1383,11 @@ func resourceAlicloudOssBucketCorsUpdate(client *tfclient.AliyunClient, d *schem
 	}
 
 	log.Printf("[DEBUG] Oss bucket: %s, put CORS: %#v", d.Id(), cors)
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return nil, ossClient.SetBucketCORS(d.Id(), rules)
-	})
+	body, err := xml.Marshal(oss.CORSXML{CORSRules: rules})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketCORS", errs.AliyunOssGoSdk)
+	}
+	raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"cors": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketCORS", errs.AliyunOssGoSdk)
 	}
@@ -1165,20 +1395,45 @@ func resourceAlicloudOssBucketCorsUpdate(client *tfclient.AliyunClient, d *schem
 		"bucketName": d.Id(),
 		"corsRules":  rules,
 	})
+	err = waitForOssBucketState(ctx, client, func() (interface{}, string, error) {
+		var result oss.GetBucketCORSResult
+		_, _, err := doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"cors": nil}, nil, nil, http.StatusOK, &result)
+		if err != nil && !errs.IsExpectedErrors(err, []string{"NoSuchCORSConfiguration"}) {
+			return nil, "", err
+		}
+		if err == nil && ossCORSRulesEqual(rules, result.CORSRules) {
+			return nil, "done", nil
+		}
+		return nil, "pending", nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketCORS", errs.AliyunOssGoSdk)
+	}
 	return nil
 }
-func resourceAlicloudOssBucketWebsiteUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketWebsiteUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	ws := d.Get("website").([]interface{})
 	var requestInfo *oss.Client
 	if ws == nil || len(ws) == 0 {
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.DeleteBucketWebsite(d.Id())
-		})
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodDelete, map[string]interface{}{"website": nil}, nil, nil, http.StatusNoContent)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeleteBucketWebsite", errs.AliyunOssGoSdk)
 		}
 		logs.AddDebug("DeleteBucketWebsite", raw, requestInfo, map[string]string{"bucketName": d.Id()})
+		err = waitForOssBucketState(ctx, client, func() (interface{}, string, error) {
+			var result oss.GetBucketWebsiteResult
+			_, _, err := doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"website": nil}, nil, nil, http.StatusOK, &result)
+			if errs.IsExpectedErrors(err, []string{"NoSuchWebsiteConfiguration"}) {
+				return nil, "done", nil
+			}
+			if err != nil {
+				return nil, "", err
+			}
+			return nil, "pending", nil
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketWebsite", errs.AliyunOssGoSdk)
+		}
 		return nil
 	}
 
@@ -1191,10 +1446,14 @@ func resourceAlicloudOssBucketWebsiteUpdate(client *tfclient.AliyunClient, d *sc
 	if v, ok := w["error_document"]; ok {
 		error_document = v.(string)
 	}
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return nil, ossClient.SetBucketWebsite(d.Id(), index_document, error_document)
-	})
+	websiteConfig := oss.WebsiteXML{}
+	websiteConfig.IndexDocument.Suffix = index_document
+	websiteConfig.ErrorDocument.Key = error_document
+	body, err := xml.Marshal(websiteConfig)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketWebsite", errs.AliyunOssGoSdk)
+	}
+	raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"website": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketWebsite", errs.AliyunOssGoSdk)
 	}
@@ -1203,17 +1462,31 @@ func resourceAlicloudOssBucketWebsiteUpdate(client *tfclient.AliyunClient, d *sc
 		"indexDocument": index_document,
 		"errorDocument": error_document,
 	})
+	err = waitForOssBucketState(ctx, client, func() (interface{}, string, error) {
+		var result oss.GetBucketWebsiteResult
+		_, _, err := doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"website": nil}, nil, nil, http.StatusOK, &result)
+		if errs.IsExpectedErrors(err, []string{"NoSuchWebsiteConfiguration"}) {
+			return nil, "pending", nil
+		}
+		if err != nil {
+			return nil, "", err
+		}
+		if result.IndexDocument.Suffix != index_document || result.ErrorDocument.Key != error_document {
+			return nil, "pending", nil
+		}
+		return nil, "done", nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketWebsite", errs.AliyunOssGoSdk)
+	}
 	return nil
 }
 
-func resourceAlicloudOssBucketLoggingUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketLoggingUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	logging := d.Get("logging").([]interface{})
 	var requestInfo *oss.Client
 	if logging == nil || len(logging) == 0 {
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.DeleteBucketLogging(d.Id())
-		})
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodDelete, map[string]interface{}{"logging": nil}, nil, nil, http.StatusNoContent)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeleteBucketLogging", errs.AliyunOssGoSdk)
 		}
@@ -1229,10 +1502,23 @@ func resourceAlicloudOssBucketLoggingUpdate(client *tfclient.AliyunClient, d *sc
 	if v, ok := c["target_prefix"]; ok {
 		target_prefix = v.(string)
 	}
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return nil, ossClient.SetBucketLogging(d.Id(), target_bucket, target_prefix, target_bucket != "" || target_prefix != "")
-	})
+	isEnable := target_bucket != "" || target_prefix != ""
+	var err error
+	var body []byte
+	if isEnable {
+		loggingConfig := oss.LoggingXML{}
+		loggingConfig.LoggingEnabled.TargetBucket = target_bucket
+		loggingConfig.LoggingEnabled.TargetPrefix = target_prefix
+		body, err = xml.Marshal(loggingConfig)
+	} else {
+		body, err = xml.Marshal(struct {
+			XMLName xml.Name `xml:"BucketLoggingStatus"`
+		}{})
+	}
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketLogging", errs.AliyunOssGoSdk)
+	}
+	raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"logging": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketLogging", errs.AliyunOssGoSdk)
 	}
@@ -1245,15 +1531,16 @@ func resourceAlicloudOssBucketLoggingUpdate(client *tfclient.AliyunClient, d *sc
 	return nil
 }
 
-func resourceAlicloudOssBucketRefererUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketRefererUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	config := d.Get("referer_config").([]interface{})
 	var requestInfo *oss.Client
 	if config == nil || len(config) < 1 {
 		log.Printf("[DEBUG] OSS set bucket referer as nil")
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.SetBucketReferer(d.Id(), nil, true)
-		})
+		body, err := xml.Marshal(oss.RefererXML{AllowEmptyReferer: true, RefererList: []string{""}})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketReferer", errs.AliyunOssGoSdk)
+		}
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"referer": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketReferer", errs.AliyunOssGoSdk)
 		}
@@ -1276,10 +1563,12 @@ func resourceAlicloudOssBucketRefererUpdate(client *tfclient.AliyunClient, d *sc
 			referers = append(referers, referer.(string))
 		}
 	}
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return nil, ossClient.SetBucketReferer(d.Id(), referers, allow)
-	})
+	refererConfig := oss.RefererXML{AllowEmptyReferer: allow, RefererList: referers}
+	body, err := xml.Marshal(refererConfig)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketReferer", errs.AliyunOssGoSdk)
+	}
+	raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"referer": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketReferer", errs.AliyunOssGoSdk)
 	}
@@ -1291,15 +1580,12 @@ func resourceAlicloudOssBucketRefererUpdate(client *tfclient.AliyunClient, d *sc
 	return nil
 }
 
-func resourceAlicloudOssBucketLifecycleRuleUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketLifecycleRuleUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	bucket := d.Id()
 	lifecycleRules := d.Get("lifecycle_rule").([]interface{})
 	var requestInfo *oss.Client
 	if lifecycleRules == nil || len(lifecycleRules) == 0 {
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.DeleteBucketLifecycle(bucket)
-		})
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, bucket, http.MethodDelete, map[string]interface{}{"lifecycle": nil}, nil, nil, http.StatusNoContent)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeleteBucketLifecycle", errs.AliyunOssGoSdk)
 
@@ -1307,6 +1593,20 @@ func resourceAlicloudOssBucketLifecycleRuleUpdate(client *tfclient.AliyunClient,
 		logs.AddDebug("DeleteBucketLifecycle", raw, requestInfo, map[string]interface{}{
 			"bucketName": bucket,
 		})
+		err = waitForOssBucketState(ctx, client, func() (interface{}, string, error) {
+			var result oss.GetBucketLifecycleResult
+			_, _, err := doOssBucketRequestResult(ctx, client, bucket, http.MethodGet, map[string]interface{}{"lifecycle": nil}, nil, nil, http.StatusOK, &result)
+			if errs.IsExpectedErrors(err, []string{"NoSuchLifecycle"}) || err == nil && len(result.Rules) == 0 {
+				return nil, "done", nil
+			}
+			if err != nil {
+				return nil, "", err
+			}
+			return nil, "pending", nil
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetBucketLifecycle", errs.AliyunOssGoSdk)
+		}
 		return nil
 	}
 
@@ -1511,10 +1811,12 @@ func resourceAlicloudOssBucketLifecycleRuleUpdate(client *tfclient.AliyunClient,
 	if d.Get("lifecycle_rule_allow_same_action_overlap").(bool) {
 		options = append(options, oss.AllowSameActionOverLap(true))
 	}
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return nil, ossClient.SetBucketLifecycle(bucket, rules, options...)
-	})
+	body, err := xml.Marshal(oss.LifecycleConfiguration{Rules: rules})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketLifecycle", errs.AliyunOssGoSdk)
+	}
+	options = append(options, oss.ContentType(http.DetectContentType(body)))
+	raw, requestInfo, err := doOssBucketRequest(ctx, client, bucket, http.MethodPut, map[string]interface{}{"lifecycle": nil}, options, bytes.NewReader(body), http.StatusOK)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketLifecycle", errs.AliyunOssGoSdk)
 	}
@@ -1525,17 +1827,14 @@ func resourceAlicloudOssBucketLifecycleRuleUpdate(client *tfclient.AliyunClient,
 	return nil
 }
 
-func resourceAlicloudOssBucketPolicyUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketPolicyUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	bucket := d.Id()
 	policy := d.Get("policy").(string)
 	var requestInfo *oss.Client
 	if len(policy) == 0 {
 		params := map[string]interface{}{}
 		params["policy"] = nil
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return ossClient.Conn.Do("DELETE", bucket, "", params, nil, nil, 0, nil)
-		})
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, bucket, http.MethodDelete, params, nil, nil, http.StatusNoContent)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeletePolicyByConn", errs.AliyunOssGoSdk)
 		}
@@ -1544,31 +1843,39 @@ func resourceAlicloudOssBucketPolicyUpdate(client *tfclient.AliyunClient, d *sch
 	}
 	params := map[string]interface{}{}
 	params["policy"] = nil
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		buffer := new(bytes.Buffer)
-		buffer.Write([]byte(policy))
-		return ossClient.Conn.Do("PUT", bucket, "", params, nil, buffer, 0, nil)
-	})
+	raw, requestInfo, err := doOssBucketRequest(ctx, client, bucket, http.MethodPut, params, nil, strings.NewReader(policy), http.StatusOK)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "PutPolicyByConn", errs.AliyunOssGoSdk)
 	}
-	logs.AddDebug("PutPolicyByConn", raw, requestInfo, params)
+	logs.AddDebug("PutPolicyByConn", raw, requestInfo, map[string]interface{}{
+		"params": params,
+		"body":   policy,
+	})
 	return nil
 }
 
-func resourceAlicloudOssBucketEncryptionUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketEncryptionUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	encryption_rule := d.Get("server_side_encryption_rule").([]interface{})
 	var requestInfo *oss.Client
 	if encryption_rule == nil || len(encryption_rule) == 0 {
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.DeleteBucketEncryption(d.Id())
-		})
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodDelete, map[string]interface{}{"encryption": nil}, nil, nil, http.StatusNoContent)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeleteBucketEncryption", errs.AliyunOssGoSdk)
 		}
 		logs.AddDebug("DeleteBucketEncryption", raw, requestInfo, map[string]string{"bucketName": d.Id()})
+		err = waitForOssBucketState(ctx, client, func() (interface{}, string, error) {
+			result, err := getOssBucketInfo(ctx, client, d.Id())
+			if err != nil {
+				return nil, "", err
+			}
+			if result.BucketInfo.SseRule.SSEAlgorithm != "" {
+				return nil, "pending", nil
+			}
+			return nil, "done", nil
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		}
 		return nil
 	}
 
@@ -1586,10 +1893,11 @@ func resourceAlicloudOssBucketEncryptionUpdate(client *tfclient.AliyunClient, d 
 		sseRule.SSEDefault.KMSDataEncryption = v.(string)
 	}
 
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return nil, ossClient.SetBucketEncryption(d.Id(), sseRule)
-	})
+	body, err := xml.Marshal(sseRule)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketEncryption", errs.AliyunOssGoSdk)
+	}
+	raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"encryption": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketEncryption", errs.AliyunOssGoSdk)
 	}
@@ -1597,17 +1905,31 @@ func resourceAlicloudOssBucketEncryptionUpdate(client *tfclient.AliyunClient, d 
 		"bucketName":     d.Id(),
 		"encryptionRule": sseRule,
 	})
+	err = waitForOssBucketState(ctx, client, func() (interface{}, string, error) {
+		result, err := getOssBucketInfo(ctx, client, d.Id())
+		if err != nil {
+			return nil, "", err
+		}
+		actual := result.BucketInfo.SseRule
+		expected := sseRule.SSEDefault
+		if actual.SSEAlgorithm != expected.SSEAlgorithm ||
+			expected.KMSMasterKeyID != "" && actual.KMSMasterKeyID != expected.KMSMasterKeyID ||
+			expected.KMSDataEncryption != "" && actual.KMSDataEncryption != expected.KMSDataEncryption {
+			return nil, "pending", nil
+		}
+		return nil, "done", nil
+	})
+	if err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
 	return nil
 }
 
-func resourceAlicloudOssBucketTaggingUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketTaggingUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	tagsMap := d.Get("tags").(map[string]interface{})
 	var requestInfo *oss.Client
 	if tagsMap == nil || len(tagsMap) == 0 {
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.DeleteBucketTagging(d.Id())
-		})
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodDelete, map[string]interface{}{"tagging": nil}, nil, nil, http.StatusNoContent)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeleteBucketTagging", errs.AliyunOssGoSdk)
 		}
@@ -1623,10 +1945,11 @@ func resourceAlicloudOssBucketTaggingUpdate(client *tfclient.AliyunClient, d *sc
 			Value: v.(string),
 		})
 	}
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return nil, ossClient.SetBucketTagging(d.Id(), bTagging)
-	})
+	body, err := xml.Marshal(bTagging)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketTagging", errs.AliyunOssGoSdk)
+	}
+	raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"tagging": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketTagging", errs.AliyunOssGoSdk)
 	}
@@ -1637,7 +1960,7 @@ func resourceAlicloudOssBucketTaggingUpdate(client *tfclient.AliyunClient, d *sc
 	return nil
 }
 
-func resourceAlicloudOssBucketVersioningUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketVersioningUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	versioning := d.Get("versioning").([]interface{})
 	if len(versioning) == 1 {
 		var status string
@@ -1649,10 +1972,11 @@ func resourceAlicloudOssBucketVersioningUpdate(client *tfclient.AliyunClient, d 
 		versioningCfg := oss.VersioningConfig{}
 		versioningCfg.Status = status
 		var requestInfo *oss.Client
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.SetBucketVersioning(d.Id(), versioningCfg)
-		})
+		body, err := xml.Marshal(versioningCfg)
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketVersioning", errs.AliyunOssGoSdk)
+		}
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"versioning": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketVersioning", errs.AliyunOssGoSdk)
@@ -1661,12 +1985,25 @@ func resourceAlicloudOssBucketVersioningUpdate(client *tfclient.AliyunClient, d 
 			"bucketName":       d.Id(),
 			"versioningConfig": versioningCfg,
 		})
+		err = waitForOssBucketState(ctx, client, func() (interface{}, string, error) {
+			result, err := getOssBucketInfo(ctx, client, d.Id())
+			if err != nil {
+				return nil, "", err
+			}
+			if result.BucketInfo.Versioning != status {
+				return nil, "pending", nil
+			}
+			return nil, "done", nil
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		}
 	}
 
 	return nil
 }
 
-func resourceAlicloudOssBucketTransferAccUpdate(client *tfclient.AliyunClient, d *schema.ResourceData) error {
+func resourceAlicloudOssBucketTransferAccUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData) error {
 	acc := d.Get("transfer_acceleration").([]interface{})
 	if len(acc) == 1 {
 		var requestInfo *oss.Client
@@ -1676,10 +2013,11 @@ func resourceAlicloudOssBucketTransferAccUpdate(client *tfclient.AliyunClient, d
 			aacCfg.Enabled = v.(bool)
 		}
 
-		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			requestInfo = ossClient
-			return nil, ossClient.SetBucketTransferAcc(d.Id(), aacCfg)
-		})
+		body, err := xml.Marshal(aacCfg)
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketTransferAcc", errs.AliyunOssGoSdk)
+		}
+		raw, requestInfo, err := doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"transferAcceleration": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "SetBucketTransferAcc", errs.AliyunOssGoSdk)
 		}
@@ -1692,7 +2030,7 @@ func resourceAlicloudOssBucketTransferAccUpdate(client *tfclient.AliyunClient, d
 	return nil
 }
 
-func resourceAlicloudOssBucketAccessMonitorUpdate(client *tfclient.AliyunClient, d *schema.ResourceData, flag bool) error {
+func resourceAlicloudOssBucketAccessMonitorUpdate(ctx context.Context, client *tfclient.AliyunClient, d *schema.ResourceData, flag bool) error {
 	am := d.Get("access_monitor").([]interface{})
 	if len(am) == 1 {
 		var requestInfo *oss.Client
@@ -1703,10 +2041,12 @@ func resourceAlicloudOssBucketAccessMonitorUpdate(client *tfclient.AliyunClient,
 		}
 
 		if (flag && amCfg.Status == "Enabled") || (!flag && amCfg.Status == "Disabled") {
-			raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-				requestInfo = ossClient
-				return nil, ossClient.PutBucketAccessMonitor(d.Id(), amCfg)
-			})
+			var raw *oss.Response
+			body, err := xml.Marshal(amCfg)
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "PutBucketAccessMonitor", errs.AliyunOssGoSdk)
+			}
+			raw, requestInfo, err = doOssBucketRequest(ctx, client, d.Id(), http.MethodPut, map[string]interface{}{"accessmonitor": nil}, []oss.Option{oss.ContentType(http.DetectContentType(body))}, bytes.NewReader(body), http.StatusOK)
 			if err != nil {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "PutBucketAccessMonitor", errs.AliyunOssGoSdk)
 			}
@@ -1714,79 +2054,190 @@ func resourceAlicloudOssBucketAccessMonitorUpdate(client *tfclient.AliyunClient,
 				"bucketName":             d.Id(),
 				"PutBucketAccessMonitor": amCfg,
 			})
+
+			// IsAccessTime lifecycle rules require the requested monitor status to be observable.
+			err = waitForOssBucketState(ctx, client, func() (interface{}, string, error) {
+				var result oss.GetBucketAccessMonitorResult
+				_, _, err := doOssBucketRequestResult(ctx, client, d.Id(), http.MethodGet, map[string]interface{}{"accessmonitor": nil}, nil, nil, http.StatusOK, &result)
+				if err != nil {
+					return nil, "", err
+				}
+				if result.Status != amCfg.Status {
+					return result, "pending", nil
+				}
+				return result, "done", nil
+			})
+			if err != nil {
+				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+			}
 		}
 	}
 
 	return nil
 }
 
-func resourceAlicloudOssBucketDelete(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*tfclient.AliyunClient)
-	ossService := OssService{client}
-	var requestInfo *oss.Client
-	raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-		requestInfo = ossClient
-		return ossClient.IsBucketExist(d.Id())
-	})
-	if err != nil {
-		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "IsBucketExist", errs.AliyunOssGoSdk)
-	}
-	logs.AddDebug("IsBucketExist", raw, requestInfo, map[string]string{"bucketName": d.Id()})
+type ossObjectVersionIdentity struct {
+	key       string
+	versionId string
+}
 
-	exist, _ := raw.(bool)
-	if !exist {
+// verifyDeletedObjectVersions reconciles the requested key/version pairs with
+// the successful entries of a DeleteMultipleObjects response. OSS reports
+// objects it failed to delete by omitting them from the HTTP 200 response body
+// instead of returning an error, so a missing entry must fail the cleanup
+// rather than being counted as deleted.
+func verifyDeletedObjectVersions(bucketName string, requested []oss.DeleteObject, result oss.DeleteObjectVersionsResult) error {
+	deleted := make(map[ossObjectVersionIdentity]struct{}, len(result.DeletedObjectsDetail))
+	for _, detail := range result.DeletedObjectsDetail {
+		deleted[ossObjectVersionIdentity{key: detail.Key, versionId: detail.VersionId}] = struct{}{}
+	}
+	missingCount := 0
+	missingSample := make([]string, 0)
+	for _, object := range requested {
+		if _, ok := deleted[ossObjectVersionIdentity{key: object.Key, versionId: object.VersionId}]; ok {
+			continue
+		}
+		missingCount++
+		if len(missingSample) < ossObjectVersionMissingSampleSize {
+			missingSample = append(missingSample, fmt.Sprintf("%#v (version %#v)", object.Key, object.VersionId))
+		}
+	}
+	if missingCount == 0 {
 		return nil
 	}
+	return errs.Error("The OSS DeleteObjectVersions response for bucket %#v reported %d of %d requested object versions as deleted; undeleted entries include %s", bucketName, len(requested)-missingCount, len(requested), strings.Join(missingSample, ", "))
+}
 
-	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		raw, err = client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-			return nil, ossClient.DeleteBucket(d.Id())
-		})
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"BucketNotEmpty"}) {
-				if d.Get("force_destroy").(bool) {
-					raw, er := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
-						bucket, _ := ossClient.Bucket(d.Id())
-						lor, err := bucket.ListObjectVersions()
-						if err != nil {
-							return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "ListObjectVersions", errs.AliyunOssGoSdk)
-						}
-						logs.AddDebug("ListObjectVersions", lor, requestInfo)
-						objectsToDelete := make([]oss.DeleteObject, 0)
-						for _, object := range lor.ObjectDeleteMarkers {
-							objectsToDelete = append(objectsToDelete, oss.DeleteObject{
-								Key:       object.Key,
-								VersionId: object.VersionId,
-							})
-						}
+const ossObjectVersionMissingSampleSize = 10
 
-						for _, object := range lor.ObjectVersions {
-							objectsToDelete = append(objectsToDelete, oss.DeleteObject{
-								Key:       object.Key,
-								VersionId: object.VersionId,
-							})
-						}
-						if len(objectsToDelete) == 0 {
-							return nil, nil
-						}
-						return bucket.DeleteObjectVersions(objectsToDelete)
-					})
-					if er != nil {
-						return retry.NonRetryableError(er)
-					}
-					logs.AddDebug("DeleteObjectVersions", raw, requestInfo, map[string]string{"bucketName": d.Id()})
-					return retry.RetryableError(err)
+type ossObjectVersionPage struct {
+	isTruncated         bool
+	nextKeyMarker       string
+	nextVersionIdMarker string
+}
+
+// forceDestroyOssBucketObjects deletes every object version and delete marker
+// of the bucket. ListObjectVersions returns at most one page per request, so
+// the cleanup walks the result set through the key and version-id markers until
+// the listing is no longer truncated. Each page releases the provider OSS
+// client lock before the next page is processed.
+func forceDestroyOssBucketObjects(ctx context.Context, client *tfclient.AliyunClient, bucketName string) error {
+	var keyMarker, versionIdMarker string
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		raw, err := client.WithOssClient(func(ossClient *oss.Client) (interface{}, error) {
+			bucket, err := ossClient.Bucket(bucketName)
+			if err != nil {
+				return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, bucketName, "Bucket", errs.AliyunOssGoSdk)
+			}
+			listOptions := []oss.Option{oss.WithContext(ctx)}
+			if keyMarker != "" {
+				listOptions = append(listOptions, oss.KeyMarker(keyMarker))
+			}
+			if versionIdMarker != "" {
+				listOptions = append(listOptions, oss.VersionIdMarker(versionIdMarker))
+			}
+			versionList, err := bucket.ListObjectVersions(listOptions...)
+			if err != nil {
+				return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, bucketName, "ListObjectVersions", errs.AliyunOssGoSdk)
+			}
+			logs.AddDebug("ListObjectVersions", versionList, ossClient, map[string]interface{}{
+				"bucketName":      bucketName,
+				"keyMarker":       keyMarker,
+				"versionIdMarker": versionIdMarker,
+			})
+
+			objectsToDelete := make([]oss.DeleteObject, 0, len(versionList.ObjectVersions)+len(versionList.ObjectDeleteMarkers))
+			for _, object := range versionList.ObjectDeleteMarkers {
+				objectsToDelete = append(objectsToDelete, oss.DeleteObject{Key: object.Key, VersionId: object.VersionId})
+			}
+			for _, object := range versionList.ObjectVersions {
+				objectsToDelete = append(objectsToDelete, oss.DeleteObject{Key: object.Key, VersionId: object.VersionId})
+			}
+			if len(objectsToDelete) > 0 {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
+				deletedResult, err := bucket.DeleteObjectVersions(objectsToDelete, oss.WithContext(ctx))
+				if err != nil {
+					return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, bucketName, "DeleteObjectVersions", errs.AliyunOssGoSdk)
+				}
+				logs.AddDebug("DeleteObjectVersions", deletedResult, ossClient, map[string]string{"bucketName": bucketName})
+				if err := verifyDeletedObjectVersions(bucketName, objectsToDelete, deletedResult); err != nil {
+					return nil, err
 				}
 			}
-			return retry.NonRetryableError(err)
+			return ossObjectVersionPage{
+				isTruncated:         versionList.IsTruncated,
+				nextKeyMarker:       versionList.NextKeyMarker,
+				nextVersionIdMarker: versionList.NextVersionIdMarker,
+			}, nil
+		})
+		if err != nil {
+			return err
+		}
+		page := raw.(ossObjectVersionPage)
+		if !page.isTruncated {
+			return nil
+		}
+		if page.nextKeyMarker == "" {
+			return errs.Error("The OSS ListObjectVersions response for bucket %#v is truncated without a next key marker.", bucketName)
+		}
+		if page.nextKeyMarker == keyMarker && page.nextVersionIdMarker == versionIdMarker {
+			return errs.Error("The OSS ListObjectVersions pagination for bucket %#v did not advance past key marker %#v.", bucketName, keyMarker)
+		}
+		keyMarker, versionIdMarker = page.nextKeyMarker, page.nextVersionIdMarker
+	}
+}
+
+func resourceAlicloudOssBucketDelete(d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*tfclient.AliyunClient)
+	deleteCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutDelete))
+	defer cancel()
+	deleteDeadline, _ := deleteCtx.Deadline()
+	deletePolicy := helper.DefaultWritePolicy()
+	if d.Get("force_destroy").(bool) {
+		deletePolicy = deletePolicy.WithExtraCodes("BucketNotEmpty")
+	}
+	alreadyAbsent := false
+	_, err := retryOssWithPolicy(deleteCtx, client.GetRetryTimeout(time.Until(deleteDeadline)), deletePolicy, func() (struct{}, error) {
+		raw, requestInfo, err := doOssBucketRequest(deleteCtx, client, d.Id(), http.MethodDelete, map[string]interface{}{}, nil, nil, http.StatusNoContent)
+		if err != nil {
+			if ossNoSuchBucketError(err) {
+				// The bucket is already gone; the post-delete wait is skipped.
+				alreadyAbsent = true
+				return struct{}{}, nil
+			}
+			if errs.IsExpectedErrors(err, []string{"BucketNotEmpty"}) && d.Get("force_destroy").(bool) {
+				if er := forceDestroyOssBucketObjects(deleteCtx, client, d.Id()); er != nil {
+					// Cleanup failures must not replay the root DeleteBucket request.
+					return struct{}{}, ossNonRetryable(er)
+				}
+			}
+			return struct{}{}, err
 		}
 		logs.AddDebug("DeleteBucket", raw, requestInfo, map[string]string{"bucketName": d.Id()})
-		return nil
+		return struct{}{}, nil
 	})
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeleteBucket", errs.AliyunOssGoSdk)
 	}
-	return errs.WrapError(ossService.WaitForOssBucket(d.Id(), Deleted, DefaultTimeoutMedium))
+	if alreadyAbsent {
+		return nil
+	}
+	err = waitForOssBucketState(deleteCtx, client, func() (interface{}, string, error) {
+		_, err := getOssBucketInfo(deleteCtx, client, d.Id())
+		if err == nil {
+			return nil, "pending", nil
+		}
+		if ossNoSuchBucketError(err) || errs.IsExpectedErrors(err, []string{"AccessDenied"}) {
+			return nil, "done", nil
+		}
+		return nil, "", err
+	})
+	return errs.WrapError(err)
 }
 
 func expirationHash(v interface{}) int {

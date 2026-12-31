@@ -96,11 +96,11 @@ data "alicloud_emr_serverless_spark_workspaces" "filtered" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of workspace IDs to filter results. An explicitly empty list applies no ID restriction, keeps `ids` empty in state, and returns every workspace that matches the other filters. When omitted, every matching workspace is returned and this attribute lists the matched IDs.
-* `name_regex` - (Optional) A regex string to filter results by workspace name. The filter is applied on the provider side after all pages are read.
-* `name` - (Optional) The name of the workspace. The value is sent to the server as the `name` parameter and is also applied on the provider side, so a server that ignores the parameter cannot widen the result.
-* `status` - (Optional) The workspace status that the server uses to filter workspaces, e.g. `STARTING`, `RUNNING`. The value is sent to the server as the `state` parameter and is also applied on the provider side, so a server that ignores the parameter cannot widen the result.
-* `resource_group_id` - (Optional) The ID of the resource group that the workspaces belong to. The value is sent to the server as the `resourceGroupId` parameter and is also applied on the provider side, so a server that ignores the parameter cannot widen the result.
+* `ids` - (Optional, Computed, List of String) A list of workspace IDs to filter results. An explicitly empty list applies no ID restriction, keeps `ids` empty in state, and returns every workspace that matches the other filters. When omitted, every matching workspace is returned and this attribute lists the matched IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by workspace name. The filter is applied on the provider side after all pages are read.
+* `name` - (Optional, String) The name of the workspace. The value is sent to the server as the `name` parameter and is also applied on the provider side, so a server that ignores the parameter cannot widen the result.
+* `status` - (Optional, String) The workspace status that the server uses to filter workspaces, e.g. `STARTING`, `RUNNING`. The value is sent to the server as the `state` parameter and is also applied on the provider side, so a server that ignores the parameter cannot widen the result.
+* `resource_group_id` - (Optional, String) The ID of the resource group that the workspaces belong to. The value is sent to the server as the `resourceGroupId` parameter and is also applied on the provider side, so a server that ignores the parameter cannot widen the result.
 * `tags` - (Optional, Map) A map of tags assigned to the workspaces. A workspace must carry every configured tag to be returned. The values are sent to the server as the `tag` parameter and are also applied on the provider side, so a server that ignores the parameter cannot widen the result.
 
 ## Attributes Reference
@@ -111,15 +111,15 @@ The following attributes are exported:
 * `ids` - (Optional) A list of workspace IDs that match the filters.
 * `names` - A list of workspace names that match the configured filters.
 * `workspaces` - A list of workspaces that match the configured filters, sorted by workspace ID. Each element contains the following attributes:
-  * `workspace_id` - The ID of the workspace, e.g. `w-01xxxxxx`.
-  * `workspace_name` - The name of the workspace.
-  * `status` - The status of the workspace. Valid values: `STARTING`, `RUNNING` and `TERMINATED`.
-  * `payment_type` - The payment type of the workspace.
-  * `region_id` - The region ID of the workspace.
-  * `resource_group_id` - The ID of the resource group to which the workspace belongs.
-  * `create_time` - The creation time of the workspace, in epoch milliseconds.
-  * `cu` - The number of compute units (CUs) that are reserved for the workspace.
-  * `dlf_type` - The metadata service type of the workspace.
-  * `dlf_catalog_id` - The ID of the Data Lake Formation (DLF) catalog used by the workspace.
-  * `oss_bucket` - The Object Storage Service (OSS) bucket used to store the data and logs of the workspace.
-  * `tags` - A list of tags assigned to the workspace. Each element is an object whose `key` field is the tag key and whose `value` field is the tag value.
+  - `workspace_id` - The ID of the workspace, e.g. `w-01xxxxxx`.
+  - `workspace_name` - The name of the workspace.
+  - `status` - The status of the workspace. Valid values: `STARTING`, `RUNNING` and `TERMINATED`.
+  - `payment_type` - The payment type of the workspace.
+  - `region_id` - The region ID of the workspace.
+  - `resource_group_id` - The ID of the resource group to which the workspace belongs.
+  - `create_time` - The creation time of the workspace, in epoch milliseconds.
+  - `cu` - The number of compute units (CUs) that are reserved for the workspace.
+  - `dlf_type` - The metadata service type of the workspace.
+  - `dlf_catalog_id` - The ID of the Data Lake Formation (DLF) catalog used by the workspace.
+  - `oss_bucket` - The Object Storage Service (OSS) bucket used to store the data and logs of the workspace.
+  - `tags` - A list of tags assigned to the workspace. Each element is an object whose `key` field is the tag key and whose `value` field is the tag value.

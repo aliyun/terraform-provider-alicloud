@@ -29,6 +29,7 @@ output "alicloud_eflo_vpd_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `resource_group_id` - (Optional, String) The Resource group id
 * `status` - (Optional, String) The Vpd status. Valid values: `Available`, `Not Available`, `Executing`, `Deleting`,
 * `vpd_id` - (Optional, String) The id of the vpd.
@@ -41,6 +42,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - (List) A list of Vpd IDs.
 * `names` - (List) A list of name of Vpds.
 * `vpds` - A list of Vpd Entries.

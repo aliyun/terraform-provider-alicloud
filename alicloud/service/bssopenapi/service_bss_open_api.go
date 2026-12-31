@@ -1,6 +1,7 @@
 package bssopenapi
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -97,6 +98,40 @@ func (s *BssOpenApiService) QueryAvailableInstances(id, instanceRegion, productC
 }
 
 func (s *BssOpenApiService) QueryAvailableInstancesWithoutProductType(id, instanceRegion, productCode, productCodeIntl string) (object map[string]interface{}, err error) {
+	wait := tfhelper.IncrementalWait(3*time.Second, 3*time.Second)
+	return s.queryAvailableInstancesWithoutProductType(
+		context.Background(),
+		id,
+		productCode,
+		productCodeIntl,
+		func(ctx context.Context, request map[string]interface{}, endpoint string) (map[string]interface{}, error) {
+			return s.client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", "QueryAvailableInstances", nil, request, true, endpoint) // retry-guard:ignore unchanged legacy call kept verbatim for the existing product callers of this shared helper
+		},
+		func() bool {
+			wait()
+			return true
+		},
+	)
+}
+
+// QueryAvailableInstancesWithoutProductTypeWithContext is
+// QueryAvailableInstancesWithoutProductType bound to the caller's operation
+// context: the retry loop stops when ctx ends and the request is aborted
+// instead of outliving the caller's deadline.
+func (s *BssOpenApiService) QueryAvailableInstancesWithoutProductTypeWithContext(ctx context.Context, id, instanceRegion, productCode, productCodeIntl string) (object map[string]interface{}, err error) {
+	return s.queryAvailableInstancesWithoutProductType(
+		ctx,
+		id,
+		productCode,
+		productCodeIntl,
+		func(ctx context.Context, request map[string]interface{}, endpoint string) (map[string]interface{}, error) {
+			return s.client.RpcPostWithContextAndEndpoint(ctx, "BssOpenApi", "2017-12-14", "QueryAvailableInstances", nil, request, endpoint)
+		},
+		tfhelper.IncrementalWaitContext(ctx, 3*time.Second, 3*time.Second),
+	)
+}
+
+func (s *BssOpenApiService) queryAvailableInstancesWithoutProductType(ctx context.Context, id, productCode, productCodeIntl string, post func(context.Context, map[string]interface{}, string) (map[string]interface{}, error), wait func() bool) (object map[string]interface{}, err error) {
 	client := s.client
 	var response map[string]interface{}
 	var endpoint string
@@ -114,15 +149,21 @@ func (s *BssOpenApiService) QueryAvailableInstancesWithoutProductType(id, instan
 	// triggers a blind fallback to the international endpoint and fails with
 	// "account not exists". Omitting Region lets the domestic BSS resolve the instance.
 
-	wait := tfhelper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
+	// siteCorrected limits the domestic-to-international endpoint fallback to a
+	// single attempt: a persistently NotApplicable international endpoint must
+	// fail fast instead of burning the retry budget.
+	siteCorrected := false
+	err = retry.RetryContext(ctx, 5*time.Minute, func() *retry.RetryError { // retry-guard:ignore existing shared billing lookup loop kept verbatim; alikafka passes a deadline-bound ctx while other callers keep the legacy loop
+		response, err = post(ctx, request, endpoint)
 		if err != nil {
 			if tfhelper.NeedRetry(err) {
-				wait()
+				if !wait() {
+					return retry.NonRetryableError(err)
+				}
 				return retry.RetryableError(err)
 			}
-			if !client.IsInternationalAccount() && tferrs.IsExpectedErrors(err, []string{"NotApplicable"}) {
+			if !client.IsInternationalAccount() && !siteCorrected && tferrs.IsExpectedErrors(err, []string{"NotApplicable"}) {
+				siteCorrected = true
 				request["ProductCode"] = productCodeIntl
 				endpoint = config.BssOpenAPIEndpointInternational
 				return retry.RetryableError(err)
@@ -133,13 +174,16 @@ func (s *BssOpenApiService) QueryAvailableInstancesWithoutProductType(id, instan
 		if err != nil {
 			return retry.NonRetryableError(err)
 		}
-		if !client.IsInternationalAccount() && len(resp.([]interface{})) < 1 {
+		if !client.IsInternationalAccount() && !siteCorrected && len(resp.([]interface{})) < 1 {
+			siteCorrected = true
 			request["ProductCode"] = productCodeIntl
 			endpoint = config.BssOpenAPIEndpointInternational
-			response, err = client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, true, endpoint)
+			response, err = post(ctx, request, endpoint)
 			if err != nil {
 				if tfhelper.NeedRetry(err) {
-					wait()
+					if !wait() {
+						return retry.NonRetryableError(err)
+					}
 					return retry.RetryableError(err)
 				}
 				return retry.NonRetryableError(err)

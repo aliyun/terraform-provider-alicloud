@@ -1,10 +1,12 @@
 package nas
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -29,6 +31,7 @@ func resourceAliCloudNasFileSystem() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
+		CustomizeDiff: capacityDriftForCapacityType,
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(20 * time.Minute),
 			Update: schema.DefaultTimeout(10 * time.Minute),
@@ -278,6 +281,18 @@ func resourceAliCloudNasFileSystem() *schema.Resource {
 			},
 		},
 	}
+}
+
+// capacityDriftForCapacityType suppresses capacity drift for Capacity storage
+// type, whose API-reported capacity is the file system maximum, not the
+// configured value.
+func capacityDriftForCapacityType(ctx context.Context, d *schema.ResourceDiff, v interface{}) error {
+	if strings.EqualFold(d.Get("storage_type").(string), "Capacity") {
+		if d.HasChange("capacity") {
+			return d.Clear("capacity")
+		}
+	}
+	return nil
 }
 
 func resourceAliCloudNasFileSystemCreate(d *schema.ResourceData, meta interface{}) error {

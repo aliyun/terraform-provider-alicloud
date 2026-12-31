@@ -86,7 +86,7 @@ Terraform cannot destroy resource `alicloud_lindorm_public_network`. Terraform w
 
 The following arguments are supported:
 
-* `enable_public_network` - (Optional, Int) Open or close the public connection. Value:
+* `enable_public_network` - (Optional, Int) Open or close the public connection. Valid values:
   - `0`: Closes the public network connection.
   - `1`: Enable the public network connection.
 * `engine_type` - (Required, String) Engine type, value:

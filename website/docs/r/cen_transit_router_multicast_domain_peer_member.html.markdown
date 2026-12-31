@@ -26,10 +26,10 @@ The example below creates these resources in this order and links them through a
 
 ## Supported Modes and Billing
 
-- Only Enterprise Edition transit routers support multicast, and multicast must be enabled when the transit router is created (`support_multicast = true`); it cannot be disabled afterwards. Confirm that the selected region supports multicast.
-- Both `static mode` and `IGMP mode` are supported: multicast members are joined either statically by this resource or dynamically through IGMP. `IGMP mode` is a public preview feature that requires account access approval; without it, creating an IGMP-mode multicast domain is rejected (for example with `OperationUnsupported.Igmpv2Support`). Enable it with `options.igmpv2_support = "enable"` on `alicloud_cen_transit_router_multicast_domain`; once enabled it cannot be disabled. This resource manages static members; IGMP members are learned dynamically and are not added or removed by it.
-- Multicast traffic incurs connection fees, data processing fees and, for cross-region members, inter-region connection fees. The inter-region connection can take bandwidth from a bandwidth plan or be billed by data transfer; a bandwidth plan is not the only option.
-- Error codes such as `InvalidOperation.BandwidthLimitNotExist` or `InvalidVpcId.NotFound` each describe one specific failure. Check the prerequisites above and the resource states instead of assuming that the only cause is a missing dependency or that a bandwidth plan must be purchased.
+* Only Enterprise Edition transit routers support multicast, and multicast must be enabled when the transit router is created (`support_multicast = true`); it cannot be disabled afterwards. Confirm that the selected region supports multicast.
+* Both `static mode` and `IGMP mode` are supported: multicast members are joined either statically by this resource or dynamically through IGMP. `IGMP mode` is a public preview feature that requires account access approval; without it, creating an IGMP-mode multicast domain is rejected (for example with `OperationUnsupported.Igmpv2Support`). Enable it with `options.igmpv2_support = "enable"` on `alicloud_cen_transit_router_multicast_domain`; once enabled it cannot be disabled. This resource manages static members; IGMP members are learned dynamically and are not added or removed by it.
+* Multicast traffic incurs connection fees, data processing fees and, for cross-region members, inter-region connection fees. The inter-region connection can take bandwidth from a bandwidth plan or be billed by data transfer; a bandwidth plan is not the only option.
+* Error codes such as `InvalidOperation.BandwidthLimitNotExist` or `InvalidVpcId.NotFound` each describe one specific failure. Check the prerequisites above and the resource states instead of assuming that the only cause is a missing dependency or that a bandwidth plan must be purchased.
 
 ## Example Usage
 
@@ -134,9 +134,9 @@ The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.The value is formulated as `<transit_router_multicast_domain_id>:<group_ip_address>:<peer_transit_router_multicast_domain_id>`.
 * `status` - (String) The status of the multicast resource. Valid values:
-  - Registering: being created
-  - Registered: available
-  - Deregistering: being deleted
+  - `Registering`: being created
+  - `Registered`: available
+  - `Deregistering`: being deleted
 
 ## Timeouts
 

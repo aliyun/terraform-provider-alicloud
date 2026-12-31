@@ -123,8 +123,8 @@ The following arguments are supported:
 * `protocol` - (Required, String) The protocol. Supported values:
   - `HTTP`: HTTP protocol.
   - `HTTP,HTTPS`: Supports both HTTP and HTTPS protocols.
-* `route_config` - (Optional) The configuration of domain route, mapping the path and Function Compute function.See [`route_config`](#route_config) below.
-* `cert_config` - (Optional) The configuration of HTTPS certificate.See [`cert_config`](#cert_config) below.
+* `route_config` - (Optional, List) The configuration of domain route, mapping the path and Function Compute function.See [`route_config`](#route_config) below.
+* `cert_config` - (Optional, List) The configuration of HTTPS certificate.See [`cert_config`](#cert_config) below.
 
 ---
 

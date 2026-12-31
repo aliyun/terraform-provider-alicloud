@@ -129,22 +129,22 @@ resource "alicloud_privatelink_vpc_endpoint_zone" "example" {
 
 The following arguments are supported:
 
-* `address_ip_version` - (Optional, Computed, String, Available since v1.239.0) The IP address version. Valid values: `IPv4`, `DualStack`, `IPv6`.
-  - `IPv4` (default): IPv4.
+* `address_ip_version` - (Optional, Computed, String, Available since v1.239.0) The IP address version. Defaults to `IPv4`. Valid values: `IPv4`, `DualStack`, `IPv6`.
+  - `IPv4`: IPv4.
   - `DualStack`: dual-stack.
 * `cross_region_bandwidth` - (Optional, Computed, Int, Available since v1.282.0) The cross-region bandwidth that is supported by the cross-region endpoint.
-* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Defaults to `false`. Valid values:
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the DryRunOperation error code is returned.
-  - **false (default)**: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
+  - `false`: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
 * `endpoint_description` - (Optional, String) The description of the endpoint.
 * `endpoint_type` - (Optional, ForceNew, Computed, String, Available since v1.212.0) The type of the endpoint. Valid values:
   - `Interface`: an interface endpoint. You can add Application Load Balancer (ALB), Classic Load Balancer (CLB), and Network Load Balancer (NLB) instances as service resources.
   - `Reverse`: a reverse endpoint. You can add a VPC NAT gateway as a service resource. Reverse endpoints are supported only for services provided by Alibaba Cloud and ecosystem partners and cannot be self-created.
   - `GatewayLoadBalancer`: a Gateway Load Balancer endpoint. You can add a Gateway Load Balancer (GWLB) as a service resource.
 * `policy_document` - (Optional, Computed, String, Available since v1.223.2) RAM access policies. For more information about policy definitions, see Alibaba Cloud-access control (RAM) official guidance.
-* `protected_enabled` - (Optional, Bool, Available since v1.212.0) Specifies whether to enable user authentication. This parameter is available in Security Token Service (STS) mode. Valid values:
+* `protected_enabled` - (Optional, Bool, Available since v1.212.0) Specifies whether to enable user authentication. This parameter is available in Security Token Service (STS) mode. Defaults to `false`. Valid values:
   - `true`: enables user authentication. After user authentication is enabled, only the user who creates the endpoint can modify or delete the endpoint in STS mode.
-  - **false (default)**: disables user authentication.
+  - `false`: disables user authentication.
 * `resource_group_id` - (Optional, Computed, String, Available since v1.212.0) The resource group ID.
 * `security_group_ids` - (Optional, Set) The ID of the security group that is associated with the endpoint ENI. The security group can be used to control data transfer between the VPC and the endpoint ENI.
 

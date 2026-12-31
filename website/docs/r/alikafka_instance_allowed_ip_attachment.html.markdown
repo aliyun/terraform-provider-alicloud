@@ -80,13 +80,13 @@ resource "alicloud_alikafka_instance_allowed_ip_attachment" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew, String) The ID of the instance.
-* `allowed_type` - (Required, ForceNew, String) The type of the whitelist. Valid Value: `vpc`, `internet`.
+* `allowed_type` - (Required, ForceNew, String) The type of the whitelist. Valid values: `vpc`, `internet`.
 
   -> **NOTE:** From version 1.179.0, `allowed_type` can be set to `internet`.
 
   - `vpc`: A whitelist for access from a VPC.
   - `internet`: A whitelist for access from the Internet.
-* `port_range` - (Required, ForceNew, String) The Port range. Valid Value: `9092/9092`, `9093/9093`, `9094/9094`, `9095/9095`.
+* `port_range` - (Required, ForceNew, String) The Port range. Valid values: `9092/9092`, `9093/9093`, `9094/9094`, `9095/9095`.
 
   -> **NOTE:** From version 1.179.0, `port_range` can be set to `9093/9093`. From version 1.219.0, `port_range` can be set to `9094/9094`, `9095/9095`.
 
@@ -95,6 +95,7 @@ The following arguments are supported:
   - `9094/9094`: The port range for access from VPCs by using the Simple Authentication and Security Layer (SASL) endpoint.
   - `9095/9095`: The port range for access from VPCs by using the Secure Sockets Layer (SSL) endpoint.
 * `allowed_ip` - (Required, ForceNew, String) The IP address whitelist. It can be a CIDR block.
+* `description` - (Optional, ForceNew, Computed, String, Available since v2.9.0) The description of the IP address whitelist. It is only sent when the whitelist entry is created and is not returned by the API (`GetAllowedIpList`). Removing the argument from the configuration keeps the last recorded value while the entry is not replaced. Changing a recorded value, or setting it for an imported entry or an entry that was created without a description, replaces the whitelist entry by deleting and re-adding it; the new entry only receives a description configured at that time.
 
 ## Attributes Reference
 

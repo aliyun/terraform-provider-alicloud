@@ -149,6 +149,20 @@ func (client *AliyunClient) commonV4WithScopeRegion(ctx context.Context, product
 	return response, formatError(response, nil)
 }
 
+// Only these fixed cloud-siem gateways have a verified credential-scope region
+// distinct from the provider region. Custom, EO and ordinary regional hosts keep
+// the configured physical region even when their second label contains a dash.
+func rpcEndpointScopeRegion(endpoint string) string {
+	switch strings.ToLower(strings.TrimSuffix(endpoint, ".")) {
+	case "cloud-siem.cn-shanghai.aliyuncs.com":
+		return "cn-shanghai"
+	case "cloud-siem.ap-southeast-1.aliyuncs.com":
+		return "ap-southeast-1"
+	default:
+		return ""
+	}
+}
+
 // The context-aware RPC path owns its HTTP transport and error decoding.
 // Sign with the SDK without handing a signed request to SDK debug logging.
 func (client *AliyunClient) signContextRPCV4(product, endpoint, version, action string, request *tea.Request, query, body map[string]interface{}) error {
@@ -177,11 +191,18 @@ func (client *AliyunClient) signContextRPCV4(product, endpoint, version, action 
 	if body != nil {
 		signed.Body = body
 	}
-	if client.config.RegionId == "" {
+	scopeRegion := client.config.RegionId
+	if endpointRegion := rpcEndpointScopeRegion(endpoint); endpointRegion != "" {
+		// The gateway derives the credential scope from the endpoint host, not the
+		// provider's physical region: a fixed host whose region segment differs from
+		// the provider region must be signed for the host region.
+		scopeRegion = endpointRegion
+	}
+	if scopeRegion == "" {
 		return fmt.Errorf("sign_version.default = v4 requires a signing region")
 	}
 	err = gateway.ModifyRequest(&spi.InterceptorContext{Request: signed, Configuration: &spi.InterceptorContextConfiguration{
-		RegionId: tea.String(client.config.RegionId), Endpoint: tea.String(endpoint),
+		RegionId: tea.String(scopeRegion), Endpoint: tea.String(endpoint),
 	}}, nil)
 	if err == nil {
 		request.Query, request.Headers, request.Body = signed.Query, signed.Headers, signed.Stream

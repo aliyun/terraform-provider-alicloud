@@ -101,8 +101,8 @@ You can specify a new alarm rule ID or use an existing alarm rule ID from CloudM
 
   -> **NOTE:**  When you create a Prometheus alert rule for Enterprise Cloud Monitoring, this parameter must be set to `acs_prometheus`.
 
-* `no_data_policy` - (Optional, Computed, String) The policy to apply when no monitoring data is available. Valid values: `KEEP_LAST_STATE`, `INSUFFICIENT_DATA`, `OK`.
-  - KEEP_LAST_STATE (default): No action is taken.
+* `no_data_policy` - (Optional, Computed, String) The policy to apply when no monitoring data is available. Defaults to `KEEP_LAST_STATE`. Valid values: `KEEP_LAST_STATE`, `INSUFFICIENT_DATA`, `OK`.
+  - `KEEP_LAST_STATE`: No action is taken.
   - `INSUFFICIENT_DATA`: The alert status is set to "Insufficient Data."
   - `OK`: The alert status is set to "OK."
 * `no_effective_interval` - (Optional, Computed, String) The time range during which the alarm rule is inactive.
@@ -123,13 +123,13 @@ You can enter a new alert rule name or use an existing alert rule name in CloudM
 -> **NOTE:**  Entering a new alert rule name creates a threshold-based alert rule.
 
 * `send_ok` - (Optional, Computed, Bool) Specifies whether to send recovery notifications.
-* `silence_time` - (Optional, Computed, String) Channel silence period. Unit: seconds. Default value: `86400`.
+* `silence_time` - (Optional, Computed, String) Channel silence period. Unit: seconds. Defaults to `86400`.
 
   -> **NOTE:**  The channel silence period specifies how long to wait before resending an alarm notification if the alarm condition has not returned to normal after the initial alarm.
 
 * `status` - (Optional, Computed, Bool) The enabled status of the alarm rule. Valid values:
-  - true: enabled.
-  - false: disabled.
+  - `true`: enabled.
+  - `false`: disabled.
 * `targets` - (Optional, Computed, Set, Available since v1.288.0) The push channels that receive the alert, in addition to the alert contact groups. Up to 5 targets are supported. See [`targets`](#targets) below.
 * `webhook` - (Optional, String) The URL address specified for callback when an alert is triggered. A POST request is sent to this URL.
 
@@ -148,9 +148,9 @@ The composite_expression supports the following:
   - Set a special alert threshold for a specified instance in the rule. For example: `$Average > ($instanceId == 'i-io8kfvcpp7x5****' ? 80 : 50)` means that an alert is triggered only when the `Average` metric of instance `i-io8kfvcpp7x5****` exceeds 80, while for other instances, an alert is triggered when their `Average` exceeds 50.
   - Limit the number of instances exceeding the threshold in the rule. For example: `count($Average > 20) > 3` means that an alert is triggered only when more than three instances in the alert rule have an `Average` metric greater than 20.
 * `level` - (Optional, String) The alert severity level. Valid values:
-  - CRITICAL: Critical.
-  - WARN: Warning.
-  - INFO: Information.
+  - `CRITICAL`: Critical.
+  - `WARN`: Warning.
+  - `INFO`: Information.
 * `times` - (Optional, Int) Number of consecutive times the alert condition must be met before an alert notification is sent.
 
 ---
@@ -160,25 +160,25 @@ The composite_expression supports the following:
 The composite_expression-expression_list supports the following:
 
 * `comparison_operator` - (Optional, String) Threshold comparison operator. Valid values:
-  - GreaterThanOrEqualToThreshold: greater than or equal to
-  - GreaterThanThreshold: greater than
-  - LessThanOrEqualToThreshold: less than or equal to
-  - LessThanThreshold: less than
-  - NotEqualToThreshold: not equal to
-  - GreaterThanYesterday: higher than the same time yesterday
-  - LessThanYesterday: lower than the same time yesterday
-  - GreaterThanLastWeek: higher than the same time last week
-  - LessThanLastWeek: lower than the same time last week
-  - GreaterThanLastPeriod: higher than the previous period
-  - LessThanLastPeriod: lower than the previous period
+  - `GreaterThanOrEqualToThreshold`: greater than or equal to
+  - `GreaterThanThreshold`: greater than
+  - `LessThanOrEqualToThreshold`: less than or equal to
+  - `LessThanThreshold`: less than
+  - `NotEqualToThreshold`: not equal to
+  - `GreaterThanYesterday`: higher than the same time yesterday
+  - `LessThanYesterday`: lower than the same time yesterday
+  - `GreaterThanLastWeek`: higher than the same time last week
+  - `LessThanLastWeek`: lower than the same time last week
+  - `GreaterThanLastPeriod`: higher than the previous period
+  - `LessThanLastPeriod`: lower than the previous period
 * `metric_name` - (Optional, String) The name of the cloud service metric.
 * `period` - (Optional, Int) Aggregation period of the metric.
 Unit: seconds.
 * `statistics` - (Optional, String) Statistical method of the metric. Valid values:
-  - $Maximum: maximum value.
-  - $Minimum: minimum value.
-  - $Average: average value.
-  - $Availability: availability rate (typically used for site monitoring).
+  - `$Maximum`: maximum value.
+  - `$Minimum`: minimum value.
+  - `$Average`: average value.
+  - `$Availability`: availability rate (typically used for site monitoring).
 
   -> **NOTE:**  `$` is the unified prefix symbol for metrics. For supported cloud services, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
@@ -201,17 +201,17 @@ The escalations supports the following:
 The escalations-critical supports the following:
 
 * `comparison_operator` - (Optional, String) The comparison operator for the Critical-level threshold. Valid values:
-  - GreaterThanOrEqualToThreshold: greater than or equal to
-  - GreaterThanThreshold: greater than
-  - LessThanOrEqualToThreshold: less than or equal to
-  - LessThanThreshold: less than
-  - NotEqualToThreshold: not equal to
-  - GreaterThanYesterday: increased compared to the same time yesterday
-  - LessThanYesterday: decreased compared to the same time yesterday
-  - GreaterThanLastWeek: increased compared to the same time last week
-  - LessThanLastWeek: decreased compared to the same time last week
-  - GreaterThanLastPeriod: increased compared to the previous period
-  - LessThanLastPeriod: decreased compared to the previous period
+  - `GreaterThanOrEqualToThreshold`: greater than or equal to
+  - `GreaterThanThreshold`: greater than
+  - `LessThanOrEqualToThreshold`: less than or equal to
+  - `LessThanThreshold`: less than
+  - `NotEqualToThreshold`: not equal to
+  - `GreaterThanYesterday`: increased compared to the same time yesterday
+  - `LessThanYesterday`: decreased compared to the same time yesterday
+  - `GreaterThanLastWeek`: increased compared to the same time last week
+  - `LessThanLastWeek`: decreased compared to the same time last week
+  - `GreaterThanLastPeriod`: increased compared to the previous period
+  - `LessThanLastPeriod`: decreased compared to the previous period
 * `statistics` - (Optional, String) Statistical method for Critical-level alerts.
 * `threshold` - (Optional, String) Threshold for Critical-level alerts.
 * `times` - (Optional, Int) The number of consecutive occurrences required to trigger a Critical-level alarm. An alarm is triggered only when the metric exceeds the threshold for this specified number of consecutive times.
@@ -223,17 +223,17 @@ The escalations-critical supports the following:
 The escalations-info supports the following:
 
 * `comparison_operator` - (Optional, String) Comparison operator for Info-level thresholds. Valid values:
-  - GreaterThanOrEqualToThreshold: Greater than or equal to
-  - GreaterThanThreshold: Greater than
-  - LessThanOrEqualToThreshold: Less than or equal to
-  - LessThanThreshold: Less than
-  - NotEqualToThreshold: Not equal to
-  - GreaterThanYesterday: Increased compared to the same time yesterday
-  - LessThanYesterday: Decreased compared to the same time yesterday
-  - GreaterThanLastWeek: Increased compared to the same time last week
-  - LessThanLastWeek: Decreased compared to the same time last week
-  - GreaterThanLastPeriod: Increased compared to the previous period
-  - LessThanLastPeriod: Decreased compared to the previous period
+  - `GreaterThanOrEqualToThreshold`: Greater than or equal to
+  - `GreaterThanThreshold`: Greater than
+  - `LessThanOrEqualToThreshold`: Less than or equal to
+  - `LessThanThreshold`: Less than
+  - `NotEqualToThreshold`: Not equal to
+  - `GreaterThanYesterday`: Increased compared to the same time yesterday
+  - `LessThanYesterday`: Decreased compared to the same time yesterday
+  - `GreaterThanLastWeek`: Increased compared to the same time last week
+  - `LessThanLastWeek`: Decreased compared to the same time last week
+  - `GreaterThanLastPeriod`: Increased compared to the previous period
+  - `LessThanLastPeriod`: Decreased compared to the previous period
 * `statistics` - (Optional, String) Statistical method used for Info-level alerts.
 * `threshold` - (Optional, String) Threshold value for Info-level alerts.
 * `times` - (Optional, Int) Number of consecutive occurrences required to trigger an Info-level alert. The alert is triggered only when the metric exceeds the threshold for this specified number of consecutive times.
@@ -245,17 +245,17 @@ The escalations-info supports the following:
 The escalations-warn supports the following:
 
 * `comparison_operator` - (Optional, String) Comparison operator for the Warn-level threshold. Valid values:
-  - GreaterThanOrEqualToThreshold: greater than or equal to
-  - GreaterThanThreshold: greater than
-  - LessThanOrEqualToThreshold: less than or equal to
-  - LessThanThreshold: less than
-  - NotEqualToThreshold: not equal to
-  - GreaterThanYesterday: higher than the same time yesterday
-  - LessThanYesterday: lower than the same time yesterday
-  - GreaterThanLastWeek: higher than the same time last week
-  - LessThanLastWeek: lower than the same time last week
-  - GreaterThanLastPeriod: higher than the previous period
-  - LessThanLastPeriod: lower than the previous period
+  - `GreaterThanOrEqualToThreshold`: greater than or equal to
+  - `GreaterThanThreshold`: greater than
+  - `LessThanOrEqualToThreshold`: less than or equal to
+  - `LessThanThreshold`: less than
+  - `NotEqualToThreshold`: not equal to
+  - `GreaterThanYesterday`: higher than the same time yesterday
+  - `LessThanYesterday`: lower than the same time yesterday
+  - `GreaterThanLastWeek`: higher than the same time last week
+  - `LessThanLastWeek`: lower than the same time last week
+  - `GreaterThanLastPeriod`: higher than the previous period
+  - `LessThanLastPeriod`: lower than the previous period
 * `statistics` - (Optional, String) Statistical method for Warn-level alerts.
 * `threshold` - (Optional, String) Threshold for Warn-level alerts.
 * `times` - (Optional, Int) Number of consecutive occurrences required to trigger a Warn-level alert. The alert is triggered only if the metric exceeds the threshold for this number of consecutive times.
@@ -282,9 +282,9 @@ The prometheus supports the following:
   -> **NOTE:**  This feature is equivalent to Annotations in Prometheus.
   See [`annotations`](#prometheus-annotations) below.
 * `level` - (Optional, String) Alert severity level. Valid values:
-  - CRITICAL: Critical
-  - WARN: Warning
-  - INFO: Information
+  - `CRITICAL`: Critical
+  - `WARN`: Warning
+  - `INFO`: Information
 * `prom_ql` - (Optional, String) The PromQL query statement.
 
   -> **NOTE:**  The data retrieved by the PromQL query statement is used as alert data. Include the alert threshold in this statement.
@@ -308,7 +308,7 @@ The targets supports the following:
 
 * `target_id` - (Optional, String) The ID of the alert trigger target. It only needs to be unique within the alert rule. The API rejects a target that omits it.
 * `arn` - (Optional, String) The Alibaba Cloud Resource Name (ARN) of the resource that receives the alert. The API rejects a target that omits it. Simple Message Queue (formerly MNS) (SMQ), Auto Scaling, Simple Log Service and Function Compute are supported:
-  - SMQ: `acs:mns:{regionId}:{userId}:/{Resource type}/{Resource name}/message`. {regionId}: the region ID of the SMQ queue or topic. {userId}: the ID of the Alibaba Cloud account that owns the resource. {Resource type}: the type of the resource that receives the alert. Valid values: `queues`, `topics`. {Resource name}: the queue name if the resource type is queues, or the topic name if the resource type is topics.
+  - `SMQ`: `acs:mns:{regionId}:{userId}:/{Resource type}/{Resource name}/message`. {regionId}: the region ID of the SMQ queue or topic. {userId}: the ID of the Alibaba Cloud account that owns the resource. {Resource type}: the type of the resource that receives the alert. Valid values: `queues`, `topics`. {Resource name}: the queue name if the resource type is queues, or the topic name if the resource type is topics.
   - Auto Scaling: `acs:ess:{regionId}:{userId}:scalingGroupId/{Scaling group ID}:scalingRuleId/{Scaling rule ID}`
   - Simple Log Service: `acs:log:{regionId}:{userId}:project/{Project name}/logstore/{Logstore name}`
   - Function Compute: `acs:fc:{regionId}:{userId}:services/{Service name}/functions/{Function name}`

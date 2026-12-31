@@ -38,8 +38,8 @@ The following arguments are supported:
 
 * `db_instance_id` - (Required, String) The ID of the Master node of the instance.
 * `end_time` - (Optional, String) The query end time, which must be greater than the query start time. Format: yyyy-MM-ddTHH:mmZ(UTC time).
-* `page_number` - (Optional) Current page number.
-* `page_size` - (Optional) Number of records per page.
+* `page_number` - (Optional, Int) Current page number.
+* `page_size` - (Optional, Int) Number of records per page.
 * `start_time` - (Optional, String) The query start time. Format: yyyy-MM-ddTHH:mmZ(UTC time).
 * `ids` - (Optional, Computed, List) A list of Logbackup IDs.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

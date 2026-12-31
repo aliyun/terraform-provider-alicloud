@@ -119,7 +119,7 @@ The following arguments are supported:
 * `account_description` - (Optional, String) The description of the account.
 * `account_name` - (Required, ForceNew, String) The name of the account.
 * `account_password` - (Required, Sensitive, String) AccountPassword.
-* `account_privileges` - (Optional, Computed) List of permissions granted. See [`account_privileges`](#account_privileges) below.
+* `account_privileges` - (Optional, Computed, List) List of permissions granted. See [`account_privileges`](#account_privileges) below.
 * `account_type` - (Optional, ForceNew, String) The type of the account. Supported values:
   - `Normal`: Normal account.
   - `Super`: Super account.
@@ -132,7 +132,7 @@ The following arguments are supported:
 
 The account_privileges supports the following:
 
-* `privilege_object` - (Optional) Object associated to privileges. See [`privilege_object`](#account_privileges-privilege_object) below.
+* `privilege_object` - (Optional, List) Object associated to privileges. See [`privilege_object`](#account_privileges-privilege_object) below.
 * `privilege_type` - (Optional, String) The type of privileges.
 * `privileges` - (Optional, List) privilege list.
 

@@ -83,7 +83,7 @@ The following arguments are supported:
 * `Physical`: physical backup (supported for MySQL, SQL Server, and PostgreSQL)
 * `Snapshot`: snapshot backup (supported for all database engines)
 
-Default value: `Physical`.
+Defaults to `Physical`.
 
 -> **NOTE:**  * When using logical backup, the database must contain data (the data cannot be empty).
 
@@ -106,8 +106,8 @@ Default value: `Physical`.
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
 * `backup_type` - (Optional, ForceNew, Computed, String) The backup type. Valid values:
-  - FullBackup: full backup
-  - IncrementalBackup: incremental backup
+  - `FullBackup`: full backup
+  - `IncrementalBackup`: incremental backup
 * `db_instance_id` - (Required, ForceNew, String) The instance ID. You can call DescribeDBInstances to obtain it.
 * `db_name` - (Optional, String) A list of databases, separated by commas (,).
 

@@ -66,14 +66,14 @@ The following arguments are supported:
 
   -> **NOTE:** If `dest_port_type` is set to `group`, you must specify `dest_port_group`.
 * `dest_port_type` - (Optional, Computed, String) The type of the destination port in the access control policy. Valid values: `port`, `group`.
-* `ip_version` - (Optional, ForceNew, Computed, String) The IP version supported by the access control policy. Default value: `4`. Valid values:
+* `ip_version` - (Optional, ForceNew, Computed, String) The IP version supported by the access control policy. Defaults to `4`. Valid values:
   - `4`: IPv4.
   - `6`: IPv6.
 * `domain_resolve_type` - (Optional, String, Available since v1.232.0) The domain name resolution method of the access control policy. Valid values:
   - `FQDN`: Fully qualified domain name (FQDN)-based resolution.
   - `DNS`: DNS-based dynamic resolution.
   - `FQDN_AND_DNS`: FQDN and DNS-based dynamic resolution.
-* `repeat_type` - (Optional, Computed, String, Available since v1.232.0) The recurrence type for the access control policy to take effect. Default value: `Permanent`. Valid values:
+* `repeat_type` - (Optional, Computed, String, Available since v1.232.0) The recurrence type for the access control policy to take effect. Defaults to `Permanent`. Valid values:
   - `Permanent`: The policy always takes effect.
   - `None`: The policy takes effect for only once.
   - `Daily`: The policy takes effect on a daily basis.

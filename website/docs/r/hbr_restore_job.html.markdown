@@ -192,7 +192,7 @@ The following arguments are supported:
 * `target_table_name` - (Optional, ForceNew, String, Available since v1.164.0) The name of the table that stores the restored data.
 
   ~> **WARNING:** Required while source_type equals `OTS_TABLE`.
-* `ots_detail` - (Optional, Computed, Available since v1.186.0) The details about the Tablestore instance. See [`ots_detail`](#ots_detail) below.
+* `ots_detail` - (Optional, Computed, List, Available since v1.186.0) The details about the Tablestore instance. See [`ots_detail`](#ots_detail) below.
 * `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.189.0) The type of the cross account backup. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
 * `cross_account_user_id` - (Optional, ForceNew, Int, Available since v1.189.0) The original account ID of the cross account backup managed by the current account.
 * `cross_account_role_name` - (Optional, ForceNew, String, Available since v1.189.0) The role name created in the original account RAM backup by the cross account managed by the current account.

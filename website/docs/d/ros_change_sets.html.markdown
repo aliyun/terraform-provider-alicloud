@@ -38,7 +38,7 @@ The following arguments are supported:
 * `name_regex` - (Optional, String) A regex string to filter results by Change Set name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `stack_id` - (Required, String) The ID of the stack for which you want to create the change set. ROS generates the change set by comparing the stack information with the information that you submit, such as a modified template or different inputs.
-* `status` - (Optional, String) The status of the change set. Valid Value: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `CREATE_PENDING`, `DELETE_COMPLETE` and `DELETE_FAILED`. Valid values: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `CREATE_PENDING`, `DELETE_COMPLETE`, `DELETE_FAILED`.
+* `status` - (Optional, String) The status of the change set. Valid values: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `CREATE_PENDING`, `DELETE_COMPLETE`, `DELETE_FAILED`.
 
 ## Attributes Reference
 
@@ -55,7 +55,7 @@ The following attributes are exported in addition to the arguments listed above:
 * `change_set_name` - (String) The name of the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
 * `change_set_type` - (String) The type of the change set. Valid values:  `CREATE`: creates a change set for a new stack. UPDATE: creates a change set for an existing stack. IMPORT: creates a change set for a new stack or an existing stack to import non-ROS-managed resources. If you create a change set for a new stack, ROS creates a stack that has a unique stack ID. The stack is in the REVIEW_IN_PROGRESS state until you execute the change set.  You cannot use the UPDATE type to create a change set for a new stack or the CREATE type to create a change set for an existing stack.
 * `description` - (String) The description of the change set. The description can be up to 1,024 bytes in length.
-* `disable_rollback` - (Bool) Specifies whether to disable rollback on stack creation failure. Default value: `false`.  Valid values:  `true`: disables rollback on stack creation failure. false: enables rollback on stack creation failure. Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
+* `disable_rollback` - (Bool) Specifies whether to disable rollback on stack creation failure. Defaults to `false`. Valid values:  `true`: disables rollback on stack creation failure. false: enables rollback on stack creation failure. Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
 * `execution_status` - (String) The execution status of change set N. Maximum value of N: 5. Valid values:  `UNAVAILABLE` AVAILABLE EXECUTE_IN_PROGRESS EXECUTE_COMPLETE EXECUTE_FAILED OBSOLETE.
 * `id` - (String) The ID of the Change Set.
 * `parameters` - Parameters. See [`parameters`](#sets-parameters) below.

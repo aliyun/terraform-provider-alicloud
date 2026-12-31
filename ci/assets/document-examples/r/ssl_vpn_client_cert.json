@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "ccac37eaf30bec62e667fa92fa052c580dbd8a3246a6c4ec2044a384c2cd7bd9",
+      "documentationOnly": "The example creates a pay-as-you-go (PayAsYouGo) SSL VPN gateway with enable_ssl, which the default domestic pool cannot create: on the China site CreateVpnGateway accepts only PREPAY/Subscription, and the provider cannot destroy a Subscription/PrePaid VPN gateway. The example pins the international site and region ap-southeast-1; the same source example passed remote verification on the international site (apply, import, destroy, empty state and plan-after-destroy all passed)."
+    }
+  ]
+}

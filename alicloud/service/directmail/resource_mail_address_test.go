@@ -37,16 +37,17 @@ func init() {
 			F:    testSweepDirectMailAddress,
 		})
 }
+
 func testSweepDirectMailAddress(region string) error {
 	rawClient, err := sweep.SharedClientForRegionWithBackendRegions(region, true, config.DmSupportRegions)
 	if err != nil {
-		log.Printf("error getting Alicloud client: %s", err)
+		log.Printf("error getting AliCloud client: %s", err)
 		return nil
 	}
 	client := rawClient.(*tfclient.AliyunClient)
 	prefixes := []string{
-		"tf-testAcc",
-		"tf_testAcc",
+		"tf-testacc",
+		"tf_testacc",
 	}
 	action := "QueryMailAddressByParam"
 	request := map[string]interface{}{
@@ -116,19 +117,18 @@ func testSweepDirectMailAddress(region string) error {
 
 }
 
-// this resource depends on user's account which tf account not support
-func SkipTestAccAliCloudDirectMailMailAddress_basic0(t *testing.T) {
+func TestAccAliCloudDirectMailMailAddress_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_direct_mail_mail_address.default"
-	ra := acctest.ResourceAttrInit(resourceId, AlicloudDirectMailMailAddressMap0)
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudDirectMailMailAddressMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
 		return directmail.NewDmService(acctest.Provider.Meta().(*tfclient.AliyunClient))
 	}, "DescribeDirectMailMailAddress")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
-	name := fmt.Sprintf("tf-testacc%sdirectmailmailaddress%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudDirectMailMailAddressBasicDependence0)
+	name := fmt.Sprintf("tf-testacc%d@acc90123153.aliterraform.com", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDirectMailMailAddressBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -139,70 +139,297 @@ func SkipTestAccAliCloudDirectMailMailAddress_basic0(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"account_name": name,
 					"sendtype":     "batch",
-					"account_name": name + "s@xxx.changes.com.cn",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
+						"account_name": name,
 						"sendtype":     "batch",
-						"account_name": name + "s@xxx.changes.com.cn",
 					}),
 				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"reply_address": "r@xxx.changes.com.cn",
+					"reply_address": "168@1688.com",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"reply_address": "r@xxx.changes.com.cn",
+						"reply_address": "168@1688.com",
 					}),
 				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"password": "Tf12345678password",
+					"config_set_id": "${alicloud_direct_mail_config_set.default.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"password": "Tf12345678password",
+						"config_set_id": acctest.CHECKSET,
 					}),
 				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"reply_address": "r2@xxx.changes.com.cn",
-					"password":      "Tf987654321password",
+					"config_set_id": acctest.REMOVEKEY,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"reply_address": "r2@xxx.changes.com.cn",
-						"password":      "Tf987654321password",
+						"config_set_id": acctest.REMOVEKEY,
 					}),
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true, ImportStateVerifyIgnore: []string{"password"},
+				Config: testAccConfig(map[string]interface{}{
+					"config_set_id": "${alicloud_direct_mail_config_set.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"config_set_id": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"password": "YourPassword666",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password"},
 			},
 		},
 	})
 }
 
-var AlicloudDirectMailMailAddressMap0 = map[string]string{
+func TestAccAliCloudDirectMailMailAddress_basic0_twin(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_direct_mail_mail_address.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudDirectMailMailAddressMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return directmail.NewDmService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeDirectMailMailAddress")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%d@acc90123153.aliterraform.com", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDirectMailMailAddressBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"account_name":  name,
+					"sendtype":      "batch",
+					"reply_address": "168@1688.com",
+					"config_set_id": "${alicloud_direct_mail_config_set.default.id}",
+					"password":      "YourPassword666",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"account_name":  name,
+						"sendtype":      "batch",
+						"reply_address": "168@1688.com",
+						"config_set_id": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudDirectMailMailAddress_basic1(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_direct_mail_mail_address.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudDirectMailMailAddressMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return directmail.NewDmService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeDirectMailMailAddress")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%d@acc90123153.aliterraform.com", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDirectMailMailAddressBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"account_name": name,
+					"sendtype":     "batch",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"account_name": name,
+						"sendtype":     "batch",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"reply_address": "168@1688.com",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"reply_address": "168@1688.com",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"config_set_id": "${alicloud_direct_mail_config_set.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"config_set_id": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"config_set_id": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"config_set_id": acctest.REMOVEKEY,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"config_set_id": "${alicloud_direct_mail_config_set.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"config_set_id": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"password_wo":         "YourPassword666",
+					"password_wo_version": 1,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"password":            "YourPassword888",
+					"password_wo":         acctest.REMOVEKEY,
+					"password_wo_version": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"password_wo":         "YourPassword666",
+					"password_wo_version": 2,
+					"password":            acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "password_wo", "password_wo_version"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudDirectMailMailAddress_basic1_twin(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_direct_mail_mail_address.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudDirectMailMailAddressMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return directmail.NewDmService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeDirectMailMailAddress")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%d@acc90123153.aliterraform.com", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDirectMailMailAddressBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.DmSupportRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"account_name":        name,
+					"sendtype":            "batch",
+					"reply_address":       "168@1688.com",
+					"config_set_id":       "${alicloud_direct_mail_config_set.default.id}",
+					"password_wo":         "YourPassword666",
+					"password_wo_version": 1,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"account_name":  name,
+						"sendtype":      "batch",
+						"reply_address": "168@1688.com",
+						"config_set_id": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"password", "password_wo", "password_wo_version"},
+			},
+		},
+	})
+}
+
+var AliCloudDirectMailMailAddressMap0 = map[string]string{
 	"status": acctest.CHECKSET,
 }
 
-func AlicloudDirectMailMailAddressBasicDependence0(name string) string {
+func AliCloudDirectMailMailAddressBasicDependence0(name string) string {
 	return fmt.Sprintf(`
 variable "name" {
   default = "%s"
 }
+
+resource "alicloud_direct_mail_config_set" "default" {
+  name = var.name
+}
 `, name)
 }
 
-func TestUnitAlicloudDirectMailMailAddress(t *testing.T) {
+func TestUnitAliCloudDirectMailMailAddress(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
 	acctest.CheckoutSupportedRegions(t, true, config.DmSupportRegions)
 	dInit, _ := schema.InternalMap(p["alicloud_direct_mail_mail_address"].Schema).Data(nil, nil)

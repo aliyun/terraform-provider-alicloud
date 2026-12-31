@@ -54,31 +54,31 @@ resource "alicloud_esa_edge_container_app" "default" {
 The following arguments are supported:
 
 * `edge_container_app_name` - (Required, ForceNew, String) The application name must start with a lowercase letter. Lowercase letters, numbers, and bars are supported. The length is limited to 6 to 128 characters.
-* `health_check_fail_times` - (Optional, ForceNew, Int) The number of consecutive successful health checks required for an application to be considered as healthy. Valid values: `1` to `10`. Default value: `2`.
+* `health_check_fail_times` - (Optional, ForceNew, Int) The number of consecutive successful health checks required for an application to be considered as healthy. Defaults to `2`. Valid values: `1` to `10`.
 * `health_check_host` - (Optional, ForceNew, String) The health check type. By default, this parameter is left empty.
 
 Valid values:
 
-- `l4`: Layer 4 health check.
-- `l7`: Layer 7 health check.
+* `l4`: Layer 4 health check.
+* `l7`: Layer 7 health check.
 
 * `health_check_http_code` - (Optional, ForceNew, Computed, String) The domain name that is used for health checks. This parameter is empty by default.
 * `health_check_interval` - (Optional, ForceNew, Computed, Int) The timeout period of a health check response. If a backend ECS instance does not respond within the specified timeout period, the ECS instance fails the health check. Unit: seconds.
 Valid values: `1` to `100`.
-Default value: `3`.
-* `health_check_method` - (Optional, ForceNew, Computed, String) The HTTP status code returned for a successful health check. Valid values:
+Defaults to `3`.
+* `health_check_method` - (Optional, ForceNew, Computed, String) The HTTP status code returned for a successful health check. Defaults to `http_2xx`. Valid values:
 
-  - **http\_2xx** (default)
-  - **http\_3xx**
-* `health_check_port` - (Optional, ForceNew, Computed, Int) The URI used for health checks. The URI must be `1` to `80` characters in length. Default value: `/`.
-* `health_check_succ_times` - (Optional, ForceNew, Computed, Int) The interval between two consecutive health checks. Unit: seconds. Valid values: `1` to `50`. Default value: `5`.
-* `health_check_timeout` - (Optional, ForceNew, Computed, Int) The port used for health checks. Valid values: `1` to `65535`. Default value: `80`.
-* `health_check_type` - (Optional, ForceNew, Computed, String) The health check type. Supported values:
+  - `http_2xx`
+  - `http_3xx`
+* `health_check_port` - (Optional, ForceNew, Computed, Int) The URI used for health checks. The URI must be `1` to `80` characters in length. Defaults to `/`.
+* `health_check_succ_times` - (Optional, ForceNew, Computed, Int) The interval between two consecutive health checks. Unit: seconds. Defaults to `5`. Valid values: `1` to `50`.
+* `health_check_timeout` - (Optional, ForceNew, Computed, Int) The port used for health checks. Defaults to `80`. Valid values: `1` to `65535`.
+* `health_check_type` - (Optional, ForceNew, Computed, String) The health check type. Defaults to `l7`. Supported values:
   - `l4`: Layer 4 probe.
-  - `l7`: Layer 7 probe (default).
-* `health_check_uri` - (Optional, ForceNew, Computed, String) The HTTP request method for health checks. Valid values:
+  - `l7`: Layer 7 probe.
+* `health_check_uri` - (Optional, ForceNew, Computed, String) The HTTP request method for health checks. Defaults to `HEAD`. Valid values:
 
-  - `HEAD` (default): requests the headers of the resource.
+  - `HEAD`: requests the headers of the resource.
   - `GET`: requests the specified resource and returns both the headers and entity body.
 * `remarks` - (Optional, ForceNew, String) The backend port, which is also the service port of the application. Valid values: `1` to `65535`.
 * `service_port` - (Required, ForceNew, Int) The name of the application. The name must start with a lowercase letter and can contain lowercase letters, digits, and hyphens (-). The name must be 6 to 128 characters in length.

@@ -158,7 +158,7 @@ data "alicloud_vpcs" "default" {
 
 data "alicloud_vswitches" "default" {
   vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = "cn-hangzhou-i"
+  zone_id = "cn-hangzhou-k"
 }
 
 resource "alicloud_oss_bucket" "defaultOSS" {
@@ -219,6 +219,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594(t *testing.T) {
 					"payment_type":          "Subscription",
 					"pricing_cycle":         "Month",
 					"duration":              "1",
+					"force_delete":          "true",
 					"renew_status":          "AutoRenewal",
 					"auto_renew_duration":   1,
 					"renewal_duration_unit": "M",
@@ -260,7 +261,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"auto_renew_duration", "duration", "pricing_cycle", "renew_status", "renewal_duration_unit", "zone_id", "default_namespace_resource_spec"},
+				ImportStateVerifyIgnore: []string{"auto_renew_duration", "duration", "force_delete", "pricing_cycle", "renew_status", "renewal_duration_unit", "zone_id", "default_namespace_resource_spec"},
 			},
 		},
 	})
@@ -287,7 +288,7 @@ data "alicloud_vpcs" "default" {
 
 data "alicloud_vswitches" "default" {
   vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = "cn-hangzhou-i"
+  zone_id = "cn-hangzhou-k"
 }
 
 resource "alicloud_oss_bucket" "defaultOSS" {
@@ -432,6 +433,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594_twin(t *testing.T) {
 					"payment_type":  "Subscription",
 					"pricing_cycle": "Month",
 					"duration":      "1",
+					"force_delete":  "true",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -448,7 +450,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"auto_renew_duration", "duration", "pricing_cycle", "renew_status", "renewal_duration_unit", "zone_id"},
+				ImportStateVerifyIgnore: []string{"auto_renew_duration", "duration", "force_delete", "pricing_cycle", "renew_status", "renewal_duration_unit", "zone_id"},
 			},
 		},
 	})
@@ -461,12 +463,11 @@ variable "name" {
 }
 
 data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+  is_default = true
 }
 
 data "alicloud_vswitches" "default" {
   vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = "cn-hangzhou-i"
 }
 
 resource "alicloud_oss_bucket" "defaultOSS" {
@@ -523,6 +524,7 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594_intl(t *testing.T) {
 					"payment_type":          "Subscription",
 					"pricing_cycle":         "Month",
 					"duration":              "1",
+					"force_delete":          "true",
 					"renew_status":          "AutoRenewal",
 					"auto_renew_duration":   1,
 					"renewal_duration_unit": "M",
@@ -556,10 +558,104 @@ func TestAccAliCloudRealtimeComputeVvpInstance_basic4594_intl(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"auto_renew_duration", "duration", "pricing_cycle", "renew_status", "renewal_duration_unit", "zone_id"},
+				ImportStateVerifyIgnore: []string{"auto_renew_duration", "duration", "force_delete", "pricing_cycle", "renew_status", "renewal_duration_unit", "zone_id"},
 			},
 		},
 	})
 }
 
 // Test RealtimeCompute VvpInstance. <<< Resource test cases, automatically generated.
+
+// TestAccAliCloudRealtimeComputeVvpInstance_prePaidForceDelete verifies force_delete:
+// a Subscription workspace created with force_delete = true is converted to
+// PayAsYouGo automatically during destroy so the real workspace is released.
+// CheckDestroy verifies cleanup.
+func TestAccAliCloudRealtimeComputeVvpInstance_prePaidForceDelete(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_realtime_compute_vvp_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRealtimeComputeVvpInstanceMap4594)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return realtimecompute.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeRealtimeComputeVvpInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%srealtimecomputevvpinstance%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRealtimeComputeVvpInstanceBasicDependenceForceDelete)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{config.Hangzhou})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"storage": []map[string]interface{}{
+						{
+							"oss": []map[string]interface{}{
+								{
+									"bucket": "${alicloud_oss_bucket.defaultOSS.bucket}",
+								},
+							},
+						},
+					},
+					"resource_spec": []map[string]interface{}{
+						{
+							"cpu":       "2",
+							"memory_gb": "8",
+						},
+					},
+					"vvp_instance_name": name,
+					"vpc_id":            "${data.alicloud_vpcs.default.ids.0}",
+					"vswitch_ids": []string{
+						"${data.alicloud_vswitches.default.ids.0}"},
+					"payment_type":  "Subscription",
+					"pricing_cycle": "Month",
+					"duration":      "1",
+					"force_delete":  "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type": "Subscription",
+						"force_delete": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew_duration", "default_namespace_resource_spec", "default_namespace_resource_spec.0.cpu", "default_namespace_resource_spec.0.memory_gb", "duration", "force_delete", "pricing_cycle", "renew_status", "renewal_duration_unit", "zone_id"},
+			},
+		},
+	})
+}
+
+func AlicloudRealtimeComputeVvpInstanceBasicDependenceForceDelete(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+
+data "alicloud_vpcs" "default" {
+	name_regex = "^default-NODELETING$"
+}
+
+data "alicloud_vswitches" "default" {
+  vpc_id = data.alicloud_vpcs.default.ids.0
+  zone_id = "cn-hangzhou-k"
+}
+
+resource "alicloud_oss_bucket" "defaultOSS" {
+  bucket = var.name
+}
+
+`, name)
+}

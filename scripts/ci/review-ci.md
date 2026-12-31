@@ -130,8 +130,14 @@ AoneCI's failure marker:
 
 ```text
 HIGHLIGHT__[ERROR] ACUBE_FINDING id=F-02 severity=P1 state=adopted actor=AGENT verdict=REPRODUCED comment=<MR comment ID>
-HIGHLIGHT__[ERROR] ACUBE_REVIEW_RESULT kind=FINDINGS_BLOCKED|SERVICE_ERROR|TIMEOUT|MALFORMED_REPORT [reason=...]
+HIGHLIGHT__[ERROR] ACUBE_REVIEW_RESULT kind=FINDINGS_BLOCKED|SERVICE_ERROR|TIMEOUT|MALFORMED_REPORT|SUPERSEDED [reason=...]
 ```
+
+When ACube responds with HTTP 409 and a whitelisted revision/state-change code (`mr_head_changed`,
+`mr_base_changed`, `mr_revision_changed`, `mr_not_open`, or `mr_approval_changed`), the bridge
+fails at once with `kind=SUPERSEDED` (exit code 1, no `ACUBE_FINDING` lines, no finding list in
+the summary) so humans and digital humans look at the latest MR revision instead of troubleshooting
+ACube.
 
 Deploy the ACube change first. Until it is live, ACube returns no dispositions
 and every P0/P1 keeps blocking, exactly as before.
@@ -148,9 +154,9 @@ is logged. A successful answer ends the outage: polling continues as usual and
 a later outage gets a full window again. Waiting never extends past the
 seven-hour review deadline.
 
-Other HTTP statuses, redirects, oversized or unreadable answers and receipt or
-report identity mismatches still fail at once. When the window runs out, the
-check fails with the usual result line, for example:
+Other HTTP statuses (including HTTP 409 superseded codes, which report `kind=SUPERSEDED`),
+redirects, oversized or unreadable answers and receipt or report identity mismatches still fail at
+once. When the window runs out, the check fails with the usual result line, for example:
 
 ```text
 HIGHLIGHT__[ERROR] ACUBE_REVIEW_RESULT kind=SERVICE_ERROR reason=ACube_HTTP_502__check_task_in_ACube

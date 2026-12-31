@@ -62,6 +62,14 @@ func TestAccAliCloudCenTransitRouterVpcAttachmentsDataSource(t *testing.T) {
 			"status": `"Attaching"`,
 		}),
 	}
+	orderTypeConf := acctest.DataSourceTestAccConfig{
+		ExistConfig: testAccCheckAliCloudCenTransitRouterVpcAttachmentsDataSourceName(rand, map[string]string{
+			"order_type": `"PayByCenOwner"`,
+		}),
+		FakeConfig: testAccCheckAliCloudCenTransitRouterVpcAttachmentsDataSourceName(rand, map[string]string{
+			"order_type": `"PayByResourceOwner"`,
+		}),
+	}
 	allConf := acctest.DataSourceTestAccConfig{
 		ExistConfig: testAccCheckAliCloudCenTransitRouterVpcAttachmentsDataSourceName(rand, map[string]string{
 			"ids":                          `["${alicloud_cen_transit_router_vpc_attachment.default.id}"]`,
@@ -70,6 +78,7 @@ func TestAccAliCloudCenTransitRouterVpcAttachmentsDataSource(t *testing.T) {
 			"transit_router_id":            `"${alicloud_cen_transit_router_vpc_attachment.default.transit_router_id}"`,
 			"transit_router_attachment_id": `"${alicloud_cen_transit_router_vpc_attachment.default.transit_router_attachment_id}"`,
 			"status":                       `"Attached"`,
+			"order_type":                   `"PayByCenOwner"`,
 		}),
 		FakeConfig: testAccCheckAliCloudCenTransitRouterVpcAttachmentsDataSourceName(rand, map[string]string{
 			"ids":                          `["${alicloud_cen_transit_router_vpc_attachment.default.id}_fake"]`,
@@ -78,6 +87,7 @@ func TestAccAliCloudCenTransitRouterVpcAttachmentsDataSource(t *testing.T) {
 			"transit_router_id":            `"${alicloud_cen_transit_router_vpc_attachment.default.transit_router_id}"`,
 			"transit_router_attachment_id": `"${alicloud_cen_transit_router_vpc_attachment.default.transit_router_attachment_id}_fake"`,
 			"status":                       `"Attaching"`,
+			"order_type":                   `"PayByResourceOwner"`,
 		}),
 	}
 
@@ -93,6 +103,7 @@ func TestAccAliCloudCenTransitRouterVpcAttachmentsDataSource(t *testing.T) {
 			"attachments.0.transit_router_id":                     acctest.CHECKSET,
 			"attachments.0.resource_type":                         "VPC",
 			"attachments.0.payment_type":                          "PayAsYouGo",
+			"attachments.0.order_type":                            "PayByCenOwner",
 			"attachments.0.vpc_owner_id":                          acctest.CHECKSET,
 			"attachments.0.auto_publish_route_enabled":            acctest.CHECKSET,
 			"attachments.0.transit_router_attachment_name":        acctest.CHECKSET,
@@ -125,7 +136,7 @@ func TestAccAliCloudCenTransitRouterVpcAttachmentsDataSource(t *testing.T) {
 		acctest.PreCheck(t)
 	}
 
-	alicloudCenTransitRouterVpcAttachmentsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, nameRegexConf, vpcIdConf, transitRouterIdConf, transitRouterAttachmentIdConf, statusConf, allConf)
+	alicloudCenTransitRouterVpcAttachmentsCheckInfo.DataSourceTestCheckWithPreCheck(t, rand, preCheck, idsConf, nameRegexConf, vpcIdConf, transitRouterIdConf, transitRouterAttachmentIdConf, statusConf, orderTypeConf, allConf)
 }
 
 func testAccCheckAliCloudCenTransitRouterVpcAttachmentsDataSourceName(rand int, attrMap map[string]string) string {

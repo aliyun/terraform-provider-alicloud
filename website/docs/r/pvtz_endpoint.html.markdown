@@ -79,7 +79,7 @@ resource "alicloud_pvtz_endpoint" "default" {
 The following arguments are supported:
 
 * `endpoint_name` - (Required, String) The name of the resource.
-* `ip_configs` - (Required) The Ip Configs. See [`ip_configs`](#ip_configs) below.
+* `ip_configs` - (Required, List) The Ip Configs. See [`ip_configs`](#ip_configs) below.
 
   -> **NOTE:** In order to ensure high availability, add at least 2 and up to 6.
 * `security_group_id` - (Required, ForceNew, String) The ID of the Security Group.

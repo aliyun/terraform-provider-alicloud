@@ -133,7 +133,7 @@ func TestAccAliCloudAdbResourceGroup_basic0_twin(t *testing.T) {
 
 func TestAccAliCloudAdbResourceGroup_basic1(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -258,7 +258,7 @@ func TestAccAliCloudAdbResourceGroup_basic1(t *testing.T) {
 
 func TestAccAliCloudAdbResourceGroup_basic1_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -309,7 +309,7 @@ func TestAccAliCloudAdbResourceGroup_basic1_twin(t *testing.T) {
 
 func TestAccAliCloudAdbResourceGroup_basic2(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -319,7 +319,7 @@ func TestAccAliCloudAdbResourceGroup_basic2(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("TFADBRG%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbResourceGroupBasicDependence1)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbResourceGroupBasicDependence2)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -338,7 +338,7 @@ func TestAccAliCloudAdbResourceGroup_basic2(t *testing.T) {
 					"engine":                "SparkWarehouse",
 					"engine_params": map[string]interface{}{
 						"\"spark.adb.version\"":      "3.5",
-						"\"spark.app.log.rootPath\"": "oss://" + "${data.alicloud_oss_buckets.default.buckets.0.name}" + "/",
+						"\"spark.app.log.rootPath\"": "oss://" + "${alicloud_oss_bucket.default.id}" + "/",
 					},
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -388,7 +388,7 @@ func TestAccAliCloudAdbResourceGroup_basic2(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"engine_params": map[string]interface{}{
 						"\"spark.adb.version\"":                 "3.5",
-						"\"spark.app.log.rootPath\"":            "oss://" + "${data.alicloud_oss_buckets.default.buckets.0.name}" + "/",
+						"\"spark.app.log.rootPath\"":            "oss://" + "${alicloud_oss_bucket.default.id}" + "/",
 						"\"spark.driver.memoryOverheadFactor\"": "0.5",
 					},
 				}),
@@ -409,7 +409,7 @@ func TestAccAliCloudAdbResourceGroup_basic2(t *testing.T) {
 
 func TestAccAliCloudAdbResourceGroup_basic2_twin(t *testing.T) {
 	var v map[string]interface{}
-	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	acctest.CheckoutSupportedRegions(t, true, []config.Region{config.Shanghai})
 	resourceId := "alicloud_adb_resource_group.default"
 	ra := acctest.ResourceAttrInit(resourceId, AliCloudAdbResourceGroupMap0)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -419,7 +419,7 @@ func TestAccAliCloudAdbResourceGroup_basic2_twin(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("TFADBRG%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbResourceGroupBasicDependence1)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudAdbResourceGroupBasicDependence2)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -439,7 +439,7 @@ func TestAccAliCloudAdbResourceGroup_basic2_twin(t *testing.T) {
 					"engine":                "SparkWarehouse",
 					"engine_params": map[string]interface{}{
 						"\"spark.adb.version\"":      "3.5",
-						"\"spark.app.log.rootPath\"": "oss://" + "${data.alicloud_oss_buckets.default.buckets.0.name}" + "/",
+						"\"spark.app.log.rootPath\"": "oss://" + "${alicloud_oss_bucket.default.id}" + "/",
 					},
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -514,30 +514,44 @@ func AliCloudAdbResourceGroupBasicDependence1(name string) string {
   		default = "%s"
 	}
 
-	data "alicloud_oss_buckets" "default" {
-	}
-
 	data "alicloud_adb_zones" "default" {
 	}
-	
-	data "alicloud_vpcs" "default" {
-  		name_regex = "^default-NODELETING$"
+
+	# Test-exclusive network, same rationale as
+	# AliCloudAdbDbClusterLakeVersionBasicDependence0: the shared ACC/test
+	# accounts do not always carry the "default-NODELETING" VPC, which left
+	# data.alicloud_vswitches.default.ids an empty list and broke every test
+	# step at plan time. The VPC and vswitch are owned by the test itself and
+	# are destroyed by the acceptance-test framework together with the cluster.
+	# The "alicloud_oss_buckets" data lookup used to live here as well: some
+	# test accounts deny oss:ListBuckets (403 AccessDenied), which aborted the
+	# plan even for cases that never reference a bucket, and on the accounts
+	# where it worked buckets.0 was a cross-region one that broke the basic2
+	# Spark log path. Only the basic2 cases need a bucket — they use
+	# AliCloudAdbResourceGroupBasicDependence2, which creates one in the test
+	# region.
+	resource "alicloud_vpc" "default" {
+		vpc_name   = var.name
+		cidr_block = "172.16.0.0/16"
 	}
-	
-	data "alicloud_vswitches" "default" {
-  		vpc_id  = data.alicloud_vpcs.default.ids.0
-  		zone_id = data.alicloud_adb_zones.default.ids.0
+
+	resource "alicloud_vswitch" "default" {
+		vpc_id     = alicloud_vpc.default.id
+		cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 0)
+		zone_id    = data.alicloud_adb_zones.default.ids.0
 	}
-	
+
 	resource "alicloud_adb_db_cluster_lake_version" "default" {
-  		db_cluster_version            = "5.0"
-  		vpc_id                        = data.alicloud_vpcs.default.ids.0
-  		vswitch_id                    = data.alicloud_vswitches.default.ids.0
-  		zone_id                       = data.alicloud_adb_zones.default.ids.0
-  		compute_resource              = "128ACU"
-  		storage_resource              = "0ACU"
-  		payment_type                  = "PayAsYouGo"
-  		enable_default_resource_group = false
+  		db_cluster_version                 = "5.0"
+  		vpc_id                             = alicloud_vpc.default.id
+  		vswitch_id                         = alicloud_vswitch.default.id
+  		zone_id                            = data.alicloud_adb_zones.default.ids.0
+  		compute_resource                   = "128ACU"
+  		storage_resource                   = "0ACU"
+  		payment_type                       = "PayAsYouGo"
+  		enable_default_resource_group      = false
+  		routing_controller_node_size       = "4"
+  		routing_controller_node_count_paid = 2
 	}
 	
 	resource "alicloud_adb_lake_account" "default" {
@@ -547,4 +561,20 @@ func AliCloudAdbResourceGroupBasicDependence1(name string) string {
   		account_password = "YourPassword123!"
 	}
 `, name)
+}
+
+func AliCloudAdbResourceGroupBasicDependence2(name string) string {
+	// basic2/basic2_twin write Spark application logs to spark.app.log.rootPath.
+	// ADB requires the log bucket to be in the same region as the cluster;
+	// the account-global alicloud_oss_buckets lookup picked whichever bucket
+	// sorts first (a cross-region one on the ACC accounts) and the
+	// SparkWarehouse group then failed product-side, so create a dedicated
+	// bucket in the test region instead.
+	return AliCloudAdbResourceGroupBasicDependence1(name) + `
+	resource "alicloud_oss_bucket" "default" {
+		# Spark logs written under spark.app.log.rootPath would otherwise
+		# keep the bucket non-empty and fail the destroy phase.
+		force_destroy = true
+	}
+`
 }

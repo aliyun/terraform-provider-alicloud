@@ -23,10 +23,16 @@ name: Documentation Checks
       - website/allowed-subcategories.txt
       - scripts/ci/check_scope.py
       - scripts/ci/test_check_scope.py
+      - scripts/ci/doc_value_gate.py
+      - scripts/ci/test_doc_value_gate.py
+      - scripts/ci/markdown-lint.py
+      - scripts/ci/test_note_diagnostics.py
       - website/docs/**
       - scripts/ci/run-document-checks.py
       - scripts/ci/test_document_checks.py
       - scripts/ci/resolve-change-range.sh
+      - scripts/doccheck/**
+      - scripts/internal/frameworkschema/**
       - scripts/document/**
       - scripts/basic-check.sh
 permissions: {}
@@ -75,6 +81,11 @@ jobs:
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '20'
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version-file: .go-version
+          cache: false
       - name: Test parallel check runner
         shell: bash
         env:
@@ -167,7 +178,7 @@ jobs:
       - name: Test document content checker
         # The subcategories generator owns website/allowed-subcategories.txt;
         # its test fails when that mirror lags the package declarations.
-        run: go test ./scripts/document/... ./alicloud/provider/registry/cmd/subcategories
+        run: go test ./scripts/doccheck/... ./scripts/document/... ./alicloud/provider/registry/cmd/subcategories
       - name: Cache misspell binary
         id: misspell-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

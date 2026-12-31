@@ -82,9 +82,9 @@ The following arguments are supported:
 
 The protocol_type supports the following:
 
-* `rdp` - (Optional, Computed, String) Whether to enable RDP interception. Default value: `on`. Valid values: `on`, `off`.
-* `sql_server` - (Optional, Computed, String) Whether to enable the SqlServer interception method. Default value: `off`. Valid values: `on`, `off`.
-* `ssh` - (Optional, Computed, String) Whether to enable SSH interception. Default value: `on`. Valid values: `on`, `off`.
+* `rdp` - (Optional, Computed, String) Whether to enable RDP interception. Defaults to `on`. Valid values: `on`, `off`.
+* `sql_server` - (Optional, Computed, String) Whether to enable the SqlServer interception method. Defaults to `off`. Valid values: `on`, `off`.
+* `ssh` - (Optional, Computed, String) Whether to enable SSH interception. Defaults to `on`. Valid values: `on`, `off`.
 
 ## Attributes Reference
 

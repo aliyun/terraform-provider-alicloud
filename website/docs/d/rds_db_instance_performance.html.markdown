@@ -53,9 +53,9 @@ The following attributes are exported in addition to the arguments listed above:
 * `id` - (Read-Only, String, Available since v2.2.0) The ID of the data source.
 * `engine` - (Read-Only, String, Available since v2.2.0) The database engine of the instance.
 * `performance_keys` - (Read-Only, List, Available since v2.2.0) A list of performance metrics rebuilt on the provider side from the requested `key`, so that each requested metric keeps a stable index across refreshes when the requested metrics remain unchanged. Each distinct token of the request `key` appears in the comma order of the request, and a requested metric that the API did not echo is kept in place with an empty `unit`, an empty `value_format` and an empty `values` list. Matching is case-sensitive on the exact comma-separated `key` tokens; duplicate request tokens are collapsed and empty tokens are ignored. Metrics returned outside the request are appended after the requested ones, sorted by `key` in ascending lexicographical (case-sensitive) order, instead of being dropped. Changes to these extra metrics can change their indices. Because `key` must contain at least one metric, the list is never empty for a valid request. Each element contains the following attributes:
-  * `key` - (Read-Only, String, Available since v2.2.0) The name of the metric.
-  * `unit` - (Read-Only, String, Available since v2.2.0) The unit of the metric.
-  * `value_format` - (Read-Only, String, Available since v2.2.0) The format of the metric value.
-  * `values` - (Read-Only, List, Available since v2.2.0) A list of monitoring data of the metric, empty when the metric has no samples in the specified time range. Each element contains the following attributes:
+  - `key` - (Read-Only, String, Available since v2.2.0) The name of the metric.
+  - `unit` - (Read-Only, String, Available since v2.2.0) The unit of the metric.
+  - `value_format` - (Read-Only, String, Available since v2.2.0) The format of the metric value.
+  - `values` - (Read-Only, List, Available since v2.2.0) A list of monitoring data of the metric, empty when the metric has no samples in the specified time range. Each element contains the following attributes:
     * `date` - (Read-Only, String, Available since v2.2.0) The timestamp of the monitoring data. The time is in UTC.
     * `value` - (Read-Only, String, Available since v2.2.0) The value of the metric at the specified time.

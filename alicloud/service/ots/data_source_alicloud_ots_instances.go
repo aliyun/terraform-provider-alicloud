@@ -1,8 +1,12 @@
 package ots
 
 import (
+	"errors"
+	"log"
+	"net/http"
 	"regexp"
 
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -151,10 +155,15 @@ func dataSourceAlicloudOtsInstancesRead(d *schema.ResourceData, meta interface{}
 	}
 
 	// get full instance info via GetInstance
+	useV4 := client.UseOtsV4()
 	var allInstances []RestOtsInstanceInfo
 	for _, instanceName := range filteredInstanceNames {
 		instanceInfo, err := otsService.DescribeOtsInstance(instanceName)
 		if err != nil {
+			if isOtsInstanceAbsentError(err, useV4) {
+				log.Printf("[WARN] alicloud_ots_instances: skip instance %s because it is not found: %s", instanceName, err)
+				continue
+			}
 			return errs.WrapError(err)
 		}
 		allInstances = append(allInstances, instanceInfo)
@@ -222,4 +231,35 @@ func otsInstancesDecriptionAttributes(d *schema.ResourceData, instances []RestOt
 		helper.WriteToFile(output.(string), s)
 	}
 	return nil
+}
+
+// DescribeOtsInstance marks both an HTTP 404 and a response whose name does
+// not match the requested instance as ResourceNotfound, and errs.NotFoundError
+// also matches any SDK message containing "NotFound". Only a real transport
+// HTTP 404 means the instance is gone; other failures must reach the caller.
+// useV4 selects the signing path: legacy ROA clients only raise SDKError for
+// HTTP 4xx/5xx, while the V4 common layer also builds one from a 2xx body via
+// formatError, whose body fields (including StatusCode or _headers) are not
+// transport evidence. Real V4 transport failures always carry Description or
+// Detail after the dara.TeaSDKError conversion; synthesized ones never do.
+func isOtsInstanceAbsentError(err error, useV4 bool) bool {
+	root := err
+	for {
+		var complexErr *errs.ComplexError
+		if !errors.As(root, &complexErr) || complexErr.Cause == nil {
+			break
+		}
+		root = complexErr.Cause
+	}
+	var sdkErr *tea.SDKError
+	if !errors.As(root, &sdkErr) {
+		return false
+	}
+	if tea.IntValue(sdkErr.StatusCode) != http.StatusNotFound {
+		return false
+	}
+	if useV4 {
+		return sdkErr.Description != nil || sdkErr.Detail != nil
+	}
+	return true
 }

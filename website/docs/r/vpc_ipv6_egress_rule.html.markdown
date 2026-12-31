@@ -110,7 +110,7 @@ The following arguments are supported:
 
 * `description` - (Optional, ForceNew, String) The description of the egress-only rule. The description must be `2` to `256` characters in length. It cannot start with `http://` or `https://`.
 * `instance_id` - (Required, ForceNew, String) The ID of the IPv6 address to which you want to apply the egress-only rule.
-* `instance_type` - (Optional, ForceNew, Computed, String) The type of instance to which you want to apply the egress-only rule. Valid values: `Ipv6Address`. `Ipv6Address` (default): an IPv6 address.
+* `instance_type` - (Optional, ForceNew, Computed, String) The type of instance to which you want to apply the egress-only rule. Defaults to `Ipv6Address`. Valid values: `Ipv6Address`: an IPv6 address.
 * `ipv6_egress_rule_name` - (Optional, ForceNew, String) The name of the egress-only rule. The name must be `2` to `128` characters in length, and can contain letters, digits, underscores (_), and hyphens (-). The name must start with a letter but cannot start with `http://` or `https://`.
 * `ipv6_gateway_id` - (Required, ForceNew, String) The ID of the IPv6 gateway.
 

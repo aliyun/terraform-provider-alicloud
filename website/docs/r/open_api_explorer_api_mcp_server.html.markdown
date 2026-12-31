@@ -269,12 +269,12 @@ The additional_api_descriptions-const_parameters supports the following:
 
 For RPC-style APIs, examples include:
 
-- Name: sets the Name parameter to a fixed value.
+* Name: sets the Name parameter to a fixed value.
 
 For ROA-style APIs, examples include:
 
-- Name: sets a query or path parameter named Name to a fixed value;
-- body.Name: sets the Name field within the request body to a fixed value.
+* Name: sets a query or path parameter named Name to a fixed value;
+* body.Name: sets the Name field within the request body to a fixed value.
 
 Configurations such as body.Name.Sub are not supported. If you need to set body.Name as a composite structure, specify the Value as a JSON object—for example, {"Sub": "xxx"}.
 
@@ -323,9 +323,9 @@ The terraform_tools supports the following:
 * `code` - (Optional, String) Terraform Tool code. [Overview of the HCL Language](https://help.aliyun.com/zh/terraform/terraform-configuration-and-hcl-language-overview)
 * `description` - (Optional, String) Description of the Terraform Tool. This description will be used as the description for the MCP tool.
 * `destroy_policy` - (Optional, String) The cleanup policy applied to temporary resources after task completion, based on the task execution status:
-  - NEVER: Do not delete any created resources, regardless of whether the task succeeds or fails.
-  - ALWAYS: Immediately destroy all related resources upon task completion, regardless of success or failure.
-  - ON_FAILURE: Delete related resources only if the task fails; retain them if the task succeeds.
+  - `NEVER`: Do not delete any created resources, regardless of whether the task succeeds or fails.
+  - `ALWAYS`: Immediately destroy all related resources upon task completion, regardless of success or failure.
+  - `ON_FAILURE`: Delete related resources only if the task fails; retain them if the task succeeds.
 * `name` - (Optional, String) The name of the Terraform Tool, which supports letters (a–z, A–Z) and digits (0–9).
 
 ## Attributes Reference

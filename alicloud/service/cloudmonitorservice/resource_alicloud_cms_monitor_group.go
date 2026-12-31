@@ -41,10 +41,12 @@ func resourceAlicloudCmsMonitorGroup() *schema.Resource {
 			"resource_group_id": {
 				Type:     schema.TypeString,
 				Optional: true,
+				ForceNew: true,
 			},
 			"resource_group_name": {
 				Type:     schema.TypeString,
 				Optional: true,
+				ForceNew: true,
 			},
 		},
 	}
@@ -147,6 +149,7 @@ func resourceAlicloudCmsMonitorGroupUpdate(d *schema.ResourceData, meta interfac
 	cmsService := CmsService{client}
 	var err error
 	var response map[string]interface{}
+
 	d.Partial(true)
 
 	update := false

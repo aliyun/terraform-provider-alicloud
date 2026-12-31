@@ -1,6 +1,7 @@
 package oos
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"time"
@@ -39,6 +40,50 @@ func ResourceApplication() *schema.Resource {
 				Computed: true,
 				ForceNew: true,
 			},
+			"application_source": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validateOosApplicationSource,
+			},
+			"service_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
+			"deployment_type": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
+			"delete_alarm_rules_before_update": {
+				Type:     schema.TypeBool,
+				Optional: true,
+			},
+			"alarm_config": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				MaxItems: 1,
+				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+					"template_ids": {
+						Type:     schema.TypeSet,
+						Optional: true,
+						Elem:     &schema.Schema{Type: schema.TypeString},
+					},
+					"health_check_url": {
+						Type:     schema.TypeString,
+						Optional: true,
+					},
+					"contact_groups": {
+						Type:     schema.TypeSet,
+						Optional: true,
+						Elem:     &schema.Schema{Type: schema.TypeString},
+					},
+				}},
+			},
 			"tags": tags.TagsSchema(),
 		},
 	}
@@ -64,6 +109,22 @@ func resourceAlicloudOosApplicationCreate(d *schema.ResourceData, meta interface
 			return errs.WrapError(err)
 		}
 		request["Tags"] = respJson
+	}
+	if v, ok := d.GetOk("application_source"); ok {
+		request["ApplicationSource"] = v
+	}
+	if v, ok := d.GetOk("service_id"); ok {
+		request["ServiceId"] = v
+	}
+	if v, ok := d.GetOk("deployment_type"); ok {
+		request["DeploymentType"] = v
+	}
+	if v, ok := d.GetOk("alarm_config"); ok {
+		alarmConfig, err := expandOosApplicationAlarmConfig(v)
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		request["AlarmConfig"] = alarmConfig
 	}
 	request["ClientToken"] = helper.BuildClientToken("CreateApplication")
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
@@ -103,6 +164,18 @@ func resourceAlicloudOosApplicationRead(d *schema.ResourceData, meta interface{}
 	d.Set("application_name", object["Name"])
 	d.Set("resource_group_id", object["ResourceGroupId"])
 	d.Set("tags", tags.TagsToMap(object["Tags"]))
+	d.Set("application_source", object["ApplicationSource"])
+	d.Set("service_id", object["ServiceId"])
+	d.Set("deployment_type", object["DeploymentType"])
+	if alarmConfig, ok := object["AlarmConfig"].(map[string]interface{}); ok && len(alarmConfig) > 0 {
+		d.Set("alarm_config", []interface{}{map[string]interface{}{
+			"template_ids":     alarmConfig["TemplateIds"],
+			"health_check_url": alarmConfig["HealthCheckUrl"],
+			"contact_groups":   alarmConfig["ContactGroups"],
+		}})
+	} else {
+		d.Set("alarm_config", []interface{}{})
+	}
 	return nil
 }
 func resourceAlicloudOosApplicationUpdate(d *schema.ResourceData, meta interface{}) error {
@@ -130,6 +203,26 @@ func resourceAlicloudOosApplicationUpdate(d *schema.ResourceData, meta interface
 			request["Tags"] = respJson
 		}
 	}
+	if d.HasChange("application_source") {
+		update = true
+		request["ApplicationSource"] = d.Get("application_source")
+	}
+	if d.HasChange("delete_alarm_rules_before_update") {
+		update = true
+	}
+	if d.HasChange("alarm_config") {
+		update = true
+	}
+	if d.HasChange("alarm_config") || d.Get("delete_alarm_rules_before_update").(bool) {
+		alarmConfig, err := expandOosApplicationAlarmConfig(d.Get("alarm_config"))
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		request["AlarmConfig"] = alarmConfig
+	}
+	if update && (d.HasChange("delete_alarm_rules_before_update") || d.Get("delete_alarm_rules_before_update").(bool)) {
+		request["DeleteAlarmRulesBeforeUpdate"] = d.Get("delete_alarm_rules_before_update")
+	}
 	if update {
 		action := "UpdateApplication"
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
@@ -151,6 +244,33 @@ func resourceAlicloudOosApplicationUpdate(d *schema.ResourceData, meta interface
 	}
 	return resourceAlicloudOosApplicationRead(d, meta)
 }
+func validateOosApplicationSource(raw interface{}, key string) ([]string, []error) {
+	var source map[string]interface{}
+	if err := json.Unmarshal([]byte(raw.(string)), &source); err != nil {
+		return nil, []error{fmt.Errorf("%s must be a valid JSON object: %w", key, err)}
+	}
+	if source == nil {
+		return nil, []error{fmt.Errorf("%s must be a JSON object, not null", key)}
+	}
+	return nil, nil
+}
+
+func expandOosApplicationAlarmConfig(raw interface{}) (string, error) {
+	configs := raw.([]interface{})
+	alarmConfig := map[string]interface{}{
+		"TemplateIds":    []string{},
+		"HealthCheckUrl": "",
+		"ContactGroups":  []string{},
+	}
+	if len(configs) > 0 && configs[0] != nil {
+		config := configs[0].(map[string]interface{})
+		alarmConfig["TemplateIds"] = convert.ExpandStringList(config["template_ids"].(*schema.Set).List())
+		alarmConfig["HealthCheckUrl"] = config["health_check_url"]
+		alarmConfig["ContactGroups"] = convert.ExpandStringList(config["contact_groups"].(*schema.Set).List())
+	}
+	return convert.ConvertMaptoJsonString(alarmConfig)
+}
+
 func resourceAlicloudOosApplicationDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	action := "DeleteApplication"

@@ -1,6 +1,8 @@
 package nlb
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -388,6 +390,14 @@ func (s *Service) NlbSecurityPolicyStateRefreshFunc(id string, field string, fai
 
 // SetResourceTags <<< Encapsulated tag function for Nlb.
 func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) error {
+	return s.setResourceTags(context.Background(), d, resourceType, false)
+}
+
+func (s *Service) SetResourceTagsWithContext(ctx context.Context, d *schema.ResourceData, resourceType string) error {
+	return s.setResourceTags(ctx, d, resourceType, true)
+}
+
+func (s *Service) setResourceTags(ctx context.Context, d *schema.ResourceData, resourceType string, useOperationContext bool) error {
 	if d.HasChange("tags") {
 		var action string
 		var err error
@@ -395,6 +405,31 @@ func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) e
 		var request map[string]interface{}
 		var response map[string]interface{}
 		query := make(map[string]interface{})
+		write := func(action string, query, request map[string]interface{}) error {
+			if useOperationContext {
+				deadline, _ := ctx.Deadline()
+				response, err = retryNlbListenerWriteAndJoin(ctx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy(), func(callCtx context.Context) (map[string]interface{}, error) {
+					if err := callCtx.Err(); err != nil {
+						return nil, err
+					}
+					return client.RpcPostWithContext(callCtx, "Nlb", "2022-04-30", action, query, request)
+				})
+				return err
+			}
+			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError { // retry-guard:ignore preserved legacy path for existing non-Listener callers
+				response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true) // retry-guard:ignore preserved legacy transport for existing non-Listener callers
+				if err != nil {
+					if helper.NeedRetry(err) { // retry-guard:ignore preserved legacy predicate for existing non-Listener callers
+						wait()
+						return retry.RetryableError(err)
+					}
+					return retry.NonRetryableError(err)
+				}
+				return nil
+			})
+			return err
+		}
 
 		added, removed := tags.ParsingTags(d)
 		removedTagKeys := make([]string, 0)
@@ -415,18 +450,7 @@ func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) e
 			}
 
 			request["ResourceType"] = resourceType
-			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-				if err != nil {
-					if helper.NeedRetry(err) {
-						wait()
-						return retry.RetryableError(err)
-					}
-					return retry.NonRetryableError(err)
-				}
-				return nil
-			})
+			err = write(action, query, request)
 			logs.AddDebug(action, response, request)
 			if err != nil {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
@@ -449,18 +473,7 @@ func (s *Service) SetResourceTags(d *schema.ResourceData, resourceType string) e
 			}
 
 			request["ResourceType"] = resourceType
-			wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-			err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-				response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-				if err != nil {
-					if helper.NeedRetry(err) {
-						wait()
-						return retry.RetryableError(err)
-					}
-					return retry.NonRetryableError(err)
-				}
-				return nil
-			})
+			err = write(action, query, request)
 			logs.AddDebug(action, response, request)
 			if err != nil {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
@@ -487,18 +500,12 @@ func (s *Service) DescribeNlbServerGroup(id string) (object map[string]interface
 	request["RegionId"] = client.RegionId
 	action := "ListServerGroups"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	// SystemBusy is a 400-family transient NLB code the generic retry
+	// classes do not cover, so it is retried as a custom code on top of
+	// the read policy: the server-group state refreshes poll this read
+	// and would otherwise abort on it.
+	response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy().WithExtraCodes("SystemBusy"), func() (map[string]interface{}, error) {
+		return client.RpcPost("Nlb", "2022-04-30", action, query, request, false)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -575,6 +582,126 @@ func (s *Service) DescribeAsyncNlbServerGroupStateRefreshFunc(d *schema.Resource
 		}
 		return object, currentStatus, nil
 	}
+}
+
+// DescribeNlbServerGroupServers lists all backend servers of a server group
+// with NextToken pagination. MaxResults is pinned to the API maximum of 100
+// (the API default is only 20). The API keeps returning a non-empty
+// NextToken when the total is an exact multiple of MaxResults (issue
+// 55967769), so the loop terminates on an empty Servers page instead of on
+// the NextToken value. A repeated NextToken is also treated as the end so a
+// server-side pagination loop cannot spin this read forever. An empty page
+// or a terminal NextToken only ends the loop when it is consistent with the
+// TotalCount of the response (nlbServerGroupServersTruncatedError): a
+// mid-pagination error response whose Servers array is missing or malformed
+// must fail the read instead of silently returning a truncated list, which
+// a refresh would then write into the state and a plan would treat as the
+// backends being removed. A response that carries no TotalCount cannot be
+// cross-checked this way and keeps the plain termination, because the
+// issue-55967769 tail page of an exact-multiple total is also an empty page.
+// Each entry is returned as the raw API map so callers get a fixed contract
+// instead of re-asserting the element type.
+func (s *Service) DescribeNlbServerGroupServers(id string) (objects []map[string]interface{}, err error) {
+	client := s.client
+	action := "ListServerGroupServers"
+	request := make(map[string]interface{})
+	query := make(map[string]interface{})
+	request["ServerGroupId"] = id
+	request["MaxResults"] = 100
+	query["RegionId"] = client.RegionId
+
+	// The read retries the same transient server-group codes as the
+	// servers write calls: a reconfiguring or throttled ListServerGroupServers
+	// response must not fail the refresh of an otherwise healthy group.
+	policy := helper.DefaultReadPolicy().WithExtraCodes(nlbServerGroupRetryableCodes...)
+	lastToken := ""
+	for {
+		response, err := helper.RetryWithPolicy(context.Background(), 1*time.Minute, policy, func() (map[string]interface{}, error) {
+			return client.RpcPost("Nlb", "2022-04-30", action, query, request, false)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return objects, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+
+		// A Servers value that is neither an array nor null is never a
+		// valid page: treating it as the end of the pagination would
+		// silently truncate the list.
+		if raw, present := response["Servers"]; present && raw != nil {
+			if _, isArray := raw.([]interface{}); !isArray {
+				return objects, errs.WrapErrorf(fmt.Errorf("malformed Servers in %s response, expect an array, got %T", action, raw), "malformed Servers in %s response for server group %s", action, id)
+			}
+		}
+		serverList, _ := response["Servers"].([]interface{})
+		if len(serverList) == 0 {
+			// An empty page is the issue-55967769 end of an exact-multiple
+			// total, or a normal group without backends — unless the
+			// response itself says more entries exist.
+			if err := nlbServerGroupServersTruncatedError(action, id, response, len(objects)); err != nil {
+				return objects, err
+			}
+			break
+		}
+		for _, raw := range serverList {
+			server, ok := raw.(map[string]interface{})
+			if !ok {
+				return objects, errs.WrapErrorf(fmt.Errorf("malformed backend server entry in %s response", action), "malformed backend server entry in %s response for server group %s", action, id)
+			}
+			objects = append(objects, server)
+		}
+
+		nextToken := ""
+		if v, ok := response["NextToken"]; ok && v != nil {
+			nextToken = fmt.Sprint(v)
+		}
+		if nextToken == "" || nextToken == lastToken {
+			if err := nlbServerGroupServersTruncatedError(action, id, response, len(objects)); err != nil {
+				return objects, err
+			}
+			break
+		}
+		request["NextToken"] = nextToken
+		lastToken = nextToken
+	}
+	return objects, nil
+}
+
+// nlbServerGroupServersTotalCount reads the TotalCount of a
+// ListServerGroupServers response; ok is false when the response carries
+// no usable count, in which case the collected size cannot be
+// cross-checked against it. The Tea/RPC decoding path configures
+// decoder.UseNumber, so a numeric TotalCount arrives as json.Number
+// rather than float64.
+func nlbServerGroupServersTotalCount(response map[string]interface{}) (count int, ok bool) {
+	switch v := response["TotalCount"].(type) {
+	case int:
+		return v, true
+	case int32:
+		return int(v), true
+	case int64:
+		return int(v), true
+	case float64:
+		return int(v), true
+	case json.Number:
+		if i, err := v.Int64(); err == nil {
+			return int(i), true
+		}
+		return 0, false
+	}
+	return 0, false
+}
+
+// nlbServerGroupServersTruncatedError reports an inconsistency between the
+// entries collected so far and the TotalCount of the response that ended
+// the pagination: a terminating page of a list whose declared total exceeds
+// the collected size means entries were dropped mid-pagination, and a
+// silent truncation would be read as the backends being removed. A response
+// without a usable TotalCount ends the pagination unchecked.
+func nlbServerGroupServersTruncatedError(action, id string, response map[string]interface{}, collected int) error {
+	if total, ok := nlbServerGroupServersTotalCount(response); ok && collected < total {
+		return errs.WrapErrorf(fmt.Errorf("truncated %s response, got %d servers of %d", action, collected, total), "truncated %s response for server group %s", action, id)
+	}
+	return nil
 }
 
 // DescribeNlbServerGroup >>> Encapsulated.
@@ -676,30 +803,37 @@ func (s *Service) NlbServerGroupServerAttachmentStateRefreshFunc(id string, fiel
 // DescribeNlbListener <<< Encapsulated get interface for Nlb Listener.
 
 func (s *Service) DescribeNlbListener(id string) (object map[string]interface{}, err error) {
+	return s.DescribeNlbListenerWithContext(context.Background(), id)
+}
+
+func nlbListenerReadAttemptRequest(base map[string]interface{}) map[string]interface{} {
+	request := make(map[string]interface{}, len(base)+1)
+	for key, value := range base {
+		request[key] = value
+	}
+	return request
+}
+
+func (s *Service) DescribeNlbListenerWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["ListenerId"] = id
-	request["RegionId"] = client.RegionId
+	request := map[string]interface{}{
+		"ListenerId":  id,
+		"RegionId":    client.RegionId,
+		"ClientToken": helper.BuildClientToken("GetListenerAttribute"),
+	}
+	query := make(map[string]interface{})
 	action := "GetListenerAttribute"
-	request["ClientToken"] = helper.BuildClientToken(action)
-
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Nlb", "2022-04-30", action, query, request, true)
-		request["ClientToken"] = helper.BuildClientToken(action)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	timeout := time.Minute
+	if deadline, ok := ctx.Deadline(); ok {
+		timeout = time.Until(deadline)
+	}
+	response, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(timeout), helper.DefaultReadPolicy().WithExtraCodes("SystemBusy"), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		attemptRequest := nlbListenerReadAttemptRequest(request)
+		attemptRequest["ClientToken"] = helper.BuildClientToken(action)
+		return client.RpcPostWithContext(ctx, "Nlb", "2022-04-30", action, query, attemptRequest)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -713,11 +847,15 @@ func (s *Service) DescribeNlbListener(id string) (object map[string]interface{},
 }
 
 func (s *Service) NlbListenerStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
+	return s.NlbListenerStateRefreshFuncWithContext(context.Background(), id, field, failStates)
+}
+
+func (s *Service) NlbListenerStateRefreshFuncWithContext(ctx context.Context, id string, field string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeNlbListener(id)
+		object, err := s.DescribeNlbListenerWithContext(ctx, id)
 		if err != nil {
 			if errs.NotFoundError(err) {
-				return object, "", nil
+				return nil, "", nil
 			}
 			return nil, "", errs.WrapError(err)
 		}
@@ -909,6 +1047,46 @@ func (s *Service) DescribeAsyncGetJobStatus(d *schema.ResourceData, res map[stri
 	}
 
 	return response, nil
+}
+
+func (s *Service) DescribeAsyncGetJobStatusWithContext(ctx context.Context, timeout time.Duration, res map[string]interface{}) (map[string]interface{}, error) {
+	jobId, err := jsonpath.Get("$.JobId", res)
+	if err != nil || jobId == nil || fmt.Sprint(jobId) == "" {
+		return nil, errs.WrapError(fmt.Errorf("GetJobStatus requires a non-empty JobId"))
+	}
+	request := map[string]interface{}{
+		"ClientToken": helper.BuildClientToken("GetJobStatus"),
+		"JobId":       jobId,
+	}
+	response, err := helper.RetryWithPolicy(ctx, s.client.GetRetryTimeout(timeout), helper.DefaultReadPolicy().WithExtraCodes("SystemBusy"), func() (map[string]interface{}, error) {
+		return s.client.RpcPostWithContext(ctx, "Nlb", "2022-04-30", "GetJobStatus", nil, request)
+	})
+	logs.AddDebug("GetJobStatus", response, request)
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return response, ctxErr
+		}
+		return response, errs.WrapErrorf(err, errs.DefaultErrorMsg, jobId, "GetJobStatus", errs.AlibabaCloudSdkGoERROR)
+	}
+	return response, nil
+}
+
+func (s *Service) NlbListenerJobStatusRefreshFunc(ctx context.Context, timeout time.Duration, res map[string]interface{}) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeAsyncGetJobStatusWithContext(ctx, timeout, res)
+		if err != nil {
+			return object, "", err
+		}
+		status, err := jsonpath.Get("$.Status", object)
+		if err != nil {
+			return object, "", err
+		}
+		currentStatus := fmt.Sprint(status)
+		if currentStatus == "Failed" {
+			return object, currentStatus, errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, currentStatus))
+		}
+		return object, currentStatus, nil
+	}
 }
 
 // DescribeAsyncGetJobStatus >>> Encapsulated.

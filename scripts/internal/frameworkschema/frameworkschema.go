@@ -490,6 +490,13 @@ func extractProperties(lit *ast.CompositeLit, props map[string]interface{}) {
 			if msg, ok := stringValue(kv.Value); ok {
 				props["Deprecated"] = msg
 			}
+		case "Default":
+			// Static defaults (stringdefault.StaticString("x"), ...) are the
+			// only defaults the static parser can evaluate; plan-dependent
+			// defaults are left unset.
+			if v, ok := staticDefaultValue(kv.Value); ok {
+				props["Default"] = v
+			}
 		case "PlanModifiers":
 			// RequiresReplace is the framework counterpart of ForceNew.
 			if requiresReplace(kv.Value) {
@@ -501,6 +508,11 @@ func extractProperties(lit *ast.CompositeLit, props map[string]interface{}) {
 			// alone do not qualify because they skip null values.
 			if hasRequiredValidator(kv.Value) {
 				props["Required"] = true
+			}
+			// OneOf with literal arguments is the statically readable enum
+			// domain the semantic comparison reconciles against the docs.
+			if vals := oneOfValues(kv.Value); len(vals) > 0 {
+				props["PossibleValues"] = vals
 			}
 		}
 	}
@@ -559,6 +571,69 @@ func requiresReplace(expr ast.Expr) bool {
 		}
 	}
 	return false
+}
+
+// staticDefaultValue extracts the literal argument of a framework static
+// default call (stringdefault.StaticString("x"), booldefault.StaticBool(true),
+// int64default.StaticInt64(1), ...). Plan-dependent defaults return false.
+func staticDefaultValue(expr ast.Expr) (string, bool) {
+	call, ok := expr.(*ast.CallExpr)
+	if !ok || len(call.Args) != 1 {
+		return "", false
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || !strings.HasPrefix(sel.Sel.Name, "Static") {
+		return "", false
+	}
+	return literalValue(call.Args[0])
+}
+
+// oneOfValues extracts the literal enum values of a validator.OneOf list
+// entry. Any non-literal argument makes the list unknown and is ignored.
+func oneOfValues(expr ast.Expr) []string {
+	compLit, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return nil
+	}
+	for _, elt := range compLit.Elts {
+		call, ok := elt.(*ast.CallExpr)
+		if !ok || validatorTypeName(call) != "OneOf" {
+			continue
+		}
+		vals := make([]string, 0, len(call.Args))
+		literal := true
+		for _, arg := range call.Args {
+			v, ok := literalValue(arg)
+			if !ok {
+				literal = false
+				break
+			}
+			vals = append(vals, v)
+		}
+		if literal && len(vals) > 0 {
+			return vals
+		}
+	}
+	return nil
+}
+
+// literalValue resolves a string, number or boolean basic literal.
+func literalValue(expr ast.Expr) (string, bool) {
+	switch e := expr.(type) {
+	case *ast.BasicLit:
+		switch e.Kind {
+		case token.STRING:
+			s, ok := stringValue(e)
+			return s, ok
+		case token.INT, token.FLOAT:
+			return e.Value, true
+		}
+	case *ast.Ident:
+		if e.Name == "true" || e.Name == "false" {
+			return e.Name, true
+		}
+	}
+	return "", false
 }
 
 // stringValue resolves a string literal or a simple "+"-joined literal

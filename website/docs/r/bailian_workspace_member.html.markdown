@@ -44,9 +44,9 @@ resource "alicloud_bailian_workspace_member" "default" {
 
 The following arguments are supported:
 
-* `account_name` - (Required, ForceNew) The member account display name. Changing this creates a new member. The server-side display name is mutable (an account rename), so refresh keeps the configured value instead of adopting the echo: an out-of-band rename does not replace the member, and it is still found by its immutable account id.
-* `org_role_code` - (Optional) The organization role code. Valid values: `ORG_ADMIN`, `ORG_MEMBER`. Default `ORG_MEMBER`.
-* `spec_type` - (Optional, ForceNew) The spec type. Valid values: `standard`, `pro`, `max`. Changing this creates a new member.
+* `account_name` - (Required, ForceNew, String) The member account display name. Changing this creates a new member. The server-side display name is mutable (an account rename), so refresh keeps the configured value instead of adopting the echo: an out-of-band rename does not replace the member, and it is still found by its immutable account id.
+* `org_role_code` - (Optional, String) The organization role code. Valid values: `ORG_ADMIN`, `ORG_MEMBER`. Default `ORG_MEMBER`.
+* `spec_type` - (Optional, ForceNew, String) The spec type. Valid values: `standard`, `pro`, `max`. Changing this creates a new member.
 
 ## Attributes Reference
 

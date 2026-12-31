@@ -307,17 +307,12 @@ func resourceAliCloudNatGatewayNatIpUpdate(d *schema.ResourceData, meta interfac
 	}
 
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		// OperationConflict and IncorrectStatus.NatGateway are the transient NAT
+		// concurrency codes already retried by Create and Delete; keep them
+		// retryable here as policy extra codes so they do not consume the 5xx budget.
+		policy := helper.DefaultWritePolicy().WithExtraCodes("OperationConflict", "IncorrectStatus.NatGateway")
+		response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), policy, func() (map[string]interface{}, error) {
+			return client.RpcPost("Vpc", "2016-04-28", action, query, request, false)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {

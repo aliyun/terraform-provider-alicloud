@@ -55,8 +55,10 @@ func ResourcePaiWorkspaceCodeSource() *schema.Resource {
 				Required: true,
 			},
 			"code_repo_access_token": {
-				Type:     schema.TypeString,
-				Optional: true,
+				Type:      schema.TypeString,
+				Optional:  true,
+				Computed:  true,
+				Sensitive: true,
 			},
 			"code_repo_user_name": {
 				Type:     schema.TypeString,

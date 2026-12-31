@@ -1,15 +1,22 @@
 package ess
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 
+	tea "github.com/alibabacloud-go/tea/tea"
+	sdkerrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/denverdino/aliyungo/common"
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -17,15 +24,257 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 )
 
+var instanceRefreshStatusActions = []string{"Cancel", "Rollback", "Suspend", "Resume"}
+
+var instanceRefreshLegacyStatusActions = map[string]string{
+	"Cancelled":          "Cancel",
+	"RollbackSuccessful": "Rollback",
+}
+
+var (
+	errInstanceRefreshWaitNotFound = errors.New("instance refresh task not found while waiting")
+	errInstanceRefreshWaitRead     = errors.New("instance refresh describe failed while waiting")
+	errInstanceRefreshWaitFailed   = errors.New("instance refresh task reached a failed state while waiting")
+)
+
+// instanceRefreshIsPropagatedErrorCode reports whether a service error code is an
+// authorization, setup, parameter, credential, or retryable transient error whose
+// rejection must keep the previous command for a later retry instead of consuming it.
+func instanceRefreshIsPropagatedErrorCode(code string) bool {
+	for _, prefix := range []string{
+		"Forbidden",
+		"AccessDenied",
+		"NoPermission",
+		"UserNotAuthorize",
+		"ServiceNotEnabled",
+		"MissingSecurityToken",
+		"RAM.",
+		"InvalidParameter",
+		"MissingParameter",
+		"InvalidAccessKeyId",
+		"SignatureDoesNotMatch",
+		"InvalidOperation.Conflict",
+		"IDEMPOTENCE_PROCESSING",
+		"LastActivity.NotFinished",
+	} {
+		if strings.HasPrefix(code, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// instanceRefreshServiceRejection returns the HTTP status and API error code of a
+// structured Alibaba Cloud service response; local client/setup errors return ok=false.
+func instanceRefreshServiceRejection(err error) (status int, code string, ok bool) {
+	for err != nil {
+		if ce, isComplex := err.(*errs.ComplexError); isComplex {
+			err = ce.Cause
+			continue
+		}
+		if ce, isComplex := err.(errs.ComplexError); isComplex {
+			err = ce.Cause
+			continue
+		}
+		break
+	}
+	if err == nil {
+		return 0, "", false
+	}
+	switch e := err.(type) {
+	case *tea.SDKError:
+		return tea.IntValue(e.StatusCode), tea.StringValue(e.Code), true
+	case *sdkerrors.ServerError:
+		return e.HttpStatus(), e.ErrorCode(), true
+	case *common.Error:
+		return e.StatusCode, e.Code, true
+	}
+	return 0, "", false
+}
+
+// instanceRefreshIsNotFoundError proves the refresh task is absent: a typed 404
+// or response-code-404 from the SDK, or the provider's own ResourceNotfound
+// path. The loose errs.NotFoundError also matches substring/code patterns that
+// authorization or other non-absence failures can carry, which would wrongly
+// clear a live resource from state.
+func instanceRefreshIsNotFoundError(err error) bool {
+	for err != nil {
+		if errs.IsProviderNotFound(err) || errs.IsTypedNotFound(err) || errs.IsResponseCodeNotFound(err) {
+			return true
+		}
+		switch typed := err.(type) {
+		case *errs.ComplexError:
+			err = typed.Cause
+		case errs.ComplexError:
+			err = typed.Cause
+		case interface{ Unwrap() error }:
+			err = typed.Unwrap()
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+func instanceRefreshStatusIsLegacyAction(status string) bool {
+	_, ok := instanceRefreshLegacyStatusActions[status]
+	return ok
+}
+
+func instanceRefreshStatusIsTerminal(status string) bool {
+	switch status {
+	case "Successful", "Failed", "Cancelled", "RollbackSuccessful", "RollbackFailed":
+		return true
+	default:
+		return false
+	}
+}
+
+func instanceRefreshStatusInList(status string, statuses []string) bool {
+	for _, candidate := range statuses {
+		if candidate == status {
+			return true
+		}
+	}
+	return false
+}
+
+func instanceRefreshDescribeStatus(object map[string]interface{}) (string, error) {
+	status, ok := object["Status"].(string)
+	if !ok || status == "" {
+		return "", fmt.Errorf("unexpected Status in DescribeInstanceRefreshes response")
+	}
+	return status, nil
+}
+
+// instanceRefreshWaitStates classifies every observed DescribeInstanceRefreshes
+// status for a requested action: pending statuses keep polling, target and converged
+// statuses finish the wait, and failed statuses abort with an explicit diagnostic.
+func instanceRefreshWaitStates(actionKey string) (target string, pending, converged, failed []string, ok bool) {
+	switch actionKey {
+	case "Cancel":
+		return "Cancelled",
+			[]string{"Pending", "InProgress", "Paused", "CheckpointPause", "Cancelling", "RollbackInProgress"},
+			[]string{"Successful", "RollbackSuccessful"},
+			[]string{"Failed", "RollbackFailed"}, true
+	case "Rollback":
+		return "RollbackSuccessful",
+			[]string{"Pending", "InProgress", "Paused", "CheckpointPause", "Cancelling", "RollbackInProgress"},
+			[]string{"Successful", "Cancelled"},
+			[]string{"Failed", "RollbackFailed"}, true
+	case "Suspend":
+		return "Paused",
+			[]string{"Pending", "InProgress", "CheckpointPause", "Cancelling", "RollbackInProgress"},
+			[]string{"Successful", "Cancelled", "RollbackSuccessful"},
+			[]string{"Failed", "RollbackFailed"}, true
+	case "Resume":
+		return "InProgress",
+			[]string{"Pending", "Paused", "CheckpointPause", "Cancelling", "RollbackInProgress"},
+			[]string{"Successful", "Cancelled", "RollbackSuccessful"},
+			[]string{"Failed", "RollbackFailed"}, true
+	default:
+		return "", nil, nil, nil, false
+	}
+}
+
+func waitInstanceRefreshStatus(ctx context.Context, essService EssService, id, target string, pending, converged, failed []string, timeout time.Duration) error {
+	targets := append([]string{target}, converged...)
+	stateConf := helper.BuildStateConf(pending, targets, timeout, 1*time.Second, func() (interface{}, string, error) {
+		object, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return essService.DescribeInstanceRefreshWithContext(ctx, id)
+		})
+		if err != nil {
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				return nil, "", err
+			}
+			if instanceRefreshIsNotFoundError(err) {
+				return nil, "", fmt.Errorf("%w: %v", errInstanceRefreshWaitNotFound, err)
+			}
+			return nil, "", fmt.Errorf("%w: %v", errInstanceRefreshWaitRead, err)
+		}
+		currentStatus, err := instanceRefreshDescribeStatus(object)
+		if err != nil {
+			return nil, "", fmt.Errorf("%w: %v", errInstanceRefreshWaitRead, err)
+		}
+		if instanceRefreshStatusInList(currentStatus, failed) {
+			return nil, "", fmt.Errorf("%w: %s is %s", errInstanceRefreshWaitFailed, id, currentStatus)
+		}
+		return object, currentStatus, nil
+	})
+	_, err := stateConf.WaitForStateContext(ctx)
+	return err
+}
+
+type instanceRefreshFailureOutcome int
+
+const (
+	instanceRefreshFailureRetry instanceRefreshFailureOutcome = iota
+	instanceRefreshFailureConverged
+	instanceRefreshFailureTerminalFailed
+	instanceRefreshFailureNotFound
+)
+
+// reconcileInstanceRefreshActionFailure re-reads the task status after an
+// action request, wait, or timeout fails. A legal long-running action that has
+// already reached the requested target or any reachable terminal state consumes
+// the one-shot command instead of restoring it for another resend; only a task
+// that is still pending (or whose status cannot be confirmed) requires a retry.
+func reconcileInstanceRefreshActionFailure(essService EssService, id, target string, converged, failed []string) (instanceRefreshFailureOutcome, string) {
+	readCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	object, err := helper.RetryWithPolicy(readCtx, 30*time.Second, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return essService.DescribeInstanceRefreshWithContext(readCtx, id)
+	})
+	if err != nil {
+		if instanceRefreshIsNotFoundError(err) {
+			return instanceRefreshFailureNotFound, ""
+		}
+		return instanceRefreshFailureRetry, ""
+	}
+	status, err := instanceRefreshDescribeStatus(object)
+	if err != nil {
+		return instanceRefreshFailureRetry, ""
+	}
+	if instanceRefreshStatusInList(status, failed) {
+		return instanceRefreshFailureTerminalFailed, status
+	}
+	if status == target || instanceRefreshStatusInList(status, converged) {
+		return instanceRefreshFailureConverged, status
+	}
+	return instanceRefreshFailureRetry, status
+}
+
+func instanceRefreshIsTimeoutError(err error) bool {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	var timeoutErr *retry.TimeoutError
+	return errors.As(err, &timeoutErr)
+}
+
+func instanceRefreshIsActionRejection(err error) bool {
+	if helper.ClassifyRetryError(err, nil) != helper.RetryClassNonRetryable {
+		return false
+	}
+	status, code, ok := instanceRefreshServiceRejection(err)
+	if !ok || status >= 500 || code == "" {
+		return false
+	}
+	return !instanceRefreshIsPropagatedErrorCode(code)
+}
+
 func resourceAlicloudEssInstanceRefresh() *schema.Resource {
 	return &schema.Resource{
-		Create: resourceAliyunEssInstanceRefreshCreate,
-		Read:   resourceAliyunEssInstanceRefreshRead,
-		Update: resourceAliyunEssInstanceRefreshUpdate,
-		Delete: resourceAliyunEssInstanceRefreshDelete,
+		Create:      resourceAliyunEssInstanceRefreshCreate,
+		ReadContext: resourceAliyunEssInstanceRefreshReadContext,
+		Update:      resourceAliyunEssInstanceRefreshUpdate,
+		Delete:      resourceAliyunEssInstanceRefreshDelete,
 
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
+		},
+		Timeouts: &schema.ResourceTimeout{
+			Update: schema.DefaultTimeout(20 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
 			"scaling_group_id": {
@@ -139,8 +388,18 @@ func resourceAlicloudEssInstanceRefresh() *schema.Resource {
 				Computed: true,
 			},
 			"status": {
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: instanceRefreshStatusDiffSuppress,
+			},
+			"action": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validators.StringInSlice(instanceRefreshStatusActions, false),
+			},
+			"unconfirmed_action": {
 				Type:     schema.TypeString,
-				Optional: true,
 				Computed: true,
 			},
 			"checkpoints": {
@@ -196,15 +455,28 @@ func resourceAliyunEssInstanceRefreshCreate(d *schema.ResourceData, meta interfa
 }
 
 func resourceAliyunEssInstanceRefreshRead(d *schema.ResourceData, meta interface{}) error {
+	return resourceAliyunEssInstanceRefreshReadWithContext(context.Background(), d, meta)
+}
 
+func resourceAliyunEssInstanceRefreshReadContext(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
+	if err := resourceAliyunEssInstanceRefreshReadWithContext(ctx, d, meta); err != nil {
+		return diag.FromErr(err)
+	}
+	return nil
+}
+
+func resourceAliyunEssInstanceRefreshReadWithContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
-	var object map[string]interface{}
-	var err error
-	object, err = essService.DescribeEssInstanceRefresh(d.Id())
+	id := d.Id()
+	readCtx, cancel := context.WithTimeout(ctx, instanceRefreshDescribeReadBudget)
+	defer cancel()
+	object, err := helper.RetryWithPolicy(readCtx, instanceRefreshDescribeReadBudget, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return essService.DescribeInstanceRefreshWithContext(readCtx, id)
+	})
 
 	if err != nil {
-		if errs.NotFoundError(err) {
+		if instanceRefreshIsNotFoundError(err) {
 			d.SetId("")
 			return nil
 		}
@@ -213,6 +485,9 @@ func resourceAliyunEssInstanceRefreshRead(d *schema.ResourceData, meta interface
 	d.Set("scaling_group_id", object["ScalingGroupId"])
 
 	d.Set("status", object["Status"])
+	// The service does not report this provider-side bookkeeping attribute; keep the
+	// recorded value across refresh and materialize it on import so state stays stable.
+	_ = d.Set("unconfirmed_action", d.Get("unconfirmed_action"))
 	if object["MinHealthyPercentage"] != nil {
 		d.Set("min_healthy_percentage", object["MinHealthyPercentage"])
 	}
@@ -331,74 +606,226 @@ func resourceAliyunEssInstanceRefreshDelete(d *schema.ResourceData, meta interfa
 	return nil
 }
 
+// instanceRefreshActionConfigured reports whether the configuration
+// explicitly requests an action. The raw protocol configuration is preferred so
+// that a previously persisted action value in state never hides a legacy
+// status command; the merged state/config view is only a fallback for direct
+// schema diffs that carry no raw configuration.
+func instanceRefreshActionConfigured(d *schema.ResourceData) bool {
+	if d == nil {
+		return false
+	}
+	raw := d.GetRawConfig()
+	if !raw.IsNull() && raw.IsKnown() && raw.Type().IsObjectType() {
+		if !raw.Type().HasAttribute("action") {
+			return false
+		}
+		action := raw.GetAttr("action")
+		if action.IsNull() || !action.Type().Equals(cty.String) {
+			return false
+		}
+		if !action.IsKnown() {
+			// A computed action still declares that the configuration owns the
+			// command; keep status legs suppressed so it cannot produce a
+			// delayed second command.
+			return true
+		}
+		return action.AsString() != ""
+	}
+	action, ok := d.Get("action").(string)
+	return ok && action != ""
+}
+
+func instanceRefreshStatusDiffSuppress(_, oldValue, newValue string, d *schema.ResourceData) bool {
+	if oldValue == newValue {
+		return false
+	}
+	if !instanceRefreshStatusIsLegacyAction(newValue) {
+		// status is the service-reported task status. Configuring a read-only
+		// status value (including unknown or legacy values) is ignored so that
+		// it neither fails validation nor produces a diff. New commands are
+		// requested through the action attribute.
+		return true
+	}
+	// When action is configured, it is the only command source and status is
+	// treated as a read-only observation, so the legacy status value never
+	// produces a delayed command. Without action, legacy status values keep
+	// the historical behavior: any change from the observed status produces a
+	// plan diff and sends the request, and the service rejects it when the
+	// current task state does not allow the action.
+	return instanceRefreshActionConfigured(d)
+}
+
+// restoreTriggeredCommand keeps the previous command value in state when the
+// action request or its wait fails, so that re-applying the same configuration
+// sends the action again instead of being swallowed by the partial state
+// persisted on error.
+func restoreTriggeredCommand(d *schema.ResourceData, actionFromAttribute bool) {
+	if actionFromAttribute {
+		if old, _ := d.GetChange("action"); old != nil {
+			_ = d.Set("action", old)
+		}
+		return
+	}
+	if old, _ := d.GetChange("status"); old != nil {
+		_ = d.Set("status", old)
+	}
+}
+
 func resourceAliyunEssInstanceRefreshUpdate(d *schema.ResourceData, meta interface{}) error {
-	strs, _ := helper.ParseResourceId(d.Id(), 2)
-	scalingGroupId, instanceRefreshTaskId := strs[0], strs[1]
+	scalingGroupId, instanceRefreshTaskId, err := parseInstanceRefreshResourceId(d.Id())
+	if err != nil {
+		return err
+	}
 	client := meta.(*client.AliyunClient)
 	request := map[string]interface{}{
 		"ScalingGroupId":        scalingGroupId,
 		"RegionId":              client.RegionId,
 		"InstanceRefreshTaskId": instanceRefreshTaskId,
 	}
-	update := false
-	var status string
-	if d.HasChange("status") && (d.Get("status").(string) == "Cancelled" || d.Get("status").(string) == "RollbackSuccessful") {
-		status = d.Get("status").(string)
-		update = true
+	actionKey := ""
+	actionFromAttribute := false
+	if d.HasChange("action") {
+		if value, ok := d.Get("action").(string); ok && value != "" {
+			actionKey = value
+			actionFromAttribute = true
+		}
 	}
-	if update {
-		var raw map[string]interface{}
-		var err error
-		var operatorErr error
+	if actionKey == "" && d.HasChange("status") {
+		if value, ok := d.Get("status").(string); ok {
+			actionKey = instanceRefreshLegacyStatusActions[value]
+		}
+	}
+	if actionKey != "" {
+		unconfirmedAction, _ := d.Get("unconfirmed_action").(string)
+		opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+		defer cancel()
+		deadline, _ := opCtx.Deadline()
 		var action string
+		switch actionKey {
+		case "Cancel":
+			action = "CancelInstanceRefresh"
+		case "Rollback":
+			action = "RollbackInstanceRefresh"
+		case "Suspend":
+			action = "SuspendInstanceRefresh"
+		case "Resume":
+			action = "ResumeInstanceRefresh"
+		default:
+			restoreTriggeredCommand(d, actionFromAttribute)
+			return fmt.Errorf("unsupported instance refresh action: %s", actionKey)
+		}
+		target, pending, converged, failed, ok := instanceRefreshWaitStates(actionKey)
+		if !ok {
+			restoreTriggeredCommand(d, actionFromAttribute)
+			return fmt.Errorf("unsupported instance refresh action: %s", actionKey)
+		}
 		essService := EssService{client}
-		wait := helper.IncrementalWait(1*time.Second, 2*time.Second)
-		switch status {
-		case "Cancelled":
-			{
-				action = "CancelInstanceRefresh"
-				raw, operatorErr = client.RpcPost("Ess", "2014-08-28", action, nil, request, true)
-				err = retry.Retry(10*time.Minute, func() *retry.RetryError {
-					object, errQuery := essService.DescribeEssInstanceRefresh(d.Id())
-					if errQuery != nil {
-						return retry.NonRetryableError(err)
-					}
-					if object["Status"].(string) == "Cancelling" {
-						cancellingErr := errors.New(d.Id() + " is " + object["Status"].(string) + ",Please wait it")
-						wait()
-						return retry.RetryableError(cancellingErr)
-					}
-					return nil
-				})
+		settleActionFailure := func(operationErr error, timeoutMode bool) error {
+			outcome, status := reconcileInstanceRefreshActionFailure(essService, d.Id(), target, converged, failed)
+			if outcome == instanceRefreshFailureNotFound {
+				_ = d.Set("unconfirmed_action", "")
+				return resourceAliyunEssInstanceRefreshRead(d, meta)
 			}
-		case "RollbackSuccessful":
-			{
-				action = "RollbackInstanceRefresh"
-				raw, operatorErr = client.RpcPost("Ess", "2014-08-28", action, nil, request, true)
-				err = retry.Retry(10*time.Minute, func() *retry.RetryError {
-					object, errQuery := essService.DescribeEssInstanceRefresh(d.Id())
-					if errQuery != nil {
-						return retry.NonRetryableError(err)
-					}
-					if object["Status"].(string) == "RollbackInProgress" {
-						rollbackInProgressErr := errors.New(d.Id() + " is " + object["Status"].(string) + ",Please wait it")
-						wait()
-						return retry.RetryableError(rollbackInProgressErr)
-					}
-					if object["Status"].(string) == "RollbackFailed" {
-						rollbackInProgressErr := errors.New(d.Id() + " is RollbackFailed")
-						return retry.NonRetryableError(rollbackInProgressErr)
-					}
-					return nil
-				})
+			if timeoutMode {
+				switch outcome {
+				case instanceRefreshFailureConverged:
+					// A legal long-running action that already reached the requested target or
+					// a legal terminal state consumes the one-shot command instead of being
+					// restored for another resend.
+					_ = d.Set("unconfirmed_action", "")
+					return resourceAliyunEssInstanceRefreshRead(d, meta)
+				case instanceRefreshFailureTerminalFailed:
+					// The task reached an explicit terminal failure; re-sending the command
+					// cannot succeed, so consume it instead of restoring it.
+					_ = d.Set("unconfirmed_action", "")
+					return errs.WrapErrorf(fmt.Errorf("%w: %s is %s", errInstanceRefreshWaitFailed, d.Id(), status), errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+				}
+				restoreTriggeredCommand(d, actionFromAttribute)
+				// Record that the action was already sent so that a later rejection of the
+				// same action on a terminal task consumes the retry instead of looping.
+				_ = d.Set("unconfirmed_action", actionKey)
+				if errors.Is(operationErr, errInstanceRefreshWaitRead) {
+					return errs.WrapErrorf(operationErr, errs.DefaultErrorMsg, d.Id(), "DescribeInstanceRefreshes", errs.AlibabaCloudSdkGoERROR)
+				}
+				return errs.WrapErrorf(operationErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 			}
+			// The service rejected the command with a non-retryable business error.
+			// Report success only when the task already reached the requested target.
+			if outcome == instanceRefreshFailureConverged && status == target {
+				_ = d.Set("unconfirmed_action", "")
+				return resourceAliyunEssInstanceRefreshRead(d, meta)
+			}
+			switch {
+			case status == "":
+				// The task status could not be confirmed: restore the command so that
+				// re-applying the same configuration retries it. Keep the pending-attempt
+				// marker when this retry already answered a timed-out request.
+				restoreTriggeredCommand(d, actionFromAttribute)
+				if unconfirmedAction != actionKey {
+					_ = d.Set("unconfirmed_action", "")
+				}
+			case instanceRefreshStatusIsTerminal(status):
+				if unconfirmedAction == actionKey {
+					// This rejection answers an earlier timed-out attempt of the same
+					// action and the task already reached a terminal state; consume the
+					// command so the same configuration converges instead of resending forever.
+					_ = d.Set("unconfirmed_action", "")
+				} else {
+					// A fresh command rejected on a terminal task would otherwise be
+					// swallowed by the partial state; restore it so re-applying reports
+					// the rejection and retries the action.
+					restoreTriggeredCommand(d, actionFromAttribute)
+					_ = d.Set("unconfirmed_action", "")
+				}
+			default:
+				// The task is still pending; consume the command and surface the error.
+				_ = d.Set("unconfirmed_action", "")
+			}
+			if status != "" {
+				return errs.WrapErrorf(fmt.Errorf("%w: %s is %s", operationErr, d.Id(), status), errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
+			return errs.WrapErrorf(operationErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
+		writePolicy := helper.NonIdempotentWritePolicy().WithExtraCodes(
+			"InvalidOperation.Conflict",
+			"IDEMPOTENCE_PROCESSING",
+			"LastActivity.NotFinished",
+		)
+		raw, operatorErr := helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), writePolicy, func() (map[string]interface{}, error) {
+			if err := opCtx.Err(); err != nil {
+				return nil, err
+			}
+			return client.RpcPost("Ess", "2014-08-28", action, nil, request, false)
+		})
 		if operatorErr != nil {
-			return errs.WrapErrorf(operatorErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			switch {
+			case errors.Is(operatorErr, context.Canceled):
+				// A canceled operation never completed the request; keep the command for a retry.
+				restoreTriggeredCommand(d, actionFromAttribute)
+				return errs.WrapErrorf(operatorErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			case instanceRefreshIsTimeoutError(operatorErr):
+				return settleActionFailure(operatorErr, true)
+			case instanceRefreshIsActionRejection(operatorErr):
+				return settleActionFailure(operatorErr, false)
+			default:
+				// Authorization, parameter, throttling, and local client failures are
+				// surfaced directly and the previous command is restored for a later retry.
+				restoreTriggeredCommand(d, actionFromAttribute)
+				return errs.WrapErrorf(operatorErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
 		}
-		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		if err := waitInstanceRefreshStatus(opCtx, essService, d.Id(), target, pending, converged, failed, time.Until(deadline)); err != nil {
+			if errors.Is(err, errInstanceRefreshWaitNotFound) {
+				return resourceAliyunEssInstanceRefreshRead(d, meta)
+			}
+			if errors.Is(err, errInstanceRefreshWaitFailed) {
+				_ = d.Set("unconfirmed_action", "")
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
+			return settleActionFailure(err, true)
 		}
+		_ = d.Set("unconfirmed_action", "")
 		logs.AddDebug(action, raw, request, request)
 	}
 

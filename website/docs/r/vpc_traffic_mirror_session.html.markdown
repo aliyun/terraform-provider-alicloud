@@ -110,9 +110,9 @@ resource "alicloud_vpc_traffic_mirror_session" "default" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional, Bool) Whether to PreCheck only this request, value:
-  - **true**: sends a check request and does not create a mirror session. Check items include whether required parameters are filled in, request format, and restrictions. If the check fails, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
-  - **false** (default): Sends a normal request and directly creates a mirror session after checking.
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Defaults to `false`. Valid values:
+  - `true`: sends a check request and does not create a mirror session. Check items include whether required parameters are filled in, request format, and restrictions. If the check fails, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
+  - `false`: Sends a normal request and directly creates a mirror session after checking.
 * `enabled` - (Optional, Bool) Specifies whether to enable traffic mirror sessions. default to `false`.
 * `packet_length` - (Optional, ForceNew, Computed, Int, Available since v1.206.0) Maximum Transmission Unit (MTU).
 * `priority` - (Required, Int) The priority of the traffic mirror session. Valid values: `1` to `32766`. A smaller value indicates a higher priority. You cannot specify the same priority for traffic mirror sessions that are created in the same region with the same Alibaba Cloud account.

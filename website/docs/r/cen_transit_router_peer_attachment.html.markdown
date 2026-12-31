@@ -92,9 +92,9 @@ resource "alicloud_cen_transit_router_peer_attachment" "example" {
 
 The following arguments are supported:
 
-* `auto_publish_route_enabled` - (Optional, Bool) Specifies whether to enable the local Enterprise Edition transit router to automatically advertise the routes of the inter-region connection to the peer transit router. Valid values:
+* `auto_publish_route_enabled` - (Optional, Bool) Specifies whether to enable the local Enterprise Edition transit router to automatically advertise the routes of the inter-region connection to the peer transit router. Defaults to `false`. Valid values:
 
-  - `false` (default): no
+  - `false`: no
   - `true`: yes
 * `bandwidth` - (Optional, Int) The bandwidth value of the inter-region connection. Unit: Mbit/s.
 
@@ -112,11 +112,11 @@ The following arguments are supported:
 * `default_link_type` - (Optional, Computed, String, Available since v1.223.1) The default line type. Valid values: `Platinum`, `Gold`.
 Valid values: `Platinum` and `Gold`.
 Platinum is supported only when BandwidthType is set to DataTransfer.
-* `dry_run` - (Optional, Bool) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
-  - `false` (default): A normal request is sent, and a cross-region connection is created after the check is passed.
+* `dry_run` - (Optional, Bool) Whether to perform PreCheck on this request, including permissions and instance status verification. Defaults to `false`. Valid values:
+  - `false`: A normal request is sent, and a cross-region connection is created after the check is passed.
   - `true`: The check request is sent only for verification, and no cross-region connection is created. Check items include whether required parameters and request format are filled in. If the check does not pass, the corresponding error is returned. If the check is passed, the corresponding request ID is returned.
-* `force` - (Optional, Bool, Available since v2.7.0) Whether to forcibly delete the inter-region connection. The value is:
-  - `false` (default): before deleting the inter-region connection, check whether there are related resource dependencies, such as route table associations and route table propagations. If related dependencies exist, deletion is not allowed and the corresponding error is returned.
+* `force` - (Optional, Bool, Available since v2.7.0) Whether to forcibly delete the inter-region connection. Defaults to `false`. The value is:
+  - `false`: before deleting the inter-region connection, check whether there are related resource dependencies, such as route table associations and route table propagations. If related dependencies exist, deletion is not allowed and the corresponding error is returned.
   - `true`: When you delete an inter-region connection, all related dependencies are deleted by default.
 
   -> **NOTE:** This parameter configures deletion behavior and is only evaluated when Terraform attempts to destroy the resource. Changes to this parameter during updates are stored but have no immediate effect. Only a value that has been applied and stored in the state takes effect at destroy time: after adding or changing this parameter, run `terraform apply` first, and then run `terraform destroy` for the forced deletion to take effect.

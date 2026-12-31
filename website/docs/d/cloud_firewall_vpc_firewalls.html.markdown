@@ -31,7 +31,7 @@ output "alicloud_cfw_vpc_firewall_example_id" {
 
 The following arguments are supported:
 
-* `lang` - (Optional, String) The language type of the requested and received messages. Value:-**zh** (default): Chinese.-**en**: English.
+* `lang` - (Optional, String) The language type of the requested and received messages. Defaults to `zh`. Valid values: `zh`: Chinese, `en`: English.
 * `member_uid` - (Optional, String) The UID of the Alibaba Cloud member account.
 * `region_no` - (Optional, String) The region ID.
 * `status` - (Optional, String) The status of the VPC firewall. Supported values:

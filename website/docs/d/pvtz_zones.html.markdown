@@ -44,11 +44,11 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, String, Available since v1.107.0) The ID of the resource group to which the zone belongs.
 * `query_vpc_id` - (Optional, String, Available since v1.107.0) The ID of the VPC associated with the zone.
 * `query_region_id` - (Optional, String, Available since v1.107.0) The region ID of the virtual private cloud (VPC) associated with the zone.
-* `search_mode` - (Optional, String, Available since v1.107.0) The search mode. The value of Keyword is the search scope. Default value: `LIKE`. Valid values:
+* `search_mode` - (Optional, String, Available since v1.107.0) The search mode. The value of Keyword is the search scope. Defaults to `LIKE`. Valid values:
   - `LIKE`: Fuzzy search.
   - `EXACT`: Exact search.
-* `lang` - (Optional, String, Available since v1.107.0) The language of the response. Default value: `en`. Valid values: `en`, `zh`, `jp`.
-* `enable_details` -(Optional, Bool, Available since v1.107.0) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `lang` - (Optional, String, Available since v1.107.0) The language of the response. Defaults to `en`. Valid values: `en`, `zh`, `jp`.
+* `enable_details` -(Optional, Bool, Available since v1.107.0) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

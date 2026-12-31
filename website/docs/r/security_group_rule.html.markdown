@@ -79,8 +79,8 @@ The following arguments are supported:
 * `ip_protocol` - (Required, ForceNew, String) The transport layer protocol of the Security Group Rule. Valid values: `tcp`, `udp`, `icmp`, `icmpv6`, `gre`, `all`.
 
   -> **NOTE:** From version 1.262.0, `ip_protocol` can be set to `icmpv6`.
-* `policy` - (Optional, ForceNew, String) The action of the Security Group Rule that determines whether to allow inbound access. Default value: `accept`. Valid values: `accept`, `drop`.
-* `priority` - (Optional, ForceNew, Int) The priority of the Security Group Rule. Default value: `1`. Valid values: `1` to `100`.
+* `policy` - (Optional, ForceNew, String) The action of the Security Group Rule that determines whether to allow inbound access. Defaults to `accept`. Valid values: `accept`, `drop`.
+* `priority` - (Optional, ForceNew, Int) The priority of the Security Group Rule. Defaults to `1`. Valid values: `1` to `100`.
 * `cidr_ip` - (Optional, ForceNew, String) The target IPv4 CIDR address range. Other supported formats include 10.159.6.18/12. Only IPv4 is supported. The value must be a single IPv4 address or CIDR block, without leading or trailing whitespace or a trailing comma; a comma or whitespace separated list of CIDRs is rejected by the provider during plan because one rule carries exactly one CIDR — define one `alicloud_security_group_rule` resource per CIDR instead. At least one of `cidr_ip`, `ipv6_cidr_ip`, `source_security_group_id` and `prefix_list_id` must be specified.
 
   -> **NOTE:** This field has no default value; leaving it empty does not open traffic to all sources but instead fails with `MissingParameter.Source` (ingress) or `MissingParameter.Dest` (egress). To allow all IPv4 traffic, set `cidr_ip = "0.0.0.0/0"` explicitly.

@@ -9,8 +9,8 @@ import (
 // alicloud root package; generation markers and original SDKv2 framework preserved.
 // alicloud_esa_site_environment is a native Framework-style resource already
 // living in this package; it stays registered here alongside the migrated types.
-// alicloud_esa_error_pages_redirect_rule is a Framework-native resource registered
-// through Resources.
+// alicloud_esa_error_pages_redirect_rule and alicloud_esa_user_waf_ruleset are
+// Framework-native resources registered through Resources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:     "ESA",
@@ -19,6 +19,40 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_esa_error_pages_redirect_rule",
 				Factory:  NewErrorPagesRedirectRuleResource,
+			},
+			{
+				TypeName: "alicloud_esa_routine_environment_variables",
+				Factory:  NewRoutineEnvironmentVariablesResource,
+			},
+			{
+				TypeName: "alicloud_esa_edge_container_app_image_secret",
+				Factory:  NewEdgeContainerAppImageSecretResource,
+			},
+			{
+				TypeName: "alicloud_esa_user_waf_ruleset",
+				Factory:  NewUserWafRulesetResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_esa_site_environments",
+				Factory:  NewSiteEnvironmentsDataSource,
+			},
+			{
+				TypeName: "alicloud_esa_routine_environment_variables",
+				Factory:  NewRoutineEnvironmentVariablesDataSource,
+			},
+			{
+				TypeName: "alicloud_esa_user_waf_rulesets",
+				Factory:  NewUserWafRulesetsDataSource,
+			},
+			{
+				TypeName: "alicloud_esa_waiting_room_preview_page",
+				Factory:  NewWaitingRoomPreviewPageDataSource,
+			},
+			{
+				TypeName: "alicloud_esa_error_pages_redirect_rules",
+				Factory:  NewErrorPagesRedirectRulesDataSource,
 			},
 		},
 		SDKResources: []conns.SDKResource{
@@ -84,12 +118,6 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_esa_routine_code_versions", Factory: dataSourceAliCloudEsaRoutineCodeVersions},
 			{TypeName: "alicloud_esa_sites", Factory: dataSourceAliCloudEsaSites},
 			{TypeName: "alicloud_esa_waf_rulesets", Factory: dataSourceAliCloudEsaWafRuleSets},
-		},
-		DataSources: []conns.DataSource{
-			{
-				TypeName: "alicloud_esa_site_environments",
-				Factory:  NewSiteEnvironmentsDataSource,
-			},
 		},
 	}
 }

@@ -76,6 +76,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
+* `cidrs` - (List, Available since v2.9.0) The IP addresses or CIDR blocks of the cloud service. If `host` is an IP address or a CIDR block, the value is the `host`. If `host` is a domain name, the values are the IP addresses resolved from the domain name.
 * `id` - The ID of the cloud service. It is formatted to `<cen_id>:<host_region_id>:<host>:<access_region_id>`.
 * `status` - (String) The status of the cloud service.
 

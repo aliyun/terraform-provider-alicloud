@@ -41,5 +41,11 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_nas_lifecycle_policies", Factory: dataSourceAlicloudNasLifecyclePolicies},
 			{TypeName: "alicloud_nas_data_flows", Factory: dataSourceAlicloudNasDataFlows},
 		},
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_nas_agentic_space", Factory: NewAgenticSpaceResource},
+		},
+		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_nas_agentic_spaces", Factory: NewAgenticSpacesDataSource},
+		},
 	}
 }

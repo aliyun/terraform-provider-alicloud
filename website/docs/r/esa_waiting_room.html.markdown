@@ -81,11 +81,11 @@ The following arguments are supported:
 * `cookie_name` - (Required, String) Custom Cookie name.
 * `custom_page_html` - (Optional, String) User-defined waiting room page content, when the waiting room type is custom type, you need to enter. The incoming content needs to be base64 encoded.
 * `description` - (Optional, String) Waiting room description.
-* `disable_session_renewal_enable` - (Optional, String) Disable session renewal. Value:
+* `disable_session_renewal_enable` - (Optional, String) Disable session renewal. Valid values:
   - `on`: open.
   - `off`: closed.
 * `host_name_and_path` - (Required, List) Host name and path. See [`host_name_and_path`](#host_name_and_path) below.
-* `json_response_enable` - (Optional, String) The JSON response. If the accept request header contains "application/json", JSON data is returned. Value:
+* `json_response_enable` - (Optional, String) The JSON response. If the accept request header contains "application/json", JSON data is returned. Valid values:
   - `on`: open.
   - `off`: closed.
 * `language` - (Optional, String) The language of the waiting room page. When the waiting room type is the default type, it needs to be passed in. The following types are supported:
@@ -93,21 +93,21 @@ The following arguments are supported:
   - `zhcn`: Simplified Chinese.
   - `zhhk`: Traditional Chinese.
 * `new_users_per_minute` - (Required, String) Number of new users per minute.
-* `queue_all_enable` - (Optional, String) All in line. Value:
+* `queue_all_enable` - (Optional, String) All in line. Valid values:
   - `on`: open.
   - `off`: closed.
-* `queuing_method` - (Required, String) Way of queuing. Value:
+* `queuing_method` - (Required, String) Way of queuing. Valid values:
   - `random`: random.
   - `fifo`: first in, first out.
   - `Passthrough`: through.
   - `Reject-all`: reject all.
-* `queuing_status_code` - (Required, String) Waiting room status code. Value:
+* `queuing_status_code` - (Required, String) Waiting room status code. Valid values:
   - `200`
   - `202`
   - `429`
 * `session_duration` - (Required, String) Session duration in minutes.
 * `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the [ListSites](https://help.aliyun.com/document_detail/2850189.html) interface.
-* `status` - (Required, String) Waiting room enabled status. Value:
+* `status` - (Required, String) Waiting room enabled status. Valid values:
   - `on`: Enable waiting room
   - `off`: Disabled waiting room
 * `total_active_users` - (Required, String) Total number of active users.

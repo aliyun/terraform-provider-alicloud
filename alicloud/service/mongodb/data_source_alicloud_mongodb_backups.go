@@ -174,8 +174,12 @@ func dataSourceAliCloudMongodbBackupRead(d *schema.ResourceData, meta interface{
 		result, _ := resp.([]interface{})
 		for _, v := range result {
 			item := v.(map[string]interface{})
+			backupID := item["BackupId"]
+			if backupID == nil || fmt.Sprint(backupID) == "" {
+				continue
+			}
 			if len(idsMap) > 0 {
-				if _, ok := idsMap[fmt.Sprint(request["DBInstanceId"], ":", item["BackupId"])]; !ok {
+				if _, ok := idsMap[fmt.Sprint(request["DBInstanceId"], ":", backupID)]; !ok {
 					continue
 				}
 			}
@@ -191,9 +195,13 @@ func dataSourceAliCloudMongodbBackupRead(d *schema.ResourceData, meta interface{
 	ids := make([]string, 0)
 	s := make([]map[string]interface{}, 0)
 	for _, objectRaw := range objects {
+		backupID := objectRaw["BackupId"]
+		if backupID == nil || fmt.Sprint(backupID) == "" {
+			continue
+		}
 		mapping := map[string]interface{}{}
 
-		mapping["id"] = fmt.Sprint(request["DBInstanceId"], ":", objectRaw["BackupId"])
+		mapping["id"] = fmt.Sprint(request["DBInstanceId"], ":", backupID)
 
 		mapping["backup_db_names"] = objectRaw["BackupDBNames"]
 		mapping["backup_download_url"] = objectRaw["BackupDownloadURL"]
@@ -205,7 +213,7 @@ func dataSourceAliCloudMongodbBackupRead(d *schema.ResourceData, meta interface{
 		mapping["backup_start_time"] = objectRaw["BackupStartTime"]
 		mapping["backup_end_time"] = objectRaw["BackupEndTime"]
 		mapping["status"] = objectRaw["BackupStatus"]
-		mapping["backup_id"] = objectRaw["BackupId"]
+		mapping["backup_id"] = backupID
 
 		if detailedEnabled := d.Get("enable_details"); !detailedEnabled.(bool) {
 			ids = append(ids, fmt.Sprint(mapping["id"]))
@@ -213,7 +221,7 @@ func dataSourceAliCloudMongodbBackupRead(d *schema.ResourceData, meta interface{
 			continue
 		}
 
-		id := fmt.Sprint(request["DBInstanceId"], ":", objectRaw["BackupId"])
+		id := fmt.Sprint(request["DBInstanceId"], ":", backupID)
 		mapping, err = dataSourceAliCloudMongodbBackupReadDescription(d, id, mapping, meta)
 		if err != nil {
 			return errs.WrapError(err)

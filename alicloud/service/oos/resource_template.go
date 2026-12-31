@@ -1,8 +1,11 @@
 package oos
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
+	"reflect"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
@@ -33,6 +36,10 @@ func ResourceTemplate() *schema.Resource {
 			"content": {
 				Type:     schema.TypeString,
 				Required: true,
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					equal, _ := helper.CompareJsonTemplateAreEquivalent(old, new)
+					return equal
+				},
 			},
 			"created_by": {
 				Type:     schema.TypeString,
@@ -99,6 +106,8 @@ func ResourceTemplate() *schema.Resource {
 
 func resourceAlicloudOosTemplateCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutCreate))
+	defer cancel()
 	var response map[string]interface{}
 	action := "CreateTemplate"
 	request := make(map[string]interface{})
@@ -139,13 +148,19 @@ func resourceAlicloudOosTemplateCreate(d *schema.ResourceData, meta interface{})
 	responseTemplate := response["Template"].(map[string]interface{})
 	d.SetId(fmt.Sprint(responseTemplate["TemplateName"]))
 
-	return resourceAlicloudOosTemplateRead(d, meta)
+	return resourceAlicloudOosTemplateTailRead(opCtx, d, meta)
 }
 
 func resourceAlicloudOosTemplateRead(d *schema.ResourceData, meta interface{}) error {
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutRead))
+	defer cancel()
+	return resourceAlicloudOosTemplateReadWithContext(opCtx, d, meta)
+}
+
+func resourceAlicloudOosTemplateReadWithContext(opCtx context.Context, d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	oosService := OosService{client}
-	object, err := oosService.DescribeOosTemplate(d.Id())
+	object, err := oosService.DescribeOosTemplateWithContext(opCtx, d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_oos_template oosService.DescribeOosTemplate Failed!!! %s", err)
@@ -156,11 +171,13 @@ func resourceAlicloudOosTemplateRead(d *schema.ResourceData, meta interface{}) e
 	}
 
 	d.Set("template_name", d.Id())
+	d.Set("auto_delete_executions", d.Get("auto_delete_executions"))
 	d.Set("created_by", object["CreatedBy"])
 	d.Set("created_date", object["CreatedDate"])
 	d.Set("description", object["Description"])
 	d.Set("has_trigger", object["HasTrigger"])
 	d.Set("share_type", object["ShareType"])
+	d.Set("content", object["Content"])
 	if v, ok := object["Tags"].(map[string]interface{}); ok {
 		d.Set("tags", tags.TagsToMap(v))
 	}
@@ -174,8 +191,19 @@ func resourceAlicloudOosTemplateRead(d *schema.ResourceData, meta interface{}) e
 	return nil
 }
 
+func resourceAlicloudOosTemplateTailRead(opCtx context.Context, d *schema.ResourceData, meta interface{}) error {
+	if err := opCtx.Err(); err != nil {
+		log.Printf("[WARN] alicloud_oos_template %s tail read skipped after write: operation budget exhausted (%v)", d.Id(), err)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetTemplate", errs.AlibabaCloudSdkGoERROR)
+	}
+	return resourceAlicloudOosTemplateReadWithContext(opCtx, d, meta)
+}
+
 func resourceAlicloudOosTemplateUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	operationDeadline := time.Now().Add(d.Timeout(schema.TimeoutUpdate))
+	opCtx, cancel := context.WithDeadline(context.Background(), operationDeadline)
+	defer cancel()
 	var err error
 	var response map[string]interface{}
 	update := false
@@ -222,7 +250,27 @@ func resourceAlicloudOosTemplateUpdate(d *schema.ResourceData, meta interface{})
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}
-	return resourceAlicloudOosTemplateRead(d, meta)
+	if d.HasChange("tags") {
+		expectedTags := tags.TagsToMap(d.Get("tags"))
+		errTagsNotConverged := errors.New("template tags have not converged")
+		policy := helper.DefaultReadPolicy().WithExtraRetryable(func(err error) bool {
+			return errors.Is(err, errTagsNotConverged)
+		})
+		err = helper.Retry(opCtx, time.Until(operationDeadline), policy, func() error {
+			object, err := NewOosService(client).DescribeOosTemplateNoRetry(d.Id())
+			if err != nil {
+				return err
+			}
+			if !reflect.DeepEqual(tags.TagsToMap(object["Tags"]), expectedTags) {
+				return fmt.Errorf("%w: template %s", errTagsNotConverged, d.Id())
+			}
+			return nil
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetTemplate", errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+	return resourceAlicloudOosTemplateTailRead(opCtx, d, meta)
 }
 
 func resourceAlicloudOosTemplateDelete(d *schema.ResourceData, meta interface{}) error {

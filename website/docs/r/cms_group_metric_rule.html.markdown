@@ -98,7 +98,7 @@ The following arguments are supported:
 * `no_effective_interval` - (Optional, String) The time window when the rule is inactive, for example `00:00-05:30`.
 * `interval` - (Optional, Computed, String) The alert detection interval in seconds, for example `"60"`. Cloud Monitor recommends matching `period` so each check has a new data point. A shorter detection interval can leave too few data points to trigger an alert. The [PutGroupMetricRule API](https://www.alibabacloud.com/help/en/cms/cloudmonitor-1-0/developer-reference/api-cms-2019-01-01-putgroupmetricrule) does not specify a separate numeric range for this parameter. Updating it does not recreate the rule. Omitting it retains the value returned by Cloud Monitor during refresh or import.
 * `period` - (Optional, Computed, Int) The metric reporting interval in seconds. Select a positive multiple of `60` supported by the metric. When omitted on creation, Cloud Monitor defaults to `300`.
-* `silence_time` - (Optional, Computed, Int) The mute period during which new alerts are not reported even if the alert trigger conditions are met. Unit: seconds. Default value: `86400`, which is equivalent to one day.
+* `silence_time` - (Optional, Computed, Int) The mute period during which new alerts are not reported even if the alert trigger conditions are met. Unit: seconds. Defaults to `86400`, which is equivalent to one day.
 * `webhook` - (Optional, String) A publicly reachable callback URL that accepts HTTP `POST` notifications.
 * `targets` - (Optional, Computed, Set, Available since v1.189.0) The information about the resource for which alerts are triggered. See [`targets`](#targets) below.
 * `escalations` - (Required, Set) Alarm level. See [`escalations`](#escalations) below.
@@ -124,9 +124,9 @@ The escalations supports the following:
 
 For each severity, choose `statistics` from the selected metric's metadata. For example, a metric may support `Average`, `Minimum`, and `Maximum`. The supported `comparison_operator` values are `GreaterThanOrEqualToThreshold`, `GreaterThanThreshold`, `LessThanOrEqualToThreshold`, `LessThanThreshold`, `NotEqualToThreshold`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, and `LessThanLastPeriod`.
 
-* `critical` - (Optional) The critical level. See [`critical`](#escalations-critical) below.
-* `info` - (Optional) The info level. See [`info`](#escalations-info) below.
-* `warn` - (Optional) The warn level. See [`warn`](#escalations-warn) below.
+* `critical` - (Optional, List) The critical level. See [`critical`](#escalations-critical) below.
+* `info` - (Optional, List) The info level. See [`info`](#escalations-info) below.
+* `warn` - (Optional, List) The warn level. See [`warn`](#escalations-warn) below.
 
 ---
 

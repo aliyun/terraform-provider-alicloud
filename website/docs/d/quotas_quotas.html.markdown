@@ -37,10 +37,10 @@ The following arguments are supported:
 * `quota_action_code` - (Optional, String) The quota action code.
 * `group_code` - (Optional, String) The group code.
 * `key_word` - (Optional, String) The key word.
-* `quota_category` - (Optional, String) The category of quota. Valid Values: `FlowControl` and `CommonQuota`, `WhiteListLabel`.
-* `sort_field` - (Optional, String) Cloud service ECS specification quota supports setting sorting fields. Valid Values: `TIME`, `TOTAL` and `RESERVED`.
-* `sort_order` - (Optional, String) Ranking of cloud service ECS specification quota support. Valid Values: `Ascending` and `Descending`.
-* `dimensions` - (Optional) The dimensions. See [`dimensions`](#dimensions) below.
+* `quota_category` - (Optional, String) The category of quota. Valid values: `FlowControl` and `CommonQuota`, `WhiteListLabel`.
+* `sort_field` - (Optional, String) Cloud service ECS specification quota supports setting sorting fields. Valid values: `TIME`, `TOTAL` and `RESERVED`.
+* `sort_order` - (Optional, String) Ranking of cloud service ECS specification quota support. Valid values: `Ascending` and `Descending`.
+* `dimensions` - (Optional, List) The dimensions. See [`dimensions`](#dimensions) below.
 
 ---
 

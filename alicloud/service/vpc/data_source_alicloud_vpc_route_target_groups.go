@@ -12,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -34,6 +35,11 @@ func DataSourceAliCloudVpcRouteTargetGroups() *schema.Resource {
 				Type:     schema.TypeList,
 				Elem:     &schema.Schema{Type: schema.TypeString},
 				Computed: true,
+			},
+			"ip_version": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validators.StringInSlice([]string{"IPv4", "DualStack"}, false),
 			},
 			"resource_group_id": {
 				Type:     schema.TypeString,
@@ -90,6 +96,10 @@ func DataSourceAliCloudVpcRouteTargetGroups() *schema.Resource {
 							Computed: true,
 						},
 						"create_time": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"ip_version": {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
@@ -217,6 +227,9 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 	if v, ok := d.GetOk("resource_group_id"); ok {
 		request["ResourceGroupId"] = v
 	}
+	if v, ok := d.GetOk("ip_version"); ok {
+		request["IpVersion"] = v
+	}
 	routeTargetMemberListMemberIdJsonPath, err := jsonpath.Get("$.member_id", d.Get("route_target_member_list"))
 	if err == nil {
 		request["MemberId"] = convert.ConvertToInterfaceArray(routeTargetMemberListMemberIdJsonPath)
@@ -249,11 +262,19 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		resp, _ := jsonpath.Get("$.RouteTargetGroups[*]", response)
-
-		result, _ := resp.([]interface{})
+		routeTargetGroupsRaw, ok := response["RouteTargetGroups"]
+		if !ok {
+			return errs.WrapErrorf(errs.Error("RouteTargetGroups is missing from the %s response", action), errs.FailedGetAttributeMsg, action, "$.RouteTargetGroups", response)
+		}
+		result, ok := routeTargetGroupsRaw.([]interface{})
+		if !ok {
+			return errs.WrapErrorf(errs.Error("unexpected %T for RouteTargetGroups in the %s response, expected an array", routeTargetGroupsRaw, action), errs.FailedGetAttributeMsg, action, "$.RouteTargetGroups", response)
+		}
 		for _, v := range result {
-			item := v.(map[string]interface{})
+			item, ok := v.(map[string]interface{})
+			if !ok {
+				return errs.WrapErrorf(errs.Error("unexpected %T for a RouteTargetGroups element in the %s response, expected an object", v, action), errs.FailedGetAttributeMsg, action, "$.RouteTargetGroups", response)
+			}
 			if nameRegex != nil && !nameRegex.MatchString(fmt.Sprint(item["RouteTargetGroupName"])) {
 				continue
 			}
@@ -265,11 +286,18 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 			objects = append(objects, item)
 		}
 
-		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
-			request["NextToken"] = nextToken
-		} else {
+		nextTokenRaw, ok := response["NextToken"]
+		if !ok {
 			break
 		}
+		nextToken, ok := nextTokenRaw.(string)
+		if !ok {
+			return errs.WrapErrorf(errs.Error("unexpected %T for NextToken in the %s response, expected a string", nextTokenRaw, action), errs.FailedGetAttributeMsg, action, "$.NextToken", response)
+		}
+		if nextToken == "" {
+			break
+		}
+		request["NextToken"] = nextToken
 	}
 
 	ids := make([]string, 0)
@@ -282,6 +310,7 @@ func dataSourceAliCloudVpcRouteTargetGroupRead(d *schema.ResourceData, meta inte
 
 		mapping["config_mode"] = objectRaw["ConfigMode"]
 		mapping["create_time"] = objectRaw["CreateTime"]
+		mapping["ip_version"] = objectRaw["IpVersion"]
 		// ListRouteTargetGroups does not return RegionId (it documents it but
 		// the backend omits it). A route target group is regional and is always
 		// queried in the client's region, so derive region_id from the client

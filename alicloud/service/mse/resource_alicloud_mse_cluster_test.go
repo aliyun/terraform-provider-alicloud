@@ -19,6 +19,7 @@ import (
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/stretchr/testify/assert"
 )
 
 func init() {
@@ -506,6 +507,100 @@ func TestAccAliCloudMSECluster_serverless(t *testing.T) {
 						"pub_network_flow":      "1",
 						"cluster_alias_name":    name,
 						"mse_version":           "mse_serverless",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestUnitAlicloudMSEClusterValidation(t *testing.T) {
+	resourceSchema := mse.ResourceMseCluster().Schema
+
+	validate := func(field, value string) []error {
+		s := resourceSchema[field]
+		if s.ValidateFunc == nil {
+			return nil
+		}
+		_, errs := s.ValidateFunc(value, field)
+		return errs
+	}
+
+	// cluster_specification is an extensible product specification checked by the service;
+	// only the empty value is rejected locally so an update cannot silently drop it.
+	for _, value := range []string{"Small.Platinum.x2", "Medium.Platinum.x1", "MSE_SC_1_2_60_c", "MSE_SC_SERVERLESS"} {
+		assert.Empty(t, validate("cluster_specification", value), "cluster_specification=%s", value)
+	}
+	assert.NotEmpty(t, validate("cluster_specification", ""), "cluster_specification empty")
+
+	for _, value := range []string{"mse_dev", "mse_basic", "mse_pro", "mse_serverless", "mse_platinum"} {
+		assert.Empty(t, validate("mse_version", value), "mse_version=%s", value)
+	}
+
+	// mse_version forces replacement, so a typo must still be rejected before plan.
+	assert.NotEmpty(t, validate("mse_version", "mse_unknown"), "mse_version=mse_unknown")
+
+	for _, value := range []string{"Eureka", "Nacos-Ans", "ZooKeeper"} {
+		assert.Empty(t, validate("cluster_type", value), "cluster_type=%s", value)
+	}
+
+	// cluster_type forces replacement, so a typo must still be rejected before plan.
+	assert.NotEmpty(t, validate("cluster_type", "Nacos"), "cluster_type=Nacos")
+
+	assert.True(t, resourceSchema["cluster_specification"].Required)
+	assert.False(t, resourceSchema["cluster_specification"].ForceNew)
+	assert.True(t, resourceSchema["mse_version"].ForceNew)
+	assert.True(t, resourceSchema["cluster_type"].ForceNew)
+}
+
+func TestAccAliCloudMSECluster_platinum(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_mse_cluster.default"
+	ra := acctest.ResourceAttrInit(resourceId, MseClusterMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return mse.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeMseCluster")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccMseCluster%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, MseClusterBasicdependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckMseClusterDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"cluster_specification": "Small.Platinum.x2",
+					"cluster_type":          "Nacos-Ans",
+					"cluster_version":       "NACOS_2_0_0",
+					"instance_count":        "3",
+					"net_type":              "privatenet",
+					"vswitch_id":            "${alicloud_vswitch.default.id}",
+					"pub_network_flow":      "1",
+					"cluster_alias_name":    name,
+					"mse_version":           "mse_platinum",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"cluster_specification": "Small.Platinum.x2",
+						"cluster_type":          "Nacos-Ans",
+						"cluster_version":       "NACOS_2_0_0",
+						"instance_count":        "3",
+						"net_type":              "privatenet",
+						"vswitch_id":            acctest.CHECKSET,
+						"pub_network_flow":      "1",
+						"cluster_alias_name":    name,
+						"mse_version":           "mse_platinum",
 					}),
 				),
 			},

@@ -62,8 +62,8 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, String) The ID of the Resource Group.
 * `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
 * `sort_field` - (Optional, String) The field used to sort the query results. Valid values: `Name`, `CreatedDate`.
-* `sort_order` - (Optional, String) The order in which the entries are sorted. Default value: `Descending`. Valid values: `Ascending`, `Descending`.
-* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `sort_order` - (Optional, String) The order in which the entries are sorted. Defaults to `Descending`. Valid values: `Ascending`, `Descending`.
+* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

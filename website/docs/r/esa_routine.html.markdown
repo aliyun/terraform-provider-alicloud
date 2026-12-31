@@ -66,8 +66,8 @@ The following arguments are supported:
 * `description` - (Optional, ForceNew, String) The description of the routine.
 * `has_assets` - (Optional, Computed, ForceNew, Bool, Available since v2.8.0) Specifies whether the routine contains Assets files. If not set, the value returned by the service is used. Changing this property forces a new resource to be created.
 * `code` - (Optional, String) The JavaScript source code of the routine. When set or changed, the code is uploaded as a new staging version and then committed into a formal code version. To manage the code from a local file, use the Terraform built-in `file()` function, e.g. `code = file("index.js")`.
-* `code_description` - (Optional, String) The description attached to the committed code version.
-* `deploy_env` - (Optional, String) The environment whose environment variables are bundled when committing the code version. Valid values: `staging`, `production`. If not set, no environment variables are bundled.
+* `code_description` - (Optional, Computed, String) The description attached to the committed code version. When omitted, the description of the latest committed code version is used. It can only be changed together with `code`.
+* `deploy_env` - (Optional, Computed, String) The environment whose environment variables are bundled when committing the code version. Valid values: `staging`, `production`. When omitted, the environment of the latest committed code version is used; no environment variables are bundled when neither is set. It can only be changed together with `code`.
 
 ## Attributes Reference
 

@@ -23,6 +23,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	natgateway "github.com/aliyun/terraform-provider-alicloud/alicloud/service/natgateway"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -902,6 +903,171 @@ func TestAccAliCloudNatGateway_PayByLcu(t *testing.T) {
 	})
 }
 
+// TestAccAliCloudNatGateway_defaultNatType reproduces the configuration from
+// GitHub #5747: a gateway created without nat_type used to fail with the
+// context-free PRICE.PRICING_PLAN_RESULT_NOT_FOUND / InvalidParameter because
+// the create request was priced as the discontinued Normal offering. The
+// create now defaults NatType to Enhanced, so the same configuration
+// succeeds, and an explicit "Normal" is rejected at plan time with the reason
+// instead of a server-side pricing refusal — both on a fresh create and on
+// the replacement a ForceNew change (the vpc_id change in the last step)
+// re-plans as a create. The PayByLcu variant of the same first create runs
+// in its own test below: appending internet_charge_type in a second step
+// whose first step may already read PayByLcu back does not guarantee a
+// second create, so each variant is a first create of its own.
+func TestAccAliCloudNatGateway_defaultNatType(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_nat_gateway.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayMap1)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return natgateway.NewVpcService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeNatGateway")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%snatgateway%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// An explicit "Normal" is rejected at plan time with the
+				// reason instead of reaching the server, where Normal is no
+				// longer sold. The plan error aborts the apply, so nothing
+				// from this step's configuration is created.
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_id":           "${alicloud_vpc.default.id}",
+					"nat_gateway_name": "${var.name}",
+					"vswitch_id":       "${alicloud_vswitch.default.id}",
+					"nat_type":         "Normal",
+				}),
+				ExpectError: regexp.MustCompile(`no longer sold`),
+			},
+			{
+				// The customer's configuration: no nat_type, vswitch_id set.
+				// The created gateway must be enhanced, not a Normal-priced
+				// pricing refusal. The config is written out by hand because
+				// the suite's config builder merges the per-step maps
+				// cumulatively: the nat_type the first step set would survive
+				// an omitted key here and re-trigger the plan rejection under
+				// test.
+				Config: fmt.Sprintf(`
+%[1]s
+resource "alicloud_nat_gateway" "default" {
+	vpc_id           = alicloud_vpc.default.id
+	vswitch_id       = alicloud_vswitch.default.id
+	nat_gateway_name = var.name
+}
+`, AliCloudNatGatewayBasicDependence0(name)),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"vpc_id":           acctest.CHECKSET,
+						"nat_gateway_name": name,
+						"nat_type":         "Enhanced",
+						"vswitch_id":       acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "force"},
+			},
+			{
+				// Rebuilding with an explicit "Normal": the vpc_id change is
+				// ForceNew, so the replacement is re-planned as a create and
+				// rejected with the reason there, before the existing
+				// enhanced gateway is destroyed. The plan error also aborts
+				// this step's apply, so the replacement vpc/vswitch are never
+				// created.
+				Config: fmt.Sprintf(`
+%[1]s
+resource "alicloud_vpc" "replacement" {
+	vpc_name   = "tf-testacc-replacement-%[2]d"
+	cidr_block = "192.168.0.0/16"
+}
+resource "alicloud_vswitch" "replacement" {
+	vpc_id       = alicloud_vpc.replacement.id
+	cidr_block   = "192.168.0.0/21"
+	zone_id      = data.alicloud_zones.default.zones.0.id
+	vswitch_name = "tf-testacc-replacement-%[2]d"
+}
+resource "alicloud_nat_gateway" "default" {
+	vpc_id           = alicloud_vpc.replacement.id
+	vswitch_id       = alicloud_vswitch.replacement.id
+	nat_gateway_name = var.name
+	nat_type         = "Normal"
+}
+`, AliCloudNatGatewayBasicDependence0(name), rand),
+				ExpectError: regexp.MustCompile(`no longer sold`),
+			},
+		},
+	})
+}
+
+// TestAccAliCloudNatGateway_payByLcuDefaultNatType is the second independent
+// first-create variant of GitHub #5747: a gateway created without nat_type
+// but with internet_charge_type = "PayByLcu", which only an enhanced gateway
+// supports. The create must be sent with NatType=Enhanced — the request body
+// is asserted by TestUnitNatGatewayCreateDefaultsNatTypeToEnhanced and its
+// PayByLcu companion — so the create no longer hits the
+// PayByLcu-only-enhanced InvalidParameter.
+func TestAccAliCloudNatGateway_payByLcuDefaultNatType(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_nat_gateway.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayMap1)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return natgateway.NewVpcService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeNatGateway")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%snatgateway%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"eu-central-1"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// The customer's second configuration: PayByLcu without
+				// nat_type, as a first create of its own rather than a
+				// second step that may not re-create anything.
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_id":               "${alicloud_vpc.default.id}",
+					"nat_gateway_name":     "${var.name}",
+					"vswitch_id":           "${alicloud_vswitch.default.id}",
+					"internet_charge_type": "PayByLcu",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"vpc_id":               acctest.CHECKSET,
+						"nat_gateway_name":     name,
+						"nat_type":             "Enhanced",
+						"vswitch_id":           acctest.CHECKSET,
+						"internet_charge_type": "PayByLcu",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "force"},
+			},
+		},
+	})
+}
+
 func TestAccAliCloudNatGateway_basic1(t *testing.T) {
 	t.Skipf("The PrePaid Nat Gateway has not supported any more.")
 	var v map[string]interface{}
@@ -1546,4 +1712,459 @@ func TestUnitAliCloudNatGatewayCreateTagsAndRetry(t *testing.T) {
 		assert.Equal(t, "ngw-mock", d.Id())
 		assert.Equal(t, 0, rec.deleteCalls)
 	})
+}
+
+// natGatewayUnitCreateCapture holds the CreateNatGateway request body the
+// recorder observed. It is a shared pointer rather than a plain map because
+// the dispatcher closure fills it after the helper has already returned: a
+// value return would hand the caller the nil snapshot taken at return time.
+type natGatewayUnitCreateCapture struct {
+	body map[string]interface{}
+}
+
+// natGatewayUnitCreateRecorder captures the outgoing CreateNatGateway body
+// while answering it and the reads that follow, mirroring the dispatcher
+// pattern of the retry tests above. No real network call is made.
+func natGatewayUnitCreateRecorder(t *testing.T, createErr error) (*natGatewayUnitCreateCapture, *gomonkey.Patches) {
+	t.Helper()
+	captured := &natGatewayUnitCreateCapture{}
+	patch := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, body map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		switch *action {
+		case "CreateNatGateway":
+			captured.body = make(map[string]interface{}, len(body))
+			for k, v := range body {
+				captured.body[k] = v
+			}
+			if createErr != nil {
+				return nil, createErr
+			}
+			return map[string]interface{}{"NatGatewayId": "ngw-default"}, nil
+		case "DescribeNatGateways":
+			return natGatewayUnitDescribeSingle("ngw-default"), nil
+		case "ListTagResources":
+			return map[string]interface{}{"TagResources": map[string]interface{}{"TagResource": []interface{}{}}}, nil
+		}
+		return map[string]interface{}{}, nil
+	})
+	return captured, patch
+}
+
+// A create without nat_type must be sent with NatType=Enhanced so the request
+// is not priced as the discontinued Normal offering, and with VSwitchId in the
+// body (GitHub #5747 repro).
+func TestUnitNatGatewayCreateDefaultsNatTypeToEnhanced(t *testing.T) {
+	p := acctest.Provider.ResourcesMap
+	resourceSchema := schema.InternalMap(p["alicloud_nat_gateway"].Schema)
+	rawClient := unitTestMockClient(t)
+
+	captured, patches := natGatewayUnitCreateRecorder(t, nil)
+	defer patches.Reset()
+
+	d, _ := resourceSchema.Data(nil, nil)
+	d.MarkNewResource()
+	for key, value := range map[string]interface{}{
+		"vpc_id":           "vpc-mock",
+		"vswitch_id":       "vsw-mock",
+		"nat_gateway_name": "tf-test-unit-natgateway",
+	} {
+		if err := d.Set(key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	err := p["alicloud_nat_gateway"].Create(d, rawClient)
+	assert.Nil(t, err)
+	assert.Equal(t, "ngw-default", d.Id())
+	assert.Equal(t, "Enhanced", captured.body["NatType"])
+	assert.Equal(t, "vsw-mock", captured.body["VSwitchId"])
+}
+
+// The PayByLcu variant of the same first create (the second configuration
+// from GitHub #5747) must carry NatType=Enhanced and InternetChargeType=
+// PayByLcu in the same request body: only an enhanced gateway supports
+// PayByLcu, so a request priced as Normal fails at the server.
+func TestUnitNatGatewayCreateSendsEnhancedWithPayByLcu(t *testing.T) {
+	p := acctest.Provider.ResourcesMap
+	resourceSchema := schema.InternalMap(p["alicloud_nat_gateway"].Schema)
+	rawClient := unitTestMockClient(t)
+
+	captured, patches := natGatewayUnitCreateRecorder(t, nil)
+	defer patches.Reset()
+
+	d, _ := resourceSchema.Data(nil, nil)
+	d.MarkNewResource()
+	for key, value := range map[string]interface{}{
+		"vpc_id":               "vpc-mock",
+		"vswitch_id":           "vsw-mock",
+		"nat_gateway_name":     "tf-test-unit-natgateway",
+		"internet_charge_type": "PayByLcu",
+	} {
+		if err := d.Set(key, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	err := p["alicloud_nat_gateway"].Create(d, rawClient)
+	assert.Nil(t, err)
+	assert.Equal(t, "ngw-default", d.Id())
+	assert.Equal(t, "Enhanced", captured.body["NatType"])
+	assert.Equal(t, "PayByLcu", captured.body["InternetChargeType"])
+	assert.Equal(t, "vsw-mock", captured.body["VSwitchId"])
+}
+
+// A create diff without nat_type must keep vswitch_id: the old suppression
+// matched an unset nat_type (Get returns "") and dropped vswitch_id from the
+// diff, so CreateNatGateway ran without VSwitchId.
+func TestUnitNatGatewayCreateDiffKeepsVswitchWithoutNatType(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":           "vpc-mock",
+		"vswitch_id":       "vsw-mock",
+		"nat_gateway_name": "tf-test-unit-natgateway",
+	})
+
+	diff, err := r.Diff(context.Background(), nil, config, rawClient)
+	assert.Nil(t, err)
+	if diff == nil {
+		t.Fatalf("expected a create diff, got none")
+	}
+	vswitchDiff := diff.Attributes["vswitch_id"]
+	if vswitchDiff == nil {
+		t.Fatalf("expected vswitch_id in the create diff, attributes: %#v", diff.Attributes)
+	}
+	assert.Equal(t, "vsw-mock", vswitchDiff.New)
+}
+
+// Creating with nat_type = "Normal" must be rejected at plan time instead of
+// reaching the server, where Normal is no longer sold.
+func TestUnitNatGatewayDiffRejectsNormalOnCreate(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":     "vpc-mock",
+		"vswitch_id": "vsw-mock",
+		"nat_type":   "Normal",
+	})
+
+	_, err := r.Diff(context.Background(), nil, config, rawClient)
+	if err == nil || !strings.Contains(err.Error(), "no longer sold") {
+		t.Fatalf("expected the create-with-Normal plan rejection, got: %v", err)
+	}
+}
+
+// Changing an existing enhanced gateway back to "Normal" is no longer
+// rejected at plan time: the create-time validation stays out of updates,
+// so the request reaches UpdateNatGatewayNatType and the server answers it
+// (Normal is discontinued server-side). The state here carries
+// "access_mode.#" (see the note above the unchanged-Normal test) so the
+// update plan is not mistaken for a replacement replay.
+func TestUnitNatGatewayDiffLeavesUpdateToNormalToTheServer(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	state := &terraform.InstanceState{
+		ID: "ngw-mock",
+		Attributes: map[string]string{
+			"id":            "ngw-mock",
+			"vpc_id":        "vpc-mock",
+			"nat_type":      "Enhanced",
+			"access_mode.#": "0",
+		},
+		RawConfig: cty.ObjectVal(map[string]cty.Value{
+			"vpc_id":   cty.StringVal("vpc-mock"),
+			"nat_type": cty.StringVal("Normal"),
+		}),
+	}
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":   "vpc-mock",
+		"nat_type": "Normal",
+	})
+
+	if _, err := r.SimpleDiff(context.Background(), state, config, rawClient); err != nil {
+		t.Fatalf("a downgrade request must be left to the server, not rejected at plan time, got: %v", err)
+	}
+	if _, err := r.Diff(context.Background(), state, config, rawClient); err != nil {
+		t.Fatalf("the legacy update diff must stay accepted at plan time too, got: %v", err)
+	}
+}
+
+// The mock states that keep an existing gateway unchanged carry
+// "access_mode.#": "0" because Read always writes the access_mode set, so a
+// refreshed state carries the count key. A hand-written state without it
+// makes the SDK plan the computed ForceNew set as NewComputed with
+// RequiresNew, which replays the whole diff without state (handleRequiresNew)
+// and turns these "existing gateway unchanged" scenarios into create-time
+// validation.
+
+// An existing Normal gateway that keeps nat_type untouched stays manageable:
+// the plan is not rejected, so its state can still be updated or destroyed.
+func TestUnitNatGatewayDiffKeepsExistingNormalUnchanged(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	state := &terraform.InstanceState{
+		ID: "ngw-mock",
+		Attributes: map[string]string{
+			"id":            "ngw-mock",
+			"vpc_id":        "vpc-mock",
+			"nat_type":      "Normal",
+			"access_mode.#": "0",
+		},
+	}
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":           "vpc-mock",
+		"nat_gateway_name": "tf-test-unit-natgateway",
+	})
+
+	diff, err := r.Diff(context.Background(), state, config, rawClient)
+	assert.Nil(t, err)
+	if diff != nil {
+		natTypeDiff := diff.Attributes["nat_type"]
+		if natTypeDiff != nil && natTypeDiff.RequiresNew {
+			t.Fatalf("an unchanged existing Normal gateway must not be planned for replacement: %#v", natTypeDiff)
+		}
+	}
+}
+
+// Creating a gateway that is (or defaults to) Enhanced without a vswitch must
+// fail at plan time with a message that names the vswitch: the server rejects
+// the same request at apply with a raw parameter error.
+func TestUnitNatGatewayDiffRequiresVswitchForEnhancedCreate(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":           "vpc-mock",
+		"nat_gateway_name": "tf-test-unit-natgateway",
+	})
+
+	_, err := r.Diff(context.Background(), nil, config, rawClient)
+	if err == nil || !strings.Contains(err.Error(), "`vswitch_id` is required") {
+		t.Fatalf("expected the enhanced-without-vswitch plan rejection, got: %v", err)
+	}
+}
+
+// natGatewayUnitUnknownValue mirrors the SDK's hcl2shim.UnknownVariableValue
+// sentinel (see the hcl2shimUnknownValue note on the SDK v2 provider shim): a
+// legacy ResourceConfig carrying it plans the attribute as NewComputed, which
+// is how vswitch_id = alicloud_vswitch.default.id reads during CustomizeDiff
+// when the vswitch is created in the same apply.
+const natGatewayUnitUnknownValue = "74D93920-ED26-11E3-AC10-0800200C9A66"
+
+// A vswitch_id that is not yet known at plan time — a reference to a vswitch
+// created in the same apply, the pattern the document examples use — must not
+// be rejected as a missing vswitch: GetOk reports it unset, so the plan
+// defers to the apply-time value instead of erroring the create.
+func TestUnitNatGatewayDiffDefersUnknownVswitchOnCreate(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":           "vpc-mock",
+		"vswitch_id":       natGatewayUnitUnknownValue,
+		"nat_gateway_name": "tf-test-unit-natgateway",
+	})
+
+	diff, err := r.Diff(context.Background(), nil, config, rawClient)
+	if err != nil {
+		t.Fatalf("an unknown vswitch_id must not plan-error the create, got: %v", err)
+	}
+	if diff != nil {
+		if vswitchDiff := diff.Attributes["vswitch_id"]; vswitchDiff == nil || !vswitchDiff.NewComputed {
+			t.Fatalf("the sentinel vswitch_id must plan as NewComputed, got: %#v", vswitchDiff)
+		}
+	}
+}
+
+// A ForceNew change replaces the gateway: an existing Normal gateway whose
+// vpc_id changed is a CreateNatGateway with an explicit Normal. Terraform
+// Core plans that replacement in two rounds (the "plan contains replace, so
+// re-plan against a null prior state" branch of node_resource_abstract_
+// instance.go): the first round keeps the old id — the create-time
+// validation deliberately stays out of it — and the re-planned create round
+// rejects the explicit Normal before the old gateway is destroyed. The
+// legacy flatmap path has no second Core round, so the SDK itself replays
+// the replacement diff without state (schemaMap.Diff's handleRequiresNew)
+// and lands on the same rejection.
+func TestUnitNatGatewayDiffRejectsNormalOnReplacement(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	state := &terraform.InstanceState{
+		ID: "ngw-mock",
+		Attributes: map[string]string{
+			"id":            "ngw-mock",
+			"vpc_id":        "vpc-old",
+			"nat_type":      "Normal",
+			"access_mode.#": "0",
+		},
+		RawConfig: cty.ObjectVal(map[string]cty.Value{
+			"vpc_id":     cty.StringVal("vpc-new"),
+			"vswitch_id": cty.StringVal("vsw-mock"),
+			"nat_type":   cty.StringVal("Normal"),
+		}),
+	}
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":     "vpc-new",
+		"nat_type":   "Normal",
+		"vswitch_id": "vsw-mock",
+	})
+
+	// The first round: the plan keeps the old id and must not error — the
+	// replacement is still only proposed there.
+	diff, err := r.SimpleDiff(context.Background(), state, config, rawClient)
+	if err != nil {
+		t.Fatalf("the first replacement round keeps the old id and must not error, got: %v", err)
+	}
+	if vpcDiff := diff.Attributes["vpc_id"]; vpcDiff == nil || !vpcDiff.RequiresNew {
+		t.Fatalf("expected the vpc_id change to plan a replacement, got: %#v", vpcDiff)
+	}
+
+	// The re-planned create round Core runs for the replacement: a null
+	// prior state, exactly like a fresh create.
+	if _, err := r.SimpleDiff(context.Background(), nil, config, rawClient); err == nil || !strings.Contains(err.Error(), "no longer sold") {
+		t.Fatalf("expected the re-planned replacement create to be rejected, got: %v", err)
+	}
+
+	// The legacy flatmap Diff replays the replacement without state and
+	// reports the same rejection in one call.
+	if _, err := r.Diff(context.Background(), state, config, rawClient); err == nil || !strings.Contains(err.Error(), "no longer sold") {
+		t.Fatalf("expected the legacy replacement replay to be rejected, got: %v", err)
+	}
+}
+
+// An existing Normal gateway whose configuration omits nat_type (it is
+// Optional+Computed) and whose vpc_id changed plans a replacement. The first
+// round keeps the old id and the omitted nat_type simply inherits the
+// state's "Normal" there — an inherited value is not a request, so neither
+// the first round nor the re-planned create round rejects it. On the
+// re-planned create round (and on the legacy flatmap replay, which the SDK
+// runs without state) the omitted nat_type plans as computed, and the
+// replacement Create then sends the documented Enhanced default (see
+// TestUnitNatGatewayCreateDefaultsNatTypeToEnhanced). SimpleDiff is the
+// entry point the plugin protocol uses, with the raw configuration the
+// protocol attaches to the state (nat_type null: the attribute is omitted).
+func TestUnitNatGatewayDiffReplacementDefaultsOmittedNatTypeToEnhanced(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	state := &terraform.InstanceState{
+		ID: "ngw-mock",
+		Attributes: map[string]string{
+			"id":            "ngw-mock",
+			"vpc_id":        "vpc-old",
+			"nat_type":      "Normal",
+			"access_mode.#": "0",
+		},
+		RawConfig: cty.ObjectVal(map[string]cty.Value{
+			"vpc_id":     cty.StringVal("vpc-new"),
+			"vswitch_id": cty.StringVal("vsw-mock"),
+			"nat_type":   cty.NullVal(cty.String),
+		}),
+	}
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":     "vpc-new",
+		"vswitch_id": "vsw-mock",
+	})
+
+	// The first round: no rejection, the vpc_id change plans the
+	// replacement, and nat_type is untouched — it is not in the diff.
+	diff, err := r.SimpleDiff(context.Background(), state, config, rawClient)
+	if err != nil {
+		t.Fatalf("an omitted nat_type must not reject the replacement plan, got: %v", err)
+	}
+	if vpcDiff := diff.Attributes["vpc_id"]; vpcDiff == nil || !vpcDiff.RequiresNew {
+		t.Fatalf("expected the vpc_id change to plan a replacement, got: %#v", vpcDiff)
+	}
+	if natTypeDiff := diff.Attributes["nat_type"]; natTypeDiff != nil {
+		t.Fatalf("an omitted nat_type must not appear in the first-round replacement diff, got: %#v", natTypeDiff)
+	}
+
+	// The re-planned create round Core runs for the replacement: the
+	// omitted nat_type is planned as computed, not rejected.
+	replanDiff, err := r.SimpleDiff(context.Background(), nil, config, rawClient)
+	if err != nil {
+		t.Fatalf("the re-planned replacement create must not be rejected, got: %v", err)
+	}
+	if natTypeDiff := replanDiff.Attributes["nat_type"]; natTypeDiff == nil || !natTypeDiff.NewComputed {
+		t.Fatalf("the re-planned replacement must defer the omitted nat_type to the create, got: %#v", natTypeDiff)
+	}
+
+	// The legacy flatmap Diff replays the replacement without state and
+	// must not reject the omitted nat_type either.
+	legacyDiff, err := r.Diff(context.Background(), state, config, rawClient)
+	if err != nil {
+		t.Fatalf("the legacy replacement replay must not reject the omitted nat_type either, got: %v", err)
+	}
+	if natTypeDiff := legacyDiff.Attributes["nat_type"]; natTypeDiff == nil || !natTypeDiff.NewComputed {
+		t.Fatalf("the legacy replacement replay must defer the omitted nat_type to the create, got: %#v", natTypeDiff)
+	}
+}
+
+// A tainted gateway is rebuilt from its unchanged configuration, and Terraform
+// Core replans the rebuild as a create: it passes a null prior state to the
+// provider (the ObjectTainted branch of node_resource_abstract_instance.go
+// sets priorVal to null and only turns the result into a synthetic Replace
+// afterwards), so the diff runs the create-time validation and the rebuild of
+// a Normal gateway is rejected at plan time. The legacy flatmap path is the
+// one place the rejection cannot fire: with InstanceState.Tainted the SDK
+// (v2.40.1 helper/schema/schema.go, "if !result.DestroyTainted &&
+// customizeDiff != nil") skips CustomizeDiff entirely — resource.go documents
+// "Tainted resource: No runs (custom diff logic is skipped)" — so that path
+// stays accepted at plan time and the apply-time discontinued-offering error
+// guidance is the guard left for it.
+func TestUnitNatGatewayDiffTaintedNormalRebuild(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	// The unchanged configuration of the tainted Normal gateway.
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":   "vpc-mock",
+		"nat_type": "Normal",
+	})
+
+	// The replan Core requests for a tainted instance: the provider diffs
+	// against a null prior state, exactly like a create.
+	_, err := r.Diff(context.Background(), nil, config, rawClient)
+	if err == nil || !strings.Contains(err.Error(), "no longer sold") {
+		t.Fatalf("expected the tainted Normal rebuild to be rejected at plan time, got: %v", err)
+	}
+
+	// The legacy flatmap diff that carries Tainted=true skips CustomizeDiff,
+	// so the plan itself must not error; the raw server error returned by the
+	// rebuild Create is what guards that path.
+	taintedState := &terraform.InstanceState{
+		ID:      "ngw-mock",
+		Tainted: true,
+		Attributes: map[string]string{
+			"id":            "ngw-mock",
+			"vpc_id":        "vpc-mock",
+			"nat_type":      "Normal",
+			"access_mode.#": "0",
+		},
+	}
+	if _, err := r.Diff(context.Background(), taintedState, config, rawClient); err != nil {
+		t.Fatalf("the legacy tainted flatmap diff skips CustomizeDiff and must not error, got: %v", err)
+	}
+}
+
+// A gateway whose state nat_type stayed empty (the read could not fill it)
+// keeps the legacy vswitch_id suppression: surfacing the diff would only
+// drive an UpdateNatGatewayNatType with an empty NatType.
+func TestUnitNatGatewayDiffKeepsVswitchSuppressedWithoutNatType(t *testing.T) {
+	rawClient := unitTestMockClient(t)
+	r := acctest.Provider.ResourcesMap["alicloud_nat_gateway"]
+	state := &terraform.InstanceState{
+		ID: "ngw-mock",
+		Attributes: map[string]string{
+			"id":            "ngw-mock",
+			"vpc_id":        "vpc-mock",
+			"access_mode.#": "0",
+		},
+	}
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"vpc_id":           "vpc-mock",
+		"vswitch_id":       "vsw-mock",
+		"nat_gateway_name": "tf-test-unit-natgateway",
+	})
+
+	diff, err := r.Diff(context.Background(), state, config, rawClient)
+	assert.Nil(t, err)
+	if diff != nil && diff.Attributes["vswitch_id"] != nil {
+		t.Fatalf("vswitch_id must stay suppressed for an existing gateway with an empty state nat_type: %#v", diff.Attributes["vswitch_id"])
+	}
 }

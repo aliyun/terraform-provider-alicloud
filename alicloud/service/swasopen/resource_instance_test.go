@@ -41,6 +41,7 @@ func TestAccAliCloudSimpleApplicationServerInstance_basic0(t *testing.T) {
 					"image_id":       "${data.alicloud_simple_application_server_images.default.images.0.id}",
 					"period":         "1",
 					"data_disk_size": "100",
+					"force_delete":   "true",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -119,7 +120,7 @@ func TestAccAliCloudSimpleApplicationServerInstance_basic0(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"auto_renew_period", "period", "auto_renew", "data_disk_size", "password"},
+				ImportStateVerifyIgnore: []string{"auto_renew_period", "period", "auto_renew", "data_disk_size", "force_delete", "password"},
 			},
 		},
 	})
@@ -140,4 +141,66 @@ data "alicloud_simple_application_server_plans" "default" {
 }
 
 `, name)
+}
+
+// TestAccAliCloudSimpleApplicationServerInstance_prePaidForceDelete verifies
+// force_delete: a Subscription instance created with force_delete = true is
+// unsubscribed through the BSS refund API and released during destroy, and
+// CheckDestroy verifies cleanup.
+func TestAccAliCloudSimpleApplicationServerInstance_prePaidForceDelete(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_simple_application_server_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudSimpleApplicationServerInstanceMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return swasopen.NewSwasOpenService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeSimpleApplicationServerInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccswasinstance%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudSimpleApplicationServerInstanceBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+			acctest.PreCheckWithRegions(t, false, config.SimpleApplicationServerNotSupportRegions)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":      "Subscription",
+					"plan_id":           "${data.alicloud_simple_application_server_plans.default.plans.0.id}",
+					"instance_name":     name,
+					"image_id":          "${data.alicloud_simple_application_server_images.default.images.0.id}",
+					"period":            "1",
+					"data_disk_size":    "100",
+					"auto_renew":        "true",
+					"auto_renew_period": "1",
+					"force_delete":      "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"payment_type": "Subscription",
+						"force_delete": "true",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"plan_id": "${data.alicloud_simple_application_server_plans.default.plans.1.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair(resourceId, "plan_id", "data.alicloud_simple_application_server_plans.default", "plans.1.id"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "data_disk_size", "force_delete", "password", "period"},
+			},
+		},
+	})
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -2785,6 +2786,13 @@ func (s *EsaServiceV2) DescribeSiteDeliveryTaskWithTimeout(id string, timeout ti
 	if err := siteDeliveryTaskCheckTimeout(timeout); err != nil {
 		return nil, err
 	}
+	// helper.ClassifyRetryError returns server_5xx for plain InternalError (any HTTP status) after
+	// its higher-priority non-retryable guard, throttling and transient-infrastructure checks; for
+	// example, an HTTP 400 InternalError whose message embeds "code: 503" is transient-infrastructure.
+	// The extra predicate holds the transient 400 hint in the custom class for at most two Get
+	// attempts; once getAttempts reaches 2 the same error continues on the standard read
+	// server_5xx budget (2 retries), so a persistent hint costs 4 Gets and a plain InternalError
+	// not matched by those checks (for example "task not found") costs the standard 3 Gets.
 	getAttempts := 0
 	policy := helper.DefaultReadPolicy().WithExtraRetryable(func(err error) bool {
 		return siteDeliveryTaskTransientInternalError(err) && getAttempts < 2
@@ -2867,17 +2875,22 @@ func (s *EsaServiceV2) fetchSiteDeliveryTasksPage(siteId string, pageNumber int,
 	return response, nil
 }
 
-// siteDeliveryTaskListRetryable adds the service-specific transient 400 to DefaultReadPolicy;
-// standard throttling, infrastructure and 5xx classes remain owned by that policy.
-// GetSiteDeliveryTask uses the same narrow transient predicate for one retry before List fallback.
-// Read clears state on a typed NotFound or complete-List absence; persistent messages and other
-// 4xx reach the caller without being retried or mistaken for absence.
+// siteDeliveryTaskListRetryable promotes only the service-specific transient 400 InternalError
+// hint to the custom class on top of DefaultReadPolicy; throttling, infrastructure and 5xx
+// classes remain owned by that policy. GetSiteDeliveryTask applies the same predicate for at
+// most two Get attempts and then falls back to the shared server_5xx budget, so a plain 400
+// InternalError (for example "task not found") runs on the standard read budget and 4xx
+// outside the shared throttling, transient-infrastructure and server_5xx/InternalError retry
+// classes stay terminal. Read clears state only on a typed NotFound or a complete List absence,
+// never on a failed List.
 func siteDeliveryTaskListRetryable(err error) bool {
 	return siteDeliveryTaskTransientInternalError(err)
 }
 
 // siteDeliveryTaskTransientInternalError accepts only HTTP 400 with InternalError and the official
-// transient hint. ComplexError wrappers are traversed explicitly; same-text 5xx stay on standard budgets.
+// transient hint. ComplexError wrappers are traversed explicitly; same-text 5xx stay on standard
+// budgets, and a 400 InternalError without the hint is not matched here (the shared classifier
+// still owns it as server_5xx).
 func siteDeliveryTaskTransientInternalError(err error) bool {
 	for err != nil {
 		var sdkErr *tea.SDKError
@@ -3306,35 +3319,27 @@ func (s *EsaServiceV2) EsaScheduledPreloadExecutionStateRefreshFunc(id string, f
 // DescribeEsaKv <<< Encapsulated get interface for Esa Kv.
 
 func (s *EsaServiceV2) DescribeEsaKv(id string) (object map[string]interface{}, err error) {
+	return s.DescribeEsaKvWithTimeout(context.Background(), id, s.client.GetRetryTimeout(esaKvDefaultReadTimeout))
+}
+
+func (s *EsaServiceV2) DescribeEsaKvWithTimeout(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
+	action := "GetKv"
 	parts := strings.SplitN(id, ":", 2)
 	if len(parts) != 2 {
 		return object, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
 	}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	query["Key"] = parts[1]
-	query["Namespace"] = parts[0]
-	query["RegionId"] = client.RegionId
-	action := "GetKv"
+	query := map[string]interface{}{
+		"Key":       parts[1],
+		"Namespace": parts[0],
+		"RegionId":  client.RegionId,
+	}
+	request := make(map[string]interface{})
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcGet("ESA", "2024-09-10", action, query, request)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	response, err := esaKvRetry(ctx, timeout, esaKvReadPolicy, func(ctx context.Context) (map[string]interface{}, error) {
+		return client.RpcGetWithContext(ctx, "ESA", "2024-09-10", action, query, request)
 	})
-	logs.AddDebug(action, response, request)
+	logs.AddDebug(action, redactEsaKvSensitiveValue(response), redactEsaKvSensitiveValue(request))
 	if err != nil {
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
@@ -3513,8 +3518,8 @@ func (s *EsaServiceV2) EsaRoutineStateRefreshFunc(id string, field string, failS
 }
 
 // DescribeEsaRoutineLatestCodeVersion returns the most recent committed code
-// version of a routine, or an empty string if the routine has no code version yet.
-func (s *EsaServiceV2) DescribeEsaRoutineLatestCodeVersion(name string) (string, error) {
+// version of a routine, or nil if the routine has no code version yet.
+func (s *EsaServiceV2) DescribeEsaRoutineLatestCodeVersion(name string) (map[string]interface{}, error) {
 	client := s.client
 	action := "ListRoutineCodeVersions"
 	request := map[string]interface{}{
@@ -3538,25 +3543,34 @@ func (s *EsaServiceV2) DescribeEsaRoutineLatestCodeVersion(name string) (string,
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
-		return "", errs.WrapErrorf(err, errs.DefaultErrorMsg, name, action, errs.AlibabaCloudSdkGoERROR)
+		if errs.IsExpectedErrors(err, []string{"RoutineNotExist"}) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("Routine", name), errs.NotFoundMsg, response)
+		}
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, name, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	versions, err := jsonpath.Get("$.CodeVersions", response)
 	if err != nil {
-		return "", nil
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.CodeVersions", response)
 	}
 	result, ok := versions.([]interface{})
-	if !ok || len(result) == 0 {
-		return "", nil
+	if !ok {
+		if versions == nil {
+			return nil, nil
+		}
+		return nil, errs.WrapErrorf(fmt.Errorf("unexpected CodeVersions payload type %T", versions), errs.FailedGetAttributeMsg, action, "$.CodeVersions", response)
+	}
+	if len(result) == 0 {
+		return nil, nil
 	}
 	item, ok := result[0].(map[string]interface{})
 	if !ok {
-		return "", nil
+		return nil, errs.WrapErrorf(fmt.Errorf("unexpected CodeVersions item type %T", result[0]), errs.FailedGetAttributeMsg, action, "$.CodeVersions", response)
 	}
-	if v, ok := item["CodeVersion"]; ok {
-		return fmt.Sprint(v), nil
+	if _, ok := item["CodeVersion"]; !ok {
+		return nil, nil
 	}
-	return "", nil
+	return item, nil
 }
 
 // DescribeEsaRoutineCodeDeployment returns the current code deployment of a
@@ -4077,29 +4091,47 @@ func (s *EsaServiceV2) EsaOriginCaCertificateStateRefreshFunc(id string, field s
 // DescribeEsaOriginProtection <<< Encapsulated get interface for Esa OriginProtection.
 
 func (s *EsaServiceV2) DescribeEsaOriginProtection(id string) (object map[string]interface{}, err error) {
+	return s.DescribeEsaOriginProtectionWithTimeout(context.Background(), id, esaOriginProtectionDefaultReadTimeout)
+}
+
+func (s *EsaServiceV2) DescribeEsaOriginProtectionWithTimeout(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	query["SiteId"] = id
-
 	action := "GetOriginProtection"
+	if timeout <= 0 {
+		return object, errs.WrapErrorf(context.DeadlineExceeded, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	query := map[string]interface{}{"SiteId": id}
+	request := make(map[string]interface{})
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcGet("ESA", "2024-09-10", action, query, request)
+	opCtx := ctx
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		opCtx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
 
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	var lastErrMu sync.Mutex
+	var lastErr error
+	response, err := helper.RetryWithPolicy(opCtx, timeout, esaOriginProtectionReadPolicy, func() (map[string]interface{}, error) {
+		if err := opCtx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		resp, callErr := client.RpcGetWithContext(opCtx, "ESA", "2024-09-10", action, query, request)
+		if callErr != nil {
+			lastErrMu.Lock()
+			lastErr = callErr
+			lastErrMu.Unlock()
+		}
+		return resp, callErr
 	})
+	if err != nil && errors.Is(err, context.DeadlineExceeded) {
+		lastErrMu.Lock()
+		observed := lastErr
+		lastErrMu.Unlock()
+		if observed != nil {
+			err = fmt.Errorf("%w (last API error: %v)", err, observed)
+		}
+	}
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
@@ -4427,6 +4459,33 @@ func (s *EsaServiceV2) DescribeEsaWafRuleset(id string) (object map[string]inter
 	}
 
 	return response, nil
+}
+
+// DescribeEsaUserWafRuleset <<< Encapsulated get interface for Esa UserWafRuleset.
+// The resource id is `instance_id:ruleset_id`; the id format, Get call,
+// empty-object handling and not-exist business codes all come from the shared
+// getUserWafRuleset helper, so this test-harness entry and the resource
+// Read/Delete paths use one implementation and one NotFound mapping.
+func (s *EsaServiceV2) DescribeEsaUserWafRuleset(id string) (object map[string]interface{}, err error) {
+	instanceId, rulesetId, ok := splitUserWafRulesetId(id)
+	if !ok {
+		return nil, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected `instance_id:ruleset_id`", id))
+	}
+	object, err = getUserWafRuleset(context.Background(), s.client, instanceId, rulesetId, time.Minute)
+	if err != nil {
+		// The not-exist business codes mean "gone", same as in the resource
+		// Read/Delete paths; without this branch CheckDestroy would treat a
+		// successfully deleted ruleset as a hard error if Get answers with a
+		// business code instead of 200-plus-empty.
+		if errs.IsExpectedErrors(err, userWafRulesetNotExistCodes) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("UserWafRuleset", id), errs.NotFoundMsg, err)
+		}
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "GetUserWafRuleset", errs.AlibabaCloudSdkGoERROR)
+	}
+	if object == nil {
+		return nil, errs.WrapErrorf(errs.NotFoundErr("UserWafRuleset", id), errs.NotFoundMsg, map[string]interface{}{})
+	}
+	return object, nil
 }
 
 func (s *EsaServiceV2) EsaWafRulesetStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

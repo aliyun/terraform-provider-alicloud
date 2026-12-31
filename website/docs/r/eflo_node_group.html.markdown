@@ -203,7 +203,7 @@ The following arguments are supported:
 * `az` - (Required, ForceNew, String) Az
 * `cluster_id` - (Required, ForceNew, String) Cluster ID
 * `file_system_mount_enabled` - (Optional, Bool, Available since v2.4.0) Whether to enable file system mounting.
-* `ignore_failed_node_tasks` - (Optional, Bool) Whether to allow skipping failed nodes. Default value: `False`
+* `ignore_failed_node_tasks` - (Optional, Bool) Whether to allow skipping failed nodes. Defaults to `False`.
 * `image_id` - (Required, String) Image ID. You can modify the image ID since v1.252.0.
 * `ip_allocation_policy` - (Optional, List) IP address combination policy: only one policy type can be selected for each policy, and multiple policies can be combined. See [`ip_allocation_policy`](#ip_allocation_policy) below. **Note: The parameter is immutable after resource creation.** It is a create-time input that this resource does not read back or reconcile afterwards; a change to this argument is not applied to an existing node group.
 * `key_pair_name` - (Optional, ForceNew, String, Available since v1.252.0) key pair name

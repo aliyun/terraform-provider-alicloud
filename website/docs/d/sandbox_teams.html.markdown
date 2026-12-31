@@ -40,12 +40,12 @@ output "team_ids" {
 
 The following arguments are supported:
 
-* `team_name` - (Optional) Filter by exact team name.
-* `resource_group_id` - (Optional) Filter by resource group ID.
-* `plan` - (Optional) Filter by plan. Valid values: `eco`, `std`, `pro`, `ent`.
-* `page_number` - (Optional) The page number. Defaults to `1`. When unset, the data source auto-paginates all results.
-* `page_size` - (Optional) The page size. Valid values: `1` to `100`. Defaults to `100`.
-* `output_file` - (Optional) Save the result to a file in JSON.
+* `team_name` - (Optional, String) Filter by exact team name.
+* `resource_group_id` - (Optional, String) Filter by resource group ID.
+* `plan` - (Optional, String) Filter by plan. Valid values: `eco`, `std`, `pro`, `ent`.
+* `page_number` - (Optional, Int) The page number. Defaults to `1`. When unset, the data source auto-paginates all results.
+* `page_size` - (Optional, Int) The page size. Valid values: `1` to `100`. Defaults to `100`.
+* `output_file` - (Optional, String) Save the result to a file in JSON.
 
 ## Attributes Reference
 
@@ -55,13 +55,13 @@ The following attributes are exported:
 * `ids` - A list of team IDs.
 * `total` - The total number of teams matching the filters.
 * `teams` - A list of Sandbox teams. Each element contains:
-  * `team_id` - UUID of the team.
-  * `team_name` - Name of the team.
-  * `description` - Description of the team.
-  * `plan` - Plan of the team.
-  * `resource_group_id` - Resource group ID.
-  * `status` - Status of the team.
-  * `created_time` - Creation time in RFC 3339 format.
-  * `user_id` - UUID of the creator.
-  * `read_only` - Whether the caller has read-only access.
-  * `allow_update_team_name` - Whether the team name can be updated.
+  - `team_id` - UUID of the team.
+  - `team_name` - Name of the team.
+  - `description` - Description of the team.
+  - `plan` - Plan of the team.
+  - `resource_group_id` - Resource group ID.
+  - `status` - Status of the team.
+  - `created_time` - Creation time in RFC 3339 format.
+  - `user_id` - UUID of the creator.
+  - `read_only` - Whether the caller has read-only access.
+  - `allow_update_team_name` - Whether the team name can be updated.

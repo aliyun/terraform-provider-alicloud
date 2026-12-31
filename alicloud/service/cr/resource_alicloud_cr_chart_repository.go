@@ -26,29 +26,39 @@ func resourceAlicloudCrChartRepository() *schema.Resource {
 		},
 		Schema: map[string]*schema.Schema{
 			"instance_id": {
-				Type:     schema.TypeString,
-				Required: true,
-				ForceNew: true,
+				Type:        schema.TypeString,
+				Required:    true,
+				ForceNew:    true,
+				Description: "The ID of the Container Registry instance.",
 			},
 			"repo_name": {
-				Type:     schema.TypeString,
-				Required: true,
-				ForceNew: true,
+				Type:        schema.TypeString,
+				Required:    true,
+				ForceNew:    true,
+				Description: "The name of the repository that you want to create.",
 			},
 			"repo_namespace_name": {
-				Type:     schema.TypeString,
-				Required: true,
-				ForceNew: true,
+				Type:        schema.TypeString,
+				Required:    true,
+				ForceNew:    true,
+				Description: "The name of the namespace.",
 			},
 			"repo_type": {
 				Type:         schema.TypeString,
 				Computed:     true,
 				Optional:     true,
 				ValidateFunc: validation.StringInSlice([]string{"PRIVATE", "PUBLIC"}, false),
+				Description:  "The default repository type. Valid values: `PUBLIC`,`PRIVATE`.",
+			},
+			"resource_group_id": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: "The ID of the resource group.",
 			},
 			"summary": {
-				Type:     schema.TypeString,
-				Optional: true,
+				Type:        schema.TypeString,
+				Optional:    true,
+				Description: "The summary about the repository.",
 			},
 		},
 	}
@@ -110,6 +120,7 @@ func resourceAlicloudCrChartRepositoryRead(d *schema.ResourceData, meta interfac
 	d.Set("repo_namespace_name", parts[1])
 	d.Set("instance_id", parts[0])
 	d.Set("repo_type", object["RepoType"])
+	d.Set("resource_group_id", object["ResourceGroupId"])
 	d.Set("summary", object["Summary"])
 	return nil
 }

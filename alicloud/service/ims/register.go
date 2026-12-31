@@ -32,6 +32,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_ims_user",
 				Factory:  NewUserResource,
 			},
+			{
+				TypeName: "alicloud_ims_external_application",
+				Factory:  NewExternalApplicationResource,
+			},
 		},
 	}
 }

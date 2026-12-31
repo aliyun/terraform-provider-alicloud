@@ -2,17 +2,21 @@
 package apig
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func ResourceSource() *schema.Resource {
@@ -23,6 +27,9 @@ func ResourceSource() *schema.Resource {
 		Delete: resourceSourceDelete,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
+		},
+		CustomizeDiff: func(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+			return validateSourceAuthorizeSecurityGroupRulesRawConfig(diff.GetRawConfig())
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
@@ -58,6 +65,35 @@ func ResourceSource() *schema.Resource {
 							Type:     schema.TypeString,
 							Optional: true,
 							ForceNew: true,
+						},
+						"authorize_security_group_rules": {
+							Type:     schema.TypeSet,
+							Optional: true,
+							ForceNew: true,
+							MinItems: 1,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"security_group_id": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ForceNew:     true,
+										ValidateFunc: validation.StringIsNotEmpty,
+									},
+									"port_ranges": {
+										Type:     schema.TypeSet,
+										Optional: true,
+										ForceNew: true,
+										MinItems: 1,
+										Elem:     &schema.Schema{Type: schema.TypeString, ValidateFunc: validation.StringIsNotEmpty},
+									},
+									"description": {
+										Type:         schema.TypeString,
+										Optional:     true,
+										ForceNew:     true,
+										ValidateFunc: validation.StringIsNotEmpty,
+									},
+								},
+							},
 						},
 					},
 				},
@@ -107,6 +143,54 @@ func ResourceSource() *schema.Resource {
 	}
 }
 
+func validateSourceAuthorizeSecurityGroupRulesRawConfig(rawConfig cty.Value) error {
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() {
+		return nil
+	}
+	k8sSourceInfo := rawConfig.GetAttr("k8s_source_info")
+	if k8sSourceInfo.IsNull() || !k8sSourceInfo.IsKnown() {
+		return nil
+	}
+	for iterator := k8sSourceInfo.ElementIterator(); iterator.Next(); {
+		_, sourceInfo := iterator.Element()
+		if sourceInfo.IsNull() || !sourceInfo.IsKnown() {
+			continue
+		}
+		rules := sourceInfo.GetAttr("authorize_security_group_rules")
+		if rules.IsNull() || !rules.IsKnown() {
+			continue
+		}
+		for ruleIterator := rules.ElementIterator(); ruleIterator.Next(); {
+			_, rule := ruleIterator.Element()
+			if rule.IsNull() {
+				return fmt.Errorf("k8s_source_info.authorize_security_group_rules must not contain an empty rule")
+			}
+			if !rule.IsKnown() {
+				continue
+			}
+			empty := true
+			for _, attribute := range []string{"security_group_id", "port_ranges", "description"} {
+				value := rule.GetAttr(attribute)
+				if !value.IsKnown() {
+					empty = false
+					break
+				}
+				if value.IsNull() {
+					continue
+				}
+				if value.Type() == cty.String && value.AsString() != "" || value.Type() != cty.String && value.LengthInt() > 0 {
+					empty = false
+					break
+				}
+			}
+			if empty {
+				return fmt.Errorf("k8s_source_info.authorize_security_group_rules must not contain an empty rule")
+			}
+		}
+	}
+	return nil
+}
+
 func resourceSourceCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
@@ -130,6 +214,30 @@ func resourceSourceCreate(d *schema.ResourceData, meta interface{}) error {
 		clusterId1, _ := jsonpath.Get("$[0].cluster_id", v)
 		if clusterId1 != nil && clusterId1 != "" {
 			k8sSourceConfig["clusterId"] = clusterId1
+		}
+		if v, ok := d.GetOk("k8s_source_info.0.authorize_security_group_rules"); ok {
+			authorizeSecurityGroupRules := make([]map[string]interface{}, 0)
+			for _, item := range v.(*schema.Set).List() {
+				if item == nil {
+					return fmt.Errorf("k8s_source_info.authorize_security_group_rules must not contain an empty rule")
+				}
+				rule := item.(map[string]interface{})
+				if rule["security_group_id"].(string) == "" && rule["description"].(string) == "" && len(rule["port_ranges"].(*schema.Set).List()) == 0 {
+					return fmt.Errorf("k8s_source_info.authorize_security_group_rules must not contain an empty rule")
+				}
+				ruleRequest := make(map[string]interface{})
+				if securityGroupId := rule["security_group_id"].(string); securityGroupId != "" {
+					ruleRequest["securityGroupId"] = securityGroupId
+				}
+				if portRanges := convert.ExpandStringList(rule["port_ranges"].(*schema.Set).List()); len(portRanges) > 0 {
+					ruleRequest["portRanges"] = portRanges
+				}
+				if description := rule["description"].(string); description != "" {
+					ruleRequest["description"] = description
+				}
+				authorizeSecurityGroupRules = append(authorizeSecurityGroupRules, ruleRequest)
+			}
+			k8sSourceConfig["authorizeSecurityGroupRules"] = authorizeSecurityGroupRules
 		}
 		if len(k8sSourceConfig) > 0 {
 			request["k8sSourceConfig"] = k8sSourceConfig
@@ -204,6 +312,9 @@ func resourceSourceRead(d *schema.ResourceData, meta interface{}) error {
 	}
 	if len(k8SSourceInfoRaw) > 0 {
 		k8SSourceInfoMap["cluster_id"] = k8SSourceInfoRaw["clusterId"]
+		if v, ok := d.GetOk("k8s_source_info.0.authorize_security_group_rules"); ok {
+			k8SSourceInfoMap["authorize_security_group_rules"] = v
+		}
 
 		k8SSourceInfoMaps = append(k8SSourceInfoMaps, k8SSourceInfoMap)
 	}

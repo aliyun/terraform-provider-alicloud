@@ -32,6 +32,15 @@ func dataSourceAliCloudCenTransitRouterRouteTablePropagations() *schema.Resource
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"transit_router_attachment_resource_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
+			"transit_router_attachment_resource_type": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validators.StringInSlice([]string{"VPC", "VBR", "TR", "VPN"}, false),
+			},
 			"status": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -87,6 +96,14 @@ func dataSourceAliCloudCenTransitRouterRouteTablePropagationsRead(d *schema.Reso
 
 	if v, ok := d.GetOk("transit_router_attachment_id"); ok {
 		request["TransitRouterAttachmentId"] = v
+	}
+
+	if v, ok := d.GetOk("transit_router_attachment_resource_id"); ok {
+		request["TransitRouterAttachmentResourceId"] = v
+	}
+
+	if v, ok := d.GetOk("transit_router_attachment_resource_type"); ok {
+		request["TransitRouterAttachmentResourceType"] = v
 	}
 
 	if v, ok := d.GetOk("status"); ok {

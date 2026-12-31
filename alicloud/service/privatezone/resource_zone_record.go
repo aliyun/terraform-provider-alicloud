@@ -36,10 +36,18 @@ func ResourceZoneRecord() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"line": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
 			"priority": {
-				Type:         schema.TypeInt,
-				Optional:     true,
-				ValidateFunc: validation.IntBetween(1, 99),
+				Type:     schema.TypeInt,
+				Optional: true,
+				// The service returns 0 for record types other than MX, so validation must
+				// accept the service-returned value for import and state round trips; MX
+				// priorities remain in the documented 1-99 range.
+				ValidateFunc: validation.IntBetween(0, 99),
 				Default:      1,
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					return d.Get("type").(string) != "MX"
@@ -107,6 +115,10 @@ func resourceZoneRecordCreate(d *schema.ResourceData, meta interface{}) error {
 	var err error
 	if v, ok := d.GetOk("lang"); ok {
 		request["Lang"] = v
+	}
+
+	if v, ok := d.GetOk("line"); ok {
+		request["Line"] = v
 	}
 
 	if v, ok := d.GetOk("priority"); ok {
@@ -182,6 +194,7 @@ func resourceZoneRecordRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("remark", object["Remark"])
 	d.Set("rr", object["Rr"])
 	d.Set("resource_record", object["Rr"])
+	d.Set("line", object["Line"])
 	d.Set("status", object["Status"])
 	ttlVal, err := convert.FormatInt(object["Ttl"])
 	if err != nil {
@@ -267,7 +280,7 @@ func resourceZoneRecordUpdate(d *schema.ResourceData, meta interface{}) error {
 			}
 			return nil
 		})
-		logs.AddDebug(action, response, request)
+		logs.AddDebug(action, response, setZoneRecordStatusReq)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
@@ -301,8 +314,17 @@ func resourceZoneRecordUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 	if !d.IsNewResource() && d.HasChange("ttl") {
 		update = true
-		updateZoneRecordReq["Ttl"] = d.Get("ttl")
 	}
+	if !d.IsNewResource() && d.HasChange("line") {
+		update = true
+	}
+	// UpdateZoneRecord applies its defaults (Line "default" and Ttl 60) when either parameter is
+	// omitted, so every call carries the record's current line and ttl to keep an in-place
+	// update from resetting them.
+	if v, ok := d.GetOk("line"); ok {
+		updateZoneRecordReq["Line"] = v
+	}
+	updateZoneRecordReq["Ttl"] = d.Get("ttl")
 	if update {
 		if _, ok := d.GetOk("lang"); ok {
 			updateZoneRecordReq["Lang"] = d.Get("lang")
@@ -323,7 +345,7 @@ func resourceZoneRecordUpdate(d *schema.ResourceData, meta interface{}) error {
 			}
 			return nil
 		})
-		logs.AddDebug(action, response, request)
+		logs.AddDebug(action, response, updateZoneRecordReq)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}

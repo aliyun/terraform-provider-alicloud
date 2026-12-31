@@ -40,6 +40,14 @@ func ServicePackage() conns.ServicePackage {
 		},
 		Resources: []conns.Resource{
 			{
+				TypeName: "alicloud_apig_consumer",
+				Factory:  NewConsumerResource,
+			},
+			{
+				TypeName: "alicloud_apig_consumer_authorization_rule",
+				Factory:  NewConsumerAuthorizationRuleResource,
+			},
+			{
 				TypeName: "alicloud_apig_consumer_group",
 				Factory:  NewConsumerGroupResource,
 			},
@@ -55,8 +63,17 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_apig_plugin_attachment",
 				Factory:  NewPluginAttachmentResource,
 			},
+			{TypeName: "alicloud_apig_operation", Factory: NewOperationResource},
 		},
 		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_apig_consumers",
+				Factory:  NewConsumersDataSource,
+			},
+			{
+				TypeName: "alicloud_apig_consumer_authorization_rules",
+				Factory:  NewConsumerAuthorizationRulesDataSource,
+			},
 			{
 				TypeName: "alicloud_apig_consumer_groups",
 				Factory:  NewConsumerGroupsDataSource,
@@ -66,9 +83,14 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewPolicyAttachmentsDataSource,
 			},
 			{
+				TypeName: "alicloud_apig_policy_class",
+				Factory:  NewPolicyClassDataSource,
+			},
+			{
 				TypeName: "alicloud_apig_plugin_attachments",
 				Factory:  NewPluginAttachmentsDataSource,
 			},
+			{TypeName: "alicloud_apig_operations", Factory: NewOperationsDataSource},
 		},
 	}
 }

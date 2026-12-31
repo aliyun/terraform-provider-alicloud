@@ -83,7 +83,7 @@ The following arguments are supported:
 
   - The name must be 1 to 255 characters in length, and can contain only letters, digits, hyphens (-), underscores (\_), periods (.), number signs (#), forward slashes (/), and at signs (@).
   - After the exchange is created, you cannot change its name. If you want to change its name, delete the exchange and create another exchange.
-* `exchange_type` - (Required, ForceNew, String) The Exchange type. Value:
+* `exchange_type` - (Required, ForceNew, String) The Exchange type. Valid values:
   - `DIRECT`: This type of Routing rule routes messages to a Queue whose Binding Key matches the Routing Key.
   - `TOPIC`: This type is similar to the DIRECT type. It uses Routing Key pattern matching and string comparison to route messages to the bound Queue.
   - `FANOUT`: This type of routing rule is very simple. It routes all messages sent to the Exchange to all queues bound to it, which is equivalent to the broadcast function.

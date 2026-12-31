@@ -22,9 +22,9 @@ Declare the cluster database whose Search engine AutoETL is managed by setting `
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) The ID of the PolarDB cluster the Search engine belongs to.
-* `db_name` - (Required, ForceNew) The database on the cluster whose Search AutoETL is managed.
-* `upgrade_policy` - (Optional) The Search version upgrade policy sent to UpgradeSearchVersion when the resource is created with a policy set or the attribute changes. The state records the last policy that was sent; removing the attribute from the configuration does not downgrade the version.
+* `db_cluster_id` - (Required, ForceNew, String) The ID of the PolarDB cluster the Search engine belongs to.
+* `db_name` - (Required, ForceNew, String) The database on the cluster whose Search AutoETL is managed.
+* `upgrade_policy` - (Optional, String) The Search version upgrade policy sent to UpgradeSearchVersion when the resource is created with a policy set or the attribute changes. The state records the last policy that was sent; removing the attribute from the configuration does not downgrade the version. For example, `Auto`; refer to the `UpgradePolicy` parameter of `UpgradeSearchVersion` for the accepted values.
 * `timeouts` - (Optional, Available since v2.4.0) See [timeouts](https://www.terraform.io/docs/configuration/blocks/resources/syntax.html#operation-timeouts).
 
 ## Attributes Reference

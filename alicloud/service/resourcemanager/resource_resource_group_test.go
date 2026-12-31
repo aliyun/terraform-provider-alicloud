@@ -764,12 +764,19 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 	// immediate, the call then waits out its backoff until the timeout ends
 	// and returns the last conflict error. Immediate return would mean the
 	// conflict was no longer retried; a much longer run would mean the
-	// timeout stopped bounding the loop.
+	// timeout stopped bounding the loop. The budget rides the resource's own
+	// Timeouts definition through the real d.Timeout code path: the small
+	// GetRetryTimeout method gets inlined under CI's default inlining, which
+	// silently defeats a gomonkey patch on it and leaks the 20-minute default.
+	deleteResource := *p["alicloud_resource_manager_resource_group"]
+	deleteTimeouts := &schema.ResourceTimeout{Delete: schema.DefaultTimeout(300 * time.Millisecond)}
+	if deleteResource.Timeouts != nil {
+		deleteTimeouts.Create = deleteResource.Timeouts.Create
+	}
+	deleteResource.Timeouts = deleteTimeouts
+	dTimeout := deleteResource.Data(dExisted.State())
 	timeoutAttempts := 0
-	patches = gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "GetRetryTimeout", func(_ *tfclient.AliyunClient, _ time.Duration) time.Duration {
-		return 300 * time.Millisecond
-	})
-	patches.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+	patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 		if *action == "DeleteResourceGroup" {
 			timeoutAttempts++
 			return failedResponseMock("DeleteConflict.ResourceGroup.ResourceCenterResource")
@@ -777,7 +784,7 @@ func TestUnitAliCloudResourceManagerResourceGroup(t *testing.T) {
 		return ReadMockResponse, nil
 	})
 	started := time.Now()
-	err = resourcemanager.ResourceResourceGroupDelete(dExisted, rawClient)
+	err = resourcemanager.ResourceResourceGroupDelete(dTimeout, rawClient)
 	elapsed := time.Since(started)
 	patches.Reset()
 	assert.NotNil(t, err)

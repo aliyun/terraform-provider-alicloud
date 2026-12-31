@@ -72,28 +72,33 @@ The following arguments are supported:
 
   -> **NOTE:** This attribute is invalid when the value of `pub_network_flow` is `0` and the value of `net_type` is `privatenet`.
 * `cluster_alias_name` - (Optional, Computed, String) The alias of MSE Cluster.
-* `cluster_specification` - (Required, String) The engine specification of MSE Cluster.
+* `cluster_specification` - (Required, String) The engine specification of MSE Cluster. The available specifications vary with `mse_version` and region; use the `QueryClusterSpecification` operation to query the specifications available in the target region. The following list covers known specifications and may not be exhaustive.
 
-  -> **NOTE:** From version 1.188.0, `cluster_specification` can be modified. If you were an international user, please use the specification version ending with `_200_c`.Valid values:
+  -> **NOTE:** From version 1.188.0, `cluster_specification` can be modified. If you were an international user, please use the specification version ending with `_200_c`. Valid values:
 
   - Professional Edition
-    - `MSE_SC_1_2_60_c`: 1C2G
-    - `MSE_SC_2_4_60_c`: 2C4G
-    - `MSE_SC_4_8_60_c`: 4C8G
-    - `MSE_SC_8_16_60_c`: 8C16G
-    - `MSE_SC_16_32_60_c`:16C32G
-    - `MSE_SC_1_2_200_c`: 1C2G
-    - `MSE_SC_2_4_200_c`: 2C4G
-    - `MSE_SC_4_8_200_c`: 4C8G
-    - `MSE_SC_8_16_200_c`: 8C16G
-    - `MSE_SC_16_32_200_c`:16C32G
+    * `MSE_SC_1_2_60_c`: 1C2G
+    * `MSE_SC_2_4_60_c`: 2C4G
+    * `MSE_SC_4_8_60_c`: 4C8G
+    * `MSE_SC_8_16_60_c`: 8C16G
+    * `MSE_SC_16_32_60_c`:16C32G
+    * `MSE_SC_1_2_200_c`: 1C2G
+    * `MSE_SC_2_4_200_c`: 2C4G
+    * `MSE_SC_4_8_200_c`: 4C8G
+    * `MSE_SC_8_16_200_c`: 8C16G
+    * `MSE_SC_16_32_200_c`:16C32G
   - Developer Edition
-    - `MSE_SC_1_2_60_c`: 1C2G
-    - `MSE_SC_2_4_60_c`: 2C4G
-    - `MSE_SC_1_2_200_c`: 1C2G
-    - `MSE_SC_2_4_200_c`: 2C4G
+    * `MSE_SC_1_2_60_c`: 1C2G
+    * `MSE_SC_2_4_60_c`: 2C4G
+    * `MSE_SC_1_2_200_c`: 1C2G
+    * `MSE_SC_2_4_200_c`: 2C4G
   - Serverless Edition
-    - `MSE_SC_SERVERLESS`: Available since v1.232.0
+    * `MSE_SC_SERVERLESS`: Available since v1.232.0
+  - Enterprise Edition (requires `mse_version = "mse_platinum"` and at least 3 nodes)
+    * `Small.Platinum.x2`
+    * `Medium.Platinum.x1`
+    * `Medium.Platinum.x2`
+    * `Large.Platinum.x1`
 * `cluster_type` - (Required, ForceNew, String) The type of MSE Cluster. Valid values: `Eureka`, `Nacos-Ans`, `ZooKeeper`.
 * `cluster_version` - (Required, ForceNew, String) The version of MSE Cluster. See [details](https://www.alibabacloud.com/help/en/mse/developer-reference/api-mse-2019-05-31-createcluster)
 * `version_code` - (Optional, Computed, String) The version code of MSE Cluster. You can keep the instance version up to date by setting the value to `LATEST` (Available since v1.257.0).
@@ -109,7 +114,7 @@ The following arguments are supported:
 * `pub_network_flow` - (Required from 1.173.0, String) The public network bandwidth.
 * `pub_slb_specification` - (Optional, String) The specification of public network SLB. Serverless Instance could ignore this parameter.
 * `vswitch_id` - (Optional, String) The id of VSwitch.
-* `mse_version` - (Optional, ForceNew, Computed, String, Available since v1.177.0) The version of MSE. Valid values: `mse_basic`, `mse_dev`, `mse_pro`, `mse_serverless`(Available since v1.232.0).
+* `mse_version` - (Optional, ForceNew, Computed, String, Available since v1.177.0) The version of MSE. Changing this value forces a new resource. Valid values: `mse_basic`, `mse_dev`, `mse_pro`, `mse_serverless`(Available since v1.232.0), `mse_platinum`.
 * `connection_type` - (Optional, ForceNew, Computed, String, Available since v1.183.0) The connection type. Valid values: `slb`,`single_eni`(Available since v1.232.0). If your region is one of `ap-southeast-6、us-west-1、eu-central-1、us-east-1、ap-southeast-1`,and your cluster's `mse_version` is `mse_dev`,please use `single_eni`.
 * `request_pars` - (Optional, String, Available since v1.183.0) The extended request parameters in the JSON format.
 * `vpc_id` - (Optional, Computed, String, Available since v1.185.0) The id of the VPC.

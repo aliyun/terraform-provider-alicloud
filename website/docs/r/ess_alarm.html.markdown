@@ -146,7 +146,7 @@ The following arguments are supported:
 * `evaluation_count` - (Optional, Int) The number of times that needs to satisfies comparison condition before transition into ALARM state. Defaults to `3`.
 * `cloud_monitor_group_id` - (Optional, Int) Defines the application group id defined by CMS which is assigned when you upload custom metric to CMS, only available for custom metirc.
 * `dimensions` - (Optional, Computed, Map) The dimension map for the alarm's associated metric. For all metrics, you can not set the dimension key as "`scaling_group`" or "userId", which is set by default, the second dimension for metric, such as "device" for "PackagesNetIn", need to be set by users. See [`dimensions`](#dimensions) below.
-* `expressions` - (Optional, Computed, Available since v1.225.1) Support multi alert rule. See [`expressions`](#expressions) below for details.
+* `expressions` - (Optional, Computed, List, Available since v1.225.1) Support multi alert rule. See [`expressions`](#expressions) below for details.
 * `expressions_logic_operator` - (Optional, Computed, String, Available since v1.225.1) The relationship between the trigger conditions in the multi-metric alert rule.
 
 ---
@@ -195,9 +195,9 @@ The following attributes are exported:
 * `id` - The id for ess alarm.
 * `state` - (Computed, String) The status of the event-triggered task. Valid values:
 
-- ALARM: The alert condition is met and an alert is triggered.
-- OK: The alert condition is not met.
-- INSUFFICIENT_DATA: Auto Scaling cannot determine whether the alert condition is met due to insufficient data.
+* ALARM: The alert condition is met and an alert is triggered.
+* OK: The alert condition is not met.
+* INSUFFICIENT_DATA: Auto Scaling cannot determine whether the alert condition is met due to insufficient data.
 
 ## Import
 

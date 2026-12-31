@@ -88,13 +88,13 @@ The following arguments are supported:
 * `bandwidth` - (Optional, Computed, Int) The bandwidth of the VPC peering connection. Unit: Mbit/s. The value must be an integer greater than 0. Before you specify this parameter, make sure that you create an inter-region VPC peering connection.
 * `description` - (Optional, Computed, String) The description of the VPC peering connection.
 The description must be 2 to 256 characters in length. The description must start with a letter but cannot start with `http://` or `https://`.
-* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Defaults to `false`. Valid values:
 
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
-  - `false` (default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
-* `force_delete` - (Optional, Bool, Available since v1.231.0) Specifies whether to forcefully delete the VPC peering connection. Valid values:
+  - `false`: performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
+* `force_delete` - (Optional, Bool, Available since v1.231.0) Specifies whether to forcefully delete the VPC peering connection. Defaults to `false`. Valid values:
 
-  - `false` (default): no.
+  - `false`: no.
   - `true`: yes. If you forcefully delete the VPC peering connection, the system deletes the routes that point to the VPC peering connection from the VPC route table.
 * `link_type` - (Optional, Computed, String, Available since v1.240.0) The link type of the VPC peering connection that you want to create. Valid values: `Platinum`, `Gold`, `Silver`.
   - Platinum.

@@ -29,6 +29,7 @@ output "alicloud_dbfs_auto_snap_shot_policy_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `ids` - (Optional, Computed, List) A list of Auto Snap Shot Policy IDs.
 * `name_regex` - (Optional, String) A regex string to filter results by Auto Snap Shot Policy name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
@@ -36,6 +37,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - (List) A list of Auto Snap Shot Policy IDs.
 * `names` - (List) A list of Auto Snap Shot Policy names.
 * `auto_snap_shot_policies` - A list of Auto Snap Shot Policy Entries.

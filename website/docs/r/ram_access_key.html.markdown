@@ -115,7 +115,7 @@ output "encrypted_secret" {
 
 The following arguments are supported:
 
-* `status` - (Optional, Computed, String) The status of the AccessKey. Value:
+* `status` - (Optional, Computed, String) The status of the AccessKey. Valid values:
   - `Active`: Activated.
   - `Inactive`: Disabled.
 * `user_name` - (Optional, ForceNew, String) The RAM user name.

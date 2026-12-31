@@ -443,7 +443,7 @@ func resourceRouteRead(d *schema.ResourceData, meta interface{}) error {
 
 	objectRaw, err := apigServiceV2.DescribeApigRoute(d.Id())
 	if err != nil {
-		if !d.IsNewResource() && errs.NotFoundError(err) {
+		if !d.IsNewResource() && errs.IsProviderNotFound(err) {
 			log.Printf("[DEBUG] Resource alicloud_apig_route DescribeApigRoute Failed!!! %s", err)
 			d.SetId("")
 			return nil

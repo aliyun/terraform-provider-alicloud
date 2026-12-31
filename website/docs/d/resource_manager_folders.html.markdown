@@ -44,7 +44,7 @@ The following arguments are supported:
 
   -> **NOTE:** If `parent_folder_id` is not set, the information of the first-level subfolders of the Root folder is queried.
 * `query_keyword` - (Optional, String, Available since v1.114.0) The keyword used for the query, such as a folder name. Fuzzy match is supported.
-* `enable_details` - (Optional, Bool, Available since v1.114.0) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `enable_details` - (Optional, Bool, Available since v1.114.0) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

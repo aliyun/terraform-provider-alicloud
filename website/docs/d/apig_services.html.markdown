@@ -53,7 +53,6 @@ resource "alicloud_apig_gateway" "defaultFsRKYn" {
   }
   vswitch {
     vswitch_id = alicloud_vswitch.defaultvswitch.id
-    name       = alicloud_vswitch.defaultvswitch.vswitch_name
   }
   zone_config {
     select_option = "Auto"
@@ -139,6 +138,7 @@ The services supports the following attributes:
 * `source_type` - (String) service source type, optional value is K8S/MSE_NACOS/FC3/SAE_K8S_SERVICE/VIP/DNS/AI.
 * `unhealthy_endpoints` - (List) Unhealthy endpoints.
 * `update_timestamp` - (Int) Update timestamp.
+* `use_socks5_proxy` - (Bool, Available since v2.8.0) Whether the service accesses backend services through your VPC. If the API does not return this value, the service keeps the historical egress rule and `use_socks5_proxy` is `false`.
 * `id` - (String) The ID of the resource supplied above.
 
 ---

@@ -82,6 +82,7 @@ The following arguments are supported:
 * `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String) The traffic mode of the ENI.
 * `source_dest_check` - (Optional, Bool) Whether to enable SourceDestCheck of the ENI.
 * `delete_on_release` - (Optional, Computed, Bool) Whether to delete the ENI when it is released.
+* `queue_pair_number` - (Optional, Computed, Int, Available since v2.9.0) The number of queues for the RDMA ENI.
 
 ## Attributes Reference
 

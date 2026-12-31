@@ -40,25 +40,25 @@ The following attributes are exported in addition to the arguments listed above:
 * `id` - The ID of the data source. It is a hash of the matched instance ids.
 * `ids` - The list of matched instance ids, sorted by instance id.
 * `instances` - The list of matched instances, sorted by instance id. Each element contains the following attributes:
-  * `instance_id` - The id of the HSM instance.
-  * `remark` - The remark of the HSM instance.
-  * `region_id` - The region the instance belongs to.
-  * `zone_id` - The zone the instance belongs to.
-  * `vendor` - The vendor of the instance.
-  * `device_type` - The device type of the instance.
-  * `pqc_enabled` - Whether the post-quantum cryptography feature is enabled.
-  * `tps_enabled` - Whether the TPS feature is enabled.
-  * `tenant_isolation_type` - The tenant isolation type of the instance: `vsm` or `hostedHsm`.
-  * `order_id` - The id of the purchase order.
-  * `is_trial` - Whether the instance is a trial instance.
-  * `vpc_id` - The id of the VPC the instance belongs to.
-  * `vswitch_id` - The id of the vSwitch the instance belongs to.
-  * `ip` - The IP address of the instance.
-  * `whitelist` - The IP whitelist of the instance.
-  * `create_time` - The purchase time of the instance in milliseconds since the epoch.
-  * `expire_time` - The expiry time of the instance in milliseconds since the epoch.
-  * `cluster_id` - The id of the cluster the instance is deployed in.
-  * `cluster_name` - The name of the cluster the instance is deployed in.
-  * `master` - Whether the instance is the master node of the cluster.
-  * `status` - The status of the instance.
-  * `kms_instance_id` - The id of the KMS instance the instance is bound to.
+  - `instance_id` - The id of the HSM instance.
+  - `remark` - The remark of the HSM instance.
+  - `region_id` - The region the instance belongs to.
+  - `zone_id` - The zone the instance belongs to.
+  - `vendor` - The vendor of the instance.
+  - `device_type` - The device type of the instance.
+  - `pqc_enabled` - Whether the post-quantum cryptography feature is enabled.
+  - `tps_enabled` - Whether the TPS feature is enabled.
+  - `tenant_isolation_type` - The tenant isolation type of the instance: `vsm` or `hostedHsm`.
+  - `order_id` - The id of the purchase order.
+  - `is_trial` - Whether the instance is a trial instance.
+  - `vpc_id` - The id of the VPC the instance belongs to.
+  - `vswitch_id` - The id of the vSwitch the instance belongs to.
+  - `ip` - The IP address of the instance.
+  - `whitelist` - The IP whitelist of the instance.
+  - `create_time` - The purchase time of the instance in milliseconds since the epoch.
+  - `expire_time` - The expiry time of the instance in milliseconds since the epoch.
+  - `cluster_id` - The id of the cluster the instance is deployed in.
+  - `cluster_name` - The name of the cluster the instance is deployed in.
+  - `master` - Whether the instance is the master node of the cluster.
+  - `status` - The status of the instance.
+  - `kms_instance_id` - The id of the KMS instance the instance is bound to.

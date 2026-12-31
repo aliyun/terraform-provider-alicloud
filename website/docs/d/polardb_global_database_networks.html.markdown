@@ -17,12 +17,33 @@ This data source provides the PolarDB Global Database Networks of the current Al
 Basic Usage
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
 
 data "alicloud_polardb_node_classes" "this" {
   db_type    = "MySQL"
   db_version = "8.0"
   pay_type   = "PostPaid"
   category   = "Normal"
+}
+
+locals {
+  gdn_node_class = "polar.mysql.x4.medium"
+  gdn_node_class_zones = [
+    for class in data.alicloud_polardb_node_classes.this.classes : class.zone_id if contains(
+      flatten([
+        for engine in class.supported_engines : [
+          for node in engine.available_resources : node.db_node_class
+        ]
+      ]),
+      local.gdn_node_class
+    )
+  ]
 }
 
 resource "alicloud_vpc" "default" {
@@ -33,7 +54,7 @@ resource "alicloud_vpc" "default" {
 resource "alicloud_vswitch" "default" {
   vpc_id       = alicloud_vpc.default.id
   cidr_block   = "172.16.0.0/24"
-  zone_id      = data.alicloud_polardb_node_classes.this.classes[0].zone_id
+  zone_id      = local.gdn_node_class_zones[0]
   vswitch_name = "terraform-example"
 }
 
@@ -42,13 +63,14 @@ resource "alicloud_polardb_cluster" "cluster" {
   db_version    = "8.0"
   pay_type      = "PostPaid"
   db_node_count = "2"
-  db_node_class = data.alicloud_polardb_node_classes.this.classes.0.supported_engines.0.available_resources.0.db_node_class
+  db_node_class = local.gdn_node_class
   vswitch_id    = alicloud_vswitch.default.id
 }
 
 resource "alicloud_polardb_global_database_network" "default" {
   db_cluster_id = alicloud_polardb_cluster.cluster.id
   description   = alicloud_polardb_cluster.cluster.id
+  gdn_version   = "1.0"
 }
 data "alicloud_polardb_global_database_networks" "ids" {
   ids = [alicloud_polardb_global_database_network.default.id]
@@ -96,6 +118,7 @@ The networks supports the following attributes:
 * `id` - (String) The ID of the Global Database Network.
 * `gdn_id` - (String) The ID of the Global Database Network.
 * `description` - (String) The description of the Global Database Network.
+* `gdn_version` - (String, Available since v2.8.0) The version of the Global Database Network.
 * `db_type` - (String) The type of the database engine. Only MySQL is supported.
 * `db_version` - (String) The version number of the database engine. Only the 8.0 version is supported.
 * `create_time` - (String) The time when the Global Database Network was created. The time is in the YYYY-MM-DDThh:mm:ssZ format. The time is displayed in UTC.
@@ -111,3 +134,9 @@ The db_clusters supports the following attributes:
 * `db_cluster_id` - (String) The ID of the PolarDB cluster.
 * `role` - (String) The role of the cluster.
 * `region_id` - (String) The region ID of the cluster.
+
+## Timeouts
+
+The `timeouts` block allows you to specify the timeout for certain actions:
+
+* `read` - (Defaults to 5 minutes, Available since v2.8.0) Used when querying Global Database Networks. The configured budget covers list pagination and detail reads; each stage uses only the remaining budget.

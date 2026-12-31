@@ -12,7 +12,7 @@ The `alicloud_realtime_compute_vvp_namespaces` data source provides a collection
 
 For information about the API and its fields, see [DescribeNamespaces](https://next.api.alibabacloud.com/document/foasconsole/2021-10-28/DescribeNamespaces).
 
--> **NOTE:** Available since v2.5.0.
+-> **NOTE:** Available since v2.9.0.
 
 -> **NOTE:** The data source reads every page returned by `DescribeNamespaces` before applying `name_regex`, so the result is complete regardless of how many namespaces the workspace holds.
 
@@ -75,6 +75,7 @@ The following attributes are exported in addition to the arguments listed above:
 ### `namespaces`
 
 The `namespaces` element supports the following:
+
 * `instance_id` - (String) The ID of the workspace that owns the namespace.
 * `namespace` - (String) The name of the namespace.
 * `status` - (String) The lifecycle state reported by the service, for example `CREATING`, `DELETING`, `MODIFYING`, `SUCCESS` or `FAILED`.
@@ -92,6 +93,7 @@ The `namespaces` element supports the following:
 ### `namespaces-resource_spec`
 
 The `resource_spec` element supports the following:
+
 * `cpu` - (Int) The number of CPU cores.
 * `memory_gb` - (Int) The memory size in GB.
 
@@ -100,6 +102,7 @@ The `resource_spec` element supports the following:
 ### `namespaces-guaranteed_resource_spec`
 
 The `guaranteed_resource_spec` element supports the following:
+
 * `cpu` - (Int) The number of CPU cores.
 * `memory_gb` - (Int) The memory size in GB.
 
@@ -108,6 +111,7 @@ The `guaranteed_resource_spec` element supports the following:
 ### `namespaces-elastic_resource_spec`
 
 The `elastic_resource_spec` element supports the following:
+
 * `cpu` - (Int) The number of CPU cores.
 * `memory_gb` - (Int) The memory size in GB.
 
@@ -116,6 +120,7 @@ The `elastic_resource_spec` element supports the following:
 ### `namespaces-resource_used`
 
 The `resource_used` element supports the following:
+
 * `cpu` - (Float) The used CPU cores.
 * `cu` - (Float) The used compute units.
 * `memory_gb` - (Float) The used memory size in GB.

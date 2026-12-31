@@ -5,13 +5,323 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
+
+func captureLaunchTemplateId(resourceId string, id *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		*id = rs.Primary.ID
+		return nil
+	}
+}
+
+func checkLaunchTemplateReplaced(resourceId string, id *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		if *id == "" {
+			return fmt.Errorf("previous launch template ID was not captured")
+		}
+		if rs.Primary.ID == *id {
+			return fmt.Errorf("launch template %q was not replaced", rs.Primary.ID)
+		}
+		*id = rs.Primary.ID
+		return nil
+	}
+}
+
+func checkLaunchTemplateNotReplaced(resourceId string, id *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		if *id != "" && rs.Primary.ID != *id {
+			return fmt.Errorf("launch template ID changed from %q to %q", *id, rs.Primary.ID)
+		}
+		*id = rs.Primary.ID
+		return nil
+	}
+}
+
+// createLaunchTemplateVersionOutOfBand creates a new template version directly
+// through the ECS API with values that the Terraform configuration does not
+// declare, simulating an out-of-band change on an existing template.
+func createLaunchTemplateVersionOutOfBand(resourceId string, eni map[string]string, trustedSystemMode string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		securityGroup, ok := s.RootModule().Resources["alicloud_security_group.default"]
+		if !ok || securityGroup.Primary == nil || securityGroup.Primary.ID == "" {
+			return fmt.Errorf("security group fixture not found in state")
+		}
+		vswitch, ok := s.RootModule().Resources["alicloud_vswitch.shareVswitch1"]
+		if !ok || vswitch.Primary == nil || vswitch.Primary.ID == "" {
+			return fmt.Errorf("vswitch fixture not found in state")
+		}
+		aliyunClient := acctest.Provider.Meta().(*client.AliyunClient)
+		request := map[string]interface{}{
+			"RegionId":           aliyunClient.RegionId,
+			"LaunchTemplateId":   rs.Primary.ID,
+			"LaunchTemplateName": rs.Primary.Attributes["launch_template_name"],
+			"Description":        rs.Primary.Attributes["description"],
+			"ImageId":            rs.Primary.Attributes["image_id"],
+			"NetworkType":        "vpc",
+			"SpotDuration":       "1",
+			"NetworkInterface": []interface{}{
+				map[string]interface{}{
+					"NetworkInterfaceName":        eni["name"],
+					"Description":                 eni["description"],
+					"PrimaryIpAddress":            eni["primary_ip"],
+					"SecurityGroupId":             securityGroup.Primary.ID,
+					"VSwitchId":                   vswitch.Primary.ID,
+					"DeleteOnRelease":             true,
+					"InstanceType":                eni["instance_type"],
+					"NetworkInterfaceTrafficMode": eni["network_interface_traffic_mode"],
+				},
+			},
+			"SecurityOptions": map[string]interface{}{
+				"TrustedSystemMode": trustedSystemMode,
+			},
+		}
+		response, err := aliyunClient.RpcPost("Ecs", "2014-05-26", "CreateLaunchTemplateVersion", nil, request, true)
+		if err != nil {
+			return fmt.Errorf("create out-of-band launch template version: %w", err)
+		}
+		if version := fmt.Sprint(response["LaunchTemplateVersionNumber"]); version == "1" || version == "" {
+			return fmt.Errorf("out-of-band launch template version did not advance: %v", response["LaunchTemplateVersionNumber"])
+		}
+		return nil
+	}
+}
+
+func checkLaunchTemplateNoInjectedOptionalFields(resourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		for key, value := range rs.Primary.Attributes {
+			if strings.HasPrefix(key, "network_interfaces.") &&
+				(strings.HasSuffix(key, ".instance_type") || strings.HasSuffix(key, ".network_interface_traffic_mode")) &&
+				value != "" {
+				return fmt.Errorf("unexpected read-back value for %s: %q", key, value)
+			}
+		}
+		if count := rs.Primary.Attributes["security_options.#"]; count != "" && count != "0" {
+			return fmt.Errorf("unexpected security_options read-back in state: count=%s", count)
+		}
+		return nil
+	}
+}
+
+func captureLaunchTemplateNetworkFixtureIds(securityGroupId, vswitchId *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		securityGroup, ok := s.RootModule().Resources["alicloud_security_group.default"]
+		if !ok || securityGroup.Primary == nil || securityGroup.Primary.ID == "" {
+			return fmt.Errorf("security group fixture not found in state")
+		}
+		vswitch, ok := s.RootModule().Resources["alicloud_vswitch.shareVswitch1"]
+		if !ok || vswitch.Primary == nil || vswitch.Primary.ID == "" {
+			return fmt.Errorf("vswitch fixture not found in state")
+		}
+		*securityGroupId = securityGroup.Primary.ID
+		*vswitchId = vswitch.Primary.ID
+		return nil
+	}
+}
+
+func captureLaunchTemplatePostUpdateEniDefaults(resourceId string, instanceType, trafficMode *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		service := ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+		object, err := service.DescribeLaunchTemplateVersions(rs.Primary.ID, rs.Primary.Attributes["latest_version_number"])
+		if err != nil {
+			return fmt.Errorf("describe post-update launch template version: %w", err)
+		}
+		launchTemplateData, ok := object["LaunchTemplateData"].(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("post-update LaunchTemplateData is missing")
+		}
+		*instanceType = ""
+		*trafficMode = ""
+		if networkInterfaces, ok := launchTemplateData["NetworkInterfaces"].(map[string]interface{}); ok {
+			if networkInterfaceList, ok := networkInterfaces["NetworkInterface"].([]interface{}); ok && len(networkInterfaceList) > 0 {
+				if networkInterface, ok := networkInterfaceList[0].(map[string]interface{}); ok {
+					if value, ok := networkInterface["InstanceType"]; ok && value != nil {
+						*instanceType = fmt.Sprint(value)
+					}
+					if value, ok := networkInterface["NetworkInterfaceTrafficMode"]; ok && value != nil {
+						*trafficMode = fmt.Sprint(value)
+					}
+				}
+			}
+		}
+		return nil
+	}
+}
+
+func checkLaunchTemplateImportState(eni map[string]string, securityGroupId, vswitchId *string, trustedSystemMode string, includeOutOfBand bool, defaultInstanceType, defaultTrafficMode *string) func([]*terraform.InstanceState) error {
+	return func(states []*terraform.InstanceState) error {
+		if len(states) != 1 || states[0] == nil {
+			return fmt.Errorf("expected one imported launch template state, got %d", len(states))
+		}
+		if securityGroupId == nil || vswitchId == nil || *securityGroupId == "" || *vswitchId == "" {
+			return fmt.Errorf("network fixture IDs were not captured before import")
+		}
+		if defaultInstanceType == nil || defaultTrafficMode == nil {
+			return fmt.Errorf("post-update ENI defaults were not captured")
+		}
+		attributes := states[0].Attributes
+		expectedSecurityGroupId := *securityGroupId
+		if value := eni["security_group_id"]; value != "" && !strings.Contains(value, "${") {
+			expectedSecurityGroupId = value
+		}
+		expectedVswitchId := *vswitchId
+		if value := eni["vswitch_id"]; value != "" && !strings.Contains(value, "${") {
+			expectedVswitchId = value
+		}
+		expected := map[string]string{
+			"description":                    eni["description"],
+			"name":                           eni["name"],
+			"primary_ip":                     eni["primary_ip"],
+			"security_group_id":              expectedSecurityGroupId,
+			"vswitch_id":                     expectedVswitchId,
+			"delete_on_release":              "true",
+			"instance_type":                  "",
+			"network_interface_traffic_mode": "",
+		}
+		if includeOutOfBand {
+			expected["instance_type"] = eni["instance_type"]
+			expected["network_interface_traffic_mode"] = eni["network_interface_traffic_mode"]
+		} else {
+			expected["instance_type"] = *defaultInstanceType
+			expected["network_interface_traffic_mode"] = *defaultTrafficMode
+		}
+		if got := attributes["network_interfaces.#"]; got != "1" {
+			return fmt.Errorf("imported network_interfaces count = %q, want 1", got)
+		}
+		actual := map[string]string{}
+		for attribute, value := range attributes {
+			if attribute == "network_interfaces.#" {
+				continue
+			}
+			parts := strings.Split(attribute, ".")
+			if len(parts) == 3 && parts[0] == "network_interfaces" && parts[2] != "%" {
+				actual[parts[2]] = value
+			}
+		}
+		for key, want := range expected {
+			if got := actual[key]; got != want {
+				return fmt.Errorf("imported network_interfaces.%s = %q, want %q", key, got, want)
+			}
+		}
+		for key := range actual {
+			if _, ok := expected[key]; !ok {
+				return fmt.Errorf("imported network_interfaces contains unexpected field %s=%q", key, actual[key])
+			}
+		}
+		if trustedSystemMode == "" {
+			if got := attributes["security_options.#"]; got != "" && got != "0" {
+				return fmt.Errorf("imported security_options count = %q, want no block after the full-snapshot update", got)
+			}
+			return nil
+		}
+		if got := attributes["security_options.#"]; got != "1" {
+			return fmt.Errorf("imported security_options count = %q, want 1", got)
+		}
+		if got := attributes["security_options.0.trusted_system_mode"]; got != trustedSystemMode {
+			return fmt.Errorf("imported trusted_system_mode = %q, want %q", got, trustedSystemMode)
+		}
+		if got := attributes["security_options.0.enable_secure_boot"]; got != "" && got != "false" {
+			return fmt.Errorf("imported enable_secure_boot = %q, want the unreadable field to stay absent or materialize as false", got)
+		}
+		return nil
+	}
+}
+
+func TestUnitAliCloudECSLaunchTemplateImportStateNormalization(t *testing.T) {
+	eni := map[string]string{
+		"name":                           "eth0",
+		"description":                    "hello1",
+		"primary_ip":                     "172.16.1.5",
+		"instance_type":                  "Primary",
+		"network_interface_traffic_mode": "Standard",
+	}
+	securityGroupId, vswitchId := "sg-test", "vsw-test"
+	postUpdateInstanceType, postUpdateTrafficMode := "", ""
+	checker := checkLaunchTemplateImportState(eni, &securityGroupId, &vswitchId, "vTPM", true, &postUpdateInstanceType, &postUpdateTrafficMode)
+	states := []*terraform.InstanceState{{
+		Attributes: map[string]string{
+			"network_interfaces.#":                                        "1",
+			"network_interfaces.123456789.%":                              "8",
+			"network_interfaces.123456789.description":                    "hello1",
+			"network_interfaces.123456789.name":                           "eth0",
+			"network_interfaces.123456789.primary_ip":                     "172.16.1.5",
+			"network_interfaces.123456789.security_group_id":              "sg-test",
+			"network_interfaces.123456789.vswitch_id":                     "vsw-test",
+			"network_interfaces.123456789.delete_on_release":              "true",
+			"network_interfaces.123456789.instance_type":                  "Primary",
+			"network_interfaces.123456789.network_interface_traffic_mode": "Standard",
+			"security_options.#":                                          "1",
+			"security_options.0.trusted_system_mode":                      "vTPM",
+			"security_options.0.enable_secure_boot":                       "false",
+		},
+	}}
+	if err := checker(states); err != nil {
+		t.Fatalf("normalized ImportStateCheck failed: %v", err)
+	}
+
+	literalEni := map[string]string{}
+	for key, value := range eni {
+		literalEni[key] = value
+	}
+	literalEni["security_group_id"] = "xxxx"
+	literalEni["vswitch_id"] = "xxxxxxx"
+	literalAttributes := map[string]string{}
+	for key, value := range states[0].Attributes {
+		literalAttributes[key] = value
+	}
+	literalAttributes["network_interfaces.123456789.security_group_id"] = "xxxx"
+	literalAttributes["network_interfaces.123456789.vswitch_id"] = "xxxxxxx"
+	literalChecker := checkLaunchTemplateImportState(literalEni, &securityGroupId, &vswitchId, "vTPM", true, &postUpdateInstanceType, &postUpdateTrafficMode)
+	if err := literalChecker([]*terraform.InstanceState{{Attributes: literalAttributes}}); err != nil {
+		t.Fatalf("literal ImportStateCheck failed: %v", err)
+	}
+
+	postUpdateInstanceType, postUpdateTrafficMode = "", ""
+	defaultAttributes := map[string]string{}
+	for key, value := range states[0].Attributes {
+		defaultAttributes[key] = value
+	}
+	delete(defaultAttributes, "network_interfaces.123456789.instance_type")
+	delete(defaultAttributes, "network_interfaces.123456789.network_interface_traffic_mode")
+	delete(defaultAttributes, "security_options.#")
+	delete(defaultAttributes, "security_options.0.trusted_system_mode")
+	delete(defaultAttributes, "security_options.0.enable_secure_boot")
+	defaultChecker := checkLaunchTemplateImportState(eni, &securityGroupId, &vswitchId, "", false, &postUpdateInstanceType, &postUpdateTrafficMode)
+	if err := defaultChecker([]*terraform.InstanceState{{Attributes: defaultAttributes}}); err != nil {
+		t.Fatalf("default ImportStateCheck failed: %v", err)
+	}
+}
 
 // collection-order: bypass security_group_ids -- pre-existing stock TypeList attribute outside this change
 
@@ -681,6 +991,16 @@ func TestAccAliCloudECSLaunchTemplateBasic1(t *testing.T) {
 	rand := tfacctest.RandInt()
 	name := fmt.Sprintf("tf-testaccLaunchTemplateBasic%v", rand)
 	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceLaunchTemplateConfigDependence1)
+	eni := map[string]string{
+		"name":              "eth0",
+		"description":       "hello1",
+		"primary_ip":        "10.0.0.2",
+		"security_group_id": "xxxx",
+		"vswitch_id":        "xxxxxxx",
+		"delete_on_release": "true",
+	}
+	var securityGroupId, vswitchId string
+	var importedInstanceType, importedTrafficMode string
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -732,16 +1052,7 @@ func TestAccAliCloudECSLaunchTemplateBasic1(t *testing.T) {
 						"tag1": "hello",
 						"tag2": "world",
 					},
-					"network_interfaces": []map[string]string{
-						{
-							"name":              "eth0",
-							"description":       "hello1",
-							"primary_ip":        "10.0.0.2",
-							"security_group_id": "xxxx",
-							"vswitch_id":        "xxxxxxx",
-							"delete_on_release": "true",
-						},
-					},
+					"network_interfaces": []map[string]string{eni},
 					"data_disks": []map[string]string{
 						{
 							"name":                 "disk1",
@@ -800,6 +1111,7 @@ func TestAccAliCloudECSLaunchTemplateBasic1(t *testing.T) {
 						"default_version_number": "1",
 						"image_options.#":        "1",
 					}),
+					captureLaunchTemplateNetworkFixtureIds(&securityGroupId, &vswitchId),
 				),
 			},
 			{
@@ -879,13 +1191,656 @@ func TestAccAliCloudECSLaunchTemplateBasic1(t *testing.T) {
 						"http_put_response_hop_limit": "3",
 						"latest_version_number":       "5",
 					}),
+					captureLaunchTemplatePostUpdateEniDefaults(resourceId, &importedInstanceType, &importedTrafficMode),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateCheck:        checkLaunchTemplateImportState(eni, &securityGroupId, &vswitchId, "", false, &importedInstanceType, &importedTrafficMode),
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"template_resource_group_id", "network_interfaces"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudECSLaunchTemplateProperties(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var v map[string]interface{}
+	resourceId := "alicloud_ecs_launch_template.default"
+	ra := resourceAttrInit(resourceId, nil)
+	serviceFunc := func() interface{} {
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := resourceCheckInit(resourceId, &v, serviceFunc)
+	rac := resourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	rand := tfacctest.RandInt()
+	name := fmt.Sprintf("tf-testaccLaunchTemplateProps%v", rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceLaunchTemplateConfigDependenceNetwork)
+	unmanagedEni := map[string]string{
+		"name":              "eth0",
+		"description":       "hello1",
+		"primary_ip":        "172.16.1.5",
+		"security_group_id": "${alicloud_security_group.default.id}",
+		"vswitch_id":        "${alicloud_vswitch.shareVswitch1.id}",
+		"delete_on_release": "true",
+	}
+	var securityGroupId, vswitchId string
+	var importedInstanceType, importedTrafficMode string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"launch_template_name": name,
+					"description":          name,
+					"image_id":             "${data.alicloud_images.default.images.0.id}",
+					"network_type":         "vpc",
+					"network_interfaces": []map[string]string{
+						{
+							"name":                           "eth0",
+							"description":                    "hello1",
+							"primary_ip":                     "172.16.1.5",
+							"security_group_id":              "${alicloud_security_group.default.id}",
+							"vswitch_id":                     "${alicloud_vswitch.shareVswitch1.id}",
+							"delete_on_release":              "true",
+							"instance_type":                  "Primary",
+							"network_interface_traffic_mode": "Standard",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interfaces.#":  "1",
+						"latest_version_number": "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "network_interfaces.*", map[string]string{
+						"name":                           "eth0",
+						"instance_type":                  "Primary",
+						"network_interface_traffic_mode": "Standard",
+					}),
+					captureLaunchTemplateNetworkFixtureIds(&securityGroupId, &vswitchId),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"network_interfaces": []map[string]string{
+						{
+							"name":                           "eth0",
+							"description":                    "hello1",
+							"primary_ip":                     "172.16.1.5",
+							"security_group_id":              "${alicloud_security_group.default.id}",
+							"vswitch_id":                     "${alicloud_vswitch.shareVswitch1.id}",
+							"delete_on_release":              "true",
+							"instance_type":                  "Secondary",
+							"network_interface_traffic_mode": "HighPerformance",
+						},
+					},
+					"security_options": []map[string]string{
+						{
+							"trusted_system_mode": "vTPM",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interfaces.#":                   "1",
+						"security_options.#":                     "1",
+						"security_options.0.trusted_system_mode": "vTPM",
+						"latest_version_number":                  "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "network_interfaces.*", map[string]string{
+						"name":                           "eth0",
+						"instance_type":                  "Secondary",
+						"network_interface_traffic_mode": "HighPerformance",
+					}),
 				),
 			},
 			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"template_resource_group_id"},
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": name + "-update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":                            name + "-update",
+						"security_options.#":                     "1",
+						"security_options.0.trusted_system_mode": "vTPM",
+						"latest_version_number":                  "3",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "network_interfaces.*", map[string]string{
+						"name":                           "eth0",
+						"instance_type":                  "Secondary",
+						"network_interface_traffic_mode": "HighPerformance",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"network_interfaces": []map[string]string{unmanagedEni},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interfaces.#":  "1",
+						"latest_version_number": "4",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "network_interfaces.*", map[string]string{
+						"name": "eth0",
+					}),
+					captureLaunchTemplatePostUpdateEniDefaults(resourceId, &importedInstanceType, &importedTrafficMode),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateCheck:        checkLaunchTemplateImportState(unmanagedEni, &securityGroupId, &vswitchId, "vTPM", false, &importedInstanceType, &importedTrafficMode),
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot", "network_interfaces"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"security_options": REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_options.#":                     "0",
+						"security_options.0.trusted_system_mode": REMOVEKEY,
+						"latest_version_number":                  "5",
+					}),
+					captureLaunchTemplatePostUpdateEniDefaults(resourceId, &importedInstanceType, &importedTrafficMode),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateCheck:        checkLaunchTemplateImportState(unmanagedEni, &securityGroupId, &vswitchId, "", false, &importedInstanceType, &importedTrafficMode),
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network_interfaces"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudECSLaunchTemplateSecurityOptions(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var v map[string]interface{}
+	resourceId := "alicloud_ecs_launch_template.default"
+	ra := resourceAttrInit(resourceId, nil)
+	serviceFunc := func() interface{} {
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := resourceCheckInit(resourceId, &v, serviceFunc)
+	rac := resourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	rand := tfacctest.RandInt()
+	name := fmt.Sprintf("tf-testaccLaunchTemplateSecOpt%v", rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceLaunchTemplateConfigDependenceNetwork)
+	var templateId string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"launch_template_name": name,
+					"description":          name,
+					"image_id":             "${data.alicloud_images.default.images.0.id}",
+					"network_type":         "vpc",
+					"security_options": []map[string]string{
+						{
+							"enable_secure_boot":  "true",
+							"trusted_system_mode": "vTPM",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_options.#":                     "1",
+						"security_options.0.enable_secure_boot":  "true",
+						"security_options.0.trusted_system_mode": "vTPM",
+						"latest_version_number":                  "1",
+					}),
+					captureLaunchTemplateId(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot"},
+			},
+			{
+				// Updating a versioned field while Secure Boot is enabled must replace the template.
+				Config: testAccConfig(map[string]interface{}{
+					"description": name + "-update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":                            name + "-update",
+						"security_options.#":                     "1",
+						"security_options.0.enable_secure_boot":  "true",
+						"security_options.0.trusted_system_mode": "vTPM",
+						"latest_version_number":                  "1",
+					}),
+					checkLaunchTemplateReplaced(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot"},
+			},
+			{
+				// Disabling enable_secure_boot replaces the template.
+				Config: testAccConfig(map[string]interface{}{
+					"security_options": []map[string]string{
+						{
+							"enable_secure_boot":  "false",
+							"trusted_system_mode": "vTPM",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_options.#":                     "1",
+						"security_options.0.enable_secure_boot":  "false",
+						"security_options.0.trusted_system_mode": "vTPM",
+						"latest_version_number":                  "1",
+					}),
+					checkLaunchTemplateReplaced(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot"},
+			},
+			{
+				// With Secure Boot disabled a versioned update stays in place and creates a new version.
+				Config: testAccConfig(map[string]interface{}{
+					"description": name + "-update2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":                            name + "-update2",
+						"security_options.#":                     "1",
+						"security_options.0.enable_secure_boot":  "false",
+						"security_options.0.trusted_system_mode": "vTPM",
+						"latest_version_number":                  "2",
+					}),
+					checkLaunchTemplateNotReplaced(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot"},
+			},
+			{
+				// Enabling enable_secure_boot replaces the template.
+				Config: testAccConfig(map[string]interface{}{
+					"security_options": []map[string]string{
+						{
+							"enable_secure_boot":  "true",
+							"trusted_system_mode": "vTPM",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_options.#":                     "1",
+						"security_options.0.enable_secure_boot":  "true",
+						"security_options.0.trusted_system_mode": "vTPM",
+						"latest_version_number":                  "1",
+					}),
+					checkLaunchTemplateReplaced(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot"},
+			},
+			{
+				// Adding a nested versioned block while Secure Boot is enabled must replace the template.
+				Config: testAccConfig(map[string]interface{}{
+					"network_interfaces": []map[string]string{
+						{
+							"name":                           "eth0",
+							"description":                    "hello1",
+							"security_group_id":              "${alicloud_security_group.default.id}",
+							"vswitch_id":                     "${alicloud_vswitch.shareVswitch1.id}",
+							"delete_on_release":              "true",
+							"instance_type":                  "Primary",
+							"network_interface_traffic_mode": "Standard",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interfaces.#":                   "1",
+						"security_options.#":                     "1",
+						"security_options.0.enable_secure_boot":  "true",
+						"security_options.0.trusted_system_mode": "vTPM",
+						"latest_version_number":                  "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "network_interfaces.*", map[string]string{
+						"name":                           "eth0",
+						"instance_type":                  "Primary",
+						"network_interface_traffic_mode": "Standard",
+					}),
+					checkLaunchTemplateReplaced(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot"},
+			},
+			{
+				// Updating nested block fields with the same cardinality while Secure Boot is
+				// enabled must also replace the template instead of creating a version without Secure Boot.
+				Config: testAccConfig(map[string]interface{}{
+					"network_interfaces": []map[string]string{
+						{
+							"name":                           "eth0",
+							"description":                    "hello1",
+							"security_group_id":              "${alicloud_security_group.default.id}",
+							"vswitch_id":                     "${alicloud_vswitch.shareVswitch1.id}",
+							"delete_on_release":              "true",
+							"instance_type":                  "Secondary",
+							"network_interface_traffic_mode": "HighPerformance",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interfaces.#":                   "1",
+						"security_options.#":                     "1",
+						"security_options.0.enable_secure_boot":  "true",
+						"security_options.0.trusted_system_mode": "vTPM",
+						"latest_version_number":                  "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "network_interfaces.*", map[string]string{
+						"name":                           "eth0",
+						"instance_type":                  "Secondary",
+						"network_interface_traffic_mode": "HighPerformance",
+					}),
+					checkLaunchTemplateReplaced(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"security_options.0.enable_secure_boot"},
+			},
+			{
+				// Removing the block while Secure Boot is enabled replaces the template as well.
+				Config: testAccConfig(map[string]interface{}{
+					"security_options": REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_options.#":                     "0",
+						"security_options.0.enable_secure_boot":  REMOVEKEY,
+						"security_options.0.trusted_system_mode": REMOVEKEY,
+						"latest_version_number":                  "1",
+					}),
+					checkLaunchTemplateReplaced(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudECSLaunchTemplateSecurityOptionsWriteOnly(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ecs_launch_template.default"
+	ra := resourceAttrInit(resourceId, nil)
+	serviceFunc := func() interface{} {
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := resourceCheckInit(resourceId, &v, serviceFunc)
+	rac := resourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	rand := tfacctest.RandInt()
+	name := fmt.Sprintf("tf-testaccLaunchTemplateSecOptWO%v", rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceLaunchTemplateConfigDependenceNetwork)
+	var templateId string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"launch_template_name": name,
+					"description":          name,
+					"image_id":             "${data.alicloud_images.default.images.0.id}",
+					"network_type":         "vpc",
+					"security_options": []map[string]string{
+						{
+							"enable_secure_boot": "true",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_options.#":                    "1",
+						"security_options.0.enable_secure_boot": "true",
+						"latest_version_number":                 "1",
+					}),
+					captureLaunchTemplateId(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				// Only the unreadable Secure Boot value and its otherwise empty parent block are ignored.
+				ImportStateVerifyIgnore: []string{"security_options"},
+			},
+			{
+				// Changing enable_secure_boot replaces the template instead of creating a version without Secure Boot.
+				Config: testAccConfig(map[string]interface{}{
+					"security_options": []map[string]string{
+						{
+							"enable_secure_boot": "false",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_options.#":                    "1",
+						"security_options.0.enable_secure_boot": "false",
+						"latest_version_number":                 "1",
+					}),
+					checkLaunchTemplateReplaced(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				// Only the unreadable Secure Boot value and its otherwise empty parent block are ignored.
+				ImportStateVerifyIgnore: []string{"security_options"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": name + "-update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":                           name + "-update",
+						"security_options.#":                    "1",
+						"security_options.0.enable_secure_boot": "false",
+						"latest_version_number":                 "2",
+					}),
+					checkLaunchTemplateNotReplaced(resourceId, &templateId),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				// Only the unreadable Secure Boot value and its otherwise empty parent block are ignored.
+				ImportStateVerifyIgnore: []string{"security_options"},
+			},
+		},
+	})
+}
+
+// ImportStateCheck proves the out-of-band values are restored before
+// ImportStateVerifyIgnore excludes their intentional managed-state differences.
+func TestAccAliCloudECSLaunchTemplateReadStability(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ecs_launch_template.default"
+	ra := resourceAttrInit(resourceId, nil)
+	serviceFunc := func() interface{} {
+		return ecs.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := resourceCheckInit(resourceId, &v, serviceFunc)
+	rac := resourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	rand := tfacctest.RandInt()
+	name := fmt.Sprintf("tf-testaccLaunchTemplateReadStability%v", rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceLaunchTemplateConfigDependenceNetwork)
+	eni := map[string]string{
+		"name":                           "eth0",
+		"description":                    "hello1",
+		"primary_ip":                     "172.16.1.5",
+		"instance_type":                  "Primary",
+		"network_interface_traffic_mode": "Standard",
+	}
+	var securityGroupId, vswitchId string
+	var postUpdateInstanceType, postUpdateTrafficMode string
+	config := func() map[string]interface{} {
+		return map[string]interface{}{
+			"launch_template_name": name,
+			"description":          name,
+			"image_id":             "${data.alicloud_images.default.images.0.id}",
+			"network_type":         "vpc",
+			"network_interfaces": []map[string]string{
+				{
+					"name":              "eth0",
+					"description":       "hello1",
+					"primary_ip":        "172.16.1.5",
+					"security_group_id": "${alicloud_security_group.default.id}",
+					"vswitch_id":        "${alicloud_vswitch.shareVswitch1.id}",
+					"delete_on_release": "true",
+				},
+			},
+		}
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// Create a template without security_options and without the ENI
+				// instance_type/network_interface_traffic_mode fields, then create a
+				// version carrying those values out of band.
+				Config: testAccConfig(config()),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interfaces.#":  "1",
+						"latest_version_number": "1",
+					}),
+					captureLaunchTemplateNetworkFixtureIds(&securityGroupId, &vswitchId),
+					createLaunchTemplateVersionOutOfBand(resourceId, eni, "vTPM"),
+					checkLaunchTemplateNoInjectedOptionalFields(resourceId),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateCheck:  checkLaunchTemplateImportState(eni, &securityGroupId, &vswitchId, "vTPM", true, &postUpdateInstanceType, &postUpdateTrafficMode),
+				ImportStateVerify: true,
+				// The out-of-band version intentionally advances latest_version_number before the first Import.
+				ImportStateVerifyIgnore: []string{"network_interfaces", "security_options", "latest_version_number"},
+			},
+			{
+				// Refresh reads the out-of-band version; Read must not inject the
+				// unconfigured fields or security_options block into state, so the
+				// plan stays empty.
+				Config: testAccConfig(config()),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_interfaces.#":  "1",
+						"latest_version_number": "2",
+					}),
+					checkLaunchTemplateNoInjectedOptionalFields(resourceId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateCheck:        checkLaunchTemplateImportState(eni, &securityGroupId, &vswitchId, "vTPM", true, &postUpdateInstanceType, &postUpdateTrafficMode),
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network_interfaces", "security_options"},
+			},
+			{
+				// Updating another field converges without injecting the unmanaged
+				// out-of-band fields into state.
+				Config: testAccConfig(map[string]interface{}{
+					"description": name + "-update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":           name + "-update",
+						"latest_version_number": "3",
+					}),
+					checkLaunchTemplateNoInjectedOptionalFields(resourceId),
+					captureLaunchTemplatePostUpdateEniDefaults(resourceId, &postUpdateInstanceType, &postUpdateTrafficMode),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateCheck:        checkLaunchTemplateImportState(eni, &securityGroupId, &vswitchId, "", false, &postUpdateInstanceType, &postUpdateTrafficMode),
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"network_interfaces", "security_options"},
 			},
 		},
 	})
@@ -904,6 +1859,16 @@ func TestAccAliCloudECSLaunchTemplateBasic2(t *testing.T) {
 	rand := tfacctest.RandInt()
 	name := fmt.Sprintf("tf-testaccLaunchTemplateBasic%v", rand)
 	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceLaunchTemplateConfigDependence1)
+	eni := map[string]string{
+		"name":              "eth0",
+		"description":       "hello1",
+		"primary_ip":        "10.0.0.2",
+		"security_group_id": "xxxx",
+		"vswitch_id":        "xxxxxxx",
+		"delete_on_release": "true",
+	}
+	var securityGroupId, vswitchId string
+	var importedInstanceType, importedTrafficMode string
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -961,16 +1926,7 @@ func TestAccAliCloudECSLaunchTemplateBasic2(t *testing.T) {
 						"tag1": "hello",
 						"tag2": "world",
 					},
-					"network_interfaces": []map[string]string{
-						{
-							"name":              "eth0",
-							"description":       "hello1",
-							"primary_ip":        "10.0.0.2",
-							"security_group_id": "xxxx",
-							"vswitch_id":        "xxxxxxx",
-							"delete_on_release": "true",
-						},
-					},
+					"network_interfaces": []map[string]string{eni},
 					"data_disks": []map[string]string{
 						{
 							"name":                 "disk1",
@@ -1030,13 +1986,16 @@ func TestAccAliCloudECSLaunchTemplateBasic2(t *testing.T) {
 						"latest_version_number":       "1",
 						"default_version_number":      "1",
 					}),
+					captureLaunchTemplateNetworkFixtureIds(&securityGroupId, &vswitchId),
+					captureLaunchTemplatePostUpdateEniDefaults(resourceId, &importedInstanceType, &importedTrafficMode),
 				),
 			},
 			{
 				ResourceName:            resourceId,
 				ImportState:             true,
+				ImportStateCheck:        checkLaunchTemplateImportState(eni, &securityGroupId, &vswitchId, "", false, &importedInstanceType, &importedTrafficMode),
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"template_resource_group_id", "data_disks"},
+				ImportStateVerifyIgnore: []string{"template_resource_group_id", "data_disks", "network_interfaces"},
 			},
 		},
 	})
@@ -1311,6 +2270,41 @@ resource "alicloud_resource_manager_resource_group" "test" {
   display_name        = var.name
 }
 `, name) + testAccKMSKeyConfig
+}
+
+func resourceLaunchTemplateConfigDependenceNetwork(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_zones" "default" {
+  available_disk_category     = "cloud_efficiency"
+  available_resource_creation = "VSwitch"
+}
+
+data "alicloud_images" "default" {
+  name_regex  = "^ubuntu"
+  most_recent = true
+  owners      = "system"
+}
+
+resource "alicloud_vpc" "shareVPC" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
+}
+
+resource "alicloud_vswitch" "shareVswitch1" {
+  vpc_id     = alicloud_vpc.shareVPC.id
+  zone_id    = data.alicloud_zones.default.zones.0.id
+  cidr_block = "172.16.1.0/24"
+}
+
+resource "alicloud_security_group" "default" {
+  name   = var.name
+  vpc_id = alicloud_vpc.shareVPC.id
+}
+`, name)
 }
 
 func resourceLaunchTemplateConfigDependence1(name string) string {

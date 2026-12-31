@@ -60,4 +60,4 @@ The services supports the following attributes:
 * `host_region_id` - (String) The region of the cloud service.
 * `host_vpc_id` - (String) The VPC associated with the cloud service.
 * `status` - (String) The status of the cloud service.
-* `update_interval` - (String) The update interval. Default value: `5`. The value cannot be modified.
+* `update_interval` - (String) The update interval. Defaults to `5`. The value cannot be modified.

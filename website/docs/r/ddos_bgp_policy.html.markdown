@@ -68,7 +68,7 @@ resource "alicloud_ddos_bgp_policy" "default" {
 
 The following arguments are supported:
 
-* `content` - (Optional, Computed) Configuration Content See [`content`](#content) below.
+* `content` - (Optional, Computed, List) Configuration Content See [`content`](#content) below.
 * `policy_name` - (Required, String) The name of the resource
 * `type` - (Required, ForceNew, String) The type of the policy, for example `l4`.
 
@@ -82,15 +82,15 @@ The content supports the following:
 * `enable_defense` - (Optional, Bool) Whether to enable L4 protection.
 * `enable_drop_icmp` - (Optional, Bool) Switch to discard ICMP.
 * `enable_intelligence` - (Optional, Computed, Bool) Whether the intelligent switch is on.
-* `finger_print_rule_list` - (Optional) Fingerprint Rules. See [`finger_print_rule_list`](#content-finger_print_rule_list) below.
+* `finger_print_rule_list` - (Optional, List) Fingerprint Rules. See [`finger_print_rule_list`](#content-finger_print_rule_list) below.
 * `intelligence_level` - (Optional, Computed, String) Smart mode. Valid values: `weak`, `hard`, and `default`.
-* `layer4_rule_list` - (Optional) L4 protection rules. See [`layer4_rule_list`](#content-layer4_rule_list) below.
-* `port_rule_list` - (Optional) Port Rule List. See [`port_rule_list`](#content-port_rule_list) below.
+* `layer4_rule_list` - (Optional, List) L4 protection rules. See [`layer4_rule_list`](#content-layer4_rule_list) below.
+* `port_rule_list` - (Optional, List) Port Rule List. See [`port_rule_list`](#content-port_rule_list) below.
 * `reflect_block_udp_port_list` - (Optional, List) Reflective port filtering.
 * `region_block_country_list` - (Optional, List) List of Regional Banned Countries.
 * `region_block_province_list` - (Optional, List) List of Prohibited Provinces by Region.
-* `source_block_list` - (Optional) Source pull Black. See [`source_block_list`](#content-source_block_list) below.
-* `source_limit` - (Optional) Do not fill in when the source speed limit is deleted. See [`source_limit`](#content-source_limit) below.
+* `source_block_list` - (Optional, List) Source pull Black. See [`source_block_list`](#content-source_block_list) below.
+* `source_limit` - (Optional, List) Do not fill in when the source speed limit is deleted. See [`source_limit`](#content-source_limit) below.
 * `whiten_gfbr_nets` - (Optional, Bool) Add white high protection back to source network segment switch.
 
 ---
@@ -120,7 +120,7 @@ The content-finger_print_rule_list supports the following:
 The content-layer4_rule_list supports the following:
 
 * `action` - (Required, String) The action of the layer 4 rule. Valid values: `observe` and `block`.
-* `condition_list` - (Required) Matching Condition. See [`condition_list`](#content-layer4_rule_list-condition_list) below.
+* `condition_list` - (Required, List) Matching Condition. See [`condition_list`](#content-layer4_rule_list-condition_list) below.
 * `limited` - (Required, Int) .
 * `match` - (Required, String) 0 indicates that the condition is not met 1 indicates that the condition is met.
 * `method` - (Required, String) Char indicates a string match hex match.

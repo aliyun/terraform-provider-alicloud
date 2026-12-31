@@ -130,7 +130,7 @@ The following arguments are supported:
 * `launch_template_name` - (Optional, String) The name of the launch template.
 * `template_resource_group_id` - (Optional, String) The ID of the Resource Group.
 * `template_tags` - (Optional, Map) The tags of the launch template.
-* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
+* `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Defaults to `false`.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

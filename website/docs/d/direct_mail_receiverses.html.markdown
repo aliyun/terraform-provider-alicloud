@@ -35,7 +35,7 @@ The following arguments are supported:
 * `key_word` - (Optional, String) The key word.
 * `name_regex` - (Optional, String) A regex string to filter results by Receivers name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, Int) The status of the resource. Valid Values: `0` means uploading, `1` means upload completed.
+* `status` - (Optional, Int) The status of the resource. Valid values: `0` means uploading, `1` means upload completed.
 
 ## Attributes Reference
 

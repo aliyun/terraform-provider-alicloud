@@ -81,6 +81,45 @@ class DocumentExamplesTest(unittest.TestCase):
         summary.start()
         self.addCleanup(summary.stop)
 
+    def test_type_rename_runs_new_examples_for_both_kinds(self):
+        for folder, kind in [('r', 'resource'), ('d', 'data')]:
+            with self.subTest(kind=kind):
+                old = f'website/docs/{folder}/demo.html.markdown'
+                new = f'website/docs/{folder}/ebs_demo.html.markdown'
+                text = page(CONFIG.replace('resource "', kind + ' "'))
+                renamed = text.replace('alicloud_demo', 'alicloud_ebs_demo')
+                result = Repository({old: text}, {new: renamed}).plan([new])
+                self.assertEqual(result['blocked'], [])
+                self.assertEqual([case['document'] for case in result['examples']], [new])
+                self.assertIn('alicloud_ebs_demo', result['examples'][0]['mainTf'])
+                self.assertEqual({row['document'] for row in result['proseReview']}, {old, new})
+
+    def test_deletion_stays_blocked_without_unique_exact_type_rename(self):
+        new = DOC.replace('demo.', 'ebs_demo.')
+        other = DOC.replace('demo.', 'another_demo.')
+        text = page(CONFIG)
+        renamed = text.replace('alicloud_demo', 'alicloud_ebs_demo')
+        before = {DOC: text}
+        after = {new: renamed}
+        cross_kind = new.replace('/r/', '/d/')
+        reviewed = before.copy()
+        contract(reviewed)
+        for label, base, head, full in [
+            ('deletion', before, {}, []),
+            ('docs only', before, after, []),
+            ('different kind', before, {cross_kind: renamed}, [cross_kind]),
+            ('still selected', before, after, [DOC, new]),
+            ('new manifest', before, {**after, docs.manifest_path(new): '{}'}, [new]),
+            ('existing destination', {**before, **after}, after, [new]),
+            ('changed example', before, {new: renamed.replace('one', 'two')}, [new]),
+            ('old manifest', reviewed, after, [new]),
+            ('multiple matches', before, {**after, other: renamed.replace('ebs_', 'another_')}, [new, other]),
+            ('not declared', {DOC: page(CONFIG.replace('alicloud_demo', 'alicloud_other'))}, after, [new]),
+        ]:
+            with self.subTest(label=label):
+                result = Repository(base, head).plan(full)
+                self.assertTrue(any('Removed document' in error for error in result['blocked']), result)
+
     def prepared(self, *blocks):
         files = {DOC: page(*(blocks or (CONFIG,)))}
         contract(files)

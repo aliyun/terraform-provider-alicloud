@@ -12,7 +12,7 @@ Provides a ESA Routine Code Deployment resource. It deploys one or two committed
 
 For information about ESA Routine Code Deployment and how to use it, see [What is Routine Code Deployment](https://next.api.alibabacloud.com/document/ESA/2024-09-10/CreateRoutineCodeDeployment).
 
--> **NOTE:** Available since v1.287.0.
+-> **NOTE:** Available since v1.288.0.
 
 -> **NOTE:** A code deployment is a rollout event bound to an environment. The Alibaba Cloud ESA API provides no operation to withdraw a deployment; a deployed version can only be replaced by a new deployment. Destroying this resource only removes it from the Terraform state and does not roll back the deployed code.
 
@@ -60,8 +60,8 @@ The following arguments are supported:
 
 * `routine_name` - (Required, ForceNew, String) The name of the routine to deploy.
 * `env` - (Required, ForceNew, String) The target environment. Valid values: `staging`, `production`.
-* `strategy` - (Optional, ForceNew, String) The deployment strategy. Valid values: `percentage`. Default value: `percentage`.
-* `code_versions` - (Required, ForceNew) The list of code versions and their traffic percentages. At most two versions are supported, and the percentages must sum to 100. See [`code_versions`](#code_versions) below.
+* `strategy` - (Optional, ForceNew, String) The deployment strategy. Defaults to `percentage`. Valid values: `percentage`.
+* `code_versions` - (Required, ForceNew, List) The list of code versions and their traffic percentages. At most two versions are supported, and the percentages must sum to 100. See [`code_versions`](#code_versions) below.
 
 ---
 

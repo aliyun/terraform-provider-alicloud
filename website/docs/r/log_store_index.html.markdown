@@ -78,8 +78,8 @@ The following arguments are supported:
 * `log_reduce_black_list` - (Optional, List, Available since v1.263.0) The black list of log reduce.
 * `log_reduce_white_list` - (Optional, List, Available since v1.263.0) The white list of log reduce.
 * `max_text_len` - (Optional, Int, Available since v1.263.0) The max text length.
-* `full_text` - (Optional) The configuration of full text index. See [`full_text`](#full_text) below.
-* `field_search` - (Optional) List configurations of field search index. See [`field_search`](#field_search) below.
+* `full_text` - (Optional, List) The configuration of full text index. See [`full_text`](#full_text) below.
+* `field_search` - (Optional, List) List configurations of field search index. See [`field_search`](#field_search) below.
 
 ---
 
@@ -104,7 +104,7 @@ The field_search supports the following:
 * `include_chinese` - (Optional, Bool) Whether includes the chinese for the field. Default to `false`. It is valid when "type" is "text" or "json".
 * `token` - (Optional, String) The string of several split words, like "\r", "#". It is valid when "type" is "text" or "json".
 * `enable_analytics` - (Optional, Bool) Whether to enable field analytics. Default to `true`.
-* `json_keys` - (Optional, Available in 1.66.0+) Use nested index when type is json. See [`json_keys`](#field_search-json_keys) below.
+* `json_keys` - (Optional, List, Available in 1.66.0+) Use nested index when type is json. See [`json_keys`](#field_search-json_keys) below.
 
 ---
 
@@ -122,6 +122,7 @@ The field_search-json_keys supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the log store index. It formats of `<project>:<logstore>`.
+* `ttl` - (Int) The lifetime of index files, in days, as reported by SLS. This is not the Logstore data retention period.
 
 ## Import
 

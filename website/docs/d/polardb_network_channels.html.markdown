@@ -57,16 +57,16 @@ The following attributes are exported in addition to the arguments listed above:
 * `id` - (Available since v2.4.0) Stable identifier for the query.
 * `names` - (List, Available since v2.4.0) Channel names in the same order as `channels`.
 * `channels` - (Available since v2.4.0) Channels ordered by name. Each element contains:
-  * `channel_name` - (String, Available since v2.4.0) Channel name for the replication connection.
-  * `db_cluster_id` - (String, Available since v2.4.0) Source cluster ID. When omitted in the response, the queried cluster is used.
-  * `eni_id` - (String, Available since v2.4.0) ID of the elastic network interface used by the channel's reverse-access link, if returned. This is read-only metadata; this data source does not manage the network interface. Empty if the API does not return it.
-  * `region_id` - (String, Available since v2.4.0) Region ID. When omitted in the response, the provider region is used.
-  * `notes` - (String, Available since v2.4.0) Channel notes.
-  * `target_db_cluster_id` - (String, Available since v2.4.0) Target cluster ID, if returned.
-  * `target_ip` - (String, Available since v2.4.0) Target IP address, if returned.
-  * `target_port` - (String, Available since v2.4.0) Target port as a string, if returned.
-  * `target_type` - (String, Available since v2.4.0) Target database type, if returned.
-  * `vpc_id` - (String, Available since v2.4.0) VPC ID, if returned.
+  - `channel_name` - (String, Available since v2.4.0) Channel name for the replication connection.
+  - `db_cluster_id` - (String, Available since v2.4.0) Source cluster ID. When omitted in the response, the queried cluster is used.
+  - `eni_id` - (String, Available since v2.4.0) ID of the elastic network interface used by the channel's reverse-access link, if returned. This is read-only metadata; this data source does not manage the network interface. Empty if the API does not return it.
+  - `region_id` - (String, Available since v2.4.0) Region ID. When omitted in the response, the provider region is used.
+  - `notes` - (String, Available since v2.4.0) Channel notes.
+  - `target_db_cluster_id` - (String, Available since v2.4.0) Target cluster ID, if returned.
+  - `target_ip` - (String, Available since v2.4.0) Target IP address, if returned.
+  - `target_port` - (String, Available since v2.4.0) Target port as a string, if returned.
+  - `target_type` - (String, Available since v2.4.0) Target database type, if returned.
+  - `vpc_id` - (String, Available since v2.4.0) VPC ID, if returned.
 
 ## Timeouts
 

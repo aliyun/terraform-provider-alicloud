@@ -42,7 +42,50 @@ func resourceAliCloudDBInstance() *schema.Resource {
 		Update: resourceAliCloudDBInstanceUpdate,
 		Delete: resourceAliCloudDBInstanceDelete,
 		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
-			if legacySecurityIpsConfiguredEmpty(d.GetRawConfig()) {
+			rawConfig := d.GetRawConfig()
+			if targetMinorVersionConfigAvailable(rawConfig) {
+				if targetMinorVersionUnknownInConfig(rawConfig) {
+					if err := d.SetNewComputed("target_minor_version_configured"); err != nil {
+						return err
+					}
+					if err := d.SetNewComputed("target_minor_version"); err != nil {
+						return err
+					}
+				} else {
+					configured := targetMinorVersionPinnedInConfig(rawConfig)
+					if err := d.SetNew("target_minor_version_configured", configured); err != nil {
+						return err
+					}
+					if !configured {
+						previous, _ := d.GetChange("target_minor_version_configured")
+						wasConfigured, _ := previous.(bool)
+						if wasConfigured {
+							if err := d.SetNewComputed("target_minor_version"); err != nil {
+								return err
+							}
+						} else {
+							previousTarget, _ := d.GetChange("target_minor_version")
+							if target, ok := previousTarget.(string); ok && target != "" {
+								if err := d.SetNew("target_minor_version", target); err != nil {
+									return err
+								}
+							}
+						}
+					}
+				}
+				previousMarker, _ := d.GetChange("target_minor_version_configured")
+				if targetMinorVersionConfiguredForRead(rawConfig, previousMarker) && targetMinorVersionPinnedInConfig(rawConfig) {
+					current, _ := d.GetChange("current_minor_version")
+					engine, _ := d.GetChange("engine")
+					target := rawConfig.GetAttr("target_minor_version").AsString()
+					if dbInstanceMinorVersionUpgradeRequired(fmt.Sprint(engine), fmt.Sprint(current), target) {
+						if err := d.SetNewComputed("current_minor_version"); err != nil {
+							return err
+						}
+					}
+				}
+			}
+			if legacySecurityIpsConfiguredEmpty(rawConfig) {
 				if legacySecurityIpsStateIsLocalhost(d) {
 					old, _ := d.GetChange("security_ips")
 					if err := d.SetNew("security_ips", old); err != nil {
@@ -55,6 +98,9 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			if err := validateDBInstanceIpArrays(d); err != nil {
 				return err
 			}
+			if err := validateSQLServerTDEStatus(d.Get("engine").(string), d.Get("tde_status").(string), d.Get("tde_db_name").(string), dbInstanceTDEStatusConfigured(rawConfig), dbInstanceTDEConfigValueKnown(rawConfig, "tde_db_name")); err != nil {
+				return err
+			}
 			return validateDBInstanceIpArraysOwnership(ctx, d, meta)
 		},
 		Importer: &schema.ResourceImporter{
@@ -62,7 +108,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 		},
 
 		Timeouts: &schema.ResourceTimeout{
-			Create: schema.DefaultTimeout(50 * time.Minute),
+			Create: schema.DefaultTimeout(90 * time.Minute),
 			Update: schema.DefaultTimeout(30 * time.Minute),
 			Delete: schema.DefaultTimeout(30 * time.Minute),
 		},
@@ -412,7 +458,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Computed:     true,
 				ValidateFunc: validators.StringInSlice([]string{"Auto", "Manual"}, false),
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-					return d.Get("engine").(string) != "MySQL" && d.Get("engine").(string) != "PostgreSQL"
+					return d.Get("engine").(string) != "MySQL" && d.Get("engine").(string) != "PostgreSQL" && d.Get("engine").(string) != "SQLServer"
 				},
 			},
 			"db_instance_storage_type": {
@@ -494,6 +540,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"tde_encryption_key": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
 			},
 			"zone_id_slave_a": {
 				Type:     schema.TypeString,
@@ -571,6 +618,14 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"target_minor_version": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
+			},
+			"current_minor_version": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"target_minor_version_configured": {
+				Type:     schema.TypeBool,
 				Computed: true,
 			},
 			"db_param_group_id": {
@@ -798,6 +853,10 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			"tde_db_name": {
 				Type:     schema.TypeString,
 				Optional: true,
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					// Unknown values reach this callback as empty strings and must retain their computed diff.
+					return d.Get("engine").(string) == string(SQLServer) && new != "" && len(parseSQLServerTDEDatabaseNames(old)) == 0 && len(parseSQLServerTDEDatabaseNames(new)) == 0
+				},
 			},
 		},
 	}
@@ -833,9 +892,15 @@ func resourceAliCloudDBInstanceCreate(d *schema.ResourceData, meta interface{}) 
 	return resourceAliCloudDBInstanceUpdate(d, meta)
 }
 
+var dbInstanceStatePollInterval = 60 * time.Second
+var dbInstanceSpecPollInterval = 5 * time.Second
+
 func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	rdsService := RdsService{client}
+	updateCtx, updateCancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer updateCancel()
+	updateDeadline, _ := updateCtx.Deadline()
 	d.Partial(true)
 
 	groups, _ := d.Get("db_instance_ip_arrays").(*schema.Set)
@@ -848,13 +913,15 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			return errs.WrapError(err)
 		}
 	}
-
+	if err := validateSQLServerTDEStatus(d.Get("engine").(string), d.Get("tde_status").(string), d.Get("tde_db_name").(string), dbInstanceTDEStatusConfigured(d.GetRawConfig()), true); err != nil {
+		return errs.WrapError(err)
+	}
 	// One budget is computed once and shared by the whitelist ownership and
 	// template prechecks, the group writes and every read-back or wait they
 	// perform. A precheck retry must not leave a second full update window.
 	var ipArraysDeadline time.Time
 	if d.HasChange("db_instance_ip_arrays") || d.HasChange("template_id_list") {
-		ipArraysDeadline = time.Now().Add(d.Timeout(schema.TimeoutUpdate))
+		ipArraysDeadline = updateDeadline
 	}
 
 	// Run the ownership check before any other field is modified. A group that
@@ -866,7 +933,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			return errs.WrapError(err)
 		}
 	}
-	stateConf := helper.BuildStateConf([]string{"DBInstanceClassChanging", "DBInstanceNetTypeChanging", "CONFIG_ENCRYPTING", "SSL_MODIFYING", "TDE_MODIFYING"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 60*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{"DBInstanceClassChanging", "DBInstanceNetTypeChanging", "CONFIG_ENCRYPTING", "SSL_MODIFYING", "TDE_MODIFYING"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), dbInstanceStatePollInterval, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if d.HasChange("parameters") {
 		if err := rdsService.ModifyParameters(d, "parameters"); err != nil {
 			return errs.WrapError(err)
@@ -1101,22 +1168,35 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
-	if d.HasChange("auto_upgrade_minor_version") {
+	// CreateDBInstance already carries AutoUpgradeMinorVersion for the engines
+	// that support it, so the create-time Update must not send a second
+	// ModifyDBInstanceAutoUpgradeMinorVersion write for a brand-new resource.
+	if !d.IsNewResource() && d.HasChange("auto_upgrade_minor_version") {
 		action := "ModifyDBInstanceAutoUpgradeMinorVersion"
 		request := map[string]interface{}{
-			"RegionId":                client.SourceIp,
+			"RegionId":                client.RegionId,
 			"DBInstanceId":            d.Id(),
 			"AutoUpgradeMinorVersion": d.Get("auto_upgrade_minor_version"),
 			"ClientToken":             helper.BuildClientToken(action),
 			"SourceIp":                client.SourceIp,
 		}
-		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
-		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		writeBudget, ok := remainingLifecycleBudget(updateDeadline)
+		if !ok {
+			return errs.WrapErrorf(context.DeadlineExceeded, errs.DefaultErrorMsg, d.Id(), action, errs.ProviderERROR)
+		}
+		response, writeErr := helper.RetryWithPolicy(updateCtx, writeBudget, modifyDBInstanceAutoUpgradeMinorVersionWritePolicy, func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(updateCtx, "Rds", "2014-08-15", action, nil, request)
+		})
+		if writeErr != nil {
+			return errs.WrapErrorf(writeErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		logs.AddDebug(action, response, request)
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		budget, ok := remainingLifecycleBudget(updateDeadline)
+		if !ok {
+			return errs.WrapErrorf(fmt.Errorf("update timeout budget is exhausted after %s", action), errs.IdMsg, d.Id())
+		}
+		stateConf := helper.BuildStateConf([]string{}, []string{fmt.Sprint(d.Get("auto_upgrade_minor_version"))}, budget, 5*time.Second, rdsService.dbInstanceAutoUpgradeMinorVersionRefreshFuncWithContext(updateCtx, d.Id(), updateDeadline))
+		if _, err := stateConf.WaitForStateContext(updateCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
@@ -1341,29 +1421,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
-	if string(SQLServer) == d.Get("engine").(string) && d.HasChange("tde_db_name") {
+	if string(SQLServer) == d.Get("engine").(string) && (d.HasChange("tde_db_name") || d.HasChange("tde_status")) {
 		oldVal, newVal := d.GetChange("tde_db_name")
 		oldStr := strings.TrimSpace(oldVal.(string))
 		newStr := strings.TrimSpace(newVal.(string))
 
-		oldSet := make(map[string]bool)
-		if oldStr != "" {
-			for _, name := range strings.Split(oldStr, ",") {
-				name = strings.TrimSpace(name)
-				if name != "" {
-					oldSet[name] = true
-				}
-			}
-		}
-		newSet := make(map[string]bool)
-		if newStr != "" {
-			for _, name := range strings.Split(newStr, ",") {
-				name = strings.TrimSpace(name)
-				if name != "" {
-					newSet[name] = true
-				}
-			}
-		}
+		oldSet := parseSQLServerTDEDatabaseNames(oldStr)
+		newSet := parseSQLServerTDEDatabaseNames(newStr)
 		var toDisable []string
 		for name := range oldSet {
 			if !newSet[name] {
@@ -1371,25 +1435,17 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			}
 		}
 		var toEnable []string
+		statusChanged := d.HasChange("tde_status")
+		targetStatus := d.Get("tde_status").(string)
 		for name := range newSet {
-			if !oldSet[name] {
+			if statusChanged && targetStatus == "Disabled" {
+				toDisable = append(toDisable, name)
+			} else if !oldSet[name] || statusChanged {
 				toEnable = append(toEnable, name)
 			}
 		}
 
-		if oldStr == "" && newStr != "" {
-			if v, ok := d.GetOk("tde_certificate"); !ok || v.(string) == "" {
-				return errs.WrapError(fmt.Errorf("tde_certificate is required when tde_db_name changes from empty to non-empty"))
-			}
-			if v, ok := d.GetOk("tde_private_key"); !ok || v.(string) == "" {
-				return errs.WrapError(fmt.Errorf("tde_private_key is required when tde_db_name changes from empty to non-empty"))
-			}
-			if v, ok := d.GetOk("tde_password"); !ok || v.(string) == "" {
-				return errs.WrapError(fmt.Errorf("tde_password is required when tde_db_name changes from empty to non-empty"))
-			}
-		}
-
-		for _, dbName := range toDisable {
+		if err := updateTDEDatabases(toDisable, updateDeadline, func(dbName string, updateDeadline time.Time) error {
 			action := "ModifyDBInstanceTDE"
 			request := map[string]interface{}{
 				"RegionId":     client.RegionId,
@@ -1398,18 +1454,34 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 				"DBName":       dbName,
 				"SourceIp":     client.SourceIp,
 			}
-			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
+			response, err := modifyDBInstanceTDEWithRetry(updateCtx, client, d.Id(), updateDeadline, request)
 			if err != nil {
-				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+				return err
 			}
 			logs.AddDebug(action, response, request)
-			stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
-			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+			if err := waitForDBInstanceRunningAfterTDE(updateCtx, d, &rdsService, updateDeadline); err != nil {
+				return err
+			}
+			if err := waitForTDEDatabaseStatus(updateCtx, d, &rdsService, dbName, "Disabled", updateDeadline); err != nil {
+				return err
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+		if len(newSet) == 0 {
+			if len(toDisable) > 0 {
+				if err := waitForDBInstanceTDEStatus(updateCtx, d, &rdsService, "Disabled", updateDeadline); err != nil {
+					return err
+				}
+			} else if statusChanged && targetStatus == "Disabled" {
+				if err := confirmDBInstanceTDEStatus(updateCtx, d, &rdsService, "Disabled", updateDeadline); err != nil {
+					return err
+				}
 			}
 		}
 
-		for _, dbName := range toEnable {
+		if err := updateTDEDatabases(toEnable, updateDeadline, func(dbName string, updateDeadline time.Time) error {
 			action := "ModifyDBInstanceTDE"
 			request := map[string]interface{}{
 				"RegionId":     client.RegionId,
@@ -1427,19 +1499,24 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			if v, ok := d.GetOk("tde_password"); ok && v.(string) != "" {
 				request["PassWord"] = v.(string)
 			}
-			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
+			response, err := modifyDBInstanceTDEWithRetry(updateCtx, client, d.Id(), updateDeadline, request)
 			if err != nil {
-				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+				return err
 			}
 			logs.AddDebug(action, response, request)
-			stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 0, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
-			if _, err := stateConf.WaitForState(); err != nil {
-				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+			if err := waitForDBInstanceRunningAfterTDE(updateCtx, d, &rdsService, updateDeadline); err != nil {
+				return err
 			}
+			if err := waitForTDEDatabaseStatus(updateCtx, d, &rdsService, dbName, "Enabled", updateDeadline); err != nil {
+				return err
+			}
+			return nil
+		}); err != nil {
+			return err
 		}
 	}
 
-	if d.HasChanges("tde_status") {
+	if dbInstanceTDEModifyNeeded(d.Get("engine").(string), d.Get("tde_status").(string), d.HasChange("tde_status"), d.HasChange("tde_encryption_key"), d.Get("tde_encryption_key").(string)) {
 		action := "ModifyDBInstanceTDE"
 		request := map[string]interface{}{
 			"RegionId":     client.RegionId,
@@ -1454,8 +1531,23 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			}
 			if v, ok := d.GetOk("tde_encryption_key"); ok && v.(string) != "" {
 				request["EncryptionKey"] = v.(string)
+				oldTDEKey, _ := d.GetChange("tde_encryption_key")
+				previousTDEKey := oldTDEKey.(string)
+				if string(PostgreSQL) == d.Get("engine").(string) && d.HasChange("tde_encryption_key") && !d.HasChange("tde_status") {
+					requireRemoteKey := previousTDEKey == "" && d.Get("tde_status").(string) == "Enabled"
+					remoteKey, err := waitForDBInstanceEncryptionKeyKnown(updateCtx, d, &rdsService, requireRemoteKey, updateDeadline)
+					if err != nil {
+						return err
+					}
+					if remoteKey != "" {
+						previousTDEKey = remoteKey
+					}
+				}
+				if string(PostgreSQL) == d.Get("engine").(string) && !d.HasChange("tde_status") && previousTDEKey != "" && previousTDEKey != v.(string) {
+					request["IsRotate"] = true
+				}
 				if ro, ok := request["RoleARN"].(string); !ok || ro == "" {
-					roleArn, err := findKmsRoleArn(client, v.(string))
+					roleArn, err := findKmsRoleArn(updateCtx, client, v.(string), time.Until(updateDeadline))
 					if err != nil {
 						return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 					}
@@ -1464,15 +1556,22 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			}
 		}
 
-		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
+		response, err := modifyDBInstanceTDEWithRetry(updateCtx, client, d.Id(), updateDeadline, request)
 		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			return err
 		}
 		logs.AddDebug(action, response, request)
 
-		// wait instance status is running after modifying
-		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		if err := waitForDBInstanceRunningAfterTDE(updateCtx, d, &rdsService, updateDeadline); err != nil {
+			return err
+		}
+		if err := waitForDBInstanceTDEStatus(updateCtx, d, &rdsService, d.Get("tde_status").(string), updateDeadline); err != nil {
+			return err
+		}
+		if expectedKey, ok := request["EncryptionKey"].(string); ok && expectedKey != "" && string(PostgreSQL) == d.Get("engine").(string) && d.Get("tde_status").(string) == "Enabled" {
+			if err := waitForDBInstanceEncryptionKey(updateCtx, d, &rdsService, expectedKey, updateDeadline); err != nil {
+				return err
+			}
 		}
 	}
 	if d.HasChanges("node_id") {
@@ -1997,8 +2096,37 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 
 		// wait instance status is running after modifying
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), dbInstanceSpecPollInterval, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
+		effectiveTime, _ := d.Get("effective_time").(string)
+		specChanged := d.HasChange("instance_type") || d.HasChange("instance_storage")
+		if specChanged && (effectiveTime == "" || strings.EqualFold(effectiveTime, "Immediate")) {
+			budget, ok := remainingLifecycleBudget(updateDeadline)
+			if !ok {
+				return errs.WrapErrorf(fmt.Errorf("update timeout budget is exhausted after %s", action), errs.IdMsg, d.Id())
+			}
+			stateConf = helper.BuildStateConf([]string{"pending"}, []string{"converged"}, budget, dbInstanceSpecPollInterval, func() (interface{}, string, error) {
+				readBudget, ok := remainingLifecycleBudget(updateDeadline)
+				if !ok {
+					return nil, "", fmt.Errorf("update timeout budget is exhausted while waiting for DB instance %s specification", d.Id())
+				}
+				instance, err := rdsService.DescribeDBInstanceWithContext(updateCtx, d.Id(), readBudget)
+				if err != nil {
+					return nil, "", err
+				}
+				if fmt.Sprint(instance["DBInstanceStatus"]) != "Running" {
+					return instance, "pending", nil
+				}
+				if d.HasChange("instance_type") && fmt.Sprint(instance["DBInstanceClass"]) != fmt.Sprint(d.Get("instance_type")) {
+					return instance, "pending", nil
+				}
+				if d.HasChange("instance_storage") && fmt.Sprint(instance["DBInstanceStorage"]) != fmt.Sprint(d.Get("instance_storage")) {
+					return instance, "pending", nil
+				}
+				return instance, "converged", nil
+			})
+			stateConf.MinTimeout = dbInstanceSpecPollInterval
+		}
+		if _, err := stateConf.WaitForStateContext(updateCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 
@@ -2190,47 +2318,63 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
-	if !d.IsNewResource() && (d.HasChange("target_minor_version") || d.HasChange("upgrade_db_instance_kernel_version")) {
+	targetMinorVersionConfigured := targetMinorVersionConfiguredForRead(d.GetRawConfig(), d.Get("target_minor_version_configured"))
+	minorVersionComparison, minorVersionComparable := compareDBInstanceMinorVersions(fmt.Sprint(d.Get("engine")), fmt.Sprint(d.Get("current_minor_version")), fmt.Sprint(d.Get("target_minor_version")))
+	targetMinorVersionUpgradePending := targetMinorVersionConfigured && (d.HasChange("current_minor_version") || !minorVersionComparable || minorVersionComparison < 0)
+	if !d.IsNewResource() && (targetMinorVersionUpgradePending || upgradeKernelVersionRequested(d)) {
 		action := "UpgradeDBInstanceKernelVersion"
 		request := map[string]interface{}{
 			"RegionId":     client.RegionId,
 			"DBInstanceId": d.Id(),
 			"SourceIp":     client.SourceIp,
 		}
+		upgradeTime := ""
 		if v, ok := d.GetOk("upgrade_time"); ok && v.(string) != "" {
-			request["UpgradeTime"] = v
+			upgradeTime = v.(string)
+			request["UpgradeTime"] = upgradeTime
 		}
 		if v, ok := d.GetOk("switch_time"); ok && v.(string) != "" {
 			request["SwitchTime"] = v
 		}
+		targetMinorVersion := ""
 		if v, ok := d.GetOk("target_minor_version"); ok && v.(string) != "" {
-			request["TargetMinorVersion"] = v
+			targetMinorVersion = v.(string)
+			request["TargetMinorVersion"] = targetMinorVersion
 		}
-		var response map[string]interface{}
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
+		writeBudget, ok := remainingLifecycleBudget(updateDeadline)
+		if !ok {
+			return errs.WrapErrorf(context.DeadlineExceeded, errs.DefaultErrorMsg, d.Id(), action, errs.ProviderERROR)
+		}
+		if _, writeErr := helper.RetryWithPolicy(updateCtx, writeBudget, upgradeDBInstanceKernelVersionWritePolicy, func() (map[string]interface{}, error) {
+			response, err := client.RpcPostWithContext(updateCtx, "Rds", "2014-08-15", action, nil, request)
 			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+				return nil, err
 			}
-			return nil
-		})
-
-		if err != nil {
+			logs.AddDebug(action, response, request)
+			return response, nil
+		}); writeErr != nil && !(isImmediateKernelVersionUpgrade(upgradeTime) && errs.IsExpectedErrors(writeErr, []string{"TaskExists"})) {
+			return errs.WrapErrorf(writeErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if err := updateCtx.Err(); err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		logs.AddDebug(action, response, request)
-		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		runningBudget, ok := remainingLifecycleBudget(updateDeadline)
+		if !ok {
+			return errs.WrapErrorf(context.DeadlineExceeded, errs.DefaultErrorMsg, d.Id(), action, errs.ProviderERROR)
+		}
+		stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, runningBudget, 5*time.Second, rdsService.dbInstanceStateRefreshFuncWithContext(updateCtx, d.Id(), []string{"Deleting"}, updateDeadline))
+		if _, err := stateConf.WaitForStateContext(updateCtx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
-		// wait instance status is running after modifying
-		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		// An immediate upgrade is complete only once the running kernel version
+		// reaches the requested target: an accepted request that never reaches it
+		// must be reported instead of being reported as success. A deferred
+		// UpgradeTime (MaintainTime / SpecifyTime) is applied later by the
+		// service, so the target cannot be compared during this update.
+		if targetMinorVersion != "" && isImmediateKernelVersionUpgrade(upgradeTime) {
+			if err := waitDBInstanceKernelVersionReached(updateCtx, &rdsService, d.Id(), fmt.Sprint(d.Get("engine")), targetMinorVersion, updateDeadline); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -2249,6 +2393,29 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 
 	d.Partial(false)
 	return resourceAliCloudDBInstanceRead(d, meta)
+}
+
+func modifyDBInstanceTDEWithRetry(ctx context.Context, client *tfclient.AliyunClient, instanceID string, deadline time.Time, request map[string]interface{}) (map[string]interface{}, error) {
+	action := "ModifyDBInstanceTDE"
+	response, err := helper.RetryWithPolicy(ctx, time.Until(deadline), helper.NonIdempotentWritePolicy().WithExtraCodes("OperationDenied.DBInstanceStatus", "IncorrectDBInstanceState"), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
+	})
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceID, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return response, nil
+}
+
+func updateTDEDatabases(databases []string, deadline time.Time, update func(string, time.Time) error) error {
+	for _, dbName := range databases {
+		if err := update(dbName, deadline); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // parseDBInstanceParamGroupId extracts the parameter group id from a
@@ -2273,11 +2440,467 @@ func sqlCollectorRetentionValueValid(value int) bool {
 	return false
 }
 
+var modifyDBInstanceAutoUpgradeMinorVersionWritePolicy = helper.DefaultWritePolicy().WithExtraCodes("InvalideStatus.Format", "SqlExecuteFailedOrTimeout")
+var upgradeDBInstanceKernelVersionWritePolicy = helper.NonIdempotentWritePolicy().WithExtraCodes("IncorrectDBInstanceState", "InvalideStatus.Format")
+
+type dbInstanceAttributeReader interface {
+	DescribeDBInstanceWithContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error)
+}
+
 // ParseDBInstanceParamGroupId is the exported wrapper for the unexported
 // parseDBInstanceParamGroupId helper, exposed for the external rds_test unit
 // test (TestUnitParseDBInstanceParamGroupId). 1:1 delegation, no behavior change.
 func ParseDBInstanceParamGroupId(response map[string]interface{}) (string, bool) {
 	return parseDBInstanceParamGroupId(response)
+}
+
+func tdeDatabaseStatus(tdeInfo map[string]interface{}, dbName string) (string, error) {
+	if tdeInfo == nil {
+		return "", fmt.Errorf("empty DescribeDBInstanceTDE response while waiting for database %q", dbName)
+	}
+	databases, ok := tdeInfo["Databases"].(map[string]interface{})
+	if !ok {
+		return "", fmt.Errorf("DescribeDBInstanceTDE response missing Databases while waiting for database %q", dbName)
+	}
+	dbList, ok := databases["Database"].([]interface{})
+	if !ok {
+		return "", fmt.Errorf("DescribeDBInstanceTDE response missing Databases.Database while waiting for database %q", dbName)
+	}
+	caseVariant := false
+	for _, db := range dbList {
+		dbItem, ok := db.(map[string]interface{})
+		if !ok {
+			return "", fmt.Errorf("DescribeDBInstanceTDE response contains non-object database entry")
+		}
+		name, ok := dbItem["DBName"].(string)
+		if !ok || strings.TrimSpace(name) == "" {
+			return "", fmt.Errorf("DescribeDBInstanceTDE response contains database entry with missing or invalid DBName")
+		}
+		if name != dbName {
+			caseVariant = caseVariant || strings.EqualFold(name, dbName)
+			continue
+		}
+		status, ok := dbItem["TDEStatus"].(string)
+		if !ok || status == "" {
+			return "", fmt.Errorf("DescribeDBInstanceTDE response for database %q missing TDEStatus", dbName)
+		}
+		switch status {
+		case "Enabled", "Disabled":
+			return status, nil
+		default:
+			return "", fmt.Errorf("DescribeDBInstanceTDE response for database %q has invalid TDEStatus %q", dbName, status)
+		}
+	}
+	if caseVariant {
+		return "", fmt.Errorf("DescribeDBInstanceTDE response for database %q contains case-variant names without an exact match", dbName)
+	}
+	return "", nil
+}
+
+func enabledTDEDatabaseNames(tdeInfo map[string]interface{}, allowMissingContainers bool) ([]string, error) {
+	databasesValue, exists := tdeInfo["Databases"]
+	if !exists || (allowMissingContainers && databasesValue == nil) {
+		if allowMissingContainers {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("DescribeDBInstanceTDE response missing Databases")
+	}
+	databases, ok := databasesValue.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("DescribeDBInstanceTDE response has invalid Databases container")
+	}
+	databaseValue, exists := databases["Database"]
+	if !exists || (allowMissingContainers && databaseValue == nil) {
+		if allowMissingContainers {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("DescribeDBInstanceTDE response missing Databases.Database")
+	}
+	dbList, ok := databaseValue.([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("DescribeDBInstanceTDE response has invalid Databases.Database container")
+	}
+	var names []string
+	for _, db := range dbList {
+		dbItem, ok := db.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("DescribeDBInstanceTDE response contains non-object database entry")
+		}
+		name, nameOK := dbItem["DBName"].(string)
+		if !nameOK || strings.TrimSpace(name) == "" {
+			return nil, fmt.Errorf("DescribeDBInstanceTDE response contains database entry with missing or invalid DBName")
+		}
+		status, statusOK := dbItem["TDEStatus"].(string)
+		if !statusOK || status == "" {
+			return nil, fmt.Errorf("DescribeDBInstanceTDE response for database %q missing or invalid TDEStatus", name)
+		}
+		switch status {
+		case "Enabled":
+			names = append(names, name)
+		case "Disabled":
+		default:
+			return nil, fmt.Errorf("DescribeDBInstanceTDE response for database %q has invalid TDEStatus %q", name, status)
+		}
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
+type tdeInfoReader interface {
+	DescribeRdsTDEInfoWithContext(ctx context.Context, id string, timeout time.Duration) (map[string]interface{}, error)
+}
+
+var _ tdeInfoReader = (*RdsService)(nil)
+
+// NewValueKnown tracks CustomizeDiff writes, so raw config is required to detect unknown input.
+func dbInstanceTDEConfigValueKnown(raw cty.Value, name string) bool {
+	if raw.IsNull() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute(name) {
+		return true
+	}
+	if !raw.IsKnown() {
+		return false
+	}
+	return raw.GetAttr(name).IsKnown()
+}
+
+func dbInstanceTDEStatusConfigured(raw cty.Value) bool {
+	if !raw.IsKnown() || raw.IsNull() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute("tde_status") {
+		return false
+	}
+	value := raw.GetAttr("tde_status")
+	return value.IsKnown() && !value.IsNull()
+}
+
+func parseSQLServerTDEDatabaseNames(value string) map[string]bool {
+	names := make(map[string]bool)
+	for _, name := range strings.Split(strings.TrimSpace(value), ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			names[name] = true
+		}
+	}
+	return names
+}
+
+func validateSQLServerTDEStatus(engine, tdeStatus, dbNames string, statusConfigured, dbNamesKnown bool) error {
+	if string(SQLServer) != engine || !dbNamesKnown {
+		return nil
+	}
+	parsedNames := parseSQLServerTDEDatabaseNames(dbNames)
+	if !statusConfigured {
+		return nil
+	}
+	if tdeStatus == "Enabled" && len(parsedNames) == 0 {
+		return fmt.Errorf("tde_db_name must contain at least one database name when enabling SQL Server TDE")
+	}
+	if tdeStatus == "Disabled" && len(parsedNames) != 0 {
+		return fmt.Errorf("tde_db_name must be removed when disabling SQL Server TDE; remove all database names in the same update")
+	}
+	return nil
+}
+
+// dbInstanceTDEModifyNeeded reports whether the instance-level
+// ModifyDBInstanceTDE call must be issued for this update. SQL Server updates
+// are handled by the per-database path because its API requires DBName.
+func dbInstanceTDEModifyNeeded(engine, tdeStatus string, statusChanged, keyChanged bool, newKey string) bool {
+	if string(SQLServer) == engine {
+		return false
+	}
+	if statusChanged {
+		return true
+	}
+	if !keyChanged {
+		return false
+	}
+	return string(PostgreSQL) == engine && tdeStatus == "Enabled" && newKey != ""
+}
+
+var dbInstanceTDEPollInterval = 3 * time.Second
+
+func waitForDBInstanceRunningAfterTDE(ctx context.Context, d *schema.ResourceData, rdsService *RdsService, deadline time.Time) error {
+	// Empty Pending permits other legal instance transitions while waiting for Running.
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, time.Until(deadline), 0, rdsService.dbInstanceStateRefreshFuncWithContext(ctx, d.Id(), []string{"Deleting"}, deadline))
+	stateConf.MinTimeout = dbInstanceTDEPollInterval
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	return nil
+}
+
+func dbInstanceEncryptionKeys(response map[string]interface{}, usedBy string) ([]string, bool) {
+	if response == nil {
+		return nil, false
+	}
+	value, exists := response["EncryptionKeyList"]
+	if !exists || value == nil {
+		return nil, false
+	}
+	items, ok := value.([]interface{})
+	if !ok {
+		return nil, false
+	}
+	var keys []string
+	incomplete := false
+	for _, item := range items {
+		entry, ok := item.(map[string]interface{})
+		if !ok {
+			incomplete = true
+			continue
+		}
+		usage, ok := entry["UsedBy"].(string)
+		if !ok || usage == "" {
+			incomplete = true
+			continue
+		}
+		if usage != usedBy {
+			continue
+		}
+		value, exists := entry["EncryptionKey"]
+		if !exists {
+			incomplete = true
+			continue
+		}
+		key, ok := value.(string)
+		if !ok || key == "" {
+			incomplete = true
+			continue
+		}
+		keys = append(keys, key)
+	}
+	if len(keys) == 0 && incomplete {
+		return nil, false
+	}
+	return keys, true
+}
+
+func dbInstanceUniqueEncryptionKey(response map[string]interface{}, usedBy string) (string, bool, error) {
+	keys, known := dbInstanceEncryptionKeys(response, usedBy)
+	if !known || len(keys) == 0 {
+		return "", known, nil
+	}
+	unique := keys[0]
+	for _, key := range keys[1:] {
+		if key != unique {
+			return "", true, fmt.Errorf("DescribeDBInstanceEncryptionKey returned multiple distinct keys for %s", usedBy)
+		}
+	}
+	return unique, true, nil
+}
+
+type tdeEncryptionKeyReader interface {
+	DescribeDBInstanceEncryptionKeyWithContext(ctx context.Context, id string, timeout time.Duration) (map[string]interface{}, error)
+}
+
+var _ tdeEncryptionKeyReader = (*RdsService)(nil)
+
+func dbInstanceTDEStatusValue(tdeInfo map[string]interface{}) (string, error) {
+	if tdeInfo == nil {
+		return "", fmt.Errorf("empty DescribeDBInstanceTDE response")
+	}
+	status, ok := tdeInfo["TDEStatus"].(string)
+	if !ok || status == "" {
+		return "", fmt.Errorf("DescribeDBInstanceTDE response missing or invalid TDEStatus")
+	}
+	return status, nil
+}
+
+func confirmDBInstanceTDEStatus(ctx context.Context, d *schema.ResourceData, rdsService tdeInfoReader, expectedStatus string, deadline time.Time) error {
+	remaining := time.Until(deadline)
+	if remaining < time.Second {
+		return fmt.Errorf("TDE status budget is exhausted for instance %s before confirming %q", d.Id(), expectedStatus)
+	}
+	tdeInfo, err := rdsService.DescribeRdsTDEInfoWithContext(ctx, d.Id(), remaining)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	status, err := dbInstanceTDEStatusValue(tdeInfo)
+	if err != nil {
+		return err
+	}
+	if expectedStatus == "Disabled" {
+		enabledNames, err := enabledTDEDatabaseNames(tdeInfo, status == "Disabled")
+		if err != nil {
+			return err
+		}
+		if len(enabledNames) > 0 {
+			return fmt.Errorf("instance %s cannot reach TDE Disabled while databases remain Enabled: %s", d.Id(), strings.Join(enabledNames, ","))
+		}
+	}
+	if status != expectedStatus {
+		return fmt.Errorf("instance %s TDE status is %q, not %q; no managed database write was available", d.Id(), status, expectedStatus)
+	}
+	return nil
+}
+
+func waitForDBInstanceTDEStatus(ctx context.Context, d *schema.ResourceData, rdsService tdeInfoReader, expectedStatus string, deadline time.Time) error {
+	if time.Until(deadline) < time.Second {
+		return fmt.Errorf("TDE status budget is exhausted for instance %s before reaching %q", d.Id(), expectedStatus)
+	}
+	shapeAnomalies := 0
+	stateConf := helper.BuildStateConf([]string{"Pending"}, []string{expectedStatus}, time.Until(deadline), dbInstanceTDEPollInterval, func() (interface{}, string, error) {
+		remaining := time.Until(deadline)
+		if remaining < time.Second {
+			return nil, "", fmt.Errorf("TDE status budget is exhausted for instance %s before reaching %q", d.Id(), expectedStatus)
+		}
+		tdeInfo, err := rdsService.DescribeRdsTDEInfoWithContext(ctx, d.Id(), remaining)
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		status, statusErr := dbInstanceTDEStatusValue(tdeInfo)
+		if statusErr != nil {
+			shapeAnomalies++
+			if shapeAnomalies >= 2 {
+				return nil, "", statusErr
+			}
+			return tdeInfo, "Pending", nil
+		}
+		if expectedStatus == "Disabled" {
+			enabledNames, namesErr := enabledTDEDatabaseNames(tdeInfo, status == "Disabled")
+			if namesErr != nil {
+				shapeAnomalies++
+				if shapeAnomalies >= 2 {
+					return nil, "", namesErr
+				}
+				return tdeInfo, "Pending", nil
+			}
+			shapeAnomalies = 0
+			if len(enabledNames) > 0 {
+				return nil, "", fmt.Errorf("instance %s cannot reach TDE Disabled while databases remain Enabled: %s", d.Id(), strings.Join(enabledNames, ","))
+			}
+		}
+		if status == expectedStatus {
+			return tdeInfo, expectedStatus, nil
+		}
+		if expectedStatus != "Disabled" {
+			shapeAnomalies = 0
+		}
+		return tdeInfo, "Pending", nil
+	})
+	stateConf.MinTimeout = dbInstanceTDEPollInterval
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return errs.WrapErrorf(err, "TDE status did not reach %q for instance %s", expectedStatus, d.Id())
+	}
+	return nil
+}
+
+func waitForDBInstanceEncryptionKeyKnown(ctx context.Context, d *schema.ResourceData, rdsService tdeEncryptionKeyReader, requireKey bool, deadline time.Time) (string, error) {
+	if time.Until(deadline) <= 0 {
+		return "", fmt.Errorf("TDE encryption key budget is exhausted for instance %s before a complete response", d.Id())
+	}
+	var key string
+	emptyResponses := 0
+	incompleteResponses := 0
+	stateConf := helper.BuildStateConf([]string{"Pending"}, []string{"Known"}, time.Until(deadline), dbInstanceTDEPollInterval, func() (interface{}, string, error) {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return nil, "", fmt.Errorf("TDE encryption key budget is exhausted for instance %s before a complete response", d.Id())
+		}
+		response, err := rdsService.DescribeDBInstanceEncryptionKeyWithContext(ctx, d.Id(), remaining)
+		if err != nil {
+			return nil, "", err
+		}
+		_, known := dbInstanceEncryptionKeys(response, "TDE")
+		if !known {
+			incompleteResponses++
+			if incompleteResponses >= 2 {
+				return nil, "", fmt.Errorf("TDE encryption key response remained incomplete for instance %s: no valid EncryptionKey or EncryptionKeyList entry", d.Id())
+			}
+			return response, "Pending", nil
+		}
+		key, _, err = dbInstanceUniqueEncryptionKey(response, "TDE")
+		if err != nil {
+			return nil, "", err
+		}
+		incompleteResponses = 0
+		if requireKey && key == "" {
+			emptyResponses++
+			if emptyResponses < 2 {
+				return response, "Pending", nil
+			}
+		}
+		return response, "Known", nil
+	})
+	stateConf.MinTimeout = dbInstanceTDEPollInterval
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return "", errs.WrapErrorf(err, "TDE encryption key response remained incomplete for instance %s", d.Id())
+	}
+	return key, nil
+}
+
+func waitForDBInstanceEncryptionKey(ctx context.Context, d *schema.ResourceData, rdsService tdeEncryptionKeyReader, expectedKey string, deadline time.Time) error {
+	if time.Until(deadline) <= 0 {
+		return fmt.Errorf("TDE encryption key budget is exhausted for instance %s before reaching %q", d.Id(), expectedKey)
+	}
+	incompleteResponses := 0
+	stateConf := helper.BuildStateConf([]string{"Pending"}, []string{expectedKey}, time.Until(deadline), dbInstanceTDEPollInterval, func() (interface{}, string, error) {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return nil, "", fmt.Errorf("TDE encryption key budget is exhausted for instance %s before reaching %q", d.Id(), expectedKey)
+		}
+		response, err := rdsService.DescribeDBInstanceEncryptionKeyWithContext(ctx, d.Id(), remaining)
+		if err != nil {
+			return nil, "", err
+		}
+		keys, known := dbInstanceEncryptionKeys(response, "TDE")
+		if !known {
+			incompleteResponses++
+			if incompleteResponses >= 2 {
+				return nil, "", fmt.Errorf("TDE encryption key response remained incomplete for instance %s: no valid EncryptionKey or EncryptionKeyList entry", d.Id())
+			}
+			return response, "Pending", nil
+		}
+		incompleteResponses = 0
+		for _, key := range keys {
+			if key == expectedKey {
+				return response, expectedKey, nil
+			}
+		}
+		return response, "Pending", nil
+	})
+	stateConf.MinTimeout = dbInstanceTDEPollInterval
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return errs.WrapErrorf(err, "TDE encryption key did not reach %q for instance %s", expectedKey, d.Id())
+	}
+	return nil
+}
+
+func waitForTDEDatabaseStatus(ctx context.Context, d *schema.ResourceData, rdsService tdeInfoReader, dbName, expectedStatus string, deadline time.Time) error {
+	if time.Until(deadline) < time.Second {
+		return fmt.Errorf("TDE database status budget is exhausted for instance %s before database %q reaches %q", d.Id(), dbName, expectedStatus)
+	}
+	var lastStatusErr error
+	shapeAnomalies := 0
+	stateConf := helper.BuildStateConf([]string{"", "Enabled", "Disabled"}, []string{expectedStatus}, time.Until(deadline), dbInstanceTDEPollInterval, func() (interface{}, string, error) {
+		remaining := time.Until(deadline)
+		if remaining < time.Second {
+			return nil, "", fmt.Errorf("TDE database status budget is exhausted for instance %s before database %q reaches %q", d.Id(), dbName, expectedStatus)
+		}
+		tdeInfo, err := rdsService.DescribeRdsTDEInfoWithContext(ctx, d.Id(), remaining)
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		status, err := tdeDatabaseStatus(tdeInfo, dbName)
+		if err != nil {
+			lastStatusErr = err
+			shapeAnomalies++
+			if shapeAnomalies >= 2 {
+				return nil, "", err
+			}
+			return map[string]interface{}{}, "", nil
+		}
+		shapeAnomalies = 0
+		if status == expectedStatus || (expectedStatus == "Disabled" && status == "") {
+			return tdeInfo, expectedStatus, nil
+		}
+		return map[string]interface{}{}, "", nil
+	})
+	stateConf.MinTimeout = dbInstanceTDEPollInterval
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		if lastStatusErr != nil {
+			return errs.WrapErrorf(err, "TDE database status wait failed for instance %s; last response error: %v", d.Id(), lastStatusErr)
+		}
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	return nil
 }
 
 func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) error {
@@ -2331,14 +2954,15 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	if err != nil {
 		return errs.WrapError(err)
 	}
+	var dbInstanceEncryptionKeyResponse map[string]interface{}
 	if "PostgreSQL" == instance["Engine"] {
-		DBInstanceEncryptionKey, err := rdsService.DescribeDBInstanceEncryptionKey(d.Id())
+		dbInstanceEncryptionKeyResponse, err = rdsService.DescribeDBInstanceEncryptionKey(d.Id())
 		if err != nil {
 			return errs.WrapError(err)
 		}
 		d.Set("encryption_key", "")
-		if DBInstanceEncryptionKey["EncryptionKey"] != "" {
-			d.Set("encryption_key", DBInstanceEncryptionKey["EncryptionKey"])
+		if dbInstanceEncryptionKeyResponse["EncryptionKey"] != "" {
+			d.Set("encryption_key", dbInstanceEncryptionKeyResponse["EncryptionKey"])
 		}
 	}
 
@@ -2456,7 +3080,13 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("instance_name", instance["DBInstanceDescription"])
 	d.Set("maintain_time", instance["MaintainTime"])
 	d.Set("auto_upgrade_minor_version", instance["AutoUpgradeMinorVersion"])
-	d.Set("target_minor_version", instance["CurrentKernelVersion"])
+	d.Set("current_minor_version", instance["CurrentKernelVersion"])
+	rawConfig := d.GetRawConfig()
+	targetMinorVersionConfigured := targetMinorVersionConfiguredForRead(rawConfig, d.Get("target_minor_version_configured"))
+	d.Set("target_minor_version_configured", targetMinorVersionConfigured)
+	if targetMinorVersion, update := resolvedTargetMinorVersion(targetMinorVersionConfigured, instance["CurrentKernelVersion"]); update {
+		d.Set("target_minor_version", targetMinorVersion)
+	}
 	d.Set("deletion_protection", instance["DeletionProtection"])
 	d.Set("vpc_id", instance["VpcId"])
 	d.Set("category", instance["Category"])
@@ -2563,6 +3193,11 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 		return errs.WrapError(err)
 	}
 	d.Set("security_group_ids", groups)
+	// Keep the historical conditional Set: ACC TestAccAliCloudRdsDBInstance_Mysql_8_0
+	// step 18 detaches every security group and still asserts the deprecated
+	// singular attribute stays set, and the attribute is
+	// Computed and conflicts with security_group_ids, so a retained value never
+	// produces a plan diff.
 	if len(groups) > 0 {
 		d.Set("security_group_id", strings.Join(groups, helper.CommaSeparated))
 	}
@@ -2596,13 +3231,52 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	}
 
 	//When the instance schema is docker on ECS, TDE encryption is not supported, so the query is not executed.
-	if kindCode, ok := instance["kindCode"]; ok && kindCode != "3" {
+	if kindCode, ok := instance["kindCode"]; !ok || kindCode != "3" {
 		tdeInfo, err := rdsService.DescribeRdsTDEInfo(d.Id())
 		if err != nil && !errs.IsExpectedErrors(err, errs.DBInstanceTDEErrors) {
 			return errs.WrapError(err)
 		}
-		d.Set("tde_status", tdeInfo["TDEStatus"])
-		if databases, ok := tdeInfo["Databases"]; ok && databases != nil {
+		if err == nil {
+			status, statusErr := dbInstanceTDEStatusValue(tdeInfo)
+			if statusErr != nil {
+				return statusErr
+			}
+			if status != "Enabled" && status != "Disabled" {
+				return fmt.Errorf("DescribeDBInstanceTDE response for instance %s has invalid TDEStatus %q", d.Id(), status)
+			}
+			engine := fmt.Sprint(instance["Engine"])
+			if (engine == "PostgreSQL" || engine == "MySQL") && status == "Enabled" {
+				key, ok := tdeInfo["EncryptionKey"].(string)
+				if !ok || strings.TrimSpace(key) == "" {
+					if engine == "MySQL" {
+						dbInstanceEncryptionKeyResponse, err = rdsService.DescribeDBInstanceEncryptionKey(d.Id())
+						if err != nil {
+							return errs.WrapError(err)
+						}
+					}
+					key, ok, err = dbInstanceUniqueEncryptionKey(dbInstanceEncryptionKeyResponse, "TDE")
+					if err != nil {
+						return err
+					}
+				}
+				if !ok || strings.TrimSpace(key) == "" {
+					return fmt.Errorf("DescribeDBInstanceTDE response for %s instance %s is missing a valid EncryptionKey", engine, d.Id())
+				}
+				d.Set("tde_encryption_key", key)
+			} else if engine == "PostgreSQL" || engine == "MySQL" {
+				d.Set("tde_encryption_key", "")
+			}
+			d.Set("tde_status", status)
+		} else {
+			d.Set("tde_status", tdeInfo["TDEStatus"])
+		}
+		if err == nil && fmt.Sprint(instance["Engine"]) == "SQLServer" {
+			enabledDbNames, namesErr := enabledTDEDatabaseNames(tdeInfo, fmt.Sprint(tdeInfo["TDEStatus"]) == "Disabled")
+			if namesErr != nil {
+				return namesErr
+			}
+			d.Set("tde_db_name", strings.Join(enabledDbNames, ","))
+		} else if databases, ok := tdeInfo["Databases"]; ok && databases != nil {
 			if dbMap, ok := databases.(map[string]interface{}); ok {
 				if dbList, ok := dbMap["Database"]; ok && dbList != nil {
 					var enabledDbNames []string
@@ -2780,6 +3454,11 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 	}
 	if v, ok := d.GetOk("target_minor_version"); ok && v.(string) != "" {
 		request["TargetMinorVersion"] = v
+	}
+	if v, ok := d.GetOk("auto_upgrade_minor_version"); ok && v.(string) != "" {
+		if request["Engine"] == "MySQL" || request["Engine"] == "PostgreSQL" || request["Engine"] == "SQLServer" {
+			request["AutoUpgradeMinorVersion"] = v.(string)
+		}
 	}
 	if v, ok := d.GetOk("port"); ok && v.(string) != "" {
 		request["Port"] = v
@@ -2965,23 +3644,17 @@ func buildDBCreateRequest(d *schema.ResourceData, meta interface{}) (map[string]
 	return request, nil
 }
 
-func findKmsRoleArn(client *tfclient.AliyunClient, k string) (string, error) {
+func findKmsRoleArn(ctx context.Context, client *tfclient.AliyunClient, k string, timeout time.Duration) (string, error) {
+	if timeout <= 0 {
+		return "", fmt.Errorf("DescribeKey budget is exhausted for KMS key %s", k)
+	}
 	action := "DescribeKey"
-	var response map[string]interface{}
-	var err error
-	request := make(map[string]interface{})
-	request["KeyId"] = k
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Kms", "2016-01-20", action, nil, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	request := map[string]interface{}{"KeyId": k}
+	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		return client.RpcPostWithContext(ctx, "Kms", "2016-01-20", action, nil, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -3820,6 +4493,208 @@ func legacySecurityIpsStateIsLocalhost(d interface {
 	}
 	ip, ok := ips.List()[0].(string)
 	return ok && ip == LOCAL_HOST_IP
+}
+
+// targetMinorVersionConfigAvailable reports whether a raw configuration object
+// is available to the current operation. Refresh Reads run without one.
+func targetMinorVersionConfigAvailable(raw cty.Value) bool {
+	return !raw.IsNull() && raw.IsKnown() && raw.Type().IsObjectType()
+}
+
+func targetMinorVersionUnknownInConfig(raw cty.Value) bool {
+	if !targetMinorVersionConfigAvailable(raw) {
+		return false
+	}
+	if _, ok := raw.Type().AttributeTypes()["target_minor_version"]; !ok {
+		return false
+	}
+	return !raw.GetAttr("target_minor_version").IsKnown()
+}
+
+// targetMinorVersionPinnedInConfig reports whether the configuration
+// explicitly sets target_minor_version. Only a config-pinned target is
+// preserved across Reads; a value that exists only in state (backfilled by an
+// earlier Read) keeps tracking the running kernel version.
+func targetMinorVersionPinnedInConfig(raw cty.Value) bool {
+	if !targetMinorVersionConfigAvailable(raw) {
+		return false
+	}
+	if _, ok := raw.Type().AttributeTypes()["target_minor_version"]; !ok {
+		return false
+	}
+	configured := raw.GetAttr("target_minor_version")
+	if configured.IsNull() || !configured.IsKnown() {
+		return false
+	}
+	return configured.Type() == cty.String && configured.AsString() != ""
+}
+
+func targetMinorVersionConfiguredForRead(raw cty.Value, stateValue interface{}) bool {
+	if targetMinorVersionConfigAvailable(raw) {
+		return targetMinorVersionPinnedInConfig(raw)
+	}
+	configured, _ := stateValue.(bool)
+	return configured
+}
+
+func resolvedTargetMinorVersion(configured bool, currentKernelVersion interface{}) (interface{}, bool) {
+	if configured {
+		return nil, false
+	}
+	return currentKernelVersion, true
+}
+
+func dbInstanceMinorVersionUpgradeRequired(engine, current, target string) bool {
+	comparison, ok := compareDBInstanceMinorVersions(engine, current, target)
+	return ok && comparison < 0
+}
+
+func compareDBInstanceMinorVersions(engine, current, target string) (int, bool) {
+	if current == "" || target == "" {
+		return 0, false
+	}
+	if current == target {
+		return 0, true
+	}
+	switch engine {
+	case string(MySQL), string(PostgreSQL):
+		currentFamily, currentDate, currentOK := parseDBInstanceMinorVersion(current)
+		targetFamily, targetDate, targetOK := parseDBInstanceMinorVersion(target)
+		if !currentOK || !targetOK || currentFamily != targetFamily {
+			return 0, false
+		}
+		return strings.Compare(currentDate, targetDate), true
+	case string(SQLServer):
+		return compareSQLServerMinorVersions(current, target)
+	default:
+		return 0, false
+	}
+}
+
+func parseDBInstanceMinorVersion(version string) (string, string, bool) {
+	parts := strings.Split(version, "_")
+	dateIndex := len(parts) - 1
+	if parts[dateIndex] == "babelfish" {
+		dateIndex--
+	}
+	if dateIndex < 1 {
+		return "", "", false
+	}
+	date := parts[dateIndex]
+	if len(date) != 8 {
+		return "", "", false
+	}
+	for _, r := range date {
+		if r < '0' || r > '9' {
+			return "", "", false
+		}
+	}
+	familyParts := append([]string{}, parts[:dateIndex]...)
+	familyParts = append(familyParts, parts[dateIndex+1:]...)
+	for _, part := range familyParts {
+		if part == "" {
+			return "", "", false
+		}
+	}
+	return strings.Join(familyParts, "_"), date, true
+}
+
+func compareSQLServerMinorVersions(current, target string) (int, bool) {
+	currentParts := strings.Split(current, ".")
+	targetParts := strings.Split(target, ".")
+	length := len(currentParts)
+	if len(targetParts) > length {
+		length = len(targetParts)
+	}
+	for i := 0; i < length; i++ {
+		currentPart, targetPart := "0", "0"
+		if i < len(currentParts) {
+			currentPart = currentParts[i]
+		}
+		if i < len(targetParts) {
+			targetPart = targetParts[i]
+		}
+		currentNumber, currentOK := normalizeSQLServerMinorVersionPart(currentPart)
+		targetNumber, targetOK := normalizeSQLServerMinorVersionPart(targetPart)
+		if !currentOK || !targetOK {
+			return 0, false
+		}
+		if len(currentNumber) != len(targetNumber) {
+			if len(currentNumber) < len(targetNumber) {
+				return -1, true
+			}
+			return 1, true
+		}
+		if comparison := strings.Compare(currentNumber, targetNumber); comparison != 0 {
+			return comparison, true
+		}
+	}
+	return 0, true
+}
+
+func normalizeSQLServerMinorVersionPart(part string) (string, bool) {
+	if part == "" {
+		return "", false
+	}
+	for _, r := range part {
+		if r < '0' || r > '9' {
+			return "", false
+		}
+	}
+	normalized := strings.TrimLeft(part, "0")
+	if normalized == "" {
+		return "0", true
+	}
+	return normalized, true
+}
+
+// upgradeKernelVersionRequested reports whether the deprecated
+// upgrade_db_instance_kernel_version switch asks for an upgrade. Switching it
+// to false (not to upgrade) must not issue an upgrade request.
+func upgradeKernelVersionRequested(d *schema.ResourceData) bool {
+	if !d.HasChange("upgrade_db_instance_kernel_version") {
+		return false
+	}
+	enabled, ok := d.Get("upgrade_db_instance_kernel_version").(bool)
+	return ok && enabled
+}
+
+// isImmediateKernelVersionUpgrade reports whether UpgradeDBInstanceKernelVersion
+// applies the upgrade right away; an unset UpgradeTime defaults to Immediate.
+// A deferred UpgradeTime (MaintainTime / SpecifyTime) is applied later by the
+// service, so the running kernel version cannot be compared during the update.
+func isImmediateKernelVersionUpgrade(upgradeTime string) bool {
+	return upgradeTime == "" || strings.EqualFold(upgradeTime, "Immediate")
+}
+
+var kernelVersionPollInterval = 5 * time.Second
+
+// waitDBInstanceKernelVersionReached polls until the running kernel reaches
+// the requested minimum version or the update deadline is exhausted.
+func waitDBInstanceKernelVersionReached(ctx context.Context, reader dbInstanceAttributeReader, id, engine, target string, deadline time.Time) error {
+	budget, ok := remainingLifecycleBudget(deadline)
+	if !ok {
+		return fmt.Errorf("timeout while waiting for DB instance %s kernel version to reach %s", id, target)
+	}
+	stateConf := helper.BuildStateConf([]string{"pending"}, []string{"converged"}, budget, kernelVersionPollInterval, func() (interface{}, string, error) {
+		readBudget, ok := remainingLifecycleBudget(deadline)
+		if !ok {
+			return nil, "", fmt.Errorf("timeout while waiting for DB instance %s kernel version to reach %s", id, target)
+		}
+		instance, err := reader.DescribeDBInstanceWithContext(ctx, id, readBudget)
+		if err != nil {
+			return nil, "", err
+		}
+		comparison, comparable := compareDBInstanceMinorVersions(engine, fmt.Sprint(instance["CurrentKernelVersion"]), target)
+		if comparable && comparison >= 0 {
+			return instance, "converged", nil
+		}
+		return instance, "pending", nil
+	})
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return fmt.Errorf("waiting for DB instance %s kernel version to reach %s: %w", id, target, err)
+	}
+	return nil
 }
 
 // legacySecurityIpsConfiguredEmpty reports whether the configuration sets the

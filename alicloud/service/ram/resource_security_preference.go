@@ -56,6 +56,11 @@ func ResourceSecurityPreference() *schema.Resource {
 				Optional: true,
 				Computed: true,
 			},
+			"allow_user_to_manage_service_credentials": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+			},
 			"enable_save_mfa_ticket": {
 				Type:     schema.TypeBool,
 				Optional: true,
@@ -127,6 +132,9 @@ func ResourceSecurityPreferenceCreate(d *schema.ResourceData, meta interface{}) 
 	}
 	if v, ok := d.GetOkExists("allow_user_to_manage_personal_ding_talk"); ok {
 		request["AllowUserToManagePersonalDingTalk"] = v
+	}
+	if v, ok := d.GetOkExists("allow_user_to_manage_service_credentials"); ok {
+		request["AllowUserToManageServiceCredentials"] = v
 	}
 	if v, ok := d.GetOk("operation_for_risk_login"); ok {
 		request["OperationForRiskLogin"] = v
@@ -207,6 +215,7 @@ func ResourceSecurityPreferenceRead(d *schema.ResourceData, meta interface{}) er
 		accessKeyPreferenceRaw = accessKeyPreferenceRawObj.(map[string]interface{})
 	}
 	d.Set("allow_user_to_manage_access_keys", accessKeyPreferenceRaw["AllowUserToManageAccessKeys"])
+	d.Set("allow_user_to_manage_service_credentials", accessKeyPreferenceRaw["AllowUserToManageServiceCredentials"])
 
 	loginProfilePreferenceRawObj, _ := jsonpath.Get("$.LoginProfilePreference", objectRaw)
 	loginProfilePreferenceRaw := make(map[string]interface{})
@@ -279,6 +288,11 @@ func ResourceSecurityPreferenceUpdate(d *schema.ResourceData, meta interface{}) 
 	if d.HasChange("allow_user_to_manage_personal_ding_talk") {
 		update = true
 		request["AllowUserToManagePersonalDingTalk"] = d.Get("allow_user_to_manage_personal_ding_talk")
+	}
+
+	if d.HasChange("allow_user_to_manage_service_credentials") {
+		update = true
+		request["AllowUserToManageServiceCredentials"] = d.Get("allow_user_to_manage_service_credentials")
 	}
 
 	if d.HasChange("operation_for_risk_login") {

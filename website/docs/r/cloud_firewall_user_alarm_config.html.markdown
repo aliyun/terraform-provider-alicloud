@@ -62,11 +62,11 @@ The following arguments are supported:
 * `notify_config` - (Optional, Computed, List) Conflict with `contact_config`. The notification configuration. More details see [`notify_config`](#notify_config) below.
 * `lang` - (Optional, String) The language type. Possible values are `zh`, `en`.
 
-  ~> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
+  -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
 * `use_default_contact` - (Optional, String) Whether to Use the default contact.
 
-  ~> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
+  -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
 ---
 

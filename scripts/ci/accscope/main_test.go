@@ -1654,6 +1654,39 @@ func ServicePackage() c.ServicePackage {
 	if scope := selectScope(after, fixture(t, files), []string{register}); len(scope.Blocked) == 0 {
 		t.Fatal("changing an existing product name requires review")
 	}
+	// The document gate requires every package that registers types to declare a
+	// literal Category; a new package that satisfies it is still a static
+	// registration that selects the factories' tests.
+	withCategory := strings.Replace(source, `Name: "Demo"`, `Name: "Demo", Category: "Demo Group"`, 1)
+	for _, registration := range []string{
+		withCategory,
+		strings.Replace(withCategory, `"Demo Group"`, `"Renamed Group"`, 1),
+		strings.Replace(source, `Name: "Demo"`, `Category: "Demo Group", Name: "Demo"`, 1),
+	} {
+		files[register] = registration
+		got := selectScope(before, fixture(t, files), []string{register})
+		if len(got.Blocked) != 0 || !reflect.DeepEqual(got.Packages, scope.Packages) || !reflect.DeepEqual(got.ResourceFiles, scope.ResourceFiles) {
+			t.Fatalf("new static registration with Category changed selection: %+v", got)
+		}
+	}
+	for _, tc := range []struct{ old, new, blocker string }{
+		{`Name: "Demo"`, "Name: productName()", "unsupported registration change"},
+		{"Factory: NewDemos", "Factory: selectFactory()", "unsupported registration change"},
+		{`Category: "Demo Group"`, "Category: groupName()", "unsupported registration change"},
+		{`Category: "Demo Group"`, "Category: groupName", "unsupported registration change"},
+		{`Category: "Demo Group"`, `Category: "One", Category: "Two"`, "unsupported registration change"},
+		{`Category: "Demo Group"`, `Category: groupName(), Category: "Two"`, "unsupported registration change"},
+		{`Name: "Demo"`, `Name: "Demo", Name: "Other"`, "unsupported registration change"},
+		{`Name: "Demo", `, "", "unsupported registration change"},
+		{"return c.ServicePackage", "initialize(); return c.ServicePackage", "unsupported registration change"},
+		{`Category: "Demo Group"`, `Category: "Demo Group", Priority: 1`, "unsupported registration change"},
+	} {
+		files[register] = strings.Replace(withCategory, tc.old, tc.new, 1)
+		scope := selectScope(before, fixture(t, files), []string{register})
+		if !strings.Contains(strings.Join(scope.Blocked, "\n"), tc.blocker) {
+			t.Errorf("with Category, %s: missing blocker %q: %+v", tc.new, tc.blocker, scope)
+		}
+	}
 }
 
 func TestCategoryOnlyRegistrationEditNeedsNoReview(t *testing.T) {
@@ -2136,6 +2169,166 @@ func TestAccOne(t *testing.T) {}`
 		!reflect.DeepEqual(scope.UnreferencedDeclarations, []string{svc + ":DescribeDead"}) {
 		t.Fatalf("dead service method only reached by SkipTestAcc* should be skipped: %+v", scope)
 	}
+}
+
+func serviceConstFixture(dir string) map[string]string {
+	other := "alicloud/service/other"
+	files := map[string]string{
+		dir + "/root_compat.go": `package ecs
+type NetworkType string
+const (
+	PUBLIC  = NetworkType("PUBLIC")
+	PRIVATE = NetworkType("PRIVATE")
+	Vpc     = NetworkType("Vpc")
+)`,
+		dir + "/register.go": `package ecs
+func ServicePackage() conns.ServicePackage { return conns.ServicePackage{
+	Resources: []conns.Resource{{TypeName: "alicloud_demo", Factory: NewDemo}},
+} }`,
+		dir + "/resource_demo.go":      `package ecs; type Resource struct{}; func NewDemo() Resource { _ = Vpc; return Resource{} }`,
+		dir + "/resource_demo_test.go": `package ecs; import "testing"; func TestAccDemo(t *testing.T) {}`,
+		other + "/register.go": `package other
+func ServicePackage() conns.ServicePackage { return conns.ServicePackage{
+	Resources: []conns.Resource{{TypeName: "alicloud_other", Factory: NewOther}},
+} }`,
+		other + "/resource_other.go": `package other; type Resource struct{}; func NewOther() Resource { return Resource{} }`,
+		// A sibling service test that imports the package keeps the multi-package
+		// fallback expansion of an unresolved consumer observable.
+		other + "/resource_other_test.go": `package other_test
+import (
+	"testing"
+	_ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
+)
+func TestAccOther(t *testing.T) {}`,
+	}
+	return files
+}
+
+func cloneSources(files map[string]string) map[string]string {
+	cloned := make(map[string]string, len(files))
+	for file, source := range files {
+		cloned[file] = source
+	}
+	return cloned
+}
+
+const serviceConstHead = `package ecs
+type NetworkType string
+const (
+	Vpc = NetworkType("Vpc")
+)`
+
+func TestUnitAccScopeDeletedUnreferencedServiceConst(t *testing.T) {
+	const dir = "alicloud/service/ecs"
+	const compat = dir + "/root_compat.go"
+
+	t.Run("zero consumers is an empty scope", func(t *testing.T) {
+		files := serviceConstFixture(dir)
+		before := fixture(t, files)
+		head := cloneSources(files)
+		head[compat] = serviceConstHead
+		scope := selectScope(before, fixture(t, head), []string{compat})
+		if len(scope.Blocked) != 0 || len(scope.FullPackages) != 0 || len(scope.Packages) != 0 || len(scope.ResourceFiles) != 0 {
+			t.Fatalf("deleted zero-consumer exported constants must not block or expand: %+v", scope)
+		}
+		if !reflect.DeepEqual(scope.UnreferencedDeclarations, []string{compat + ":PRIVATE", compat + ":PUBLIC"}) {
+			t.Fatalf("unreferenced declarations = %v", scope.UnreferencedDeclarations)
+		}
+	})
+
+	t.Run("resource consumer keeps the affected tests", func(t *testing.T) {
+		files := serviceConstFixture(dir)
+		files[dir+"/resource_demo.go"] = `package ecs; type Resource struct{}; func NewDemo() Resource { _ = PUBLIC; return Resource{} }`
+		before := fixture(t, files)
+		head := cloneSources(files)
+		head[compat] = serviceConstHead
+		scope := selectScope(before, fixture(t, head), []string{compat})
+		if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccDemo"}}) ||
+			!reflect.DeepEqual(scope.ResourceFiles, []string{dir + "/resource_demo.go"}) {
+			t.Fatalf("resource consumer was not tracked: %+v", scope)
+		}
+	})
+
+	t.Run("cross-package consumer keeps the affected tests", func(t *testing.T) {
+		const other = "alicloud/service/other"
+		files := serviceConstFixture(dir)
+		files[other+"/resource_other.go"] = `package other
+import ecs "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
+type Resource struct{}
+func NewOther() Resource { _ = ecs.PUBLIC; return Resource{} }`
+		before := fixture(t, files)
+		head := cloneSources(files)
+		head[compat] = serviceConstHead
+		scope := selectScope(before, fixture(t, head), []string{compat})
+		if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, map[string][]string{other: {"TestAccOther"}}) {
+			t.Fatalf("cross-package consumer was not tracked: %+v", scope)
+		}
+	})
+
+	t.Run("live helper consumer stays fail-closed", func(t *testing.T) {
+		files := serviceConstFixture(dir)
+		files[dir+"/helper.go"] = `package ecs; func readVisibility() string { return string(PUBLIC) }`
+		before := fixture(t, files)
+		head := cloneSources(files)
+		head[compat] = serviceConstHead
+		scope := selectScope(before, fixture(t, head), []string{compat})
+		if len(scope.Packages) != 0 || len(scope.Blocked) == 0 ||
+			!strings.Contains(strings.Join(scope.Blocked, " "), "cannot resolve production helper consumers for "+compat+":PUBLIC") {
+			t.Fatalf("live helper consumer must remain fail-closed: %+v", scope)
+		}
+	})
+
+	t.Run("deleted variable stays fail-closed", func(t *testing.T) {
+		files := serviceConstFixture(dir)
+		files[compat] = `package ecs
+type NetworkType string
+var PUBLIC = NetworkType("PUBLIC")
+const Vpc = NetworkType("Vpc")`
+		before := fixture(t, files)
+		head := cloneSources(files)
+		head[compat] = `package ecs
+type NetworkType string
+const Vpc = NetworkType("Vpc")`
+		scope := selectScope(before, fixture(t, head), []string{compat})
+		if len(scope.Packages) != 0 || len(scope.Blocked) == 0 ||
+			!strings.Contains(strings.Join(scope.Blocked, " "), "cannot resolve production helper consumers for "+compat+":PUBLIC") {
+			t.Fatalf("deleted package variable must remain fail-closed: %+v", scope)
+		}
+	})
+
+	t.Run("modified constant stays fail-closed", func(t *testing.T) {
+		files := serviceConstFixture(dir)
+		before := fixture(t, files)
+		head := cloneSources(files)
+		head[compat] = `package ecs
+type NetworkType string
+const (
+	PUBLIC  = NetworkType("PUBLIC_CHANGED")
+	PRIVATE = NetworkType("PRIVATE")
+	Vpc     = NetworkType("Vpc")
+)`
+		scope := selectScope(before, fixture(t, head), []string{compat})
+		if len(scope.Packages) != 0 || len(scope.Blocked) == 0 ||
+			!strings.Contains(strings.Join(scope.Blocked, " "), "cannot resolve production helper consumers for "+compat+":PUBLIC") {
+			t.Fatalf("modified constant must remain fail-closed: %+v", scope)
+		}
+	})
+
+	t.Run("deleted service file constant is an empty scope", func(t *testing.T) {
+		const serviceFile = dir + "/service_demo.go"
+		files := serviceConstFixture(dir)
+		files[serviceFile] = "package ecs\nconst MaxRetries = 3\n"
+		before := fixture(t, files)
+		head := cloneSources(files)
+		delete(head, serviceFile)
+		scope := selectScope(before, fixture(t, head), []string{serviceFile})
+		if len(scope.Blocked) != 0 || len(scope.FullPackages) != 0 || len(scope.Packages) != 0 || len(scope.ResourceFiles) != 0 {
+			t.Fatalf("deleted zero-consumer service constant must not block or expand: %+v", scope)
+		}
+		if !reflect.DeepEqual(scope.UnreferencedDeclarations, []string{serviceFile + ":MaxRetries"}) {
+			t.Fatalf("unreferenced declarations = %v", scope.UnreferencedDeclarations)
+		}
+	})
 }
 
 func TestAccScopeCrossPackageFallbackPrunesUnexportedReceivers(t *testing.T) {

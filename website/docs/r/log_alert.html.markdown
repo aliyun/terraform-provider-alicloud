@@ -296,18 +296,18 @@ The following arguments are supported:
 * `no_data_severity` - (Optional, Int, Available in 1.161.0+) when no data happens, the severity of new alert.
 * `send_resolved` - (Optional, Bool, Available in 1.161.0+) when new alert is resolved, whether to notify, default is false.
 * `auto_annotation` - (Optional, Bool, Available in 1.164.0+) whether to add automatic annotation, default is false.
-* `query_list` - (Optional) Multiple conditions for configured alarm query. This attribute is required before v1.203.0. See [`query_list`](#query_list) below.
-* `notification_list` - (Optional, Deprecated) Alarm information notification list, Deprecated from 1.161.0+. See [`notification_list`](#notification_list) below.
-* `labels` - (Optional, Available in 1.161.0+) Labels for new alert. See [`labels`](#labels) below.
-* `annotations` - (Optional, Available in 1.161.0+) Annotations for new alert. See [`annotations`](#annotations) below.
-* `policy_configuration` - (Optional, Available in 1.161.0+) Policy configuration for new alert. See [`policy_configuration`](#policy_configuration) below.
-* `group_configuration` - (Optional, Available in 1.161.0+) Group configuration for new alert. See [`group_configuration`](#group_configuration) below.
-* `severity_configurations` - (Optional, Available in 1.161.0+) Severity configuration for new alert. See [`severity_configurations`](#severity_configurations) below.
-* `join_configurations` - (Optional, Available in 1.161.0+) Join configuration for different queries. See [`join_configurations`](#join_configurations) below.
-* `template_configuration` - (Optional, Available in 1.203.0+) Template configuration for alert, when `type` is `tpl`. See [`template_configuration`](#template_configuration) below.
+* `query_list` - (Optional, List) Multiple conditions for configured alarm query. This attribute is required before v1.203.0. See [`query_list`](#query_list) below.
+* `notification_list` - (Optional, Deprecated, List) Alarm information notification list, Deprecated from 1.161.0+. See [`notification_list`](#notification_list) below.
+* `labels` - (Optional, List, Available in 1.161.0+) Labels for new alert. See [`labels`](#labels) below.
+* `annotations` - (Optional, List, Available in 1.161.0+) Annotations for new alert. See [`annotations`](#annotations) below.
+* `policy_configuration` - (Optional, List, Available in 1.161.0+) Policy configuration for new alert. See [`policy_configuration`](#policy_configuration) below.
+* `group_configuration` - (Optional, List, Available in 1.161.0+) Group configuration for new alert. See [`group_configuration`](#group_configuration) below.
+* `severity_configurations` - (Optional, List, Available in 1.161.0+) Severity configuration for new alert. See [`severity_configurations`](#severity_configurations) below.
+* `join_configurations` - (Optional, List, Available in 1.161.0+) Join configuration for different queries. See [`join_configurations`](#join_configurations) below.
+* `template_configuration` - (Optional, List, Available in 1.203.0+) Template configuration for alert, when `type` is `tpl`. See [`template_configuration`](#template_configuration) below.
 * `schedule_interval` - (Optional, Deprecated, String) Execution interval. 60 seconds minimum, such as 60s, 1h. Deprecated from 1.176.0+. use interval in schedule. This parameter conflicts with `schedule`.
 * `schedule_type` - (Optional, Deprecated, String)  Default FixedRate. No need to configure this parameter. Deprecated from 1.176.0+. use type in schedule. This parameter conflicts with `schedule`.
-* `schedule` - (Optional, Available in 1.176.0+) schedule for alert. See [`schedule`](#schedule) below. This parameter conflicts with `schedule_type`, `schedule_interval`.
+* `schedule` - (Optional, List, Available in 1.176.0+) schedule for alert. See [`schedule`](#schedule) below. This parameter conflicts with `schedule_type`, `schedule_interval`.
 
 ---
 

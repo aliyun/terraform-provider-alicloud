@@ -188,7 +188,7 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter must specify the correct value, otherwise the created resource will be incorrect.
 * `instance_id` - (Required, ForceNew, String) The ID of CR Enterprise Edition instance.
-* `chain_config` - (Optional) The configuration of delivery chain. See [`chain_config`](#chain_config) below.
+* `chain_config` - (Optional, List) The configuration of delivery chain. See [`chain_config`](#chain_config) below.
 
   -> **NOTE:** This parameter must specify the correct value, otherwise the created resource will be incorrect.
 
@@ -198,8 +198,8 @@ The following arguments are supported:
 
 The `chain_config` block supports the following:
 
-* `routers` - (Optional) Execution sequence relationship between delivery chain nodes. See [`routers`](#chain_config-routers) below.
-* `nodes` - (Optional) Each node in the delivery chain. See [`nodes`](#chain_config-nodes) below.
+* `routers` - (Optional, List) Execution sequence relationship between delivery chain nodes. See [`routers`](#chain_config-routers) below.
+* `nodes` - (Optional, List) Each node in the delivery chain. See [`nodes`](#chain_config-nodes) below.
 
   -> **NOTE:** The `from` and `to` fields are all fixed, and their structure and the value of `node_name` are fixed. You can refer to the template given in the example for configuration.
 
@@ -209,8 +209,8 @@ The `chain_config` block supports the following:
 
 The `routers` block supports the following:
 
-* `from` - (Optional) Source node. See [`from`](#chain_config-routers-from) below.
-* `to` - (Optional) Destination node. See [`to`](#chain_config-routers-to) below.
+* `from` - (Optional, List) Source node. See [`from`](#chain_config-routers-from) below.
+* `to` - (Optional, List) Destination node. See [`to`](#chain_config-routers-to) below.
 
 ---
 
@@ -236,7 +236,7 @@ The `nodes` block supports the following:
 
 * `node_name` - (Optional, String) The name of delivery chain node.
 * `enable` - (Optional, Bool) Whether to enable the delivery chain node. Valid values: `true`, `false`.
-* `node_config` - (Optional) The configuration of delivery chain node. See [`node_config`](#chain_config-nodes-node_config) below.
+* `node_config` - (Optional, List) The configuration of delivery chain node. See [`node_config`](#chain_config-nodes-node_config) below.
 
 ---
 
@@ -244,7 +244,7 @@ The `nodes` block supports the following:
 
 The `node_config` block supports the following:
 
-* `deny_policy` - (Optional) Blocking rules for scanning nodes in delivery chain nodes. See [`deny_policy`](#chain_config-nodes-node_config-deny_policy) below.
+* `deny_policy` - (Optional, List) Blocking rules for scanning nodes in delivery chain nodes. See [`deny_policy`](#chain_config-nodes-node_config-deny_policy) below.
 
   -> **NOTE:** When `node_name` is `VULNERABILITY_SCANNING`, the parameters in `deny_policy` need to be filled in.
 

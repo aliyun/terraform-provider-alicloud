@@ -14,7 +14,7 @@ Resources associated with a user and a project-level role.
 
 For information about Max Compute Role User Attachment and how to use it, see [What is Role User Attachment](https://www.alibabacloud.com/help/en/).
 
--> **NOTE:** Available since v1.242.0.
+-> **NOTE:** Available since v2.9.0.
 
 ## Example Usage
 
@@ -27,38 +27,16 @@ Basic Usage
 </div></div>
 
 ```terraform
-variable "name" {
-  default = "terraform-example"
-}
-
 provider "alicloud" {
   region = "cn-hangzhou"
 }
 
-variable "aliyun_user" {
-  default = "ALIYUN$openapiautomation@example.aliyunid.com"
-}
-
-variable "ram_user" {
-  default = "RAM$openapiautomation@example.aliyunid.com:tf-example"
-}
-
-variable "ram_role" {
-  default = "RAM$openapiautomation@example.aliyunid.com:role/terraform-no-ak-assumerole-no-deleting"
-}
-
-variable "role_name" {
-  default = "role_project_admin"
-}
-
-variable "project_name" {
-  default = "default_project_669886c"
-}
+data "alicloud_maxcompute_projects" "default" {}
 
 resource "alicloud_max_compute_role_user_attachment" "default" {
-  role_name    = var.role_name
-  user         = var.ram_role
-  project_name = var.project_name
+  role_name    = "admin"
+  user         = data.alicloud_maxcompute_projects.default.projects[0].owner
+  project_name = data.alicloud_maxcompute_projects.default.projects[0].project_name
 }
 ```
 
@@ -67,8 +45,9 @@ resource "alicloud_max_compute_role_user_attachment" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `project_name` - (Required, ForceNew, String) Project Name
-* `role_name` - (Required, ForceNew, String) Role Name, Valid Values: `super_administrator`, `admin`, Custom Role
+* `role_name` - (Required, ForceNew, String) Role Name, Valid values: `super_administrator`, `admin`, Custom Role
 
   -> **NOTE:** -- super_administrator: the built-in management role of MaxCompute. The Super Administrator of the project has the permission to operate all resources in the project and the management permission. Project owners or users with the Super_Administrator role can assign the Super_Administrator role to other users. -- admin: the built-in management role of MaxCompute, which has the permission to operate all resources in the project and some basic management permissions. Project owners can assign the Admin role to other users. -- Custom role: a role that is not built-in to MaxCompute and needs to be customized. You can refer to the role (starting with role_) definition in DataWorks.
 
@@ -79,11 +58,13 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
-* `id` - The ID of the resource supplied above.The value is formulated as `<project_name>-<role_name>-<user>`.
+
+* `id` - The ID of the resource supplied above.The value is formulated as `<project_name>&<role_name>&<user>`.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Role User Attachment.
 * `delete` - (Defaults to 5 mins) Used when delete the Role User Attachment.
 
@@ -92,5 +73,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Max Compute Role User Attachment can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_max_compute_role_user_attachment.example <project_name>-<role_name>-<user>
+$ terraform import alicloud_max_compute_role_user_attachment.example '<project_name>&<role_name>&<user>'
 ```

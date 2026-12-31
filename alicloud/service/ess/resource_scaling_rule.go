@@ -1,6 +1,7 @@
 package ess
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ess"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
@@ -20,7 +22,7 @@ import (
 )
 
 func resourceAlicloudEssScalingRule() *schema.Resource {
-	return &schema.Resource{
+	resource := &schema.Resource{
 		Create: resourceAliyunEssScalingRuleCreate,
 		Read:   resourceAliyunEssScalingRuleRead,
 		Update: resourceAliyunEssScalingRuleUpdate,
@@ -28,6 +30,8 @@ func resourceAlicloudEssScalingRule() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
+		SchemaVersion: 1,
+		CustomizeDiff: customizeScalingRuleAlarmOptionsDiff,
 		Schema: map[string]*schema.Schema{
 			"scaling_group_id": {
 				Type:     schema.TypeString,
@@ -237,11 +241,93 @@ func resourceAlicloudEssScalingRule() *schema.Resource {
 					},
 				},
 			},
+			"alarm_options": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"period": {
+							Type:         schema.TypeInt,
+							Optional:     true,
+							Default:      60,
+							ValidateFunc: validators.IntInSlice([]int{15, 60, 120, 300, 900}),
+						},
+					},
+				},
+			},
+			// Imported or externally managed values are not an explicit removal of configured intent.
+			"alarm_options_configured": {
+				Type:     schema.TypeBool,
+				Computed: true,
+			},
 		},
 	}
+	// V0 differs only by lacking the computed marker, which decodes as null before initialization.
+	resource.StateUpgraders = []schema.StateUpgrader{{
+		Version: 0,
+		Type:    resource.CoreConfigSchema().ImpliedType(),
+		Upgrade: resourceAlicloudScalingRuleStateUpgradeV0,
+	}}
+	return resource
+}
+
+func resourceAlicloudScalingRuleStateUpgradeV0(_ context.Context, rawState map[string]interface{}, _ interface{}) (map[string]interface{}, error) {
+	configured, _ := rawState["alarm_options_configured"].(bool)
+	rawState["alarm_options_configured"] = configured
+	return rawState, nil
+}
+
+func customizeScalingRuleAlarmOptionsDiff(_ context.Context, diff *schema.ResourceDiff, _ interface{}) error {
+	raw := diff.GetRawConfig()
+	if raw == cty.NilVal || !raw.IsKnown() || raw.IsNull() || !raw.Type().IsObjectType() || !raw.Type().HasAttribute("alarm_options") {
+		return nil
+	}
+	alarmOptions := raw.GetAttr("alarm_options")
+	if !alarmOptions.IsKnown() {
+		return nil
+	}
+	configured := !alarmOptions.IsNull() && alarmOptions.LengthInt() > 0
+	if configured && diff.NewValueKnown("scaling_rule_type") && diff.Get("scaling_rule_type") != string(TargetTrackingScalingRule) {
+		return fmt.Errorf("`alarm_options` is supported only when `scaling_rule_type` is `TargetTrackingScalingRule`")
+	}
+	previouslyConfigured, _ := diff.Get("alarm_options_configured").(bool)
+	if configured != previouslyConfigured {
+		if err := diff.SetNew("alarm_options_configured", configured); err != nil {
+			return err
+		}
+	}
+	if configured || !previouslyConfigured {
+		return nil
+	}
+	previous, _ := diff.GetChange("alarm_options")
+	previousOptions, ok := previous.([]interface{})
+	if !ok || len(previousOptions) == 0 {
+		return nil
+	}
+	previousOption, ok := previousOptions[0].(map[string]interface{})
+	if !ok || fmt.Sprint(previousOption["period"]) == "60" {
+		return nil
+	}
+	// Optional+Computed otherwise turns removal into a no-op; plan the actual default value once.
+	return diff.SetNew("alarm_options", []interface{}{map[string]interface{}{"period": 60}})
+}
+
+func validateScalingRuleAlarmOptionsWrite(d *schema.ResourceData) error {
+	if d.Get("scaling_rule_type") == string(TargetTrackingScalingRule) {
+		return nil
+	}
+	if value, ok := d.GetOk("alarm_options"); ok && len(value.([]interface{})) > 0 {
+		return fmt.Errorf("`alarm_options` is supported only when `scaling_rule_type` is `TargetTrackingScalingRule`")
+	}
+	return nil
 }
 
 func resourceAliyunEssScalingRuleCreate(d *schema.ResourceData, meta interface{}) error {
+	if err := validateScalingRuleAlarmOptionsWrite(d); err != nil {
+		return err
+	}
 	request, err := buildAlicloudEssScalingRuleArgs(d, meta)
 	if err != nil {
 		return errs.WrapError(err)
@@ -262,13 +348,14 @@ func resourceAliyunEssScalingRuleRead(d *schema.ResourceData, meta interface{}) 
 
 	client := meta.(*client.AliyunClient)
 	essService := EssService{client}
-	_, ok := d.GetOk("alarm_dimension")
+	_, hasAlarmDimension := d.GetOk("alarm_dimension")
+	_, hasPriorState := d.GetOk("scaling_rule_type")
 	var object map[string]interface{}
 	var err error
-	if !ok {
-		object, err = essService.DescribeEssScalingRule(d.Id())
-	} else {
+	if hasAlarmDimension || !hasPriorState || d.Get("scaling_rule_type") == string(TargetTrackingScalingRule) {
 		object, err = essService.DescribeEssScalingRuleWithAlarm(d.Id())
+	} else {
+		object, err = essService.DescribeEssScalingRule(d.Id())
 	}
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -329,6 +416,19 @@ func resourceAliyunEssScalingRuleRead(d *schema.ResourceData, meta interface{}) 
 		alarmDimensions := flattenAlarmDimensionMappings(object["AlarmDimensions"])
 		d.Set("alarm_dimension", alarmDimensions)
 	}
+	alarmOptionsConfigured, _ := d.Get("alarm_options_configured").(bool)
+	if err := d.Set("alarm_options_configured", alarmOptionsConfigured); err != nil {
+		return errs.WrapError(err)
+	}
+	if object["ScalingRuleType"] == string(TargetTrackingScalingRule) {
+		alarmOptions, err := flattenAlarmOptionsMappings(object["Alarms"])
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		if err := d.Set("alarm_options", alarmOptions); err != nil {
+			return errs.WrapError(err)
+		}
+	}
 	if object["HybridMonitorNamespace"] != nil {
 		d.Set("hybrid_monitor_namespace", object["HybridMonitorNamespace"])
 	}
@@ -373,6 +473,9 @@ func resourceAliyunEssScalingRuleDelete(d *schema.ResourceData, meta interface{}
 }
 
 func resourceAliyunEssScalingRuleUpdate(d *schema.ResourceData, meta interface{}) error {
+	if err := validateScalingRuleAlarmOptionsWrite(d); err != nil {
+		return err
+	}
 
 	//Compatible with older versions id
 	if strings.Contains(d.Id(), COLON_SEPARATED) {
@@ -477,6 +580,17 @@ func resourceAliyunEssScalingRuleUpdate(d *schema.ResourceData, meta interface{}
 			}
 			request["HybridMetrics"] = hybridMetrics
 		}
+		previousConfiguredValue, _ := d.GetChange("alarm_options_configured")
+		previouslyConfigured, _ := previousConfiguredValue.(bool)
+		configured, _ := d.Get("alarm_options_configured").(bool)
+		if d.HasChange("alarm_options") || (previouslyConfigured && !configured) {
+			period := 60
+			if v, ok := d.GetOk("alarm_options"); ok {
+				alarmOptions := v.([]interface{})[0].(map[string]interface{})
+				period = alarmOptions["period"].(int)
+			}
+			request["AlarmOptions.Period"] = requests.NewInteger(period)
+		}
 	case string(StepScalingRule):
 		if d.HasChange("min_adjustment_magnitude") {
 			if v, ok := d.GetOkExists("min_adjustment_magnitude"); ok {
@@ -544,6 +658,9 @@ func resourceAliyunEssScalingRuleUpdate(d *schema.ResourceData, meta interface{}
 		}
 	}
 
+	if len(request) == 2 && d.HasChange("alarm_options_configured") {
+		return resourceAliyunEssScalingRuleRead(d, meta)
+	}
 	raw, err := client.RpcPost("Ess", "2014-08-28", "ModifyScalingRule", nil, request, true)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "ModifyScalingRule", errs.AlibabaCloudSdkGoERROR)
@@ -649,6 +766,10 @@ func buildAlicloudEssScalingRuleArgs(d *schema.ResourceData, meta interface{}) (
 				hybridMetrics = append(hybridMetrics, hybridMetric)
 			}
 			request["HybridMetrics"] = hybridMetrics
+		}
+		if v, ok := d.GetOk("alarm_options"); ok {
+			alarmOptions := v.([]interface{})[0].(map[string]interface{})
+			request["AlarmOptions.Period"] = requests.NewInteger(alarmOptions["period"].(int))
 		}
 	case string(StepScalingRule):
 		v, ok := d.GetOk("step_adjustment")
@@ -786,4 +907,49 @@ func flattenAlarmDimensionMappings(list interface{}) []map[string]interface{} {
 		result = append(result, l)
 	}
 	return result
+}
+
+func flattenAlarmOptionsMappings(value interface{}) ([]map[string]interface{}, error) {
+	result := make([]map[string]interface{}, 0)
+	if value == nil {
+		return result, nil
+	}
+	alarms, ok := value.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("invalid Alarms response type %T", value)
+	}
+	rawAlarmList, exists := alarms["Alarm"]
+	if !exists || rawAlarmList == nil {
+		return result, nil
+	}
+	alarmList, ok := rawAlarmList.([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("invalid Alarms.Alarm response type %T", rawAlarmList)
+	}
+
+	period := 0
+	hasPeriod := false
+	for i, rawAlarm := range alarmList {
+		alarm, ok := rawAlarm.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("invalid alarm response type %T at index %d", rawAlarm, i)
+		}
+		rawPeriod, exists := alarm["Period"]
+		if !exists || rawPeriod == nil {
+			continue
+		}
+		value, err := strconv.Atoi(fmt.Sprint(rawPeriod))
+		if err != nil {
+			return nil, fmt.Errorf("parse alarm period at index %d: %w", i, err)
+		}
+		if hasPeriod && value != period {
+			return result, nil
+		}
+		period = value
+		hasPeriod = true
+	}
+	if hasPeriod {
+		result = append(result, map[string]interface{}{"period": period})
+	}
+	return result, nil
 }

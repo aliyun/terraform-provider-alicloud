@@ -246,6 +246,12 @@ func TestAccAliCloudRdsDBDatabaseMySQL3(t *testing.T) {
 					testAccCheck(map[string]string{"description": "from terraform"}),
 				),
 			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"account_name", "account_privilege", "collation_name"},
+			},
 		},
 	})
 }

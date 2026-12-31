@@ -28,6 +28,7 @@ output "alicloud_express_connect_vbr_pconn_association_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 * `ids` - (Optional, Computed, List) A list of Vbr Pconn Association IDs.
 * `vbr_id` - (Optional, String) The ID of the VBR instance.
@@ -35,6 +36,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `associations` - A list of Vbr Pconn Association Entries.
 
 ---

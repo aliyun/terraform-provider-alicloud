@@ -234,11 +234,11 @@ func (s *Service) DescribeSlbListener(id string) (listener map[string]interface{
 	}
 	protocol := parts[1]
 	request, err := s.BuildSlbCommonRequest()
-	request.RegionId = s.client.RegionId
 	if err != nil {
 		err = errs.WrapError(err)
 		return
 	}
+	request.RegionId = s.client.RegionId
 	request.ApiName = fmt.Sprintf("DescribeLoadBalancer%sListenerAttribute", strings.ToUpper(string(protocol)))
 	request.QueryParams["LoadBalancerId"] = parts[0]
 	port, _ := strconv.Atoi(parts[2])
@@ -655,14 +655,17 @@ func (s *Service) WaitForSlbServerCertificate(id string, status Status, timeout 
 			} else {
 				return errs.WrapError(err)
 			}
-		}
-		if object.ServerCertificateId == id {
+		} else if object.ServerCertificateId == id && status != Deleted {
+			// A Deleted wait is only complete once Describe stops returning the
+			// certificate: a delete whose effect is not yet visible must keep
+			// waiting until it disappears or the budget ends, instead of being
+			// reported as done while the certificate is still there.
 			break
 		}
-
 		if time.Now().After(deadline) {
 			return errs.WrapErrorf(err, errs.WaitTimeoutMsg, id, helper.GetFunc(1), timeout, object.ServerCertificateId, id, errs.ProviderERROR)
 		}
+		time.Sleep(helper.DefaultIntervalShort * time.Second)
 	}
 	return nil
 }

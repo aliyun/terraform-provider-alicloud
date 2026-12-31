@@ -3,6 +3,7 @@ package alb
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"regexp"
@@ -15,6 +16,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -45,8 +47,10 @@ func ResourceRule() *schema.Resource {
 				Required: true,
 			},
 			"priority": {
-				Type:     schema.TypeInt,
-				Required: true,
+				Type:         schema.TypeInt,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validators.IntBetween(1, 10000),
 			},
 			"direction": {
 				Type:         schema.TypeString,
@@ -547,6 +551,41 @@ func ResourceRule() *schema.Resource {
 	}
 }
 
+// rulePriorityConfigured reports whether the user's config sets an explicit
+// priority. The merged ResourceData value cannot tell the two cases apart for
+// an Optional+Computed attribute: when the config value is null, SDKv2 plans
+// the prior state value, so on a ForceNew replace d.GetOk would return the
+// replaced rule's old priority and skip the re-allocation documented for a
+// config that omits priority. Without a raw config (import and legacy
+// paths) the merged value is the fallback; it is zero on a fresh create.
+func rulePriorityConfigured(d *schema.ResourceData) bool {
+	rawConfig := d.GetRawConfig()
+	// AsValueMap panics when the receiver is not an object; the resource-level
+	// raw config is one in practice, but the guard keeps a provider process
+	// from crashing if the SDK ever hands us anything else.
+	if rawConfig == cty.NilVal || !rawConfig.IsKnown() || rawConfig.IsNull() || !rawConfig.Type().IsObjectType() {
+		_, ok := d.GetOk("priority")
+		return ok
+	}
+	priority, ok := rawConfig.AsValueMap()["priority"]
+	if !ok {
+		return false
+	}
+	return priority.IsKnown() && !priority.IsNull()
+}
+
+// ruleCreateJoinGrace bounds how long resourceRuleCreate waits for the last
+// dispatched CreateRule that is still in flight after helper.RetryWithPolicy
+// returned on the create deadline. It matches helper.RetryRpcPost's
+// callJoinGrace, which in turn matches the SDK waiter's refreshGracePeriod:
+// the underlying RpcPost carries no request context, so the dispatched
+// request keeps running and its result is the trackable outcome of the write.
+// The grace is paid out of the configured create timeout (the retry loop's
+// budget is shortened by it), never added on top, so the write phase ends
+// within the operation's lifecycle timeout; very small timeouts cap the
+// grace at half the budget.
+var ruleCreateJoinGrace = 30 * time.Second
+
 func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	albService := AlbService{client}
@@ -559,7 +598,48 @@ func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 	request["ClientToken"] = helper.BuildClientToken("CreateRule")
 	request["ListenerId"] = d.Get("listener_id")
 	request["RuleName"] = d.Get("rule_name")
-	request["Priority"] = d.Get("priority")
+
+	// Decide from the raw config whether the user set an explicit priority:
+	// for an Optional+Computed attribute whose config value is null, SDKv2
+	// plans the prior state value, so d.GetOk would return the replaced
+	// rule's old priority on a ForceNew recreate instead of re-allocating.
+	autoPriority := !rulePriorityConfigured(d)
+	createTimeout := client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate))
+	scanTimeout := createTimeout
+	// Each scan is a bounded part of the create budget: the default read
+	// policy retries throttling without limit, so without its own smaller
+	// deadline it could starve CreateRule of the whole create timeout.
+	if scanTimeout > 60*time.Second {
+		scanTimeout = 60 * time.Second
+	}
+	// The initial scan, every CreateRule attempt, the backoff between them
+	// and every post-conflict rescan share this single create budget: the
+	// deadline starts before the initial scan and the retry loop below runs
+	// on the time it leaves, so once it is spent no new request is issued
+	// instead of silently exceeding the configured create timeout.
+	// The join grace below is paid out of this same budget, not
+	// on top of it: the retry loop's deadline is pulled in by the grace, so
+	// the whole write phase — retry loop plus the deadline join — ends within
+	// the configured create timeout. Capping the grace at half the budget
+	// keeps tiny timeouts from leaving the retry loop nothing to run on.
+	joinGrace := ruleCreateJoinGrace
+	if joinGrace > createTimeout/2 {
+		joinGrace = createTimeout / 2
+	}
+	createDeadline := time.Now().Add(createTimeout)
+	if autoPriority {
+		// CreateRule requires a priority that is unique within the listener,
+		// regardless of the rule's direction. When the config omits it,
+		// allocate the next free priority of the listener, which matches the
+		// console behaviour.
+		priority, priorityErr := albService.AlbRuleNextAvailablePriority(d.Get("listener_id").(string), scanTimeout)
+		if priorityErr != nil {
+			return priorityErr
+		}
+		request["Priority"] = priority
+	} else {
+		request["Priority"] = d.Get("priority")
+	}
 
 	if v, ok := d.GetOk("direction"); ok {
 		direction = v.(string)
@@ -813,19 +893,232 @@ func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 	}
 	request["RuleConditions"] = ruleConditionsMaps
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(client.GetRetryTimeout(d.Timeout(schema.TimeoutCreate)), func() *retry.RetryError {
-		response, err = client.RpcPost("Alb", "2020-06-16", action, nil, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"SystemBusy", "IdempotenceProcessing", "IncorrectStatus.Listener", "ResourceInConfiguring.Listener"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	// The previous CreateRule attempt lost its auto-assigned priority to a
+	// concurrent create: the next attempt must re-read the listener max and
+	// create with the fresh value right away, instead of computing it before
+	// the backoff where another request could take it again.
+	var (
+		priorityConflicted bool
+		conflictErr        error
+	)
+	// The last dispatched CreateRule call is tracked so it can be joined when
+	// RetryWithPolicy returns on the deadline: the underlying RpcPost carries
+	// no request context, so a call still in flight when the create budget
+	// expired keeps running and its result is the authoritative outcome of the
+	// write. A success the deadline abandoned is adopted below (the rule
+	// exists server-side and must reach the state) and a failure surfaces as
+	// the root cause instead of a bare deadline that masks it. This mirrors
+	// helper.RetryRpcPost's in-flight handshake.
+	//
+	// createAttempt counts retry-callback entries and createResultAttempt
+	// records which attempt's call outcome sits in createCallResp/
+	// createCallErr: only the current attempt's outcome is adoptable at the
+	// deadline, because an earlier attempt's recorded result was already
+	// consumed by the loop itself. createReturned is set once the loop has
+	// returned: the deadline-abandoned callback must not dispatch another
+	// CreateRule after that, since its result would land in a channel nobody
+	// reads and the created rule would become an orphan. All fields are
+	// guarded by createCallMu, which also serializes the shared request
+	// writes below against the debug read after the loop.
+	var (
+		createCallMu        sync.Mutex
+		createCallDone      chan struct{}
+		createCallResp      map[string]interface{}
+		createCallErr       error
+		createAttempt       int
+		createResultAttempt int
+		createReturned      bool
+	)
+	retryBudget := time.Until(createDeadline) - joinGrace
+	if retryBudget <= 0 {
+		return fmt.Errorf("auto-assigned priority scan spent the whole create timeout of %s before CreateRule was called", createTimeout)
+	}
+	// CreateRule carries a ClientToken, so the write is idempotent
+	// server-side: the policy keeps the legacy loop's semantics of retrying
+	// every transient error for as long as the single create budget lasts,
+	// with helper.RetryWithPolicy owning the backoff (3s initial, 5s step)
+	// and the deadline while the SDK auto-retry stays off. Generic 500s are
+	// bounded like helper.DefaultWritePolicy (idempotent write), while the
+	// domain-recognized transient codes below stay retryable within the
+	// budget through ExtraRetryable. Product "code: 5xx" message-class errors
+	// — the SDK surfaces several ALB server errors only in the Message field
+	// — join the same unbounded set, because the legacy NeedRetry loop
+	// retried them for the whole budget; stopping after MaxServer5xxRetries
+	// would regress that. Structured 5xx codes keep the bounded budget: the
+	// repo-wide retry policy contract bounds idempotent-write server errors,
+	// and the guard forbids restoring the SDK auto-retry or unbounded
+	// structured-5xx retries on top of it.
+	// Conflict.Priority joins the retryable set only when the priority was
+	// auto-assigned — retrying a user-set priority would loop on the same
+	// conflict until the timeout, so it stays non-retryable in that case.
+	createPolicy := helper.RetryPolicy{
+		MaxThrottlingRetries:     helper.RetryUnlimited,
+		MaxTransientInfraRetries: helper.RetryUnlimited,
+		MaxServer5xxRetries:      1,
+	}.WithExtraRetryable(func(err error) bool {
+		// The transient set stays inline (mirroring albRuleTransientRetryable
+		// in service_alb.go, which the priority scan uses) instead of calling
+		// the shared predicate: the compatibility checker credits retry
+		// codes to this action only from a literal IsExpectedErrors list in
+		// this file, so moving the codes out reads as removing them.
+		return errs.IsExpectedErrors(err, []string{"SystemBusy", "IdempotenceProcessing", "IncorrectStatus.Listener", "ResourceInConfiguring.Listener"}) ||
+			helper.MessageClassServer5xx(err) ||
+			autoPriority && errs.IsExpectedErrors(err, []string{"Conflict.Priority"})
 	})
-	logs.AddDebug(action, response, request)
+	response, err = helper.RetryWithPolicy(context.Background(), retryBudget, createPolicy, func() (map[string]interface{}, error) {
+		createCallMu.Lock()
+		createAttempt++
+		attemptNum := createAttempt
+		createCallMu.Unlock()
+		if priorityConflicted {
+			// The rescan shares the create budget with the initial scan and
+			// the CreateRule calls: cap it to the remaining time so this
+			// attempt's create still has room to run. Once that budget is
+			// spent, retrying with the same priority would only loop on the
+			// same conflict until the outer retry times out, so stop issuing
+			// new requests and fail with the root cause instead.
+			rescanTimeout := time.Until(createDeadline)
+			if rescanTimeout <= 0 {
+				return nil, fmt.Errorf("auto-assigned priority conflicted and the create budget expired before the rescan: %w", conflictErr)
+			}
+			if rescanTimeout > scanTimeout {
+				rescanTimeout = scanTimeout
+			}
+			priority, priorityErr := albService.AlbRuleNextAvailablePriority(d.Get("listener_id").(string), rescanTimeout)
+			if priorityErr != nil {
+				// The flag stays set: a retried scan error re-enters the
+				// rescan instead of creating with the stale priority.
+				return nil, priorityErr
+			}
+			priorityConflicted = false
+			// The rescan result outlives this attempt: a transient error on
+			// the create that follows (e.g. SystemBusy) must not make the
+			// next retry fall back to the priority the server already
+			// rejected with Conflict.Priority. Write the fresh priority, and
+			// a token matching the changed parameter set, back into the
+			// shared request so every later attempt starts from the newest
+			// values: a ClientToken may only be replayed with identical
+			// parameters. The write takes the call mutex: this callback can
+			// be the one the retry loop abandoned at the deadline and still
+			// be writing here while the create's debug read below snapshots
+			// the same map.
+			createCallMu.Lock()
+			request["Priority"] = priority
+			request["ClientToken"] = helper.BuildClientToken("CreateRule")
+			createCallMu.Unlock()
+			// The rescan can consume the rest of the create budget: issuing the
+			// create anyway would dispatch a write the retry loop has already
+			// given up on (the deadline is past), so stop here and fail with the
+			// conflict root cause instead of a deadline error that masks it.
+			if time.Until(createDeadline) <= 0 {
+				return nil, fmt.Errorf("auto-assigned priority conflicted and the rescan spent the rest of the create timeout before CreateRule was called: %w", conflictErr)
+			}
+		}
+		// Each attempt sends its own shallow copy of the request: the shared
+		// map carries the latest priority and ClientToken this loop has
+		// settled on, and the copy gives every attempt one consistent
+		// snapshot of it for the RpcPost call.
+		attempt := make(map[string]interface{}, len(request))
+		for key, value := range request {
+			attempt[key] = value
+		}
+		done := make(chan struct{})
+		createCallMu.Lock()
+		if createReturned {
+			// The retry loop already returned on the create deadline and this
+			// is the callback it abandoned: dispatching CreateRule now would
+			// issue a write whose result lands in a channel nobody reads, so
+			// the created rule would be an invisible orphan. Stop here with
+			// the root cause; the caller keeps the deadline error.
+			rootCause := conflictErr
+			if rootCause == nil {
+				rootCause = createCallErr
+			}
+			createCallMu.Unlock()
+			return nil, fmt.Errorf("the create retry loop returned before CreateRule was dispatched: %w", rootCause)
+		}
+		createCallDone = done
+		createCallMu.Unlock()
+		resp, callErr := client.RpcPost("Alb", "2020-06-16", action, nil, attempt, false)
+		// Record the outcome of the dispatched call before signalling its
+		// completion: the join below can already be waiting on done, and the
+		// close/receive handshake must guarantee it reads these values. The
+		// attempt number tells the join whether this outcome belongs to the
+		// current attempt — only then is it adoptable — or to an earlier one
+		// the loop has already consumed.
+		createCallMu.Lock()
+		createCallResp, createCallErr = resp, callErr
+		createResultAttempt = attemptNum
+		createCallDone = nil
+		createCallMu.Unlock()
+		close(done)
+		if callErr != nil {
+			// A concurrent create on the same listener can take the
+			// auto-assigned priority between the scan and this call; the
+			// product rejects it with Conflict.Priority. Back off first and
+			// leave the rescan to the next attempt, so the fresh value is
+			// computed as late as possible and used immediately.
+			if autoPriority && errs.IsExpectedErrors(callErr, []string{"Conflict.Priority"}) {
+				priorityConflicted = true
+				conflictErr = callErr
+			}
+			return nil, callErr
+		}
+		return resp, nil
+	})
+	// The retry loop can have returned on the create deadline while the last
+	// CreateRule was still executing, or right after it completed and recorded
+	// its outcome: either way that call is the last one dispatched. Freeze
+	// dispatch first so the callback the deadline abandoned cannot issue
+	// another CreateRule, then join the in-flight call within the grace and
+	// adopt what the current attempt recorded — a success keeps the created
+	// rule inside the state instead of leaving an orphan the caller cannot
+	// see, and a failure reports the real error the bare deadline was about
+	// to mask. An earlier attempt's recorded outcome is not adopted: the loop
+	// already consumed it, and reporting it as the join result would mask the
+	// deadline behind a stale conflict error. Once the grace expires the
+	// outcome is unknown and the deadline error stands.
+	if err != nil && errors.Is(err, context.DeadlineExceeded) {
+		createCallMu.Lock()
+		attempt := createAttempt
+		done := createCallDone
+		createReturned = true
+		joined := attempt > 0 && createResultAttempt == attempt
+		createCallMu.Unlock()
+		if !joined && done != nil {
+			select {
+			case <-done:
+				joined = true
+			case <-time.After(joinGrace):
+			}
+		}
+		if joined {
+			createCallMu.Lock()
+			resp, callErr := createCallResp, createCallErr
+			recorded := createResultAttempt
+			createCallMu.Unlock()
+			// Adopt only an outcome the current attempt recorded: a done
+			// signal closed by an earlier attempt's call means that call
+			// predates the last one the loop launched.
+			if recorded == attempt {
+				if callErr == nil && resp != nil {
+					response, err = resp, nil
+				} else if callErr != nil {
+					response, err = resp, callErr
+				}
+			}
+		}
+	}
+	// The deadline-abandoned rescan callback can still write the shared
+	// request after the loop returned; snapshot it under the same lock so the
+	// debug log never races those writes.
+	createCallMu.Lock()
+	loggedRequest := make(map[string]interface{}, len(request))
+	for key, value := range request {
+		loggedRequest[key] = value
+	}
+	createCallMu.Unlock()
+	logs.AddDebug(action, response, loggedRequest)
 
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_alb_rule", action, errs.AlibabaCloudSdkGoERROR)
@@ -833,7 +1126,27 @@ func resourceRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
 	d.SetId(fmt.Sprint(response["RuleId"]))
 
-	stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, albService.AlbRuleStateRefreshFunc(d.Id(), direction, []string{"CreateFailed"}))
+	// The wait phase shares the same lifecycle budget as the write phase
+	// by giving the state conf what the create budget still has left
+	// instead of a fresh full TimeoutCreate, so the whole create cannot run up
+	// to twice the configured timeout. The 1s floor keeps the conf usable when
+	// the write consumed everything (e.g. a late success adopted at the
+	// deadline).
+	waitTimeout := time.Until(createDeadline)
+	if waitTimeout < time.Second {
+		waitTimeout = time.Second
+	}
+	// The SDK waiter runs its first refresh only after Delay and its main
+	// loop cancels the refresh goroutine the moment Timeout fires, so a 5s
+	// first round would time the wait out before any state query whenever the
+	// write phase left less than 5s of budget. Converge the delay
+	// to what the budget can still cover, kept strictly below the timeout so
+	// the first state query always starts within the wait phase.
+	waitDelay := 5 * time.Second
+	if maxDelay := waitTimeout / 2; waitDelay > maxDelay {
+		waitDelay = maxDelay
+	}
+	stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, waitTimeout, waitDelay, albService.AlbRuleStateRefreshFunc(d.Id(), direction, []string{"CreateFailed"}))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
@@ -865,13 +1178,22 @@ func resourceRuleRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("direction", object["Direction"])
 	d.Set("status", object["RuleStatus"])
 
-	if v, ok := object["Priority"]; ok && fmt.Sprint(v) != "0" {
-		priorityVal, err := convert.FormatInt(v)
-		if err != nil {
-			return err
-		}
-		d.Set("priority", priorityVal)
+	// priority is Optional+Computed, so this read is the only writer of the
+	// state value on import and refresh: a ListRules entry that
+	// cannot provide a usable Priority must fail the read instead of silently
+	// skipping the backfill — the zero value would then sit in state forever,
+	// a config that omits priority would show no diff, and the import would
+	// pin priority to 0. The real service always returns Priority (valid
+	// priorities are 1..10000), so a missing or "0" value is a malformed
+	// response, not a state worth keeping.
+	if v, ok := object["Priority"]; !ok || fmt.Sprint(v) == "0" {
+		return errs.WrapErrorf(fmt.Errorf("the rule entry has no usable Priority"), errs.FailedGetAttributeMsg, d.Id(), "Priority", object)
 	}
+	priorityVal, err := convert.FormatInt(object["Priority"])
+	if err != nil {
+		return err
+	}
+	d.Set("priority", priorityVal)
 
 	if ruleActionsList, ok := object["RuleActions"]; ok {
 		ruleActionsMaps := make([]map[string]interface{}, 0)
@@ -1237,8 +1559,10 @@ func resourceRuleUpdate(d *schema.ResourceData, meta interface{}) error {
 
 	if d.HasChange("priority") {
 		update = true
+		request["Priority"] = d.Get("priority")
 	}
-	request["Priority"] = d.Get("priority")
+	// Omitting Priority in UpdateRuleAttribute keeps the current value, so
+	// an unset or unchanged priority is not sent and does not drift.
 
 	var direction string
 	if v, ok := d.GetOk("direction"); ok {

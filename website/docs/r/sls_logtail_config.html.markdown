@@ -25,6 +25,10 @@ Basic Usage
 </div></div>
 
 ```terraform
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -45,9 +49,10 @@ resource "alicloud_log_project" "defaultuA28zS" {
 resource "alicloud_sls_logtail_config" "default" {
   project_name = alicloud_log_project.defaultuA28zS.project_name
   output_detail {
-    endpoint      = "cn-hangzhou-intranet.log.aliyuncs.com"
-    region        = "cn-hangzhou"
-    logstore_name = "example"
+    endpoint       = "cn-hangzhou-intranet.log.aliyuncs.com"
+    region         = "cn-hangzhou"
+    logstore_name  = "example"
+    telemetry_type = "logs"
   }
 
   output_type = "LogService"
@@ -95,11 +100,11 @@ resource "alicloud_sls_logtail_config" "default" {
 
 The following arguments are supported:
 
-* `create_time` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The creation time of the resource
-* `input_detail` - (Optional, ForceNew, String) The detailed configuration entered by logtail.
+* `create_time` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The creation time of the resource. SLS overwrites the configured value with the actual creation timestamp. After creation, changes to this configured value do not trigger replacement.
+* `input_detail` - (Optional, Computed, String) The Logtail input configuration as a JSON object. To change the input configuration in place, supply the complete desired object. Omit this argument to leave the existing input configuration unchanged.
 * `input_type` - (Optional, ForceNew, String) Method of log entry. Valid values: `plugin`, `file`.
-* `last_modify_time` - (Optional, ForceNew, Computed, Int) Last modification time, unix timestamp
-* `log_sample` - (Optional, ForceNew, String) Sample log
+* `last_modify_time` - (Optional, ForceNew, Computed, Int) Last modification time, unix timestamp. SLS overwrites the configured value with the actual modification timestamp. After creation, changes to this configured value do not trigger replacement.
+* `log_sample` - (Optional, String) Sample log. Can be updated in place.
 * `logtail_config_name` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The name of the resource
 * `output_detail` - (Optional, ForceNew, List, Available since v1.255.0) Detailed configuration of logtail output See [`output_detail`](#output_detail) below.
 * `output_type` - (Optional, ForceNew, String) Log output mode. You can only upload data to log service.
@@ -114,6 +119,7 @@ The output_detail supports the following:
 * `endpoint` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The endpoint of the log project.
 * `logstore_name` - (Optional, ForceNew, String, Available since v1.255.0) The name of the output target logstore.
 * `region` - (Optional, ForceNew, Computed, String, Available since v1.255.0) Region
+* `telemetry_type` - (Optional, ForceNew, Computed, String, Available since v2.9.0) The observable data type of the target Logstore, such as `logs`. If omitted, the field is not sent during creation, and any value returned by the API is read back into state. Changing this argument forces resource replacement.
 
 ## Attributes Reference
 
@@ -126,6 +132,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Logtail Config.
+* `update` - (Defaults to 5 mins) Used when updating the Logtail Config.
 * `delete` - (Defaults to 5 mins) Used when delete the Logtail Config.
 
 ## Import

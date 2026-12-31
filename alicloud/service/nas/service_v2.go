@@ -1,12 +1,14 @@
 package nas
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -1195,52 +1197,131 @@ func (s *NasServiceV2) DescribeAsyncGetFileset(d *schema.ResourceData, res map[s
 
 // DescribeNasLogAnalysis <<< Encapsulated get interface for Nas LogAnalysis.
 
+const (
+	logAnalysisDescribePageSize         = 100
+	logAnalysisReadTimeout              = 2 * time.Minute
+	logAnalysisMaxTransientInfraRetries = 10
+	logAnalysisMaxServer5xxRetries      = 2
+)
+
+// Reads previously retried transient failures for the whole request window;
+// keep a bounded higher retry budget inside the read deadline.
+func logAnalysisReadPolicy() helper.RetryPolicy {
+	policy := helper.DefaultReadPolicy()
+	policy.MaxTransientInfraRetries = logAnalysisMaxTransientInfraRetries
+	policy.MaxServer5xxRetries = logAnalysisMaxServer5xxRetries
+	return policy
+}
+
 func (s *NasServiceV2) DescribeNasLogAnalysis(id string) (object map[string]interface{}, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), logAnalysisReadTimeout)
+	defer cancel()
+	return s.DescribeNasLogAnalysisWithContext(ctx, id)
+}
+
+func (s *NasServiceV2) DescribeNasLogAnalysisWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, logAnalysisReadTimeout)
+		defer cancel()
+	}
+	object, absenceConfirmed, response, err := s.scanNasLogAnalysis(ctx, id)
+	if err != nil || object != nil {
+		return object, err
+	}
+	if absenceConfirmed {
+		return nil, errs.WrapErrorf(errs.NotFoundErr("LogAnalysis", id), errs.NotFoundMsg, response)
+	}
+	confirmed, confirmationAbsenceConfirmed, confirmationResponse, err := s.scanNasLogAnalysis(ctx, id)
+	if err != nil || confirmed != nil {
+		return confirmed, err
+	}
+	if confirmationAbsenceConfirmed {
+		return nil, errs.WrapErrorf(errs.NotFoundErr("LogAnalysis", id), errs.NotFoundMsg, confirmationResponse)
+	}
+	return nil, errs.WrapErrorf(fmt.Errorf("DescribeLogAnalysis multi-page scans cannot confirm absence of %s", id), errs.FailedGetAttributeMsg, id, "$.Analyses.Analysis[*]", confirmationResponse)
+}
+
+func (s *NasServiceV2) scanNasLogAnalysis(ctx context.Context, id string) (map[string]interface{}, bool, map[string]interface{}, error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["RegionId"] = client.RegionId
 	action := "DescribeLogAnalysis"
-
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("NAS", "2017-06-26", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+	request := map[string]interface{}{
+		"RegionId":   client.RegionId,
+		"PageNumber": 1,
+		"PageSize":   logAnalysisDescribePageSize,
+	}
+	var response map[string]interface{}
+	singlePage := false
+	collected := 0
+	previousPageKeys := ""
+	previousPageHasKeys := false
+	for pageNumber := 1; ; pageNumber++ {
+		request["PageNumber"] = pageNumber
+		var err error
+		response, err = helper.RetryWithPolicy(ctx, 0, logAnalysisReadPolicy(), func() (map[string]interface{}, error) {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return nil, ctxErr
 			}
-			return retry.NonRetryableError(err)
+			return client.RpcPostWithContext(ctx, "NAS", "2017-06-26", action, nil, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return nil, false, response, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil
-	})
-	logs.AddDebug(action, response, request)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-	}
-
-	v, err := jsonpath.Get("$.Analyses.Analysis[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Analyses.Analysis[*]", response)
-	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("LogAnalysis", id), errs.NotFoundMsg, response)
-	}
-
-	result, _ := v.([]interface{})
-	for _, v := range result {
-		item := v.(map[string]interface{})
-		if fmt.Sprint(item["MetaKey"]) != id {
-			continue
+		itemsRaw, getErr := jsonpath.Get("$.Analyses.Analysis[*]", response)
+		if getErr != nil {
+			return nil, false, response, errs.WrapErrorf(getErr, errs.FailedGetAttributeMsg, id, "$.Analyses.Analysis[*]", response)
 		}
-		return item, nil
+		items, ok := itemsRaw.([]interface{})
+		if !ok {
+			return nil, false, response, errs.WrapErrorf(fmt.Errorf("unexpected Analyses.Analysis type %T", itemsRaw), errs.FailedGetAttributeMsg, id, "$.Analyses.Analysis[*]", response)
+		}
+		pageKeys := ""
+		for _, raw := range items {
+			item, ok := raw.(map[string]interface{})
+			if !ok {
+				return nil, false, response, errs.WrapErrorf(fmt.Errorf("unexpected Analyses.Analysis item type %T", raw), errs.FailedGetAttributeMsg, id, "$.Analyses.Analysis[*]", response)
+			}
+			key := fmt.Sprint(item["MetaKey"])
+			pageKeys += key + "\x00"
+			if key == id {
+				return item, false, response, nil
+			}
+		}
+		if previousPageHasKeys && pageKeys == previousPageKeys {
+			return nil, false, response, errs.WrapErrorf(fmt.Errorf("DescribeLogAnalysis returned repeated page %d", pageNumber), errs.FailedGetAttributeMsg, id, "$.Analyses.Analysis[*]", response)
+		}
+		if len(items) > 0 {
+			previousPageKeys = pageKeys
+			previousPageHasKeys = true
+		}
+		totalCount := 0
+		hasTotalCount := false
+		if rawTotal, ok := response["TotalCount"]; ok && rawTotal != nil {
+			parsedTotal, totalErr := convert.FormatInt(rawTotal)
+			if totalErr != nil {
+				return nil, false, response, errs.WrapErrorf(totalErr, errs.FailedGetAttributeMsg, id, "$.TotalCount", response)
+			}
+			totalCount = parsedTotal
+			hasTotalCount = true
+		}
+		if len(items) == 0 {
+			if hasTotalCount && totalCount > collected {
+				return nil, false, response, errs.WrapErrorf(fmt.Errorf("DescribeLogAnalysis returned empty page %d before TotalCount %d was reached (collected %d)", pageNumber, totalCount, collected), errs.FailedGetAttributeMsg, id, "$.Analyses.Analysis[*]", response)
+			}
+			singlePage = pageNumber == 1
+			break
+		}
+		collected += len(items)
+		if hasTotalCount && totalCount > 0 && collected >= totalCount {
+			singlePage = pageNumber == 1
+			break
+		}
 	}
-	return object, errs.WrapErrorf(errs.NotFoundErr("LogAnalysis", id), errs.NotFoundMsg, response)
+	return nil, singlePage, response, nil
 }
 
 func (s *NasServiceV2) NasLogAnalysisStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

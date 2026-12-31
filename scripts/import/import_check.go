@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 
@@ -176,6 +177,18 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
 			continue
 		}
+		// ROS change set reads stack parameters as a sensitive set; generated
+		// config redacts the required parameter_value inside parameters blocks,
+		// so import-plan fails validation before the zero-mutation check runs.
+		// The resource ACC test keeps apply, destroy and its import step;
+		// parameter read-back is covered by targeted unit tests.
+		if res.Type == "alicloud_ros_change_set" {
+			address := res.Type + "." + res.Name
+			reason := "generated-config exception: the sensitive parameters set redacts parameter_value in generated config"
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: reason})
+			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
+			continue
+		}
 		if !supported {
 			doc, err := os.ReadFile(filepath.Join(docsDir, strings.TrimPrefix(res.Type, "alicloud_")+".html.markdown"))
 			if err != nil {
@@ -206,7 +219,14 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 		}
 		for _, instance := range res.Instances {
 			item := instance.(map[string]interface{})
-			id := item["attributes"].(map[string]interface{})["id"]
+			attrs, ok := item["attributes"].(map[string]interface{})
+			if !ok {
+				return fmt.Errorf("import %s.%s: state instance has no attributes", res.Type, res.Name)
+			}
+			id, composite, err := importIDFromState(res.Type, attrs)
+			if err != nil {
+				return fmt.Errorf("import %s.%s: %w", res.Type, res.Name, err)
+			}
 			importName := res.Name + "-import"
 			// -generate-config-out does not support count and for_each
 			// some example depends on specified region
@@ -228,6 +248,9 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 			to := res.Type + "." + importName
 			report.Selected = append(report.Selected, to)
 			importMap[to] = ImportSourceRef{Type: res.Type, Name: res.Name}
+			if composite {
+				log.Printf("[import-id] %s: synthesized composite import ID from state attributes for %s", to, res.Type)
+			}
 			appendBuf.WriteString(fmt.Sprintf(`
 import {
  id = "%s"
@@ -257,6 +280,104 @@ import {
 	}
 	log.Printf("[import-capabilities] selected=%d skipped=%d (unsupported); import execution is verified separately", len(report.Selected), len(report.Skipped))
 	return nil
+}
+
+// importIDFromState resolves the import target ID from one managed state
+// instance. Managed schemas normally expose a top-level "id" attribute, but
+// Framework resources may define only a composite import contract and carry no
+// "id" in state; those types register an explicit builder that reconstructs
+// the documented import ID from their state attributes. Anything else fails
+// closed instead of emitting an empty import ID.
+func importIDFromState(resType string, attrs map[string]interface{}) (string, bool, error) {
+	if raw, ok := attrs["id"]; ok && raw != nil {
+		id, ok := raw.(string)
+		if !ok || strings.TrimSpace(id) == "" {
+			return "", false, fmt.Errorf("state attribute id is not a valid import ID: %v", raw)
+		}
+		return id, false, nil
+	}
+	builder, ok := compositeImportIDBuilders[resType]
+	if !ok {
+		return "", false, fmt.Errorf("state has no id attribute and no composite import ID rule is registered for %s", resType)
+	}
+	id, err := builder(attrs)
+	if err != nil {
+		return "", false, err
+	}
+	return id, true, nil
+}
+
+// compositeImportIDBuilders covers registered resources whose provider schema
+// has no top-level "id" attribute. Each builder mirrors its resource's
+// ImportState parser and attribute normalization.
+var compositeImportIDBuilders = map[string]func(attrs map[string]interface{}) (string, error){
+	"alicloud_rds_postgres_extensions": buildPostgresExtensionsImportID,
+}
+
+// buildPostgresExtensionsImportID reconstructs the documented
+// `<db_instance_id>:<db_name>:<extension>[,<extension>...]` import ID. The
+// extensions set is sorted and deduplicated like the resource's own
+// normalization so the generated import stays deterministic.
+func buildPostgresExtensionsImportID(attrs map[string]interface{}) (string, error) {
+	instanceID, err := compositeImportIDAttribute(attrs, "db_instance_id")
+	if err != nil {
+		return "", err
+	}
+	dbName, err := compositeImportIDAttribute(attrs, "db_name")
+	if err != nil {
+		return "", err
+	}
+	raw, ok := attrs["extensions"].([]interface{})
+	if !ok || len(raw) == 0 {
+		return "", fmt.Errorf("state attribute extensions is missing or empty")
+	}
+	names := make([]string, 0, len(raw))
+	seen := make(map[string]bool, len(raw))
+	for _, entry := range raw {
+		name, ok := entry.(string)
+		if !ok {
+			return "", fmt.Errorf("state attribute extensions contains a non-string entry: %v", entry)
+		}
+		if err := validateCompositeImportIDPart("extensions", name); err != nil {
+			return "", err
+		}
+		if !seen[name] {
+			seen[name] = true
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	return instanceID + ":" + dbName + ":" + strings.Join(names, ","), nil
+}
+
+func compositeImportIDAttribute(attrs map[string]interface{}, name string) (string, error) {
+	value, ok := attrs[name].(string)
+	if !ok || value == "" {
+		return "", fmt.Errorf("state attribute %s is missing or empty", name)
+	}
+	if err := validateCompositeImportIDPart(name, value); err != nil {
+		return "", err
+	}
+	return value, nil
+}
+
+func validateCompositeImportIDPart(field, value string) error {
+	if value == "" || strings.TrimSpace(value) != value || strings.ContainsAny(value, ",:\r\n\t\"\\") ||
+		strings.Contains(value, "${") || strings.Contains(value, "%{") || hasControlCharacter(value) {
+		return fmt.Errorf("state attribute %s value %q cannot be represented in a composite import ID", field, value)
+	}
+	return nil
+}
+
+// Synthesized IDs are written into a quoted HCL string, so attributes must not
+// contain characters that break the string or trigger HCL interpolation.
+func hasControlCharacter(value string) bool {
+	for _, r := range value {
+		if r < 0x20 || r == 0x7f {
+			return true
+		}
+	}
+	return false
 }
 
 // Generated resource addresses are new, so Terraform cannot infer their alias

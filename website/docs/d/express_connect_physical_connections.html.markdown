@@ -74,11 +74,11 @@ The connections supports the following attributes:
 * `physical_connection_id` - (String) on Behalf of the Resource Level Id of the Resources Property Fields.
 * `physical_connection_name` - (String) on Behalf of the Resource Name of the Resources-Attribute Field.
 * `port_number` - (String) To Connect a Device Port: The Port Number of.
-* `port_type` - (String) The Physical Leased Line Access Port Type Value 100Base-T: Fast Electrical Ports, 1000Base-T (the Default): gigabit Electrical Ports, 1000Base-LX: Gigabit Singlemode Optical Ports (10Km), 10GBase-T: Gigabit Electrical Port, 10GBase-LR: Gigabit Singlemode Optical Ports (10Km).
+* `port_type` - (String) The physical leased line access port type. Defaults to `1000Base-T`. Valid values: `100Base-T`: Fast Electrical Ports, `1000Base-T`: gigabit Electrical Ports, `1000Base-LX`: Gigabit Singlemode Optical Ports (10Km), `10GBase-T`: Gigabit Electrical Port, `10GBase-LR`: Gigabit Singlemode Optical Ports (10Km).
 * `redundant_physical_connection_id` - (String) Redundant Physical Connection to Which the ID.
 * `reservation_active_time` - (String) The Renewal of the Entry into Force of the Time.
 * `reservation_internet_charge_type` - (String) Renewal Type.
 * `reservation_order_type` - (String) Renewal Order Type.
 * `spec` - (String) The Physical Connection to Which the Specifications.
 * `status` - (String) Resources on Behalf of a State of the Resource Attribute Field.
-* `type` - (String) Physical Private Line of Type. Default Value: `VPC`.
+* `type` - (String) Physical Private Line of Type. Defaults to `VPC`.

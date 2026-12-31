@@ -90,6 +90,11 @@ func resourceAliCloudCmsAlertRuleV2() *schema.Resource {
 					},
 				},
 			},
+			"call_source": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validation.StringIsNotEmpty,
+			},
 			"condition_config": {
 				Type:     schema.TypeList,
 				Optional: true,
@@ -1431,6 +1436,10 @@ func resourceAliCloudCmsAlertRuleV2Create(d *schema.ResourceData, meta interface
 		request["uuid"] = v
 	}
 	query["RegionId"] = helper.StringPointer(client.RegionId)
+	if configured["call_source"] {
+		value, _ := d.Get("call_source").(string)
+		query["callSource"] = helper.StringPointer(value)
+	}
 
 	if v := d.Get("notify_config"); !helper.IsNil(v) {
 		request["notifyConfig"] = expandCmsAlertRuleV2NotifyConfig(v)
@@ -2275,6 +2284,13 @@ func resourceAliCloudCmsAlertRuleV2Update(d *schema.ResourceData, meta interface
 	if err := validateCmsAlertRuleV2ResolvedConfig(d, configured, false); err != nil {
 		return err
 	}
+	if configured["call_source"] {
+		value, _ := d.Get("call_source").(string)
+		query["callSource"] = helper.StringPointer(value)
+	}
+	if d.HasChange("call_source") {
+		update = true
+	}
 	if d.HasChange("notify_config") {
 		update = true
 	}
@@ -2405,7 +2421,46 @@ func resourceAliCloudCmsAlertRuleV2Update(d *schema.ResourceData, meta interface
 	if v, ok := d.GetOk("workspace"); ok || d.HasChange("workspace") {
 		request["workspace"] = v
 	}
+	if update {
+		if v := d.Get("condition_config"); !helper.IsNil(v) {
+			conditionType, _ := jsonpath.Get("$[0].type", v)
+			if conditionType == "UNKNOWN_CONDITION" {
+				return fmt.Errorf("condition_config.type=UNKNOWN_CONDITION is read-only and cannot be used on the write path")
+			}
+		}
+		if v := d.Get("query_config"); !helper.IsNil(v) {
+			queryType, _ := jsonpath.Get("$[0].type", v)
+			if queryType == "UNKNOWN_QUERY" {
+				return fmt.Errorf("query_config.type=UNKNOWN_QUERY is read-only and cannot be used on the write path")
+			}
+		}
+		if v := d.Get("datasource_config"); !helper.IsNil(v) {
+			datasourceType, _ := jsonpath.Get("$[0].type", v)
+			if datasourceType == "UNKNOWN" {
+				return fmt.Errorf("datasource_config.type=UNKNOWN is read-only and cannot be used on the write path")
+			}
+		}
+	}
 	request["action"] = "UPDATE"
+	if update {
+		condition := cmsAlertRuleV2FirstMap(d.Get("condition_config"))
+		conditionType, _ := condition["type"].(string)
+		escalationType, _ := condition["escalation_type"].(string)
+		_, escalationConfigured, _ := cmsAlertRuleV2EscalationWriteType(condition, configured)
+		if conditionType == "CLOUD_MONITORING_CONDITION" && !escalationConfigured && (escalationType == "EXPRESS" || escalationType == "PROMETHEUS") {
+			if d.HasChange("condition_config") {
+				return fmt.Errorf("condition_config.escalation_type=%s is read-only and condition_config cannot be updated through ManageAlertRules", escalationType)
+			}
+			request["action"] = "PATCH"
+			delete(request, "conditionConfig")
+		}
+		observe := cmsAlertRuleV2FirstMap(d.Get("observe_resource_config"))
+		relationType, _ := observe["relation_type"].(string)
+		if relationType == "UMODEL_ENTITY" {
+			request["action"] = "PATCH"
+			delete(request, "observeResourceConfig")
+		}
+	}
 	if configured["rca_config.digital_employee_name"] {
 		if rcaConfig, ok := request["rcaConfig"].(map[string]interface{}); ok && rcaConfig["digitalEmployeeName"] == "" {
 			if rcaConfig["enableRca"] == true {
@@ -2455,6 +2510,9 @@ func resourceAliCloudCmsAlertRuleV2Delete(d *schema.ResourceData, meta interface
 	request = make(map[string]interface{})
 	request["uuid"] = d.Id()
 	query["RegionId"] = helper.StringPointer(client.RegionId)
+	if value, ok := d.GetOk("call_source"); ok {
+		query["callSource"] = helper.StringPointer(value.(string))
+	}
 
 	if v, ok := d.GetOk("workspace"); ok {
 		request["workspace"] = v
@@ -2810,6 +2868,9 @@ func cmsAlertRuleV2ConfigPresence(d *schema.ResourceData) (map[string]bool, erro
 		}
 		configured[key] = cmsAlertRuleV2WriteFieldPresence(key, value)
 		return nil
+	}
+	if err := add("call_source", cty.GetAttrPath("call_source")); err != nil {
+		return nil, err
 	}
 	if err := add("labels", cty.GetAttrPath("labels")); err != nil {
 		return nil, err

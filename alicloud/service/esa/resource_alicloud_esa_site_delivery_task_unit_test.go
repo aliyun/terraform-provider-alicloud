@@ -794,6 +794,9 @@ func TestUnitAliCloudEsaSiteDeliveryTask(t *testing.T) {
 		serverErr.StatusCode = tea.Int(500)
 		assert.False(t, siteDeliveryTaskListRetryable(serverErr))
 		assert.Equal(t, helper.RetryClassServer5xx, helper.ClassifyRetryError(serverErr, siteDeliveryTaskListRetryable))
+		plain := sdkError("InternalError", "code: 400, task not found")
+		assert.False(t, siteDeliveryTaskListRetryable(plain))
+		assert.Equal(t, helper.RetryClassServer5xx, helper.ClassifyRetryError(plain, siteDeliveryTaskListRetryable))
 		assert.False(t, siteDeliveryTaskListRetryable(nil))
 	})
 
@@ -813,6 +816,9 @@ func TestUnitAliCloudEsaSiteDeliveryTask(t *testing.T) {
 		serverErr.StatusCode = tea.Int(500)
 		assert.False(t, siteDeliveryTaskWriteRetryable(serverErr))
 		assert.Equal(t, helper.RetryClassServer5xx, helper.ClassifyRetryError(serverErr, siteDeliveryTaskWriteRetryable))
+		plain := sdkError("InternalError", "code: 400, task not found")
+		assert.False(t, siteDeliveryTaskWriteRetryable(plain))
+		assert.Equal(t, helper.RetryClassServer5xx, helper.ClassifyRetryError(plain, siteDeliveryTaskWriteRetryable))
 		assert.False(t, siteDeliveryTaskWriteRetryable(nil))
 	})
 
@@ -981,7 +987,9 @@ func TestUnitAliCloudEsaSiteDeliveryTask(t *testing.T) {
 			err := resourceAliCloudEsaSiteDeliveryTaskRead(d, client)
 			assert.NoError(t, err)
 			assert.Empty(t, d.Id())
-			assert.Equal(t, int32(1), atomic.LoadInt32(&mock.getCalls))
+			// A plain 400 InternalError is classified server_5xx by the shared retry policy, so
+			// the default read budget allows 2 retries: 3 Get attempts before the List probe.
+			assert.Equal(t, int32(3), atomic.LoadInt32(&mock.getCalls))
 			assert.Equal(t, int32(1), atomic.LoadInt32(&mock.listCalls))
 		})
 
@@ -1005,11 +1013,12 @@ func TestUnitAliCloudEsaSiteDeliveryTask(t *testing.T) {
 			err := resourceAliCloudEsaSiteDeliveryTaskRead(d, client)
 			assert.ErrorContains(t, err, "NotFound while resolving authorization")
 			assert.Equal(t, "123456:task", d.Id())
-			assert.Equal(t, int32(1), atomic.LoadInt32(&mock.getCalls))
+			// The plain 400 InternalError Get consumes the standard read server_5xx budget.
+			assert.Equal(t, int32(3), atomic.LoadInt32(&mock.getCalls))
 			assert.Equal(t, int32(1), atomic.LoadInt32(&mock.listCalls))
 		})
 
-		t.Run("NonTransientAbsenceStillUsesListWithoutGetReplay", func(t *testing.T) {
+		t.Run("PlainInternalErrorReplaysGetOnServer5xxBudgetThenUsesList", func(t *testing.T) {
 			mock := &siteDeliveryTaskCoreRecoveryMock{getError: true}
 			client := siteDeliveryTaskCoreRecoveryClient(t, mock)
 			d := schema.TestResourceDataRaw(t, resourceAliCloudEsaSiteDeliveryTask().Schema, config)
@@ -1017,7 +1026,10 @@ func TestUnitAliCloudEsaSiteDeliveryTask(t *testing.T) {
 			err := resourceAliCloudEsaSiteDeliveryTaskRead(d, client)
 			assert.NoError(t, err)
 			assert.Empty(t, d.Id())
-			assert.Equal(t, int32(1), atomic.LoadInt32(&mock.getCalls))
+			// A plain 400 InternalError is classified server_5xx by the shared retry policy, so the
+			// Get phase replays twice within the default read budget before the List probe decides
+			// absence (this replaces the old "no Get replay" expectation).
+			assert.Equal(t, int32(3), atomic.LoadInt32(&mock.getCalls))
 			assert.Equal(t, int32(2), atomic.LoadInt32(&mock.listCalls))
 		})
 
@@ -1029,7 +1041,9 @@ func TestUnitAliCloudEsaSiteDeliveryTask(t *testing.T) {
 			err := resourceAliCloudEsaSiteDeliveryTaskRead(d, client)
 			assert.NoError(t, err)
 			assert.Empty(t, d.Id())
-			assert.Equal(t, int32(2), atomic.LoadInt32(&mock.getCalls))
+			// Two custom attempts (getAttempts < 2) followed by the standard read server_5xx
+			// budget of 2 retries: 4 Get attempts before the List probe.
+			assert.Equal(t, int32(4), atomic.LoadInt32(&mock.getCalls))
 			assert.Equal(t, int32(2), atomic.LoadInt32(&mock.listCalls))
 		})
 
@@ -1080,7 +1094,8 @@ func TestUnitAliCloudEsaSiteDeliveryTask(t *testing.T) {
 					assert.Zero(t, atomic.LoadInt32(&mock.updateCalls))
 					assert.Equal(t, int32(1), atomic.LoadInt32(&mock.listCalls))
 					if operation == "Read" {
-						assert.Equal(t, int32(1), atomic.LoadInt32(&mock.getCalls))
+						// The plain 400 InternalError Get consumes the standard read server_5xx budget.
+						assert.Equal(t, int32(3), atomic.LoadInt32(&mock.getCalls))
 					}
 				})
 			}

@@ -139,29 +139,29 @@ resource "alicloud_alb_listener" "default" {
 
 The following arguments are supported:
 
-* `access_log_record_customized_headers_enabled` - (Optional, Bool) Access Log Whether to Enable Carry Custom Header Field. Valid values: `true`, `false`. Default Value: `false`.
+* `access_log_record_customized_headers_enabled` - (Optional, Bool) Access Log Whether to Enable Carry Custom Header Field. Defaults to `false`. Valid values: `true`, `false`.
 
   -> **NOTE:**  Only Instances outside the Security Group to Access the Log Switch `accesslogenabled` Open, in Order to Set This Parameter to the `true`.
 
 * `access_log_tracing_config` - (Optional, List) Xtrace Configuration Information. See [`access_log_tracing_config`](#access_log_tracing_config) below.
 * `ca_certificates` - (Optional, List, Available since v1.242.0) The list of certificates. See [`ca_certificates`](#ca_certificates) below.
-* `ca_enabled` - (Optional, Bool, Available since v1.242.0) Whether to turn on two-way authentication. Value:
+* `ca_enabled` - (Optional, Bool, Available since v1.242.0) Whether to turn on two-way authentication. Defaults to `false`. Valid values:
   - `true`: on.
-  - `false` (default): not enabled.
+  - `false`: not enabled.
 * `certificates` - (Optional, List) The list of certificates. See [`certificates`](#certificates) below.
 * `default_actions` - (Required, List) The Default Rule Action List See [`default_actions`](#default_actions) below.
-* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Value:
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request. Defaults to `false`. Valid values:
   - `true`: The check request is sent and the listener configuration is not updated. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
-  - `false` (default): Sends a normal request, returns the 'HTTP 2xx' status code after passing the check, and performs the operation directly.
-* `gzip_enabled` - (Optional, Computed, Bool) Whether to Enable Gzip Compression, as a Specific File Type on a Compression. Valid Values: `True` Or False. Default Value: `TRUE`.
-* `http2_enabled` - (Optional, Computed, Bool) Whether to Enable HTTP/2 Features. Valid Values: `True` Or False. Default Value: `TRUE`.
+  - `false`: Sends a normal request, returns the 'HTTP 2xx' status code after passing the check, and performs the operation directly.
+* `gzip_enabled` - (Optional, Computed, Bool) Whether to Enable Gzip Compression, as a Specific File Type on a Compression. Defaults to `TRUE`. Valid values: `True` Or False.
+* `http2_enabled` - (Optional, Computed, Bool) Whether to Enable HTTP/2 Features. Defaults to `TRUE`. Valid values: `True` Or False.
 * `idle_timeout` - (Optional, Computed, Int) Specify the Connection Idle Timeout Value in seconds. Valid values: `1` to `600`. If you do not specify this parameter when creating the resource, the API default value `15` is used. For backward compatibility, `0` is accepted as a legacy value with a warning and is treated as unset: it is not sent to the API and produces no plan change. For an existing resource, omitting this parameter or setting the legacy value `0` keeps the current value rather than resetting it to `15`.
 * `listener_description` - (Optional, String) Set the IP Address of the Listened Description. Length Is from 2 to 256 Characters.
-* `listener_port` - (Required, ForceNew, Int) The SLB Instance Front-End, and Those of the Ports Used. Value: 1~65535.
-* `listener_protocol` - (Required, ForceNew, String) Snooping Protocols. Valid Values: `HTTP`, `HTTPS`, `QUIC`.
+* `listener_port` - (Required, ForceNew, Int) The SLB Instance Front-End, and Those of the Ports Used. Valid values: `1~65535`.
+* `listener_protocol` - (Required, ForceNew, String) Snooping Protocols. Valid values: `HTTP`, `HTTPS`, `QUIC`.
 * `load_balancer_id` - (Required, ForceNew, String) The SLB Instance Id.
 * `quic_config` - (Optional, Computed, List) Configuration Associated with the QuIC Listening See [`quic_config`](#quic_config) below.
-* `request_timeout` - (Optional, Computed, Int) The Specified Request Timeout Time. Value: 0~600 Seconds. Default Value: `60` seconds. If the Timeout Time Within the Back-End Server Has Not Answered the SLB Will Give up Waiting, the Client Returns the HTTP 504 Error Code.
+* `request_timeout` - (Optional, Computed, Int) The Specified Request Timeout Time. Defaults to `60` seconds. Valid values: `0~600` Seconds. If the Timeout Time Within the Back-End Server Has Not Answered the SLB Will Give up Waiting, the Client Returns the HTTP 504 Error Code.
 * `security_policy_id` - (Optional, Computed, String) Security Policy
 * `status` - (Optional, Computed, String) The current status of the listener. Supported values:
   - `Provisioning`: Provisioning.
@@ -172,10 +172,10 @@ The following arguments are supported:
   -> **NOTE:** When `status` is updated, `Running` starts the listener and `Stopped` stops the listener.
 * `tags` - (Optional, Map, Available since v1.215.0) The tag of the resource
 * `x_forwarded_for_config` - (Optional, Computed, List, Available since v1.161.0) xforwardfor Related Attribute Configuration See [`x_forwarded_for_config`](#x_forwarded_for_config) below.
-* `xforwarded_for_config` - (Optional, Deprecated since v1.161.0) xforwardfor Related Attribute Configuration. See [`xforwarded_for_config`](#xforwarded_for_config) below for details. This parameter conflicts with `x_forwarded_for_config`.
+* `xforwarded_for_config` - (Optional, Deprecated since v1.161.0, List) xforwardfor Related Attribute Configuration. See [`xforwarded_for_config`](#xforwarded_for_config) below for details. This parameter conflicts with `x_forwarded_for_config`.
 
   -> **NOTE:** `xforwarded_for_config` has been deprecated since provider version 1.161.0. Use `x_forwarded_for_config` instead.",
-* `acl_config` - (Optional, Deprecated since v1.163.0)The configurations of the access control lists (ACLs). See [`acl_config`](#acl_config) below for details.
+* `acl_config` - (Optional, Deprecated since v1.163.0, List)The configurations of the access control lists (ACLs). See [`acl_config`](#acl_config) below for details.
 
   -> **NOTE:** Field `acl_config` has been deprecated from provider version 1.163.0, and it will be removed in the future version. Please use the new resource `alicloud_alb_listener_acl_attachment`.,
 
@@ -185,11 +185,11 @@ The following arguments are supported:
 
 The access_log_tracing_config supports the following:
 
-* `tracing_enabled` - (Required, Bool) Xtrace Function. Valid values: `true`, `false`. Default Value: `false`.
+* `tracing_enabled` - (Required, Bool) Xtrace Function. Valid values: `true`, `false`.
 
   -> **NOTE:**  Only Instances outside the Security Group to Access the Log Switch `accesslogenabled` Open, in Order to Set This Parameter to the value `true`.
 
-* `tracing_sample` - (Optional, Int) Xtrace Sampling Rate. Value: 1~10000. `tracingenabled` valued True When Effective.
+* `tracing_sample` - (Optional, Int) Xtrace Sampling Rate. Valid values: `1~10000`. `tracingenabled` valued True When Effective.
 * `tracing_type` - (Optional, String) Xtrace Type Value Is `Zipkin`. Valid values: `Zipkin`.
 
   -> **NOTE:**  `tracingenabled` valued True When Effective.
@@ -217,7 +217,7 @@ The certificates supports the following:
 The default_actions supports the following:
 
 * `forward_group_config` - (Optional, List) Forwarding Action Configurations See [`forward_group_config`](#default_actions-forward_group_config) below.
-* `type` - (Required, ForceNew, String) The action type. Value: ForwardGroup, indicating forwarding to the server group.
+* `type` - (Required, ForceNew, String) The action type. Valid values: `ForwardGroup`, indicating forwarding to the server group.
 
 ---
 
@@ -258,24 +258,24 @@ The x_forwarded_for_config supports the following:
 * `x_forwarded_for_client_cert_issuer_dn_enabled` - (Optional, Computed, Bool) Indicates Whether the X-Forwarded-Clientcert-issuerdn Header Field Is Used to Obtain Access to the Server Load Balancer Instance of the Client Certificate after the Manifests Are Signed, the Publisher Information.
 * `x_forwarded_for_client_cert_subject_dn_alias` - (Optional, String) The Custom Header Field Name,
 * `x_forwarded_for_client_cert_subject_dn_enabled` - (Optional, Computed, Bool) Indicates Whether the X-Forwarded-Clientcert-subjectdn Header Field Is Used to Obtain Access to the Server Load Balancer Instance of the Client Certificate Owner Information.
-* `x_forwarded_for_client_source_ips_enabled` - (Optional, Bool) Whether to use the X-Forwarded-Client-Ip header to obtain the source IP address of the server load balancer instance. Value:
+* `x_forwarded_for_client_source_ips_enabled` - (Optional, Bool) Whether to use the X-Forwarded-Client-Ip header to obtain the source IP address of the server load balancer instance. Defaults to `false`. Valid values:
   - `true`: Yes.
-  - `false` (default): No.
+  - `false`: No.
 
   -> **NOTE:** HTTP, HTTPS, and QUIC listeners support this parameter. The function corresponding to this parameter is not open by default. Please contact the account manager if you need to use it.
 
 * `x_forwarded_for_client_source_ips_trusted` - (Optional, String) Specify the trusted proxy IP. Application-oriented load balancing ALB will traverse the X-Forwarded-For from back to front, and select the first IP that is not in the trusted IP list as the real client IP, which will be used for the source IP speed limit.
 * `x_forwarded_for_client_src_port_enabled` - (Optional, Computed, Bool) Indicates Whether the X-Forwarded-Client-Port Header Field Is Used to Obtain Access to Server Load Balancer Instances to the Client, and Those of the Ports.
 * `x_forwarded_for_enabled` - (Optional, Computed, Bool) Whether to Enable by X-Forwarded-For Header Field Is Used to Obtain the Client IP Addresses.
-* `x_forwarded_for_host_enabled` - (Optional, Bool, Available since v1.242.0) Whether to enable the X-Forwarded-Host header field to obtain the domain name of the client accessing the Application Load Balancer. Value:
+* `x_forwarded_for_host_enabled` - (Optional, Bool, Available since v1.242.0) Whether to enable the X-Forwarded-Host header field to obtain the domain name of the client accessing the Application Load Balancer. Defaults to `false`. Valid values:
   - `true`: Yes.
-  - `false` (default): No.
+  - `false`: No.
 
   -> **NOTE:** HTTP, HTTPS, and QUIC listeners support this parameter.
 
-* `x_forwarded_for_processing_mode` - (Optional, Computed, String, Available since v1.242.0) Schema for processing X-Forwarded-For header fields. This value takes effect only when XForwardedForEnabled is true. Value:
+* `x_forwarded_for_processing_mode` - (Optional, Computed, String, Available since v1.242.0) Schema for processing X-Forwarded-For header fields. This value takes effect only when XForwardedForEnabled is true. Defaults to `append`. Valid values:
 
-  - `append` (default): append.
+  - `append`: append.
   - `remove`: Delete.
 
   Configure append to add the last hop IP address to the X-Forwarded-For header field before sending the request to the backend service.
@@ -299,7 +299,7 @@ The xforwarded_for_config supports the following:
 * `xforwardedforclientcertfingerprintalias` - (Optional, String) The Custom Header Field Names Only When `xforwardedforclientcertfingerprintenabled`, Which Evaluates to True When the Entry into Force of.The name must be 1 to 40 characters in length, and can contain letters, hyphens (-), underscores (_), and digits.
 * `xforwardedforclientcertfingerprintenabled` - (Optional, Computed, Bool) Indicates Whether the `X-Forwarded-Clientcert-fingerprint` Header Field Is Used to Obtain Access to the Server Load Balancer Instance of the Client Certificate Fingerprint Value.
 * `xforwardedforclientcertsubjectdnalias` - (Optional, String) The name of the custom header. This parameter is valid only if `xforwardedforclientcertsubjectdnenabled` is set to true. The name must be 1 to 40 characters in length, and can contain letters, hyphens (-), underscores (_), and digits.
-* `xforwardedforclientcertsubjectdnenabled` - (Optional, Computed, Bool) Specifies whether to use the `X-Forwarded-Clientcert-subjectdn` header field to obtain information about the owner of the ALB client certificate. Valid values: `true` and `false`. Default value: `false`.
+* `xforwardedforclientcertsubjectdnenabled` - (Optional, Computed, Bool) Specifies whether to use the `X-Forwarded-Clientcert-subjectdn` header field to obtain information about the owner of the ALB client certificate. Defaults to `false`. Valid values: `true` and `false`.
 * `xforwardedforclientcert_issuerdnalias` - (Optional, String) The Custom Header Field Names Only When `xforwardedforclientcert_issuerdnenabled`, Which Evaluates to True When the Entry into Force of.
 * `xforwardedforclientsrcportenabled` - (Optional, Computed, Bool) Indicates Whether the X-Forwarded-Client-Port Header Field Is Used to Obtain Access to Server Load Balancer Instances to the Client, and Those of the Ports.
 * `xforwardedforenabled` - (Optional, Computed, Bool) Whether to Enable by X-Forwarded-For Header Field Is Used to Obtain the Client IP Addresses.
@@ -313,7 +313,7 @@ The xforwarded_for_config supports the following:
 
 The acl_config supports the following:
 
-* `acl_relations` - (Optional, Available since v1.136.0) The ACLs that are associated with the listener. See [`acl_relations`](#acl_config-acl_relations) below for details.
+* `acl_relations` - (Optional, List, Available since v1.136.0) The ACLs that are associated with the listener. See [`acl_relations`](#acl_config-acl_relations) below for details.
 * `acl_type` - (Optional, Computed, String, Available since v1.136.0) The type of the ACL. Valid values: `White` Or `Black`. `White`: specifies the ACL as a whitelist. Only requests from the IP addresses or CIDR blocks in the ACL are forwarded. Whitelists apply to scenarios where only specific IP addresses are allowed to access an application. Risks may occur if the whitelist is improperly set. After you set a whitelist for an Application Load Balancer (ALB) listener, only requests from IP addresses that are added to the whitelist are distributed by the listener. If the whitelist is enabled without IP addresses specified, the ALB listener does not forward requests. `Black`: All requests from the IP addresses or CIDR blocks in the ACL are denied. The blacklist is used to prevent specified IP addresses from accessing an application. If the blacklist is enabled but the corresponding ACL does not contain IP addresses, the ALB listener forwards all requests.
 
 ---

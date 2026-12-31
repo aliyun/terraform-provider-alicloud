@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [1],
+      "originalSha256": "639d93f9cd2a0f78ed594d72a13ef699d87339d87f4cb438e1a11d372edaa924",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "apply-and-converge",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import-no-changes",
+          "check": "import"
+        },
+        {
+          "id": "destroy-and-empty-state",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "example-2",
+      "blocks": [2],
+      "originalSha256": "a5c4437cf324838fda38f9b3c1e9a2c602693291bbffc9f5b9591348e535774a",
+      "documentationOnly": "The example requires available ECS instance types. Without inventory in the selected region the instance type lookup is empty and the example cannot plan."
+    },
+    {
+      "id": "example-3",
+      "blocks": [3],
+      "originalSha256": "7f1d67fd113f2df6aa668f66f9d86cde7515d5b2dd431ed27f9d67ab592313fe",
+      "documentationOnly": "Deleting the Auto Mode cluster can leave a service-managed observability security group in the VPC. This blocks VPC deletion with DependencyViolation.SecurityGroup."
+    }
+  ]
+}

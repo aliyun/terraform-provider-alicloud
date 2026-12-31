@@ -5,6 +5,10 @@ import (
 )
 
 // ServicePackage returns the registration declaration of the MscOpenSubscription service.
+// The framework Action form of alicloud_msc_sub_contact_verification_message
+// coexists with the deprecated SDKv2 data source of the same type name under
+// separate registry namespaces: the action is the send path (invoke only), the
+// data source stays until the next major version for contract compatibility.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name:     "MscOpenSubscription",
@@ -39,6 +43,12 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_msc_sub_contact_verification_message",
 				Factory:  DataSourceContactVerificationMessage,
+			},
+		},
+		Actions: []conns.Action{
+			{
+				TypeName: "alicloud_msc_sub_contact_verification_message",
+				Factory:  NewContactVerificationMessageAction,
 			},
 		},
 	}

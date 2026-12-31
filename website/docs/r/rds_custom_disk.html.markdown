@@ -83,8 +83,8 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.281.0, `description` can be modified.
 
-* `disk_category` - (Required, String) The type of the data disk. Value range:
-  - `cloud` (default): a normal cloud disk.
+* `disk_category` - (Required, String) The type of the data disk. Defaults to `cloud`. Value range:
+  - `cloud`: a normal cloud disk.
   - `cloud_efficiency`: The ultra cloud disk.
   - `cloud_ssd`:SSD cloud disk.
   - `cloud_essd`: the ESSD cloud disk.
@@ -96,16 +96,16 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.281.0, `disk_name` can be modified.
 
-* `dry_run` - (Optional, Bool) Whether to pre-check the instance creation operation. Valid values:
+* `dry_run` - (Optional, Bool) Whether to pre-check the instance creation operation. Defaults to `false`. Valid values:
   - `true`: The PreCheck operation is performed without creating an instance. Check items include request parameters, request formats, business restrictions, and inventory.
-  - `false` (default): Sends a normal request and directly creates an instance after the check is passed.
+  - `false`: Sends a normal request and directly creates an instance after the check is passed.
 * `instance_charge_type` - (Optional, ForceNew, Computed, String) The billing method. Valid values:
   - `Postpaid`: Pay-as-you-go. Disks with this billing method do not need to be attached to an instance. You can optionally attach them during creation to any instance regardless of its billing method.
   - `Prepaid`: Subscription. Disks with this billing method must be attached to a subscription instance. Therefore, you must specify a subscription `InstanceId` (instance ID).
 * `instance_id` - (Optional, ForceNew, Computed, String, Available since v1.283.0) The ID of the instance to which the disk is attached. If `instance_charge_type` is `Prepaid`, you must specify the ID of a prepaid instance.
-* `performance_level` - (Optional, Computed, String) When creating an ESSD cloud disk, set the performance level of the disk. Value range:
+* `performance_level` - (Optional, Computed, String) When creating an ESSD cloud disk, set the performance level of the disk. Defaults to `PL1`. Value range:
   - `PL0`: The maximum random read/write IOPS 10000 for a single disk.
-  - `PL1` (default): The maximum number of random read/write IOPS 50000 for a single disk.
+  - `PL1`: The maximum number of random read/write IOPS 50000 for a single disk.
   - `PL2`: maximum random read/write IOPS 100000 for a single disk.
   - `PL3`: The maximum random read/write IOPS 1 million for a single disk.
 
@@ -119,10 +119,10 @@ For more information about how to select an ESSD performance level, see [ESSD cl
   - `cloud_efficiency`:20 to 32,768.
   - `cloud_ssd`:20 to 32,768.
   - `cloud_essd`: The specific value range is related to the value of PerformanceLevel.
-  - PL0:1~65,536.
-  - PL1:20~65,536.
-  - PL2:461~65,536.
-  - PL3:1,261~65,536.
+  - `PL0`: 1~65,536.
+  - `PL1`: 20~65,536.
+  - `PL2`: 461~65,536.
+  - `PL3`: 1,261~65,536.
   - `cloud_auto`:1~65,536.
   - `Cloud_essd_entry`:10 to 32,768.
   - `Elastic_ephemeral_disk_standard`:64-8,192.
@@ -130,16 +130,16 @@ For more information about how to select an ESSD performance level, see [ESSD cl
 
 If you specify the `SnapshotId` parameter, the `SnapshotId` parameter and the `Size` parameter have the following limitations:
 
-- If the snapshot capacity corresponding to the `SnapshotId` parameter is greater than the set `Size` parameter value, the actual size of the cloud disk created is the size of the specified snapshot.
-- If the snapshot capacity corresponding to the `SnapshotId` parameter is less than the set `Size` parameter value, the size of the cloud disk created is the specified `Size` parameter value.
+* If the snapshot capacity corresponding to the `SnapshotId` parameter is greater than the set `Size` parameter value, the actual size of the cloud disk created is the size of the specified snapshot.
+* If the snapshot capacity corresponding to the `SnapshotId` parameter is less than the set `Size` parameter value, the size of the cloud disk created is the specified `Size` parameter value.
 
 * `snapshot_id` - (Optional, ForceNew, String) The snapshot used to create the cloud disk. Snapshots made on or before July 15, 2013 cannot be used to create cloud disks. The `SnapshotId` parameter and the `Size` parameter have the following limitations:
   - If the snapshot capacity corresponding to the `SnapshotId` parameter is greater than the set `Size` parameter value, the actual size of the cloud disk created is the size of the specified snapshot.
   - If the snapshot capacity corresponding to the `SnapshotId` parameter is less than the set `Size` parameter value, the size of the cloud disk created is the specified `Size` parameter value.
   - Snapshots are not supported for creating elastic temporary disks.
 * `tags` - (Optional, Map, Available since v1.283.0) The list of tags.
-* `type` - (Optional, String) The method of expanding the disk. Supported values:
-  - `offline`: Offline expansion (default). After the expansion, the instance must be restarted to take effect.
+* `type` - (Optional, String) The method of expanding the disk. Defaults to `offline`. Supported values:
+  - `offline`: Offline expansion. After the expansion, the instance must be restarted to take effect.
   - `online`: Online expansion, which can be completed without restarting the instance.
 * `zone_id` - (Required, ForceNew, String) The zone ID.
 * `period` - (Deprecated since v1.283.0, Int) Field `period` has been deprecated from provider version 1.283.0.

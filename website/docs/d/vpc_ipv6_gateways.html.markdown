@@ -81,6 +81,6 @@ The gateways supports the following attributes:
 * `instance_charge_type` - (String) The metering method of the IPv6 gateway. Valid values: `PayAsYouGo`.
 * `ipv6_gateway_id` - (String) The first ID of the resource.
 * `ipv6_gateway_name` - (String) The name of the IPv6 gateway.
-* `spec` - (String) The specification of the IPv6 gateway. Valid values: `Large`, `Medium` and `Small`. `Small` (default): Free Edition. `Medium`: Enterprise Edition . `Large`: Enhanced Enterprise Edition. The throughput capacity of an IPv6 gateway varies based on the edition. For more information, see [Editions of IPv6 gateways](https://www.alibabacloud.com/help/doc-detail/98926.htm).
+* `spec` - (String) The specification of the IPv6 gateway. Defaults to `Small`. Valid values: `Large`: Enhanced Enterprise Edition, `Medium`: Enterprise Edition, `Small`: Free Edition. The throughput capacity of an IPv6 gateway varies based on the edition. For more information, see [Editions of IPv6 gateways](https://www.alibabacloud.com/help/doc-detail/98926.htm).
 * `status` - (String) The status of the IPv6 gateway. Valid values: `Available`, `Deleting`, `Pending`.
 * `vpc_id` - (String) The ID of the virtual private cloud (VPC) to which the IPv6 gateway belongs.

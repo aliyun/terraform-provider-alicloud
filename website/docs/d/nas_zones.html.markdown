@@ -51,4 +51,4 @@ The zones supports the following attributes:
 The instance_types supports the following attributes:
 
 * `storage_type` - (String) The storage type of the nas zones. Valid values: `Performance`, `Capacity`, `Standard`, `Advance`, `advance_100` and `advance_200`.
-* `protocol_type` - (String) File transfer protocol type. Valid values: `NFS`, `SMB` and `cpfs`.
+* `protocol_type` - (String) File transfer protocol type. Valid values: `NFS`, `SMB` and `cpfs`. The returned value is normalized to this casing regardless of the casing returned by `DescribeZones`; instance types whose protocol type is missing or not listed above (for example `NASPLUS`) are omitted from `instance_types`.

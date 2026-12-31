@@ -51,13 +51,13 @@ The following arguments are supported:
 -> **NOTE:** One of `source_resource_group,source_resources,source_tag` must be specified.
 
 * `description` - (Optional, String) The Description of the Template Scratch. The description can be up to 256 characters in length.
-* `execution_mode` - (Optional, String) The execution mode. Valid Values: `Async` or `Sync`.
-* `logical_id_strategy` - (Optional, Computed, String) Logical ID generation strategy. Valid Values: `LongTypePrefixAndIndexSuffix`, `LongTypePrefixAndHashSuffix` and `ShortTypePrefixAndHashSuffix`.
-* `preference_parameters` - (Optional, Computed) Priority parameter. See [`preference_parameters`](#preference_parameters) below.
-* `source_tag` - (Optional) Source tag. See [`source_tag`](#source_tag) below. Exactly one of `source_resource_group`, `source_tag` and `source_resources` must be specified.
-* `source_resource_group` - (Optional) Source Resource grouping. See [`source_resource_group`](#source_resource_group) below.
-* `source_resources` - (Optional) Source Resource. See [`source_resources`](#source_resources) below.
-* `template_scratch_type` - (Required, ForceNew, String) The type of the Template scan. Valid Values: `ResourceImport` or `ArchitectureReplication`.
+* `execution_mode` - (Optional, String) The execution mode. Valid values: `Async` or `Sync`.
+* `logical_id_strategy` - (Optional, Computed, String) Logical ID generation strategy. Valid values: `LongTypePrefixAndIndexSuffix`, `LongTypePrefixAndHashSuffix` and `ShortTypePrefixAndHashSuffix`.
+* `preference_parameters` - (Optional, Computed, List) Priority parameter. See [`preference_parameters`](#preference_parameters) below.
+* `source_tag` - (Optional, List) Source tag. See [`source_tag`](#source_tag) below. Exactly one of `source_resource_group`, `source_tag` and `source_resources` must be specified.
+* `source_resource_group` - (Optional, List) Source Resource grouping. See [`source_resource_group`](#source_resource_group) below.
+* `source_resources` - (Optional, List) Source Resource. See [`source_resources`](#source_resources) below.
+* `template_scratch_type` - (Required, ForceNew, String) The type of the Template scan. Valid values: `ResourceImport` or `ArchitectureReplication`.
 
 ---
 

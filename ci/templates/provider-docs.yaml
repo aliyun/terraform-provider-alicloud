@@ -139,9 +139,10 @@ jobs:
           exit 1
         fi
         export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C .git/provider-checker rev-parse --absolute-git-dir)/objects"
-        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/ci/markdown-lint.py scripts/ci/markdown-link-check-batch.js .github/markdownlint .markdown-link-check.json
+        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/doccheck scripts/ci/markdown-lint.py scripts/ci/markdown-link-check-batch.js .github/markdownlint .markdown-link-check.json
     - uses: setup-env
       inputs:
+        go-version: 1.26.10
         node-version: '20'
     - name: Check Markdown links and lint
       envs:
@@ -393,7 +394,7 @@ jobs:
           exit 1
         fi
         export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C .git/provider-checker rev-parse --absolute-git-dir)/objects"
-        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/document
+        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/doccheck scripts/document
     - name: Setup Go
       uses: setup-env
       inputs:
@@ -445,7 +446,7 @@ jobs:
         eval "$range"
         # The subcategories generator owns website/allowed-subcategories.txt;
         # its test fails when that mirror lags the package declarations.
-        go test ./scripts/document/... ./alicloud/provider/registry/cmd/subcategories
+        go test ./scripts/doccheck/... ./scripts/document/... ./alicloud/provider/registry/cmd/subcategories
         export TF_DOC_TOOLS_DIR
         TF_DOC_TOOLS_DIR=$(mktemp -d)
         trap 'rm -rf "$TF_DOC_TOOLS_DIR"' EXIT
@@ -498,9 +499,9 @@ jobs:
           exit 1
         fi
         export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C .git/provider-checker rev-parse --absolute-git-dir)/objects"
-        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/consistency scripts/internal/splitlayout scripts/internal/frameworkschema
+        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/doccheck scripts/consistency scripts/internal/splitlayout scripts/internal/frameworkschema
     - name: Consistency checker unit tests
-      run: go test ./scripts/consistency/
+      run: go test ./scripts/doccheck/...
     - name: Attribute Consistency Check
       run: |
         set -euo pipefail

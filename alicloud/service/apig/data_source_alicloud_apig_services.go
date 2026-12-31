@@ -226,6 +226,10 @@ func DataSourceServices() *schema.Resource {
 							Type:     schema.TypeInt,
 							Computed: true,
 						},
+						"use_socks5_proxy": {
+							Type:     schema.TypeBool,
+							Computed: true,
+						},
 						"id": {
 							Type:     schema.TypeString,
 							Computed: true,
@@ -351,6 +355,11 @@ func dataSourceServiceRead(d *schema.ResourceData, meta interface{}) error {
 		mapping["source_type"] = objectRaw["sourceType"]
 		mapping["update_timestamp"] = objectRaw["updateTimestamp"]
 		mapping["protocol"] = objectRaw["protocol"]
+		if v, ok := objectRaw["useSocks5Proxy"]; ok && v != nil {
+			mapping["use_socks5_proxy"] = v
+		} else {
+			mapping["use_socks5_proxy"] = false
+		}
 		mapping["service_id"] = objectRaw["serviceId"]
 
 		addressesRaw := make([]interface{}, 0)

@@ -119,6 +119,7 @@ type AliyunClient struct {
 	accountId                    string
 	ecsconn                      *ecs.Client
 	essconn                      *ess.Client
+	essconnNoRetry               *ess.Client
 	vpcconn                      *vpc.Client
 	slbconn                      *slb.Client
 	alikafkaconn                 *alikafka.Client
@@ -136,6 +137,8 @@ type AliyunClient struct {
 	otsconn                      *ots.Client
 	cmsconn                      *cms.Client
 	logconn                      *sls.Client
+	logClientSemOnce             sync.Once
+	logClientSem                 chan struct{}
 	fcHTTP                       *resty.Client
 	fcconn                       *fc.Client
 	cenconn                      *cbn.Client
@@ -204,6 +207,7 @@ func NewClientWithValidRegionsContext(ctx context.Context, c *config.Config, val
 	if err != nil {
 		return nil, err
 	}
+	c.SynchronizeCredential()
 	client := &AliyunClient{
 		config:                       c,
 		teaSdkConfig:                 teaSdkConfig,
@@ -241,7 +245,37 @@ func NewClientWithValidRegionsContext(ctx context.Context, c *config.Config, val
 
 const businessInfoKey = "Terraform"
 
-var goSdkMutex = sync.RWMutex{} // The Go SDK is not thread-safe
+type contextAwareMutex struct {
+	token chan struct{}
+}
+
+func newContextAwareMutex() *contextAwareMutex {
+	m := &contextAwareMutex{token: make(chan struct{}, 1)}
+	m.token <- struct{}{}
+	return m
+}
+
+func (m *contextAwareMutex) Lock() {
+	<-m.token
+}
+
+func (m *contextAwareMutex) Unlock() {
+	m.token <- struct{}{}
+}
+
+func (m *contextAwareMutex) LockContext(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	select {
+	case <-m.token:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+var goSdkMutex = newContextAwareMutex() // The Go SDK is not thread-safe
 var loadSdkfromRemoteMutex = sync.Mutex{}
 var loadSdkEndpointMutex = sync.Mutex{}
 
@@ -510,8 +544,23 @@ func (client *AliyunClient) WithVpcClient(do func(*vpc.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithEssClient(do func(*ess.Client) (interface{}, error)) (interface{}, error) {
-	if client.essconn != nil && !client.config.NeedRefreshCredential() {
-		return do(client.essconn)
+	return client.withEssClient(true, do)
+}
+
+// WithEssClientNoRetry is WithEssClient with SDK-level auto retry disabled, so
+// callers that own retries through helper.Retry/RetryWithPolicy keep a single
+// retry layer. Other ESS callers keep the provider SDK auto retry behavior.
+func (client *AliyunClient) WithEssClientNoRetry(do func(*ess.Client) (interface{}, error)) (interface{}, error) {
+	return client.withEssClient(false, do)
+}
+
+func (client *AliyunClient) withEssClient(autoRetry bool, do func(*ess.Client) (interface{}, error)) (interface{}, error) {
+	if autoRetry {
+		if client.essconn != nil && !client.config.NeedRefreshCredential() {
+			return do(client.essconn)
+		}
+	} else if client.essconnNoRetry != nil && !client.config.NeedRefreshCredential() {
+		return do(client.essconnNoRetry)
 	}
 	product := "ess"
 	endpoint, err := client.loadApiEndpoint(product)
@@ -521,7 +570,11 @@ func (client *AliyunClient) WithEssClient(do func(*ess.Client) (interface{}, err
 	if endpoint != "" {
 		_ = endpoints.AddEndpointMapping(client.config.RegionId, product, endpoint)
 	}
-	essconn, err := ess.NewClientWithOptions(client.config.RegionId, client.getSdkConfig(), client.config.AuthCredential(true))
+	sdkConfig := client.getSdkConfig()
+	if !autoRetry {
+		sdkConfig = sdkConfig.WithAutoRetry(false)
+	}
+	essconn, err := ess.NewClientWithOptions(client.config.RegionId, sdkConfig, client.config.AuthCredential(true))
 	if err != nil {
 		return nil, fmt.Errorf("unable to initialize the ESS client: %#v", err)
 	}
@@ -546,8 +599,12 @@ func (client *AliyunClient) WithEssClient(do func(*ess.Client) (interface{}, err
 	essconn.SetConnectTimeout(time.Duration(client.config.ClientConnectTimeout) * time.Millisecond)
 	essconn.SourceIp = client.config.SourceIp
 	essconn.SecureTransport = client.config.SecureTransport
-	client.essconn = essconn
-	return do(client.essconn)
+	if autoRetry {
+		client.essconn = essconn
+	} else {
+		client.essconnNoRetry = essconn
+	}
+	return do(essconn)
 }
 
 func (client *AliyunClient) WithOssClient(do func(*oss.Client) (interface{}, error)) (interface{}, error) {
@@ -1184,57 +1241,139 @@ func (client *AliyunClient) WithLogPopClient(do func(*slsPop.Client) (interface{
 }
 
 func (client *AliyunClient) WithLogClient(do func(*sls.Client) (interface{}, error)) (interface{}, error) {
-	goSdkMutex.Lock()
-	defer goSdkMutex.Unlock()
+	return client.WithLogClientContext(context.Background(), do)
+}
 
-	if client.logconn != nil && !client.config.NeedRefreshCredential() {
-		return do(client.logconn)
+type logClientCredentialResult struct {
+	needRefresh   bool
+	accessKey     string
+	secretKey     string
+	securityToken string
+	err           error
+}
+
+func (client *AliyunClient) acquireLogClient(ctx context.Context) error {
+	client.logClientSemOnce.Do(func() { client.logClientSem = make(chan struct{}, 1) })
+	select {
+	case client.logClientSem <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
 	}
-	product := "sls"
-	endpoint, err := client.loadApiEndpoint(product)
-	if err != nil {
+}
+
+func (client *AliyunClient) releaseLogClient() {
+	<-client.logClientSem
+}
+
+func (client *AliyunClient) logClientCredentialAsync(current *sls.Client) (<-chan logClientCredentialResult, <-chan struct{}) {
+	results := make(chan logClientCredentialResult, 1)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		result := logClientCredentialResult{needRefresh: current == nil}
+		if current != nil {
+			result.needRefresh = client.config.NeedRefreshCredential()
+		}
+		if result.needRefresh {
+			result.accessKey, result.secretKey, result.securityToken, result.err = client.config.GetRefreshCredentialWithError()
+		}
+		results <- result
+	}()
+	return results, done
+}
+
+func (client *AliyunClient) WithLogClientContext(ctx context.Context, do func(*sls.Client) (interface{}, error)) (interface{}, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if err := client.acquireLogClient(ctx); err != nil {
+		return nil, err
+	}
+	releaseOnReturn := true
+	defer func() {
+		if releaseOnReturn {
+			client.releaseLogClient()
+		}
+	}()
+
+	if err := goSdkMutex.LockContext(ctx); err != nil {
+		return nil, err
+	}
+	current := client.logconn
+	goSdkMutex.Unlock()
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
+	credentialResults, credentialDone := client.logClientCredentialAsync(current)
+	var credentialResult logClientCredentialResult
+	select {
+	case credentialResult = <-credentialResults:
+	case <-ctx.Done():
+		releaseOnReturn = false
+		go func() {
+			<-credentialDone
+			client.releaseLogClient()
+		}()
+		return nil, ctx.Err()
+	}
+	if credentialResult.err != nil {
+		return nil, credentialResult.err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if !credentialResult.needRefresh {
+		if err := goSdkMutex.LockContext(ctx); err != nil {
+			return nil, err
+		}
+		defer goSdkMutex.Unlock()
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		return do(current)
+	}
+
+	endpoint, err := client.loadApiEndpointWithContext(ctx, "sls")
+	if err != nil {
+		return nil, err
+	}
 	if !strings.HasPrefix(endpoint, "http") {
 		endpoint = fmt.Sprintf("https://%s", strings.TrimPrefix(endpoint, "://"))
 	}
-	// Keep the resolved endpoint in the log: a SLS project lives in one region,
-	// and a request sent to another region answers 404 ProjectNotExist with no
-	// endpoint in the response body, so without this line the failing region is
-	// not observable.
 	log.Printf("[DEBUG] SLS client endpoint: %s, provider region: %s", endpoint, client.config.RegionId)
-	accessKey, secretKey, securityToken, err := client.config.GetRefreshCredentialWithError()
-	if err != nil {
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	client.logconn = &sls.Client{
-		AccessKeyID:     accessKey,
-		AccessKeySecret: secretKey,
+	newLogClient := &sls.Client{
+		AccessKeyID:     credentialResult.accessKey,
+		AccessKeySecret: credentialResult.secretKey,
 		Endpoint:        endpoint,
-		SecurityToken:   securityToken,
+		SecurityToken:   credentialResult.securityToken,
 		UserAgent:       client.getUserAgent(),
 	}
-	// SLS v4 signing puts the region string into the credential scope, and
-	// that string must match the SLS service region corresponding to the
-	// endpoint — not the provider's configured RegionId, which is the
-	// account-level region and can differ (an acdr-ut endpoint such as
-	// cn-hangzhou-acdr-ut-3.log.aliyuncs.com maps to credential-scope region
-	// "cn-hangzhou-acdr-ut-3", while the provider is configured with
-	// "cn-hangzhou"). This mirrors both the SDK's own setSignV4IfInAcdr and
-	// the SDK-v2 path's gateway-sls GetRegion, which both derive the region
-	// from the endpoint. Parsing a non-standard endpoint may fail; when it
-	// does we leave Region empty and let the SDK's v4 signer return its
-	// explicit "sign version v4 require a valid region" error rather than
-	// emitting an invalid signature.
+	// The v4 credential scope follows the service endpoint, which can differ
+	// from the account-level provider region on non-standard SLS endpoints.
 	if client.useV4ForProduct("sls") {
-		client.logconn.Region = client.config.RegionId
+		newLogClient.Region = client.config.RegionId
 	} else if region, err := slsutil.ParseRegion(endpoint); err == nil {
-		client.logconn.Region = region
+		newLogClient.Region = region
 	}
-	applyLogClientSignVersion(client.logconn, client.config.SignVersion, "sls")
+	applyLogClientSignVersion(newLogClient, client.config.SignVersion, "sls")
 
-	return do(client.logconn)
+	if err := goSdkMutex.LockContext(ctx); err != nil {
+		return nil, err
+	}
+	defer goSdkMutex.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	client.logconn = newLogClient
+	return do(newLogClient)
 }
 
 func (client *AliyunClient) WithDrdsClient(do func(*drds.Client) (interface{}, error)) (interface{}, error) {
@@ -3153,6 +3292,45 @@ var ErrRpcRejectedResponse = errors.New("rpc request was rejected")
 // ErrRpcRequestNotSent proves that the lifecycle context ended before transport began.
 var ErrRpcRequestNotSent = errors.New("rpc request was not sent")
 
+// RpcWriteOutcomeUnknown distinguishes a completed RPC result from an outcome
+// that remains unknown. Explicit rejections and deterministic business errors
+// stay definite even when the operation deadline expires before classification.
+func RpcWriteOutcomeUnknown(ctx context.Context, err error, deterministicCodes ...string) bool {
+	if err == nil || rpcErrorIs(err, ErrRpcRequestNotSent) || rpcErrorIs(err, ErrRpcRejectedResponse) {
+		return false
+	}
+	if errs.IsExpectedErrors(err, deterministicCodes) {
+		return false
+	}
+	if rpcErrorIs(err, ErrUnreadableResponse) ||
+		rpcErrorIs(err, context.DeadlineExceeded) ||
+		rpcErrorIs(err, context.Canceled) || ctx.Err() != nil {
+		return true
+	}
+	switch helper.ClassifyRetryError(err, nil) {
+	case helper.RetryClassTransientInfra, helper.RetryClassServer5xx:
+		return true
+	default:
+		return false
+	}
+}
+
+// rpcErrorIs also follows errs.ComplexError, which predates Go error unwrapping
+// and otherwise hides the fixed client sentinel from errors.Is.
+func rpcErrorIs(err, target error) bool {
+	for err != nil {
+		if errors.Is(err, target) {
+			return true
+		}
+		complexErr, ok := err.(*errs.ComplexError)
+		if !ok {
+			return false
+		}
+		err = complexErr.Cause
+	}
+	return false
+}
+
 // redactedError keeps the original error chain (cancellation, timeouts and
 // retry classification) while exposing a message with signed URLs stripped.
 type redactedError struct {
@@ -3518,10 +3696,11 @@ func rpcBusinessString(values ...interface{}) string {
 // undecodableRpcResponseError classifies a response whose body could not be
 // read or decoded. A 3xx status is an explicit rejection because a signed
 // request is never followed, and a 4xx status is an explicit rejection because
-// the service refused the request; in both cases the outcome is known. Any
-// other status (2xx or 5xx) leaves the outcome unknown and is reported as
-// ErrUnreadableResponse together with its HTTP status, so a write can be
-// reconciled and a read can retry a transient 5xx.
+// the service refused the request; in both cases the outcome is known. HTTP 408
+// is the exception: the request may already have executed before the response
+// was lost, so it keeps its status as an unknown outcome (like 2xx/5xx) so the
+// request is neither reported as a definite rejection nor stripped of the 408
+// classification that opt-in retry policies and write recovery logic use.
 //
 // A bare status is never mapped to a business "NotFound" code, 404 included. An
 // HTML gateway page or a proxy response can carry a 404 without addressing the
@@ -3537,6 +3716,12 @@ func undecodableRpcResponseError(response *tea.Response, cause error) error {
 		// The signed request is never followed, so an unreadable redirect is still
 		// a non success receipt and not an unknown outcome.
 		return fmt.Errorf("%w: status %d: a signed rpc request is not followed across a redirect: %v", ErrRpcRejectedResponse, status, sanitizeRpcError(cause))
+	}
+	if status == http.StatusRequestTimeout {
+		return &UnreadableResponseError{
+			StatusCode: status,
+			Cause:      fmt.Errorf("%w: status %d: %v", ErrUnreadableResponse, status, sanitizeRpcError(cause)),
+		}
 	}
 	if status >= 400 && status < 500 {
 		return fmt.Errorf("%w: status %d: %v", ErrRpcRejectedResponse, status, sanitizeRpcError(cause))
@@ -3565,6 +3750,7 @@ func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, met
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
 	}
+	signProduct := apiProductCode
 	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
 	endpointProduct := apiProductCode
 	endpoint := endpointOverride
@@ -3589,7 +3775,7 @@ func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, met
 		return nil, err
 	}
 	if client.useV4ForProduct(apiProductCode) {
-		err = client.signContextRPCV4(apiProductCode, endpoint, apiVersion, apiName, request, query, body)
+		err = client.signContextRPCV4(signProduct, endpoint, apiVersion, apiName, request, query, body)
 	} else {
 		err = client.signContextRPCV1(apiProductCode, endpoint, apiVersion, apiName, request, query, body)
 	}
@@ -3803,6 +3989,17 @@ func (client *AliyunClient) RpcGet(apiProductCode string, apiVersion string, api
 // RpcGetWithContext invokes an RPC GET request with the caller's lifecycle context.
 func (client *AliyunClient) RpcGetWithContext(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
 	return client.rpcRequestWithContext(ctx, "GET", apiProductCode, apiVersion, apiName, query, body)
+}
+
+// RpcGetWithContextUseNumber invokes an RPC GET request with the caller's lifecycle context,
+// preserving JSON numbers as json.Number instead of converting them to float64. Callers must
+// handle json.Number explicitly. A nil context is rejected instead of being replaced with a
+// background context, so this entry never sends a request without a caller lifecycle.
+func (client *AliyunClient) RpcGetWithContextUseNumber(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	if ctx == nil {
+		return nil, fmt.Errorf("%w: nil context", ErrRpcRequestNotSent)
+	}
+	return client.rpcRequestWithContextNumber(ctx, "GET", apiProductCode, apiVersion, apiName, query, body, true, "")
 }
 
 // RpcGetNoRetry invokes an RPC API request with GET method and SDK auto-retry disabled,
@@ -4061,11 +4258,14 @@ func (client *AliyunClient) RoaWithContext(ctx context.Context, method string, a
 	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
 	endpoint, err := client.loadApiEndpointWithContext(ctx, apiProductCode)
 	if err != nil {
-		return nil, err
+		// Endpoint resolution happens before the target request is built, so a
+		// failure here (including a context cancellation during discovery) is a
+		// preflight failure that cannot have sent the request.
+		return nil, newRoaPreflightError(err)
 	}
 	credential, err := client.config.Credential.GetCredential()
 	if err != nil || credential == nil {
-		return nil, fmt.Errorf("get credential failed. Error: %#v", err)
+		return nil, newRoaPreflightError(fmt.Errorf("get credential failed. Error: %#v", err))
 	}
 
 	signed := tea.NewRequest()
@@ -4140,12 +4340,12 @@ func (client *AliyunClient) RoaWithContext(ctx context.Context, method string, a
 	}
 	useProxy, proxyURL, noProxyHost, proxyErr := client.resolveTeaProxy(endpoint)
 	if proxyErr != nil {
-		return nil, proxyErr
+		return nil, newRoaPreflightError(proxyErr)
 	}
 	if useProxy {
 		parsedProxy, parseErr := url.Parse(proxyURL)
 		if parseErr != nil {
-			return nil, parseErr
+			return nil, newRoaPreflightError(parseErr)
 		}
 		if parsedProxy.User != nil {
 			proxyWithCredentials := *parsedProxy
@@ -4181,8 +4381,9 @@ func (client *AliyunClient) RoaWithContext(ctx context.Context, method string, a
 	result, err := util.ReadAsJSON(response.Body)
 	if err != nil {
 		// A body that cannot be decoded leaves the server-side result unknown;
-		// the caller classifies the typed error accordingly.
-		return nil, &RoaResponseDecodeError{Err: err}
+		// the response status travels with the typed error so an explicit 4xx
+		// rejection is still distinguishable from an ambiguous accepted write.
+		return nil, &RoaResponseDecodeError{StatusCode: tea.IntValue(response.StatusCode), Err: err}
 	}
 	if tea.IntValue(response.StatusCode) < http.StatusOK || tea.IntValue(response.StatusCode) >= http.StatusMultipleChoices {
 		// An empty or non-object error body is legal: classify it as a plain
@@ -4328,6 +4529,31 @@ type RoaTransportError struct{ Err error }
 func (e *RoaTransportError) Error() string { return fmt.Sprintf("ROA transport failed: %v", e.Err) }
 func (e *RoaTransportError) Unwrap() error { return e.Err }
 
+// RoaPreflightError marks a failure while preparing a ROA request, before any
+// HTTP exchange was attempted: endpoint resolution, credential lookup or proxy
+// setup. Unlike RoaRequestConfigError, which callers also
+// use to carry a context error from an in-flight exchange aborted after the
+// request was sent, this type always proves the target request was not sent.
+type RoaPreflightError struct{ Err error }
+
+func (e *RoaPreflightError) Error() string {
+	return fmt.Sprintf("ROA request preflight failed: %v", e.Err)
+}
+func (e *RoaPreflightError) Unwrap() error { return e.Err }
+
+// newRoaPreflightError wraps a preflight failure in RoaPreflightError without
+// double-wrapping an error that already carries the type.
+func newRoaPreflightError(err error) error {
+	if err == nil {
+		return nil
+	}
+	var preflightErr *RoaPreflightError
+	if errors.As(err, &preflightErr) {
+		return err
+	}
+	return &RoaPreflightError{Err: err}
+}
+
 // RoaRequestConfigError marks a failure before any HTTP request was sent.
 type RoaRequestConfigError struct{ Err error }
 
@@ -4337,16 +4563,30 @@ func (e *RoaRequestConfigError) Error() string {
 func (e *RoaRequestConfigError) Unwrap() error { return e.Err }
 
 // RoaResponseDecodeError marks a response that arrived but could not be decoded.
-type RoaResponseDecodeError struct{ Err error }
+// StatusCode is the HTTP status of that response when it is known.
+type RoaResponseDecodeError struct {
+	StatusCode int
+	Err        error
+}
 
 func (e *RoaResponseDecodeError) Error() string {
+	if e.StatusCode > 0 {
+		return fmt.Sprintf("ROA response decode failed (status %d): %v", e.StatusCode, e.Err)
+	}
 	return fmt.Sprintf("ROA response decode failed: %v", e.Err)
 }
 func (e *RoaResponseDecodeError) Unwrap() error { return e.Err }
 
+// HTTPStatusCode exposes the HTTP status of the undecodable response so retry
+// classification uses the status, not the response body encoding.
+func (e *RoaResponseDecodeError) HTTPStatusCode() int { return e.StatusCode }
+
 // roaFirstNonEmpty returns the first value that renders as a non-empty string.
 func roaFirstNonEmpty(values ...interface{}) string {
 	for _, value := range values {
+		if value == nil {
+			continue
+		}
 		if rendered := tea.ToString(value); rendered != "" {
 			return rendered
 		}

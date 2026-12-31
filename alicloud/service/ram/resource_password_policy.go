@@ -9,6 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -31,6 +32,16 @@ func ResourcePasswordPolicy() *schema.Resource {
 			"hard_expiry": {
 				Type:     schema.TypeBool,
 				Optional: true,
+			},
+			"initial_password_age": {
+				Type:     schema.TypeInt,
+				Optional: true,
+				Computed: true,
+			},
+			"intercept_risk_password_on_api": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
 			},
 			"max_login_attemps": {
 				Type:     schema.TypeInt,
@@ -88,6 +99,12 @@ func ResourcePasswordPolicyCreate(d *schema.ResourceData, meta interface{}) erro
 	var err error
 	request = make(map[string]interface{})
 
+	if rawValue, diags := d.GetRawConfigAt(cty.GetAttrPath("initial_password_age")); !diags.HasError() && rawValue.IsKnown() && !rawValue.IsNull() {
+		request["InitialPasswordAge"] = d.Get("initial_password_age")
+	}
+	if rawValue, diags := d.GetRawConfigAt(cty.GetAttrPath("intercept_risk_password_on_api")); !diags.HasError() && rawValue.IsKnown() && !rawValue.IsNull() {
+		request["InterceptRiskPasswordOnApi"] = d.Get("intercept_risk_password_on_api")
+	}
 	if v, ok := d.GetOkExists("minimum_password_length"); ok {
 		request["MinimumPasswordLength"] = v
 	}
@@ -160,6 +177,8 @@ func ResourcePasswordPolicyRead(d *schema.ResourceData, meta interface{}) error 
 	}
 
 	d.Set("hard_expiry", objectRaw["HardExpire"])
+	d.Set("initial_password_age", objectRaw["InitialPasswordAge"])
+	d.Set("intercept_risk_password_on_api", objectRaw["InterceptRiskPasswordOnApi"])
 	d.Set("max_login_attemps", objectRaw["MaxLoginAttemps"])
 	d.Set("max_password_age", objectRaw["MaxPasswordAge"])
 	d.Set("minimum_password_different_character", objectRaw["MinimumPasswordDifferentCharacter"])
@@ -185,6 +204,16 @@ func ResourcePasswordPolicyUpdate(d *schema.ResourceData, meta interface{}) erro
 	action := "SetPasswordPolicy"
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
+
+	if d.HasChange("initial_password_age") {
+		update = true
+		request["InitialPasswordAge"] = d.Get("initial_password_age")
+	}
+
+	if d.HasChange("intercept_risk_password_on_api") {
+		update = true
+		request["InterceptRiskPasswordOnApi"] = d.Get("intercept_risk_password_on_api")
+	}
 
 	if d.HasChange("minimum_password_length") {
 		update = true

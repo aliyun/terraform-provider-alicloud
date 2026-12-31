@@ -892,6 +892,26 @@ func (s *Service) GaAccessLogStateRefreshFunc(id string, failStates []string) re
 	}
 }
 
+// GaAccessLogDeleteStateRefreshFunc reports Status "off" (the contract value for
+// an unattached log store) as gone, so the Delete waiter completes after Detach.
+func (s *Service) GaAccessLogDeleteStateRefreshFunc(id string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeGaAccessLog(id)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil, "", nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+
+		if fmt.Sprint(object["Status"]) == "off" {
+			return nil, "", nil
+		}
+
+		return object, fmt.Sprint(object["Status"]), nil
+	}
+}
+
 func (s *Service) DescribeGaAclEntryAttachment(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client

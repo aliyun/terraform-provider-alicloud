@@ -69,11 +69,11 @@ The following arguments are supported:
 
 The schema mapping supports the following:
 
-- `type` - The field type, such as `text`, `long`, `double`, `json`.
-- `chn` - Whether to enable Chinese word segmentation. It is required when `type` is `text`; set it explicitly even when the value is `false`.
-- `description` - (Optional, String) An optional string description of the field.
-- `embedding` - The name of the embedding model used to build the vector index (a string identifier, e.g. `agentloop-embedding-v4`), not a configuration object.
-- `jsonKeys` - The sub-field definitions when `type` is `json`. Each sub-field only supports `type` and `chn`, and `chn` is required when the sub-field `type` is `text`.
+* `type` - The field type, such as `text`, `long`, `double`, `json`.
+* `chn` - Whether to enable Chinese word segmentation. It is required when `type` is `text`; set it explicitly even when the value is `false`.
+* `description` - An optional string description of the field.
+* `embedding` - The name of the embedding model used to build the vector index (a string identifier, e.g. `agentloop-embedding-v4`), not a configuration object.
+* `jsonKeys` - The sub-field definitions when `type` is `json`. Each sub-field only supports `type` and `chn`, and `chn` is required when the sub-field `type` is `text`.
 
 ## Attributes Reference
 

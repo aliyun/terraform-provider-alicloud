@@ -35,7 +35,7 @@ The following arguments are supported:
 * `bind_instance_ids` - (Optional, Set) The bind instance ids.
 * `business_status` - (Optional, String) The business status of the Anycast EIP instance. -`Normal`: Normal state. -`FinancialLocked`: The status of arrears locked.
 * `ids` - (Optional, Computed, List)  A list of Anycast Eip Address IDs.
-* `internet_charge_type` - (Optional, String) The billing method of Anycast EIP instance. `PayByBandwidth`: refers to the method of billing based on traffic. Default Value: `PayByTraffic`.
+* `internet_charge_type` - (Optional, String) The billing method of Anycast EIP instance. `PayByBandwidth`: refers to the method of billing based on traffic. Defaults to `PayByTraffic`.
 * `ip_address` - (Optional, String)  Anycast EIP instance IP address.
 * `name_regex` - (Optional, String) A regex string to filter results by Anycast Eip Address name.
 * `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).

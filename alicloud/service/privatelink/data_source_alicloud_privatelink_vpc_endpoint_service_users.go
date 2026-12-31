@@ -6,9 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -24,6 +22,8 @@ type vpcEndpointServiceUser struct {
 	userId  string
 	userArn string
 }
+
+const vpcEndpointServiceUsersMaxPages = 100
 
 func DataSourceVpcEndpointServiceUsers() *schema.Resource {
 	return &schema.Resource{
@@ -120,10 +120,12 @@ func dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d *schema.Resource
 	// UserListType and filter arguments are part of the caller's query. When
 	// keyRequired is false the list is a supplementary view in the merged
 	// default query and a server that omits its key degrades to an empty
-	// list instead of failing the data source.
+	// list instead of failing the data source; paging still follows NextToken
+	// so later pages are not silently dropped.
 	listServiceUsers := func(query map[string]interface{}, listKey string, keyRequired bool) ([]interface{}, error) {
 		var entries []interface{}
-		for {
+		seenTokens := make(map[string]bool)
+		for page := 1; ; page++ {
 			response, err := helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy(),
 				func() (map[string]interface{}, error) {
 					return client.RpcPost("Privatelink", "2020-04-15", action, nil, query, false)
@@ -133,20 +135,40 @@ func dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d *schema.Resource
 			}
 			logs.AddDebug(action, response, query)
 
-			resp, err := jsonpath.Get(listKey, response)
-			if err != nil {
-				if !keyRequired {
-					break
+			resp, exists := response[listKey]
+			if !exists {
+				if keyRequired {
+					return nil, errs.WrapErrorf(fmt.Errorf("ListVpcEndpointServiceUsers response is missing %s", listKey), errs.FailedGetAttributeMsg, action, listKey, response)
 				}
-				return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, listKey, response)
-			}
-			result, _ := resp.([]interface{})
-			entries = append(entries, result...)
-			if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
-				query["NextToken"] = nextToken
+				// A page without the supplementary list key counts as an
+				// empty page; keep following NextToken to the next page.
 			} else {
+				result, ok := resp.([]interface{})
+				if !ok {
+					return nil, errs.WrapErrorf(fmt.Errorf("ListVpcEndpointServiceUsers returned %s as %T, want an array", listKey, resp), errs.DataDefaultErrorMsg, "alicloud_privatelink_vpc_endpoint_service_users", action, errs.ProviderERROR)
+				}
+				entries = append(entries, result...)
+			}
+
+			nextToken, err := vpcEndpointServiceUsersNextToken(action, response)
+			if err != nil {
+				return nil, errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_privatelink_vpc_endpoint_service_users", action, errs.ProviderERROR)
+			}
+			if nextToken == "" {
 				break
 			}
+			// A repeated cursor means the traversal is stuck; erroring
+			// keeps a looping server from being reported as a complete
+			// list, the same guard DescribePrivateLinkVpcEndpointServiceUser
+			// applies.
+			if seenTokens[nextToken] {
+				return nil, errs.WrapErrorf(fmt.Errorf("ListVpcEndpointServiceUsers returned a repeated NextToken %q", nextToken), errs.DataDefaultErrorMsg, "alicloud_privatelink_vpc_endpoint_service_users", action, errs.ProviderERROR)
+			}
+			if page >= vpcEndpointServiceUsersMaxPages {
+				return nil, errs.WrapErrorf(fmt.Errorf("ListVpcEndpointServiceUsers pagination exceeded %d pages without terminating", vpcEndpointServiceUsersMaxPages), errs.DataDefaultErrorMsg, "alicloud_privatelink_vpc_endpoint_service_users", action, errs.ProviderERROR)
+			}
+			seenTokens[nextToken] = true
+			query["NextToken"] = nextToken
 		}
 		return entries, nil
 	}
@@ -164,7 +186,7 @@ func dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d *schema.Resource
 		if userIdFilter != "" {
 			usersQuery["UserId"] = userIdFilter
 		}
-		entries, err := listServiceUsers(usersQuery, "$.Users", true)
+		entries, err := listServiceUsers(usersQuery, "Users", true)
 		if err != nil {
 			return err
 		}
@@ -178,14 +200,14 @@ func dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d *schema.Resource
 			if item["UserId"] == nil {
 				continue
 			}
-			userIdInt, err := convert.FormatInt(item["UserId"])
-			if err != nil {
-				return err
+			userIdInt, valid := privateLinkEndpointServiceUserUid(item["UserId"])
+			if !valid {
+				return fmt.Errorf("ListVpcEndpointServiceUsers returned an invalid UserId %v", item["UserId"])
 			}
-			userId := strconv.Itoa(userIdInt)
+			userId := strconv.FormatInt(userIdInt, 10)
 			appendRecord(vpcEndpointServiceUser{
 				userId:  userId,
-				userArn: fmt.Sprintf("acs:ram:*:%s:*", userId),
+				userArn: fmt.Sprintf(privateLinkUserArnTemplate, userId),
 			})
 		}
 	}
@@ -199,7 +221,7 @@ func dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d *schema.Resource
 		if userArnFilter != "" {
 			arnsQuery["UserARN"] = userArnFilter
 		}
-		entries, err := listServiceUsers(arnsQuery, "$.UserARNs", userListType == "UserARNs")
+		entries, err := listServiceUsers(arnsQuery, "UserARNs", userListType == "UserARNs")
 		if err != nil {
 			return err
 		}
@@ -214,12 +236,12 @@ func dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d *schema.Resource
 			userArn := fmt.Sprint(item["UserARN"])
 			user := vpcEndpointServiceUser{userArn: userArn}
 			if item["UserId"] != nil {
-				userIdInt, err := convert.FormatInt(item["UserId"])
-				if err != nil {
-					return err
+				userIdInt, valid := privateLinkEndpointServiceUserUid(item["UserId"])
+				if !valid {
+					return fmt.Errorf("ListVpcEndpointServiceUsers returned an invalid UserId %v", item["UserId"])
 				}
-				user.userId = strconv.Itoa(userIdInt)
-			} else if userId, ok := userIdFromUserARN(userArn); ok {
+				user.userId = strconv.FormatInt(userIdInt, 10)
+			} else if userId := userIdFromUserARN(userArn); userId != "" {
 				user.userId = userId
 			}
 			appendRecord(user)
@@ -265,4 +287,17 @@ func dataSourceAlicloudPrivatelinkVpcEndpointServiceUsersRead(d *schema.Resource
 	}
 
 	return nil
+}
+
+// vpcEndpointServiceUsersNextToken treats a missing key or empty string as the final page and rejects non-string values.
+func vpcEndpointServiceUsersNextToken(action string, response map[string]interface{}) (string, error) {
+	raw, ok := response["NextToken"]
+	if !ok {
+		return "", nil
+	}
+	token, ok := raw.(string)
+	if !ok {
+		return "", fmt.Errorf("unexpected %s NextToken type %T", action, raw)
+	}
+	return token, nil
 }

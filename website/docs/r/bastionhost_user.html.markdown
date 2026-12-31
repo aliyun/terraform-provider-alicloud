@@ -28,38 +28,40 @@ Basic Usage
 variable "name" {
   default = "tf_example"
 }
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
 data "alicloud_zones" "default" {
   available_resource_creation = "VSwitch"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
-  cidr_block = "10.4.0.0/16"
+# Reuse an existing bastion host instance when the account already owns one in
+# the region, so the example does not depend on placing a new subscription
+# order. The users below are created only when an instance is available.
+data "alicloud_bastionhost_instances" "default" {}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
 }
 
-data "alicloud_vswitches" "default" {
-  cidr_block = "10.4.0.0/24"
-  vpc_id     = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
   zone_id    = data.alicloud_zones.default.zones.0.id
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_security_group" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+  vpc_id = alicloud_vpc.default.id
 }
 
-resource "alicloud_bastionhost_instance" "default" {
-  description        = var.name
-  license_code       = "bhah_ent_50_asset"
-  plan_code          = "cloudbastion"
-  storage            = "5"
-  bandwidth          = "5"
-  period             = "1"
-  vswitch_id         = data.alicloud_vswitches.default.ids[0]
-  security_group_ids = [alicloud_security_group.default.id]
+locals {
+  instance_id = length(data.alicloud_bastionhost_instances.default.ids) > 0 ? data.alicloud_bastionhost_instances.default.ids.0 : ""
 }
 
 resource "alicloud_bastionhost_user" "local_user" {
-  instance_id         = alicloud_bastionhost_instance.default.id
+  count               = local.instance_id != "" ? 1 : 0
+  instance_id         = local.instance_id
   mobile_country_code = "CN"
   mobile              = "13312345678"
   password            = "YourPassword-123"
@@ -77,7 +79,8 @@ resource "alicloud_ram_user" "user" {
 }
 data "alicloud_account" "default" {}
 resource "alicloud_bastionhost_user" "ram_user" {
-  instance_id    = alicloud_bastionhost_instance.default.id
+  count          = local.instance_id != "" ? 1 : 0
+  instance_id    = local.instance_id
   source         = "Ram"
   source_user_id = data.alicloud_account.default.id
   user_name      = alicloud_ram_user.user.name
@@ -95,38 +98,38 @@ The following arguments are supported:
 * `email` - (Optional, String) Specify the New User's Mailbox.
 * `instance_id` - (Required, ForceNew, String) You Want to Query the User the Bastion Host ID of.
 * `mobile` - (Optional, String) Specify the New of the User That Created a Different Mobile Phone Number from Your.
-* `mobile_country_code` - (Optional, Computed, String) Specify the New Create User Mobile Phone Number of the International Domain Name. The Default Value Is the CN. Valid Values:
-  * `CN`: Mainland China (+86)
-  * `HK`: hong Kong, China (+852)
-  * `MO`: Macau, China (+853)
-  * `TW`: Taiwan, China (+886)
-  * `RU`: Russian (+7)
-  * `SG`: Singapore (+65)
-  * `MY`: malaysia (+60)
-  * `ID`: Indonesia (+62)
-  * `DE`: Germany (+49)
-  * `AU`: Australia (+61)
-  * `US`: United States (+1)
-  * `AE`: dubai (+971)
-  * `JP`: Japan (+81) Introducing the Long-Range
-  * `GB`: United Kingdom (+44)
-  * `IN`: India (+91)
-  * `KR`: South Korea (+82)
-  * `PH`: philippines (+63)
-  * `CH`: Switzerland (+41)
-  * `SE`: Sweden (+46)
+* `mobile_country_code` - (Optional, Computed, String) Specify the New Create User Mobile Phone Number of the International Domain Name. The Default Value Is the CN. Valid values:
+  - `CN`: Mainland China (+86)
+  - `HK`: hong Kong, China (+852)
+  - `MO`: Macau, China (+853)
+  - `TW`: Taiwan, China (+886)
+  - `RU`: Russian (+7)
+  - `SG`: Singapore (+65)
+  - `MY`: malaysia (+60)
+  - `ID`: Indonesia (+62)
+  - `DE`: Germany (+49)
+  - `AU`: Australia (+61)
+  - `US`: United States (+1)
+  - `AE`: dubai (+971)
+  - `JP`: Japan (+81) Introducing the Long-Range
+  - `GB`: United Kingdom (+44)
+  - `IN`: India (+91)
+  - `KR`: South Korea (+82)
+  - `PH`: philippines (+63)
+  - `CH`: Switzerland (+41)
+  - `SE`: Sweden (+46)
 * `password` - (Optional, Sensitive, String) Specify the New User's Password. Supports up to 128 Characters. Description of the New User as the Source of the Local User That Is, Source Value for Local, this Parameter Is Required.
-* `source` - (Required, ForceNew, String) Specify the New of the User That Created the Source. Valid Values:
-  * `Local`: Local User
-  * `Ram`: Ram User
-  * AD: AD-authenticated User
-  * LDAP: LDAP-authenticated User
+* `source` - (Required, ForceNew, String) Specify the New of the User That Created the Source. Valid values:
+  - `Local`: Local User
+  - `Ram`: Ram User
+  - `AD`: AD-authenticated User
+  - `LDAP`: LDAP-authenticated User
 
   -> **NOTE:** From version 1.199.0, `source` can be set to `AD`, `LDAP`.
 * `source_user_id` - (Optional, ForceNew, String) Specify the Newly Created User Is Uniquely Identified. Indicates That the Parameter Is a Bastion Host Corresponding to the User with the Ram User's Unique Identifier. The Newly Created User Source Grant Permission to a RAM User (That Is, Source Used as a Ram), this Parameter Is Required. You Can Call Access Control of Listusers Interface from the Return Data Userid to Obtain the Parameters.
 * `status` - (Optional, Computed, String) The status of the resource. Valid values: `Frozen`, `Normal`, `RemoteDNChanged`.
 
-  -> **NOTE:** Set to `Frozen` to lock the account, or `Normal` to unlock it. `RemoteDNChanged` is only returned by the API to indicate that the user's remote DN (Distinguished Name) setting is incorrect; configuring it takes no effect.
+  -> **NOTE:** Set to `Frozen` to lock the account, or `Normal` to unlock it. Only `Frozen` and `Normal` are user-controllable: they map to the `LockUsers` and `UnlockUsers` API actions. The API may also return server-managed states, such as `RemoteDNChanged` (the user's remote DN changed on the AD/LDAP side), `Expired`, `PasswordExpired`, `RemoteDeleted`, `RemoteFrozen` and `Inactive`. These states are read-only and transient; `status` in the state always holds the collapsed lock state (`Frozen` or `Normal`), they are never cleared by re-applying, and they do not trigger `LockUsers`/`UnlockUsers`, so a user synced from AD/LDAP whose DN changed does not produce a permanent `status` diff (drift). `RemoteDNChanged` is deprecated: it is accepted in configuration only for backward compatibility with existing configurations, it never had any effect, it is ignored at plan time, and the state keeps holding the collapsed lock state (`Frozen` or `Normal`).
 * `user_name` - (Required, ForceNew, String) Specify the New User Name. This Parameter Is Only by Letters, Lowercase Letters, Numbers, and Underscores (_), Supports up to 128 Characters.
 
 ## Attributes Reference

@@ -11,6 +11,14 @@ func ServicePackage() conns.ServicePackage {
 		Category: "Security Center",
 		Resources: []conns.Resource{
 			{
+				TypeName: "alicloud_threat_detection_data_set",
+				Factory:  NewDataSetResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_data_set_record",
+				Factory:  NewDataSetRecordResource,
+			},
+			{
 				TypeName: "alicloud_threat_detection_data_storage",
 				Factory:  NewDataStorageResource,
 			},
@@ -26,8 +34,40 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_threat_detection_playbook",
 				Factory:  NewPlaybookResource,
 			},
+			{
+				TypeName: "alicloud_threat_detection_vul_auto_config",
+				Factory:  NewVulAutoConfigResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_custom_check_item",
+				Factory:  NewCustomCheckItemResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_product",
+				Factory:  NewThreatDetectionProductResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_unknown_threat_detect_strategy",
+				Factory:  NewUnknownThreatDetectStrategyResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_normalization_rule",
+				Factory:  NewNormalizationRuleResource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_web_lock_bind",
+				Factory:  NewWebLockBindResource,
+			},
 		},
 		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_threat_detection_data_set_records",
+				Factory:  NewDataSetRecordsDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_data_sets",
+				Factory:  NewDataSetsDataSource,
+			},
 			{
 				TypeName: "alicloud_threat_detection_data_storages",
 				Factory:  NewDataStoragesDataSource,
@@ -43,6 +83,18 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_threat_detection_playbooks",
 				Factory:  NewPlaybooksDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_custom_check_items",
+				Factory:  NewCustomCheckItemsDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_products",
+				Factory:  NewThreatDetectionProductsDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_normalization_rules",
+				Factory:  NewNormalizationRulesDataSource,
 			},
 		},
 		SDKResources: []conns.SDKResource{

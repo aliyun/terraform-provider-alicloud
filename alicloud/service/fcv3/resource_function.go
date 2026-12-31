@@ -1,12 +1,15 @@
 package fcv3
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -720,6 +723,38 @@ func ResourceFunction() *schema.Resource {
 	}
 }
 
+// slsLogConfigNotReadyRe matches the FCV3 logConfig validation messages
+// "project '<name>' does not exist" and "logstore '<name>' does not exist".
+var slsLogConfigNotReadyRe = regexp.MustCompile(`(?i)(project|logstore) '[^']+' does not exist`)
+
+// isSLSLogConfigNotReadyErr reports whether err is the transient FCV3
+// logConfig validation failure raised while the SLS project/logstore
+// referenced by log_config has not yet become visible to FC: SLS CRUD is
+// eventually consistent, so a project/logstore created in the same apply can
+// be answered with 400 InvalidArgument "project|logstore '<name>' does not
+// exist" for a short window. The code and message are both matched, so other
+// InvalidArgument errors are not retried; note that a permanently wrong
+// project/logstore name matches too, and then fails after the bounded
+// operation timeout with the original server error.
+func isSLSLogConfigNotReadyErr(err error) bool {
+	var e *tea.SDKError
+	if !errors.As(err, &e) {
+		return false
+	}
+	codeVal := tea.StringValue(e.Code)
+	// Match Data as an independent source like errs.IsExpectedErrors, so the
+	// tea sdk history bug where the error payload only lands in Data (Code
+	// empty) is also classified instead of failing the Code precheck first.
+	dataVal := tea.StringValue(e.Data)
+	if codeVal != "InvalidArgument" && !(codeVal == "" && strings.Contains(dataVal, "InvalidArgument")) {
+		return false
+	}
+	if slsLogConfigNotReadyRe.MatchString(tea.StringValue(e.Message)) {
+		return true
+	}
+	return slsLogConfigNotReadyRe.MatchString(dataVal)
+}
+
 func resourceFunctionCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
@@ -1098,6 +1133,13 @@ func resourceFunctionCreate(d *schema.ResourceData, meta interface{}) error {
 			if helper.NeedRetry(err) {
 				wait()
 				return retry.RetryableError(err)
+			}
+			// The SLS project/logstore referenced by log_config is created in
+			// the same apply but is not yet replicated to FC; retry the
+			// transient validation error instead of failing the first apply.
+			if isSLSLogConfigNotReadyErr(err) {
+				wait()
+				return retry.RetryableError(err) // retry-guard:ignore use the existing create retry loop while FC waits for a newly configured SLS log target to become visible
 			}
 			return retry.NonRetryableError(err)
 		}
@@ -2146,6 +2188,13 @@ func resourceFunctionUpdate(d *schema.ResourceData, meta interface{}) error {
 				if helper.NeedRetry(err) {
 					wait()
 					return retry.RetryableError(err)
+				}
+				// The SLS project/logstore referenced by log_config may have
+				// been created or changed in the same apply but is not yet
+				// replicated to FC; retry the transient validation error.
+				if isSLSLogConfigNotReadyErr(err) {
+					wait()
+					return retry.RetryableError(err) // retry-guard:ignore use the existing update retry loop while FC waits for a newly configured SLS log target to become visible
 				}
 				return retry.NonRetryableError(err)
 			}

@@ -2,23 +2,29 @@
 package config
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 func ResourceAggregator() *schema.Resource {
+	tagsSchema := tags.TagsSchemaWithElements()
+	tagsSchema.ValidateFunc = validateAggregatorTags
 	return &schema.Resource{
 		Create: ResourceAggregatorCreate,
 		Read:   ResourceAggregatorRead,
@@ -81,6 +87,7 @@ func ResourceAggregator() *schema.Resource {
 				Type:     schema.TypeString,
 				Computed: true,
 			},
+			"tags": tagsSchema,
 		},
 	}
 }
@@ -123,6 +130,14 @@ func ResourceAggregatorCreate(d *schema.ResourceData, meta interface{}) error {
 	}
 	request["Description"] = d.Get("description")
 	request["AggregatorName"] = d.Get("aggregator_name")
+	if v, ok := d.GetOk("tags"); ok {
+		tagMapsArray := tags.ConvertTags(v.(map[string]interface{}))
+		tagMapsJson, jsonErr := json.Marshal(tagMapsArray)
+		if jsonErr != nil {
+			return errs.WrapError(jsonErr)
+		}
+		request["Tag"] = string(tagMapsJson)
+	}
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Config", "2020-09-07", action, query, request, true)
@@ -153,10 +168,12 @@ func ResourceAggregatorCreate(d *schema.ResourceData, meta interface{}) error {
 }
 
 func ResourceAggregatorRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*client.AliyunClient)
-	configServiceV2 := NewConfigServiceV2(client)
+	configServiceV2 := NewConfigServiceV2(meta.(*client.AliyunClient))
+	return resourceAggregatorRead(d, configServiceV2.DescribeConfigAggregator)
+}
 
-	objectRaw, err := configServiceV2.DescribeConfigAggregator(d.Id())
+func resourceAggregatorRead(d *schema.ResourceData, describe func(id string) (map[string]interface{}, error)) error {
+	objectRaw, err := describe(d.Id())
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_config_aggregator DescribeConfigAggregator Failed!!! %s", err)
@@ -195,12 +212,19 @@ func ResourceAggregatorRead(d *schema.ResourceData, meta interface{}) error {
 	if err := d.Set("aggregator_accounts", aggregatorAccountsMaps); err != nil {
 		return err
 	}
+	configuredTags, _ := d.Get("tags").(map[string]interface{})
+	if err := d.Set("tags", aggregatorTagsToMap(objectRaw["Tags"], configuredTags)); err != nil {
+		return err
+	}
 
 	return nil
 }
 
 func ResourceAggregatorUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
@@ -249,17 +273,12 @@ func ResourceAggregatorUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 	request["AggregatorName"] = d.Get("aggregator_name")
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Config", "2020-09-07", action, query, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return errs.WrapErrorf(context.DeadlineExceeded, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(remaining), helper.DefaultWritePolicy().WithExtraCodes("AggregatorAlreadyPending"), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(opCtx, "Config", "2020-09-07", action, query, request)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
@@ -267,7 +286,14 @@ func ResourceAggregatorUpdate(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 
-	return ResourceAggregatorRead(d, meta)
+	if err := setAggregatorTags(d, client, opCtx, deadline); err != nil {
+		return err
+	}
+
+	configServiceV2 := NewConfigServiceV2(client)
+	return resourceAggregatorRead(d, func(id string) (map[string]interface{}, error) {
+		return configServiceV2.DescribeConfigAggregatorWithContext(opCtx, id)
+	})
 }
 
 func ResourceAggregatorDelete(d *schema.ResourceData, meta interface{}) error {
@@ -305,6 +331,144 @@ func ResourceAggregatorDelete(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	return nil
+}
+
+// setAggregatorTags synchronizes the resource tags through the Config tag
+// service. UpdateAggregator declares its own Tag parameter but the parameter is
+// deprecated and has no effect, so tag changes are applied via
+// TagResources/UntagResources against ResourceType "ACS::Config::Aggregator".
+func setAggregatorTags(d *schema.ResourceData, client *client.AliyunClient, opCtx context.Context, deadline time.Time) error {
+	if !d.HasChange("tags") {
+		return nil
+	}
+	o, n := d.GetChange("tags")
+	oldTags := o.(map[string]interface{})
+	newTags := n.(map[string]interface{})
+
+	removedTagKeys := make([]string, 0)
+	for key := range oldTags {
+		if _, ok := newTags[key]; !ok {
+			removedTagKeys = append(removedTagKeys, key)
+		}
+	}
+	if len(removedTagKeys) > 0 {
+		action := "UntagResources"
+		request := make(map[string]interface{})
+		query := make(map[string]interface{})
+		request["RegionId"] = client.RegionId
+		request["ResourceType"] = "ACS::Config::Aggregator"
+		request["ResourceId.1"] = d.Id()
+		for i, key := range removedTagKeys {
+			request[fmt.Sprintf("TagKey.%d", i+1)] = key
+		}
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return errs.WrapErrorf(context.DeadlineExceeded, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		response, err := helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(remaining), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(opCtx, "Config", "2020-09-07", action, query, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+
+	if len(newTags) > 0 {
+		action := "TagResources"
+		request := make(map[string]interface{})
+		query := make(map[string]interface{})
+		request["RegionId"] = client.RegionId
+		request["ResourceType"] = "ACS::Config::Aggregator"
+		request["ResourceId.1"] = d.Id()
+		tagMapsJson, jsonErr := json.Marshal(tags.ConvertTags(newTags))
+		if jsonErr != nil {
+			return errs.WrapError(jsonErr)
+		}
+		request["Tag"] = string(tagMapsJson)
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return errs.WrapErrorf(context.DeadlineExceeded, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		response, err := helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(remaining), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(opCtx, "Config", "2020-09-07", action, query, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+
+	return nil
+}
+
+// aggregatorTagsToMap keeps every API-legal user tag declared in the current
+// configuration in state, including sae.do.not.delete punctuation variants
+// that the shared TagsToMap helper filters out. Reserved keys not declared by
+// the user stay filtered, so importing or reading a service-managed SAE tag
+// cannot create a drift that a later Update would delete through UntagResources.
+func aggregatorTagsToMap(raw interface{}, configuredTags map[string]interface{}) map[string]interface{} {
+	result := tags.TagsToMap(raw)
+	for _, item := range convert.ConvertToInterfaceArray(raw) {
+		tag, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		key, _ := tag["TagKey"].(string)
+		if key == "" {
+			continue
+		}
+		if _, exists := result[key]; exists {
+			continue
+		}
+		if _, configured := configuredTags[key]; !configured {
+			continue
+		}
+		if value, exists := tag["TagValue"]; exists {
+			result[key] = value
+		}
+	}
+	return result
+}
+
+func validateAggregatorTags(v interface{}, _ string) ([]string, []error) {
+	tagMap, ok := v.(map[string]interface{})
+	if !ok {
+		return nil, []error{fmt.Errorf("expected tags to be a map, got %T", v)}
+	}
+	errs := make([]error, 0)
+	if len(tagMap) > 20 {
+		errs = append(errs, fmt.Errorf("tags supports up to 20 tags, got %d", len(tagMap)))
+	}
+	for key, rawValue := range tagMap {
+		if strings.HasPrefix(key, "aliyun") || strings.HasPrefix(key, "acs:") {
+			errs = append(errs, fmt.Errorf("tag key %q cannot start with \"aliyun\" or \"acs:\"", key))
+		}
+		if strings.Contains(key, "http://") || strings.Contains(key, "https://") {
+			errs = append(errs, fmt.Errorf("tag key %q cannot contain \"http://\" or \"https://\"", key))
+		}
+		if key == "" {
+			errs = append(errs, fmt.Errorf("tag key cannot be empty"))
+			continue
+		}
+		if utf8.RuneCountInString(key) > 128 {
+			errs = append(errs, fmt.Errorf("tag key %q must be 128 characters or fewer", key))
+		}
+		value, ok := rawValue.(string)
+		if !ok {
+			continue
+		}
+		if strings.HasPrefix(value, "aliyun") || strings.HasPrefix(value, "acs:") {
+			errs = append(errs, fmt.Errorf("tag value for key %q cannot start with \"aliyun\" or \"acs:\"", key))
+		}
+		if strings.Contains(value, "http://") || strings.Contains(value, "https://") {
+			errs = append(errs, fmt.Errorf("tag value for key %q cannot contain \"http://\" or \"https://\"", key))
+		}
+		if utf8.RuneCountInString(value) > 128 {
+			errs = append(errs, fmt.Errorf("tag value for key %q must be 128 characters or fewer", key))
+		}
+	}
+	return nil, errs
 }
 
 func convertConfigAggregatorAggregatorAggregatorStatusResponse(source interface{}) interface{} {

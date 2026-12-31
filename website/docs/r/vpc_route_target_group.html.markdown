@@ -175,6 +175,9 @@ The following arguments are supported:
 
 * `config_mode` - (Required, ForceNew, String) The configuration mode of the route target group. Supported modes include:
   - `Active-Standby`: active-standby mode.
+* `ip_version` - (Optional, Computed, String, Available since v2.9.0) The IP version of the route target group. The server defaults to `IPv4` when omitted. Changing it updates the group in place; a dual-stack group requires the VPC and all members to support IPv6. The provider reads the server-side value during refresh and import. Removing the argument from the configuration retains the current server-side value. Valid values:
+  - `IPv4`.
+  - `DualStack`.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the route target group belongs.
 * `route_target_group_description` - (Optional, String) The description of the route target group.
 The description must be 1 to 256 characters in length and cannot start with http:// or https://.

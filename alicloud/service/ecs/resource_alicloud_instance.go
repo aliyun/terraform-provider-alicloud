@@ -86,6 +86,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				Optional: true,
 				Computed: true,
 				Elem:     &schema.Schema{Type: schema.TypeString},
+				MaxItems: 51,
 			},
 			"instance_name": {
 				Type:         schema.TypeString,
@@ -822,6 +823,26 @@ func resourceAliCloudInstance() *schema.Resource {
 	}
 }
 
+// normalizeAutoReleaseTime converts the minute-precision timestamp (e.g.
+// "2023-10-25T01:00Z") that DescribeInstances returns and Terraformer exports
+// into the second-precision RFC3339 format (e.g. "2023-10-25T01:00:00Z")
+// required by RunInstances and ModifyInstanceAutoReleaseTime, mirroring the
+// read-side fixup in resourceAliCloudInstanceRead. Values that already parse
+// as RFC3339, or that do not end with "Z", are returned unchanged so the API
+// error for a truly malformed value still surfaces.
+func normalizeAutoReleaseTime(t string) string {
+	if t == "" {
+		return t
+	}
+	if _, err := time.Parse(time.RFC3339, t); err == nil {
+		return t
+	}
+	if strings.HasSuffix(t, "Z") {
+		return fmt.Sprintf("%s:00Z", strings.TrimSuffix(t, "Z"))
+	}
+	return t
+}
+
 func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
@@ -1002,7 +1023,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 	}
 
 	if v, ok := d.GetOk("auto_release_time"); ok && v.(string) != "" {
-		request["AutoReleaseTime"] = v
+		request["AutoReleaseTime"] = normalizeAutoReleaseTime(v.(string))
 	}
 
 	if v, ok := d.GetOkExists("dry_run"); ok {
@@ -1858,6 +1879,10 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 	client := meta.(*tfclient.AliyunClient)
 	ecsService := Service{client}
 	var err error
+	// Target security group list of an update that combines a vswitch_id
+	// change with a security_groups change; it is applied atomically only
+	// after ModifyInstanceVpcAttribute succeeded (see below).
+	deferredSecurityGroupIds := []string(nil)
 	d.Partial(true)
 
 	if !d.IsNewResource() {
@@ -1886,28 +1911,77 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 	}
 
 	if !d.IsNewResource() && !d.HasChange("vpc_id") && d.HasChange("security_groups") {
-		if !d.IsNewResource() || d.Get("vswitch_id").(string) == "" {
-			o, n := d.GetChange("security_groups")
-			os := o.(*schema.Set)
-			ns := n.(*schema.Set)
+		o, n := d.GetChange("security_groups")
+		os := o.(*schema.Set)
+		ns := n.(*schema.Set)
 
-			rl := convert.ExpandStringList(os.Difference(ns).List())
-			al := convert.ExpandStringList(ns.Difference(os).List())
-
-			if len(rl) > 0 {
-				err := ecsService.LeaveSecurityGroups(d.Id(), rl)
+		if !os.Equal(ns) {
+			currentVswitch, newVswitch := d.GetChange("vswitch_id")
+			if currentVswitch.(string) != newVswitch.(string) {
+				// The vswitch changes in this same apply, including a
+				// classic->VPC move that does not change vpc_id explicitly.
+				// The atomic whole-set replacement must not run before
+				// ModifyInstanceVpcAttribute, and the legacy incremental
+				// path would silently lose the update for cross-type swaps:
+				// Join/Leave cannot switch the instance between normal and
+				// enterprise security groups, so the instance would keep its
+				// old group set while the state records the target one. Defer
+				// the atomic replacement to after the vswitch migration
+				// succeeded instead. Reject an empty target set up front: the
+				// migration below stops the instance, and failing after it
+				// would leave the instance stopped with unchanged groups.
+				targetSGs := convert.ExpandStringList(ns.List())
+				if len(targetSGs) == 0 {
+					return errs.WrapError(errs.Error("the instance %s must join at least one security group", d.Id()))
+				}
+				deferredSecurityGroupIds = targetSGs
+			} else if currentVswitch.(string) == "" {
+				// Classic-network instances are rejected by
+				// ModifyInstanceAttribute (InvalidNetworkType.NotSupported),
+				// so they keep the legacy incremental Join/Leave updates.
+				// Enterprise security groups are VPC-only, so the atomic
+				// cross-type swap never applies to them. When the update
+				// replaces the whole group set, leaving every old group first
+				// would hit InvalidOperation.AtLeastInOneGroup (an instance
+				// must stay in at least one group), so keep the last old
+				// group until the new ones are joined; joining all new groups
+				// before dropping it also respects the 5-group limit.
+				rl := convert.ExpandStringList(os.Difference(ns).List())
+				al := convert.ExpandStringList(ns.Difference(os).List())
+				before, after := rl, []string(nil)
+				if len(rl) == os.Len() && len(al) > 0 {
+					before, after = rl[:len(rl)-1], rl[len(rl)-1:]
+				}
+				if len(before) > 0 {
+					err := ecsService.LeaveSecurityGroups(d.Id(), before)
+					if err != nil {
+						return errs.WrapError(err)
+					}
+				}
+				if len(al) > 0 {
+					err := ecsService.JoinSecurityGroups(d.Id(), al)
+					if err != nil {
+						return errs.WrapError(err)
+					}
+				}
+				if len(after) > 0 {
+					err := ecsService.LeaveSecurityGroups(d.Id(), after)
+					if err != nil {
+						return errs.WrapError(err)
+					}
+				}
+			} else {
+				// Replace the whole security group set atomically via
+				// ModifyInstanceAttribute.SecurityGroupIds. The incremental
+				// LeaveSecurityGroups/JoinSecurityGroups pair cannot switch the
+				// instance between normal and enterprise security groups, and a
+				// failure between the two calls left the instance in a
+				// half-updated group set.
+				err := ecsService.ModifyInstanceSecurityGroups(d.Id(), convert.ExpandStringList(ns.List()), client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate)))
 				if err != nil {
 					return errs.WrapError(err)
 				}
 			}
-
-			if len(al) > 0 {
-				err := ecsService.JoinSecurityGroups(d.Id(), al)
-				if err != nil {
-					return errs.WrapError(err)
-				}
-			}
-
 		}
 	}
 
@@ -2056,7 +2130,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 		request := ecs.CreateModifyInstanceAutoReleaseTimeRequest()
 		request.InstanceId = d.Id()
 		request.RegionId = client.RegionId
-		request.AutoReleaseTime = d.Get("auto_release_time").(string)
+		request.AutoReleaseTime = normalizeAutoReleaseTime(d.Get("auto_release_time").(string))
 		_, err := client.EcsSdkRpc(request, ecs.CreateModifyInstanceAutoReleaseTimeResponse())
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
@@ -2125,15 +2199,7 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 			return errs.WrapError(err)
 		}
 
-		if _, err := modifyInstanceType(d, meta, run); err != nil {
-			return errs.WrapError(err)
-		}
-
-		if _, err := modifyInstanceAttributeNeedStopped(d, meta, run); err != nil {
-			return errs.WrapError(err)
-		}
-
-		if targetExist && target == string(Running) {
+		startInstance := func() error {
 			startRequest := ecs.CreateStartInstanceRequest()
 			startRequest.InstanceId = d.Id()
 
@@ -2165,6 +2231,41 @@ func resourceAliCloudInstanceUpdate(d *schema.ResourceData, meta interface{}) er
 
 			if _, err = stateConf.WaitForState(); err != nil {
 				return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+			}
+			return nil
+		}
+
+		if deferredSecurityGroupIds != nil {
+			// Combined vswitch_id + security_groups change: the vswitch
+			// migration above has succeeded, so the instance now sits on the
+			// target network and the atomic whole-set replacement can run
+			// against the final network state (still stopped; the group
+			// membership update does not require the instance to run).
+			if err := ecsService.ModifyInstanceSecurityGroups(d.Id(), deferredSecurityGroupIds, client.GetRetryTimeout(d.Timeout(schema.TimeoutUpdate))); err != nil {
+				if targetExist && target == string(Running) {
+					// The vswitch migration already stopped the instance, so
+					// leaving it stopped while returning the apply error
+					// would silently diverge from the recorded power state;
+					// restore power before failing the apply.
+					if startErr := startInstance(); startErr != nil {
+						logs.AddDebug("StartInstance after deferred security group failure", startErr)
+					}
+				}
+				return errs.WrapError(err)
+			}
+		}
+
+		if _, err := modifyInstanceType(d, meta, run); err != nil {
+			return errs.WrapError(err)
+		}
+
+		if _, err := modifyInstanceAttributeNeedStopped(d, meta, run); err != nil {
+			return errs.WrapError(err)
+		}
+
+		if targetExist && target == string(Running) {
+			if err := startInstance(); err != nil {
+				return err
 			}
 		}
 	}

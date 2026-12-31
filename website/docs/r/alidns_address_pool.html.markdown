@@ -85,7 +85,7 @@ resource "alicloud_alidns_address_pool" "default" {
 The following arguments are supported:
 
 * `address_pool_name` - (Required, String) The name of the address pool.
-* `address` - (Required) The address lists of the Address Pool. See [`address`](#address) below for details.
+* `address` - (Required, List) The address lists of the Address Pool. See [`address`](#address) below for details.
 * `instance_id` - (Required, ForceNew, String) The ID of the instance.
 * `lba_strategy` - (Required, String)The load balancing policy of the address pool. Valid values:`ALL_RR` or `RATIO`. `ALL_RR`: returns all addresses. `RATIO`: returns addresses by weight.
 * `type` - (Required, ForceNew, String) The type of the address pool. Valid values: `IPV4`, `IPV6`, `DOMAIN`.
@@ -98,8 +98,8 @@ The address supports the following:
 
 * `address` - (Required, String) The address that you want to add to the address pool.
 * `attribute_info` - (Required, String) The source region of the address. expressed as a JSON string. The structure is as follows:
-  * `LineCodes`: List of home lineCodes.
-  * `lineCodeRectifyType`: The rectification type of the line code. Default value: `AUTO`. Valid values: `NO_NEED`: no need for rectification. `RECTIFIED`: rectified. `AUTO`: automatic rectification.
+  - `LineCodes`: List of home lineCodes.
+  - `lineCodeRectifyType`: The rectification type of the line code. Defaults to `AUTO`. Valid values: `NO_NEED`: no need for rectification. `RECTIFIED`: rectified. `AUTO`: automatic rectification.
 * `lba_weight` - (Optional, Int) The weight of the address.
 
   -> **NOTE:** The attribute is valid when the attribute `lba_strategy` is `RATIO`.

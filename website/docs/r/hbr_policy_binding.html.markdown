@@ -194,7 +194,7 @@ variable "name" {
 }
 
 provider "alicloud" {
-  region = "cn-beijing"
+  region = "cn-shanghai"
 }
 
 resource "random_integer" "default" {
@@ -227,6 +227,97 @@ resource "alicloud_hbr_policy_binding" "default" {
 }
 ```
 
+Resource Directory Cross-Account Binding
+
+This example selects a healthy resource-directory member that is not in a deletion workflow and has OSS enabled, creates an OSS bucket in that member through `ResourceDirectoryAccountAccessRole`, and binds the bucket without requiring a historical backup snapshot. Set `member_account_id` to select a specific eligible member when needed. The bucket, binding and cross-account relationship created by this example are removed on destroy; existing shared or member-side fixtures are not used.
+
+```terraform
+variable "name" {
+  type    = string
+  default = "terraform-example-rd"
+}
+
+variable "member_account_id" {
+  type        = string
+  description = "The resource-directory member ID. The selected member must have OSS enabled."
+}
+
+provider "alicloud" {
+  region = "cn-beijing"
+}
+
+data "alicloud_resource_manager_accounts" "default" {}
+
+locals {
+  healthy_members = [
+    for item in data.alicloud_resource_manager_accounts.default.accounts : item
+    if contains(["CreateSuccess", "InviteSuccess", "PromoteSuccess"], item.status) &&
+    try(item.deletion_status, "") == "" &&
+    (item.id == var.member_account_id)
+  ]
+  member_account_id = try(local.healthy_members[0].id, "")
+}
+
+provider "alicloud" {
+  alias  = "member"
+  region = "cn-beijing"
+  assume_role {
+    role_arn     = "acs:ram::${local.member_account_id}:role/ResourceDirectoryAccountAccessRole"
+    session_name = "terraform-hbr-policy-binding"
+  }
+}
+
+resource "random_integer" "default" {
+  max = 99999
+  min = 10000
+}
+
+resource "alicloud_hbr_cross_account" "resource_directory" {
+  cross_account_type    = "CROSS_ACCOUNT_BY_RD"
+  cross_account_user_id = local.member_account_id
+
+  lifecycle {
+    precondition {
+      condition     = length(local.healthy_members) > 0
+      error_message = "A healthy resource-directory member account that is not in a deletion workflow is required."
+    }
+  }
+}
+
+resource "alicloud_oss_bucket" "member" {
+  provider = alicloud.member
+  bucket   = "${var.name}-${random_integer.default.result}"
+}
+
+resource "alicloud_hbr_vault" "default" {
+  vault_type = "STANDARD"
+  vault_name = "${var.name}-${random_integer.default.result}"
+}
+
+resource "alicloud_hbr_policy" "default" {
+  policy_name = "${var.name}-${random_integer.default.result}"
+  rules {
+    rule_type    = "BACKUP"
+    backup_type  = "COMPLETE"
+    schedule     = "I|0|P1D"
+    retention    = "7"
+    vault_id     = alicloud_hbr_vault.default.id
+    archive_days = "0"
+  }
+}
+
+resource "alicloud_hbr_policy_binding" "resource_directory" {
+  source_type                = "OSS"
+  policy_id                  = alicloud_hbr_policy.default.id
+  data_source_id             = alicloud_oss_bucket.member.id
+  source                     = "prefix-example/"
+  cross_account_type         = "CROSS_ACCOUNT_BY_RD"
+  cross_account_user_id      = alicloud_hbr_cross_account.resource_directory.cross_account_user_id
+  policy_binding_description = "resource-directory OSS binding"
+  disabled                   = false
+}
+```
+
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_hbr_policy_binding&spm=docs.r.hbr_policy_binding.example&intl_lang=EN_US)
 
 ## Argument Reference
@@ -235,18 +326,18 @@ The following arguments are supported:
 
 * `advanced_options` - (Optional, ForceNew, Computed, Set) Backup Advanced Options See [`advanced_options`](#advanced_options) below.
 * `cross_account_role_name` - (Optional, ForceNew, String, Available since v1.230.0) Valid only when CrossAccountType = CROSS_ACCOUNT, indicating the name of the cross-account authorization role of the data source, and the management account uses this role to access the data source.
-* `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.230.0) Cross-account type, supported. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
-* `cross_account_user_id` - (Optional, ForceNew, Int, Available since v1.230.0) Valid only when CrossAccountType = CROSS_ACCOUNT, indicating the ID of the actual account to which the data source belongs.
-* `data_source_id` - (Optional, ForceNew, Computed, String) The data source ID. When `source_type` is `CPFS`, the value is a CPFS for Lingjun file system ID, for example a `bmcpfs-*` ID.
+* `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.230.0) Cross-account type. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`, `CROSS_ACCOUNT_BY_RD`. `CROSS_ACCOUNT_BY_RD` is available since v2.9.0; it uses a resource-directory member account and does not require `cross_account_role_name`.
+* `cross_account_user_id` - (Optional, ForceNew, Int, Available since v1.230.0) The ID of the account to which the data source belongs. It is valid when `cross_account_type` is `CROSS_ACCOUNT` or `CROSS_ACCOUNT_BY_RD`.
+* `data_source_id` - (Optional, ForceNew, Computed, String) The data source ID. It must be configured when creating a policy binding; the value must not contain `:`. When `source_type` is `CPFS`, the value is a CPFS for Lingjun file system ID, for example a `bmcpfs-*` ID.
 * `disabled` - (Optional, Bool) Whether the policy is effective for the data source.
-  - true: Pause
-  - false: not paused
+  - `true`: Pause
+  - `false`: not paused
 * `exclude` - (Optional, String) This parameter is supported when `source_type` is `ECS_FILE`, `File`, `NAS` or `CPFS`. Indicates a file type that does not need to be backed up. All files of this type are not backed up. A maximum of 255 characters is supported. For `CPFS`, use a JSON array string such as `["*.log"]`.
 * `include` - (Optional, String) This parameter is supported when `source_type` is `ECS_FILE`, `File`, `NAS` or `CPFS`. Indicates the file types to be backed up, and all files of these types are backed up. A maximum of 255 characters is supported. For `CPFS`, use a JSON array string such as `["*.txt"]`.
 * `policy_binding_description` - (Optional, String) Resource Description
-* `policy_id` - (Optional, ForceNew, Computed, String) The policy ID.
-* `source` - (Optional, String) The backup source. When `source_type` is `OSS`, a prefix is specified to be backed up. If it is not specified, the entire root directory of the Bucket is backed up. When `source_type` is `CPFS`, the value is required and is a JSON array string of backup paths that supports multiple paths; the root path is `["/"]`.
-* `source_type` - (Optional, ForceNew, Computed, String, Available since v1.260.1) Data source type, value range:
+* `policy_id` - (Optional, ForceNew, Computed, String) The policy ID. It must be configured when creating a policy binding; the value must not contain `:`.
+* `source` - (Optional, String) The backup source. When `source_type` is `OSS`, a prefix is specified to be backed up. If it is not specified, the entire root directory of the Bucket is backed up. When `source_type` is `NAS`, the value is required and specifies one path; use `/` for the root directory. When `source_type` is `CPFS`, the value is required and is a JSON array string of backup paths that supports multiple paths; the root path is `["/"]`.
+* `source_type` - (Optional, ForceNew, Computed, String, Available since v1.260.1) Data source type. It must be configured when creating a policy binding. Valid values:
   - `UDM_ECS`: indicates the ECS instance backup.
   - `OSS`: indicates an OSS backup.
   - `NAS`: indicates an Alibaba Cloud NAS Backup. When you bind a file system to a policy, Cloud Backup automatically creates a mount point for the file system. If you no longer need the mount point, delete it manually.
@@ -310,6 +401,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 5 mins) Used when create the Policy Binding.
 * `delete` - (Defaults to 5 mins) Used when delete the Policy Binding.
+* `read` - (Defaults to 5 mins, Available since v2.9.0) Used when read the Policy Binding.
 * `update` - (Defaults to 5 mins) Used when update the Policy Binding.
 
 ## Import

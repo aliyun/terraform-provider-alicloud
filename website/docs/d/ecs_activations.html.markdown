@@ -17,7 +17,18 @@ This data source provides the Ecs Activations of the current Alibaba Cloud user.
 Basic Usage
 
 ```terraform
-data "alicloud_ecs_activations" "ids" {}
+resource "alicloud_ecs_activation" "example" {
+  description           = "terraform-example"
+  instance_count        = 10
+  instance_name         = "terraform-example"
+  ip_address_range      = "0.0.0.0/0"
+  time_to_live_in_hours = 4
+}
+
+data "alicloud_ecs_activations" "ids" {
+  ids = [alicloud_ecs_activation.example.id]
+}
+
 output "ecs_activation_id_1" {
   value = data.alicloud_ecs_activations.ids.activations.0.id
 }
@@ -36,6 +47,9 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `activations` - A list of Ecs Activations.
+* `total_count` - (Int) The number of Ecs Activations returned by this query. It equals the number of exported `activations` and `ids` after the `ids` filter and the `page_number`/`page_size` pagination are applied.
+
+  -> **NOTE:** `total_count` previously reported the server-side `TotalCount` of the `DescribeActivations` response, which counts every activation matching the query regardless of the client-side `ids` filter and the `page_number` start page. Configurations that set `ids` or `page_number` now receive the exported row count instead. For example, when the region has `10` activations and `ids` matches `1` of them, `total_count` changes from `10` to `1`; with `page_number = 2` and `page_size = 2` over `3` matching activations it changes from `3` to `1`; when `page_number` is past the last page it changes from the total to `0`. Update expressions that rely on the previous server-side total before upgrading.
 
 ---
 

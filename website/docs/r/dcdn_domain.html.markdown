@@ -58,10 +58,10 @@ The following arguments are supported:
 
 * `cert_id` - (Optional, Computed, String) The certificate ID. This parameter is required and valid only when `CertType` is set to `cas`. If you specify this parameter, an existing certificate is used.
 * `cert_name` - (Optional, Computed, String) The name of the new certificate. You can specify only one certificate name. This parameter is optional and valid only when `CertType` is set to `upload`.
-* `cert_region` - (Optional, Computed, String, Available since v1.227.1) The region of the SSL certificate. This parameter takes effect only when `CertType` is set to `cas`. Default value: `cn-hangzhou`. Valid values: `cn-hangzhou` and **ap-southeast-1**.
+* `cert_region` - (Optional, Computed, String, Available since v1.227.1) The region of the SSL certificate. This parameter takes effect only when `CertType` is set to `cas`. Defaults to `cn-hangzhou`. Valid values: `cn-hangzhou` and **ap-southeast-1**.
 * `cert_type` - (Optional, Computed, String) The certificate type. Valid values: `upload`, `cas`, `free`.
-  * `upload`: a user-uploaded SSL certificate.
-  * `cas`: a certificate that is acquired through Certificate Management Service.
+  - `upload`: a user-uploaded SSL certificate.
+  - `cas`: a certificate that is acquired through Certificate Management Service.
 
   -> **NOTE:**  If the value of the `cert_type` parameter is `cas`, the `ssl_pri` parameter is not required.
 
@@ -84,9 +84,9 @@ The following arguments are supported:
   - `overseas`: global (excluding mainland China)
   - `global`: global
 
-* `sources` - (Optional) Source  See [`sources`](#sources) below.
+* `sources` - (Optional, List) Source  See [`sources`](#sources) below.
 * `ssl_pri` - (Optional, Sensitive, String) The private key. Specify the private key only if you want to enable the SSL certificate.
-* `ssl_protocol` - (Optional, String) Specifies whether to enable the SSL certificate. Default Value: `off`. Valid values:
+* `ssl_protocol` - (Optional, String) Specifies whether to enable the SSL certificate. Defaults to `off`. Valid values:
   - `on`
   - `off`
 

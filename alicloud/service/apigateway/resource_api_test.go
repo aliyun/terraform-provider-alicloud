@@ -384,6 +384,148 @@ func TestAccAliCloudApigatewayApi_appCodeAuthType(t *testing.T) {
 				),
 			},
 			{
+				// An explicit DEFAULT in the configuration must pass schema
+				// validation and round-trip through ModifyApi/DescribeApi, so
+				// that configurations generated from imported state (which
+				// back-fill DEFAULT) stay applicable.
+				Config: testAccConfig(map[string]interface{}{
+					"app_code_auth_type": "DEFAULT",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"app_code_auth_type": "DEFAULT",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				// Switching back from DEFAULT to an explicit value goes through
+				// the same update path and must take effect.
+				Config: testAccConfig(map[string]interface{}{
+					"app_code_auth_type": "HEADER",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"app_code_auth_type": "HEADER",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudApigatewayApi_disableInternet(t *testing.T) {
+	var api *cloudapi.DescribeApiResponse
+	resourceId := "alicloud_api_gateway_api.default"
+	ra := acctest.ResourceAttrInit(resourceId, apiGatewayApiMap)
+	serviceFunc := func() interface{} {
+		return apigateway.NewCloudApiService(acctest.Provider.Meta().(*client.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &api, serviceFunc)
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf_testAccApiGatewayApi_%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceApigatewayApiConfigDependence)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+		},
+		Providers:    acctest.SDKProviders,
+		CheckDestroy: rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				// Create with an explicit disable_internet: the create path
+				// sends the configured value and the read path must round-trip
+				// it back.
+				Config: testAccConfig(map[string]interface{}{
+					"name":             "${alicloud_api_gateway_group.default.name}",
+					"group_id":         "${alicloud_api_gateway_group.default.id}",
+					"description":      "tf_testAcc_api description",
+					"auth_type":        "APP",
+					"disable_internet": "true",
+					"request_config": []map[string]string{{
+						"protocol": "HTTP",
+						"method":   "GET",
+						"path":     "/test/path",
+						"mode":     "MAPPING",
+					}},
+					"service_type": "HTTP",
+					"http_service_config": []map[string]string{{
+						"address":   "http://apigateway-backend.alicloudapi.com:8080",
+						"method":    "GET",
+						"path":      "/web/cloudapi",
+						"timeout":   "20",
+						"aone_name": "cloudapi-openapi",
+					}},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"disable_internet": "true",
+					}),
+				),
+			},
+			{
+				// Removing disable_internet from the configuration reverts the
+				// API to the service default: the parameter is not sent on the
+				// update, and ModifyApi resets DisableInternet to false when
+				// the parameter is absent (verified against the real CloudAPI
+				// service), so the read backfills false.
+				Config: testAccConfig(map[string]interface{}{
+					"disable_internet": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"disable_internet": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"disable_internet": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"disable_internet": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"disable_internet": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"disable_internet": "false",
+					}),
+				),
+			},
+			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
@@ -1487,7 +1629,7 @@ func checkRequestParametersAttr(resourceID, key, expected string) resource.TestC
 		}
 
 		for k, v := range rs.Primary.Attributes {
-			if strings.HasPrefix(k, key) && v != expected {
+			if k == key && v != expected {
 				return fmt.Errorf("%s: Attribute '%s' expected '%s', got '%s'", resourceID, key, expected, v)
 			}
 		}

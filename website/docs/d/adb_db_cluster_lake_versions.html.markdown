@@ -18,34 +18,39 @@ Basic Usage
 
 ```terraform
 provider "alicloud" {
-  region = "ap-southeast-1"
+  region = "cn-beijing"
 }
 
-data "alicloud_adb_zones" "default" {
+# The example creates its own network, so it does not depend on any
+# pre-existing VPC or vSwitch.
+resource "alicloud_vpc" "default" {
+  vpc_name   = "tf-example-lake-versions"
+  cidr_block = "172.16.0.0/16"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
-}
-
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_adb_zones.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 0)
+  zone_id    = "cn-beijing-f"
 }
 
 resource "alicloud_adb_db_cluster_lake_version" "default" {
-  db_cluster_version            = "5.0"
-  vpc_id                        = data.alicloud_vpcs.default.ids.0
-  vswitch_id                    = data.alicloud_vswitches.default.ids.0
-  zone_id                       = data.alicloud_adb_zones.default.ids.0
-  compute_resource              = "16ACU"
-  storage_resource              = "0ACU"
-  payment_type                  = "PayAsYouGo"
-  enable_default_resource_group = false
+  db_cluster_version                 = "5.0"
+  vpc_id                             = alicloud_vpc.default.id
+  vswitch_id                         = alicloud_vswitch.default.id
+  zone_id                            = "cn-beijing-f"
+  payment_type                       = "PayAsYouGo"
+  product_form                       = "LegacyForm"
+  compute_resource                   = "16ACU"
+  storage_resource                   = "0ACU"
+  routing_controller_node_size       = "4"
+  routing_controller_node_count_paid = 2
 }
+
 data "alicloud_adb_db_cluster_lake_versions" "ids" {
   ids = [alicloud_adb_db_cluster_lake_version.default.id]
 }
+
 output "adb_db_cluster_lake_version_id_1" {
   value = data.alicloud_adb_db_cluster_lake_versions.ids.versions.0.id
 }

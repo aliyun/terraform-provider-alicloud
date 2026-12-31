@@ -237,9 +237,9 @@ The following arguments are supported:
 * `instance_name` - (Required, ForceNew, String) The name of the OTS instance in which table will located.
 * `table_name` - (Required, ForceNew, String) The name of the OTS table. If changed, a new table would be created.
 * `index_name` - (Required, ForceNew, String) The index name of the OTS Table. If changed, a new index would be created.
-* `time_to_live` - (Optional, ForceNew, Int) The index type of the OTS Table. Specifies the retention period of data in the search index. Unit: seconds. Default value: `-1`.
+* `time_to_live` - (Optional, ForceNew, Int) The index type of the OTS Table. Specifies the retention period of data in the search index. Unit: seconds. Defaults to `-1`.
   If the retention period exceeds the TTL value, OTS automatically deletes expired data.
-* `schema` - (Required, ForceNew) The schema of the search index. If changed, a new index would be created. See [`schema`](#schema) below.
+* `schema` - (Required, ForceNew, List) The schema of the search index. If changed, a new index would be created. See [`schema`](#schema) below.
 
 ---
 
@@ -248,8 +248,8 @@ The following arguments are supported:
 The schema supports the following:
 
 * `field_schema` - (Required, ForceNew, List) A list of field schemas. The Provider ignores field order when comparing the enclosing `schema` block. See [`field_schema`](#schema-field_schema) below.
-* `index_setting` - (Optional, ForceNew) The settings of the search index, including routingFields. See [`index_setting`](#schema-index_setting) below.
-* `index_sort` - (Optional, ForceNew) The presorting settings of the search index, including sorters. If no value is specified for the indexSort parameter, field values are sorted by primary key by default. See [`index_sort`](#schema-index_sort) below.
+* `index_setting` - (Optional, ForceNew, List) The settings of the search index, including routingFields. See [`index_setting`](#schema-index_setting) below.
+* `index_sort` - (Optional, ForceNew, List) The presorting settings of the search index, including sorters. If no value is specified for the indexSort parameter, field values are sorted by primary key by default. See [`index_sort`](#schema-index_sort) below.
 
 ---
 
@@ -313,7 +313,7 @@ The index_setting supports the following:
 
 The index_sort supports the following:
 
-* `sorter` - (Required, ForceNew)  Specifies the presorting method for the search index. PrimaryKeySort and FieldSort are supported. See [`sorter`](#schema-index_sort-sorter) below.
+* `sorter` - (Required, ForceNew, List)  Specifies the presorting method for the search index. PrimaryKeySort and FieldSort are supported. See [`sorter`](#schema-index_sort-sorter) below.
 
 ---
 
@@ -321,8 +321,8 @@ The index_sort supports the following:
 
 The sorter supports the following:
 
-* `sorter_type` - (Optional, ForceNew, String) Data is sorted by Which fields or keys. valid values: `PrimaryKeySort`, `FieldSort`. Default Value: `PrimaryKeySort`.
-* `order` - (Optional, ForceNew, String) The sort order. Data can be sorted in ascending(`Asc`) or descending(`Desc`) order. Default value: `Asc`.
+* `sorter_type` - (Optional, ForceNew, String) Data is sorted by Which fields or keys. Defaults to `PrimaryKeySort`. Valid values: `PrimaryKeySort`, `FieldSort`.
+* `order` - (Optional, ForceNew, String) The sort order. Data can be sorted in ascending(`Asc`) or descending(`Desc`) order. Defaults to `Asc`.
 * `field_name` - (Optional, ForceNew, String) The name of the field that is used to sort data. only required if `sorter_type` is FieldSort.
 * `mode` - (Optional, ForceNew, String) The sorting method that is used when the field contains multiple values. valid values: `Min`, `Max`, `Avg`. only required if `sorter_type` is FieldSort.
 

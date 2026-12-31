@@ -85,10 +85,11 @@ func ResourceRestoreJob() *schema.Resource {
 			},
 			// Computed because the service derives TargetCreateTime for any source type; omitting it must not force replacement.
 			"target_create_time": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
-				ForceNew: true,
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				ForceNew:         true,
+				DiffSuppressFunc: hbrNasBackupPlanTimeDiffSuppress,
 			},
 			"target_data_source_id": {
 				Type:     schema.TypeString,
@@ -211,7 +212,12 @@ func ResourceRestoreJobCreate(d *schema.ResourceData, meta interface{}) error {
 		request["TargetClientId"] = v
 	}
 	if v, ok := d.GetOk("target_create_time"); ok {
-		request["TargetCreateTime"] = ConvertNasFileSystemStringToUnix(v.(string))
+		// Reject an unparsable value instead of sending the zero time.
+		targetCreateTime, err := hbrNasBackupPlanParseNasCreateTime(v.(string))
+		if err != nil {
+			return fmt.Errorf("invalid target_create_time %q: %w", v.(string), err)
+		}
+		request["TargetCreateTime"] = targetCreateTime
 	}
 	if v, ok := d.GetOk("target_data_source_id"); ok {
 		request["TargetDataSourceId"] = v
@@ -343,7 +349,7 @@ func ResourceRestoreJobRead(d *schema.ResourceData, meta interface{}) error {
 			return err
 		}
 		t := int64(targetCreateTime)
-		d.Set("target_create_time", ConvertNasFileSystemUnixToString(d.Get("target_create_time").(string), t))
+		d.Set("target_create_time", ConvertNasFileSystemUnixToString("", t))
 	}
 
 	if otsDetail, ok := object["OtsDetail"]; ok && otsDetail != nil {

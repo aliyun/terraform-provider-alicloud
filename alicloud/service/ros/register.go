@@ -45,6 +45,12 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  dataSourceAlicloudRosTemplates,
 			},
 		},
+		Actions: []conns.Action{
+			{
+				TypeName: "alicloud_ros_import_stacks_to_stack_group",
+				Factory:  NewImportStacksToStackGroupAction,
+			},
+		},
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_ros_change_set",

@@ -4,6 +4,7 @@ package cen
 import (
 	"fmt"
 	"log"
+	"reflect"
 	"strings"
 	"time"
 
@@ -18,7 +19,7 @@ import (
 )
 
 func resourceAliCloudCenTrafficMarkingPolicy() *schema.Resource {
-	return &schema.Resource{
+	resource := &schema.Resource{
 		Create: ResourceAliCloudCenTrafficMarkingPolicyCreate,
 		Read:   ResourceAliCloudCenTrafficMarkingPolicyRead,
 		Update: ResourceAliCloudCenTrafficMarkingPolicyUpdate,
@@ -83,10 +84,11 @@ func resourceAliCloudCenTrafficMarkingPolicy() *schema.Resource {
 							ValidateFunc: validators.IntBetween(0, 63),
 						},
 						"dst_port_range": {
-							Type:     schema.TypeList,
-							Optional: true,
-							Computed: true,
-							Elem:     &schema.Schema{Type: schema.TypeInt},
+							Type:             schema.TypeList,
+							Optional:         true,
+							Computed:         true,
+							Elem:             &schema.Schema{Type: schema.TypeInt},
+							DiffSuppressFunc: cenTrafficMatchRulePortRangeDiffSuppress,
 						},
 						"src_cidr": {
 							Type:     schema.TypeString,
@@ -109,10 +111,11 @@ func resourceAliCloudCenTrafficMarkingPolicy() *schema.Resource {
 							Computed: true,
 						},
 						"src_port_range": {
-							Type:     schema.TypeList,
-							Optional: true,
-							Computed: true,
-							Elem:     &schema.Schema{Type: schema.TypeInt},
+							Type:             schema.TypeList,
+							Optional:         true,
+							Computed:         true,
+							Elem:             &schema.Schema{Type: schema.TypeInt},
+							DiffSuppressFunc: cenTrafficMatchRulePortRangeDiffSuppress,
 						},
 						"dst_cidr": {
 							Type:     schema.TypeString,
@@ -129,6 +132,70 @@ func resourceAliCloudCenTrafficMarkingPolicy() *schema.Resource {
 			},
 		},
 	}
+
+	trafficMatchRules := resource.Schema["traffic_match_rules"]
+	trafficMatchRuleResource := trafficMatchRules.Elem.(*schema.Resource)
+	trafficMatchRules.Set = func(v interface{}) int {
+		return cenTrafficMatchRuleHash(v, trafficMatchRuleResource)
+	}
+
+	return resource
+}
+
+// cenTrafficMatchRuleHash keeps schema.HashResource element identity while
+// hashing a pair of equal ports as the single port it represents. The CBN API
+// accepts and returns both forms: a single port value and the equal pair stand
+// for the same rule, including -1 for "any port". A config written as [80]
+// (or [-1]) would otherwise never match the [80, 80] (or [-1, -1]) read back
+// from the service and every plan would report a change. Only the hash is
+// normalized; request and state values keep their original form.
+func cenTrafficMatchRuleHash(v interface{}, resource *schema.Resource) int {
+	m, ok := v.(map[string]interface{})
+	if !ok {
+		return 0
+	}
+	normalized := make(map[string]interface{}, len(m))
+	for k, val := range m {
+		normalized[k] = val
+	}
+	normalized["dst_port_range"] = normalizeCenTrafficMatchRulePortRange(m["dst_port_range"])
+	normalized["src_port_range"] = normalizeCenTrafficMatchRulePortRange(m["src_port_range"])
+	return schema.HashResource(resource)(normalized)
+}
+
+func normalizeCenTrafficMatchRulePortRange(v interface{}) interface{} {
+	ports, ok := v.([]interface{})
+	if !ok || len(ports) != 2 {
+		return v
+	}
+	if fmt.Sprint(ports[0]) == fmt.Sprint(ports[1]) {
+		return []interface{}{ports[0]}
+	}
+	return v
+}
+
+// cenTrafficMatchRulePortRangeDiffSuppress stops the SDK from reporting a
+// length-only port-range diff (2 -> 1 or 1 -> 2) on a traffic_match_rules
+// element whose normalized port range is unchanged. The element hash treats a
+// single port and its equal pair as one element, but the raw lists still
+// differ, so this keeps the reported form steady without dropping the element
+// from the plan. A real port change stays a visible diff because the lists no
+// longer normalize equal.
+func cenTrafficMatchRulePortRangeDiffSuppress(k, old, new string, d *schema.ResourceData) bool {
+	if d.Id() == "" {
+		return false
+	}
+	dot := strings.LastIndex(k, ".")
+	if dot <= 0 {
+		return false
+	}
+	o, n := d.GetChange(k[:dot])
+	op, okO := o.([]interface{})
+	np, okN := n.([]interface{})
+	if !okO || !okN || len(op) == 0 || len(np) == 0 || reflect.DeepEqual(op, np) {
+		return false
+	}
+	return reflect.DeepEqual(normalizeCenTrafficMatchRulePortRange(op), normalizeCenTrafficMatchRulePortRange(np))
 }
 
 func ResourceAliCloudCenTrafficMarkingPolicyCreate(d *schema.ResourceData, meta interface{}) error {

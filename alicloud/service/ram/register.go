@@ -47,11 +47,19 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_ram_account_access_key_policy",
 				Factory:  NewAccountAccessKeyPolicyResource,
 			},
+			{
+				TypeName: "alicloud_ram_mfa_device",
+				Factory:  NewMFADeviceResource,
+			},
 		},
 		DataSources: []conns.DataSource{
 			{
 				TypeName: "alicloud_ram_account_access_key_policy",
 				Factory:  NewAccountAccessKeyPolicyDataSource,
+			},
+			{
+				TypeName: "alicloud_ram_mfa_devices",
+				Factory:  NewMfaDevicesDataSource,
 			},
 		},
 		EphemeralResources: []conns.EphemeralResource{
