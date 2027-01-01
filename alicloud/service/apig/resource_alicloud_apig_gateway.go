@@ -182,12 +182,21 @@ func ResourceGateway() *schema.Resource {
 					},
 				},
 			},
+			"private_link_endpoint_domain": {Type: schema.TypeString, Computed: true},
+			"private_link_stage":           {Type: schema.TypeString, Computed: true},
 			"network_access_config": {
 				Type:     schema.TypeList,
 				Optional: true,
+				Computed: true,
 				MaxItems: 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"endpoint_security_group_id": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Computed: true,
+							ForceNew: true,
+						},
 						"type": {
 							Type:         schema.TypeString,
 							Optional:     true,
@@ -244,6 +253,8 @@ func ResourceGateway() *schema.Resource {
 			"vswitch": {
 				Type:     schema.TypeList,
 				Optional: true,
+				// The API derives the primary switch from zones when vswitch is omitted.
+				Computed: true,
 				ForceNew: true,
 				MaxItems: 1,
 				Elem: &schema.Resource{
@@ -414,15 +425,8 @@ func resourceGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOk("gateway_type"); ok {
 		request["gatewayType"] = v
 	}
-	networkAccessConfig := make(map[string]interface{})
-
-	if v := d.Get("network_access_config"); !helper.IsNil(v) {
-		type1, _ := jsonpath.Get("$[0].type", v)
-		if type1 != nil && type1 != "" {
-			networkAccessConfig["type"] = type1
-		}
-
-		request["networkAccessConfig"] = networkAccessConfig
+	if config := expandGatewayAccess(d); config != nil {
+		request["networkAccessConfig"] = config
 	}
 
 	body = request
@@ -476,6 +480,14 @@ func resourceGatewayRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("gateway_edition", objectRaw["gatewayEdition"])
 	d.Set("gateway_name", objectRaw["name"])
 	d.Set("gateway_type", objectRaw["gatewayType"])
+	if err := readGatewayPrivateLink(d, objectRaw); err != nil {
+		return errs.WrapError(err)
+	}
+	if config := flattenGatewayAccess(objectRaw); config != nil {
+		if err := d.Set("network_access_config", config); err != nil {
+			return errs.WrapError(err)
+		}
+	}
 	d.Set("payment_type", convertApigGatewaydatachargeTypeResponse(objectRaw["chargeType"]))
 	d.Set("resource_group_id", objectRaw["resourceGroupId"])
 	d.Set("spec", objectRaw["spec"])

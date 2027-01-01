@@ -168,6 +168,8 @@ The log_config-sls supports the following:
 
 The network_access_config supports the following:
 
+* `endpoint_security_group_id` - (Optional, ForceNew) Security group ID for the PrivateLink endpoint. Specify this for a Serverless gateway with private access.
+
 * `type` - (Optional, String) The network access type of the gateway instance.
 
 ---
@@ -207,6 +209,8 @@ The zones supports the following:
 
 The following attributes are exported:
 
+* `private_link_endpoint_domain` - The PrivateLink endpoint domain when available.
+* `private_link_stage` - The PrivateLink provisioning stage reported by the gateway. Refresh the resource to observe changes during provisioning.
 * `id` - The ID of the resource supplied above.
 * `create_from` - (String) The source from which the gateway was created.
 * `create_time` - (Int) The creation timestamp. Unit: milliseconds.
