@@ -1170,3 +1170,41 @@ func TestUnitRetryWithPolicyMessageClass5xxBudget(t *testing.T) {
 		t.Fatalf("structured 5xx must keep the bounded budget: attempts=%d err=%v", structuredAttempts, structuredErr)
 	}
 }
+
+// MaxCustomRetries makes the custom class bounded while leaving the legacy
+// zero value unbounded within the operation timeout.
+func TestUnitRetryWithPolicyCustomBudget(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	customErr := &tea.SDKError{StatusCode: tea.Int(403), Code: tea.String("InvalidStatus.ResourceGroup")}
+	match := func(err error) bool {
+		sdkErr, ok := err.(*tea.SDKError)
+		return ok && tea.StringValue(sdkErr.Code) == "InvalidStatus.ResourceGroup"
+	}
+
+	bounded := fastPolicy(RetryPolicy{MaxServer5xxRetries: 1, MaxCustomRetries: 2}.WithExtraRetryable(match))
+	attempts := 0
+	_, err := RetryWithPolicy(context.Background(), 10*time.Second, bounded, func() (map[string]interface{}, error) {
+		attempts++
+		return nil, customErr
+	})
+	if err == nil || attempts != 3 {
+		t.Fatalf("bounded custom budget must stop after 2 retries: attempts=%d err=%v", attempts, err)
+	}
+
+	legacy := fastPolicy(RetryPolicy{MaxServer5xxRetries: 1}.WithExtraRetryable(match))
+	legacyAttempts := 0
+	_, legacyErr := RetryWithPolicy(context.Background(), 200*time.Millisecond, legacy, func() (map[string]interface{}, error) {
+		legacyAttempts++
+		if legacyAttempts < 4 {
+			return nil, customErr
+		}
+		return map[string]interface{}{"ok": true}, nil
+	})
+	if legacyErr != nil || legacyAttempts != 4 {
+		t.Fatalf("zero MaxCustomRetries must keep the unbounded custom budget: attempts=%d err=%v", legacyAttempts, legacyErr)
+	}
+}

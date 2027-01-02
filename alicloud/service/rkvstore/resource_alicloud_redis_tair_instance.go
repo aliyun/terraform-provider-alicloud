@@ -94,6 +94,10 @@ func ResourceAliCloudRedisTairInstance() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"auto_use_coupon": {
+				Type:     schema.TypeBool,
+				Optional: true,
+			},
 			"backup_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -136,6 +140,10 @@ func ResourceAliCloudRedisTairInstance() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"coupon_no": {
+				Type:     schema.TypeString,
+				Optional: true,
+			},
 			"create_time": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -174,6 +182,15 @@ func ResourceAliCloudRedisTairInstance() *schema.Resource {
 			"instance_class": {
 				Type:     schema.TypeString,
 				Required: true,
+			},
+			"instance_endpoint_type": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+					return d.Id() != "" && old == ""
+				},
+				ValidateFunc: validators.StringInSlice([]string{"AzIndependentEndpoint", "UnifiedEndpoint"}, false),
 			},
 			"instance_type": {
 				Type:         schema.TypeString,
@@ -261,6 +278,11 @@ func ResourceAliCloudRedisTairInstance() *schema.Resource {
 				Optional:     true,
 				ValidateFunc: validation.IntAtLeast(1),
 				RequiredWith: []string{"password_wo"},
+			},
+			"order_type": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validators.StringInSlice([]string{"UPGRADE", "DOWNGRADE", "AUTO"}, false),
 			},
 			"payment_type": {
 				Type:         schema.TypeString,
@@ -391,14 +413,13 @@ func ResourceAliCloudRedisTairInstance() *schema.Resource {
 			"storage_performance_level": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ForceNew:     true,
+				Computed:     true,
 				ValidateFunc: validators.StringInSlice([]string{"PL1", "PL2", "PL3"}, false),
 			},
 			"storage_size_gb": {
 				Type:     schema.TypeInt,
 				Optional: true,
 				Computed: true,
-				ForceNew: true,
 			},
 			"tde_status": {
 				Type:         schema.TypeString,
@@ -489,6 +510,22 @@ func ResourceAliCloudRedisTairInstanceCreate(d *schema.ResourceData, meta interf
 	if v, ok := d.GetOk("auto_renew_period"); ok {
 		request["AutoRenewPeriod"] = v
 	}
+	configuredKeys := configuredTopLevelKeysFromRawConfig(d)
+	if _, ok := configuredKeys["auto_use_coupon"]; ok {
+		request["AutoUseCoupon"] = convert.ConvertBoolToString(d.Get("auto_use_coupon").(bool))
+	}
+	if v, ok := d.GetOk("coupon_no"); ok {
+		request["CouponNo"] = v
+	}
+	if v, ok := d.GetOk("instance_endpoint_type"); ok {
+		request["InstanceEndpointType"] = v
+	}
+	if v, ok := d.GetOk("maintain_start_time"); ok {
+		request["MaintainStartTime"] = v
+	}
+	if v, ok := d.GetOk("maintain_end_time"); ok {
+		request["MaintainEndTime"] = v
+	}
 	request["AutoPay"] = "true"
 	if v, ok := d.GetOkExists("shard_count"); ok {
 		request["ShardCount"] = v
@@ -516,7 +553,6 @@ func ResourceAliCloudRedisTairInstanceCreate(d *schema.ResourceData, meta interf
 	if v, ok := d.GetOkExists("read_only_count"); ok {
 		request["ReadOnlyCount"] = v
 	}
-	configuredKeys := configuredTopLevelKeysFromRawConfig(d)
 	replicaCountsCreateRequest(request, d, configuredKeys)
 	if v, ok := d.GetOk("node_type"); ok {
 		request["ShardType"] = convertRedisTairInstanceShardTypeRequest(v.(string))
@@ -837,6 +873,11 @@ func ResourceAliCloudRedisTairInstanceRead(d *schema.ResourceData, meta interfac
 }
 
 func ResourceAliCloudRedisTairInstanceUpdate(d *schema.ResourceData, meta interface{}) error {
+	if !d.IsNewResource() && d.HasChange("payment_type") {
+		if v, ok := d.GetOk("order_type"); ok && v.(string) != "AUTO" {
+			return fmt.Errorf("order_type must be AUTO or omitted when payment_type changes in the same apply")
+		}
+	}
 	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -911,6 +952,18 @@ func ResourceAliCloudRedisTairInstanceUpdate(d *schema.ResourceData, meta interf
 		request["EffectiveTime"] = v
 	}
 	request["AutoPay"] = "true"
+	if v, ok := d.GetOk("coupon_no"); ok {
+		request["CouponNo"] = v
+	}
+	// Specification changes run before billing conversion, so use the previous charge type.
+	previousPaymentType, _ := d.GetChange("payment_type")
+	if !d.IsNewResource() && previousPaymentType.(string) == "Subscription" {
+		if d.HasChange("payment_type") {
+			request["OrderType"] = "AUTO"
+		} else if v, ok := d.GetOk("order_type"); ok {
+			request["OrderType"] = v
+		}
+	}
 	if v, ok := d.GetOkExists("slave_read_only_count"); ok {
 		request["SlaveReadOnlyCount"] = v
 	}
@@ -920,6 +973,14 @@ func ResourceAliCloudRedisTairInstanceUpdate(d *schema.ResourceData, meta interf
 	if !d.IsNewResource() && d.HasChange("node_type") {
 		update = true
 		request["NodeType"] = d.Get("node_type")
+	}
+	if !d.IsNewResource() && d.HasChange("storage_performance_level") {
+		update = true
+		request["StorageType"] = convertRedisTairInstanceStorageTypeRequest(d.Get("storage_performance_level"))
+	}
+	if !d.IsNewResource() && d.HasChange("storage_size_gb") {
+		update = true
+		request["Storage"] = d.Get("storage_size_gb")
 	}
 	if !d.IsNewResource() && replicaCountsRequest(request, d, d.HasChange("replica_count"), d.HasChange("slave_replica_count")) {
 		update = true
@@ -945,8 +1006,7 @@ func ResourceAliCloudRedisTairInstanceUpdate(d *schema.ResourceData, meta interf
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 		redisServiceV2 := RedisServiceV2{client}
-		stateConf := helper.BuildStateConf([]string{}, []string{"true"}, d.Timeout(schema.TimeoutUpdate), redisTairInstanceSpecOrderPollDelay, redisServiceV2.RedisTairInstanceStateRefreshFunc(d.Id(), "$.IsOrderCompleted", []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		if err := waitTairInstanceSpecApplied(d, redisServiceV2, request); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 		// A spec change re-initializes the instance's backup policy: until it lands,
@@ -1078,24 +1138,44 @@ func ResourceAliCloudRedisTairInstanceUpdate(d *schema.ResourceData, meta interf
 	if v, ok := d.GetOk("auto_renew_period"); ok {
 		request["AutoRenewPeriod"] = v
 	}
+	if v, ok := d.GetOk("coupon_no"); ok {
+		request["CouponNo"] = v
+	}
 	if update {
-		runtime := util.RuntimeOptions{}
-		runtime.SetAutoretry(true)
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("R-kvstore", "2015-01-01", action, query, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
+		deadline := time.Now().Add(d.Timeout(schema.TimeoutUpdate))
+		transientCodes := []string{"Order.LatestOrderIsHanding", "CanNotAcquireLock", "Task.Conflict", "IncorrectDBInstanceState"}
+		policy := helper.NonIdempotentWritePolicy().WithExtraCodes(transientCodes...)
+		redisServiceV2 := RedisServiceV2{client}
+		errOrderApplied := errors.New("billing conversion target already applied")
+		errOrderUnknown := errors.New("billing conversion outcome is unknown")
+		var unknownErr error
+		response, err = helper.RetryWithPolicy(context.Background(), time.Until(deadline), policy, func() (map[string]interface{}, error) {
+			res, callErr := client.RpcPost("R-kvstore", "2015-01-01", action, query, request, false)
+			if callErr != nil && errs.IsExpectedErrors(callErr, []string{"ApiInvokeTimeout"}) {
+				// Never replay an ambiguous paid write unless Read proves its target already applied.
+				object, readErr := redisServiceV2.DescribeRedisTairInstance(d.Id())
+				if readErr == nil && fmt.Sprint(object["ChargeType"]) == fmt.Sprint(request["ChargeType"]) {
+					return res, errOrderApplied
 				}
-				return retry.NonRetryableError(err)
+				unknownErr = callErr
+				if readErr != nil {
+					unknownErr = fmt.Errorf("%w; target readback failed: %v", callErr, readErr)
+				}
+				return res, errOrderUnknown
 			}
-			return nil
+			return res, callErr
 		})
+		if errors.Is(err, errOrderApplied) {
+			err = nil
+		} else if errors.Is(err, errOrderUnknown) {
+			err = unknownErr
+		}
 		logs.AddDebug(action, response, request)
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if err := waitTairInstanceChargeType(d, redisServiceV2, request, time.Until(deadline)); err != nil {
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	update = false
@@ -1448,13 +1528,13 @@ func ResourceAliCloudRedisTairInstanceUpdate(d *schema.ResourceData, meta interf
 	query = make(map[string]interface{})
 	request["InstanceId"] = d.Id()
 	request["RegionId"] = client.RegionId
-	if d.HasChange("maintain_end_time") {
+	if !d.IsNewResource() && d.HasChange("maintain_end_time") {
 		update = true
 	}
 	if v, ok := d.GetOk("maintain_end_time"); ok {
 		request["MaintainEndTime"] = v
 	}
-	if d.HasChange("maintain_start_time") {
+	if !d.IsNewResource() && d.HasChange("maintain_start_time") {
 		update = true
 	}
 	if v, ok := d.GetOk("maintain_start_time"); ok {
@@ -1849,10 +1929,9 @@ func redisTairInstanceCustomizeDiff(_ context.Context, diff *schema.ResourceDiff
 	return nil
 }
 
-// redisTairInstanceSpecChanged mirrors the condition under which Update takes
-// the ModifyInstanceSpec branch: any of the four shape fields changing.
+// redisTairInstanceSpecChanged mirrors every field that enters Update's ModifyInstanceSpec branch.
 func redisTairInstanceSpecChanged(diff *schema.ResourceDiff) bool {
-	for _, field := range []string{"instance_class", "node_type", "replica_count", "slave_replica_count"} {
+	for _, field := range []string{"instance_class", "node_type", "replica_count", "slave_replica_count", "storage_performance_level", "storage_size_gb"} {
 		if diff.HasChange(field) {
 			return true
 		}
@@ -1890,4 +1969,117 @@ func replicaCountsRequest(request map[string]interface{}, d *schema.ResourceData
 		changed = true
 	}
 	return changed
+}
+
+type tairInstanceSpecAppliedField struct {
+	resourceKey string
+	requestKey  string
+	responseKey string
+	// Set for DescribeInstanceAttribute response fields that only some instance architectures return.
+	conditional bool
+}
+
+var tairInstanceSpecAppliedFields = []tairInstanceSpecAppliedField{
+	{resourceKey: "instance_class", requestKey: "InstanceClass", responseKey: "RealInstanceClass"},
+	{resourceKey: "node_type", requestKey: "NodeType", responseKey: "NodeType"},
+	{resourceKey: "read_only_count", requestKey: "ReadOnlyCount", responseKey: "ReadOnlyCount", conditional: true},
+	{resourceKey: "replica_count", requestKey: "ReplicaCount", responseKey: "ReplicaCount"},
+	{resourceKey: "slave_read_only_count", requestKey: "SlaveReadOnlyCount", responseKey: "SlaveReadOnlyCount", conditional: true},
+	{resourceKey: "slave_replica_count", requestKey: "SlaveReplicaCount", responseKey: "SlaveReplicaCount"},
+	{resourceKey: "storage_size_gb", requestKey: "Storage", responseKey: "Storage"},
+	{resourceKey: "storage_performance_level", requestKey: "StorageType", responseKey: "StorageType"},
+}
+
+type tairInstanceExpectedSpecAttribute struct {
+	value       interface{}
+	conditional bool
+}
+
+func tairInstanceSpecAppliedAttributes(d *schema.ResourceData, request map[string]interface{}) map[string]tairInstanceExpectedSpecAttribute {
+	expected := make(map[string]tairInstanceExpectedSpecAttribute)
+	for _, field := range tairInstanceSpecAppliedFields {
+		if !d.HasChange(field.resourceKey) {
+			continue
+		}
+		if value, ok := request[field.requestKey]; ok && value != nil {
+			expected[field.responseKey] = tairInstanceExpectedSpecAttribute{value: value, conditional: field.conditional}
+		}
+	}
+	return expected
+}
+
+func tairInstanceAttributesApplied(object map[string]interface{}, expected map[string]tairInstanceExpectedSpecAttribute) bool {
+	for field, want := range expected {
+		value, ok := object[field]
+		if field == "RealInstanceClass" && (!ok || value == nil) {
+			value, ok = object["InstanceClass"]
+		}
+		if !ok || value == nil {
+			if want.conditional {
+				continue
+			}
+			return false
+		}
+		if field == "NodeType" {
+			value = convertRedisTairInstanceInstancesDBInstanceAttributeNodeTypeResponse(value)
+			want.value = convertRedisTairInstanceInstancesDBInstanceAttributeNodeTypeResponse(want.value)
+		}
+		if field == "StorageType" {
+			value = convertRedisTairInstanceInstancesDBInstanceAttributeStorageTypeResponse(value)
+			want.value = convertRedisTairInstanceInstancesDBInstanceAttributeStorageTypeResponse(want.value)
+		}
+		if fmt.Sprint(value) != fmt.Sprint(want.value) {
+			return false
+		}
+	}
+	return true
+}
+
+func waitTairInstanceChargeType(d *schema.ResourceData, service RedisServiceV2, request map[string]interface{}, timeout time.Duration) error {
+	expected := fmt.Sprint(request["ChargeType"])
+	stateConf := helper.BuildStateConf([]string{"pending"}, []string{"applied"}, timeout, redisTairInstanceSpecOrderPollDelay, func() (interface{}, string, error) {
+		object, err := service.DescribeRedisTairInstance(d.Id())
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"IncorrectDBInstanceState"}) {
+				return map[string]interface{}{}, "pending", nil
+			}
+			return nil, "", err
+		}
+		if fmt.Sprint(object["IsOrderCompleted"]) != "true" || fmt.Sprint(object["ChargeType"]) != expected {
+			return object, "pending", nil
+		}
+		return object, "applied", nil
+	})
+	_, err := stateConf.WaitForState()
+	return err
+}
+
+func waitTairInstanceSpecApplied(d *schema.ResourceData, service RedisServiceV2, request map[string]interface{}) error {
+	expected := tairInstanceSpecAppliedAttributes(d, request)
+	if len(expected) == 0 {
+		return fmt.Errorf("ModifyInstanceSpec returned without comparable target attributes for %s", d.Id())
+	}
+	// MaintainTime changes attributes later, so only the order state can converge during this apply.
+	waitForAttributes := fmt.Sprint(request["EffectiveTime"]) != "MaintainTime"
+	stateConf := helper.BuildStateConf([]string{"pending"}, []string{"applied"}, d.Timeout(schema.TimeoutUpdate), redisTairInstanceSpecOrderPollDelay, func() (interface{}, string, error) {
+		object, err := service.DescribeRedisTairInstance(d.Id())
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"IncorrectDBInstanceState"}) {
+				return map[string]interface{}{}, "pending", nil
+			}
+			return nil, "", err
+		}
+		if fmt.Sprint(object["IsOrderCompleted"]) != "true" {
+			return object, "pending", nil
+		}
+		if waitForAttributes && fmt.Sprint(object["InstanceStatus"]) != "Normal" {
+			return object, "pending", nil
+		}
+		if waitForAttributes && !tairInstanceAttributesApplied(object, expected) {
+			return object, "pending", nil
+		}
+		return object, "applied", nil
+	})
+	_, err := stateConf.WaitForState()
+	return err
 }

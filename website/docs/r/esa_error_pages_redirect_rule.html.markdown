@@ -88,6 +88,8 @@ The following arguments are supported:
 * `site_id` - (Required, ForceNew, Int) The site ID, which can be obtained by calling the [ListSites](https://help.aliyun.com/document_detail/2850189.html) operation.
 * `site_version` - (Optional, ForceNew, Computed, Int) The version number of the site configuration. For sites with configuration version management enabled, you can use this parameter to specify the site version for which the configuration takes effect. The default value is version 0. Changing this value forces the resource to be recreated.
 
+---
+
 ### `error_pages_redirect`
 
 The error_pages_redirect supports the following:

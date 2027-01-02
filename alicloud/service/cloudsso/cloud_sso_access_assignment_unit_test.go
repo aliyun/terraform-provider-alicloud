@@ -261,3 +261,91 @@ func TestUnitAliCloudCloudSSOAccessAssignment(t *testing.T) {
 		}
 	})
 }
+
+func TestUnitAliCloudCloudSSOAccessAssignmentOriginTargetId(t *testing.T) {
+	p := unitTestProviderResources()
+	schemaMap := p["alicloud_cloud_sso_access_assignment"].Schema
+	baseAttributes := map[string]interface{}{
+		"directory_id":            "d-1234567890",
+		"access_configuration_id": "ac-1234567890",
+		"principal_type":          "User",
+		"principal_id":            "u-1234567890",
+		"target_type":             "RD-Account",
+		"target_id":               "1142405247840000",
+	}
+	region := os.Getenv("ALICLOUD_REGION")
+	rawClient, err := sweep.SharedClientForRegion(region)
+	if err != nil {
+		t.Skipf("Skipping the test case with err: %s", err)
+	}
+	rawClient = rawClient.(*tfclient.AliyunClient)
+
+	cases := []struct {
+		name               string
+		configuredOriginId string
+		serverOriginId     string
+	}{
+		{name: "configured", configuredOriginId: "1142405247840001", serverOriginId: "1142405247840001"},
+		{name: "omitted", configuredOriginId: "", serverOriginId: "1142405247840002"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d, _ := schema.InternalMap(schemaMap).Data(nil, nil)
+			d.MarkNewResource()
+			for key, value := range baseAttributes {
+				assert.Nil(t, d.Set(key, value))
+			}
+			if tc.configuredOriginId != "" {
+				assert.Nil(t, d.Set("origin_target_id", tc.configuredOriginId))
+			}
+			var createRequest map[string]interface{}
+			var deleteRequest map[string]interface{}
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, product, version, apiName string, query map[string]interface{}, body map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+				switch apiName {
+				case "CreateAccessAssignment":
+					createRequest = body
+					return map[string]interface{}{"Task": map[string]interface{}{
+						"TaskId":                "t-123",
+						"AccessConfigurationId": "ac-1234567890",
+						"TargetType":            "RD-Account",
+						"TargetId":              "1142405247840000",
+						"PrincipalType":         "User",
+						"PrincipalId":           "u-1234567890",
+						"OriginTargetId":        tc.serverOriginId,
+					}}, nil
+				case "GetTaskStatus":
+					return map[string]interface{}{"TaskStatus": map[string]interface{}{"Status": "Success"}}, nil
+				case "ListAccessAssignments":
+					return map[string]interface{}{"AccessAssignments": []interface{}{map[string]interface{}{
+						"AccessConfigurationId": "ac-1234567890",
+						"TargetType":            "RD-Account",
+						"TargetId":              "1142405247840000",
+						"PrincipalType":         "User",
+						"PrincipalId":           "u-1234567890",
+						"CreateTime":            "2027-01-01T00:00:00Z",
+						"OriginTargetId":        tc.serverOriginId,
+					}}}, nil
+				case "DeleteAccessAssignment":
+					deleteRequest = body
+					return map[string]interface{}{"Task": map[string]interface{}{"TaskId": "t-124"}}, nil
+				}
+				return map[string]interface{}{}, nil
+			})
+			assert.Nil(t, resourceAliCloudCloudSSOAccessAssignmentCreate(d, rawClient))
+			if tc.configuredOriginId == "" {
+				_, ok := createRequest["OriginTargetId"]
+				assert.False(t, ok)
+			} else {
+				assert.Equal(t, tc.configuredOriginId, createRequest["OriginTargetId"])
+			}
+			assert.Equal(t, tc.serverOriginId, d.Get("origin_target_id"))
+			assert.Nil(t, resourceAliCloudCloudSSOAccessAssignmentDelete(d, rawClient))
+			expectedDeleteOrigin := tc.configuredOriginId
+			if expectedDeleteOrigin == "" {
+				expectedDeleteOrigin = tc.serverOriginId
+			}
+			assert.Equal(t, expectedDeleteOrigin, deleteRequest["OriginTargetId"])
+			patches.Reset()
+		})
+	}
+}

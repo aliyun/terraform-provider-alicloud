@@ -77,15 +77,15 @@ The following arguments are supported:
 * `health_check` - (Optional, String) Specifies whether to enable health checks. Defaults to `off`. Valid values: `on`, `off`.
 * `health_check_domain` - (Optional, String) The domain name used for health checks.
 * `health_check_uri` - (Optional, String) The URI used for health checks. Must start with `/` and be 1 to 80 characters in length.
-* `healthy_threshold` - (Optional, Int) The number of consecutive successful health checks required before the backend server is considered healthy. Valid values: `2` to `10`. Default: `3`.
-* `unhealthy_threshold` - (Optional, Int) The number of consecutive failed health checks required before the backend server is considered unhealthy. Valid values: `2` to `10`. Default: `3`.
-* `health_check_timeout` - (Optional, Int) The timeout period of a health check response in seconds. Valid values: `1` to `300`. Default: `5`.
+* `healthy_threshold` - (Optional, Int) The number of consecutive successful health checks required before the backend server is considered healthy. Valid values: `2` to `10`. Defaults to `3`.
+* `unhealthy_threshold` - (Optional, Int) The number of consecutive failed health checks required before the backend server is considered unhealthy. Valid values: `2` to `10`. Defaults to `3`.
+* `health_check_timeout` - (Optional, Int) The timeout period of a health check response in seconds. Valid values: `1` to `300`. Defaults to `5`.
 * `health_check_connect_port` - (Optional, Computed, Int) The port used for health checks. Valid values: `1` to `65535`.
-* `health_check_interval` - (Optional, Int) The interval between two consecutive health checks in seconds. Valid values: `1` to `50`. Default: `2`.
+* `health_check_interval` - (Optional, Int) The interval between two consecutive health checks in seconds. Valid values: `1` to `50`. Defaults to `2`.
 * `health_check_http_code` - (Optional, String) The HTTP status code that indicates a successful health check. Defaults to `http_2xx`. Valid values: `http_2xx`, `http_3xx`, `http_4xx`, `http_5xx`.
 * `health_check_method` - (Optional, String) The HTTP method used for health checks. Defaults to `head`. Valid values: `head`, `get`.
-* `idle_timeout` - (Optional, Int) The timeout period of an idle connection in seconds. Valid values: `1` to `60`. Default: `15`.
-* `request_timeout` - (Optional, Int) The request timeout period in seconds. A 504 error is returned if the backend server does not respond within this period. Valid values: `1` to `180`. Default: `60`.
+* `idle_timeout` - (Optional, Int) The timeout period of an idle connection in seconds. Valid values: `1` to `60`. Defaults to `15`.
+* `request_timeout` - (Optional, Int) The request timeout period in seconds. A 504 error is returned if the backend server does not respond within this period. Valid values: `1` to `180`. Defaults to `60`.
 * `x_forwarded_for` - (Optional, String) Specifies whether to use the X-Forwarded-For header to retrieve the real IP address of the client. Defaults to `off`. Valid values: `on`, `off`.
 * `listener_forward` - (Optional, ForceNew, String) Specifies whether to enable HTTP-to-HTTPS forwarding. Defaults to `off`. Valid values: `on`, `off`.
 * `forward_port` - (Optional, ForceNew, Computed, Int) The port to which HTTP requests are forwarded for HTTPS.

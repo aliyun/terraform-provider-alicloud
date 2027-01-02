@@ -1,11 +1,15 @@
 package ecs
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"reflect"
 	"strconv"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea-rpc/client"
@@ -274,4 +278,394 @@ func TestUnitAlicloudECSPrefixList(t *testing.T) {
 		assert.Nil(t, err)
 	})
 
+}
+
+func prefixListWriteJSON(t *testing.T, w http.ResponseWriter, response interface{}) {
+	t.Helper()
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestUnitEcsPrefixListCreateSendsResourceGroupId(t *testing.T) {
+	var resourceGroupId string
+	var hasResourceGroupId bool
+	var describeCalls int32
+	client := ecsSnapshotTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "CreatePrefixList":
+			resourceGroupId = r.Form.Get("ResourceGroupId")
+			_, hasResourceGroupId = r.Form["ResourceGroupId"]
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixListId": "pl-explicit",
+				"RequestId":    "req-create",
+			})
+		case "DescribePrefixListAttributes":
+			atomic.AddInt32(&describeCalls, 1)
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixListId":   "pl-explicit",
+				"AddressFamily":  "IPv4",
+				"MaxEntries":     3,
+				"PrefixListName": "tf-test-prefix-list",
+				"Description":    "tf-test-prefix-list",
+				"Entries": map[string]interface{}{
+					"Entry": []interface{}{
+						map[string]interface{}{"Cidr": "192.168.0.0/24", "Description": "tf-test-prefix-list"},
+					},
+				},
+			})
+		default:
+			t.Errorf("unexpected action %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+			prefixListWriteJSON(t, w, map[string]interface{}{"Code": "UnexpectedAction"})
+		}
+	})
+
+	r := resourceEcsPrefixList()
+	r.Timeouts = &schema.ResourceTimeout{
+		Create: schema.DefaultTimeout(time.Minute),
+		Read:   schema.DefaultTimeout(time.Minute),
+	}
+	d := r.Data(nil)
+	d.MarkNewResource()
+	if err := d.Set("address_family", "IPv4"); err != nil {
+		t.Fatalf("set address_family: %v", err)
+	}
+	if err := d.Set("max_entries", 3); err != nil {
+		t.Fatalf("set max_entries: %v", err)
+	}
+	if err := d.Set("prefix_list_name", "tf-test-prefix-list"); err != nil {
+		t.Fatalf("set prefix_list_name: %v", err)
+	}
+	if err := d.Set("description", "tf-test-prefix-list"); err != nil {
+		t.Fatalf("set description: %v", err)
+	}
+	if err := d.Set("resource_group_id", "rg-explicit"); err != nil {
+		t.Fatalf("set resource_group_id: %v", err)
+	}
+	if err := d.Set("entry", []interface{}{
+		map[string]interface{}{"cidr": "192.168.0.0/24", "description": "tf-test-prefix-list"},
+	}); err != nil {
+		t.Fatalf("set entry: %v", err)
+	}
+	if err := r.Create(d, client); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if !hasResourceGroupId || resourceGroupId != "rg-explicit" {
+		t.Fatalf("CreatePrefixList must send ResourceGroupId=rg-explicit, present=%v value=%q", hasResourceGroupId, resourceGroupId)
+	}
+	if d.Id() != "pl-explicit" {
+		t.Fatalf("unexpected resource ID %q", d.Id())
+	}
+	if atomic.LoadInt32(&describeCalls) == 0 {
+		t.Fatalf("Create must end with Read calling DescribePrefixListAttributes")
+	}
+	if got := d.Get("resource_group_id"); got != "rg-explicit" {
+		t.Fatalf("state resource_group_id = %v", got)
+	}
+}
+
+func TestUnitEcsPrefixListCreateOmitsUnsetResourceGroupId(t *testing.T) {
+	var hasResourceGroupId bool
+	var listCalls int32
+	client := ecsSnapshotTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "CreatePrefixList":
+			_, hasResourceGroupId = r.Form["ResourceGroupId"]
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixListId": "pl-default",
+				"RequestId":    "req-create",
+			})
+		case "DescribePrefixListAttributes":
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixListId":   "pl-default",
+				"AddressFamily":  "IPv4",
+				"MaxEntries":     3,
+				"PrefixListName": "tf-test-default",
+			})
+		case "DescribePrefixLists":
+			atomic.AddInt32(&listCalls, 1)
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixLists": map[string]interface{}{
+					"PrefixList": []interface{}{
+						map[string]interface{}{"PrefixListId": "pl-other", "ResourceGroupId": "rg-other"},
+					},
+				},
+				"RequestId": "req-list",
+			})
+		default:
+			t.Errorf("unexpected action %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+			prefixListWriteJSON(t, w, map[string]interface{}{"Code": "UnexpectedAction"})
+		}
+	})
+
+	r := resourceEcsPrefixList()
+	r.Timeouts = &schema.ResourceTimeout{
+		Create: schema.DefaultTimeout(time.Minute),
+		Read:   schema.DefaultTimeout(time.Minute),
+	}
+	d := r.Data(nil)
+	d.MarkNewResource()
+	if err := d.Set("address_family", "IPv4"); err != nil {
+		t.Fatalf("set address_family: %v", err)
+	}
+	if err := d.Set("max_entries", 3); err != nil {
+		t.Fatalf("set max_entries: %v", err)
+	}
+	if err := d.Set("prefix_list_name", "tf-test-default"); err != nil {
+		t.Fatalf("set prefix_list_name: %v", err)
+	}
+	if err := d.Set("entry", []interface{}{
+		map[string]interface{}{"cidr": "192.168.0.0/24", "description": "tf-test-default"},
+	}); err != nil {
+		t.Fatalf("set entry: %v", err)
+	}
+	if err := r.Create(d, client); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if hasResourceGroupId {
+		t.Fatalf("CreatePrefixList must omit ResourceGroupId when it is not configured")
+	}
+	if atomic.LoadInt32(&listCalls) == 0 {
+		t.Fatalf("Read must query DescribePrefixLists when resource_group_id is unknown")
+	}
+	if got := d.Get("resource_group_id"); got != "" {
+		t.Fatalf("state resource_group_id = %v, want empty", got)
+	}
+}
+
+func TestUnitEcsPrefixListResourceGroupIdIdentity(t *testing.T) {
+	client := ecsSnapshotTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if action := r.Form.Get("Action"); action != "DescribePrefixLists" {
+			t.Errorf("unexpected action %s", action)
+		}
+		prefixListWriteJSON(t, w, map[string]interface{}{
+			"PrefixLists": map[string]interface{}{
+				"PrefixList": []interface{}{
+					map[string]interface{}{"PrefixListId": "pl-a", "ResourceGroupId": "rg-a"},
+					map[string]interface{}{"PrefixListId": "pl-b", "ResourceGroupId": "rg-b"},
+				},
+			},
+			"RequestId": "req-list",
+		})
+	})
+	service := NewService(client)
+	if got, err := service.DescribeEcsPrefixListResourceGroupId("pl-b", time.Minute); err != nil || got != "rg-b" {
+		t.Fatalf("querying B must return B's resource group, got %q err %v", got, err)
+	}
+	if _, err := service.DescribeEcsPrefixListResourceGroupId("pl-c", time.Minute); !errs.NotFoundError(err) {
+		t.Fatalf("querying a missing target must return NotFound instead of falling back to A, got %v", err)
+	}
+}
+
+func TestUnitEcsPrefixListResourceGroupIdAfterTargetRemoved(t *testing.T) {
+	var targetPresent int32 = 1
+	client := ecsSnapshotTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		items := []interface{}{
+			map[string]interface{}{"PrefixListId": "pl-a", "ResourceGroupId": "rg-a"},
+		}
+		if atomic.LoadInt32(&targetPresent) == 1 {
+			items = append(items, map[string]interface{}{"PrefixListId": "pl-b", "ResourceGroupId": "rg-b"})
+		}
+		prefixListWriteJSON(t, w, map[string]interface{}{
+			"PrefixLists": map[string]interface{}{"PrefixList": items},
+			"RequestId":   "req-list",
+		})
+	})
+	service := NewService(client)
+	if got, err := service.DescribeEcsPrefixListResourceGroupId("pl-b", time.Minute); err != nil || got != "rg-b" {
+		t.Fatalf("querying B before removal must return rg-b, got %q err %v", got, err)
+	}
+	atomic.StoreInt32(&targetPresent, 0)
+	if _, err := service.DescribeEcsPrefixListResourceGroupId("pl-b", time.Minute); !errs.NotFoundError(err) {
+		t.Fatalf("after B is removed while A remains, querying B must return NotFound, got %v", err)
+	}
+	if got, err := service.DescribeEcsPrefixListResourceGroupId("pl-a", time.Minute); err != nil || got != "rg-a" {
+		t.Fatalf("A must remain resolvable after B is removed, got %q err %v", got, err)
+	}
+}
+
+func TestUnitEcsPrefixListResourceGroupIdPaginates(t *testing.T) {
+	var calls int32
+	client := ecsSnapshotTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch atomic.AddInt32(&calls, 1) {
+		case 1:
+			if got := r.Form.Get("NextToken"); got != "" {
+				t.Errorf("first page must omit NextToken, got %q", got)
+			}
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixLists": map[string]interface{}{
+					"PrefixList": []interface{}{
+						map[string]interface{}{"PrefixListId": "pl-a", "ResourceGroupId": "rg-a"},
+					},
+				},
+				"NextToken": "token-2",
+				"RequestId": "req-1",
+			})
+		case 2:
+			if got := r.Form.Get("NextToken"); got != "token-2" {
+				t.Errorf("second page must reuse NextToken=token-2, got %q", got)
+			}
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixLists": map[string]interface{}{
+					"PrefixList": []interface{}{
+						map[string]interface{}{"PrefixListId": "pl-b", "ResourceGroupId": "rg-b"},
+					},
+				},
+				"RequestId": "req-2",
+			})
+		default:
+			t.Errorf("unexpected extra DescribePrefixLists call")
+		}
+	})
+	if got, err := NewService(client).DescribeEcsPrefixListResourceGroupId("pl-b", time.Minute); err != nil || got != "rg-b" {
+		t.Fatalf("target on the second page must return rg-b, got %q err %v", got, err)
+	}
+}
+
+func TestUnitEcsPrefixListResourceGroupIdDefaultGroup(t *testing.T) {
+	client := ecsSnapshotTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		prefixListWriteJSON(t, w, map[string]interface{}{
+			"PrefixLists": map[string]interface{}{
+				"PrefixList": []interface{}{
+					map[string]interface{}{"PrefixListId": "pl-default"},
+				},
+			},
+			"RequestId": "req-list",
+		})
+	})
+	got, err := NewService(client).DescribeEcsPrefixListResourceGroupId("pl-default", time.Minute)
+	if err != nil {
+		t.Fatalf("default resource group read must not fail: %v", err)
+	}
+	if got != "" {
+		t.Fatalf("default resource group must read back empty ResourceGroupId, got %q", got)
+	}
+}
+
+func TestUnitEcsPrefixListReadSetsResourceGroupIdFromList(t *testing.T) {
+	client := ecsSnapshotTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribePrefixListAttributes":
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixListId":   "pl-read",
+				"AddressFamily":  "IPv4",
+				"MaxEntries":     3,
+				"PrefixListName": "tf-test-read",
+			})
+		case "DescribePrefixLists":
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixLists": map[string]interface{}{
+					"PrefixList": []interface{}{
+						map[string]interface{}{"PrefixListId": "pl-other", "ResourceGroupId": "rg-other"},
+						map[string]interface{}{"PrefixListId": "pl-read", "ResourceGroupId": "rg-read"},
+					},
+				},
+				"RequestId": "req-list",
+			})
+		default:
+			t.Errorf("unexpected action %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+			prefixListWriteJSON(t, w, map[string]interface{}{"Code": "UnexpectedAction"})
+		}
+	})
+
+	r := resourceEcsPrefixList()
+	r.Timeouts = &schema.ResourceTimeout{Read: schema.DefaultTimeout(time.Minute)}
+	d := r.Data(nil)
+	d.SetId("pl-read")
+	if err := r.Read(d, client); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if got := d.Get("resource_group_id"); got != "rg-read" {
+		t.Fatalf("Read must backfill resource_group_id from DescribePrefixLists, got %v", got)
+	}
+}
+
+func TestUnitEcsPrefixListReadPropagatesListAPIErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		status  int
+		code    string
+		message string
+	}{
+		{name: "region_not_found_404", status: http.StatusNotFound, code: "InvalidRegionId.NotFound", message: "The specified region is not found."},
+		{name: "message_contains_notfound", status: http.StatusBadRequest, code: "InvalidParameter", message: "something NotFound in request"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := ecsSnapshotTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				switch r.Form.Get("Action") {
+				case "DescribePrefixListAttributes":
+					prefixListWriteJSON(t, w, map[string]interface{}{
+						"PrefixListId":   "pl-read",
+						"AddressFamily":  "IPv4",
+						"MaxEntries":     3,
+						"PrefixListName": "tf-test-read",
+					})
+				case "DescribePrefixLists":
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(tc.status)
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{
+						"Code":      tc.code,
+						"Message":   tc.message,
+						"RequestId": "req-err",
+					}); err != nil {
+						t.Error(err)
+					}
+				default:
+					t.Errorf("unexpected action %s", r.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			})
+
+			r := resourceEcsPrefixList()
+			r.Timeouts = &schema.ResourceTimeout{Read: schema.DefaultTimeout(time.Minute)}
+			d := r.Data(nil)
+			d.SetId("pl-read")
+			if err := r.Read(d, client); err == nil {
+				t.Fatalf("Read must propagate the DescribePrefixLists API error (%s), got nil", tc.code)
+			}
+			if d.Id() != "pl-read" {
+				t.Fatalf("Read must keep the resource ID on list API error, got %q", d.Id())
+			}
+			if got := d.Get("resource_group_id"); got != "" {
+				t.Fatalf("Read must not set resource_group_id on list API error, got %v", got)
+			}
+		})
+	}
+}
+
+func TestUnitEcsPrefixListReadDeductsListLookupBudget(t *testing.T) {
+	var listCalls int32
+	client := ecsSnapshotTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribePrefixListAttributes":
+			time.Sleep(50 * time.Millisecond)
+			prefixListWriteJSON(t, w, map[string]interface{}{
+				"PrefixListId":   "pl-slow",
+				"AddressFamily":  "IPv4",
+				"MaxEntries":     3,
+				"PrefixListName": "tf-test-slow",
+			})
+		case "DescribePrefixLists":
+			atomic.AddInt32(&listCalls, 1)
+			prefixListWriteJSON(t, w, map[string]interface{}{"RequestId": "req-list"})
+		default:
+			t.Errorf("unexpected action %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+
+	r := resourceEcsPrefixList()
+	r.Timeouts = &schema.ResourceTimeout{Read: schema.DefaultTimeout(20 * time.Millisecond)}
+	d := r.Data(nil)
+	d.SetId("pl-slow")
+	if err := r.Read(d, client); err == nil {
+		t.Fatalf("Read must fail once the read timeout budget is exhausted")
+	}
+	if got := atomic.LoadInt32(&listCalls); got != 0 {
+		t.Fatalf("Read must skip DescribePrefixLists after the read timeout is exhausted, calls=%d", got)
+	}
 }

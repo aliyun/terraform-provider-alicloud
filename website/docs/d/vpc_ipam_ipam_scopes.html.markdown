@@ -56,7 +56,7 @@ The following arguments are supported:
 * `ipam_id` - (Optional, String) The id of the Ipam instance.
 * `ipam_scope_id` - (Optional, String) The first ID of the resource.
 * `ipam_scope_name` - (Optional, String) The name of the resource.
-* `ipam_scope_type` - (Optional, String) IPAM scope of action type:**private**.> Currently, only the role scope of the private network is supported.
+* `ipam_scope_type` - (Optional, String) IPAM scope of action type. Valid values: `private`. Currently, only the role scope of the private network is supported.
 * `resource_group_id` - (Optional, String) The ID of the resource group.
 * `tags` - (Optional, Map) The tag of the resource.
 * `ids` - (Optional, Computed, List) A list of Ipam Scope IDs.
@@ -82,7 +82,7 @@ The scopes supports the following attributes:
 * `ipam_scope_description` - (String) The description of the IPAM's scope of action.It must be 2 to 256 characters in length and must start with a lowercase letter, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
 * `ipam_scope_id` - (String) The first ID of the resource.
 * `ipam_scope_name` - (String) The name of the resource.
-* `ipam_scope_type` - (String) IPAM scope of action type:**private**.> Currently, only the role scope of the private network is supported.
+* `ipam_scope_type` - (String) IPAM scope of action type. Valid values: `private`. Currently, only the role scope of the private network is supported.
 * `resource_group_id` - (String) The ID of the resource group.
 * `status` - (String) The status of the resource.
 * `tags` - (Map) The tag of the resource.

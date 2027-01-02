@@ -1,6 +1,7 @@
 package alb
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -266,6 +267,61 @@ func (s *AlbServiceV2) SetResourceTags(d *schema.ResourceData, resourceType stri
 		}
 	}
 
+	return nil
+}
+
+func (s *AlbServiceV2) SetResourceTagsWithContext(opCtx context.Context, deadline time.Time, d *schema.ResourceData, resourceType string) error {
+	if !d.HasChange("tags") {
+		return nil
+	}
+
+	added, removed := tags.ParsingTags(d)
+	removedTagKeys := make([]string, 0)
+	for _, v := range removed {
+		if !tags.IgnoredTags(v, "") {
+			removedTagKeys = append(removedTagKeys, v)
+		}
+	}
+	if len(removedTagKeys) > 0 {
+		action := "UnTagResources"
+		request := map[string]interface{}{
+			"ResourceId.1": d.Id(),
+			"ResourceType": resourceType,
+		}
+		for i, key := range removedTagKeys {
+			request[fmt.Sprintf("TagKey.%d", i+1)] = key
+		}
+		policy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "OperationFailed.ResourceGroupStatusCheckFail", "IdempotenceProcessing")
+		response, err := helper.RetryWithPolicy(opCtx, s.client.GetRetryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
+			return s.client.RpcPostWithContext(opCtx, "Alb", "2020-06-16", action, map[string]interface{}{}, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+
+	if len(added) > 0 {
+		action := "TagResources"
+		request := map[string]interface{}{
+			"ResourceId.1": d.Id(),
+			"ResourceType": resourceType,
+		}
+		count := 1
+		for key, value := range added {
+			request[fmt.Sprintf("Tag.%d.Key", count)] = key
+			request[fmt.Sprintf("Tag.%d.Value", count)] = value
+			count++
+		}
+		policy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "OperationFailed.ResourceGroupStatusCheckFail", "IdempotenceProcessing")
+		response, err := helper.RetryWithPolicy(opCtx, s.client.GetRetryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
+			return s.client.RpcPostWithContext(opCtx, "Alb", "2020-06-16", action, map[string]interface{}{}, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
 	return nil
 }
 
@@ -614,6 +670,30 @@ func (s *AlbServiceV2) DescribeAlbServerGroup(id string) (object map[string]inte
 
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }
+
+func (s *AlbServiceV2) DescribeAlbServerGroupWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	request := map[string]interface{}{"ServerGroupIds.1": id}
+	query := make(map[string]interface{})
+	action := "ListServerGroups"
+	deadline, _ := ctx.Deadline()
+	response, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(ctx, "Alb", "2020-06-16", action, query, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	v, err := jsonpath.Get("$.ServerGroups[*]", response)
+	if err != nil || len(v.([]interface{})) == 0 {
+		return object, errs.WrapErrorf(errs.NotFoundErr("ServerGroup", id), errs.NotFoundMsg, response)
+	}
+	if v.([]interface{})[0].(map[string]interface{})["ServerGroupId"] == nil {
+		return object, errs.WrapErrorf(errs.NotFoundErr("ServerGroup", id), errs.NotFoundMsg, response)
+	}
+	return v.([]interface{})[0].(map[string]interface{}), nil
+}
+
 func (s *AlbServiceV2) DescribeServerGroupListServerGroupServers(id string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
@@ -670,8 +750,50 @@ func (s *AlbServiceV2) DescribeServerGroupListServerGroupServers(id string) (obj
 	return response, nil
 }
 
+func (s *AlbServiceV2) DescribeServerGroupListServerGroupServersWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	request := map[string]interface{}{"ServerGroupId": id}
+	query := make(map[string]interface{})
+	action := "ListServerGroupServers"
+	deadline, _ := ctx.Deadline()
+	var allServers []interface{}
+	var finalResponse map[string]interface{}
+	for {
+		response, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(ctx, "Alb", "2020-06-16", action, query, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"ResourceNotFound.ServerGroup"}) {
+				return object, errs.WrapErrorf(errs.NotFoundErr("ServerGroup", id), errs.NotFoundMsg, response)
+			}
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		finalResponse = response
+		if servers, ok := response["Servers"].([]interface{}); ok {
+			allServers = append(allServers, servers...)
+		}
+		if nextToken, ok := response["NextToken"].(string); ok && nextToken != "" {
+			request["NextToken"] = nextToken
+		} else {
+			break
+		}
+	}
+	if finalResponse != nil {
+		finalResponse["Servers"] = allServers
+		return finalResponse, nil
+	}
+	return nil, nil
+}
+
 func (s *AlbServiceV2) AlbServerGroupStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
 	return s.AlbServerGroupStateRefreshFuncWithApi(id, field, failStates, s.DescribeAlbServerGroup)
+}
+
+func (s *AlbServiceV2) AlbServerGroupStateRefreshFuncWithContext(ctx context.Context, id string, field string, failStates []string) retry.StateRefreshFunc {
+	return s.AlbServerGroupStateRefreshFuncWithApi(id, field, failStates, func(id string) (map[string]interface{}, error) {
+		return s.DescribeAlbServerGroupWithContext(ctx, id)
+	})
 }
 
 func (s *AlbServiceV2) AlbServerGroupStateRefreshFuncWithApi(id string, field string, failStates []string, call func(id string) (map[string]interface{}, error)) retry.StateRefreshFunc {

@@ -12,7 +12,7 @@ Provides a Log Service (SLS) Service resource.
 
 Log Service (SLS) is enabled once per Alibaba Cloud account. Creating this resource activates Log Service for the current account, and `enabled` and `status` report the live service status returned by the service status API.
 
--> **NOTE:** Available since v待确认.
+-> **NOTE:** Available since v1.295.0.
 
 -> **NOTE:** Log Service cannot be disabled through the published API. Destroying this resource only removes it from the Terraform state; Log Service remains enabled for the account.
 

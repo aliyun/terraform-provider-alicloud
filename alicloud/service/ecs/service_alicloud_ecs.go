@@ -2652,6 +2652,56 @@ func (s *Service) DescribeEcsPrefixList(id string) (object map[string]interface{
 	return object, nil
 }
 
+func (s *Service) DescribeEcsPrefixListResourceGroupId(id string, timeout time.Duration) (string, error) {
+	action := "DescribePrefixLists"
+	request := map[string]interface{}{
+		"RegionId":   s.client.RegionId,
+		"MaxResults": helper.PageSizeLarge,
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	var response map[string]interface{}
+	var err error
+	lastToken := ""
+	for page := 0; page < 100; page++ {
+		response, err = helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return s.client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return "", tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
+		}
+		resp, err := jsonpath.Get("$.PrefixLists.PrefixList", response)
+		if err != nil {
+			return "", tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.PrefixLists.PrefixList", response)
+		}
+		result, ok := resp.([]interface{})
+		if !ok {
+			return "", tferrs.WrapErrorf(tferrs.Error("unexpected DescribePrefixLists response: PrefixLists.PrefixList is not a list"), tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
+		}
+		for _, v := range result {
+			item := v.(map[string]interface{})
+			if fmt.Sprint(item["PrefixListId"]) == id {
+				resourceGroupId, ok := item["ResourceGroupId"]
+				if !ok || resourceGroupId == nil {
+					return "", nil
+				}
+				return fmt.Sprint(resourceGroupId), nil
+			}
+		}
+		nextToken, _ := response["NextToken"].(string)
+		if nextToken == "" {
+			break
+		}
+		if nextToken == lastToken {
+			return "", tferrs.WrapErrorf(tferrs.Error("DescribePrefixLists returned a repeated NextToken"), tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
+		}
+		lastToken = nextToken
+		request["NextToken"] = nextToken
+	}
+	return "", tferrs.WrapErrorf(tferrs.NotFoundErr("ECS:PrefixList", id), tferrs.NotFoundMsg, tferrs.ProviderERROR, fmt.Sprint(response["RequestId"]))
+}
+
 func (s *Service) DescribeEcsStorageCapacityUnit(id string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	client := s.client
@@ -3323,43 +3373,89 @@ func (s *Service) DescribeEcsInstanceVmSetStatus(id string) (objects []map[strin
 	return objects, nil
 }
 
+const (
+	ecsActivationDescribeMaxResults = 50
+	ecsActivationDescribeMaxPages   = 100
+)
+
 func (s *Service) DescribeEcsActivation(id string) (object map[string]interface{}, err error) {
-	var response map[string]interface{}
-	client := s.client
+	return s.describeEcsActivationById(context.Background(), id, 5*time.Minute)
+}
+
+// DescribeEcsActivationWithContext reads one activation within the caller's
+// operation context and remaining budget instead of the legacy fixed retry
+// window, so state waits and post-write refreshes stay inside the single CRUD
+// deadline.
+func (s *Service) DescribeEcsActivationWithContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
+	return s.describeEcsActivationById(ctx, id, timeout)
+}
+
+// describeEcsActivationById selects the activation by primary key inside each
+// returned page and follows NextToken: the public API does not guarantee that
+// the ActivationId filter always reduces the collection to the requested object,
+// so a target that is not the first item must not be reported as NotFound.
+func (s *Service) describeEcsActivationById(ctx context.Context, id string, timeout time.Duration) (map[string]interface{}, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	opCtx := ctx
+	var cancel context.CancelFunc
+	if timeout > 0 {
+		opCtx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
 	action := "DescribeActivations"
 	request := map[string]interface{}{
 		"RegionId":     s.client.RegionId,
 		"ActivationId": id,
+		"MaxResults":   ecsActivationDescribeMaxResults,
 	}
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, true)
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+	seenTokens := map[string]struct{}{}
+	for page := 0; page < ecsActivationDescribeMaxPages; page++ {
+		response, err := helper.RetryWithPolicy(opCtx, 0, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			if ctxErr := opCtx.Err(); ctxErr != nil {
+				return nil, ctxErr
 			}
-			return retry.NonRetryableError(err)
+			return s.client.RpcPostWithContext(opCtx, "Ecs", "2014-05-26", action, nil, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			return nil, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
 		}
-		return nil
-	})
-	logs.AddDebug(action, response, request)
-	if err != nil {
-		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
+		object, nextToken, err := selectEcsActivationFromPage(response, id)
+		if err != nil {
+			return nil, err
+		}
+		if object != nil {
+			return object, nil
+		}
+		if nextToken == "" {
+			return nil, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
+		}
+		// An unfinished or looping traversal proves nothing about existence:
+		// report it as an error instead of letting Read clear a live object's ID.
+		if _, duplicated := seenTokens[nextToken]; duplicated {
+			return nil, fmt.Errorf("DescribeActivations returned repeated NextToken %q while looking for activation %q", nextToken, id)
+		}
+		seenTokens[nextToken] = struct{}{}
+		request["NextToken"] = nextToken
 	}
+	return nil, fmt.Errorf("DescribeActivations exceeded %d pages while looking for activation %q", ecsActivationDescribeMaxPages, id)
+}
+
+func selectEcsActivationFromPage(response map[string]interface{}, id string) (map[string]interface{}, string, error) {
 	v, err := jsonpath.Get("$.ActivationList", response)
 	if err != nil {
-		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.ActivationList", response)
+		return nil, "", tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.ActivationList", response)
 	}
-	if len(v.([]interface{})) < 1 {
-		return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
-	} else {
-		if fmt.Sprint(v.([]interface{})[0].(map[string]interface{})["ActivationId"]) != id {
-			return object, tferrs.WrapErrorf(tferrs.NotFoundErr("ECS", id), tferrs.NotFoundWithResponse, response)
+	for _, item := range v.([]interface{}) {
+		object := item.(map[string]interface{})
+		if fmt.Sprint(object["ActivationId"]) == id {
+			return object, "", nil
 		}
 	}
-	object = v.([]interface{})[0].(map[string]interface{})
-	return object, nil
+	nextToken, _ := response["NextToken"].(string)
+	return nil, nextToken, nil
 }
 
 func (s *Service) DescribeInstanceMaintenanceAttribute(id string) (object map[string]interface{}, err error) {

@@ -1365,4 +1365,601 @@ EOF
 `, name)
 }
 
+func TestAccAliCloudDdosCooDomainResource_governanceProtection(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ddoscoo_domain_resource.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooDomainResourceGovernanceMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ddoscoo.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeDdosCooDomainResource")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	domain := fmt.Sprintf("tf-testacc%d.alibaba.com", rand)
+	name := fmt.Sprintf("tf-testacc%sddoscoodomainresource%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosCooDomainResourceBasicDependenceGovernance)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"domain":       domain,
+					"instance_ids": []string{"${data.alicloud_ddoscoo_instances.default.ids.0}"},
+					"real_servers": []string{"1.1.1.1", "2.2.2.2"},
+					"rs_type":      0,
+					"proxy_types": []map[string]interface{}{
+						{
+							"proxy_ports": []string{"80"},
+							"proxy_type":  "http",
+						},
+						{
+							"proxy_ports": []string{"443"},
+							"proxy_type":  "https",
+						},
+					},
+					"ai_rule_enable":       1,
+					"area_block":           []string{"CN-310000"},
+					"area_block_enable":    1,
+					"bw_list_enable":       1,
+					"cc_enable":            1,
+					"downstream_keepalive": 60,
+					"http2_enable":         1,
+					"https_ext":            "{\\\"Http2\\\":0,\\\"Http2https\\\":0,\\\"Https2http\\\":0}",
+					"l7_rs_policy": []map[string]interface{}{
+						{
+							"proxy_mode": "rr",
+							"attributes": []map[string]interface{}{
+								{
+									"real_server":     "1.1.1.1",
+									"weight":          80,
+									"connect_timeout": 4,
+									"fail_timeout":    20,
+									"max_fails":       2,
+									"mode":            "active",
+									"read_timeout":    150,
+									"send_timeout":    160,
+								},
+								{
+									"real_server":     "2.2.2.2",
+									"weight":          60,
+									"connect_timeout": 6,
+									"fail_timeout":    15,
+									"max_fails":       4,
+									"mode":            "backup",
+									"read_timeout":    180,
+									"send_timeout":    140,
+								},
+							},
+						},
+					},
+					"precise_access_enable": 1,
+					"upstream_keepalive": []map[string]interface{}{
+						{
+							"enabled":            true,
+							"keepalive_requests": 1000,
+							"keepalive_timeout":  30,
+						},
+					},
+					"upstream_retry": 1,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"domain":                                  domain,
+						"instance_ids.#":                          "1",
+						"real_servers.#":                          "2",
+						"rs_type":                                 "0",
+						"proxy_types.#":                           "2",
+						"ai_rule_enable":                          "1",
+						"area_block.#":                            "1",
+						"area_block_enable":                       "1",
+						"bw_list_enable":                          "1",
+						"cc_enable":                               "1",
+						"downstream_keepalive":                    "60",
+						"http2_enable":                            "1",
+						"https_ext":                               acctest.CHECKSET,
+						"l7_rs_policy.#":                          "1",
+						"l7_rs_policy.0.proxy_mode":               "rr",
+						"l7_rs_policy.0.attributes.#":             "2",
+						"precise_access_enable":                   "1",
+						"upstream_keepalive.#":                    "1",
+						"upstream_keepalive.0.enabled":            "true",
+						"upstream_keepalive.0.keepalive_requests": "1000",
+						"upstream_keepalive.0.keepalive_timeout":  "30",
+						"upstream_retry":                          "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "l7_rs_policy.0.attributes.*", map[string]string{
+						"real_server":     "1.1.1.1",
+						"weight":          "80",
+						"connect_timeout": "4",
+						"fail_timeout":    "20",
+						"max_fails":       "2",
+						"mode":            "active",
+						"read_timeout":    "150",
+						"send_timeout":    "160",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "l7_rs_policy.0.attributes.*", map[string]string{
+						"real_server":     "2.2.2.2",
+						"weight":          "60",
+						"connect_timeout": "6",
+						"fail_timeout":    "15",
+						"max_fails":       "4",
+						"mode":            "backup",
+						"read_timeout":    "180",
+						"send_timeout":    "140",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ai_rule_enable":       0,
+					"area_block":           []string{"OVERSEAS-US"},
+					"area_block_enable":    0,
+					"bw_list_enable":       0,
+					"cc_enable":            0,
+					"downstream_keepalive": 120,
+					"http2_enable":         0,
+					"l7_rs_policy": []map[string]interface{}{
+						{
+							"proxy_mode": "ip_hash",
+							"attributes": []map[string]interface{}{
+								{
+									"real_server":     "1.1.1.1",
+									"weight":          50,
+									"connect_timeout": 8,
+									"fail_timeout":    30,
+									"max_fails":       5,
+									"mode":            "backup",
+									"read_timeout":    200,
+									"send_timeout":    220,
+								},
+								{
+									"real_server":     "2.2.2.2",
+									"weight":          70,
+									"connect_timeout": 3,
+									"fail_timeout":    12,
+									"max_fails":       2,
+									"mode":            "active",
+									"read_timeout":    90,
+									"send_timeout":    100,
+								},
+							},
+						},
+					},
+					"precise_access_enable": 0,
+					"upstream_keepalive": []map[string]interface{}{
+						{
+							"enabled":            false,
+							"keepalive_requests": 1000,
+							"keepalive_timeout":  25,
+						},
+					},
+					"upstream_retry": 0,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ai_rule_enable":                          "0",
+						"area_block.#":                            "1",
+						"area_block_enable":                       "0",
+						"bw_list_enable":                          "0",
+						"cc_enable":                               "0",
+						"downstream_keepalive":                    "120",
+						"http2_enable":                            "0",
+						"l7_rs_policy.#":                          "1",
+						"l7_rs_policy.0.proxy_mode":               "ip_hash",
+						"l7_rs_policy.0.attributes.#":             "2",
+						"precise_access_enable":                   "0",
+						"upstream_keepalive.#":                    "1",
+						"upstream_keepalive.0.enabled":            "false",
+						"upstream_keepalive.0.keepalive_requests": "1000",
+						"upstream_keepalive.0.keepalive_timeout":  "25",
+						"upstream_retry":                          "0",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "l7_rs_policy.0.attributes.*", map[string]string{
+						"real_server":     "1.1.1.1",
+						"weight":          "50",
+						"connect_timeout": "8",
+						"fail_timeout":    "30",
+						"max_fails":       "5",
+						"mode":            "backup",
+						"read_timeout":    "200",
+						"send_timeout":    "220",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "l7_rs_policy.0.attributes.*", map[string]string{
+						"real_server":     "2.2.2.2",
+						"weight":          "70",
+						"connect_timeout": "3",
+						"fail_timeout":    "12",
+						"max_fails":       "2",
+						"mode":            "active",
+						"read_timeout":    "90",
+						"send_timeout":    "100",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"http2_enable": 1,
+					"https_ext":    "{\\\"Http2\\\":0,\\\"Http2https\\\":0,\\\"Https2http\\\":0}",
+					"upstream_keepalive": []map[string]interface{}{
+						{
+							"enabled":            true,
+							"keepalive_requests": 500,
+							"keepalive_timeout":  25,
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"http2_enable":                            "1",
+						"https_ext":                               acctest.CHECKSET,
+						"upstream_keepalive.0.enabled":            "true",
+						"upstream_keepalive.0.keepalive_requests": "500",
+						"upstream_keepalive.0.keepalive_timeout":  "25",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"area_block": []string{},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"area_block.#": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudDdosCooDomainResource_governanceSingleField(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ddoscoo_domain_resource.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooDomainResourceGovernanceMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ddoscoo.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeDdosCooDomainResource")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	domain := fmt.Sprintf("tf-testacc%d-single.alibaba.com", rand)
+	name := fmt.Sprintf("tf-testacc%sddoscoodomainsingle%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosCooDomainResourceBasicDependenceGovernance)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"domain":       domain,
+					"instance_ids": []string{"${data.alicloud_ddoscoo_instances.default.ids.0}"},
+					"real_servers": []string{"1.1.1.1"},
+					"rs_type":      0,
+					"proxy_types": []map[string]interface{}{
+						{
+							"proxy_ports": []string{"80"},
+							"proxy_type":  "http",
+						},
+					},
+					"downstream_keepalive": 60,
+					"upstream_retry":       1,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"domain":               domain,
+						"instance_ids.#":       "1",
+						"real_servers.#":       "1",
+						"upstream_retry":       "1",
+						"downstream_keepalive": "60",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"downstream_keepalive": 120,
+					"upstream_retry":       0,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"upstream_retry":       "0",
+						"downstream_keepalive": "120",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudDdosCooDomainResource_governanceAccountFeatures(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ddoscoo_domain_resource.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooDomainResourceGovernanceMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ddoscoo.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeDdosCooDomainResource")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	domain := fmt.Sprintf("tf-testacc%d-feature.alibaba.com", rand)
+	name := fmt.Sprintf("tf-testacc%sddoscoodomainfeature%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosCooDomainResourceBasicDependenceGovernance)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+			// ModifyWebAccessMode and full log analysis require account entitlements.
+			acctest.PreCheckWithEnvVariable(t, "ENABLE_DDOSCOO_ACCOUNT_FEATURES")
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"domain":       domain,
+					"instance_ids": []string{"${data.alicloud_ddoscoo_instances.default.ids.0}"},
+					"real_servers": []string{"1.1.1.1"},
+					"rs_type":      0,
+					"proxy_types": []map[string]interface{}{
+						{
+							"proxy_ports": []string{"80"},
+							"proxy_type":  "http",
+						},
+					},
+					"access_mode":           0,
+					"web_access_log_enable": 1,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"domain":                domain,
+						"instance_ids.#":        "1",
+						"real_servers.#":        "1",
+						"rs_type":               "0",
+						"proxy_types.#":         "1",
+						"access_mode":           "0",
+						"web_access_log_enable": "1",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"access_mode":           2,
+					"web_access_log_enable": 0,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"access_mode":           "2",
+						"web_access_log_enable": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudDdosCooDomainResource_governanceCnameReuse(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_ddoscoo_domain_resource.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudDdosCooDomainResourceGovernanceCnameReuseMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ddoscoo.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeDdosCooDomainResource")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfacc%d", rand)
+	domain := fmt.Sprintf("tf-testacc%d-main.alibaba.com", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudDdosCooDomainResourceBasicDependenceGovernanceCnameReuse)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"ap-southeast-1"})
+			acctest.PreCheck(t)
+			acctest.PreCheckPrePaidResources(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"domain":       domain,
+					"instance_ids": []string{"${data.alicloud_ddoscoo_instances.default.ids.0}"},
+					"real_servers": []string{"1.1.1.1"},
+					"rs_type":      0,
+					"proxy_types": []map[string]interface{}{
+						{
+							"proxy_ports": []string{"80"},
+							"proxy_type":  "http",
+						},
+						{
+							"proxy_ports": []string{"443"},
+							"proxy_type":  "https",
+						},
+					},
+					"cname_reuse": []map[string]interface{}{
+						{
+							"enable": 1,
+							"cname":  "${alicloud_ddoscoo_domain_resource.ref1.cname}",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"domain":               domain,
+						"instance_ids.#":       "1",
+						"real_servers.#":       "1",
+						"rs_type":              "0",
+						"proxy_types.#":        "2",
+						"cname_reuse.#":        "1",
+						"cname_reuse.0.enable": "1",
+						"cname_reuse.0.cname":  acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "cname_reuse.0.cname", "alicloud_ddoscoo_domain_resource.ref1", "cname"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"cname_reuse": []map[string]interface{}{
+						{
+							"enable": 1,
+							"cname":  "${alicloud_ddoscoo_domain_resource.ref2.cname}",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"cname_reuse.#":        "1",
+						"cname_reuse.0.enable": "1",
+						"cname_reuse.0.cname":  acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "cname_reuse.0.cname", "alicloud_ddoscoo_domain_resource.ref2", "cname"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"cname_reuse": []map[string]interface{}{
+						{
+							"enable": 0,
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"cname_reuse.#":        "1",
+						"cname_reuse.0.enable": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+var AliCloudDdosCooDomainResourceGovernanceMap = map[string]string{
+	"cname": acctest.CHECKSET,
+}
+
+func AliCloudDdosCooDomainResourceBasicDependenceGovernance(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+data "alicloud_ddoscoo_instances" "default" {
+}
+`, name)
+}
+
+var AliCloudDdosCooDomainResourceGovernanceCnameReuseMap = map[string]string{
+	"cname": acctest.CHECKSET,
+}
+
+func AliCloudDdosCooDomainResourceBasicDependenceGovernanceCnameReuse(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+data "alicloud_ddoscoo_instances" "default" {
+}
+
+resource "alicloud_ddoscoo_domain_resource" "ref1" {
+  domain       = "%s-ref1.alibaba.com"
+  instance_ids = ["${data.alicloud_ddoscoo_instances.default.ids.0}"]
+  real_servers = ["1.1.1.1"]
+  rs_type      = 0
+  proxy_types {
+    proxy_ports = ["80"]
+    proxy_type  = "http"
+  }
+  proxy_types {
+    proxy_ports = ["443"]
+    proxy_type  = "https"
+  }
+}
+
+resource "alicloud_ddoscoo_domain_resource" "ref2" {
+  domain       = "%s-ref2.alibaba.com"
+  instance_ids = ["${data.alicloud_ddoscoo_instances.default.ids.0}"]
+  real_servers = ["1.1.1.1"]
+  rs_type      = 0
+  proxy_types {
+    proxy_ports = ["80"]
+    proxy_type  = "http"
+  }
+  proxy_types {
+    proxy_ports = ["443"]
+    proxy_type  = "https"
+  }
+}
+`, name, name, name)
+}
+
 // Test DdosCoo DomainResource. <<< Resource test cases, automatically generated.

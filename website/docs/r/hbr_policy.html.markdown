@@ -65,7 +65,7 @@ The following arguments are supported:
 
 * `policy_description` - (Optional, String) The policy description.
 * `policy_name` - (Optional, String) Policy Name
-* `policy_type` - (Optional, ForceNew, Computed, String, Available since v1.243.0) The policy type. The UDM_ECS_ONLY and STANDARD types are supported. The policy with PolicyType = UDM_ECS_ONLY can only be used for ECS instances. The policy with PolicyType = STANDARD can only be used for data sources other than ECS instances.
+* `policy_type` - (Optional, ForceNew, Computed, String, Available since v1.243.0) The policy type. Valid values: `UDM_ECS_ONLY`, `STANDARD`. The policy with PolicyType = UDM_ECS_ONLY can only be used for ECS instances. The policy with PolicyType = STANDARD can only be used for data sources other than ECS instances.
 * `rules` - (Optional, List) A list of policy rules See [`rules`](#rules) below.
 
 ---
@@ -95,7 +95,7 @@ The rules supports the following:
 
 The rules-data_source_filters supports the following:
 
-* `source_type` - (Optional, String, Available since v1.268.0) The data source type. Value range: UDM_ECS: indicates that the ECS machine is backed up. This data source type is supported only when PolicyType is set to UDM_ECS_ONLY. OSS: indicates an OSS backup. This data source type is supported only when the PolicyType value is STANDARD. NAS: indicates an Alibaba Cloud NAS backup. This data source type is supported only when the PolicyType value is STANDARD. ECS_FILE: indicates an ECS file backup. This data source type is supported only when the PolicyType value is STANDARD. OTS: indicates the Tablestore backup. This data source type is supported only when the PolicyType value is STANDARD.
+* `source_type` - (Optional, String, Available since v1.268.0) The data source type. Valid values: `UDM_ECS`: indicates that the ECS machine is backed up. This data source type is supported only when PolicyType is set to `UDM_ECS_ONLY`. `OSS`: indicates an OSS backup. This data source type is supported only when the PolicyType value is `STANDARD`. `NAS`: indicates an Alibaba Cloud NAS backup. This data source type is supported only when the PolicyType value is `STANDARD`. `ECS_FILE`: indicates an ECS file backup. This data source type is supported only when the PolicyType value is `STANDARD`. `OTS`: indicates the Tablestore backup. This data source type is supported only when the PolicyType value is `STANDARD`.
 
 ---
 

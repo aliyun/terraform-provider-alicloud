@@ -25,6 +25,10 @@ type cenCrossAccountCreds struct {
 	utAK, utSK string
 	// testAK / testSK come from profile "TerraformTest" (account B — resource owner).
 	testAK, testSK string
+	// utAccountId / testAccountId are the primary account IDs resolved from the
+	// AK/SK pairs through STS, so assertions can compare against real identities
+	// instead of a provider-configured account_id.
+	utAccountId, testAccountId string
 }
 
 var sharedCENCrossAccountCreds cenCrossAccountCreds

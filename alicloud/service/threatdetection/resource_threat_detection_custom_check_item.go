@@ -60,20 +60,21 @@ type customCheckItemResource struct {
 }
 
 type customCheckItemResourceModel struct {
-	Id              types.String             `tfsdk:"id"`
-	Timeouts        frameworktimeouts.Value  `tfsdk:"timeouts"`
-	SectionIds      types.List               `tfsdk:"section_ids"`
-	Vendor          types.String             `tfsdk:"vendor"`
-	InstanceType    types.String             `tfsdk:"instance_type"`
-	InstanceSubType types.String             `tfsdk:"instance_sub_type"`
-	CheckShowName   types.String             `tfsdk:"check_show_name"`
-	RiskLevel       types.String             `tfsdk:"risk_level"`
-	Status          types.String             `tfsdk:"status"`
-	Remark          types.String             `tfsdk:"remark"`
-	CheckRule       customCheckItemJSONValue `tfsdk:"check_rule"`
-	Description     types.List               `tfsdk:"description"`
-	AssistInfo      types.List               `tfsdk:"assist_info"`
-	Solution        types.List               `tfsdk:"solution"`
+	Id                         types.String             `tfsdk:"id"`
+	Timeouts                   frameworktimeouts.Value  `tfsdk:"timeouts"`
+	SectionIds                 types.List               `tfsdk:"section_ids"`
+	Vendor                     types.String             `tfsdk:"vendor"`
+	InstanceType               types.String             `tfsdk:"instance_type"`
+	InstanceSubType            types.String             `tfsdk:"instance_sub_type"`
+	CheckShowName              types.String             `tfsdk:"check_show_name"`
+	RiskLevel                  types.String             `tfsdk:"risk_level"`
+	Status                     types.String             `tfsdk:"status"`
+	Remark                     types.String             `tfsdk:"remark"`
+	CheckRule                  customCheckItemJSONValue `tfsdk:"check_rule"`
+	Description                types.List               `tfsdk:"description"`
+	AssistInfo                 types.List               `tfsdk:"assist_info"`
+	Solution                   types.List               `tfsdk:"solution"`
+	ResourceDirectoryAccountId types.String             `tfsdk:"resource_directory_account_id"`
 }
 
 func customCheckItemTextObjectType() types.ObjectType {
@@ -209,6 +210,78 @@ func (v customCheckItemJSONValidator) ValidateString(ctx context.Context, req va
 	}
 }
 
+func customCheckItemParseResourceDirectoryAccountID(value string) (int64, error) {
+	accountId, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || accountId <= 0 {
+		return 0, fmt.Errorf("resource_directory_account_id must be a positive 64-bit integer in decimal notation, got %q", value)
+	}
+	if strconv.FormatInt(accountId, 10) != value {
+		return 0, fmt.Errorf("resource_directory_account_id must be a canonical decimal integer string (for example \"100\"), got %q", value)
+	}
+	return accountId, nil
+}
+
+func customCheckItemResourceDirectoryAccountID(model customCheckItemResourceModel) (int64, bool, diag.Diagnostics) {
+	var diags diag.Diagnostics
+	if model.ResourceDirectoryAccountId.IsNull() || model.ResourceDirectoryAccountId.IsUnknown() {
+		return 0, false, diags
+	}
+	accountId, err := customCheckItemParseResourceDirectoryAccountID(model.ResourceDirectoryAccountId.ValueString())
+	if err != nil {
+		diags.AddError("Invalid resource_directory_account_id", err.Error())
+		return 0, false, diags
+	}
+	return accountId, true, diags
+}
+
+func customCheckItemAccountScope(model customCheckItemResourceModel) ([]int64, diag.Diagnostics) {
+	accountId, configured, diags := customCheckItemResourceDirectoryAccountID(model)
+	if diags.HasError() || !configured {
+		return nil, diags
+	}
+	return []int64{accountId}, diags
+}
+
+type customCheckItemResourceDirectoryAccountIDValidator struct{}
+
+func (customCheckItemResourceDirectoryAccountIDValidator) Description(context.Context) string {
+	return "The value must be a positive canonical decimal 64-bit integer."
+}
+
+func (v customCheckItemResourceDirectoryAccountIDValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (customCheckItemResourceDirectoryAccountIDValidator) ValidateString(_ context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	if _, err := customCheckItemParseResourceDirectoryAccountID(req.ConfigValue.ValueString()); err != nil {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid resource_directory_account_id", err.Error())
+	}
+}
+
+func customCheckItemParseImportID(raw string) (string, string, bool, error) {
+	parts := strings.SplitN(raw, ":", 2)
+	expected := "expected `<id>` or `<id>:<resource_directory_account_id>`, got " + fmt.Sprintf("%q", raw)
+	if len(parts) == 1 && parts[0] == "" {
+		return "", "", false, fmt.Errorf("%s", expected)
+	}
+	if len(parts) == 2 && (parts[0] == "" || parts[1] == "") {
+		return "", "", false, fmt.Errorf("%s; both segments must be non-empty", expected)
+	}
+	if _, err := strconv.ParseInt(parts[0], 10, 64); err != nil {
+		return "", "", false, fmt.Errorf("invalid import ID %q: the resource id must be a decimal CheckId: %q", raw, parts[0])
+	}
+	if len(parts) == 1 {
+		return parts[0], "", false, nil
+	}
+	if _, err := customCheckItemParseResourceDirectoryAccountID(parts[1]); err != nil {
+		return "", "", false, fmt.Errorf("invalid import ID %q: %w", raw, err)
+	}
+	return parts[0], parts[1], true, nil
+}
+
 func (r *customCheckItemResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = customCheckItemTypeName
 }
@@ -300,6 +373,16 @@ func (r *customCheckItemResource) Schema(ctx context.Context, req resource.Schem
 					customCheckItemJSONValidator{},
 				},
 			},
+			"resource_directory_account_id": schema.StringAttribute{
+				Optional:    true,
+				Description: "The ID of the member account in the resource directory (Alibaba Cloud account). The provider sends it as `ResourceDirectoryAccountId` on `CreateCheckItem`, `UpdateCheckItem`, `ListCheckItems`, and `DeleteCheckItem` requests to create and manage the custom check item in a monitored member account scope. ListCheckItems does not return this value, so the configured value is kept in state; changing or removing this argument forces a new resource. You can call `DescribeMonitorAccounts` to query monitored member accounts. When omitted, the requests run in the current account without the `ResourceDirectoryAccountId` parameter.",
+				Validators: []validator.String{
+					customCheckItemResourceDirectoryAccountIDValidator{},
+				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
 		},
 	}
 }
@@ -352,7 +435,12 @@ func (r *customCheckItemResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 
-	object, diagnostics := customCheckItemWaitVisible(opCtx, service, id)
+	scope, scopeDiagnostics := customCheckItemAccountScope(plan)
+	resp.Diagnostics.Append(scopeDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	object, diagnostics := customCheckItemWaitVisible(opCtx, service, id, scope...)
 	resp.Diagnostics.Append(diagnostics...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -381,7 +469,12 @@ func (r *customCheckItemResource) Read(ctx context.Context, req resource.ReadReq
 		return
 	}
 
-	object, err := NewService(r.Meta()).DescribeCustomCheckItem(ctx, id)
+	scope, scopeDiagnostics := customCheckItemAccountScope(state)
+	resp.Diagnostics.Append(scopeDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	object, err := NewService(r.Meta()).DescribeCustomCheckItem(ctx, id, scope...)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling ListCheckItems", customCheckItemTypeName),
@@ -465,7 +558,12 @@ func (r *customCheckItemResource) Update(ctx context.Context, req resource.Updat
 		return
 	}
 
-	object, diagnostics := customCheckItemWaitVisible(opCtx, service, id)
+	scope, scopeDiagnostics := customCheckItemAccountScope(plan)
+	resp.Diagnostics.Append(scopeDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	object, diagnostics := customCheckItemWaitVisible(opCtx, service, id, scope...)
 	resp.Diagnostics.Append(diagnostics...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -494,8 +592,13 @@ func (r *customCheckItemResource) Delete(ctx context.Context, req resource.Delet
 	defer cancel()
 
 	id := state.Id.ValueString()
+	scope, scopeDiagnostics := customCheckItemAccountScope(state)
+	resp.Diagnostics.Append(scopeDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	service := NewService(r.Meta())
-	if err := service.DeleteCustomCheckItem(opCtx, id); err != nil {
+	if err := service.DeleteCustomCheckItem(opCtx, id, scope...); err != nil {
 		// The DeleteCheckItem error table documents CspmDeleteCheckCustomItemError
 		// as "the deleted custom check item does not exist", so it is the
 		// idempotent NotFound case; the delete wait still confirms absence.
@@ -507,11 +610,19 @@ func (r *customCheckItemResource) Delete(ctx context.Context, req resource.Delet
 			return
 		}
 	}
-	resp.Diagnostics.Append(customCheckItemWaitDeleted(opCtx, service, id)...)
+	resp.Diagnostics.Append(customCheckItemWaitDeleted(opCtx, service, id, scope...)...)
 }
 
 func (r *customCheckItemResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+	resourceId, accountId, hasAccountId, err := customCheckItemParseImportID(req.ID)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid import ID for "+customCheckItemTypeName, err.Error())
+		return
+	}
+	if hasAccountId {
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("resource_directory_account_id"), types.StringValue(accountId))...)
+	}
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(resourceId))...)
 }
 
 // customCheckItemWriteOutcomeUnknown reports whether a create error leaves the
@@ -554,6 +665,7 @@ func customCheckItemNullUnknown(model *customCheckItemResourceModel) {
 		&model.RiskLevel,
 		&model.Status,
 		&model.Remark,
+		&model.ResourceDirectoryAccountId,
 	} {
 		if attribute.IsUnknown() {
 			*attribute = types.StringNull()
@@ -574,10 +686,10 @@ func customCheckItemNullUnknown(model *customCheckItemResourceModel) {
 	}
 }
 
-func customCheckItemWaitVisible(ctx context.Context, service *Service, id string) (map[string]interface{}, diag.Diagnostics) {
+func customCheckItemWaitVisible(ctx context.Context, service *Service, id string, resourceDirectoryAccountId ...int64) (map[string]interface{}, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	refresh := func() (interface{}, string, error) {
-		object, err := service.DescribeCustomCheckItem(ctx, id)
+		object, err := service.DescribeCustomCheckItem(ctx, id, resourceDirectoryAccountId...)
 		if err != nil {
 			return nil, "", err
 		}
@@ -608,10 +720,10 @@ func customCheckItemWaitVisible(ctx context.Context, service *Service, id string
 	return object, diags
 }
 
-func customCheckItemWaitDeleted(ctx context.Context, service *Service, id string) diag.Diagnostics {
+func customCheckItemWaitDeleted(ctx context.Context, service *Service, id string, resourceDirectoryAccountId ...int64) diag.Diagnostics {
 	var diags diag.Diagnostics
 	refresh := func() (interface{}, string, error) {
-		object, err := service.DescribeCustomCheckItem(ctx, id)
+		object, err := service.DescribeCustomCheckItem(ctx, id, resourceDirectoryAccountId...)
 		if err != nil {
 			return nil, "", err
 		}
@@ -842,6 +954,14 @@ func customCheckItemCreateRequest(ctx context.Context, plan customCheckItemResou
 			request[key] = encoded
 		}
 	}
+	accountId, hasAccountId, accountDiags := customCheckItemResourceDirectoryAccountID(plan)
+	diags.Append(accountDiags...)
+	if diags.HasError() {
+		return nil, diags
+	}
+	if hasAccountId {
+		request["ResourceDirectoryAccountId"] = accountId
+	}
 	return request, diags
 }
 
@@ -886,6 +1006,14 @@ func customCheckItemUpdateRequest(ctx context.Context, plan, state customCheckIt
 		if !values[1].IsNull() && !values[1].IsUnknown() && len(values[1].Elements()) > 0 {
 			request[key] = customCheckItemEmptyTextJSON
 		}
+	}
+	accountId, hasAccountId, accountDiags := customCheckItemResourceDirectoryAccountID(plan)
+	diags.Append(accountDiags...)
+	if diags.HasError() {
+		return nil, diags
+	}
+	if hasAccountId {
+		request["ResourceDirectoryAccountId"] = accountId
 	}
 	return request, diags
 }
@@ -961,17 +1089,18 @@ func customCheckItemTextListFromObject(value interface{}) (types.List, diag.Diag
 func customCheckItemStateFromObject(object map[string]interface{}, prior *customCheckItemResourceModel) (customCheckItemResourceModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	state := customCheckItemResourceModel{
-		Id:              types.StringValue(customCheckItemIdString(object["CheckId"])),
-		Timeouts:        prior.Timeouts,
-		SectionIds:      customCheckItemSectionIdsFromObject(object, prior.SectionIds),
-		Vendor:          customCheckItemResponseString(object, "Vendor"),
-		InstanceType:    customCheckItemResponseString(object, "InstanceType"),
-		InstanceSubType: customCheckItemResponseString(object, "InstanceSubType"),
-		CheckShowName:   customCheckItemResponseString(object, "CheckShowName"),
-		RiskLevel:       customCheckItemResponseString(object, "RiskLevel"),
-		Status:          customCheckItemResponseString(object, "Status"),
-		Remark:          customCheckItemOptionalResponseString(object, "Remark"),
-		CheckRule:       customCheckItemJSONValue{StringValue: customCheckItemResponseString(object, "CheckRule")},
+		Id:                         types.StringValue(customCheckItemIdString(object["CheckId"])),
+		Timeouts:                   prior.Timeouts,
+		SectionIds:                 customCheckItemSectionIdsFromObject(object, prior.SectionIds),
+		Vendor:                     customCheckItemResponseString(object, "Vendor"),
+		InstanceType:               customCheckItemResponseString(object, "InstanceType"),
+		InstanceSubType:            customCheckItemResponseString(object, "InstanceSubType"),
+		CheckShowName:              customCheckItemResponseString(object, "CheckShowName"),
+		RiskLevel:                  customCheckItemResponseString(object, "RiskLevel"),
+		Status:                     customCheckItemResponseString(object, "Status"),
+		Remark:                     customCheckItemOptionalResponseString(object, "Remark"),
+		CheckRule:                  customCheckItemJSONValue{StringValue: customCheckItemResponseString(object, "CheckRule")},
+		ResourceDirectoryAccountId: prior.ResourceDirectoryAccountId,
 	}
 	var descriptionDiags, assistInfoDiags, solutionDiags diag.Diagnostics
 	state.Description, descriptionDiags = customCheckItemTextListFromObject(object["Description"])

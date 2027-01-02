@@ -70,7 +70,7 @@ The cert_infos supports the following attributes:
 * `cert_name` - (String) If You Enable HTTPS Here Certificate Name.
 * `ssl_pub` - (String) If You Enable HTTPS Here Key.
 * `cert_type` - (String) Certificate Type. Value Range: Upload: Certificate. CAS: Certificate Authority Certificate. Free: Free Certificate.
-* `ssl_protocol` - (String) Whether to Enable SSL Certificate. Valid Values: `on`, `off`.
+* `ssl_protocol` - (String) Whether to Enable SSL Certificate. Valid values: `on`, `off`.
 
 ---
 
@@ -78,7 +78,7 @@ The cert_infos supports the following attributes:
 
 The sources supports the following attributes:
 
-* `type` - (String) the Origin Server Type. Valid Values: `Ipaddr`: IP Source Station Domain: the Domain Name, See Extra Domain Quota OSS: OSS Bucket as a Source Station.
+* `type` - (String) the Origin Server Type. Valid values: `Ipaddr`: IP Source Station Domain: the Domain Name, See Extra Domain Quota OSS: OSS Bucket as a Source Station.
 * `content` - (String) The Back-to-Source Address.
 * `enabled` - (String) State.
 * `port` - (Int) Port.

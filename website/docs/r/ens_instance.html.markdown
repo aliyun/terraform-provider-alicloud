@@ -131,7 +131,7 @@ The following arguments are supported:
 * `payment_type` - (Required, String, Available since v1.208.0) Instance payment method. Since v1.230.0, you can modify `payment_type`. Optional values:
   - `Subscription`: prepaid, annual and monthly
   - `PayAsYouGo`: Pay by volume
-* `period` - (Optional, Int, Available since v1.208.0) The duration of the resource purchase. Value method:
+* `period` - (Optional, Int, Available since v1.208.0) The duration of the resource purchase. Valid values are:
   - If PeriodUnit is set to Day, Period can only be set to 3.
   - If PeriodUnit is set to Month, Period can be set to 1-9,12.
 * `period_unit` - (Optional, String, Available since v1.208.0) The unit of time for purchasing resources. Defaults to `Month`. Valid values:

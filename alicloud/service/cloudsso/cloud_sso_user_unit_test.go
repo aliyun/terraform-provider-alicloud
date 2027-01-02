@@ -504,15 +504,8 @@ type cloudSSOCapturedRequest struct {
 // the real RPC serialization without touching the cloud.
 func cloudSSOUserTestClient(t *testing.T, capture func(action string, form url.Values)) *tfclient.AliyunClient {
 	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			t.Errorf("parse cloudsso test request: %v", err)
-			http.Error(w, "bad form", http.StatusBadRequest)
-			return
-		}
-		action := r.Form.Get("Action")
-		capture(action, r.PostForm)
-		w.Header().Set("Content-Type", "application/json")
+	return newCloudSSOUserTestClient(t, func(action string, form url.Values) map[string]interface{} {
+		capture(action, form)
 		response := map[string]interface{}{"RequestId": "test-request-id"}
 		switch action {
 		case "GetUser":
@@ -528,10 +521,29 @@ func cloudSSOUserTestClient(t *testing.T, capture func(action string, form url.V
 			}
 		case "GetUserMFAAuthenticationSettings":
 			response["UserMFAAuthenticationSettings"] = "Enabled"
+		case "ListMFADevicesForUser":
+			response["MFADevices"] = []interface{}{}
 		case "ResetUserPassword":
 		default:
 			t.Errorf("unexpected cloudsso API action %q", action)
 		}
+		return response
+	})
+}
+
+func newCloudSSOUserTestClient(t *testing.T, handle func(action string, form url.Values) map[string]interface{}) *tfclient.AliyunClient {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse cloudsso test request: %v", err)
+			http.Error(w, "bad form", http.StatusBadRequest)
+			return
+		}
+		response := handle(r.Form.Get("Action"), r.PostForm)
+		if response == nil {
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(response); err != nil {
 			t.Errorf("encode cloudsso test response: %v", err)
 		}
@@ -778,7 +790,7 @@ func TestUnitAliCloudCloudSSOUserResetPasswordRequestMatrix(t *testing.T) {
 				switch req.action {
 				case "ResetUserPassword":
 					resetForms = append(resetForms, req.form)
-				case "GetUser", "GetUserMFAAuthenticationSettings":
+				case "GetUser", "GetUserMFAAuthenticationSettings", "ListMFADevicesForUser":
 				default:
 					t.Errorf("unexpected cloudsso API action %q", req.action)
 				}

@@ -312,7 +312,7 @@ Defaults to `1`.
   - `PostPaid`: pay-as-you-go
   - `PrePaid`: subscription
 * `instance_type` - (Optional, ForceNew, String) The instance type of the management node.
-* `period` - (Optional, ForceNew, Int) The duration of the resource purchase. The unit is specified by PeriodUnit. The parameter InstanceChargeType takes effect only when the value is PrePaid and is a required value. Once DedicatedHostId is specified, the value range cannot exceed the subscription duration of the DDH. Value range:
+* `period` - (Optional, ForceNew, Int) The duration of the resource purchase. The unit is specified by PeriodUnit. The parameter InstanceChargeType takes effect only when the value is PrePaid and is a required value. Once DedicatedHostId is specified, the value range cannot exceed the subscription duration of the DDH. Valid values:
   - When PeriodUnit = Week, the values of Period are 1, 2, 3, and 4.
   - When PeriodUnit = Month, the values of Period are 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 48, and 60.
 * `period_unit` - (Optional, ForceNew, String) The unit of duration of the year-to-month billing method. Defaults to `Month`. Value range:
@@ -480,8 +480,8 @@ The shared_storages supports the following:
 * `mount_target_domain` - (Optional, ForceNew, String) The mount point address of the mounted file system.
 * `nas_directory` - (Optional, ForceNew, String) The remote directory to which the mounted file system needs to be mounted.
 * `protocol_type` - (Optional, ForceNew, String) The protocol type of the mounted file system. Value range:
-  - NFS
-  - SMB
+  - `NFS`
+  - `SMB`
 
 ## Attributes Reference
 

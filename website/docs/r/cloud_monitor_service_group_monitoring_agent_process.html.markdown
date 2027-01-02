@@ -101,6 +101,7 @@ The alert_config supports the following:
 * `threshold` - (Required, String) The alert threshold.
 * `times` - (Required, String) The number of times for which the threshold can be consecutively exceeded.
 * `effective_interval` - (Optional, String) The time period during which the alert rule is effective.
+* `no_effective_interval` - (Optional, String, Available since v2.9.0) The time period during which the alert rule is inactive. Specify a time range in the `HH:MM-HH:MM` format, for example, `00:00-05:30`. The CreateGroupMonitoringAgentProcess and ModifyGroupMonitoringAgentProcess operations mark this parameter as deprecated; the provider keeps the configured value in state because this parameter is not returned by the API and must be manually configured after import. Use `effective_interval` to configure the active time period of the alert rule.
 * `silence_time` - (Optional, Int) The mute period during which new alert notifications are not sent even if the trigger conditions are met. Unit: seconds.
 * `webhook` - (Optional, String) The callback URL.
 * `target_list` - (Optional, Set) The alert triggers. See [`target_list`](#alert_config-target_list) below.

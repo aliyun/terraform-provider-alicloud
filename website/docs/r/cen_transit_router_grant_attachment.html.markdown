@@ -66,6 +66,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
+* `child_instance_owner_id` - (String, Available since v2.9.0) The ID of the Alibaba Cloud account (primary account) to which the network instance belongs. It is resolved from the identity of the credentials that manage this attachment, which must belong to the network instance owner.
 * `id` - The ID of the resource supplied above. The value is formulated as `<instance_type>:<instance_id>:<cen_owner_id>:<cen_id>`.
 
 ## Timeouts

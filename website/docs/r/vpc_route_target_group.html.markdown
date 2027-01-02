@@ -201,7 +201,7 @@ The route_target_member_list supports the following:
 
 * `member_id` - (Required, String) The instance ID of the route target member.
 * `member_type` - (Required, String) The instance type of the route target configuration. The following type is currently supported:
-  - GatewayLoadBalancerEndpoint.
+  - `GatewayLoadBalancerEndpoint`.
 * `weight` - (Required, Int) Sets the weight attribute for the current route target configuration.
 
 In active-standby mode, the weight can only be set to 0 or 100:

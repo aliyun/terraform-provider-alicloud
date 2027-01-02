@@ -22,7 +22,9 @@ For information about APIG Consumer Authorization Rule and how to use it, see [W
 
 ## Example Usage
 
-Basic Usage
+### Authorize a consumer group
+
+The following rule grants access to members of the group. The authentication policy checks the credentials on this route. For an individual grant instead, replace `consumer_group_id` in the rule with `consumer_id = alicloud_apig_consumer.default.id` and omit the group and membership. A separate direct grant on the same route would continue to authorize the consumer after removal from the group.
 
 ```terraform
 variable "name" {
@@ -71,7 +73,7 @@ resource "alicloud_apig_gateway" "default" {
 resource "alicloud_apig_http_api" "default" {
   http_api_name = "${var.name}api"
   protocols     = ["HTTP"]
-  type          = "Rest"
+  type          = "Http"
   description   = "http api for the consumer authorization rule example"
   base_path     = "/${var.name}"
 }
@@ -96,22 +98,49 @@ resource "alicloud_apig_route" "default" {
     methods         = ["GET"]
     ignore_uri_case = "false"
   }
+
+  deploy = true
 }
 
 resource "alicloud_apig_consumer" "default" {
   name         = "${var.name}consumer"
   description  = "consumer for the authorization rule example"
   gateway_type = "API"
+  enable       = true
 
   ak_sk_identity_configs {
     generate_mode = "System"
   }
 }
 
-resource "alicloud_apig_consumer_authorization_rule" "default" {
-  consumer_id        = alicloud_apig_consumer.default.id
+resource "alicloud_apig_consumer_group" "partners" {
+  name         = "${var.name}partners"
+  gateway_type = "API"
+}
+
+resource "alicloud_apig_consumer_group_consumer" "member" {
+  consumer_group_id = alicloud_apig_consumer_group.partners.id
+  consumer_id       = alicloud_apig_consumer.default.id
+}
+
+resource "alicloud_apig_policy" "auth" {
+  policy_name       = "${var.name}auth"
+  policy_class_name = "Authentication"
+  policy_config     = jsonencode({ authenticationType = "AkSk", enable = true })
+}
+
+resource "alicloud_apig_policy_attachment" "auth" {
+  policy_id            = alicloud_apig_policy.auth.id
+  gateway_id           = alicloud_apig_gateway.default.id
+  environment_id       = alicloud_apig_gateway.default.environments.0.environment_id
+  attach_resource_type = "GatewayRoute"
+  attach_resource_id   = alicloud_apig_route.default.route_id
+}
+
+resource "alicloud_apig_consumer_authorization_rule" "partners" {
+  consumer_group_id  = alicloud_apig_consumer_group.partners.id
   resource_type      = "HttpApiRoute"
-  resource_id        = alicloud_apig_route.default.route_id
+  resource_id        = alicloud_apig_policy_attachment.auth.attach_resource_id
   parent_resource_id = alicloud_apig_http_api.default.id
   environment_id     = alicloud_apig_gateway.default.environments.0.environment_id
   expire_mode        = "LongTerm"
@@ -122,7 +151,8 @@ resource "alicloud_apig_consumer_authorization_rule" "default" {
 
 The following arguments are supported:
 
-* `consumer_id` - (Required, ForceNew) The ID of the consumer that the authorization rule belongs to. Changes to this field trigger replacement.
+* `consumer_id` - (Optional, ForceNew) The ID of the individual consumer. Specify exactly one of `consumer_id` and `consumer_group_id`.
+* `consumer_group_id` - (Optional, ForceNew, Available since v2.9.0) The ID of the consumer group. The grant applies to its members. Changing the principal replaces the rule.
 * `resource_type` - (Required, ForceNew) The type of the authorized resource, such as `HttpApiRoute`. The deployed service currently rejects `HttpApi` even though the API enum lists it; authorize an HTTP API through one of its routes together with `parent_resource_id`. Changes to this field trigger replacement.
 * `resource_id` - (Required, ForceNew) The ID of the authorized resource; the ID prefix must match the resource type, for example an `hr-***` route ID for `HttpApiRoute`. Changes to this field trigger replacement.
 * `environment_id` - (Optional, Computed, ForceNew) The ID of the environment that the resource is authorized in. The value is also returned through the rule's environment info on refresh.
@@ -134,8 +164,8 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The resource ID in terraform of Consumer Authorization Rule. The value is formatted as `<consumer_id>:<consumer_authorization_rule_id>`.
-* `principal_type` - The principal type of the authorization rule, e.g. `Consumer`.
+* `id` - The resource ID in terraform of Consumer Authorization Rule. The format is `<consumer_id>:<consumer_authorization_rule_id>` for individual consumers and `group:<consumer_group_id>:<consumer_authorization_rule_id>` for groups.
+* `principal_type` - The principal type of the authorization rule, either `Consumer` or `ConsumerGroup`.
 * `expire_status` - The expiration status of the authorization rule.
 * `expire_timestamp` - (Number) The expiration time of the authorization rule, in milliseconds, stamped by the server. While only `LongTerm` is supported the server writes its own far-future timestamp, so the value cannot be set from the configuration and never triggers a replacement.
 * `deploy_status` - The deployment status of the API in the current environment.
@@ -159,6 +189,12 @@ APIG Consumer Authorization Rule can be imported using the id, e.g.
 $ terraform import alicloud_apig_consumer_authorization_rule.example <consumer_id>:<consumer_authorization_rule_id>
 ```
 
+For a consumer group, include the literal `group:` prefix.
+
+```shell
+$ terraform import alicloud_apig_consumer_authorization_rule.partners group:csg-example:acr-example
+```
+
 The post-import refresh recovers `environment_id`, `parent_resource_id` and `resources` from the `QueryConsumerAuthorizationRules` response, so a configuration that sets those ForceNew fields keeps the imported rule in place.
 
 When a rule's response omits part of that context and the configuration still sets it, import the rule with the JSON form, which restores the context explicitly:
@@ -167,4 +203,4 @@ When a rule's response omits part of that context and the configuration still se
 $ terraform import alicloud_apig_consumer_authorization_rule.example '{"consumer_id":"c-xxx","rule_id":"acr-xxx","environment_id":"env-xxx","parent_resource_id":"api-xxx","resources":["weather_query"]}'
 ```
 
-`consumer_id` and `rule_id` are required; `environment_id`, `parent_resource_id` and `resources` are optional and may be omitted when the configuration does not set them. Unknown keys are rejected, and `resources` may not repeat an element — the attribute is a set. The imported rule is still verified through the API during the import, and the `environment_id` the rule actually carries wins over the imported one, so a mismatch shows up as a plan diff instead of being hidden.
+Specify `rule_id` and exactly one of `consumer_id` and `consumer_group_id`. The fields `environment_id`, `parent_resource_id` and `resources` are optional and may be omitted when the configuration does not set them. Unknown keys are rejected, and `resources` may not repeat an element — the attribute is a set. The imported rule is still verified through the API during the import, and the `environment_id` the rule actually carries wins over the imported one, so a mismatch shows up as a plan diff instead of being hidden.

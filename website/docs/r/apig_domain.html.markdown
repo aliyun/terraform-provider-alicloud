@@ -73,7 +73,7 @@ The following arguments are supported:
 
 The tls_cipher_suites_config supports the following:
 
-* `config_type` - (Optional, String) The configuration type, which can be Default or Custom.
+* `config_type` - (Optional, String) The configuration type. Valid values: `Default`, `Custom`.
 * `tls_cipher_suite` - (Optional, List) TLS cipher suite. See [`tls_cipher_suite`](#tls_cipher_suites_config-tls_cipher_suite) below.
 
 ---

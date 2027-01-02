@@ -450,7 +450,7 @@ func TestUnitConsumerAuthorizationRuleStateWriteOnlyContext(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			model, diags := consumerAuthorizationRuleState(context.Background(), tc.object, "c-1", "acr-1", tc.source)
+			model, diags := consumerAuthorizationRuleState(context.Background(), tc.object, authorizationPrincipal{id: "c-1"}, "acr-1", tc.source)
 			if len(diags) != tc.expectDiags {
 				t.Fatalf("expected %d diagnostics, got %d: %v", tc.expectDiags, len(diags), diags)
 			}
@@ -2706,6 +2706,19 @@ func TestUnitConsumerAuthorizationRuleResetDerivedForReplacement(t *testing.T) {
 		wantUnknown []string
 	}{
 		{
+			name: "SwitchFromIndividualToNewGroupDoesNotCarryOldGrant",
+			config: consumerAuthorizationRuleResourceModel{
+				ConsumerGroupId: types.StringUnknown(),
+				Resources:       types.SetNull(types.StringType),
+			},
+			planIdentity: func(plan *consumerAuthorizationRuleResourceModel) {
+				plan.ConsumerId = types.StringNull()
+				plan.ConsumerGroupId = types.StringUnknown()
+			},
+			wantChanged: true,
+			wantUnknown: []string{"environment_id", "parent_resource_id", "resources", "expire_mode"},
+		},
+		{
 			name:   "IdentityChangeWithNullConfigResetsEveryDerivedAttribute",
 			config: nullDerived,
 			planIdentity: func(plan *consumerAuthorizationRuleResourceModel) {
@@ -3706,7 +3719,7 @@ func TestUnitConsumerAuthorizationRuleStatePreservesZeroExpireTimestamp(t *testi
 
 	object := consumerAuthorizationRuleUnitItem("acr-zero", "hr-zero", "deployed-zero")
 	object["expireTimestamp"] = float64(0)
-	model, diags := consumerAuthorizationRuleState(context.Background(), object, "c-consumer", "acr-zero", source)
+	model, diags := consumerAuthorizationRuleState(context.Background(), object, authorizationPrincipal{id: "c-consumer"}, "acr-zero", source)
 	if diags.HasError() {
 		t.Fatalf("mapping a rule that carries a zero expireTimestamp: %v", diags)
 	}
@@ -3720,7 +3733,7 @@ func TestUnitConsumerAuthorizationRuleStatePreservesZeroExpireTimestamp(t *testi
 	// A response that omits the value keeps the source fallback: the zero
 	// preservation must not widen into swallowing genuine absences.
 	objectWithout := consumerAuthorizationRuleUnitItem("acr-omitted", "hr-zero", "deployed-zero")
-	model, diags = consumerAuthorizationRuleState(context.Background(), objectWithout, "c-consumer", "acr-omitted", source)
+	model, diags = consumerAuthorizationRuleState(context.Background(), objectWithout, authorizationPrincipal{id: "c-consumer"}, "acr-omitted", source)
 	if diags.HasError() {
 		t.Fatalf("mapping a rule that omits expireTimestamp: %v", diags)
 	}
@@ -4265,5 +4278,212 @@ func TestUnitConsumerAuthorizationRuleUpdatePlanWithoutTimeoutsKeepsItAbsent(t *
 	}
 	if got := requests.count(); got != 1 {
 		t.Fatalf("listing requests = %d, want 1 (the read-back walk)", got)
+	}
+}
+
+func TestUnitConsumerAuthorizationRulePrincipalValidation(t *testing.T) {
+	client, _ := newConsumerAuthorizationRuleUnitCreateClient(t)
+	server := consumerAuthorizationRuleProtocolUnitServer(t, client)
+	_, _, objType := newConsumerAuthorizationRuleUnitResource(t, client)
+	for _, tc := range []struct {
+		name            string
+		consumer, group interface{}
+		valid           bool
+	}{
+		{"individual", "cs-1", nil, true},
+		{"group", nil, "csg-1", true},
+		{"unknown group", nil, tftypes.UnknownValue, true},
+		{"both", "cs-1", "csg-1", false},
+		{"neither", nil, nil, false},
+		{"empty group", nil, "", false},
+		{"ambiguous group", nil, "csg:1", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			values := consumerAuthorizationRuleConfigUnitValues(t, objType)
+			values["consumer_id"] = tftypes.NewValue(tftypes.String, tc.consumer)
+			values["consumer_group_id"] = tftypes.NewValue(tftypes.String, tc.group)
+			resp, err := server.ValidateResourceTypeConfig(context.Background(), &tfprotov5.ValidateResourceTypeConfigRequest{
+				TypeName: consumerAuthorizationRuleTypeName,
+				Config:   consumerAuthorizationRuleProtocolUnitDynamic(t, objType, tftypes.NewValue(objType, values)),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, d := range resp.Diagnostics {
+				if d.Severity == tfprotov5.DiagnosticSeverityError {
+					if tc.valid {
+						t.Fatalf("unexpected diagnostic: %s %s", d.Summary, d.Detail)
+					}
+					return
+				}
+			}
+			if !tc.valid {
+				t.Fatal("expected principal validation to fail")
+			}
+		})
+	}
+}
+
+func TestUnitConsumerAuthorizationRulePrincipalScope(t *testing.T) {
+	group := authorizationPrincipal{id: "csg-unit", group: true}
+	consumer := authorizationPrincipal{id: "cs-unit"}
+	for _, tc := range []struct {
+		name              string
+		item              map[string]interface{}
+		group, individual bool
+	}{
+		{"legacy consumer", map[string]interface{}{}, false, true},
+		{"nested group", map[string]interface{}{"consumerGroupInfo": map[string]interface{}{"consumerGroupId": "csg-unit"}}, true, false},
+		{"conflicting group IDs", map[string]interface{}{"consumerGroupId": "csg-other", "consumerGroupInfo": map[string]interface{}{"consumerGroupId": "csg-unit"}}, false, false},
+		{"another nested consumer", map[string]interface{}{"consumerInfo": map[string]interface{}{"consumerId": "cs-other"}}, false, false},
+		{"group only", map[string]interface{}{"consumerGroupId": "csg-unit"}, true, false},
+		{"another group", map[string]interface{}{"consumerGroupId": "csg-other"}, false, false},
+		{"another consumer", map[string]interface{}{"consumerId": "cs-other"}, false, false},
+		{"group without id", map[string]interface{}{"principalType": "ConsumerGroup"}, false, false},
+		{"conflicting kind", map[string]interface{}{"principalType": "Consumer", "consumerGroupId": "csg-unit"}, false, false},
+	} {
+		if group.matches(tc.item) != tc.group || consumer.matches(tc.item) != tc.individual {
+			t.Errorf("%s: unexpected ownership of %v", tc.name, tc.item)
+		}
+	}
+}
+
+func TestUnitConsumerAuthorizationRuleGroup(t *testing.T) {
+	const compositeID = "group:csg-test:acr-test"
+	grant := consumerAuthorizationRuleUnitItem("acr-test", "hr-unit-route", "Success")
+	grant["principalType"] = "ConsumerGroup"
+	grant["consumerGroupInfo"] = map[string]interface{}{"consumerGroupId": "csg-test"}
+	client, requests := newConsumerAuthorizationRuleUnitClientForHandler(t, func(log *consumerAuthorizationRuleRequestLog) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch r.Method {
+			case http.MethodPost:
+				log.recordPost()
+				var body struct {
+					Rules []map[string]interface{} `json:"authorizationRules"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.Rules) != 1 {
+					t.Errorf("expected a single grant, decode error %v", err)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				rule := body.Rules[0]
+				if _, ok := rule["consumerId"]; ok || rule["consumerGroupId"] != "csg-test" || rule["principalType"] != "ConsumerGroup" {
+					t.Error("expected only the group principal in the create body")
+				}
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"consumerAuthorizationRuleIds":["acr-test"]}}`))
+			case http.MethodGet:
+				q := r.URL.Query()
+				if q.Has("consumerId") || q.Get("consumerGroupId") != "csg-test" || q.Get("principalType") != "ConsumerGroup" {
+					t.Errorf("unexpected principal filter: %v", q)
+				}
+				if !consumerAuthorizationRuleUnitServePage(t, log, consumerAuthorizationRuleUnitPages([]interface{}{grant}), w, r) {
+					t.Error("unexpected listing path")
+				}
+			case http.MethodDelete:
+				if r.URL.Path != "/v1/authorization-rules/acr-test" {
+					t.Errorf("unexpected delete path: %q", r.URL.Path)
+				}
+				log.recordDelete()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{}}`))
+			default:
+				t.Errorf("unexpected method: %s", r.Method)
+				w.WriteHeader(http.StatusBadRequest)
+			}
+		}
+	})
+	r, schema, objType := newConsumerAuthorizationRuleUnitResource(t, client)
+	config := consumerAuthorizationRuleConfigUnitValues(t, objType)
+	config["consumer_id"] = tftypes.NewValue(tftypes.String, nil)
+	config["consumer_group_id"] = tftypes.NewValue(tftypes.String, "csg-test")
+	plan := consumerAuthorizationRuleUnitCreatePlan(t, objType, config)
+	emptyState := func() tfsdk.State { return tfsdk.State{Schema: schema, Raw: tftypes.NewValue(objType, nil)} }
+	ctx := context.Background()
+	assertGroup := func(state tfsdk.State) {
+		t.Helper()
+		for name, want := range map[string]string{"id": compositeID, "consumer_group_id": "csg-test", "principal_type": "ConsumerGroup"} {
+			if got, null := consumerAuthorizationRuleStateString(t, state, name); null || got != want {
+				t.Fatalf("%s = %q, want %q", name, got, want)
+			}
+		}
+		if _, null := consumerAuthorizationRuleStateString(t, state, "consumer_id"); !null {
+			t.Error("group rule has an individual principal")
+		}
+	}
+	created := &fwresource.CreateResponse{State: emptyState()}
+	r.Create(ctx, fwresource.CreateRequest{
+		Config: tfsdk.Config{Schema: schema, Raw: tftypes.NewValue(objType, config)},
+		Plan:   tfsdk.Plan{Schema: schema, Raw: tftypes.NewValue(objType, plan)},
+	}, created)
+	if created.Diagnostics.HasError() {
+		t.Fatal(created.Diagnostics)
+	}
+	assertGroup(created.State)
+	for _, id := range []string{compositeID, `{"consumer_group_id":"csg-test","rule_id":"acr-test"}`} {
+		imported := &fwresource.ImportStateResponse{State: emptyState()}
+		r.ImportState(ctx, fwresource.ImportStateRequest{ID: id}, imported)
+		if imported.Diagnostics.HasError() {
+			t.Fatal(imported.Diagnostics)
+		}
+		read := consumerAuthorizationRuleReadAgainstServer(t, r, schema, imported.State.Raw)
+		if read.Diagnostics.HasError() {
+			t.Fatal(read.Diagnostics)
+		}
+		assertGroup(read.State)
+	}
+	for _, id := range []string{"group::acr-test", "group:csg-test:unresolved", "group:csg-test:acr-test:extra", `{"consumer_id":"cs-test","consumer_group_id":"csg-test","rule_id":"acr-test"}`} {
+		imported := &fwresource.ImportStateResponse{State: emptyState()}
+		r.ImportState(ctx, fwresource.ImportStateRequest{ID: id}, imported)
+		if !imported.Diagnostics.HasError() {
+			t.Errorf("accepted invalid import %q", id)
+		}
+	}
+	deleted := &fwresource.DeleteResponse{State: created.State}
+	r.Delete(ctx, fwresource.DeleteRequest{State: created.State}, deleted)
+	if deleted.Diagnostics.HasError() {
+		t.Fatal(deleted.Diagnostics)
+	}
+	if requests.postCount() != 1 || requests.deleteCount() != 1 || requests.count() != 3 {
+		t.Fatal("unexpected grant lifecycle request counts")
+	}
+}
+
+func TestUnitConsumerAuthorizationRuleGroupCreateDoesNotAdopt(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{"conflict", http.StatusConflict, `{"code":"Conflict","message":"already authorized"}`},
+		{"unknown outcome", http.StatusInternalServerError, `{"code":"InternalError"}`},
+		{"missing id", http.StatusOK, `{"code":"Ok","data":{}}`},
+		{"multiple ids", http.StatusOK, `{"code":"Ok","data":{"consumerAuthorizationRuleIds":["a","b"]}}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, requests := newConsumerAuthorizationRuleUnitClientForHandler(t, func(log *consumerAuthorizationRuleRequestLog) http.HandlerFunc {
+				return func(w http.ResponseWriter, r *http.Request) {
+					if r.Method != http.MethodPost {
+						t.Errorf("unexpected %s request after group create", r.Method)
+					}
+					log.recordPost()
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(tc.status)
+					_, _ = w.Write([]byte(tc.body))
+				}
+			})
+			r, schema, objType := newConsumerAuthorizationRuleUnitResource(t, client)
+			config := consumerAuthorizationRuleConfigUnitValues(t, objType)
+			config["consumer_id"] = tftypes.NewValue(tftypes.String, nil)
+			config["consumer_group_id"] = tftypes.NewValue(tftypes.String, "csg-test")
+			plan := consumerAuthorizationRuleUnitCreatePlan(t, objType, config)
+			resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: schema, Raw: tftypes.NewValue(objType, nil)}}
+			r.Create(context.Background(), fwresource.CreateRequest{
+				Config: tfsdk.Config{Schema: schema, Raw: tftypes.NewValue(objType, config)},
+				Plan:   tfsdk.Plan{Schema: schema, Raw: tftypes.NewValue(objType, plan)},
+			}, resp)
+			if requests.postCount() != 1 || !resp.Diagnostics.HasError() || !resp.State.Raw.IsNull() {
+				t.Fatalf("wanted one failed request and no adoption, got %d requests and diagnostics %v", requests.postCount(), resp.Diagnostics)
+			}
+		})
 	}
 }

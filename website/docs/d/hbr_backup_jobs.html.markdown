@@ -107,7 +107,7 @@ The jobs supports the following attributes:
 
 * `id` - (String) The ID of the backup job.
 * `backup_job_id` - (String) The ID of the backup job.
-* `source_type` - (String) The type of data source. Valid Values: `ECS_FILE`, `OSS`, `NAS`, `UDM_DISK`.
+* `source_type` - (String) The type of data source. Valid values: `ECS_FILE`, `OSS`, `NAS`, `UDM_DISK`.
 * `back_job_name` - (String) The name of backup job.
 * `plan_id` - (String) The ID of a backup plan.
 * `vault_id` - (String) The ID of backup vault.

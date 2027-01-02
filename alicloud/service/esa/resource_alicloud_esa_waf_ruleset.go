@@ -59,7 +59,10 @@ func resourceAliCloudEsaWafRuleset() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: validators.StringInSlice([]string{"On", "Off"}, false),
+				ValidateFunc: validators.StringInSlice([]string{"on", "off"}, true),
+				StateFunc: func(v interface{}) string {
+					return strings.ToLower(fmt.Sprint(v))
+				},
 			},
 		},
 	}
@@ -154,7 +157,7 @@ func resourceAliCloudEsaWafRulesetUpdate(d *schema.ResourceData, meta interface{
 	}
 	if d.HasChange("status") {
 		update = true
-		request["Status"] = d.Get("status")
+		request["Status"] = strings.ToLower(fmt.Sprint(d.Get("status")))
 	}
 
 	if update {

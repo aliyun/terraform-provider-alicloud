@@ -129,8 +129,55 @@ func TestUnitBssOpenApiQueryAvailableInstances(t *testing.T) {
 		assert.Nil(t, object)
 	})
 
-	t.Run("falls back to the international endpoint and reports the missing target", func(t *testing.T) {
+	t.Run("reports an empty domestic result as authoritative absence without changing sites", func(t *testing.T) {
 		object, calls, err := runQueryAvailableInstances(t, "dts-target-a", "", "dts", "dts_intl", func(_ int, _ map[string]interface{}) (map[string]interface{}, error) {
+			return queryResponse(), nil
+		})
+		assert.NotNil(t, err)
+		assert.True(t, errs.NotFoundError(err))
+		assert.Nil(t, object)
+		assert.Len(t, calls, 1)
+		assert.Equal(t, "dts", calls[0]["ProductCode"])
+		assert.NotContains(t, calls[0], "RegionId")
+	})
+
+	t.Run("reports a null instance list as authoritative absence", func(t *testing.T) {
+		object, calls, err := runQueryAvailableInstances(t, "dts-target-a", "", "dts", "dts_intl", func(_ int, _ map[string]interface{}) (map[string]interface{}, error) {
+			return map[string]interface{}{"Data": map[string]interface{}{"InstanceList": nil}}, nil
+		})
+		assert.NotNil(t, err)
+		assert.True(t, errs.NotFoundError(err))
+		assert.Nil(t, object)
+		assert.Len(t, calls, 1)
+	})
+
+	t.Run("rejects a non-array instance list", func(t *testing.T) {
+		object, calls, err := runQueryAvailableInstances(t, "dts-target-a", "", "dts", "dts_intl", func(_ int, _ map[string]interface{}) (map[string]interface{}, error) {
+			return map[string]interface{}{"Data": map[string]interface{}{"InstanceList": "invalid"}}, nil
+		})
+		assert.NotNil(t, err)
+		assert.Contains(t, err.Error(), "$.Data.InstanceList must be an array")
+		assert.False(t, errs.NotFoundError(err))
+		assert.Nil(t, object)
+		assert.Len(t, calls, 1)
+	})
+
+	t.Run("rejects a non-object instance list element", func(t *testing.T) {
+		object, calls, err := runQueryAvailableInstances(t, "dts-target-a", "", "dts", "dts_intl", func(_ int, _ map[string]interface{}) (map[string]interface{}, error) {
+			return map[string]interface{}{"Data": map[string]interface{}{"InstanceList": []interface{}{"invalid"}}}, nil
+		})
+		assert.NotNil(t, err)
+		assert.Contains(t, err.Error(), "$.Data.InstanceList[0] must be an object")
+		assert.False(t, errs.NotFoundError(err))
+		assert.Nil(t, object)
+		assert.Len(t, calls, 1)
+	})
+
+	t.Run("falls back only for an explicit site mismatch", func(t *testing.T) {
+		object, calls, err := runQueryAvailableInstances(t, "dts-target-a", "", "dts", "dts_intl", func(call int, _ map[string]interface{}) (map[string]interface{}, error) {
+			if call == 1 {
+				return nil, &tea.SDKError{Code: tea.String("NotApplicable"), Message: tea.String("product is not applicable at this site"), StatusCode: tea.Int(400)}
+			}
 			return queryResponse(), nil
 		})
 		assert.NotNil(t, err)
@@ -140,7 +187,20 @@ func TestUnitBssOpenApiQueryAvailableInstances(t *testing.T) {
 		assert.Equal(t, "dts", calls[0]["ProductCode"])
 		assert.Equal(t, "dts_intl", calls[1]["ProductCode"])
 		assert.Equal(t, "dts-target-a", calls[1]["InstanceIDs"])
-		assert.NotContains(t, calls[1], "RegionId")
+	})
+
+	t.Run("retries SystemBusyError before returning the domestic result", func(t *testing.T) {
+		object, calls, err := runQueryAvailableInstances(t, "dts-target-a", "", "dts", "dts_intl", func(call int, _ map[string]interface{}) (map[string]interface{}, error) {
+			if call == 1 {
+				return nil, &tea.SDKError{Code: tea.String("SystemBusyError"), Message: tea.String("billing is temporarily busy"), StatusCode: tea.Int(400)}
+			}
+			return queryResponse("dts-target-a"), nil
+		})
+		assert.Nil(t, err)
+		assert.Len(t, calls, 2)
+		assert.Equal(t, "dts-target-a", object["InstanceID"])
+		assert.Equal(t, "dts", calls[0]["ProductCode"])
+		assert.Equal(t, "dts", calls[1]["ProductCode"])
 	})
 
 	t.Run("falls back to the international endpoint once when the product is not applicable", func(t *testing.T) {

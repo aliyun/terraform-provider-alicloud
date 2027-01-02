@@ -1,9 +1,12 @@
 package cloudmonitorservice_test
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -24,8 +27,11 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -310,7 +316,7 @@ func TestAccAliCloudCmsMetricRuleTemplate_basic0(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"group_id", "apply_mode", "append_mode", "notify_level", "silence_time", "webhook", "enable_start_time", "enable_end_time"},
+				ImportStateVerifyIgnore: []string{"group_id", "apply_mode", "append_mode", "notify_level", "silence_time", "webhook", "enable_start_time", "enable_end_time", "alert_templates.0.period"},
 			},
 		},
 	})
@@ -397,7 +403,261 @@ func TestAccAliCloudCmsMetricRuleTemplate_basic0_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"group_id", "apply_mode", "append_mode", "notify_level", "silence_time", "webhook", "enable_start_time", "enable_end_time"},
+				ImportStateVerifyIgnore: []string{"group_id", "apply_mode", "append_mode", "notify_level", "silence_time", "webhook", "enable_start_time", "enable_end_time", "alert_templates.0.period"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudCmsMetricRuleTemplate_periodSelector(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_cms_metric_rule_template.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudCmsMetricRuleTemplateMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeCmsMetricRuleTemplate")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%scloudmonitorservicemetricruletemplate%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCmsMetricRuleTemplateBasicDependence0)
+	workingDir := t.TempDir()
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		WorkingDir:        workingDir,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"metric_rule_template_name": name,
+					"alert_templates": []map[string]interface{}{
+						{
+							"rule_name":   name,
+							"metric_name": "cpu_total",
+							"namespace":   "acs_ecs_dashboard",
+							"category":    "ecs",
+							"period":      60,
+							"selector":    `{\"mount\":\"/data\",\"disk\":\"/\"}`,
+							"escalations": []map[string]interface{}{
+								{
+									"critical": []map[string]interface{}{
+										{
+											"comparison_operator": "GreaterThanThreshold",
+											"statistics":          "Average",
+											"threshold":           "90",
+											"times":               "1",
+										},
+									},
+								},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"alert_templates.#": "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "alert_templates.*", map[string]string{
+						"rule_name":   name,
+						"metric_name": "cpu_total",
+						"namespace":   "acs_ecs_dashboard",
+						"category":    "ecs",
+						"period":      "60",
+						"selector":    `{"mount":"/data","disk":"/"}`,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"alert_templates": []map[string]interface{}{
+						{
+							"rule_name":   name,
+							"metric_name": "cpu_total",
+							"namespace":   "acs_ecs_dashboard",
+							"category":    "ecs",
+							"period":      120,
+							"selector":    `{\"disk\":\"/data\"}`,
+							"escalations": []map[string]interface{}{
+								{
+									"critical": []map[string]interface{}{
+										{
+											"comparison_operator": "GreaterThanThreshold",
+											"statistics":          "Average",
+											"threshold":           "90",
+											"times":               "1",
+										},
+									},
+								},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"alert_templates.#": "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "alert_templates.*", map[string]string{
+						"rule_name":   name,
+						"metric_name": "cpu_total",
+						"namespace":   "acs_ecs_dashboard",
+						"category":    "ecs",
+						"period":      "120",
+						"selector":    `{"disk":"/data"}`,
+					}),
+				),
+			},
+			{
+				// period is write-only (DescribeMetricRuleTemplateAttribute does not
+				// return it), so the imported state cannot carry the configured value.
+				// Ignore the alert_templates set in the state comparison and verify its
+				// import-visible selector through ImportStateCheck. The persisted import
+				// runs terraform import in the test case working directory, whose state
+				// still manages the resource, so the state entry is removed first.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStatePersist:      true,
+				ImportStateVerifyIgnore: []string{"alert_templates"},
+				ImportStateIdFunc: func(state *terraform.State) (string, error) {
+					resourceState, ok := state.RootModule().Resources[resourceId]
+					if !ok || resourceState.Primary == nil || resourceState.Primary.ID == "" {
+						return "", fmt.Errorf("CMS Metric Rule Template %s is missing from the pre-import state", resourceId)
+					}
+					if err := testAccRemoveCmsMetricRuleTemplateFromState(workingDir); err != nil {
+						return "", err
+					}
+					return resourceState.Primary.ID, nil
+				},
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					var imported *terraform.InstanceState
+					for _, state := range states {
+						if state != nil && state.Ephemeral.Type == "alicloud_cms_metric_rule_template" {
+							imported = state
+							break
+						}
+					}
+					if imported == nil {
+						return fmt.Errorf("imported state has no alicloud_cms_metric_rule_template instance")
+					}
+					for suffix, expected := range map[string]string{
+						".rule_name":   name,
+						".metric_name": "cpu_total",
+						".namespace":   "acs_ecs_dashboard",
+						".category":    "ecs",
+					} {
+						matched := false
+						for k, v := range imported.Attributes {
+							if strings.HasPrefix(k, "alert_templates.") && strings.HasSuffix(k, suffix) && v == expected {
+								matched = true
+								break
+							}
+						}
+						if !matched {
+							return fmt.Errorf("imported state has no alert_templates%s %q", suffix, expected)
+						}
+					}
+					foundSelector := false
+					for k, v := range imported.Attributes {
+						if strings.HasPrefix(k, "alert_templates.") && strings.HasSuffix(k, ".selector") {
+							if v != `{"disk":"/data"}` {
+								return fmt.Errorf("unexpected imported alert_templates selector %q", v)
+							}
+							foundSelector = true
+						}
+					}
+					if !foundSelector {
+						return fmt.Errorf("imported state has no alert_templates selector")
+					}
+					return nil
+				},
+			},
+			{
+				// Re-applying the configuration on the imported state fills the
+				// missing write-only period with an in-place update only.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
+					},
+				},
+				Config: testAccConfig(map[string]interface{}{
+					"alert_templates": []map[string]interface{}{
+						{
+							"rule_name":   name,
+							"metric_name": "cpu_total",
+							"namespace":   "acs_ecs_dashboard",
+							"category":    "ecs",
+							"period":      120,
+							"selector":    `{\"disk\":\"/data\"}`,
+							"escalations": []map[string]interface{}{
+								{
+									"critical": []map[string]interface{}{
+										{
+											"comparison_operator": "GreaterThanThreshold",
+											"statistics":          "Average",
+											"threshold":           "90",
+											"times":               "1",
+										},
+									},
+								},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"alert_templates.#": "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "alert_templates.*", map[string]string{
+						"rule_name":   name,
+						"metric_name": "cpu_total",
+						"namespace":   "acs_ecs_dashboard",
+						"category":    "ecs",
+						"period":      "120",
+						"selector":    `{"disk":"/data"}`,
+					}),
+				),
+			},
+			{
+				// Removing period and selector omits both request keys and converges
+				// because ModifyMetricRuleTemplate clears the selector on omission.
+				Config: testAccConfig(map[string]interface{}{
+					"alert_templates": []map[string]interface{}{
+						{
+							"rule_name":   name,
+							"metric_name": "cpu_total",
+							"namespace":   "acs_ecs_dashboard",
+							"category":    "ecs",
+							"escalations": []map[string]interface{}{
+								{
+									"critical": []map[string]interface{}{
+										{
+											"comparison_operator": "GreaterThanThreshold",
+											"statistics":          "Average",
+											"threshold":           "90",
+											"times":               "1",
+										},
+									},
+								},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"alert_templates.#": "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "alert_templates.*", map[string]string{
+						"rule_name":   name,
+						"metric_name": "cpu_total",
+						"namespace":   "acs_ecs_dashboard",
+						"category":    "ecs",
+						"selector":    "",
+					}),
+					testAccCheckCmsMetricRuleTemplateAlertTemplatesPeriodCleared(resourceId),
+				),
 			},
 		},
 	})
@@ -904,4 +1164,397 @@ func TestUnitAliCloudCmsMetricRuleTemplate(t *testing.T) {
 		}
 	}
 
+}
+
+func TestUnitAliCloudCmsMetricRuleTemplateAlertTemplatesPeriodSelector(t *testing.T) {
+	p := unitTestProviderResources()
+	rawClient := &tfclient.AliyunClient{}
+	resourceSchema := p["alicloud_cms_metric_rule_template"].Schema
+	readMockResponse := map[string]interface{}{
+		"Resource": map[string]interface{}{
+			"AlertTemplates": map[string]interface{}{
+				"AlertTemplate": []interface{}{
+					map[string]interface{}{
+						"Category":   "CreateMetricRuleTemplateValue",
+						"Webhook":    "CreateMetricRuleTemplateValue",
+						"Namespace":  "CreateMetricRuleTemplateValue",
+						"RuleName":   "CreateMetricRuleTemplateValue",
+						"MetricName": "CreateMetricRuleTemplateValue",
+						"Selector":   map[string]interface{}{"disk": "/"},
+						"Escalations": map[string]interface{}{
+							"Critical": map[string]interface{}{
+								"ComparisonOperator": "GreaterThanThreshold",
+								"Statistics":         "Average",
+								"Threshold":          "90",
+								"Times":              "1",
+							},
+						},
+					},
+				},
+			},
+			"Description": "CreateMetricRuleTemplateValue",
+			"Name":        "CreateMetricRuleTemplateValue",
+			"RestVersion": "CreateMetricRuleTemplateValue",
+		},
+		"Success": "true",
+		"Id":      "CreateMetricRuleTemplateValue",
+	}
+	createMockResponse := map[string]interface{}{
+		"Success": "true",
+		"Id":      "CreateMetricRuleTemplateValue",
+	}
+
+	var actions []string
+	var bodies []map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&tfclient.AliyunClient{}), "RpcPost", func(_ *tfclient.AliyunClient, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+		actions = append(actions, apiName)
+		bodies = append(bodies, body)
+		switch apiName {
+		case "CreateMetricRuleTemplate", "ModifyMetricRuleTemplate", "ApplyMetricRuleTemplate":
+			return createMockResponse, nil
+		default:
+			return readMockResponse, nil
+		}
+	})
+	defer patches.Reset()
+
+	lastBody := func(action string) map[string]interface{} {
+		for i := len(actions) - 1; i >= 0; i-- {
+			if actions[i] == action {
+				return bodies[i]
+			}
+		}
+		t.Fatalf("no %s request captured", action)
+		return nil
+	}
+
+	create := func(attributes map[string]interface{}) *schema.ResourceData {
+		d, _ := schema.InternalMap(resourceSchema).Data(nil, nil)
+		d.MarkNewResource()
+		for key, value := range attributes {
+			assert.Nil(t, d.Set(key, value))
+		}
+		assert.Nil(t, p["alicloud_cms_metric_rule_template"].Create(d, rawClient))
+		return d
+	}
+
+	dCreated := create(map[string]interface{}{
+		"metric_rule_template_name": "CreateMetricRuleTemplateValue",
+		"alert_templates": []map[string]interface{}{
+			{
+				"rule_name":   "CreateMetricRuleTemplateValue",
+				"metric_name": "CreateMetricRuleTemplateValue",
+				"namespace":   "CreateMetricRuleTemplateValue",
+				"category":    "CreateMetricRuleTemplateValue",
+				"webhook":     "CreateMetricRuleTemplateValue",
+				"period":      60,
+				"selector":    `{"disk":"/"}`,
+			},
+		},
+	})
+	createdTemplates, ok := lastBody("CreateMetricRuleTemplate")["AlertTemplates"].([]map[string]interface{})
+	if !assert.True(t, ok) || !assert.Len(t, createdTemplates, 1) {
+		return
+	}
+	assert.Equal(t, 60, createdTemplates[0]["Period"])
+	assert.Equal(t, `{"disk":"/"}`, createdTemplates[0]["Selector"])
+	createdStateTemplates, ok := dCreated.Get("alert_templates").(*schema.Set).List()[0].(map[string]interface{})
+	if assert.True(t, ok) {
+		assert.Equal(t, `{"disk":"/"}`, createdStateTemplates["selector"])
+	}
+
+	create(map[string]interface{}{
+		"metric_rule_template_name": "CreateMetricRuleTemplateValue",
+		"alert_templates": []map[string]interface{}{
+			{
+				"rule_name":   "CreateMetricRuleTemplateValue",
+				"metric_name": "CreateMetricRuleTemplateValue",
+				"namespace":   "CreateMetricRuleTemplateValue",
+				"category":    "CreateMetricRuleTemplateValue",
+			},
+		},
+	})
+	plainTemplates := lastBody("CreateMetricRuleTemplate")["AlertTemplates"].([]map[string]interface{})
+	if !assert.Len(t, plainTemplates, 1) {
+		return
+	}
+	_, hasPeriod := plainTemplates[0]["Period"]
+	_, hasSelector := plainTemplates[0]["Selector"]
+	assert.False(t, hasPeriod)
+	assert.False(t, hasSelector)
+
+	diff, err := acctest.NewInstanceDiff("alicloud_cms_metric_rule_template", map[string]interface{}{
+		"metric_rule_template_name": "CreateMetricRuleTemplateValue",
+		"alert_templates": []map[string]interface{}{
+			{
+				"rule_name":   "CreateMetricRuleTemplateValue",
+				"metric_name": "CreateMetricRuleTemplateValue",
+				"namespace":   "CreateMetricRuleTemplateValue",
+				"category":    "CreateMetricRuleTemplateValue",
+				"webhook":     "CreateMetricRuleTemplateValue",
+				"period":      60,
+				"selector":    `{"disk":"/"}`,
+			},
+		},
+	}, map[string]interface{}{
+		"alert_templates": []map[string]interface{}{
+			{
+				"rule_name":   "CreateMetricRuleTemplateValue",
+				"metric_name": "CreateMetricRuleTemplateValue",
+				"namespace":   "CreateMetricRuleTemplateValue",
+				"category":    "CreateMetricRuleTemplateValue",
+				"webhook":     "CreateMetricRuleTemplateValue",
+				"period":      120,
+				"selector":    `{"disk":"/data"}`,
+			},
+		},
+	}, dCreated.State())
+	if !assert.Nil(t, err) {
+		return
+	}
+	dUpdated, _ := schema.InternalMap(resourceSchema).Data(dCreated.State(), diff)
+	assert.Nil(t, p["alicloud_cms_metric_rule_template"].Update(dUpdated, rawClient))
+	modifiedTemplates := lastBody("ModifyMetricRuleTemplate")["AlertTemplates"].([]map[string]interface{})
+	if !assert.Len(t, modifiedTemplates, 1) {
+		return
+	}
+	assert.Equal(t, 120, modifiedTemplates[0]["Period"])
+	assert.Equal(t, `{"disk":"/data"}`, modifiedTemplates[0]["Selector"])
+
+	removalDiff, err := acctest.NewInstanceDiff("alicloud_cms_metric_rule_template", map[string]interface{}{
+		"metric_rule_template_name": "CreateMetricRuleTemplateValue",
+		"alert_templates": []map[string]interface{}{
+			{
+				"rule_name":   "CreateMetricRuleTemplateValue",
+				"metric_name": "CreateMetricRuleTemplateValue",
+				"namespace":   "CreateMetricRuleTemplateValue",
+				"category":    "CreateMetricRuleTemplateValue",
+				"webhook":     "CreateMetricRuleTemplateValue",
+				"period":      120,
+				"selector":    `{"disk":"/data"}`,
+			},
+		},
+	}, map[string]interface{}{
+		"alert_templates": []map[string]interface{}{
+			{
+				"rule_name":   "CreateMetricRuleTemplateValue",
+				"metric_name": "CreateMetricRuleTemplateValue",
+				"namespace":   "CreateMetricRuleTemplateValue",
+				"category":    "CreateMetricRuleTemplateValue",
+				"webhook":     "CreateMetricRuleTemplateValue",
+			},
+		},
+	}, dUpdated.State())
+	if !assert.Nil(t, err) {
+		return
+	}
+	dRemoved, _ := schema.InternalMap(resourceSchema).Data(dUpdated.State(), removalDiff)
+	assert.Nil(t, p["alicloud_cms_metric_rule_template"].Update(dRemoved, rawClient))
+	removedTemplates := lastBody("ModifyMetricRuleTemplate")["AlertTemplates"].([]map[string]interface{})
+	if !assert.Len(t, removedTemplates, 1) {
+		return
+	}
+	_, hasRemovedPeriod := removedTemplates[0]["Period"]
+	_, hasRemovedSelector := removedTemplates[0]["Selector"]
+	assert.False(t, hasRemovedPeriod)
+	assert.False(t, hasRemovedSelector)
+
+	criticalAttributes := map[string]interface{}{
+		"metric_rule_template_name": "CreateMetricRuleTemplateValue",
+		"alert_templates": []map[string]interface{}{
+			{
+				"rule_name":   "CreateMetricRuleTemplateValue",
+				"metric_name": "CreateMetricRuleTemplateValue",
+				"namespace":   "CreateMetricRuleTemplateValue",
+				"category":    "CreateMetricRuleTemplateValue",
+				"escalations": []map[string]interface{}{
+					{
+						"critical": []map[string]interface{}{
+							{
+								"comparison_operator": "GreaterThanThreshold",
+								"statistics":          "Average",
+								"threshold":           "90",
+								"times":               "1",
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+	dCritical := create(criticalAttributes)
+	escalationDiff, err := acctest.NewInstanceDiff("alicloud_cms_metric_rule_template", criticalAttributes, map[string]interface{}{
+		"alert_templates": []map[string]interface{}{
+			{
+				"rule_name":   "CreateMetricRuleTemplateValue",
+				"metric_name": "CreateMetricRuleTemplateValue",
+				"namespace":   "CreateMetricRuleTemplateValue",
+				"category":    "CreateMetricRuleTemplateValue",
+				"escalations": []map[string]interface{}{
+					{
+						"info": []map[string]interface{}{
+							{
+								"comparison_operator": "GreaterThanOrEqualToThreshold",
+								"statistics":          "Minimum",
+								"threshold":           "20",
+								"times":               "3",
+							},
+						},
+					},
+				},
+			},
+		},
+	}, dCritical.State())
+	if !assert.Nil(t, err) {
+		return
+	}
+	dEscalation, _ := schema.InternalMap(resourceSchema).Data(dCritical.State(), escalationDiff)
+	assert.Nil(t, p["alicloud_cms_metric_rule_template"].Update(dEscalation, rawClient))
+	escalationTemplates := lastBody("ModifyMetricRuleTemplate")["AlertTemplates"].([]map[string]interface{})
+	if !assert.Len(t, escalationTemplates, 1) {
+		return
+	}
+	escalations, ok := escalationTemplates[0]["Escalations"].(map[string]interface{})
+	if assert.True(t, ok) {
+		assert.Contains(t, escalations, "Info")
+		assert.NotContains(t, escalations, "Critical")
+		assert.NotContains(t, escalations, "Warn")
+	}
+
+	realDiff, err := p["alicloud_cms_metric_rule_template"].Diff(context.Background(), dCritical.State(), sdktf.NewResourceConfigRaw(map[string]interface{}{
+		"metric_rule_template_name": "CreateMetricRuleTemplateValue",
+		"alert_templates": []interface{}{
+			map[string]interface{}{
+				"rule_name":   "CreateMetricRuleTemplateValue",
+				"metric_name": "CreateMetricRuleTemplateValue",
+				"namespace":   "CreateMetricRuleTemplateValue",
+				"category":    "CreateMetricRuleTemplateValue",
+				"escalations": []interface{}{
+					map[string]interface{}{
+						"info": []interface{}{
+							map[string]interface{}{
+								"comparison_operator": "GreaterThanOrEqualToThreshold",
+								"statistics":          "Minimum",
+								"threshold":           "20",
+								"times":               "3",
+							},
+						},
+					},
+				},
+			},
+		},
+	}), rawClient)
+	if assert.Nil(t, err) && assert.NotNil(t, realDiff) {
+		dReal, _ := schema.InternalMap(resourceSchema).Data(dCritical.State(), realDiff)
+		assert.Nil(t, p["alicloud_cms_metric_rule_template"].Update(dReal, rawClient))
+		realTemplates := lastBody("ModifyMetricRuleTemplate")["AlertTemplates"].([]map[string]interface{})
+		if assert.Len(t, realTemplates, 1) {
+			realEscalations, ok := realTemplates[0]["Escalations"].(map[string]interface{})
+			if assert.True(t, ok) {
+				assert.Contains(t, realEscalations, "Info")
+				assert.NotContains(t, realEscalations, "Critical")
+				assert.NotContains(t, realEscalations, "Warn")
+			}
+		}
+	}
+}
+
+// The test case pins WorkingDir, so terraform-plugin-testing stores the state
+// under work*/terraform.tfstate.
+func testAccRemoveCmsMetricRuleTemplateFromState(workingDir string) error {
+	statePaths, err := filepath.Glob(filepath.Join(workingDir, "work*", "terraform.tfstate"))
+	if err != nil {
+		return fmt.Errorf("locate CMS Metric Rule Template test state: %w", err)
+	}
+	if len(statePaths) != 1 {
+		return fmt.Errorf("expected one CMS Metric Rule Template test state, got %d", len(statePaths))
+	}
+	statePath := statePaths[0]
+	stateBytes, err := os.ReadFile(statePath)
+	if err != nil {
+		return fmt.Errorf("read CMS Metric Rule Template test state: %w", err)
+	}
+
+	var state map[string]json.RawMessage
+	if err := json.Unmarshal(stateBytes, &state); err != nil {
+		return fmt.Errorf("decode CMS Metric Rule Template test state: %w", err)
+	}
+	var resources []json.RawMessage
+	if err := json.Unmarshal(state["resources"], &resources); err != nil {
+		return fmt.Errorf("decode CMS Metric Rule Template test state resources: %w", err)
+	}
+
+	remaining := make([]json.RawMessage, 0, len(resources))
+	removed := 0
+	for _, rawResource := range resources {
+		var resource struct {
+			Mode string `json:"mode"`
+			Type string `json:"type"`
+			Name string `json:"name"`
+		}
+		if err := json.Unmarshal(rawResource, &resource); err != nil {
+			return fmt.Errorf("decode CMS Metric Rule Template test state resource: %w", err)
+		}
+		if resource.Mode == "managed" && resource.Type == "alicloud_cms_metric_rule_template" && resource.Name == "default" {
+			removed++
+			continue
+		}
+		remaining = append(remaining, rawResource)
+	}
+	if removed != 1 {
+		return fmt.Errorf("expected one alicloud_cms_metric_rule_template.default state entry, got %d", removed)
+	}
+
+	state["resources"], err = json.Marshal(remaining)
+	if err != nil {
+		return fmt.Errorf("encode CMS Metric Rule Template test state resources: %w", err)
+	}
+	updatedState, err := json.Marshal(state)
+	if err != nil {
+		return fmt.Errorf("encode CMS Metric Rule Template test state: %w", err)
+	}
+	return testAccReplaceCmsMetricRuleTemplateState(statePath, updatedState)
+}
+
+func testAccReplaceCmsMetricRuleTemplateState(statePath string, updatedState []byte) error {
+	stateInfo, err := os.Stat(statePath)
+	if err != nil {
+		return fmt.Errorf("stat CMS Metric Rule Template test state: %w", err)
+	}
+	temporaryState, err := os.CreateTemp(filepath.Dir(statePath), ".terraform.tfstate-")
+	if err != nil {
+		return fmt.Errorf("create temporary CMS Metric Rule Template test state: %w", err)
+	}
+	temporaryStatePath := temporaryState.Name()
+	defer os.Remove(temporaryStatePath)
+	if _, err := temporaryState.Write(updatedState); err != nil {
+		temporaryState.Close()
+		return fmt.Errorf("write temporary CMS Metric Rule Template test state: %w", err)
+	}
+	if err := temporaryState.Chmod(stateInfo.Mode().Perm()); err != nil {
+		temporaryState.Close()
+		return fmt.Errorf("set temporary CMS Metric Rule Template test state permissions: %w", err)
+	}
+	if err := temporaryState.Close(); err != nil {
+		return fmt.Errorf("close temporary CMS Metric Rule Template test state: %w", err)
+	}
+	if err := os.Rename(temporaryStatePath, statePath); err != nil {
+		return fmt.Errorf("replace CMS Metric Rule Template test state: %w", err)
+	}
+	return nil
+}
+
+func testAccCheckCmsMetricRuleTemplateAlertTemplatesPeriodCleared(resourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("can't find resource by id: %s", resourceId)
+		}
+		for key, value := range rs.Primary.Attributes {
+			if strings.HasPrefix(key, "alert_templates.") && strings.HasSuffix(key, ".period") && value != "" && value != "0" {
+				return fmt.Errorf("expected alert_templates period to be cleared, got %s=%q", key, value)
+			}
+		}
+		return nil
+	}
 }

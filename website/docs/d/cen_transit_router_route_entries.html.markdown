@@ -103,6 +103,8 @@ The entries supports the following attributes:
 * `transit_router_route_entry_tag` - (String) The tag of the route entry.
 * `status` - (String) The status of the route entry in CEN.
 
+---
+
 ### `route_filter`
 
 The route_filter supports the following attributes:

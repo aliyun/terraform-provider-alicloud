@@ -72,7 +72,7 @@ The following arguments are supported:
 * `data_source_name` - (Required, ForceNew, String) The data source name. The name of a data source in a specific environment (development environment or production environment) is unique in a project.
 * `description` - (Optional, String) Description of the data source
 * `project_id` - (Required, ForceNew, Int) The ID of the project to which the data source belongs.
-* `type` - (Required, ForceNew, String) The type of data source. For a list of data source types, see the values listed in the API documentation.
+* `type` - (Required, ForceNew, String) The type of data source. For a list of data source types, refer to the API documentation.
 
 ## Attributes Reference
 

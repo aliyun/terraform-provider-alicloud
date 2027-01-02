@@ -68,6 +68,9 @@ The following arguments are supported:
 
 * `config` - (Optional, List) The specific configuration of the WAF rule. See [`config`](#config) below.
 * `phase` - (Required, ForceNew, String) The phase in which the WAF processes this rule.
+* `position` - (Optional, Computed, Int, Available since v2.9.0) The position of the rule in the rule set.
+
+  -> **NOTE:** `position` is applied through the `UpdateWafRule` operation. It cannot be set or updated when `phase` is `http_anti_scan` or `http_bot`, because those phases are managed through the batch operations, which do not accept a position. When `position` is configured at creation time, the provider applies it with an `UpdateWafRule` call after the rule is created. When `position` is omitted, the service assigns the rule position and the provider stores the returned value; removing `position` from the configuration keeps the current position on the remote rule. Configure a different `position` value to change it.
 * `ruleset_id` - (Optional, ForceNew, Int) The ID of the WAF ruleset, which can be obtained by calling the [ListWafRulesets](https://www.alibabacloud.com/help/en/doc-detail/2850233.html) operation.
 * `shared` - (Optional, List) Shared configuration attributes used across multiple rules. See [`shared`](#shared) below.
 

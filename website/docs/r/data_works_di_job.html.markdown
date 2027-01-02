@@ -189,7 +189,7 @@ The job_settings-column_data_type_settings supports the following:
 
 The job_settings-cycle_schedule_settings supports the following:
 
-* `cycle_migration_type` - (Optional, ForceNew, String) The type of synchronization that requires periodic scheduling. Value range:
+* `cycle_migration_type` - (Optional, ForceNew, String) The type of synchronization that requires periodic scheduling. Valid values are:
 
   Full: Full
 
@@ -316,7 +316,7 @@ The table_mappings supports the following:
 
 The table_mappings-source_object_selection_rules supports the following:
 
-* `action` - (Optional, String) Select an action. Value range: Include/Exclude
+* `action` - (Optional, String) Select an action. Supported values are `Include` and `Exclude`.
 * `expression` - (Optional, String) Expression, such as `mysql_table_1`
 * `expression_type` - (Optional, String) Expression type. Valid values: `Exact`.
 * `object_type` - (Optional, String) Object type, optional enumeration value:

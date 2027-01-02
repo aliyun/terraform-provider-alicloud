@@ -85,14 +85,25 @@ The users supports the following attributes:
 * `directory_id` - (String) The ID of the Directory.
 * `display_name` - (String) The display name of user.
 * `email` - (String) The User's Contact Email Address.
+* `external_id` - (List, Available since v2.9.0) The external identity information of the user. It is exported only when the user is provisioned by an external identity provider. See [`external_id`](#users-external_id) below.
 * `first_name` - (String) The first name of user.
 * `id` - (String) The ID of the User.
 * `last_name` - (String) The last name of user.
-* `mfa_devices` - The List of MFA Device for User.
+* `mfa_devices` - (List) The List of MFA Device for User. See [`mfa_devices`](#users-mfa_devices) below.
 * `provision_type` - (String) ProvisionType.
 * `status` - (String) User status. Valid values: `Enabled` and `Disabled`.
+* `update_time` - (String, Available since v2.9.0) The time when the user was last modified.
 * `user_id` - (String) The User ID of the group.
 * `user_name` - (String) The name of user.
+
+---
+
+### `users-external_id`
+
+The external_id supports the following attributes:
+
+* `external_id` - (String, Available since v2.9.0) The user identifier of the external identity provider.
+* `issuer` - (String, Available since v2.9.0) The external identity synchronization channel. Only `SCIM` synchronization is supported.
 
 ---
 

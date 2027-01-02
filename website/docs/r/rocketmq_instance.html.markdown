@@ -103,7 +103,7 @@ The following arguments are supported:
   - `false`: Disable auto-renewal
 * `auto_renew_period` - (Optional, Int) Auto-renewal period. This parameter is only valid when auto-renewal is enabled. Unit: months.
 
-  The values can be as follows:
+  The valid values are as follows:
   - Monthly renewal: 1, 2, 3, 6, 12
 * `auto_renew_period_unit` - (Optional, Computed, String) The minimum periodic unit for the duration of auto-renewal. This parameter is only valid when auto-renewal is enabled. Valid values: `Month`, `Year`.
 * `commodity_code` - (Optional, ForceNew, Computed, String, Available since v1.231.0) Commodity code
@@ -135,7 +135,7 @@ The following arguments are supported:
   For more information, please refer to [Billing Methods](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/overview-2).
 * `period` - (Optional, Int) Duration of purchase. This parameter is only valid when the payment type for the instance is Subscription (prepaid).
 
-  The values can be as follows:
+  The valid values are as follows:
   - Monthly purchase: 1, 2, 3, 4, 5, 6
   - Annual purchase: 1, 2, 3
 * `period_unit` - (Optional, Computed, String) The minimum periodic unit for the duration of purchase.

@@ -47,8 +47,17 @@ The following arguments are supported:
 * `transit_router_id` - (Required, ForceNew, String) The ID of the transit router.
 * `transit_router_route_table_name` - (Optional, String) The name of the transit router route table.
 * `transit_router_route_table_description` - (Optional, Computed, String) The description of the transit router route table.
+* `route_table_options` - (Optional, Computed, List, Available since v2.9.0) The options of the transit router route table. See [`route_table_options`](#route_table_options) below.
 * `tags` - (Optional, Map, Available since v1.201.0) A mapping of tags to assign to the resource.
 * `dry_run` - (Optional, Bool) The dry run.
+
+---
+
+### `route_table_options`
+
+The `route_table_options` object supports the following:
+
+* `multi_region_ecmp` - (Optional, Computed, String, Available since v2.9.0) Specifies whether to enable multi-region equal-cost multi-path (ECMP) routing for the route table. Valid values: `enable` and `disable`. With `disable`, routes learned from different regions that share the same prefix and other attributes prefer the transit router in the region whose ID sorts first as the next hop; with `enable`, such routes form ECMP routes. Changing the value can change traffic latency and the bandwidth consumed between regions. Multi-region ECMP is available only in regions that support it; otherwise the request fails with `OperationUnsupported.MultiRegionEcmp`. If `route_table_options` is omitted when the resource is created, the API defaults to `disable`. Because the value is also read back from the API, removing the `route_table_options` block from an existing configuration keeps the current value; set `multi_region_ecmp = "disable"` explicitly to turn it off.
 
 ## Attributes Reference
 

@@ -57,8 +57,8 @@ The listeners supports the following attributes:
 * `acl_config` - The configurations of the access control lists (ACLs).
 * `certificates` - The Certificate List.
 * `default_actions` - The Default Rule Action List.
-* `gzip_enabled` - (Bool) Whether to Enable Gzip Compression, as a Specific File Type on a Compression. Defaults to `True`. Valid Values: `True` Or `False`.
-* `http2_enabled` - (Bool) Whether to Enable HTTP/2 Features. Defaults to `True`. Valid Values: `True` Or `False`.
+* `gzip_enabled` - (Bool) Whether to Enable Gzip Compression, as a Specific File Type on a Compression. Defaults to `True`. Valid values: `True` Or `False`.
+* `http2_enabled` - (Bool) Whether to Enable HTTP/2 Features. Defaults to `True`. Valid values: `True` Or `False`.
 
   -> **NOTE:** The attribute is valid when the attribute `ListenerProtocol` is `HTTPS`.
 * `idle_timeout` - (Int) Specify the Connection Idle Timeout Value: `1` to `600`. Unit: Seconds.
@@ -66,7 +66,7 @@ The listeners supports the following attributes:
 * `id` - (String) The ID of the Listener.
 * `listener_id` - (String) on Behalf of the Resource Level Id of the Resources Property Fields.
 * `listener_port` - (Int) The ALB Instance Front-End, and Those of the Ports Used. Value: `1~65535`.
-* `listener_protocol` - (String) Snooping Protocols. Valid Values: `HTTP`, `HTTPS` Or `QUIC`.
+* `listener_protocol` - (String) Snooping Protocols. Valid values: `HTTP`, `HTTPS` Or `QUIC`.
 * `load_balancer_id` - (String) The ALB Instance Id.
 * `max_results` - This Request Returned by the Maximum Number of Records.
 * `next_token` - (String) The Current Call Returns to the Position of the Set to Null Represents the Data Has Been Read to the End of.
@@ -87,7 +87,7 @@ The access_log_tracing_config supports the following attributes:
 * `tracing_enabled` - (Bool) Xtrace Function. Value: True Or False. Defaults to `False`.
 
   -> **NOTE:** Only Instances outside the Security Group to Access the Log Switch **accesslogenabled** Open, in Order to Set This Parameter to the **True**.
-* `tracing_sample` - (Int) Xtrace Sampling Rate. Value: **1~10000**.
+* `tracing_sample` - (Int) Xtrace Sampling Rate. Valid values: `1` to `10000`.
 
   -> **NOTE:** This attribute is valid when **tracingenabled** is **true**.
 * `tracing_type` - (String) Xtrace Type Value Is **Zipkin**.

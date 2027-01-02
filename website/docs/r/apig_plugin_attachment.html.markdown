@@ -18,6 +18,8 @@ For information about APIG Plugin Attachment and how to use it, see [What is Plu
 
 -> **NOTE:** Create and update wait until the read-back reports the planned `enable`, `plugin_config` and `attach_resource_ids` before the state is written; asynchronous reconfiguration that still exposes the previous values keeps the waiter polling until the operation timeout.
 
+-> **NOTE:** `GetPluginAttachment` does not report the environment of `Gateway` and `GatewayDomain` attachments, so after importing an attachment of those types the state carries no `environment_id`. The first plan after import therefore shows `environment_id` changing from null to the configured value and forcing a replacement of the attachment.
+
 ## Example Usage
 
 ```terraform
@@ -111,11 +113,12 @@ The following arguments are supported:
 
 * `plugin_id` - (Required, ForceNew, String) The ID of the plugin to attach. The plugin must belong to the same gateway as `gateway_id`.
 * `gateway_id` - (Required, ForceNew, String) The ID of the gateway instance the plugin is attached to.
-* `attach_resource_type` - (Required, ForceNew, String) The type of the attachment targets in `attach_resource_ids`. Valid values: `HttpApi`, `Operation`, `GatewayRoute`, `Gateway`, `GatewayDomain`.
-* `environment_id` - (Required, ForceNew, String) The ID of the APIG environment the attachment belongs to.
+* `attach_resource_type` - (Required, ForceNew, String) The type of the attachment targets in `attach_resource_ids`. Valid values: `HttpApi`, `Operation`, `GatewayRoute`, `Gateway`, `GatewayDomain`. The value is validated at plan time against the `CreatePluginAttachment` value set.
+* `environment_id` - (Required, ForceNew, String) The ID of the APIG environment the attachment belongs to. `GetPluginAttachment` does not report the environment for `Gateway` and `GatewayDomain` attachments, so the imported state of those attachment types carries no `environment_id` and the attribute has to stay declared in the configuration.
 * `attach_resource_ids` - (Required, List) The IDs of the resources the plugin is attached to. The list must contain at least one ID and can be changed in place.
-* `plugin_config` - (Optional, Computed, String) The base64-encoded plugin configuration. Omit it to use the plugin class default or keep the stored configuration; the value reported by the API is stored in the state, so removing the attribute from the configuration keeps the stored configuration unchanged. Set it to an explicit empty string to clear the remote configuration; the empty value is preserved in the state so the write/read round trip stays stable. Refer to the [Example Usage](#example-usage) for a configuration sample.
-* `enable` - (Optional, Computed, Bool) Whether the plugin attachment is enabled. Defaults to `false` on the server when omitted. Valid values: `true`, `false`. Removing the attribute from the configuration keeps the stored value unchanged.
+* `plugin_config` - (Optional, Computed, String) The base64-encoded plugin configuration. Mutually exclusive with `plugin_config_plaintext`. Omit both to use the plugin class default or keep the stored configuration; the value reported by the API is stored in the state, so removing the attribute from the configuration keeps the stored configuration unchanged. Set it to an explicit empty string to clear the remote configuration; the empty value is preserved in the state so the write/read round trip stays stable. Refer to the [Example Usage](#example-usage) for a configuration sample.
+* `plugin_config_plaintext` - (Optional, String, Available since v2.9.0) The plugin configuration in plain text, mutually exclusive with `plugin_config`. The provider base64-encodes the value into the `pluginConfig` field of the API request, and the encoded value reported by the API is stored in `plugin_config`, so the plan shows the configuration changes in plain text while `plugin_config` keeps holding the masked value. Use this attribute instead of `plugin_config` only when the configuration carries no secret: the plain text is stored in the Terraform state and shown in the plan. Removing the attribute from the configuration keeps the stored configuration; set it to an explicit empty string to clear the remote configuration. The provider never populates this attribute from the API read-back, so declare it again after an import to keep managing the configuration through this attribute. Do not pin `plugin_config` with `lifecycle.ignore_changes` while configuring `plugin_config_plaintext`: when the pinned value differs from the encoded plain text, the plan fails with an explicit error before anything is written.
+* `enable` - (Optional, Computed, Bool) Whether the plugin attachment is enabled. Defaults to `false` on the server when omitted, so an attachment created without this attribute is disabled and the plugin rules do not take effect on the attached resources. Set it to `true` to enable the attachment. Valid values: `true`, `false`. Removing the attribute from the configuration keeps the stored value unchanged.
 
 ## Attributes Reference
 
@@ -154,3 +157,5 @@ APIG Plugin Attachment can be imported using the id, e.g.
 ```shell
 $ terraform import alicloud_apig_plugin_attachment.example <id>
 ```
+
+Importing a `Gateway` or `GatewayDomain` attachment leaves `environment_id` empty in the state because `GetPluginAttachment` does not report it, so the first plan after import proposes replacing the attachment.

@@ -60,7 +60,7 @@ The jobs supports the following attributes:
 * `restore_job_id` - (String) The ID of restore job.
 * `snapshot_id` - (String) The ID of Snapshot.
 * `snapshot_hash` - (String) The hashcode of Snapshot.
-* `restore_type` - (String) The type of recovery destination. Valid Values: `ECS_FILE`, `OSS`, `NAS`, `OTS_TABLE`, `UDM_ECS_ROLLBACK`, `CPFS`.
+* `restore_type` - (String) The type of recovery destination. Valid values: `ECS_FILE`, `OSS`, `NAS`, `OTS_TABLE`, `UDM_ECS_ROLLBACK`, `CPFS`.
 * `source_type` - (String) The type of data source. Valid values: `ECS_FILE`, `NAS`, `OSS`, `OTS_TABLE`, `UDM_ECS`, `CPFS`, `COMMON_FILE_SYSTEM`.
 * `create_time` - (String) The creation time of restore job.
 * `start_time` - (String) The start time of restore job. Unix Time in Seconds.

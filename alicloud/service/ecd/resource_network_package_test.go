@@ -74,9 +74,93 @@ func TestAccAliCloudECDNetworkPackage_basic0(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudECDNetworkPackage_complete0(t *testing.T) {
+	var v map[string]interface{}
+	acctest.CheckoutSupportedRegions(t, true, config.EcdUserSupportRegions)
+	resourceId := "alicloud_ecd_network_package.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudECDNetworkPackageMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return ecd.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeEcdNetworkPackage")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc-ecdnetworkpackage%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudECDNetworkPackageBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"bandwidth":      "10",
+					"office_site_id": "${alicloud_ecd_simple_office_site.default.id}",
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "Test",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"bandwidth":      "10",
+						"office_site_id": acctest.CHECKSET,
+						"pay_type":       acctest.CHECKSET,
+						"tags.%":         "2",
+						"tags.Created":   "TF",
+						"tags.For":       "Test",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"bandwidth": "20",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"bandwidth": "20",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Created": "TF2",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "1",
+						"tags.Created": "TF2",
+						"tags.For":     acctest.REMOVEKEY,
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 var AlicloudECDNetworkPackageMap0 = map[string]string{
 	"status":               acctest.CHECKSET,
 	"internet_charge_type": acctest.CHECKSET,
+	"pay_type":             acctest.CHECKSET,
 }
 
 func AlicloudECDNetworkPackageBasicDependence0(name string) string {
@@ -122,6 +206,13 @@ func TestUnitAlicloudECDNetworkPackage(t *testing.T) {
 				"OfficeSiteId":         "office_site_id",
 				"NetworkPackageStatus": "InUse",
 				"NetworkPackageId":     "MockNetworkPackageId",
+				"PayType":              "PostPaid",
+				"Tags": []interface{}{
+					map[string]interface{}{
+						"Key":   "Created",
+						"Value": "TF",
+					},
+				},
 			},
 		},
 	}
@@ -211,6 +302,65 @@ func TestUnitAlicloudECDNetworkPackage(t *testing.T) {
 		err := ecd.ResourceNetworkPackage().Create(dCreate, rawClient)
 		patches.Reset()
 		assert.Nil(t, err)
+	})
+	t.Run("CreateDefaultOmitsOptionalParameters", func(t *testing.T) {
+		dDefault, _ := schema.InternalMap(p.Schema).Data(nil, nil)
+		dDefault.MarkNewResource()
+		for key, value := range map[string]interface{}{
+			"bandwidth":      10,
+			"office_site_id": "office_site_id",
+		} {
+			assert.Nil(t, dDefault.Set(key, value))
+		}
+		var captured map[string]interface{}
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, body map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			if captured == nil {
+				captured = body
+			}
+			return responseMock["CreateNormal"]("")
+		})
+		err := ecd.ResourceNetworkPackage().Create(dDefault, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		if assert.NotNil(t, captured) {
+			for _, key := range []string{"PayType", "Period", "PeriodUnit", "AutoPay", "AutoRenew", "PromotionId", "ResellerOwnerUid", "ChannelCookie", "Tag.1.Key", "Tag.1.Value"} {
+				_, ok := captured[key]
+				assert.False(t, ok, "unexpected parameter %s", key)
+			}
+		}
+	})
+	t.Run("CreateWithTags", func(t *testing.T) {
+		dTags, _ := schema.InternalMap(p.Schema).Data(nil, nil)
+		dTags.MarkNewResource()
+		for key, value := range map[string]interface{}{
+			"bandwidth":      10,
+			"office_site_id": "office_site_id",
+			"tags": map[string]interface{}{
+				"Created": "TF",
+			},
+		} {
+			assert.Nil(t, dTags.Set(key, value))
+		}
+		var captured map[string]interface{}
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, body map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			if captured == nil {
+				captured = body
+			}
+			return responseMock["CreateNormal"]("")
+		})
+		err := ecd.ResourceNetworkPackage().Create(dTags, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		if assert.NotNil(t, captured) {
+			assert.Equal(t, "Created", captured["Tag.1.Key"])
+			assert.Equal(t, "TF", captured["Tag.1.Value"])
+			assert.Equal(t, 10, captured["Bandwidth"])
+			assert.Equal(t, "office_site_id", captured["OfficeSiteId"])
+			for _, key := range []string{"PayType", "Period", "PeriodUnit", "AutoPay", "AutoRenew", "PromotionId", "ResellerOwnerUid", "ChannelCookie"} {
+				_, ok := captured[key]
+				assert.False(t, ok, "unexpected parameter %s", key)
+			}
+		}
 	})
 
 	// Set ID for Update and Delete Method
@@ -401,5 +551,18 @@ func TestUnitAlicloudECDNetworkPackage(t *testing.T) {
 		err := ecd.ResourceNetworkPackage().Read(d, rawClient)
 		patcheDorequest.Reset()
 		assert.NotNil(t, err)
+	})
+
+	t.Run("ReadBackfillPayTypeAndTags", func(t *testing.T) {
+		dRead, _ := schema.InternalMap(p.Schema).Data(nil, nil)
+		dRead.SetId("MockNetworkPackageId")
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			return responseMock["ReadNormal"]("")
+		})
+		err := ecd.ResourceNetworkPackage().Read(dRead, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		assert.Equal(t, "PostPaid", dRead.Get("pay_type"))
+		assert.Equal(t, map[string]interface{}{"Created": "TF"}, dRead.Get("tags"))
 	})
 }

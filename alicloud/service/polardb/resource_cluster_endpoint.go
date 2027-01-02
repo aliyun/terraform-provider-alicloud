@@ -282,7 +282,11 @@ func resourceClusterEndpointUpdate(d *schema.ResourceData, meta interface{}) err
 			configItem["AutoAddNewNodes"] = d.Get("auto_add_new_nodes").(string)
 		}
 		if d.HasChange("endpoint_config") {
-			endpointConfig, err := json.Marshal(d.Get("endpoint_config"))
+			expandedEndpointConfig, err := expandPolarDBEndpointConfig(d.Get("endpoint_config").(map[string]interface{}))
+			if err != nil {
+				return errs.WrapError(err)
+			}
+			endpointConfig, err := json.Marshal(expandedEndpointConfig)
 			if err != nil {
 				return errs.WrapError(err)
 			}

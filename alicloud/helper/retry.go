@@ -98,6 +98,12 @@ type RetryPolicy struct {
 	// consuming the 5xx budget.
 	ExtraRetryable func(error) bool
 
+	// MaxCustomRetries bounds retries for errors accepted by ExtraRetryable
+	// (RetryClassCustom). A non-positive value keeps the historical
+	// unbounded-until-timeout custom budget; a positive value allows at most
+	// N retries for that class.
+	MaxCustomRetries int
+
 	// RetryActionTimeouts treats HTTP/message 408 action timeouts as bounded
 	// transient-infrastructure errors. It is opt-in because the shared default
 	// policies are also used by non-idempotent creates that must send at most
@@ -393,6 +399,9 @@ func effectiveServer5xxBudget(policyBudget int) int {
 func (p RetryPolicy) budgetForClass(class RetryErrorClass) int {
 	switch class {
 	case RetryClassCustom:
+		if p.MaxCustomRetries > 0 {
+			return p.MaxCustomRetries
+		}
 		return RetryUnlimited
 	case RetryClassThrottling:
 		return p.MaxThrottlingRetries

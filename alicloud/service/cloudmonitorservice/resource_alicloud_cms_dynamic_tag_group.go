@@ -45,12 +45,32 @@ func resourceAliCloudCmsDynamicTagGroup() *schema.Resource {
 				ForceNew: true,
 				Elem:     &schema.Schema{Type: schema.TypeString},
 			},
+			"enable_install_agent": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				ForceNew: true,
+			},
+			"enable_subscribe_event": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				ForceNew: true,
+			},
+			"tag_region_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
 			"match_express": {
 				Type:     schema.TypeSet,
 				Required: true,
 				ForceNew: true,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
+						"tag_name": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"tag_value": {
 							Type:     schema.TypeString,
 							Required: true,
@@ -80,9 +100,15 @@ func resourceAliCloudCmsDynamicTagGroupCreate(d *schema.ResourceData, meta inter
 	request := make(map[string]interface{})
 	var err error
 
-	request["TagRegionId"] = client.RegionId
+	if v, ok := d.GetOk("tag_region_id"); ok {
+		request["TagRegionId"] = v
+	} else {
+		request["TagRegionId"] = client.RegionId
+	}
 	request["TagKey"] = d.Get("tag_key")
 	request["ContactGroupList"] = d.Get("contact_group_list")
+	request["EnableInstallAgent"] = d.Get("enable_install_agent")
+	request["EnableSubscribeEvent"] = d.Get("enable_subscribe_event")
 
 	if v, ok := d.GetOk("match_express_filter_relation"); ok {
 		request["MatchExpressFilterRelation"] = v
@@ -129,7 +155,7 @@ func resourceAliCloudCmsDynamicTagGroupCreate(d *schema.ResourceData, meta inter
 
 	d.SetId(fmt.Sprint(response["Id"]))
 
-	stateConf := helper.BuildStateConf([]string{}, []string{"FINISH"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, cmsService.CmsDynamicTagGroupStateRefreshFunc(d.Id(), []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"FINISH"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, cmsService.CmsDynamicTagGroupStateRefreshFunc(d.Id(), []string{}, d.Get("tag_region_id").(string)))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
@@ -141,9 +167,13 @@ func resourceAliCloudCmsDynamicTagGroupRead(d *schema.ResourceData, meta interfa
 	client := meta.(*client.AliyunClient)
 	cmsService := CmsService{client}
 
-	object, err := cmsService.DescribeCmsDynamicTagGroup(d.Id())
+	tagRegionId, _ := d.Get("tag_region_id").(string)
+	object, err := cmsService.DescribeCmsDynamicTagGroup(d.Id(), tagRegionId)
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
+			if tagRegionId == "" {
+				return errs.WrapErrorf(err, "alicloud_cms_dynamic_tag_group %s was not found in region %s; if the tag group exists in another region, configure the provider region for that region or remove it from the state and re-import it, and if it was deleted remove it from the state", d.Id(), client.RegionId)
+			}
 			log.Printf("[DEBUG] Resource alicloud_cms_dynamic_tag_group cmsService.DescribeCmsDynamicTagGroup Failed!!! %s", err)
 			d.SetId("")
 			return nil
@@ -153,6 +183,7 @@ func resourceAliCloudCmsDynamicTagGroupRead(d *schema.ResourceData, meta interfa
 
 	d.Set("tag_key", object["TagKey"])
 	d.Set("match_express_filter_relation", object["MatchExpressFilterRelation"])
+	d.Set("tag_region_id", object["RegionId"])
 
 	if contactGroupList, ok := object["ContactGroupList"]; ok {
 		if contactGroupLists, ok := contactGroupList.(map[string]interface{})["ContactGroupList"]; ok {
@@ -174,6 +205,10 @@ func resourceAliCloudCmsDynamicTagGroupRead(d *schema.ResourceData, meta interfa
 			for _, matchExpresses := range matchExpressList.([]interface{}) {
 				matchExpressArg := matchExpresses.(map[string]interface{})
 				matchExpressMap := map[string]interface{}{}
+
+				if tagName, ok := matchExpressArg["TagKey"]; ok {
+					matchExpressMap["tag_name"] = tagName
+				}
 
 				if tagValue, ok := matchExpressArg["TagValue"]; ok {
 					matchExpressMap["tag_value"] = tagValue
@@ -231,7 +266,7 @@ func resourceAliCloudCmsDynamicTagGroupDelete(d *schema.ResourceData, meta inter
 		return errs.WrapError(fmt.Errorf("%s failed, response: %v", action, response))
 	}
 
-	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, cmsService.CmsDynamicTagGroupStateRefreshFunc(d.Id(), []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, cmsService.CmsDynamicTagGroupStateRefreshFunc(d.Id(), []string{}, d.Get("tag_region_id").(string)))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}

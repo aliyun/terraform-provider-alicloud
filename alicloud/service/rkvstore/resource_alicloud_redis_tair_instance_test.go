@@ -65,7 +65,7 @@ func TestAccAliCloudRedisTairInstance_basic3314(t *testing.T) {
 					"instance_class":      "tair.rdb.2g",
 					"shard_count":         "2",
 					"vswitch_id":          "${local.vswitch_id}",
-					"vpc_id":              "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":              "${alicloud_vpc.default.id}",
 					"tair_instance_name":  name,
 					"maintain_start_time": "02:00Z",
 					"maintain_end_time":   "03:00Z",
@@ -84,6 +84,8 @@ func TestAccAliCloudRedisTairInstance_basic3314(t *testing.T) {
 						"maintain_start_time": "02:00Z",
 						"maintain_end_time":   "03:00Z",
 					}),
+					resource.TestCheckResourceAttrPair(resourceId, "zone_id", "terraform_data.primary_zone", "output"),
+					resource.TestCheckResourceAttrPair("alicloud_vswitch.this.0", "zone_id", "terraform_data.primary_zone", "output"),
 				),
 			},
 			{
@@ -172,7 +174,8 @@ func TestAccAliCloudRedisTairInstance_basic3314(t *testing.T) {
 				// Adding secondary_zone_id forces replacement, and destroying a
 				// Subscription instance fails with an error instead of silently
 				// removing it from the state, so rebuild the instance after
-				// converting it to PayAsYouGo.
+				// converting it to PayAsYouGo. Preserve the initially resolved
+				// secondary zone so inventory refreshes cannot change the replacement target.
 				Config: testAccConfig(map[string]interface{}{
 					"instance_type":      "tair_rdb",
 					"password":           "Pass!123456",
@@ -181,10 +184,10 @@ func TestAccAliCloudRedisTairInstance_basic3314(t *testing.T) {
 					"instance_class":     "tair.rdb.2g",
 					"tair_instance_name": name + "_update",
 					"shard_count":        "2",
-					"secondary_zone_id":  "${data.alicloud_kvstore_zones.default.zones.1.id}",
+					"secondary_zone_id":  "${terraform_data.secondary_zone.output}",
 					"resource_group_id":  "${data.alicloud_resource_manager_resource_groups.default.groups.0.id}",
 					"vswitch_id":         "${local.vswitch_id}",
-					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -200,6 +203,9 @@ func TestAccAliCloudRedisTairInstance_basic3314(t *testing.T) {
 						"vswitch_id":         acctest.CHECKSET,
 						"vpc_id":             acctest.CHECKSET,
 					}),
+					resource.TestCheckResourceAttrPair(resourceId, "secondary_zone_id", "terraform_data.secondary_zone", "output"),
+					resource.TestCheckResourceAttrPair(resourceId, "zone_id", "terraform_data.primary_zone", "output"),
+					resource.TestCheckResourceAttrPair("alicloud_vswitch.this.0", "zone_id", "terraform_data.primary_zone", "output"),
 				),
 			},
 			{
@@ -243,7 +249,7 @@ func TestAccAliCloudRedisTairInstance_prePaidForceDelete(t *testing.T) {
 					"instance_class":     "tair.rdb.2g",
 					"shard_count":        "2",
 					"vswitch_id":         "${local.vswitch_id}",
-					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 					"tair_instance_name": name,
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -289,26 +295,37 @@ data "alicloud_kvstore_zones" "default" {
   product_type = "Tair_rdb"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "default-NODELETING"
+resource "alicloud_vpc" "default" {
+  vpc_name = var.name
+  cidr_block = "10.0.0.0/16"
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
+
+resource "terraform_data" "primary_zone" {
+  input = data.alicloud_kvstore_zones.default.zones.0.id
+  lifecycle {
+    ignore_changes = [input]
+  }
+}
+
+resource "terraform_data" "secondary_zone" {
+  input = data.alicloud_kvstore_zones.default.zones.1.id
+  lifecycle {
+    ignore_changes = [input]
+  }
 }
 
 resource "alicloud_vswitch" "this" {
-  count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
+  count = 1
   vswitch_name = var.name
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
-  cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
+  vpc_id = alicloud_vpc.default.id
+  zone_id = terraform_data.primary_zone.output
+  cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 12, 0)
 }
 
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this.*.id, [""])[0]
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
+  vswitch_id = alicloud_vswitch.this[0].id
+  zone_id = terraform_data.primary_zone.output
 }
 
 data "alicloud_resource_manager_resource_groups" "default" {
@@ -348,7 +365,7 @@ func TestAccAliCloudRedisTairInstance_basic3340(t *testing.T) {
 					"instance_class":      "tair.rdb.2g",
 					"shard_count":         "2",
 					"vswitch_id":          "${local.vswitch_id}",
-					"vpc_id":              "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":              "${alicloud_vpc.default.id}",
 					"tair_instance_name":  name,
 					"payment_type":        "PayAsYouGo",
 					"global_instance_id":  "true",
@@ -486,7 +503,7 @@ func TestAccAliCloudRedisTairInstance_basic3340(t *testing.T) {
 					"shard_count":        "2",
 					"secondary_zone_id":  "${data.alicloud_kvstore_zones.default.zones.1.id}",
 					"vswitch_id":         "${local.vswitch_id}",
-					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 					"resource_group_id":  "${data.alicloud_resource_manager_resource_groups.default.groups.0.id}",
 					"tags": map[string]string{
 						"Created": "TF",
@@ -554,7 +571,7 @@ func TestAccAliCloudRedisTairInstance_basic3340_withPasswordCreate(t *testing.T)
 					"instance_class":      "tair.rdb.2g",
 					"shard_count":         "2",
 					"vswitch_id":          "${local.vswitch_id}",
-					"vpc_id":              "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":              "${alicloud_vpc.default.id}",
 					"tair_instance_name":  name,
 					"payment_type":        "PayAsYouGo",
 					"global_instance_id":  "true",
@@ -615,7 +632,7 @@ func TestAccAliCloudRedisTairInstance_basic3340_withPasswordUPdate(t *testing.T)
 					"instance_class":      "tair.rdb.2g",
 					"shard_count":         "2",
 					"vswitch_id":          "${local.vswitch_id}",
-					"vpc_id":              "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":              "${alicloud_vpc.default.id}",
 					"tair_instance_name":  name,
 					"payment_type":        "PayAsYouGo",
 					"global_instance_id":  "true",
@@ -699,25 +716,22 @@ data "alicloud_kvstore_zones" "default" {
   product_type = "Tair_rdb"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "default-NODELETING"
+resource "alicloud_vpc" "default" {
+  vpc_name = var.name
+  cidr_block = "10.0.0.0/16"
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
-}
 
 resource "alicloud_vswitch" "this" {
-  count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
+  count = 1
   vswitch_name = var.name
-  vpc_id = data.alicloud_vpcs.default.ids.0
+  vpc_id = alicloud_vpc.default.id
   zone_id = data.alicloud_kvstore_zones.default.zones.0.id
-  cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
+  cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 12, 0)
 }
 
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this.*.id, [""])[0]
+  vswitch_id = alicloud_vswitch.this[0].id
   zone_id = data.alicloud_kvstore_zones.default.zones.0.id
 }
 
@@ -754,7 +768,7 @@ func TestAccAliCloudRedisTairInstance_basic3549(t *testing.T) {
 					"zone_id":            "${local.zone_id}",
 					"instance_class":     "tair.rdb.2g",
 					"vswitch_id":         "${local.vswitch_id}",
-					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 					"tair_instance_name": name,
 					"payment_type":       "PayAsYouGo",
 					"intranet_bandwidth": "200",
@@ -770,6 +784,8 @@ func TestAccAliCloudRedisTairInstance_basic3549(t *testing.T) {
 						"payment_type":       "PayAsYouGo",
 						"intranet_bandwidth": "200",
 					}),
+					resource.TestCheckResourceAttrPair(resourceId, "zone_id", "terraform_data.primary_zone", "output"),
+					resource.TestCheckResourceAttrPair("alicloud_vswitch.this.0", "zone_id", "terraform_data.primary_zone", "output"),
 				),
 			},
 			{
@@ -873,9 +889,9 @@ func TestAccAliCloudRedisTairInstance_basic3549(t *testing.T) {
 					"zone_id":            "${local.zone_id}",
 					"instance_class":     "tair.rdb.2g",
 					"tair_instance_name": name + "_update",
-					"secondary_zone_id":  "${data.alicloud_kvstore_zones.default.zones.1.id}",
+					"secondary_zone_id":  "${terraform_data.secondary_zone.output}",
 					"vswitch_id":         "${local.vswitch_id}",
-					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 					"resource_group_id":  "${data.alicloud_resource_manager_resource_groups.default.groups.0.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -894,6 +910,9 @@ func TestAccAliCloudRedisTairInstance_basic3549(t *testing.T) {
 						"vpc_id":             acctest.CHECKSET,
 						"resource_group_id":  acctest.CHECKSET,
 					}),
+					resource.TestCheckResourceAttrPair(resourceId, "secondary_zone_id", "terraform_data.secondary_zone", "output"),
+					resource.TestCheckResourceAttrPair(resourceId, "zone_id", "terraform_data.primary_zone", "output"),
+					resource.TestCheckResourceAttrPair("alicloud_vswitch.this.0", "zone_id", "terraform_data.primary_zone", "output"),
 				),
 			},
 			{
@@ -926,26 +945,37 @@ data "alicloud_kvstore_zones" "default" {
   product_type         = "Tair_rdb"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "default-NODELETING"
+resource "alicloud_vpc" "default" {
+  vpc_name = var.name
+  cidr_block = "10.0.0.0/16"
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
+
+resource "terraform_data" "primary_zone" {
+  input = data.alicloud_kvstore_zones.default.zones.0.id
+  lifecycle {
+    ignore_changes = [input]
+  }
+}
+
+resource "terraform_data" "secondary_zone" {
+  input = data.alicloud_kvstore_zones.default.zones.1.id
+  lifecycle {
+    ignore_changes = [input]
+  }
 }
 
 resource "alicloud_vswitch" "this" {
-  count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
+  count = 1
   vswitch_name = var.name
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
-  cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
+  vpc_id = alicloud_vpc.default.id
+  zone_id = terraform_data.primary_zone.output
+  cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 12, 0)
 }
 
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this.*.id, [""])[0]
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
+  vswitch_id = alicloud_vswitch.this[0].id
+  zone_id = terraform_data.primary_zone.output
 }
 
 data "alicloud_resource_manager_resource_groups" "default" {
@@ -982,14 +1012,14 @@ func TestAccAliCloudRedisTairInstance_basic3314_twin(t *testing.T) {
 					"instance_type":      "tair_rdb",
 					"password":           "Pass!123456",
 					"engine_version":     "5.0",
-					"zone_id":            "${data.alicloud_vswitches.default.vswitches.0.zone_id}",
+					"zone_id":            "${local.zone_id}",
 					"instance_class":     "tair.rdb.2g",
 					"tair_instance_name": name,
 					"shard_count":        "2",
-					"secondary_zone_id":  "${data.alicloud_kvstore_zones.default.zones.1.id}",
+					"secondary_zone_id":  "${terraform_data.secondary_zone.output}",
 					"resource_group_id":  "${data.alicloud_resource_manager_resource_groups.default.groups.0.id}",
-					"vswitch_id":         "${data.alicloud_vswitches.default.vswitches.0.id}",
-					"vpc_id":             "${data.alicloud_vswitches.default.vswitches.0.vpc_id}",
+					"vswitch_id":         "${local.vswitch_id}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 					"auto_renew_period":  "12",
 					"period":             "1",
 					"effective_time":     "Immediately",
@@ -1014,6 +1044,9 @@ func TestAccAliCloudRedisTairInstance_basic3314_twin(t *testing.T) {
 						"period":             "1",
 						"effective_time":     "Immediately",
 					}),
+					resource.TestCheckResourceAttrPair(resourceId, "secondary_zone_id", "terraform_data.secondary_zone", "output"),
+					resource.TestCheckResourceAttrPair(resourceId, "zone_id", "terraform_data.primary_zone", "output"),
+					resource.TestCheckResourceAttrPair("alicloud_vswitch.this.0", "zone_id", "terraform_data.primary_zone", "output"),
 				),
 			},
 			{
@@ -1065,13 +1098,13 @@ func TestAccAliCloudRedisTairInstance_basic3340_twin(t *testing.T) {
 					"instance_type":      "tair_rdb",
 					"password":           "Pass!123456!change",
 					"engine_version":     "5.0",
-					"zone_id":            "${data.alicloud_vswitches.default.vswitches.0.zone_id}",
+					"zone_id":            "${local.zone_id}",
 					"instance_class":     "tair.rdb.1g",
 					"tair_instance_name": name,
 					"shard_count":        "2",
 					"secondary_zone_id":  "${data.alicloud_kvstore_zones.default.zones.1.id}",
-					"vswitch_id":         "${data.alicloud_vswitches.default.vswitches.0.id}",
-					"vpc_id":             "${data.alicloud_vswitches.default.vswitches.0.vpc_id}",
+					"vswitch_id":         "${local.vswitch_id}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 					"resource_group_id":  "${data.alicloud_resource_manager_resource_groups.default.groups.0.id}",
 					"effective_time":     "Immediately",
 				}),
@@ -1136,9 +1169,9 @@ func TestAccAliCloudRedisTairInstance_basic3549_twin(t *testing.T) {
 					"zone_id":            "${local.zone_id}",
 					"instance_class":     "tair.rdb.2g",
 					"tair_instance_name": name,
-					"secondary_zone_id":  "${data.alicloud_kvstore_zones.default.zones.1.id}",
-					"vswitch_id":         "${data.alicloud_vswitches.default.vswitches.0.id}",
-					"vpc_id":             "${data.alicloud_vswitches.default.vswitches.0.vpc_id}",
+					"secondary_zone_id":  "${terraform_data.secondary_zone.output}",
+					"vswitch_id":         "${local.vswitch_id}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 					"resource_group_id":  "${data.alicloud_resource_manager_resource_groups.default.groups.0.id}",
 					"effective_time":     "Immediately",
 				}),
@@ -1159,6 +1192,9 @@ func TestAccAliCloudRedisTairInstance_basic3549_twin(t *testing.T) {
 						"resource_group_id":  acctest.CHECKSET,
 						"effective_time":     "Immediately",
 					}),
+					resource.TestCheckResourceAttrPair(resourceId, "secondary_zone_id", "terraform_data.secondary_zone", "output"),
+					resource.TestCheckResourceAttrPair(resourceId, "zone_id", "terraform_data.primary_zone", "output"),
+					resource.TestCheckResourceAttrPair("alicloud_vswitch.this.0", "zone_id", "terraform_data.primary_zone", "output"),
 				),
 			},
 			{
@@ -3615,7 +3651,7 @@ func TestAccAliCloudRedisTairInstance_config(t *testing.T) {
 					"instance_class":     "tair.rdb.2g",
 					"shard_count":        "2",
 					"vswitch_id":         "${local.vswitch_id}",
-					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 					"tair_instance_name": name,
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -3724,7 +3760,7 @@ func TestAccAliCloudRedisTairInstance_elastic_burst(t *testing.T) {
 					"instance_class":     "tair.rdb.2g",
 					"shard_count":        "2",
 					"vswitch_id":         "${local.vswitch_id}",
-					"vpc_id":             "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":             "${alicloud_vpc.default.id}",
 					"tair_instance_name": name,
 					"bandwidth_burst":    "true",
 				}),
@@ -3939,6 +3975,12 @@ data "alicloud_kvstore_instance_classes" "default" {
   instance_charge_type = "PostPaid"
 }
 
+data "alicloud_kvstore_instance_classes" "prepaid" {
+  zone_id              = data.alicloud_kvstore_zones.default.zones.0.id
+  product_type         = "Tair_rdb"
+  instance_charge_type = "PrePaid"
+}
+
 resource "alicloud_vpc" "default" {
   vpc_name   = var.name
   cidr_block = "10.0.0.0/8"
@@ -3953,7 +3995,9 @@ resource "alicloud_vswitch" "default" {
 
 locals {
   standard_rdb_classes = [for item in data.alicloud_kvstore_instance_classes.default.instance_classes : item if length(split(".", item)) == 3 && element(split(".", item), 0) == "tair" && element(split(".", item), 1) == "rdb"]
+  prepaid_rdb_classes  = [for item in data.alicloud_kvstore_instance_classes.prepaid.instance_classes : item if length(split(".", item)) == 3 && element(split(".", item), 0) == "tair" && element(split(".", item), 1) == "rdb"]
   instance_class       = local.standard_rdb_classes[0]
+  prepaid_class        = local.prepaid_rdb_classes[0]
   primary_zone_id      = data.alicloud_kvstore_zones.default.zones.0.id
   secondary_zone_id    = data.alicloud_kvstore_zones.default.zones.1.id
 }
@@ -4002,10 +4046,21 @@ func TestAccAliCloudRedisTairInstance_replicaCount(t *testing.T) {
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependenceReplicaCount)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
+		return AlicloudRedisTairInstanceBasicDependenceReplicaCount(name)
+	})
+	instanceId := ""
+	checkSameId := testAccCheckRedisTairInstanceIDStable(resourceId, &instanceId)
+	baseCheck := testAccCheck
+	testAccCheck = func(values map[string]string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(checkSameId, baseCheck(values))
+	}
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:          func() { acctest.PreCheck(t) },
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, config.RedisTariInstanceSupportRegions)
+			acctest.PreCheck(t)
+		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -4041,6 +4096,12 @@ func TestAccAliCloudRedisTairInstance_replicaCount(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"replica_count":       "2",
 					"slave_replica_count": "2",
@@ -4055,6 +4116,12 @@ func TestAccAliCloudRedisTairInstance_replicaCount(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"slave_replica_count": "1",
 				}),
@@ -4065,6 +4132,12 @@ func TestAccAliCloudRedisTairInstance_replicaCount(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"replica_count": "1",
 				}),
@@ -4073,6 +4146,12 @@ func TestAccAliCloudRedisTairInstance_replicaCount(t *testing.T) {
 						"replica_count": "1",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -4127,10 +4206,15 @@ func TestAccAliCloudRedisTairInstance_replicaCountUpdateZero(t *testing.T) {
 	}, "DescribeRedisTairInstance")
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependenceReplicaCount)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
+		return AlicloudRedisTairInstanceBasicDependenceReplicaCount(name)
+	})
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:          func() { acctest.PreCheck(t) },
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, config.RedisTariInstanceSupportRegions)
+			acctest.PreCheck(t)
+		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -4159,17 +4243,654 @@ func TestAccAliCloudRedisTairInstance_replicaCountUpdateZero(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"slave_replica_count": "0",
 					"effective_time":      "Immediately",
 				}),
 				ExpectError: regexp.MustCompile(`SlaveReplicaCountCanNotBeZero`),
 			},
+		},
+	})
+}
+
+func TestAccAliCloudRedisTairInstance_replicaCountCreateZero(t *testing.T) {
+	resourceId := "alicloud_redis_tair_instance.default"
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sredistaircreatezero%d", acctest.DefaultRegionToTest, rand)
+	var v map[string]interface{}
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceReplicaCountMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeRedisTairInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
+		return AlicloudRedisTairInstanceBasicDependenceReplicaCount(name)
+	})
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, config.RedisTariInstanceSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":        "PayAsYouGo",
+					"zone_id":             "${local.primary_zone_id}",
+					"vswitch_id":          "${alicloud_vswitch.default.id}",
+					"instance_class":      "${local.instance_class}",
+					"vpc_id":              "${alicloud_vpc.default.id}",
+					"engine_version":      "7.0",
+					"tair_instance_name":  name,
+					"instance_type":       "tair_rdb",
+					"password":            "Pass!123456",
+					"node_type":           "MASTER_SLAVE",
+					"shard_count":         "1",
+					"replica_count":       "1",
+					"slave_replica_count": "0",
+					"secondary_zone_id":   "${local.secondary_zone_id}",
+				}),
+				ExpectError: regexp.MustCompile(`InvalidParameter`),
+			},
+		},
+	})
+}
+
+// The observed MaintainTime ACC path applies replica_count immediately; deferred timing is covered by the public Apply unit fixtures.
+func TestAccAliCloudRedisTairInstance_replicaCountMaintainTime(t *testing.T) {
+	resourceId := "alicloud_redis_tair_instance.default"
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sredistairmaintain%d", acctest.DefaultRegionToTest, rand)
+	maintainStart := time.Now().UTC().Add(45 * time.Minute)
+	maintainStartTime := maintainStart.Format("15:04Z")
+	maintainEndTime := maintainStart.Add(2 * time.Hour).Format("15:04Z")
+	var v map[string]interface{}
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceReplicaCountMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeRedisTairInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
+		return AlicloudRedisTairInstanceBasicDependenceReplicaCount(name)
+	})
+	instanceId := ""
+	checkSameId := testAccCheckRedisTairInstanceIDStable(resourceId, &instanceId)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, config.RedisTariInstanceSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":        "PayAsYouGo",
+					"zone_id":             "${local.primary_zone_id}",
+					"vswitch_id":          "${alicloud_vswitch.default.id}",
+					"instance_class":      "${local.instance_class}",
+					"vpc_id":              "${alicloud_vpc.default.id}",
+					"engine_version":      "7.0",
+					"tair_instance_name":  name,
+					"instance_type":       "tair_rdb",
+					"password":            "Pass!123456",
+					"node_type":           "MASTER_SLAVE",
+					"shard_count":         "1",
+					"replica_count":       "1",
+					"slave_replica_count": "1",
+					"secondary_zone_id":   "${local.secondary_zone_id}",
+					"maintain_start_time": maintainStartTime,
+					"maintain_end_time":   maintainEndTime,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					testAccCheck(map[string]string{
+						"replica_count":       "1",
+						"slave_replica_count": "1",
+						"maintain_start_time": maintainStartTime,
+						"maintain_end_time":   maintainEndTime,
+					}),
+				),
+			},
 			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"replica_count":  "2",
+					"effective_time": "MaintainTime",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					testAccCheck(map[string]string{
+						"replica_count":  "2",
+						"effective_time": "MaintainTime",
+					}),
+				),
+			},
+			{
+				PreConfig: func() {
+					if instanceId == "" {
+						t.Fatal("MaintainTime fixture did not capture the instance ID")
+					}
+					service := rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+					stateConf := helper.BuildStateConf([]string{}, []string{"2"}, time.Until(maintainStart.Add(2*time.Hour)), 30*time.Second, service.RedisTairInstanceStateRefreshFunc(instanceId, "ReplicaCount", []string{}))
+					if _, err := stateConf.WaitForState(); err != nil {
+						t.Fatalf("MaintainTime replica_count did not reach 2 by the end of the maintenance window: %s", err)
+					}
+				},
+				Config: testAccConfig(map[string]interface{}{}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					testAccCheck(map[string]string{
+						"replica_count":  "2",
+						"effective_time": "MaintainTime",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id"},
+			},
+		},
+	})
+}
+
+func AlicloudRedisTairInstanceBasicDependenceDisableReadWriteSplitting(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+variable "zone_id" {
+  default = "cn-beijing-h"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/12"
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = var.zone_id
+  cidr_block   = "172.16.0.0/24"
+  vswitch_name = var.name
+}
+
+locals {
+  primary_zone_id = var.zone_id
+}
+
+`, name)
+}
+
+func TestAccAliCloudRedisTairInstance_disableReadWriteSplitting(t *testing.T) {
+	resourceId := "alicloud_redis_tair_instance.default"
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sredistairrwsplit%d", acctest.DefaultRegionToTest, rand)
+	var v map[string]interface{}
+	ra := acctest.ResourceAttrInit(resourceId, map[string]string{"tair_instance_id": acctest.CHECKSET, "status": acctest.CHECKSET})
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeRedisTairInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependenceDisableReadWriteSplitting)
+	instanceId := ""
+	checkSameId := testAccCheckRedisTairInstanceIDStable(resourceId, &instanceId)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-beijing"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":       "PayAsYouGo",
+					"zone_id":            "${local.primary_zone_id}",
+					"vswitch_id":         "${alicloud_vswitch.default.id}",
+					"instance_class":     "tair.rdb.with.proxy.1g",
+					"vpc_id":             "${alicloud_vpc.default.id}",
+					"engine_version":     "5.0",
+					"tair_instance_name": name,
+					"instance_type":      "tair_rdb",
+					"password":           "Pass!123456",
+					"node_type":          "MASTER_SLAVE",
+					"shard_count":        "1",
+					"read_only_count":    "2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "read_only_count", "2"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "param_no_loose_sentinel_password_free_access", "param_no_loose_sentinel_password_free_commands", "param_sentinel_compat_enable", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"instance_class":  "tair.rdb.1g",
+					"read_only_count": "0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "read_only_count", "0"),
+					resource.TestCheckResourceAttr(resourceId, "instance_class", "tair.rdb.1g"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "backup_id", "cluster_backup_id", "effective_time", "force_upgrade", "global_instance_id", "param_no_loose_sentinel_password_free_access", "param_no_loose_sentinel_password_free_commands", "param_sentinel_compat_enable", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+		},
+	})
+}
+
+func AlicloudRedisTairInstanceBasicDependencePropertyCompleteness(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+variable "zone_id" {
+  default = "cn-hangzhou-j"
+}
+
+data "alicloud_kvstore_instance_classes" "default" {
+  zone_id              = var.zone_id
+  product_type         = "Tair_essd"
+  instance_charge_type = "PostPaid"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "10.0.0.0/8"
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = var.zone_id
+  cidr_block   = "10.0.0.0/24"
+  vswitch_name = var.name
+}
+
+locals {
+  essd_classes    = [for item in data.alicloud_kvstore_instance_classes.default.instance_classes : item if length(split(".", item)) >= 3 && element(split(".", item), 0) == "tair" && element(split(".", item), 1) == "essd"]
+  pl2_classes     = [for item in local.essd_classes : item if can(regex("\\.(2x|4x)large$", item))]
+  instance_class  = local.pl2_classes[0]
+  primary_zone_id = var.zone_id
+}
+`, name)
+}
+
+func TestAccAliCloudRedisTairInstance_propertyCompleteness(t *testing.T) {
+	resourceId := "alicloud_redis_tair_instance.default"
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sredistaircomplete%d", acctest.DefaultRegionToTest, rand)
+	var v map[string]interface{}
+	ra := acctest.ResourceAttrInit(resourceId, map[string]string{"tair_instance_id": acctest.CHECKSET, "status": acctest.CHECKSET})
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeRedisTairInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRedisTairInstanceBasicDependencePropertyCompleteness)
+	instanceId := ""
+	checkSameId := func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("%s has no primary ID", resourceId)
+		}
+		if instanceId == "" {
+			instanceId = rs.Primary.ID
+			return nil
+		}
+		if instanceId != rs.Primary.ID {
+			return fmt.Errorf("storage update replaced the instance: %s -> %s", instanceId, rs.Primary.ID)
+		}
+		return nil
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":              "PayAsYouGo",
+					"zone_id":                   "${local.primary_zone_id}",
+					"vswitch_id":                "${alicloud_vswitch.default.id}",
+					"instance_class":            "${local.instance_class}",
+					"vpc_id":                    "${alicloud_vpc.default.id}",
+					"engine_version":            "1.0",
+					"tair_instance_name":        name,
+					"instance_type":             "tair_essd",
+					"storage_performance_level": "PL1",
+					"storage_size_gb":           "60",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "storage_performance_level", "PL1"),
+					resource.TestCheckResourceAttr(resourceId, "storage_size_gb", "60"),
+					testAccCheckRedisTairInstanceClassFromDataSource(resourceId, "data.alicloud_kvstore_instance_classes.default", "instance_classes"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"maintain_start_time": "03:00Z",
+					"maintain_end_time":   "04:00Z",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "maintain_start_time", "03:00Z"),
+					resource.TestCheckResourceAttr(resourceId, "maintain_end_time", "04:00Z"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"storage_performance_level": "PL2",
+					"storage_size_gb":           "470",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "storage_performance_level", "PL2"),
+					resource.TestCheckResourceAttr(resourceId, "storage_size_gb", "470"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+		},
+	})
+}
+
+func testAccCheckRedisTairInstanceIDStable(resourceId string, currentId *string) resource.TestCheckFunc {
+	initialId := ""
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("%s has no primary ID", resourceId)
+		}
+		if initialId == "" {
+			initialId = rs.Primary.ID
+			*currentId = rs.Primary.ID
+			return nil
+		}
+		if rs.Primary.ID != initialId {
+			*currentId = rs.Primary.ID
+			return fmt.Errorf("update replaced the instance: %s -> %s", initialId, rs.Primary.ID)
+		}
+		*currentId = rs.Primary.ID
+		return nil
+	}
+}
+
+func TestAccAliCloudRedisTairInstance_prepaidCouponConversion(t *testing.T) {
+	resourceId := "alicloud_redis_tair_instance.default"
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sredistaircoupon%d", acctest.DefaultRegionToTest, rand)
+	var v map[string]interface{}
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceReplicaCountMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeRedisTairInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
+		return AlicloudRedisTairInstanceBasicDependenceReplicaCount(name)
+	})
+	instanceId := ""
+	checkSameId := testAccCheckRedisTairInstanceIDStable(resourceId, &instanceId)
+	t.Cleanup(func() { releasePrepaidTairInstance(t, instanceId, name) })
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, config.RedisTariInstanceSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":           "PayAsYouGo",
+					"zone_id":                "${local.primary_zone_id}",
+					"secondary_zone_id":      "${local.secondary_zone_id}",
+					"vswitch_id":             "${alicloud_vswitch.default.id}",
+					"instance_class":         "${local.instance_class}",
+					"vpc_id":                 "${alicloud_vpc.default.id}",
+					"engine_version":         "7.0",
+					"tair_instance_name":     name,
+					"instance_type":          "tair_rdb",
+					"node_type":              "MASTER_SLAVE",
+					"shard_count":            "1",
+					"replica_count":          "1",
+					"slave_replica_count":    "1",
+					"instance_endpoint_type": "AzIndependentEndpoint",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "payment_type", "PayAsYouGo"),
+					resource.TestCheckResourceAttr(resourceId, "instance_endpoint_type", "AzIndependentEndpoint"),
+					testAccCheckRedisTairInstanceClassFromDataSource(resourceId, "data.alicloud_kvstore_instance_classes.default", "instance_classes"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":  "Subscription",
+					"period":        "1",
+					"coupon_no":     "default",
+					"replica_count": "2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "payment_type", "Subscription"),
+					resource.TestCheckResourceAttr(resourceId, "coupon_no", "default"),
+					resource.TestCheckResourceAttr(resourceId, "replica_count", "2"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":  "PayAsYouGo",
+					"period":        acctest.REMOVEKEY,
+					"replica_count": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "payment_type", "PayAsYouGo"),
+					resource.TestCheckResourceAttr(resourceId, "replica_count", "1"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+		},
+	})
+}
+
+// This multi-replica shape requires a stable instance_class, so exercise DOWNGRADE by reducing replica_count.
+func TestAccAliCloudRedisTairInstance_prepaidDowngrade(t *testing.T) {
+	resourceId := "alicloud_redis_tair_instance.default"
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%sredistairdowngrade%d", acctest.DefaultRegionToTest, rand)
+	var v map[string]interface{}
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRedisTairInstanceReplicaCountMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rkvstore.NewRedisServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeRedisTairInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
+		return AlicloudRedisTairInstanceBasicDependenceReplicaCount(name)
+	})
+	instanceId := ""
+	checkSameId := testAccCheckRedisTairInstanceIDStable(resourceId, &instanceId)
+	t.Cleanup(func() { releasePrepaidTairInstance(t, instanceId, name) })
+	initialClass := ""
+	captureClass := func(s *terraform.State) error {
+		rs := s.RootModule().Resources[resourceId]
+		initialClass = rs.Primary.Attributes["instance_class"]
+		if initialClass == "" {
+			return fmt.Errorf("initial instance_class is empty")
+		}
+		return nil
+	}
+	checkDowngrade := func(s *terraform.State) error {
+		rs := s.RootModule().Resources[resourceId]
+		if current := rs.Primary.Attributes["instance_class"]; current != initialClass {
+			return fmt.Errorf("replica-only downgrade must keep instance_class %q, got %q", initialClass, current)
+		}
+		return nil
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, config.RedisTariInstanceSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":           "Subscription",
+					"period":                 "1",
+					"zone_id":                "${local.primary_zone_id}",
+					"secondary_zone_id":      "${local.secondary_zone_id}",
+					"vswitch_id":             "${alicloud_vswitch.default.id}",
+					"instance_class":         "${local.prepaid_class}",
+					"vpc_id":                 "${alicloud_vpc.default.id}",
+					"engine_version":         "7.0",
+					"tair_instance_name":     name,
+					"instance_type":          "tair_rdb",
+					"node_type":              "MASTER_SLAVE",
+					"shard_count":            "2",
+					"replica_count":          "2",
+					"slave_replica_count":    "1",
+					"auto_use_coupon":        "false",
+					"coupon_no":              "default",
+					"instance_endpoint_type": "AzIndependentEndpoint",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					captureClass,
+					resource.TestCheckResourceAttr(resourceId, "payment_type", "Subscription"),
+					resource.TestCheckResourceAttr(resourceId, "replica_count", "2"),
+					testAccCheckRedisTairInstanceClassFromDataSource(resourceId, "data.alicloud_kvstore_instance_classes.prepaid", "instance_classes"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"auto_use_coupon": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "auto_use_coupon", "true"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"replica_count": "1",
+					"order_type":    "DOWNGRADE",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					checkDowngrade,
+					resource.TestCheckResourceAttr(resourceId, "replica_count", "1"),
+					resource.TestCheckResourceAttr(resourceId, "order_type", "DOWNGRADE"),
+					testAccCheckRedisTairInstanceClassFromDataSource(resourceId, "data.alicloud_kvstore_instance_classes.prepaid", "instance_classes"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "order_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"payment_type":  "PayAsYouGo",
+					"period":        acctest.REMOVEKEY,
+					"replica_count": "1",
+					"order_type":    acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					checkSameId,
+					resource.TestCheckResourceAttr(resourceId, "payment_type", "PayAsYouGo"),
+					resource.TestCheckResourceAttr(resourceId, "replica_count", "1"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auto_renew", "auto_renew_period", "auto_use_coupon", "backup_id", "cluster_backup_id", "coupon_no", "effective_time", "force_upgrade", "global_instance_id", "instance_endpoint_type", "order_type", "password", "period", "read_only_count", "recover_config_mode", "slave_read_only_count", "src_db_instance_id", "password_wo", "password_wo_version"},
 			},
 		},
 	})
@@ -4754,6 +5475,1298 @@ func TestUnitRedisTairInstanceImportReadback(t *testing.T) {
 	}
 }
 
+func findTairInstanceIdByName(client *client.AliyunClient, name string) (string, error) {
+	const pageSize = 50
+	const maxSearchPages = 50
+	matches := []string{}
+	exhausted := false
+	seen := 0
+	for page := 1; page <= maxSearchPages; page++ {
+		request := map[string]interface{}{
+			"RegionId":     client.RegionId,
+			"InstanceType": "Tair",
+			"PageSize":     pageSize,
+			"PageNumber":   page,
+			"SearchKey":    name,
+		}
+		response, err := client.RpcPost("R-kvstore", "2015-01-01", "DescribeInstances", nil, request, true)
+		if err != nil {
+			return "", fmt.Errorf("search for Tair instance %q on page %d: %w", name, page, err)
+		}
+		instancesContainer, ok := response["Instances"].(map[string]interface{})
+		if !ok {
+			return "", fmt.Errorf("search for Tair instance %q returned no Instances object", name)
+		}
+		instances, ok := instancesContainer["KVStoreInstance"].([]interface{})
+		if !ok {
+			return "", fmt.Errorf("search for Tair instance %q returned no KVStoreInstance list", name)
+		}
+		seen += len(instances)
+		for _, item := range instances {
+			instance, ok := item.(map[string]interface{})
+			if !ok {
+				return "", fmt.Errorf("search for Tair instance %q returned an invalid instance", name)
+			}
+			if fmt.Sprint(instance["InstanceName"]) != name {
+				continue
+			}
+			instanceId := fmt.Sprint(instance["InstanceId"])
+			if instanceId == "" || instanceId == "<nil>" {
+				return "", fmt.Errorf("Tair instance %q matched without an instance ID", name)
+			}
+			matches = append(matches, instanceId)
+		}
+		totalKnown := false
+		total := 0
+		if rawTotal, ok := response["TotalCount"]; ok && rawTotal != nil {
+			total, err = strconv.Atoi(fmt.Sprint(rawTotal))
+			if err != nil {
+				return "", fmt.Errorf("search for Tair instance %q returned an invalid TotalCount: %w", name, err)
+			}
+			totalKnown = true
+			if total < 0 || seen > total {
+				return "", fmt.Errorf("search for Tair instance %q is inconsistent: read %d instances but TotalCount is %d", name, seen, total)
+			}
+		}
+		if len(instances) < pageSize {
+			if totalKnown && seen < total {
+				return "", fmt.Errorf("search for Tair instance %q is incomplete: read %d of %d instances", name, seen, total)
+			}
+			exhausted = true
+			break
+		}
+		if totalKnown && seen == total {
+			exhausted = true
+			break
+		}
+	}
+	if !exhausted {
+		return "", fmt.Errorf("search for Tair instance %q exceeded %d pages before the result was complete", name, maxSearchPages)
+	}
+	if len(matches) > 1 {
+		return "", fmt.Errorf("Tair instance name %q is ambiguous: %d exact matches", name, len(matches))
+	}
+	if len(matches) == 0 {
+		return "", nil
+	}
+	return matches[0], nil
+}
+
+func releasePrepaidTairInstance(t *testing.T, instanceId, instanceName string) {
+	t.Helper()
+	if os.Getenv("TF_ACC") == "" {
+		return
+	}
+	if acctest.Provider == nil || acctest.Provider.Meta() == nil {
+		return
+	}
+	client, ok := acctest.Provider.Meta().(*client.AliyunClient)
+	if !ok || client == nil {
+		t.Errorf("cleanup: provider meta is not an Alicloud client")
+		return
+	}
+	if err := releasePrepaidTairInstanceWithClient(client, instanceId, instanceName); err != nil {
+		t.Errorf("cleanup: %s", err)
+	}
+}
+
+func releasePrepaidTairInstanceWithClient(client *client.AliyunClient, instanceId, instanceName string) error {
+	if os.Getenv("TF_ACC") == "" {
+		return nil
+	}
+	service := rkvstore.NewRedisServiceV2(client)
+	if instanceId == "" {
+		found, err := findTairInstanceIdByName(client, instanceName)
+		if err != nil {
+			return err
+		}
+		if found == "" {
+			return nil
+		}
+		instanceId = found
+	}
+	instance, err := service.DescribeRedisTairInstance(instanceId)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			return nil
+		}
+		return fmt.Errorf("read %s before cleanup: %w", instanceId, err)
+	}
+	if fmt.Sprint(instance["ChargeType"]) == "PrePaid" {
+		request := map[string]interface{}{
+			"InstanceId": instanceId,
+			"RegionId":   client.RegionId,
+			"ChargeType": "PostPaid",
+			"AutoPay":    "true",
+		}
+		if _, err := client.RpcPost("R-kvstore", "2015-01-01", "TransformInstanceChargeType", nil, request, true); err != nil {
+			return fmt.Errorf("convert %s back to pay-as-you-go: %w", instanceId, err)
+		}
+		stateConf := helper.BuildStateConf([]string{"pending"}, []string{"PostPaid"}, 30*time.Minute, 10*time.Second, func() (interface{}, string, error) {
+			converted, err := service.DescribeRedisTairInstance(instanceId)
+			if err != nil {
+				return nil, "", fmt.Errorf("read the billing method of %s after the conversion: %w", instanceId, err)
+			}
+			if fmt.Sprint(converted["ChargeType"]) != "PostPaid" || fmt.Sprint(converted["IsOrderCompleted"]) != "true" {
+				return converted, "pending", nil
+			}
+			return converted, "PostPaid", nil
+		})
+		if _, err := stateConf.WaitForState(); err != nil {
+			return fmt.Errorf("wait for the conversion of %s: %w", instanceId, err)
+		}
+	}
+	request := map[string]interface{}{"InstanceId": instanceId, "RegionId": client.RegionId}
+	if _, err := client.RpcPost("R-kvstore", "2015-01-01", "DeleteInstance", nil, request, true); err != nil {
+		if errs.NotFoundError(err) {
+			return nil
+		}
+		return fmt.Errorf("delete %s: %w", instanceId, err)
+	}
+	stateConf := helper.BuildStateConf([]string{"pending"}, []string{"deleted"}, 30*time.Minute, 10*time.Second, func() (interface{}, string, error) {
+		deleted, err := service.DescribeRedisTairInstance(instanceId)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return map[string]interface{}{"InstanceId": instanceId}, "deleted", nil
+			}
+			return nil, "", fmt.Errorf("read %s after deletion: %w", instanceId, err)
+		}
+		return deleted, "pending", nil
+	})
+	if _, err := stateConf.WaitForState(); err != nil {
+		return fmt.Errorf("wait for deletion of %s: %w", instanceId, err)
+	}
+	return nil
+}
+
+func tairInstanceSearchItems(count int, exactName, exactId string, exactAt int) []interface{} {
+	items := make([]interface{}, 0, count)
+	for i := 0; i < count; i++ {
+		name := "tf-testacc-other"
+		id := fmt.Sprintf("r-other-%d", i)
+		if i == exactAt {
+			name = exactName
+			id = exactId
+		}
+		items = append(items, map[string]interface{}{"InstanceName": name, "InstanceId": id})
+	}
+	return items
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupByName(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	var deletes []string
+	var searchKeys []string
+	var instanceTypes []string
+	deleted := false
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeInstances":
+			searchKeys = append(searchKeys, r.Form.Get("SearchKey"))
+			instanceTypes = append(instanceTypes, r.Form.Get("InstanceType"))
+			page, _ := strconv.Atoi(r.Form.Get("PageNumber"))
+			count := 50
+			exactAt := 0
+			if page == 2 {
+				count = 1
+				exactAt = -1
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"TotalCount": 51,
+				"Instances":  map[string]interface{}{"KVStoreInstance": tairInstanceSearchItems(count, "tf-testaccexact-1", "r-exact", exactAt)},
+			})
+		case "DescribeInstanceAttribute":
+			if deleted {
+				replicaPublicError(w, http.StatusNotFound, "InvalidInstanceId.NotFound", "not found")
+				return
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{"InstanceId": "r-exact", "ChargeType": "PostPaid"}}}})
+		case "DeleteInstance":
+			deleted = true
+			deletes = append(deletes, r.Form.Get("InstanceId"))
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		default:
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		}
+	})
+	if err := releasePrepaidTairInstanceWithClient(client, "", "tf-testaccexact-1"); err != nil {
+		t.Fatalf("cleanup failed: %v", err)
+	}
+	assert.Equal(t, []string{"r-exact"}, deletes)
+	assert.Equal(t, []string{"tf-testaccexact-1", "tf-testaccexact-1"}, searchKeys)
+	assert.Equal(t, []string{"Tair", "Tair"}, instanceTypes)
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupRequiresAccOptIn(t *testing.T) {
+	t.Setenv("TF_ACC", "")
+	calls := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		writeRedisTairInstanceJSON(t, w, map[string]interface{}{})
+	})
+	if err := releasePrepaidTairInstanceWithClient(client, "", "tf-testacc-opt-in"); err != nil {
+		t.Fatalf("cleanup without ACC opt-in must be a no-op: %v", err)
+	}
+	assert.Zero(t, calls)
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupSkipsUnconfiguredProvider(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	previous := acctest.Provider
+	acctest.Provider = &schema.Provider{}
+	t.Cleanup(func() { acctest.Provider = previous })
+	assert.NotPanics(t, func() { releasePrepaidTairInstance(t, "", "tf-testacc-unconfigured") })
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupWaitsForConversion(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	describes := 0
+	transforms := 0
+	deletes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeInstanceAttribute":
+			describes++
+			if deletes > 0 {
+				replicaPublicError(w, http.StatusNotFound, "InvalidInstanceId.NotFound", "not found")
+				return
+			}
+			chargeType := "PrePaid"
+			orderCompleted := "true"
+			if describes >= 3 {
+				chargeType = "PostPaid"
+				orderCompleted = "false"
+			}
+			if describes >= 4 {
+				orderCompleted = "true"
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{"InstanceId": "r-exact", "InstanceStatus": "Normal", "IsOrderCompleted": orderCompleted, "ChargeType": chargeType}}}})
+		case "TransformInstanceChargeType":
+			transforms++
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		case "DeleteInstance":
+			deletes++
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		default:
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		}
+	})
+	if err := releasePrepaidTairInstanceWithClient(client, "r-exact", "tf-testacc-conversion"); err != nil {
+		t.Fatalf("cleanup failed: %v", err)
+	}
+	assert.Equal(t, 1, transforms)
+	assert.Equal(t, 1, deletes)
+	assert.Equal(t, 5, describes)
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupAmbiguousName(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	deletes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Form.Get("Action") == "DeleteInstance" {
+			deletes++
+		}
+		writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+			"TotalCount": 2,
+			"Instances": map[string]interface{}{"KVStoreInstance": []interface{}{
+				map[string]interface{}{"InstanceName": "tf-testacc-duplicate", "InstanceId": "r-one"},
+				map[string]interface{}{"InstanceName": "tf-testacc-duplicate", "InstanceId": "r-two"},
+			}},
+		})
+	})
+	err := releasePrepaidTairInstanceWithClient(client, "", "tf-testacc-duplicate")
+	if err == nil || !strings.Contains(err.Error(), "ambiguous") {
+		t.Fatalf("ambiguous names must fail cleanup, got %v", err)
+	}
+	assert.Zero(t, deletes)
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupPageGuard(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	pages := 0
+	deletes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Form.Get("Action") == "DeleteInstance" {
+			deletes++
+		}
+		pages++
+		writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+			"TotalCount": 5000,
+			"Instances":  map[string]interface{}{"KVStoreInstance": tairInstanceSearchItems(50, "tf-testacc-page-guard", "r-exact", -1)},
+		})
+	})
+	err := releasePrepaidTairInstanceWithClient(client, "", "tf-testacc-page-guard")
+	if err == nil || !strings.Contains(err.Error(), "exceeded 50 pages") {
+		t.Fatalf("incomplete search must fail cleanup, got %v", err)
+	}
+	assert.Equal(t, 50, pages)
+	assert.Zero(t, deletes)
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupMatchBeyondGuard(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	deletes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Form.Get("Action") == "DeleteInstance" {
+			deletes++
+		}
+		page, _ := strconv.Atoi(r.Form.Get("PageNumber"))
+		exactAt := -1
+		if page == 50 {
+			exactAt = 49
+		}
+		writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+			"TotalCount": 5000,
+			"Instances":  map[string]interface{}{"KVStoreInstance": tairInstanceSearchItems(50, "tf-testacc-beyond-guard", "r-exact", exactAt)},
+		})
+	})
+	err := releasePrepaidTairInstanceWithClient(client, "", "tf-testacc-beyond-guard")
+	if err == nil || !strings.Contains(err.Error(), "exceeded 50 pages") {
+		t.Fatalf("a match inside an incomplete search must not be deleted, got %v", err)
+	}
+	assert.Zero(t, deletes)
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupUndersizedTotal(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	pages := 0
+	deletes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeInstances":
+			pages++
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
+				"TotalCount": 1,
+				"Instances":  map[string]interface{}{"KVStoreInstance": tairInstanceSearchItems(50, "tf-testacc-undersized-total", "r-one", 0)},
+			})
+		case "DeleteInstance":
+			deletes++
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		}
+	})
+	err := releasePrepaidTairInstanceWithClient(client, "", "tf-testacc-undersized-total")
+	if err == nil || !strings.Contains(err.Error(), "inconsistent") {
+		t.Fatalf("an undersized TotalCount must fail the search, got %v", err)
+	}
+	assert.Equal(t, 1, pages)
+	assert.Zero(t, deletes)
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupWithoutTotal(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	deletes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeInstances":
+			page, _ := strconv.Atoi(r.Form.Get("PageNumber"))
+			count := 50
+			exactAt := -1
+			if page == 2 {
+				count = 1
+				exactAt = 0
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"KVStoreInstance": tairInstanceSearchItems(count, "tf-testacc-no-total", "r-exact", exactAt)}})
+		case "DescribeInstanceAttribute":
+			if deletes > 0 {
+				replicaPublicError(w, http.StatusNotFound, "InvalidInstanceId.NotFound", "not found")
+				return
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{"InstanceId": "r-exact", "ChargeType": "PostPaid"}}}})
+		case "DeleteInstance":
+			deletes++
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		}
+	})
+	if err := releasePrepaidTairInstanceWithClient(client, "", "tf-testacc-no-total"); err != nil {
+		t.Fatalf("cleanup without TotalCount failed: %v", err)
+	}
+	assert.Equal(t, 1, deletes)
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupEmptyPage(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		writeRedisTairInstanceJSON(t, w, map[string]interface{}{"TotalCount": 2, "Instances": map[string]interface{}{"KVStoreInstance": []interface{}{}}})
+	})
+	err := releasePrepaidTairInstanceWithClient(client, "", "tf-testacc-empty-page")
+	if err == nil || !strings.Contains(err.Error(), "incomplete") {
+		t.Fatalf("an early empty page must report an incomplete search, got %v", err)
+	}
+}
+
+func TestUnitRedisTairInstancePrepaidCleanupFailureIsReported(t *testing.T) {
+	t.Setenv("TF_ACC", "1")
+	deletes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeInstanceAttribute":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{"InstanceId": "r-exact", "ChargeType": "PrePaid"}}}})
+		case "TransformInstanceChargeType":
+			replicaPublicError(w, http.StatusBadRequest, "SyntheticCleanupFailure", "synthetic cleanup failure")
+		case "DeleteInstance":
+			deletes++
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		}
+	})
+	err := releasePrepaidTairInstanceWithClient(client, "r-exact", "tf-testacc-failure")
+	if err == nil || !strings.Contains(err.Error(), "SyntheticCleanupFailure") {
+		t.Fatalf("conversion failure must be returned, got %v", err)
+	}
+	assert.Zero(t, deletes)
+}
+
+func tairInstanceSpecUpdateClient(t *testing.T, describes *int, modify *url.Values, orderId string, attributes func(int) map[string]interface{}) *client.AliyunClient {
+	t.Helper()
+	backupPolicyCalls := 0
+	return redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "ModifyInstanceSpec":
+			*modify = r.Form
+			response := map[string]interface{}{"RequestId": "mock"}
+			if orderId != "" {
+				response["OrderId"] = orderId
+			}
+			writeRedisTairInstanceJSON(t, w, response)
+		case "DescribeInstanceAttribute":
+			*describes++
+			object := map[string]interface{}{"InstanceId": "r-test", "InstanceStatus": "Normal"}
+			for key, value := range attributes(*describes) {
+				object[key] = value
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{object}}})
+		case "DescribeBackupPolicy":
+			backupPolicyCalls++
+			if backupPolicyCalls == 1 {
+				replicaPublicError(w, http.StatusBadRequest, "InvalidInstanceId.NotFound", "synthetic backup policy reset")
+				return
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"PreferredBackupPeriod": "Tuesday", "PreferredBackupTime": "02:00Z-03:00Z"})
+		default:
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+		}
+	})
+}
+
+func applyRedisTairInstanceUpdateFixture(t *testing.T, state *sdktf.InstanceState, values map[string]cty.Value, client *client.AliyunClient) (*sdktf.InstanceState, diag.Diagnostics) {
+	t.Helper()
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	raw, config := replicaPublicConfig(t, values)
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	diff, err := schemaResource.Diff(context.Background(), state, config, nil)
+	if err != nil || diff == nil {
+		t.Fatalf("diff through the public entry failed: %v", err)
+	}
+	diff.RawConfig = raw
+	return schemaResource.Apply(context.Background(), state, diff, client)
+}
+
+func TestUnitRedisTairInstancePropertyCompletenessCreateWire(t *testing.T) {
+	for _, autoUseCoupon := range []bool{false, true} {
+		t.Run(strconv.FormatBool(autoUseCoupon), func(t *testing.T) {
+			capture := &replicaPublicCapture{failCreate: true}
+			client := capture.client(t)
+			raw, config := replicaPublicConfig(t, map[string]cty.Value{
+				"auto_use_coupon":        cty.BoolVal(autoUseCoupon),
+				"coupon_no":              cty.StringVal("default"),
+				"instance_endpoint_type": cty.StringVal("AzIndependentEndpoint"),
+				"maintain_start_time":    cty.StringVal("02:00Z"),
+				"maintain_end_time":      cty.StringVal("03:00Z"),
+			})
+			schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+			diff, err := schemaResource.Diff(context.Background(), nil, config, nil)
+			if err != nil || diff == nil {
+				t.Fatalf("diff through the public entry failed: %v", err)
+			}
+			diff.RawConfig = raw
+			_, diags := schemaResource.Apply(context.Background(), nil, diff, client)
+			if !diags.HasError() {
+				t.Fatal("synthetic create rejection must be surfaced")
+			}
+			for key, want := range map[string]string{
+				"AutoUseCoupon":        strconv.FormatBool(autoUseCoupon),
+				"CouponNo":             "default",
+				"InstanceEndpointType": "AzIndependentEndpoint",
+				"MaintainStartTime":    "02:00Z",
+				"MaintainEndTime":      "03:00Z",
+			} {
+				if got := capture.create.Get(key); got != want {
+					t.Fatalf("%s must be %q, got %q", key, want, got)
+				}
+			}
+		})
+	}
+}
+
+func TestUnitRedisTairInstancePropertyCompletenessCreateOmitsUnconfiguredFields(t *testing.T) {
+	capture := &replicaPublicCapture{failCreate: true}
+	client := capture.client(t)
+	raw, config := replicaPublicConfig(t, nil)
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	diff, err := schemaResource.Diff(context.Background(), nil, config, nil)
+	if err != nil || diff == nil {
+		t.Fatalf("diff through the public entry failed: %v", err)
+	}
+	diff.RawConfig = raw
+	_, diags := schemaResource.Apply(context.Background(), nil, diff, client)
+	if !diags.HasError() {
+		t.Fatal("synthetic create rejection must be surfaced")
+	}
+	for _, key := range []string{"AutoUseCoupon", "CouponNo", "InstanceEndpointType", "MaintainStartTime", "MaintainEndTime"} {
+		if _, sent := capture.create[key]; sent {
+			t.Fatalf("unconfigured %s must be absent, got %v", key, capture.create[key])
+		}
+	}
+}
+
+func TestUnitRedisTairInstanceEndpointTypeDiffSuppress(t *testing.T) {
+	resourceSchema := rkvstore.ResourceAliCloudRedisTairInstance()
+	suppress := resourceSchema.Schema["instance_endpoint_type"].DiffSuppressFunc
+	imported := schema.TestResourceDataRaw(t, resourceSchema.Schema, map[string]interface{}{})
+	imported.SetId("r-test")
+	for _, value := range []string{"AzIndependentEndpoint", "UnifiedEndpoint"} {
+		if !suppress("instance_endpoint_type", "", value, imported) {
+			t.Fatalf("empty imported value must not force replacement with %q", value)
+		}
+	}
+	for _, values := range [][2]string{{"AzIndependentEndpoint", "UnifiedEndpoint"}, {"UnifiedEndpoint", "AzIndependentEndpoint"}} {
+		if suppress("instance_endpoint_type", values[0], values[1], imported) {
+			t.Fatalf("existing value change %q -> %q must force replacement", values[0], values[1])
+		}
+	}
+	creating := schema.TestResourceDataRaw(t, resourceSchema.Schema, map[string]interface{}{})
+	if suppress("instance_endpoint_type", "", "AzIndependentEndpoint", creating) {
+		t.Fatal("initial endpoint type must be sent during create")
+	}
+}
+
+func TestUnitRedisTairInstanceCouponNoTransformWire(t *testing.T) {
+	var transform url.Values
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "TransformInstanceChargeType":
+			transform = r.Form
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"OrderId": "order-test"})
+		case "DescribeInstanceAttribute":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{"InstanceId": "r-test", "InstanceStatus": "Normal", "IsOrderCompleted": true, "ChargeType": "PrePaid"}}}})
+		default:
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+		}
+	})
+	state := replicaPublicState(1, 1)
+	state.Attributes["payment_type"] = "PayAsYouGo"
+	updated, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+		"payment_type": cty.StringVal("Subscription"),
+		"period":       cty.NumberIntVal(1),
+		"coupon_no":    cty.StringVal("default"),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("billing conversion failed: %s", replicaDiagsText(diags))
+	}
+	for key, want := range map[string]string{"ChargeType": "PrePaid", "Period": "1", "CouponNo": "default"} {
+		if got := transform.Get(key); got != want {
+			t.Fatalf("%s must be %q, got %q", key, want, got)
+		}
+	}
+	if updated.Attributes["payment_type"] != "Subscription" {
+		t.Fatalf("billing conversion readback failed: %#v", updated.Attributes)
+	}
+}
+
+func TestUnitRedisTairInstanceTransformWaitsForChargeType(t *testing.T) {
+	describes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "TransformInstanceChargeType":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"OrderId": "order-test"})
+		case "DescribeInstanceAttribute":
+			describes++
+			chargeType := "PostPaid"
+			orderCompleted := false
+			if describes >= 3 {
+				chargeType = "PrePaid"
+				orderCompleted = true
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{"InstanceId": "r-test", "InstanceStatus": "Normal", "IsOrderCompleted": orderCompleted, "ChargeType": chargeType}}}})
+		default:
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+		}
+	})
+	state := replicaPublicState(1, 1)
+	state.Attributes["payment_type"] = "PayAsYouGo"
+	updated, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+		"payment_type": cty.StringVal("Subscription"),
+		"period":       cty.NumberIntVal(1),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("billing conversion wait failed: %s", replicaDiagsText(diags))
+	}
+	assert.GreaterOrEqual(t, describes, 3)
+	assert.Equal(t, "Subscription", updated.Attributes["payment_type"])
+}
+
+func TestUnitRedisTairInstanceTransformWaitUsesRemainingUpdateBudget(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "TransformInstanceChargeType":
+			time.Sleep(2 * time.Second)
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		case "DescribeInstanceAttribute":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{
+				"InstanceId": "r-test", "InstanceStatus": "Normal", "IsOrderCompleted": true, "ChargeType": "PostPaid",
+			}}}})
+		default:
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		}
+	})
+	state := replicaPublicState(1, 1)
+	state.Attributes["payment_type"] = "PayAsYouGo"
+	raw, config := replicaPublicConfig(t, map[string]cty.Value{
+		"payment_type": cty.StringVal("Subscription"),
+		"period":       cty.NumberIntVal(1),
+	})
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	diff, err := schemaResource.Diff(context.Background(), state, config, nil)
+	if err != nil || diff == nil {
+		t.Fatalf("diff through the public entry failed: %v", err)
+	}
+	diff.RawConfig = raw
+	diff.Meta = map[string]interface{}{schema.TimeoutKey: map[string]interface{}{schema.TimeoutUpdate: int64(3 * time.Second)}}
+	started := time.Now()
+	_, diags := schemaResource.Apply(context.Background(), state, diff, client)
+	elapsed := time.Since(started)
+	if !diags.HasError() {
+		t.Fatal("the unchanged ChargeType must exhaust the shared update budget")
+	}
+	if elapsed >= 4*time.Second {
+		t.Fatalf("write and wait must share the 3s update budget, took %s", elapsed)
+	}
+}
+
+func TestUnitRedisTairInstanceCouponNoModifySpecWire(t *testing.T) {
+	describes := 0
+	var modify url.Values
+	client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(int) map[string]interface{} {
+		return map[string]interface{}{"IsOrderCompleted": true, "InstanceClass": "tair.rdb.2g"}
+	})
+	state := replicaPublicState(1, 1)
+	state.Attributes["instance_class"] = "tair.rdb.1g"
+	state.Attributes["payment_type"] = "Subscription"
+	state.Attributes["coupon_no"] = "custom-coupon"
+	_, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+		"instance_class": cty.StringVal("tair.rdb.2g"),
+		"payment_type":   cty.StringVal("Subscription"),
+		"coupon_no":      cty.StringVal("custom-coupon"),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("specification update failed: %s", replicaDiagsText(diags))
+	}
+	assert.Equal(t, "custom-coupon", modify.Get("CouponNo"))
+}
+
+func TestUnitRedisTairInstanceTransformRetriesTransientErrors(t *testing.T) {
+	for _, code := range []string{"Order.LatestOrderIsHanding", "CanNotAcquireLock", "Task.Conflict", "IncorrectDBInstanceState"} {
+		t.Run(code, func(t *testing.T) {
+			attempts := 0
+			client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				switch r.Form.Get("Action") {
+				case "TransformInstanceChargeType":
+					attempts++
+					if attempts == 1 {
+						replicaPublicError(w, http.StatusBadRequest, code, "synthetic transient failure")
+						return
+					}
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"OrderId": "order-test"})
+				case "DescribeInstanceAttribute":
+					chargeType := "PostPaid"
+					orderComplete := attempts > 1
+					if attempts > 1 {
+						chargeType = "PrePaid"
+					}
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{"InstanceId": "r-test", "InstanceStatus": "Normal", "IsOrderCompleted": orderComplete, "ChargeType": chargeType}}}})
+				default:
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+				}
+			})
+			state := replicaPublicState(1, 1)
+			state.Attributes["payment_type"] = "PayAsYouGo"
+			_, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+				"payment_type": cty.StringVal("Subscription"),
+				"period":       cty.NumberIntVal(1),
+			}, client)
+			if diags.HasError() {
+				t.Fatalf("billing conversion must retry %s: %s", code, replicaDiagsText(diags))
+			}
+			assert.Equal(t, 2, attempts)
+		})
+	}
+}
+
+func TestUnitRedisTairInstanceTransformApiInvokeTimeoutSafety(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		readbackChargeType string
+		orderComplete      bool
+		wantSuccess        bool
+	}{
+		{name: "already_applied", readbackChargeType: "PrePaid", orderComplete: true, wantSuccess: true},
+		{name: "unknown_completed", readbackChargeType: "PostPaid", orderComplete: true},
+		{name: "other_order_in_flight", readbackChargeType: "PostPaid", orderComplete: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			attempts := 0
+			client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				switch r.Form.Get("Action") {
+				case "TransformInstanceChargeType":
+					attempts++
+					replicaPublicError(w, http.StatusBadRequest, "ApiInvokeTimeout", "synthetic ambiguous response")
+				case "DescribeInstanceAttribute":
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{"InstanceId": "r-test", "InstanceStatus": "Normal", "IsOrderCompleted": tc.orderComplete, "ChargeType": tc.readbackChargeType}}}})
+				default:
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+				}
+			})
+			state := replicaPublicState(1, 1)
+			state.Attributes["payment_type"] = "PayAsYouGo"
+			updated, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+				"payment_type": cty.StringVal("Subscription"),
+				"period":       cty.NumberIntVal(1),
+			}, client)
+			assert.Equal(t, 1, attempts, "an ambiguous response must not blindly replay the paid write")
+			if tc.wantSuccess {
+				if diags.HasError() {
+					t.Fatalf("an already-applied target must be adopted: %s", replicaDiagsText(diags))
+				}
+				assert.Equal(t, "Subscription", updated.Attributes["payment_type"])
+			} else if !diags.HasError() || !strings.Contains(replicaDiagsText(diags), "ApiInvokeTimeout") {
+				t.Fatalf("an unresolved paid write must preserve its original error: %s", replicaDiagsText(diags))
+			}
+		})
+	}
+}
+
+func TestUnitRedisTairInstanceTransformDoesNotRetryUnsafeErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		code   string
+	}{
+		{name: "fatal_bad_request", status: http.StatusBadRequest, code: "SyntheticFatal"},
+		{name: "ambiguous_server_error", status: http.StatusInternalServerError, code: "InternalError"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			attempts := 0
+			client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Form.Get("Action") == "TransformInstanceChargeType" {
+					attempts++
+					replicaPublicError(w, tc.status, tc.code, "synthetic non-retryable failure")
+					return
+				}
+				writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+			})
+			state := replicaPublicState(1, 1)
+			state.Attributes["payment_type"] = "PayAsYouGo"
+			_, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+				"payment_type": cty.StringVal("Subscription"),
+				"period":       cty.NumberIntVal(1),
+			}, client)
+			if !diags.HasError() || !strings.Contains(replicaDiagsText(diags), tc.code) {
+				t.Fatalf("non-retryable billing conversion failure must preserve %s: %s", tc.code, replicaDiagsText(diags))
+			}
+			assert.Equal(t, 1, attempts)
+		})
+	}
+}
+
+func TestUnitRedisTairInstanceStoragePerformanceLevelRequests(t *testing.T) {
+	describes := 0
+	var modify url.Values
+	client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(int) map[string]interface{} {
+		return map[string]interface{}{"IsOrderCompleted": true, "StorageType": "essd_pl2", "Storage": "470"}
+	})
+	state := replicaPublicState(1, 1)
+	state.Attributes["storage_performance_level"] = "PL1"
+	state.Attributes["storage_size_gb"] = "60"
+	updated, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+		"storage_performance_level": cty.StringVal("PL2"),
+		"storage_size_gb":           cty.NumberIntVal(470),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("storage update failed: %s", replicaDiagsText(diags))
+	}
+	if got := modify.Get("StorageType"); got != "essd_pl2" {
+		t.Fatalf("StorageType must be essd_pl2, got %q", got)
+	}
+	if got := modify.Get("Storage"); got != "470" {
+		t.Fatalf("Storage must be 470, got %q", got)
+	}
+	if updated.Attributes["storage_performance_level"] != "PL2" || updated.Attributes["storage_size_gb"] != "470" {
+		t.Fatalf("storage readback did not converge: %#v", updated.Attributes)
+	}
+}
+
+func TestUnitRedisTairInstanceSubscriptionSpecOrderType(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		initialClass  string
+		targetClass   string
+		instanceType  string
+		orderType     string
+		wantOrderType string
+	}{
+		{name: "rdb_downgrade", initialClass: "tair.rdb.2g", targetClass: "tair.rdb.1g", orderType: "DOWNGRADE", wantOrderType: "DOWNGRADE"},
+		{name: "rdb_upgrade", initialClass: "tair.rdb.1g", targetClass: "tair.rdb.2g", orderType: "UPGRADE", wantOrderType: "UPGRADE"},
+		{name: "essd_downgrade", initialClass: "tair.essd.standard.2xlarge", targetClass: "tair.essd.standard.xlarge", instanceType: "tair_essd", orderType: "DOWNGRADE", wantOrderType: "DOWNGRADE"},
+		{name: "default_upgrade", initialClass: "tair.rdb.1g", targetClass: "tair.rdb.2g"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			describes := 0
+			var modify url.Values
+			client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(int) map[string]interface{} {
+				return map[string]interface{}{"IsOrderCompleted": true, "InstanceClass": tc.targetClass}
+			})
+			state := replicaPublicState(1, 1)
+			state.Attributes["instance_class"] = tc.initialClass
+			state.Attributes["payment_type"] = "Subscription"
+			values := map[string]cty.Value{
+				"instance_class": cty.StringVal(tc.targetClass),
+				"payment_type":   cty.StringVal("Subscription"),
+			}
+			if tc.instanceType != "" {
+				state.Attributes["instance_type"] = tc.instanceType
+				values["instance_type"] = cty.StringVal(tc.instanceType)
+			}
+			if tc.orderType != "" {
+				values["order_type"] = cty.StringVal(tc.orderType)
+			}
+			_, diags := applyRedisTairInstanceUpdateFixture(t, state, values, client)
+			if diags.HasError() {
+				t.Fatalf("subscription specification update failed: %s", replicaDiagsText(diags))
+			}
+			if tc.wantOrderType == "" {
+				if _, sent := modify["OrderType"]; sent {
+					t.Fatalf("OrderType must be absent to use the API default, got %v", modify["OrderType"])
+				}
+			} else {
+				assert.Equal(t, tc.wantOrderType, modify.Get("OrderType"))
+			}
+		})
+	}
+}
+
+func TestUnitRedisTairInstanceSubscriptionOrderTypeWithoutClassChange(t *testing.T) {
+	describes := 0
+	var modify url.Values
+	client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(int) map[string]interface{} {
+		return map[string]interface{}{"IsOrderCompleted": true, "ReplicaCount": 1}
+	})
+	state := replicaPublicState(1, 2)
+	state.Attributes["payment_type"] = "Subscription"
+	_, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+		"payment_type":  cty.StringVal("Subscription"),
+		"replica_count": cty.NumberIntVal(1),
+		"order_type":    cty.StringVal("DOWNGRADE"),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("subscription replica downgrade failed: %s", replicaDiagsText(diags))
+	}
+	assert.Equal(t, "DOWNGRADE", modify.Get("OrderType"))
+}
+
+func TestUnitRedisTairInstanceMixedBillingRejectsNonAutoOrderType(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		from string
+		to   string
+	}{
+		{name: "subscription_to_postpaid", from: "Subscription", to: "PayAsYouGo"},
+		{name: "postpaid_to_subscription", from: "PayAsYouGo", to: "Subscription"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			modifyCalls := 0
+			transformCalls := 0
+			attributeCalls := 0
+			client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				switch r.Form.Get("Action") {
+				case "ModifyInstanceAttribute":
+					attributeCalls++
+				case "ModifyInstanceSpec":
+					modifyCalls++
+				case "TransformInstanceChargeType":
+					transformCalls++
+				}
+				writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+			})
+			state := replicaPublicState(1, 1)
+			state.Attributes["payment_type"] = tc.from
+			state.Attributes["tair_instance_name"] = "old-name"
+			values := map[string]cty.Value{
+				"instance_class":     cty.StringVal("tair.rdb.2g"),
+				"payment_type":       cty.StringVal(tc.to),
+				"order_type":         cty.StringVal("UPGRADE"),
+				"tair_instance_name": cty.StringVal("new-name"),
+			}
+			if tc.to == "Subscription" {
+				values["period"] = cty.NumberIntVal(1)
+			}
+			_, diags := applyRedisTairInstanceUpdateFixture(t, state, values, client)
+			if !diags.HasError() {
+				t.Fatal("non-AUTO order_type must be rejected during mixed billing conversion")
+			}
+			assert.Zero(t, attributeCalls)
+			assert.Zero(t, modifyCalls)
+			assert.Zero(t, transformCalls)
+		})
+	}
+}
+
+func TestUnitRedisTairInstanceMixedBillingAndSpecUsesPreConversionOrderType(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		from           string
+		to             string
+		wantOrderType  string
+		wantChargeType string
+		withAuto       bool
+	}{
+		{name: "to_subscription", from: "PayAsYouGo", to: "Subscription", wantChargeType: "PrePaid"},
+		{name: "to_postpaid", from: "Subscription", to: "PayAsYouGo", wantOrderType: "AUTO", wantChargeType: "PostPaid"},
+		{name: "to_subscription_auto", from: "PayAsYouGo", to: "Subscription", wantChargeType: "PrePaid", withAuto: true},
+		{name: "to_postpaid_auto", from: "Subscription", to: "PayAsYouGo", wantOrderType: "AUTO", wantChargeType: "PostPaid", withAuto: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var modify, transform url.Values
+			backupPolicyCalls := 0
+			client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				switch r.Form.Get("Action") {
+				case "ModifyInstanceSpec":
+					modify = r.Form
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"IsOrderCompleted": true})
+				case "TransformInstanceChargeType":
+					transform = r.Form
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"OrderId": "order-test"})
+				case "DescribeInstanceAttribute":
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{
+						"InstanceId": "r-test", "InstanceStatus": "Normal", "IsOrderCompleted": true, "InstanceClass": "tair.rdb.1g", "ChargeType": tc.wantChargeType,
+					}}}})
+				case "DescribeBackupPolicy":
+					backupPolicyCalls++
+					if backupPolicyCalls == 1 {
+						replicaPublicError(w, http.StatusBadRequest, "InvalidInstanceId.NotFound", "synthetic backup policy reset")
+						return
+					}
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"PreferredBackupPeriod": "Tuesday", "PreferredBackupTime": "02:00Z-03:00Z"})
+				default:
+					writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+				}
+			})
+			state := replicaPublicState(1, 1)
+			state.Attributes["instance_class"] = "tair.rdb.2g"
+			state.Attributes["payment_type"] = tc.from
+			values := map[string]cty.Value{"instance_class": cty.StringVal("tair.rdb.1g"), "payment_type": cty.StringVal(tc.to)}
+			if tc.withAuto {
+				values["order_type"] = cty.StringVal("AUTO")
+			}
+			if tc.to == "Subscription" {
+				values["period"] = cty.NumberIntVal(1)
+			}
+			_, diags := applyRedisTairInstanceUpdateFixture(t, state, values, client)
+			if diags.HasError() {
+				t.Fatalf("mixed billing and spec update failed: %s", replicaDiagsText(diags))
+			}
+			if modify == nil {
+				t.Fatal("ModifyInstanceSpec request must be captured")
+			}
+			assert.Equal(t, "tair.rdb.1g", modify.Get("InstanceClass"))
+			if tc.wantOrderType == "" {
+				if _, sent := modify["OrderType"]; sent {
+					t.Fatalf("OrderType must be absent before conversion from %s, got %v", tc.from, modify["OrderType"])
+				}
+			} else {
+				assert.Equal(t, tc.wantOrderType, modify.Get("OrderType"))
+			}
+			assert.Equal(t, tc.wantChargeType, transform.Get("ChargeType"))
+			assert.Equal(t, 3, backupPolicyCalls, "readiness two calls plus one trailing Read")
+		})
+	}
+}
+
+func TestUnitRedisTairInstanceWaitsForInstanceClassFallback(t *testing.T) {
+	describes := 0
+	var modify url.Values
+	client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(describe int) map[string]interface{} {
+		instanceClass := "tair.rdb.2g"
+		if describe >= 2 {
+			instanceClass = "tair.rdb.4g"
+		}
+		return map[string]interface{}{"IsOrderCompleted": true, "InstanceClass": instanceClass}
+	})
+	state := replicaPublicState(1, 1)
+	state.Attributes["instance_class"] = "tair.rdb.2g"
+	_, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{"instance_class": cty.StringVal("tair.rdb.4g")}, client)
+	if diags.HasError() {
+		t.Fatalf("InstanceClass fallback update failed: %s", replicaDiagsText(diags))
+	}
+	assert.Equal(t, "tair.rdb.4g", modify.Get("InstanceClass"))
+	assert.Equal(t, 3, describes)
+}
+
+func TestUnitRedisTairInstanceWaitsForNormalizedNodeType(t *testing.T) {
+	describes := 0
+	var modify url.Values
+	client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(int) map[string]interface{} {
+		return map[string]interface{}{"IsOrderCompleted": true, "NodeType": "double"}
+	})
+	state := replicaPublicState(1, 1)
+	state.Attributes["node_type"] = "single"
+	updated, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{"node_type": cty.StringVal("double")}, client)
+	if diags.HasError() {
+		t.Fatalf("normalized NodeType update failed: %s", replicaDiagsText(diags))
+	}
+	assert.Equal(t, "double", modify.Get("NodeType"))
+	assert.Equal(t, "MASTER_SLAVE", updated.Attributes["node_type"])
+}
+
+func TestUnitRedisTairInstanceWaitsForAppliedSpec(t *testing.T) {
+	describes := 0
+	var modify url.Values
+	client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(describe int) map[string]interface{} {
+		replicaCount := 1
+		if describe >= 3 {
+			replicaCount = 2
+		}
+		return map[string]interface{}{"IsOrderCompleted": true, "ReplicaCount": replicaCount}
+	})
+	_, diags := applyRedisTairInstanceUpdateFixture(t, replicaPublicState(1, 1), map[string]cty.Value{
+		"replica_count":  cty.NumberIntVal(2),
+		"effective_time": cty.StringVal("Immediately"),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("immediate update failed: %s", replicaDiagsText(diags))
+	}
+	assert.GreaterOrEqual(t, describes, 4)
+	assert.Equal(t, "2", modify.Get("ReplicaCount"))
+}
+
+func TestUnitRedisTairInstanceDeferredOrderDoesNotWaitForAppliedSpec(t *testing.T) {
+	describes := 0
+	var modify url.Values
+	client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(describe int) map[string]interface{} {
+		return map[string]interface{}{"IsOrderCompleted": describe >= 3, "ReplicaCount": 1}
+	})
+	updated, diags := applyRedisTairInstanceUpdateFixture(t, replicaPublicState(1, 1), map[string]cty.Value{
+		"replica_count":  cty.NumberIntVal(2),
+		"effective_time": cty.StringVal("MaintainTime"),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("deferred update failed: %s", replicaDiagsText(diags))
+	}
+	assert.Equal(t, 4, describes)
+	assert.Equal(t, "1", updated.Attributes["replica_count"])
+	assert.Equal(t, "MaintainTime", modify.Get("EffectiveTime"))
+}
+
+func TestUnitRedisTairInstanceDeferredOrderAlreadyAppliedKeepsReadback(t *testing.T) {
+	describes := 0
+	var modify url.Values
+	client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(int) map[string]interface{} {
+		return map[string]interface{}{"IsOrderCompleted": true, "ReplicaCount": 2}
+	})
+	updated, diags := applyRedisTairInstanceUpdateFixture(t, replicaPublicState(1, 1), map[string]cty.Value{
+		"replica_count":  cty.NumberIntVal(2),
+		"effective_time": cty.StringVal("MaintainTime"),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("already-applied MaintainTime update failed: %s", replicaDiagsText(diags))
+	}
+	assert.Equal(t, "2", updated.Attributes["replica_count"])
+	assert.Equal(t, "MaintainTime", modify.Get("EffectiveTime"))
+}
+
+func TestUnitRedisTairInstanceDeferredOrderWithOrderIDDoesNotWaitForAppliedSpec(t *testing.T) {
+	describes := 0
+	var modify url.Values
+	client := tairInstanceSpecUpdateClient(t, &describes, &modify, "20722623431", func(describe int) map[string]interface{} {
+		return map[string]interface{}{"IsOrderCompleted": describe >= 3, "ReplicaCount": 1}
+	})
+	updated, diags := applyRedisTairInstanceUpdateFixture(t, replicaPublicState(1, 1), map[string]cty.Value{
+		"replica_count":  cty.NumberIntVal(2),
+		"effective_time": cty.StringVal("MaintainTime"),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("deferred update with an order ID failed: %s", replicaDiagsText(diags))
+	}
+	assert.Equal(t, 4, describes)
+	assert.Equal(t, "1", updated.Attributes["replica_count"])
+	assert.Equal(t, "MaintainTime", modify.Get("EffectiveTime"))
+}
+
+func TestUnitRedisTairInstanceSpecWaitIgnoresAbsentConditionalCounts(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	for _, tc := range []struct {
+		name      string
+		param     string
+		value     int
+		wantParam string
+	}{
+		{name: "disable_read_write_splitting", param: "read_only_count", value: 0, wantParam: "ReadOnlyCount"},
+		{name: "disable_secondary_read_only_nodes", param: "slave_read_only_count", value: 0, wantParam: "SlaveReadOnlyCount"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			describes := 0
+			var modify url.Values
+			client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(int) map[string]interface{} {
+				return map[string]interface{}{"IsOrderCompleted": true, "InstanceClass": "tair.rdb.2g"}
+			})
+			state := replicaPublicState(1, 1)
+			state.Attributes["instance_class"] = "tair.rdb.1g"
+			state.Attributes[tc.param] = "2"
+			raw, config := replicaPublicConfig(t, map[string]cty.Value{
+				"instance_class": cty.StringVal("tair.rdb.2g"),
+				tc.param:         cty.NumberIntVal(int64(tc.value)),
+			})
+			schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+			diff, err := schemaResource.Diff(context.Background(), state, config, nil)
+			if err != nil || diff == nil {
+				t.Fatalf("diff through the public entry failed: %v", err)
+			}
+			diff.RawConfig = raw
+			diff.Meta = map[string]interface{}{schema.TimeoutKey: map[string]interface{}{schema.TimeoutUpdate: int64(5 * time.Second)}}
+			updated, diags := schemaResource.Apply(context.Background(), state, diff, client)
+			if diags.HasError() {
+				t.Fatalf("update must converge when the omitted %s is not applicable: %s", tc.wantParam, replicaDiagsText(diags))
+			}
+			if got := modify.Get(tc.wantParam); got != fmt.Sprint(tc.value) {
+				t.Fatalf("%s must be sent as %d, got %q", tc.wantParam, tc.value, got)
+			}
+			if updated.Attributes["instance_class"] != "tair.rdb.2g" {
+				t.Fatalf("update readback must keep the applied instance class: %#v", updated.Attributes)
+			}
+		})
+	}
+}
+
+func TestUnitRedisTairInstanceSpecWaitConvergesOnPresentConditionalCounts(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	for _, tc := range []struct {
+		name  string
+		param string
+	}{
+		{name: "read_only_count", param: "read_only_count"},
+		{name: "slave_read_only_count", param: "slave_read_only_count"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			describes := 0
+			var modify url.Values
+			client := tairInstanceSpecUpdateClient(t, &describes, &modify, "", func(describe int) map[string]interface{} {
+				readOnlyCount := 0
+				if describe >= 3 {
+					readOnlyCount = 2
+				}
+				return map[string]interface{}{"IsOrderCompleted": true, "InstanceClass": "tair.rdb.2g", "ReadOnlyCount": readOnlyCount, "SlaveReadOnlyCount": readOnlyCount}
+			})
+			state := replicaPublicState(1, 1)
+			state.Attributes["instance_class"] = "tair.rdb.1g"
+			state.Attributes[tc.param] = "0"
+			_, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+				"instance_class": cty.StringVal("tair.rdb.2g"),
+				tc.param:         cty.NumberIntVal(2),
+			}, client)
+			if diags.HasError() {
+				t.Fatalf("update must wait for the returned %s to converge: %s", tc.param, replicaDiagsText(diags))
+			}
+			assert.GreaterOrEqual(t, describes, 4)
+		})
+	}
+}
+
+func TestUnitRedisTairInstanceSpecWaitToleratesTransientInstanceState(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	describes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "ModifyInstanceSpec":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+		case "DescribeInstanceAttribute":
+			describes++
+			if describes == 1 {
+				replicaPublicError(w, http.StatusBadRequest, "IncorrectDBInstanceState", "instance is switching architecture")
+				return
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{
+				"InstanceId": "r-test", "InstanceStatus": "Normal", "IsOrderCompleted": true, "InstanceClass": "tair.rdb.2g",
+			}}}})
+		case "DescribeBackupPolicy":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"PreferredBackupPeriod": "Tuesday", "PreferredBackupTime": "02:00Z-03:00Z"})
+		default:
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+		}
+	})
+	state := replicaPublicState(1, 1)
+	state.Attributes["instance_class"] = "tair.rdb.1g"
+	updated, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+		"instance_class": cty.StringVal("tair.rdb.2g"),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("a transient IncorrectDBInstanceState must be retried: %s", replicaDiagsText(diags))
+	}
+	assert.GreaterOrEqual(t, describes, 3)
+	if updated.Attributes["instance_class"] != "tair.rdb.2g" {
+		t.Fatalf("update readback must keep the applied instance class: %#v", updated.Attributes)
+	}
+}
+
+func TestUnitRedisTairInstanceTransformWaitToleratesTransientInstanceState(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	describes := 0
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "TransformInstanceChargeType":
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"OrderId": "order-test"})
+		case "DescribeInstanceAttribute":
+			describes++
+			if describes <= 2 {
+				replicaPublicError(w, http.StatusBadRequest, "IncorrectDBInstanceState", "instance is converting its billing type")
+				return
+			}
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"Instances": map[string]interface{}{"DBInstanceAttribute": []interface{}{map[string]interface{}{
+				"InstanceId": "r-test", "InstanceStatus": "Normal", "IsOrderCompleted": true, "ChargeType": "PrePaid",
+			}}}})
+		default:
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"InstanceStatus": "Normal", "IsOrderCompleted": true})
+		}
+	})
+	state := replicaPublicState(1, 1)
+	state.Attributes["payment_type"] = "PayAsYouGo"
+	updated, diags := applyRedisTairInstanceUpdateFixture(t, state, map[string]cty.Value{
+		"payment_type": cty.StringVal("Subscription"),
+		"period":       cty.NumberIntVal(1),
+	}, client)
+	if diags.HasError() {
+		t.Fatalf("a transient IncorrectDBInstanceState must be retried: %s", replicaDiagsText(diags))
+	}
+	if updated.Attributes["payment_type"] != "Subscription" {
+		t.Fatalf("billing conversion readback failed: %#v", updated.Attributes)
+	}
+}
+
+func TestUnitRedisTairInstanceDeferredOrderTransitionKeepsDescribeError(t *testing.T) {
+	client := redisTairInstanceTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Form.Get("Action") == "DescribeInstanceAttribute" {
+			replicaPublicError(w, http.StatusForbidden, "Forbidden", "synthetic describe failure")
+			return
+		}
+		writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
+	})
+	_, diags := applyRedisTairInstanceUpdateFixture(t, replicaPublicState(1, 1), map[string]cty.Value{
+		"replica_count":  cty.NumberIntVal(2),
+		"effective_time": cty.StringVal("MaintainTime"),
+	}, client)
+	if !diags.HasError() || !strings.Contains(replicaDiagsText(diags), "synthetic describe failure") {
+		t.Fatalf("the original Describe error must be preserved: %s", replicaDiagsText(diags))
+	}
+}
+
 var AlicloudRedisTairInstanceMapBackupPolicy = map[string]string{
 	"port":           acctest.CHECKSET,
 	"status":         acctest.CHECKSET,
@@ -4986,6 +6999,9 @@ type backupPolicyCapture struct {
 	modifyCalls            int
 	backupTime             string
 	backupPeriod           string
+	instanceClass          string
+	storageType            string
+	storageSize            string
 	describeThrottledTimes int
 	describeStaleTimes     int
 	describeNotFoundTimes  int
@@ -4999,6 +7015,13 @@ func (c *backupPolicyCapture) client(t *testing.T) *client.AliyunClient {
 		c.total++
 		c.actions = append(c.actions, r.Form.Get("Action"))
 		switch r.Form.Get("Action") {
+		case "ModifyInstanceSpec":
+			if value := r.Form.Get("InstanceClass"); value != "" {
+				c.instanceClass = value
+			}
+			c.storageType = r.Form.Get("StorageType")
+			c.storageSize = r.Form.Get("Storage")
+			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock", "IsOrderCompleted": true})
 		case "ModifyBackupPolicy":
 			c.modifyCalls++
 			c.modify = r.Form
@@ -5006,15 +7029,25 @@ func (c *backupPolicyCapture) client(t *testing.T) *client.AliyunClient {
 			c.backupPeriod = r.Form.Get("PreferredBackupPeriod")
 			writeRedisTairInstanceJSON(t, w, map[string]interface{}{"RequestId": "mock"})
 		case "DescribeInstanceAttribute":
+			instanceClass := c.instanceClass
+			if instanceClass == "" {
+				instanceClass = "tair.rdb.1g"
+			}
+			object := map[string]interface{}{
+				"InstanceId":       "r-test",
+				"InstanceStatus":   "Normal",
+				"IsOrderCompleted": true,
+				"InstanceClass":    instanceClass,
+			}
+			if c.storageType != "" {
+				object["StorageType"] = c.storageType
+			}
+			if c.storageSize != "" {
+				object["Storage"] = c.storageSize
+			}
 			writeRedisTairInstanceJSON(t, w, map[string]interface{}{
 				"Instances": map[string]interface{}{
-					"DBInstanceAttribute": []interface{}{
-						map[string]interface{}{
-							"InstanceId":       "r-test",
-							"InstanceStatus":   "Normal",
-							"IsOrderCompleted": true,
-						},
-					},
+					"DBInstanceAttribute": []interface{}{object},
 				},
 			})
 		case "DescribeBackupPolicy":
@@ -5363,6 +7396,87 @@ func TestUnitRedisTairInstanceBackupPolicySpecChangeRecomputesPeriod(t *testing.
 	followUp, err := schemaResource.Diff(context.Background(), updated, config, nil)
 	if err != nil {
 		t.Fatalf("diff after the convergence failed: %v", err)
+	}
+	if followUp != nil {
+		if attr, ok := followUp.GetAttribute("backup_period.#"); ok {
+			t.Fatalf("the converged state must not keep re-marking backup_period, got %#v", attr)
+		}
+	}
+}
+
+func TestUnitRedisTairInstanceBackupPolicyStorageChangeRecomputesPeriod(t *testing.T) {
+	rkvstore.ShortenRedisTairInstancePollDelaysForTest(t)
+	capture := &backupPolicyCapture{
+		instanceClass:         "tair.essd.standard.2xlarge",
+		backupTime:            "02:00Z-03:00Z",
+		backupPeriod:          "Monday,Tuesday,Wednesday,Thursday,Friday",
+		describeNotFoundTimes: 1,
+	}
+	client := capture.client(t)
+	schemaResource := rkvstore.ResourceAliCloudRedisTairInstance()
+	d := schema.TestResourceDataRaw(t, schemaResource.Schema, map[string]interface{}{
+		"instance_class":            "tair.essd.standard.2xlarge",
+		"instance_type":             "tair_essd",
+		"vswitch_id":                "vsw-test",
+		"vpc_id":                    "vpc-test",
+		"zone_id":                   "cn-hangzhou-j",
+		"storage_performance_level": "PL1",
+		"storage_size_gb":           60,
+		"backup_time":               "",
+		"backup_period":             []interface{}{},
+	})
+	d.SetId("r-test")
+	state := d.State()
+	raw, config := replicaPublicConfig(t, map[string]cty.Value{
+		"instance_class":  cty.StringVal("tair.essd.standard.2xlarge"),
+		"instance_type":   cty.StringVal("tair_essd"),
+		"zone_id":         cty.StringVal("cn-hangzhou-j"),
+		"storage_size_gb": cty.NumberIntVal(70),
+	})
+	diff, err := schemaResource.Diff(context.Background(), state, config, nil)
+	if err != nil || diff == nil {
+		t.Fatalf("diff through the public entry failed: %v", err)
+	}
+	if diff.RequiresNew() {
+		t.Fatalf("storage-only change must not force replacement: %#v", diff)
+	}
+	for _, key := range []string{"instance_class", "instance_type", "zone_id"} {
+		if attr, ok := diff.Attributes[key]; ok && attr.Old != attr.New {
+			t.Fatalf("%s must stay unchanged in the storage-only regression, got %#v", key, attr)
+		}
+	}
+	if attr, ok := diff.GetAttribute("backup_period.#"); !ok || !attr.NewComputed {
+		t.Fatalf("a storage-only spec change must re-mark backup_period as computed, got %#v", attr)
+	}
+	diff.RawConfig = raw
+	updated, diags := schemaResource.Apply(context.Background(), state, diff, client)
+	if diags.HasError() {
+		t.Fatalf("storage-only update failed: %s", replicaDiagsText(diags))
+	}
+	if capture.modifyCalls != 0 {
+		t.Fatalf("a computed pair must not call ModifyBackupPolicy, got %d calls", capture.modifyCalls)
+	}
+	if got := updated.Attributes["backup_period.#"]; got != "5" {
+		t.Fatalf("the trailing Read must fill the re-initialized policy, got count %q", got)
+	}
+	if got := updated.Attributes["storage_size_gb"]; got != "70" {
+		t.Fatalf("storage_size_gb must converge to 70, got %q", got)
+	}
+	for _, want := range []string{"ModifyInstanceSpec", "DescribeBackupPolicy"} {
+		found := false
+		for _, action := range capture.actions {
+			if action == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("the storage update must drive %s, got %v", want, capture.actions)
+		}
+	}
+	followUp, err := schemaResource.Diff(context.Background(), updated, config, nil)
+	if err != nil {
+		t.Fatalf("diff after the storage convergence failed: %v", err)
 	}
 	if followUp != nil {
 		if attr, ok := followUp.GetAttribute("backup_period.#"); ok {

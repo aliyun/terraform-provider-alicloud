@@ -26,9 +26,8 @@ const (
 )
 
 func TestAccAliCloudThreatDetectionDataSetRecord_basic0(t *testing.T) {
-	// The resource has exactly two configurable arguments and both are ForceNew,
-	// so the basic and complete first-step configurations are equivalent; this
-	// single case covers both arguments plus the replacement and import paths.
+	// The two record data arguments are ForceNew; this case covers the minimal
+	// configuration, default lang, replacement and import paths.
 	resourceId := "alicloud_threat_detection_data_set_record.default"
 	rand := tFacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%sthreatdetectiondatasetrecord%d", acctest.DefaultRegionToTest, rand)
@@ -52,14 +51,16 @@ func TestAccAliCloudThreatDetectionDataSetRecord_basic0(t *testing.T) {
 					testAccCheckThreatDetectionDataSetRecordExists(resourceId),
 					resource.TestCheckResourceAttr(resourceId, "data_set_id", dataSetId),
 					resource.TestCheckResourceAttr(resourceId, "data_set_record_id", "record-a"),
+					resource.TestCheckResourceAttr(resourceId, "lang", "zh"),
 					resource.TestCheckResourceAttrSet(resourceId, "id"),
 					resource.TestCheckResourceAttrSet(resourceId, "data_set_record_values"),
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
 			},
 			{
 				// Changing the values changes the primary key, so the record is
@@ -68,14 +69,16 @@ func TestAccAliCloudThreatDetectionDataSetRecord_basic0(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckThreatDetectionDataSetRecordExists(resourceId),
 					resource.TestCheckResourceAttr(resourceId, "data_set_record_id", "record-b"),
+					resource.TestCheckResourceAttr(resourceId, "lang", "zh"),
 					resource.TestCheckResourceAttr("data.alicloud_threat_detection_data_set_records.old", "records.#", "0"),
 					resource.TestCheckResourceAttr("data.alicloud_threat_detection_data_set_records.old", "ids.#", "0"),
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
 			},
 		},
 	})
@@ -121,6 +124,9 @@ func TestAccAliCloudThreatDetectionDataSetRecord_importSemanticEquivalent(t *tes
 					if len(states) != 1 || states[0] == nil || states[0].ID != dataSetId+":record-a" {
 						return fmt.Errorf("expected one imported record %s:record-a, got %#v", dataSetId, states)
 					}
+					if got := states[0].Attributes["lang"]; got != "zh" {
+						return fmt.Errorf("imported record lang = %q, want zh", got)
+					}
 					return nil
 				},
 			},
@@ -153,18 +159,20 @@ func TestAccAliCloudThreatDetectionDataSetRecord_complete0(t *testing.T) {
 		CheckDestroy:             testAccCheckThreatDetectionDataSetRecordDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccAliCloudThreatDetectionDataSetRecordComplete(dataSetId, "record-c", "value-c"),
+				Config: testAccAliCloudThreatDetectionDataSetRecordComplete(dataSetId, "record-c", "value-c", "en"),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckThreatDetectionDataSetRecordExists(resourceId),
 					resource.TestCheckResourceAttr(resourceId, "data_set_record_id", "record-c"),
+					resource.TestCheckResourceAttr(resourceId, "lang", "en"),
 					resource.TestCheckResourceAttrSet(resourceId, "timeouts.create"),
 					resource.TestCheckResourceAttrSet(resourceId, "timeouts.delete"),
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
 			},
 			{
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -172,46 +180,90 @@ func TestAccAliCloudThreatDetectionDataSetRecord_complete0(t *testing.T) {
 						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
 					},
 				},
-				Config: testAccAliCloudThreatDetectionDataSetRecordCreateTimeout(dataSetId, "record-c", "value-c", "15m"),
+				Config: testAccAliCloudThreatDetectionDataSetRecordCreateTimeout(dataSetId, "record-c", "value-c", "15m", "en"),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckThreatDetectionDataSetRecordExists(resourceId),
 					resource.TestCheckResourceAttr(resourceId, "data_set_record_id", "record-c"),
+					resource.TestCheckResourceAttr(resourceId, "lang", "en"),
 					resource.TestCheckResourceAttr(resourceId, "timeouts.create", "15m"),
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
 			},
 			{
-				Config: testAccAliCloudThreatDetectionDataSetRecordComplete(dataSetId, "record-d", "value-d"),
+				// Removing the optional lang argument keeps the previously configured
+				// value (en) while the timeouts change still reaches Update.
+				Config: testAccAliCloudThreatDetectionDataSetRecordComplete(dataSetId, "record-c", "value-c", ""),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckThreatDetectionDataSetRecordExists(resourceId),
+					resource.TestCheckResourceAttr(resourceId, "data_set_record_id", "record-c"),
+					resource.TestCheckResourceAttr(resourceId, "lang", "en"),
+					resource.TestCheckResourceAttr(resourceId, "timeouts.create", "10m"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
+			},
+			{
+				// Changing only lang updates the record in place and sends the new
+				// language on the next ListDataSetRecords request.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
+					},
+				},
+				Config: testAccAliCloudThreatDetectionDataSetRecordComplete(dataSetId, "record-c", "value-c", "zh"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckThreatDetectionDataSetRecordExists(resourceId),
+					resource.TestCheckResourceAttr(resourceId, "data_set_record_id", "record-c"),
+					resource.TestCheckResourceAttr(resourceId, "lang", "zh"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
+			},
+			{
+				Config: testAccAliCloudThreatDetectionDataSetRecordComplete(dataSetId, "record-d", "value-d", "en"),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckThreatDetectionDataSetRecordExists(resourceId),
 					resource.TestCheckResourceAttr(resourceId, "data_set_record_id", "record-d"),
+					resource.TestCheckResourceAttr(resourceId, "lang", "en"),
 					testAccCheckThreatDetectionDataSetRecordAbsent(dataSetId, "record-c"),
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
 			},
 			{
 				// Recovery ownership is covered by deterministic owner unit tests; a short
 				// network timeout cannot reliably distinguish the recovery path in AccTest.
-				Config: testAccAliCloudThreatDetectionDataSetRecordCreateTimeout(dataSetId, "record-e", "value-e", "10m"),
+				Config: testAccAliCloudThreatDetectionDataSetRecordCreateTimeout(dataSetId, "record-e", "value-e", "10m", "en"),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckThreatDetectionDataSetRecordExists(resourceId),
 					resource.TestCheckResourceAttr(resourceId, "data_set_record_id", "record-e"),
+					resource.TestCheckResourceAttr(resourceId, "lang", "en"),
 					testAccCheckThreatDetectionDataSetRecordTainted(resourceId, false),
 					testAccCheckThreatDetectionDataSetRecordAbsent(dataSetId, "record-d"),
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
 			},
 		},
 	})
@@ -246,9 +298,10 @@ func TestAccAliCloudThreatDetectionDataSetRecord_deletedDataset(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
 			},
 			{
 				PreConfig: func() {
@@ -291,9 +344,10 @@ func TestAccAliCloudThreatDetectionDataSetRecord_internationalRegion(t *testing.
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"lang"},
 			},
 		},
 	})
@@ -415,7 +469,11 @@ data "alicloud_threat_detection_data_set_records" "old" {
 `, name, dataSetId, dataSetId)
 }
 
-func testAccAliCloudThreatDetectionDataSetRecordComplete(dataSetId, recordId, value string) string {
+func testAccAliCloudThreatDetectionDataSetRecordComplete(dataSetId, recordId, value, lang string) string {
+	langLine := ""
+	if lang != "" {
+		langLine = fmt.Sprintf("  lang = %q\n", lang)
+	}
 	return fmt.Sprintf(`
 resource "alicloud_threat_detection_data_set_record" "default" {
   data_set_id = "%s"
@@ -425,15 +483,20 @@ resource "alicloud_threat_detection_data_set_record" "default" {
     tf_value = "%s"
   })
 
+%s
   timeouts {
     create = "10m"
     delete = "10m"
   }
 }
-`, dataSetId, recordId, value)
+`, dataSetId, recordId, value, langLine)
 }
 
-func testAccAliCloudThreatDetectionDataSetRecordCreateTimeout(dataSetId, recordId, value, createTimeout string) string {
+func testAccAliCloudThreatDetectionDataSetRecordCreateTimeout(dataSetId, recordId, value, createTimeout, lang string) string {
+	langLine := ""
+	if lang != "" {
+		langLine = fmt.Sprintf("  lang = %q\n", lang)
+	}
 	return fmt.Sprintf(`
 resource "alicloud_threat_detection_data_set_record" "default" {
   data_set_id = "%s"
@@ -443,12 +506,13 @@ resource "alicloud_threat_detection_data_set_record" "default" {
     tf_value = "%s"
   })
 
+%s
   timeouts {
     create = "%s"
     delete = "10m"
   }
 }
-`, dataSetId, recordId, value, createTimeout)
+`, dataSetId, recordId, value, langLine, createTimeout)
 }
 
 func testAccCheckThreatDetectionDataSetRecordTainted(resourceId string, want bool) resource.TestCheckFunc {

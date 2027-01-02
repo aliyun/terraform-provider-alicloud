@@ -55,7 +55,7 @@ The following arguments are supported:
 * `auto_start` - (Optional, Bool) Whether to start the task automatically after the purchase is completed. Valid values:
   - `false`: No, the default value.
   - `true`: Yes.
-* `compute_unit` - (Optional, Int) Specifications of ETL. The unit is compute unit (CU),1CU = 1vCPU +4GB of memory. The value range is an integer greater than or equal to 2.
+* `compute_unit` - (Optional, Int) Specifications of ETL. The unit is compute unit (CU),1CU = 1vCPU +4GB of memory. Supported values are integers greater than or equal to `2`.
 
   -> **NOTE:** Enter this parameter and enable ETL to clean and convert data.
 * `database_count` - (Optional, Computed, Int) The number of private custom RDS instances in the PolarDB-X. The default value is `1`.

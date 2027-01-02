@@ -22,7 +22,9 @@ For information about APIG Gateway and how to use it, see [What is Gateway](http
 
 -> **NOTE:** `renew_period`, `renewal_period_unit` and `renewal_status` are `Optional` and `Computed`. Omitting them, or removing them from your configuration, neither stops auto renewal nor sends a reset or disable request: the values last read from the BSS OpenAPI stay in the Terraform state and are used for later refreshes and updates. To stop auto renewal, set `renewal_status` explicitly, for example `renewal_status = "NotRenewal"`.
 
--> **NOTE:** Reading or importing a gateway requires the `apig:ListGatewayFeatures` permission. Changing `log_config` additionally requires the `apig:UpdateGatewayFeature` permission.
+-> **NOTE:** Reading or importing a gateway requires the `apig:ListGatewayFeatures` permission. Changing `log_config` additionally requires the `apig:UpdateGatewayFeature` permission. Changing `network_access_config` calls `UpdateNetworkAccess`, which additionally requires the `apig:UpdateNetworkAccess` permission.
+
+-> **NOTE:** `network_access_config` changes are applied in place through `UpdateNetworkAccess` on gateways that report the network access state, such as a `gateway_edition = "MultiTenantServerless"` gateway with `networkAccessMutationEnabled = true`. The request only accepts the change: the gateway reports the progress asynchronously through `networkAccessOperation`, so a multi-tenant gateway waits until that operation reports `Succeeded` with the requested entry type (and the requested security group when one was sent), while a gateway that does not report the operation summary waits until the entry configuration reports the requested target. When the operation fails on the gateway, the provider returns the error code and message reported by the service instead of reporting success; a failed operation that is retryable is resubmitted with its original `expectedOperationId`, while a non-retryable failed operation returns the original error without another request. A matching processing operation is waited on instead of submitting a new request. `networkAccessMutationEnabled = true` is only required for a new network access change: an already accepted operation can still be waited on or retried with its original identity when the gateway reports `false`. When the gateway reports neither the operation summary nor the entry configuration after the change was submitted, the provider also reports an error instead of reporting success. Switching `type` from `Internet` to `Intranet` or `InternetAndIntranet` adds a private entry and sends `endpoint_security_group_id`; other directions do not change the security group. `endpoint_security_group_id` can only be set when adding a private entry: to replace the security group of an existing private entry, first set `type = "Internet"` and then add the private entry again with the new security group. Setting `endpoint_security_group_id` to an explicit empty string for `Intranet` or `InternetAndIntranet`, or to a non-empty value for `Internet`, is rejected before any change is sent; setting it while `type` cannot be resolved is also rejected. Removing the `network_access_config` block or omitting it does not send an entry change; the values read from the gateway stay in the state. When an update of the network access configuration fails or is rejected, the provider keeps the previous network access configuration in the state so the requested change is planned again instead of being lost on gateways that do not report the configuration.
 
 ## Example Usage
 
@@ -121,7 +123,7 @@ The following arguments are supported:
   - `API`: API Gateway
   - `AI`: AI Gateway
 * `log_config` - (Optional, List) The log configuration for the gateway instance. See [`log_config`](#log_config) below. Removing this block disables SLS logging and clears the SLS project configured on the gateway.
-* `network_access_config` - (Optional, Set) The network access type of the gateway instance. See [`network_access_config`](#network_access_config) below. **Note: The parameter is immutable after resource creation.**
+* `network_access_config` - (Optional, Computed, List) The network access configuration of the gateway instance, including the access type and the endpoint security group used by the private endpoint. Gateway editions that do not report the network access configuration do not backfill this block on import, and their entry can only be set when the gateway is created: omit this block when managing such a gateway after import, because a configured change is rejected with an error. See [`network_access_config`](#network_access_config) below.
 
 * `payment_type` - (Required, ForceNew, String) Payment type. Valid values:
   - `PayAsYouGo`: Pay-as-you-go.
@@ -180,7 +182,8 @@ The log_config-sls supports the following:
 
 The network_access_config supports the following:
 
-* `type` - (Optional, String) The network access type of the gateway instance.
+* `type` - (Optional, Computed, String) The network access type of the gateway instance. Valid values: `Internet` (public entry), `Intranet` (private entry), and `InternetAndIntranet` (both public and private entries). On a gateway that reports the network access state, such as a `gateway_edition = "MultiTenantServerless"` gateway, the type can be changed in place; the change switches the gateway entry through `UpdateNetworkAccess`. When omitted, the state keeps the access type reported for the gateway: the persisted or effective access type, or `Internet` when a multi-tenant gateway has no private entry; other gateway editions keep the configured block when the API omits the field.
+* `endpoint_security_group_id` - (Optional, Computed, String, Available since v2.9.0) The ID of the endpoint security group used by the private endpoint. It must be an unmanaged security group created in the VPC of the gateway. Required for a multi-tenant API gateway or a multi-tenant AI gateway Enterprise Edition that selects `Intranet` or `InternetAndIntranet`; do not set it for `Internet` access. It is required when adding a private entry and can only be set in that direction; other directions do not change the security group. When omitted, the security group read for a private entry stays in the state.
 
 ---
 
@@ -310,7 +313,7 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `create` - (Defaults to 11 mins) Used when create the Gateway.
 * `delete` - (Defaults to 5 mins) Used when delete the Gateway.
-* `update` - (Defaults to 5 mins) Used when update the Gateway.
+* `update` - (Defaults to 10 mins) Used when update the Gateway.
 
 ## Import
 

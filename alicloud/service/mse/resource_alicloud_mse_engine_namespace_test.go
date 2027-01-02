@@ -48,6 +48,7 @@ func TestAccAliCloudMSEEngineNamespace_basic0(t *testing.T) {
 						"namespace_id":        name,
 						"namespace_desc":      "test",
 					}),
+					resource.TestCheckResourceAttrPair(resourceId, "cluster_id", "alicloud_mse_cluster.default", "cluster_id"),
 				),
 			},
 			{
@@ -60,6 +61,7 @@ func TestAccAliCloudMSEEngineNamespace_basic0(t *testing.T) {
 						"namespace_show_name": name + "_update",
 						"namespace_desc":      "test_update",
 					}),
+					resource.TestCheckResourceAttrPair(resourceId, "cluster_id", "alicloud_mse_cluster.default", "cluster_id"),
 				),
 			},
 			{

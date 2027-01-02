@@ -192,9 +192,13 @@ func resourceAlicloudMseEngineNamespaceUpdate(d *schema.ResourceData, meta inter
 	if err != nil {
 		return errs.WrapError(err)
 	}
+	clusterId := d.Get("cluster_id").(string)
+	if clusterId == "" {
+		clusterId = parts[0]
+	}
 	request := map[string]interface{}{
 		"InstanceId": parts[0],
-		"ClusterId":  parts[0],
+		"ClusterId":  clusterId,
 		"Id":         parts[1],
 	}
 

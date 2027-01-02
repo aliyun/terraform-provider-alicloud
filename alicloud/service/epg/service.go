@@ -85,6 +85,68 @@ func withRequestTimeout(ctx context.Context) (context.Context, context.CancelFun
 
 var errRequestOutcomeUnknown = stderrors.New("an earlier request attempt leaves the logical outcome unknown")
 
+func epgCreateErrorIs(err error, target error) bool {
+	if err == nil {
+		return false
+	}
+	if stderrors.Is(err, target) {
+		return true
+	}
+	var complexErr *errs.ComplexError
+	if stderrors.As(err, &complexErr) && complexErr.Cause != nil && complexErr.Cause != err {
+		return epgCreateErrorIs(complexErr.Cause, target)
+	}
+	return false
+}
+
+func epgCreateErrorHasURLCause(err error) bool {
+	if err == nil {
+		return false
+	}
+	var urlErr *url.Error
+	if stderrors.As(err, &urlErr) {
+		return true
+	}
+	var complexErr *errs.ComplexError
+	if stderrors.As(err, &complexErr) && complexErr.Cause != nil && complexErr.Cause != err {
+		return epgCreateErrorHasURLCause(complexErr.Cause)
+	}
+	return false
+}
+
+func epgCreateOutcomeUnknown(err error) bool {
+	if err == nil || epgCreateErrorIs(err, tfclient.ErrRpcRequestNotSent) || epgCreateErrorIs(err, tfclient.ErrRpcRejectedResponse) {
+		return false
+	}
+	if epgCreateErrorIs(err, errRequestOutcomeUnknown) || epgCreateErrorIs(err, tfclient.ErrUnreadableResponse) || epgCreateErrorIs(err, context.Canceled) || epgCreateErrorIs(err, context.DeadlineExceeded) || epgCreateErrorHasURLCause(err) {
+		return true
+	}
+	switch helper.ClassifyRetryError(err, nil) {
+	case helper.RetryClassTransientInfra, helper.RetryClassServer5xx:
+		return true
+	default:
+		return false
+	}
+}
+
+// The API cannot look up a ClientToken and names are not contractual unique keys, so resources using this shared helper never adopt an ambiguous create by name; the gateway resource adds read-only candidate verification on top of this guidance.
+func epgCreateAmbiguousError(err error, action, resourceType, noun, idPlaceholder, name string) error {
+	return errs.WrapErrorf(err, "%s ended ambiguously: %s %q may have been created and no Terraform state was recorded. Retries reuse the same ClientToken. Do not create a replacement or delete a %s by name: verify through the EPG API how many resources match (for example Get*Attribute calls) and, only when the created %s is uniquely identified, import it with `terraform import %s.<name> <%s>`; the provider does not adopt a %s by name.", action, noun, name, noun, noun, resourceType, idPlaceholder, noun)
+}
+
+func epgCreateError(err error, action, resourceType, noun, idPlaceholder, name string) error {
+	if epgCreateErrorIs(err, tfclient.ErrRpcRequestNotSent) {
+		return errs.WrapErrorf(err, "%s was not sent, so no %s was created for %q.", action, noun, name)
+	}
+	if epgCreateErrorIs(err, tfclient.ErrRpcRejectedResponse) {
+		return errs.WrapErrorf(err, "%s was explicitly rejected for %q; no existing %s was adopted.", action, name, noun)
+	}
+	if epgCreateOutcomeUnknown(err) {
+		return epgCreateAmbiguousError(err, action, resourceType, noun, idPlaceholder, name)
+	}
+	return err
+}
+
 var retryWithPolicy = helper.RetryWithPolicy[map[string]interface{}]
 
 var rpcPostWithContext = func(ctx context.Context, client *tfclient.AliyunClient, productCode, apiVersion, action string, query, body map[string]interface{}) (map[string]interface{}, error) {
@@ -111,6 +173,14 @@ func rpcOutcomeMayBeUnknown(err error) bool {
 }
 
 func rpcPost(ctx context.Context, client *tfclient.AliyunClient, typeName, action string, request map[string]interface{}, write bool, extraRetryCodes ...string) (map[string]interface{}, error) {
+	policy := helper.DefaultReadPolicy()
+	if write {
+		policy = helper.DefaultWritePolicy()
+	}
+	return rpcPostWithPolicy(ctx, client, typeName, action, request, policy, extraRetryCodes...)
+}
+
+func rpcPostWithPolicy(ctx context.Context, client *tfclient.AliyunClient, typeName, action string, request map[string]interface{}, policy helper.RetryPolicy, extraRetryCodes ...string) (map[string]interface{}, error) {
 	opCtx, cancel := withRequestTimeout(ctx)
 	defer cancel()
 	if err := opCtx.Err(); err != nil {
@@ -118,10 +188,6 @@ func rpcPost(ctx context.Context, client *tfclient.AliyunClient, typeName, actio
 	}
 	// Rule Create/Delete own their uncertainty recovery; do not reclassify their errors.
 	trackOutcome := typeName != egressProxyRuleTypeName
-	policy := helper.DefaultReadPolicy()
-	if write {
-		policy = helper.DefaultWritePolicy()
-	}
 	if len(extraRetryCodes) > 0 {
 		policy = policy.WithExtraCodes(extraRetryCodes...)
 	}
@@ -228,12 +294,13 @@ func stateRefreshFunc(ctx context.Context, client *tfclient.AliyunClient, typeNa
 	}
 }
 
-func listAll(ctx context.Context, client *tfclient.AliyunClient, typeName, action, itemsKey string, request map[string]interface{}) ([]map[string]interface{}, error) {
+func listAll(ctx context.Context, client *tfclient.AliyunClient, typeName, action, itemsKey string, request map[string]interface{}) ([]map[string]interface{}, string, error) {
 	ctx, cancel := withRequestTimeout(ctx)
 	defer cancel()
 	items := make([]map[string]interface{}, 0)
 	seen := make(map[string]struct{})
 	pageToken := ""
+	totalCount := int64(-1)
 	for page := 0; page < listMaxPages; page++ {
 		pageRequest := make(map[string]interface{}, len(request)+2)
 		for k, v := range request {
@@ -245,21 +312,24 @@ func listAll(ctx context.Context, client *tfclient.AliyunClient, typeName, actio
 		}
 		response, err := rpcPost(ctx, client, typeName, action, pageRequest, false)
 		if err != nil {
-			return nil, err
+			return nil, "", err
+		}
+		if rawTotal, ok := response["TotalCount"]; ok && rawTotal != nil {
+			totalCount = intValue(rawTotal)
 		}
 		token, tokenErr := nextToken(response)
 		if tokenErr != nil {
-			return nil, fmt.Errorf("%s: reading NextToken of %s: %w", typeName, action, tokenErr)
+			return nil, "", fmt.Errorf("%s: reading NextToken of %s: %w", typeName, action, tokenErr)
 		}
 		raw, ok := response[itemsKey]
 		if !ok || raw == nil {
 			// The service omits the list member for an empty result set, and can
 			// also omit it on an empty intermediate page; treat both as empty.
 			if token == "" {
-				return items, nil
+				return items, listTotalWarning(typeName, action, len(items), totalCount), nil
 			}
 			if _, duplicate := seen[token]; duplicate {
-				return nil, fmt.Errorf("%s: %s repeated NextToken %q before the list finished", typeName, action, token)
+				return nil, "", fmt.Errorf("%s: %s repeated NextToken %q before the list finished", typeName, action, token)
 			}
 			seen[token] = struct{}{}
 			pageToken = token
@@ -267,25 +337,36 @@ func listAll(ctx context.Context, client *tfclient.AliyunClient, typeName, actio
 		}
 		list, ok := raw.([]interface{})
 		if !ok {
-			return nil, fmt.Errorf("%s: the %s member of %s is %T, not a list", typeName, itemsKey, action, raw)
+			return nil, "", fmt.Errorf("%s: the %s member of %s is %T, not a list", typeName, itemsKey, action, raw)
 		}
 		for _, item := range list {
 			object, ok := item.(map[string]interface{})
 			if !ok {
-				return nil, fmt.Errorf("%s: %s returned %T in %s, not an object", typeName, action, item, itemsKey)
+				return nil, "", fmt.Errorf("%s: %s returned %T in %s, not an object", typeName, action, item, itemsKey)
 			}
 			items = append(items, object)
 		}
 		if token == "" {
-			return items, nil
+			return items, listTotalWarning(typeName, action, len(items), totalCount), nil
 		}
 		if _, duplicate := seen[token]; duplicate {
-			return nil, fmt.Errorf("%s: %s repeated NextToken %q before the list finished", typeName, action, token)
+			return nil, "", fmt.Errorf("%s: %s repeated NextToken %q before the list finished", typeName, action, token)
 		}
 		seen[token] = struct{}{}
 		pageToken = token
 	}
-	return nil, fmt.Errorf("%s: %s page limit %d reached before the list finished", typeName, action, listMaxPages)
+	return nil, "", fmt.Errorf("%s: %s page limit %d reached before the list finished", typeName, action, listMaxPages)
+}
+
+// listTotalWarning reports a non-fatal completeness notice when a finished
+// NextToken chain delivered fewer items than TotalCount. The service's
+// TotalCount may count unfiltered resources or drift while paging, so the
+// caller keeps the delivered items and surfaces a warning instead of failing.
+func listTotalWarning(typeName, action string, itemCount int, totalCount int64) string {
+	if totalCount >= 0 && int64(itemCount) < totalCount {
+		return fmt.Sprintf("%s: %s returned %d items while TotalCount is %d and no NextToken was returned; the result may be incomplete", typeName, action, itemCount, totalCount)
+	}
+	return ""
 }
 
 func nextToken(response map[string]interface{}) (string, error) {
@@ -408,6 +489,61 @@ func objectString(object map[string]interface{}, key string) string {
 	return value
 }
 
+func strictObjectString(object map[string]interface{}, key string) (string, error) {
+	raw, ok := object[key]
+	if !ok || raw == nil {
+		return "", nil
+	}
+	value, ok := raw.(string)
+	if !ok {
+		return "", fmt.Errorf("%s is %T, not a string", key, raw)
+	}
+	return value, nil
+}
+
+func strictTimeString(object map[string]interface{}, key string) (string, error) {
+	raw, ok := object[key]
+	if !ok || raw == nil {
+		return "", nil
+	}
+	switch raw.(type) {
+	case string, float64, float32, int64, int, int32, json.Number:
+		return timeString(object, key), nil
+	default:
+		return "", fmt.Errorf("%s is %T, not an epoch-millisecond number or RFC3339 string", key, raw)
+	}
+}
+
+func strictTagsFromObject(object map[string]interface{}) (map[string]string, error) {
+	tags := make(map[string]string)
+	raw, ok := object["Tags"]
+	if !ok || raw == nil {
+		return tags, nil
+	}
+	list, ok := raw.([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("Tags is %T, not a list", raw)
+	}
+	for index, item := range list {
+		tag, ok := item.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("Tags[%d] is %T, not an object", index, item)
+		}
+		key, err := strictObjectString(tag, "Key")
+		if err != nil {
+			return nil, fmt.Errorf("Tags[%d]: %w", index, err)
+		}
+		value, err := strictObjectString(tag, "Value")
+		if err != nil {
+			return nil, fmt.Errorf("Tags[%d]: %w", index, err)
+		}
+		if key != "" {
+			tags[key] = value
+		}
+	}
+	return tags, nil
+}
+
 // timeString renders a CreateTime member that the EPG wire contract encodes
 // as epoch milliseconds (or already as an RFC3339 UTC string) into the
 // documented yyyy-MM-ddTHH:mm:ssZ form.
@@ -460,4 +596,26 @@ func intValue(value interface{}) int64 {
 		return int64(typed)
 	}
 	return 0
+}
+
+const egressProxyGatewayResourceType = "EgressProxyGateway"
+
+const egressProxyGatewayNotFoundCode = "ResourceNotFound.EgressProxyGateway"
+
+var egressProxyGatewayTransientCodes = []string{
+	"IncorrectStatus.EgressProxyGateway",
+	"IncorrectStatus.EgressProxyIpPool",
+	"IncorrectStatus.EgressProxyConfiguration",
+}
+
+func describeEgressProxyGateway(ctx context.Context, client *tfclient.AliyunClient, typeName, id string) (map[string]interface{}, error) {
+	request := map[string]interface{}{"EgressProxyGatewayId": id}
+	response, err := rpcPost(ctx, client, typeName, "GetEgressProxyGatewayAttribute", request, false)
+	if err != nil {
+		if isExactErrorCode(err, egressProxyGatewayNotFoundCode) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("EgressProxyGateway", id), errs.NotFoundMsg, err)
+		}
+		return nil, err
+	}
+	return response, nil
 }

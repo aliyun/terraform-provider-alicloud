@@ -146,6 +146,21 @@ func TestUnitLogsMaskSensitiveValue(t *testing.T) {
 			},
 		},
 		{
+			name: "user data values",
+			input: map[string]interface{}{
+				"UserData":         "plain-text-user-data",
+				"user_data":        "base64-user-data",
+				"UserDataInBase64": true,
+				"RequestId":        "request-id",
+			},
+			want: map[string]interface{}{
+				"UserData":         sensitiveValueMask,
+				"user_data":        sensitiveValueMask,
+				"UserDataInBase64": true,
+				"RequestId":        "request-id",
+			},
+		},
+		{
 			name: "case and separator insensitive keys",
 			input: map[string]interface{}{
 				"server_key":                     "key",
@@ -380,12 +395,13 @@ func TestUnitLogsAddDebugMasksSecrets(t *testing.T) {
 	response := map[string]interface{}{
 		"RequestId":          "1",
 		"MasterUserPassword": "RESPONSE-PASSWORD",
+		"UserData":           "RESPONSE-USER-DATA",
 	}
 
 	AddDebug("ModifyDBInstanceSSL", response, request)
 
 	out := buf.String()
-	for _, secret := range []string{"PRIVATE-KEY-MATERIAL", "TDE-PRIVATE-KEY-MATERIAL", "PLAIN-TEXT-PASSWORD", "BABELFISH-PASSWORD", "RESPONSE-PASSWORD"} {
+	for _, secret := range []string{"PRIVATE-KEY-MATERIAL", "TDE-PRIVATE-KEY-MATERIAL", "PLAIN-TEXT-PASSWORD", "BABELFISH-PASSWORD", "RESPONSE-PASSWORD", "RESPONSE-USER-DATA"} {
 		if strings.Contains(out, secret) {
 			t.Errorf("AddDebug leaked secret %q into debug log:\n%s", secret, out)
 		}

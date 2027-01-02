@@ -271,8 +271,8 @@ The tunnel_bgp_config supports the following attributes:
 
 The tunnel_ike_config supports the following attributes:
 
-* `ike_auth_alg` - (String) The authentication algorithm negotiated in the first stage. Values: **md5**, **sha1**, **sha256**, **sha384**, **sha512**. Defaults to `sha1`.
-* `ike_enc_alg` - (String) The encryption algorithm negotiated in the first stage. Value: **aes**, **aes192**, **aes256**, **des**, or **3des**. Defaults to `aes`.
+* `ike_auth_alg` - (String) The authentication algorithm negotiated in the first stage. Valid values: `md5`, `sha1`, `sha256`, `sha384`, `sha512`. Defaults to `sha1`.
+* `ike_enc_alg` - (String) The encryption algorithm negotiated in the first stage. Valid values: `aes`, `aes192`, `aes256`, `des`, or `3des`. Defaults to `aes`.
 * `ike_lifetime` - (Int) The life cycle of SA negotiated in the first stage. Unit: seconds. Defaults to `86400`. Value range: **0** to **86400**.
 * `ike_mode` - (String) IKE version of the negotiation mode. Defaults to `main`. Valid values: `main` and `aggressive`. `main` is the main mode, which gives high security during negotiation; `aggressive` is the aggressive mode, which negotiates fast and has a high negotiation success rate.
 * `ike_pfs` - (String) The first stage negotiates the Diffie-Hellman key exchange algorithm used. Defaults to `group2`. Valid values: `group1`, `group2`, `group5` and `group14`.
@@ -287,7 +287,7 @@ The tunnel_ike_config supports the following attributes:
 
 The tunnel_ipsec_config supports the following attributes:
 
-* `ipsec_auth_alg` - (String) The second stage negotiated authentication algorithm.Values: **md5**, **sha1**, **sha256**, **sha384**, **sha512**. Defaults to `sha1`.
-* `ipsec_enc_alg` - (String) The encryption algorithm negotiated in the second stage. Value: **aes**, **aes192**, **aes256**, **des**, or **3des**. Defaults to `aes`.
+* `ipsec_auth_alg` - (String) The second stage negotiated authentication algorithm. Valid values: `md5`, `sha1`, `sha256`, `sha384`, `sha512`. Defaults to `sha1`.
+* `ipsec_enc_alg` - (String) The encryption algorithm negotiated in the second stage. Valid values: `aes`, `aes192`, `aes256`, `des`, or `3des`. Defaults to `aes`.
 * `ipsec_lifetime` - (Int) The life cycle of SA negotiated in the second stage. Unit: seconds. Defaults to `86400`. Value range: **0** to **86400**.
 * `ipsec_pfs` - (String) The second stage negotiates the Diffie-Hellman key exchange algorithm used. Defaults to `group2`. Valid values: `disabled`, `group1`, `group2`, `group5` and `group14`.

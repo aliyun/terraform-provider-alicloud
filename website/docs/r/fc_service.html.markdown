@@ -339,7 +339,7 @@ The nas_config-mount_points supports the following:
 
 The tracing_config supports the following:
 
-* `type` - (Required, String) Tracing protocol type. Currently, only Jaeger is supported.
+* `type` - (Required, String) Tracing protocol type. Valid values: `Jaeger`.
 * `params` - (Required, Map) Tracing parameters, which type is map[string]string. When the protocol type is Jaeger, the key is "endpoint" and the value is your tracing intranet endpoint. For example endpoint: `http://tracing-analysis-dc-hz.aliyuncs.com/adapt_xxx/api/traces`.
 
 ## Attributes Reference

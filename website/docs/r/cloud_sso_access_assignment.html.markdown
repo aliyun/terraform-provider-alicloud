@@ -38,6 +38,7 @@ provider "alicloud" {
 }
 
 data "alicloud_cloud_sso_directories" "default" {
+  name_regex = "^${var.name}$"
 }
 
 data "alicloud_resource_manager_resource_directories" "default" {
@@ -50,7 +51,7 @@ resource "random_integer" "default" {
 
 resource "alicloud_cloud_sso_directory" "default" {
   count          = length(data.alicloud_cloud_sso_directories.default.ids) > 0 ? 0 : 1
-  directory_name = var.name
+  directory_name = "${var.name}-${random_integer.default.result}"
 }
 
 resource "alicloud_cloud_sso_user" "default" {
@@ -86,6 +87,7 @@ The following arguments are supported:
 
 * `access_configuration_id` - (Required, ForceNew, String) The ID of the access configuration.
 * `directory_id` - (Required, ForceNew, String) The ID of the Directory.
+* `origin_target_id` - (Optional, Computed, ForceNew, String, Available since v2.9.0) The ID of the cloud account to which the target belongs. When omitted, the value returned by the service is stored in the state; removing the argument keeps the value already stored. Changing the configured value forces a new resource to be created.
 * `principal_id` - (Required, ForceNew, String) The ID of the CloudSSO identity.
 * `principal_type` - (Required, ForceNew, String) The type of the CloudSSO identity. Valid values: `User`, `Group`.
 * `target_id` - (Required, ForceNew, String) The ID of the task object.

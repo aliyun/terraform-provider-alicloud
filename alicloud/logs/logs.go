@@ -85,7 +85,7 @@ func isSensitiveKey(key string) bool {
 		// ParameterValue/parameter_value carry template and stack parameter
 		// values (ROS change sets, stack instances, overrides). The sibling
 		// ParameterKey identifier stays readable.
-		"parametervalue",
+		"parametervalue", "userdata",
 		"token", "accesstokens", "authtokens",
 	} {
 		if strings.HasSuffix(normalized, suffix) {

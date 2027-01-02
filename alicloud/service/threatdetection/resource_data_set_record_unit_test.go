@@ -1158,3 +1158,189 @@ func dataSetRecordPage(count, totalCount int) map[string]interface{} {
 	}
 	return response
 }
+
+type dataSetRecordLangCapture struct {
+	mu          sync.Mutex
+	createLangs []string
+	listLangs   []string
+	deleteLangs []string
+	createCount int
+}
+
+func (c *dataSetRecordLangCapture) createLangValues() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]string(nil), c.createLangs...)
+}
+
+func (c *dataSetRecordLangCapture) listLangValues() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]string(nil), c.listLangs...)
+}
+
+func (c *dataSetRecordLangCapture) deleteLangValues() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]string(nil), c.deleteLangs...)
+}
+
+func (c *dataSetRecordLangCapture) createCalls() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.createCount
+}
+
+func newDataSetRecordLangCaptureClient(t *testing.T, createBody, listBody string) (*tfclient.AliyunClient, *dataSetRecordLangCapture) {
+	t.Helper()
+	capture := &dataSetRecordLangCapture{}
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parsing RPC form: %s", err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Form.Get("Action") {
+		case "CreateDataSetRecord":
+			capture.mu.Lock()
+			capture.createCount++
+			capture.createLangs = append(capture.createLangs, r.Form.Get("Lang"))
+			capture.mu.Unlock()
+			_, _ = w.Write([]byte(createBody))
+		case "ListDataSetRecords":
+			capture.mu.Lock()
+			capture.listLangs = append(capture.listLangs, r.Form.Get("Lang"))
+			capture.mu.Unlock()
+			_, _ = w.Write([]byte(listBody))
+		case "DeleteDataSetRecord":
+			capture.mu.Lock()
+			capture.deleteLangs = append(capture.deleteLangs, r.Form.Get("Lang"))
+			capture.mu.Unlock()
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"Code":"DataSet.Not.Exist","Message":"dataset does not exist"}`))
+		default:
+			t.Errorf("unexpected RPC action %q", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	dataSetRecordCreateUnitStartTLS(server)
+	t.Cleanup(server.Close)
+	endpoint := strings.TrimPrefix(server.URL, "https://")
+	t.Setenv("ALIBABA_CLOUD_ENDPOINT_CLOUD_SIEM", endpoint)
+	t.Setenv("NO_PROXY", endpoint)
+	t.Setenv("no_proxy", endpoint)
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	require.NoError(t, err)
+	endpoints := new(sync.Map)
+	client, err := tfclient.NewClient(&clientconfig.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "https",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	})
+	require.NoError(t, err)
+	endpoints.Store(dataSetRecordProduct, endpoint)
+	return client, capture
+}
+
+func dataSetRecordCreateUnitValueWithLang(t *testing.T, objType tftypes.Object, plan bool, createTimeout, lang string) tftypes.Value {
+	t.Helper()
+	value := dataSetRecordCreateUnitValue(t, objType, plan, createTimeout)
+	if lang == "" {
+		return value
+	}
+	var fields map[string]tftypes.Value
+	require.NoError(t, value.As(&fields))
+	fields["lang"] = tftypes.NewValue(tftypes.String, lang)
+	return tftypes.NewValue(objType, fields)
+}
+
+func TestUnitDataSetRecordLangPassesToCreateReadUpdateAndDelete(t *testing.T) {
+	listBody := `{"DataSetRecords":[{"DataSetId":"dataset-test","DataSetRecordId":"record-a","DataSetRecordValues":"{\"tf_key\":\"record-a\",\"tf_value\":\"value-a\"}"}],"PageSize":100,"TotalCount":1}`
+	t.Run("create and read use configured lang", func(t *testing.T) {
+		client, capture := newDataSetRecordLangCaptureClient(t, `{"Data":"record-a"}`, listBody)
+		r, schema, objType := newDataSetRecordCreateUnitResource(t, client)
+		createResp := &fwresource.CreateResponse{State: tfsdk.State{Schema: schema, Raw: tftypes.NewValue(objType, nil)}}
+		r.Create(context.Background(), fwresource.CreateRequest{
+			Config: tfsdk.Config{Schema: schema, Raw: dataSetRecordCreateUnitValue(t, objType, false, "10m")},
+			Plan:   tfsdk.Plan{Schema: schema, Raw: dataSetRecordCreateUnitValueWithLang(t, objType, true, "10m", "en")},
+		}, createResp)
+		require.False(t, createResp.Diagnostics.HasError(), createResp.Diagnostics)
+		var model dataSetRecordResourceModel
+		require.False(t, createResp.State.Get(context.Background(), &model).HasError())
+		assert.Equal(t, "en", model.Lang.ValueString())
+		assert.Equal(t, []string{"en"}, capture.createLangValues())
+		assert.Equal(t, []string{"en"}, capture.listLangValues())
+
+		state := createResp.State.Raw
+		readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: schema, Raw: state}}
+		r.Read(context.Background(), fwresource.ReadRequest{State: tfsdk.State{Schema: schema, Raw: state}}, readResp)
+		require.False(t, readResp.Diagnostics.HasError(), readResp.Diagnostics)
+		var readModel dataSetRecordResourceModel
+		require.False(t, readResp.State.Get(context.Background(), &readModel).HasError())
+		assert.Equal(t, "en", readModel.Lang.ValueString())
+		assert.Equal(t, []string{"en", "en"}, capture.listLangValues())
+	})
+
+	t.Run("update uses plan lang and keeps identity", func(t *testing.T) {
+		client, capture := newDataSetRecordLangCaptureClient(t, `{"Data":"record-a"}`, listBody)
+		r, schema, objType := newDataSetRecordCreateUnitResource(t, client)
+		state := dataSetRecordCreateUnitValueWithLang(t, objType, false, "10m", "zh")
+		var stateFields map[string]tftypes.Value
+		require.NoError(t, state.As(&stateFields))
+		stateFields["id"] = tftypes.NewValue(tftypes.String, "dataset-test:record-a")
+		stateFields["data_set_record_id"] = tftypes.NewValue(tftypes.String, "record-a")
+		state = tftypes.NewValue(objType, stateFields)
+		plan := dataSetRecordCreateUnitValueWithLang(t, objType, true, "10m", "en")
+		var planFields map[string]tftypes.Value
+		require.NoError(t, plan.As(&planFields))
+		planFields["id"] = tftypes.NewValue(tftypes.String, "dataset-test:record-a")
+		planFields["data_set_record_id"] = tftypes.NewValue(tftypes.String, "record-a")
+		plan = tftypes.NewValue(objType, planFields)
+		resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: schema, Raw: state}}
+		r.Update(context.Background(), fwresource.UpdateRequest{
+			Plan:  tfsdk.Plan{Schema: schema, Raw: plan},
+			State: tfsdk.State{Schema: schema, Raw: state},
+		}, resp)
+		require.False(t, resp.Diagnostics.HasError(), resp.Diagnostics)
+		var model dataSetRecordResourceModel
+		require.False(t, resp.State.Get(context.Background(), &model).HasError())
+		assert.Equal(t, "en", model.Lang.ValueString())
+		assert.Equal(t, "dataset-test:record-a", model.Id.ValueString())
+		assert.Equal(t, []string{"en"}, capture.listLangValues())
+		assert.Equal(t, 0, capture.createCalls())
+	})
+
+	t.Run("delete uses state lang", func(t *testing.T) {
+		client, capture := newDataSetRecordLangCaptureClient(t, `{"Data":"record-a"}`, `{"DataSetRecords":[],"PageSize":100,"TotalCount":0}`)
+		r, schema, objType := newDataSetRecordCreateUnitResource(t, client)
+		state := dataSetRecordCreateUnitValueWithLang(t, objType, false, "10m", "en")
+		var fields map[string]tftypes.Value
+		require.NoError(t, state.As(&fields))
+		fields["id"] = tftypes.NewValue(tftypes.String, "dataset-test:record-a")
+		fields["data_set_record_id"] = tftypes.NewValue(tftypes.String, "record-a")
+		state = tftypes.NewValue(objType, fields)
+		resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: schema, Raw: state}}
+		r.Delete(context.Background(), fwresource.DeleteRequest{State: tfsdk.State{Schema: schema, Raw: state}}, resp)
+		require.False(t, resp.Diagnostics.HasError(), resp.Diagnostics)
+		assert.Equal(t, []string{"en"}, capture.deleteLangValues())
+		assert.Equal(t, []string{"en", "en"}, capture.listLangValues())
+	})
+}
+
+func TestUnitDataSetRecordLangDefaultsToZh(t *testing.T) {
+	client, capture := newDataSetRecordLangCaptureClient(t, `{"Data":"record-a"}`, `{"DataSetRecords":[],"PageSize":100,"TotalCount":0}`)
+	r, schema, objType := newDataSetRecordCreateUnitResource(t, client)
+	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: schema, Raw: tftypes.NewValue(objType, nil)}}
+	r.Create(context.Background(), fwresource.CreateRequest{
+		Config: tfsdk.Config{Schema: schema, Raw: dataSetRecordCreateUnitValue(t, objType, false, "10m")},
+		Plan:   tfsdk.Plan{Schema: schema, Raw: dataSetRecordCreateUnitValue(t, objType, true, "10m")},
+	}, resp)
+	require.False(t, resp.Diagnostics.HasError(), resp.Diagnostics)
+	var model dataSetRecordResourceModel
+	require.False(t, resp.State.Get(context.Background(), &model).HasError())
+	assert.Equal(t, "zh", model.Lang.ValueString())
+	assert.Equal(t, []string{"zh"}, capture.createLangValues())
+	assert.Equal(t, []string{"zh"}, capture.listLangValues())
+}

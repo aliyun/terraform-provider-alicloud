@@ -61,7 +61,7 @@ The interfaces supports the following attributes:
 
 * `access_point_id` - (String) The access point ID to which the VBR belongs.
 * `bandwidth` - (Int) The bandwidth of the resource.
-* `business_status` - (String) The businessStatus of the resource. Valid Values: `Normal`, `FinancialLocked`, `SecurityLocked`.
+* `business_status` - (String) The businessStatus of the resource. Valid values: `Normal`, `FinancialLocked`, `SecurityLocked`.
 * `connected_time` - (String) The connected time of the resource.
 * `create_time` - (String) The creation time of the resource
 * `cross_border` - (Bool) The cross border of the resource.
@@ -75,25 +75,25 @@ The interfaces supports the following attributes:
 * `id` - (String) The ID of the router interface.
 * `opposite_access_point_id` -(String) The Access point ID to which the other end belongs.
 * `opposite_bandwidth` -  (Int) The opposite bandwidth of the router on the other side.
-* `opposite_interface_business_status` - (String) The opposite interface business status of the router on the other side. Valid Values: `Normal`, `FinancialLocked`, `SecurityLocked`.
+* `opposite_interface_business_status` - (String) The opposite interface business status of the router on the other side. Valid values: `Normal`, `FinancialLocked`, `SecurityLocked`.
 * `opposite_interface_id` - (String) The Interface ID of the router at the other end.
 * `opposite_interface_owner_id` - (String) The AliCloud account ID of the owner of the router interface on the other end.
-* `opposite_interface_spec` - (String) The opposite interface spec of the router on the other side. Valid Values: `Mini.2`, `Mini.5`, `Mini.5`, `Small.2`, `Small.5`, `Middle.1`, `Middle.2`, `Middle.5`, `Large.1`, `Large.2`, `Large.5`, `XLarge.1`, `Negative`.
-* `opposite_interface_status` - (String) The opposite interface status of the router on the other side. Valid Values: `Idle`, `AcceptingConnecting`, `Connecting`, `Activating`, `Active`, `Modifying`, `Deactivating`, `Inactive`, `Deleting`.
+* `opposite_interface_spec` - (String) The opposite interface spec of the router on the other side. Valid values: `Mini.2`, `Mini.5`, `Mini.5`, `Small.2`, `Small.5`, `Middle.1`, `Middle.2`, `Middle.5`, `Large.1`, `Large.2`, `Large.5`, `XLarge.1`, `Negative`.
+* `opposite_interface_status` - (String) The opposite interface status of the router on the other side. Valid values: `Idle`, `AcceptingConnecting`, `Connecting`, `Activating`, `Active`, `Modifying`, `Deactivating`, `Inactive`, `Deleting`.
 * `opposite_region_id` - (String) The geographical ID of the location of the receiving end of the connection.
 * `opposite_router_id` - (String) The id of the router at the other end.
-* `opposite_router_type` - (String) The opposite router type of the router on the other side. Valid Values: `VRouter`, `VBR`.
+* `opposite_router_type` - (String) The opposite router type of the router on the other side. Valid values: `VRouter`, `VBR`.
 * `opposite_vpc_instance_id` - (String) The opposite vpc instance id of the router on the other side.
-* `payment_type` - (String) The payment methods for router interfaces. Valid Values: `PrePaid`, `PostPaid`.
+* `payment_type` - (String) The payment methods for router interfaces. Valid values: `PrePaid`, `PostPaid`.
 * `reservation_active_time` - (String) The reservation active time of the resource.
 * `reservation_bandwidth` - (String) The reservation bandwidth of the resource.
 * `reservation_internet_charge_type` - (String) The reservation internet charge type of the resource.
 * `reservation_order_type` - (String) The reservation order type of the resource.
-* `role` - (String) The role of the router interface. Valid Values: `InitiatingSide`, `AcceptingSide`.
+* `role` - (String) The role of the router interface. Valid values: `InitiatingSide`, `AcceptingSide`.
 * `router_id` - (String) The router id associated with the router interface.
 * `router_interface_id` - (String) The first ID of the resource.
 * `router_interface_name` - (String) The name of the resource.
-* `router_type` - (String) The type of router associated with the router interface. Valid Values: `VRouter`, `VBR`.
-* `spec` - (String) The specification of the router interface. Valid Values: `Mini.2`, `Mini.5`, `Mini.5`, `Small.2`, `Small.5`, `Middle.1`, `Middle.2`, `Middle.5`, `Large.1`, `Large.2`, `Large.5`, `XLarge.1`, `Negative`.
-* `status` - (String) The status of the resource. Valid Values: `Idle`, `AcceptingConnecting`, `Connecting`, `Activating`, `Active`, `Modifying`, `Deactivating`, `Inactive`, `Deleting`.
+* `router_type` - (String) The type of router associated with the router interface. Valid values: `VRouter`, `VBR`.
+* `spec` - (String) The specification of the router interface. Valid values: `Mini.2`, `Mini.5`, `Mini.5`, `Small.2`, `Small.5`, `Middle.1`, `Middle.2`, `Middle.5`, `Large.1`, `Large.2`, `Large.5`, `XLarge.1`, `Negative`.
+* `status` - (String) The status of the resource. Valid values: `Idle`, `AcceptingConnecting`, `Connecting`, `Activating`, `Active`, `Modifying`, `Deactivating`, `Inactive`, `Deleting`.
 * `vpc_instance_id` - (String) The vpc instance id of the resource.

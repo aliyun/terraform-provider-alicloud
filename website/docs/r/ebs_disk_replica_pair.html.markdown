@@ -113,7 +113,7 @@ Defaults to `false`.
 * `payment_type` - (Optional, ForceNew, Computed, String) The payment type of the resource. Defaults to `POSTPAY`. Supported values:
   - `PREPAY`: Subscription.
   - `POSTPAY`: Pay-as-you-go.
-* `period` - (Optional, Int) The purchase duration of the asynchronous replication relationship. This parameter is required when 'ChargeType = PrePay. The duration unit is specified by'periodunit', and the value range is:
+* `period` - (Optional, Int) The purchase duration of the asynchronous replication relationship. This parameter is required when 'ChargeType = PrePay. The duration unit is specified by'periodunit', and the valid values are:
   - When 'PeriodUnit = Week', the value range of this parameter is 1, 2, 3, and 4.
   - When 'PeriodUnit = Month', the value range of this parameter is 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 48, 60.
 * `period_unit` - (Optional, String) The unit of the purchase time of the asynchronous replication relationship. Value range:

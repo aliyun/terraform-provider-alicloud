@@ -3,6 +3,7 @@ package slb
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -22,10 +24,11 @@ var slbServerCertificateInUse = []string{"CertificateAndPrivateKeyIsRefered"}
 
 func ResourceServerCertificate() *schema.Resource {
 	return &schema.Resource{
-		Create: resourceServerCertificateCreate,
-		Read:   resourceServerCertificateRead,
-		Update: resourceServerCertificateUpdate,
-		Delete: resourceServerCertificateDelete,
+		Create:        resourceServerCertificateCreate,
+		Read:          resourceServerCertificateRead,
+		Update:        resourceServerCertificateUpdate,
+		Delete:        resourceServerCertificateDelete,
+		CustomizeDiff: validateServerCertificateNameAliases,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -34,6 +37,12 @@ func ResourceServerCertificate() *schema.Resource {
 			"name": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
+			},
+			"server_certificate_name": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
 			},
 			"server_certificate": {
 				Type:             schema.TypeString,
@@ -85,13 +94,28 @@ func ResourceServerCertificate() *schema.Resource {
 	}
 }
 
+func validateServerCertificateNameAliases(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || !rawConfig.IsKnown() || rawConfig.IsNull() {
+		return nil
+	}
+	name := rawConfig.GetAttr("name")
+	serverCertificateName := rawConfig.GetAttr("server_certificate_name")
+	if name.IsKnown() && !name.IsNull() && serverCertificateName.IsKnown() && !serverCertificateName.IsNull() && name.AsString() != serverCertificateName.AsString() {
+		return fmt.Errorf("name and server_certificate_name refer to the same server certificate name; configure only one of them, or the same value for both")
+	}
+	return nil
+}
+
 func resourceServerCertificateCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 
 	request := slb.CreateUploadServerCertificateRequest()
 	request.RegionId = client.RegionId
 
-	if val, ok := d.GetOk("name"); ok && val != "" {
+	if val, ok := d.GetOk("server_certificate_name"); ok && val != "" {
+		request.ServerCertificateName = val.(string)
+	} else if val, ok := d.GetOk("name"); ok && val != "" {
 		request.ServerCertificateName = val.(string)
 	}
 
@@ -165,6 +189,10 @@ func resourceServerCertificateRead(d *schema.ResourceData, meta interface{}) err
 		return errs.WrapError(err)
 	}
 
+	if err := d.Set("server_certificate_name", serverCertificate.ServerCertificateName); err != nil {
+		return errs.WrapError(err)
+	}
+
 	if serverCertificate.AliCloudCertificateId != "" {
 		if err := d.Set("alicloud_certificate_id", serverCertificate.AliCloudCertificateId); err != nil {
 			return errs.WrapError(err)
@@ -195,11 +223,20 @@ func resourceServerCertificateUpdate(d *schema.ResourceData, meta interface{}) e
 	if d.IsNewResource() {
 		return resourceServerCertificateRead(d, meta)
 	}
-	if !d.IsNewResource() && d.HasChange("name") {
+	var name string
+	rename := false
+	if d.HasChange("server_certificate_name") {
+		name = d.Get("server_certificate_name").(string)
+		rename = true
+	} else if d.HasChange("name") {
+		name = d.Get("name").(string)
+		rename = true
+	}
+	if rename {
 		request := slb.CreateSetServerCertificateNameRequest()
 		request.RegionId = client.RegionId
 		request.ServerCertificateId = d.Id()
-		request.ServerCertificateName = d.Get("name").(string)
+		request.ServerCertificateName = name
 		raw, err := client.WithSlbClient(func(slbClient *slb.Client) (interface{}, error) {
 			return slbClient.SetServerCertificateName(request)
 		})

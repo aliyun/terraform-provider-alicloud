@@ -68,7 +68,7 @@ The following arguments are supported:
 * `source_port_range` - (Required, String) The range of the source port. Valid value: `80/80`.
 * `dest_cidr` - (Required, String) The destination address. It is an IPv4 address range in CIDR format.
 * `dest_port_range` - (Required, String) The range of the destination port. Valid value: `80/80`.
-* `priority` - (Optional, Int) The priority of the ACL rule. Value range: 1 to 100.
+* `priority` - (Optional, Int) The priority of the ACL rule. Valid values: `1` to `100`.
 
 ## Attributes Reference
 

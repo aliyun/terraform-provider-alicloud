@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "82bdec92aeb550a75e2ef5c9a06fa6cc944cd0fd84a99a70c0a2201057a3e1e5",
+      "ready": true,
+      "documentationOnly": "The example requires an existing MaxCompute function. The 2022-01-04 control-plane API used by this data source cannot create a function, and the standard documentation-example environment does not provide a real function. Keep source syntax validation and prose review without submitting a lifecycle task or using a fabricated function name."
+    }
+  ]
+}

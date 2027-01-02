@@ -53,7 +53,7 @@ Terraform cannot destroy resource `alicloud_threat_detection_asset_selection_con
 
 The following arguments are supported:
 
-* `business_type` - (Required, ForceNew, String) The business type of the asset selection. Supported values:
+* `business_type` - (Required, ForceNew, String) The business type of the asset selection. The value must not contain `:`. Supported values:
   - `VIRUS_SCAN_CYCLE_CONFIG`: Virus scan configuration.
   - `VIRUS_SCAN_ONCE_TASK`: One-time virus scan task.
   - `AGENTLESS_MALICIOUS_WHITE_LIST_[ID]`: Agentless detection malicious alert whitelist rule.
@@ -62,6 +62,7 @@ The following arguments are supported:
 
   For the values ending with `[ID]`, replace `[ID]` with the rule ID.
 * `platform` - (Optional, ForceNew, String) The operating system type. Valid values: `all`.
+* `resource_directory_account_id` - (Optional, ForceNew, String, Available since v2.9.0) The ID of the member account in the resource directory (Alibaba Cloud account), as a canonical decimal integer string. You can call `DescribeMonitorAccounts` to obtain this value. The API does not return this value, so it is not refreshed from the remote resource. It is sent as the `ResourceDirectoryAccountId` request parameter for the create and read operations so that a member-account-scoped configuration can be created and located, and it becomes the trailing colon-separated segment of the resource ID. When omitted, the `ResourceDirectoryAccountId` request parameter is not sent and the existing behavior is kept. Setting or changing this argument forces replacement.
 * `target_type` - (Required, ForceNew, String) The target asset type. Supported values:
   - `all_instance`: All servers.
   - `instance`: Select by server.
@@ -88,3 +89,11 @@ Threat Detection Asset Selection Config can be imported using the id, e.g.
 ```shell
 $ terraform import alicloud_threat_detection_asset_selection_config.example <id>
 ```
+
+For a configuration created with `resource_directory_account_id`, the resource ID and import ID append the member account ID as the trailing colon-separated segment:
+
+```shell
+$ terraform import alicloud_threat_detection_asset_selection_config.example <business_type>:<resource_directory_account_id>
+```
+
+Keep the same `resource_directory_account_id` value in the configuration after importing; changing or removing it forces replacement.

@@ -326,12 +326,12 @@ The private_pool_options supports the following attributes:
 The scaling_config supports the following attributes:
 
 * `eip_bandwidth` - (Int) Peak EIP bandwidth. Its valid value range [1~500] in Mbps. It works if `is_bond_eip=true`. Default to `5`.
-* `eip_internet_charge_type` - (String) EIP billing type. `PayByBandwidth`: Charged at fixed bandwidth. `PayByTraffic`: Billed as used traffic. Default: `PayByBandwidth`. It works if `is_bond_eip=true`, conflict with `internet_charge_type`. EIP and public network IP can only choose one.
+* `eip_internet_charge_type` - (String) EIP billing type. `PayByBandwidth`: Charged at fixed bandwidth. `PayByTraffic`: Billed as used traffic. Defaults to `PayByBandwidth`. It works if `is_bond_eip=true`, conflict with `internet_charge_type`. EIP and public network IP can only choose one.
 * `enable` - (Bool) Whether to enable automatic scaling. Value:- `true`: enables the node pool auto-scaling function.- `false`: Auto scaling is not enabled. When the value is false, other `auto_scaling` configuration parameters do not take effect.
-* `is_bond_eip` - (Bool) Whether to bind EIP for an instance. Default: `false`.
+* `is_bond_eip` - (Bool) Whether to bind EIP for an instance. Defaults to `false`.
 * `max_size` - (Int) Max number of instances in a auto scaling group, its valid value range [0~1000]. `max_size` has to be greater than `min_size`.
 * `min_size` - (Int) Min number of instances in a auto scaling group, its valid value range [0~1000].
-* `type` - (String) Instance classification, not required. Vaild value: `cpu`, `gpu`, `gpushare` and `spot`. Default: `cpu`. The actual instance type is determined by `instance_types`.
+* `type` - (String) Instance classification, not required. Vaild value: `cpu`, `gpu`, `gpushare` and `spot`. Defaults to `cpu`. The actual instance type is determined by `instance_types`.
 
 ---
 

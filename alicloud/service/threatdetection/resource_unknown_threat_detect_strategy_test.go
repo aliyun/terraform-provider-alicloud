@@ -830,6 +830,62 @@ func TestUnitUnknownThreatDetectStrategyCreateNumericId(t *testing.T) {
 	}
 }
 
+func TestUnitUnknownThreatDetectStrategyWireInt64Identity(t *testing.T) {
+	const targetId = "9007199254740993"
+	deleted := false
+	apiClient, recorder := unknownThreatDetectStrategyTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		switch action {
+		case "CreateUnknownThreatDetectStrategy":
+			return http.StatusOK, json.RawMessage(`{"Id":9007199254740993}`)
+		case "ListUnknownThreatDetectStrategy":
+			if deleted {
+				return http.StatusOK, json.RawMessage(`{"Data":[],"PageInfo":{"CurrentPage":1,"PageSize":100,"Count":0,"TotalCount":1}}`)
+			}
+			return http.StatusOK, json.RawMessage(`{"Data":[{"Id":9007199254740992,"Name":"adjacent-decoy","AssetSelectionType":"UNKNOWN_THREAT_DETECT_CONFIG_decoy","StudyMode":"path","DurationDaysAfterInit":3,"DurationDaysAfterStop":5,"MachineCount":111},{"Id":9007199254740993,"Name":"test-strategy","AssetSelectionType":"UNKNOWN_THREAT_DETECT_CONFIG_test","StudyMode":"hash","DurationDaysAfterInit":7,"DurationDaysAfterStop":14,"MachineCount":222}],"PageInfo":{"CurrentPage":1,"PageSize":100,"Count":2,"TotalCount":2}}`)
+		case "DeleteUnknownThreatDetectStrategy":
+			deleted = true
+			return http.StatusOK, map[string]interface{}{"RequestId": "deleted"}
+		}
+		return http.StatusOK, map[string]interface{}{}
+	})
+	r := newUnknownThreatDetectStrategyUnitResource(t, apiClient)
+	resourceSchema, planValue := unknownThreatDetectStrategyCreatePlanValue(t, r, map[string]tftypes.Value{
+		"study_mode":               tftypes.NewValue(tftypes.String, "hash"),
+		"duration_days_after_init": tftypes.NewValue(tftypes.Number, int64(7)),
+		"duration_days_after_stop": tftypes.NewValue(tftypes.Number, int64(14)),
+	})
+	createReq := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	createResp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+	r.Create(context.Background(), createReq, createResp)
+
+	if createResp.Diagnostics.HasError() {
+		t.Fatalf("Create returned diagnostics: %v", createResp.Diagnostics)
+	}
+	if got := unknownThreatDetectStrategyStateString(t, createResp.State, "id"); got != targetId {
+		t.Fatalf("id = %q, want exact wire Id %s", got, targetId)
+	}
+	if got := unknownThreatDetectStrategyStateInt64(t, createResp.State, "machine_count"); got != "222" {
+		t.Fatalf("machine_count = %q, want the target strategy value 222", got)
+	}
+	listForms := recorder.formsByAction("ListUnknownThreatDetectStrategy")
+	if len(listForms) == 0 || listForms[0].Get("Id") != targetId {
+		t.Fatalf("read-back must filter by exact wire Id %s, got %v", targetId, listForms)
+	}
+
+	deleteReq := fwresource.DeleteRequest{State: createResp.State}
+	deleteResp := &fwresource.DeleteResponse{State: createResp.State}
+	r.Delete(context.Background(), deleteReq, deleteResp)
+
+	if deleteResp.Diagnostics.HasError() {
+		t.Fatalf("Delete returned diagnostics: %v", deleteResp.Diagnostics)
+	}
+	deleteForms := recorder.formsByAction("DeleteUnknownThreatDetectStrategy")
+	if len(deleteForms) != 1 || deleteForms[0].Get("IdList.1") != targetId {
+		t.Fatalf("Delete must target only exact wire Id %s, got %v", targetId, deleteForms)
+	}
+}
+
 // ---- Q-4: read valid response mapping ----
 
 func TestUnitUnknownThreatDetectStrategyReadValidResponse(t *testing.T) {

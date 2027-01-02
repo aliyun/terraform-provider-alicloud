@@ -549,6 +549,69 @@ func (s *Service) WaitForPolarDBConnection(id string, status Status, timeout int
 	}
 }
 
+func normalizePolarDBEndpointConfigJSON(value string) (string, error) {
+	var config map[string]interface{}
+	if err := decodePolarDBEndpointJSON(value, &config); err != nil {
+		return "", err
+	}
+	expanded, err := expandPolarDBEndpointConfig(config)
+	if err != nil {
+		return "", err
+	}
+	if nodesWeight, ok := expanded["NodesWeight"].(map[string]interface{}); ok {
+		for node, weight := range nodesWeight {
+			text, ok := weight.(string)
+			if !ok {
+				continue
+			}
+			var decoded interface{}
+			if err := decodePolarDBEndpointJSON(text, &decoded); err == nil {
+				if _, ok := decoded.(json.Number); ok {
+					nodesWeight[node] = decoded
+				}
+			}
+		}
+	}
+	encoded, err := json.Marshal(expanded)
+	if err != nil {
+		return "", err
+	}
+	return string(encoded), nil
+}
+
+func comparePolarDBEndpointConfigSubset(actual, expected string) (bool, error) {
+	var actualConfig map[string]interface{}
+	if err := decodePolarDBEndpointJSON(actual, &actualConfig); err != nil {
+		return false, err
+	}
+	var expectedConfig map[string]interface{}
+	if err := decodePolarDBEndpointJSON(expected, &expectedConfig); err != nil {
+		return false, err
+	}
+	for key, expectedValue := range expectedConfig {
+		actualValue, ok := actualConfig[key]
+		if !ok {
+			return false, nil
+		}
+		actualJSON, err := json.Marshal(map[string]interface{}{key: actualValue})
+		if err != nil {
+			return false, err
+		}
+		expectedJSON, err := json.Marshal(map[string]interface{}{key: expectedValue})
+		if err != nil {
+			return false, err
+		}
+		equivalent, err := helper.CompareJsonTemplateAreEquivalent(string(actualJSON), string(expectedJSON))
+		if err != nil {
+			return false, err
+		}
+		if !equivalent {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
 func (s *Service) WaitPolardbEndpointConfigEffect(id string, item map[string]string, timeout int) error {
 	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
@@ -601,14 +664,24 @@ func (s *Service) WaitPolardbEndpointConfigEffect(id string, item map[string]str
 			}
 		}
 		if value, ok := item["EndpointConfig"]; ok {
-			expectConfig := make(map[string]string)
-			actualConfig := make(map[string]string)
-			err = json.Unmarshal([]byte(value), &expectConfig)
-			err = json.Unmarshal([]byte(endpoint.EndpointConfig), &actualConfig)
-			for k, v := range expectConfig {
-				if subVal, ok := actualConfig[k]; !ok || subVal != v {
+			actualEndpointConfig := endpoint.EndpointConfig
+			if actualEndpointConfig == "" {
+				actualEndpointConfig = "{}"
+			}
+			normalizedActual, actualErr := normalizePolarDBEndpointConfigJSON(actualEndpointConfig)
+			if actualErr != nil {
+				effected = false
+			} else {
+				expectedEndpointConfig, err := normalizePolarDBEndpointConfigJSON(value)
+				if err != nil {
+					return errs.WrapError(err)
+				}
+				subset, err := comparePolarDBEndpointConfigSubset(normalizedActual, expectedEndpointConfig)
+				if err != nil {
+					return errs.WrapError(err)
+				}
+				if !subset {
 					effected = false
-					break
 				}
 			}
 		}

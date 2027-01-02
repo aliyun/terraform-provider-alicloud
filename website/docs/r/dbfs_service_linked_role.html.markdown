@@ -45,7 +45,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 * `id` - The ID of the Resource. The value is same as `product_name`.
-* `status` - (Bool) The status of the service Associated role. Valid Values: `true`: Created. `false`: not created.
+* `status` - (Bool) The status of the service Associated role. Valid values: `true`: Created. `false`: not created.
 
 ## Import
 

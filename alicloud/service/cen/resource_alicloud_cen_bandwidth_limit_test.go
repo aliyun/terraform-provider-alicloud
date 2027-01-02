@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -522,4 +523,218 @@ func testAccCheckCenBandwidthLimitDestroyWithProvider(s *terraform.State, provid
 	}
 
 	return nil
+}
+
+var cenBandwidthLimitBasicMap = map[string]string{
+	"instance_id":        acctest.CHECKSET,
+	"region_ids.#":       "2",
+	"bandwidth_limit":    "4",
+	"local_region_id":    acctest.CHECKSET,
+	"opposite_region_id": acctest.CHECKSET,
+}
+
+func TestAccAliCloudCenBandwidthLimit_basic(t *testing.T) {
+	acctest.CheckoutSupportedRegions(t, true, config.TestSalveRegions)
+	var v cbn.CenInterRegionBandwidthLimit
+	resourceId := "alicloud_cen_bandwidth_limit.default"
+	var providers []*schema.Provider
+	alternateFactories := acctest.SDKProviderFactoriesAlternate()
+	providerFactories := map[string]func() (*schema.Provider, error){
+		"alicloud": func() (*schema.Provider, error) {
+			p := acctest.Provider
+			providers = append(providers, p)
+			return p, nil
+		},
+		acctest.ProviderNameAlicloudAlt: alternateFactories[acctest.ProviderNameAlicloudAlt],
+	}
+	ra := acctest.ResourceAttrInit(resourceId, cenBandwidthLimitBasicMap)
+	testAccCheck := ra.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccCenBandwidthLimit-%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, testAccCenBandwidthLimitDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithAccountSiteType(t, acctest.DomesticSite)
+		},
+
+		ProviderFactories: providerFactories,
+		CheckDestroy:      testAccCheckCenBandwidthLimitDestroyWithProviders(&providers),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"instance_id":     "${alicloud_cen_bandwidth_package_attachment.default.instance_id}",
+					"region_ids":      []string{"${alicloud_cen_instance_attachment.hz.child_instance_region_id}", "${alicloud_cen_instance_attachment.bj.child_instance_region_id}"},
+					"bandwidth_limit": "4",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckCenBandwidthLimitExistsWithProviders(resourceId, &v, &providers),
+					testAccCheck(nil),
+					testAccCheckCenBandwidthLimitAttributes(resourceId, &v),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateIdFunc: testAccCenBandwidthLimitReversedId(resourceId),
+				ImportStateCheck:  testAccCheckCenBandwidthLimitImportState("4"),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateKind:   resource.ImportBlockWithID,
+				ImportStateIdFunc: testAccCenBandwidthLimitReversedId(resourceId),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"bandwidth_limit": "3",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckCenBandwidthLimitExistsWithProviders(resourceId, &v, &providers),
+					testAccCheck(map[string]string{
+						"bandwidth_limit": "3",
+					}),
+					testAccCheckCenBandwidthLimitAttributes(resourceId, &v),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"region_ids": []string{"cn-hangzhou", "cn-shanghai"},
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionReplace),
+					},
+				},
+			},
+		},
+	})
+}
+
+func testAccCenBandwidthLimitDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+%s
+
+data "alicloud_vpcs" "hz" {
+  name_regex = "^default-NODELETING$"
+}
+
+data "alicloud_vpcs" "bj" {
+  provider   = alicloudalt
+  name_regex = "^default-NODELETING$"
+}
+
+resource "alicloud_cen_instance" "default" {
+  cen_instance_name = var.name
+}
+
+resource "alicloud_cen_bandwidth_package" "default" {
+  bandwidth                  = 5
+  cen_bandwidth_package_name = var.name
+  geographic_region_a_id     = "China"
+  geographic_region_b_id     = "China"
+  payment_type               = "PostPaid"
+}
+
+resource "alicloud_cen_bandwidth_package_attachment" "default" {
+  instance_id          = alicloud_cen_instance.default.id
+  bandwidth_package_id = alicloud_cen_bandwidth_package.default.id
+}
+
+resource "alicloud_cen_instance_attachment" "hz" {
+  instance_id              = alicloud_cen_instance.default.id
+  child_instance_id        = data.alicloud_vpcs.hz.ids.0
+  child_instance_type      = "VPC"
+  child_instance_region_id = "cn-hangzhou"
+}
+
+resource "alicloud_cen_instance_attachment" "bj" {
+  instance_id              = alicloud_cen_instance.default.id
+  child_instance_id        = data.alicloud_vpcs.bj.ids.0
+  child_instance_type      = "VPC"
+  child_instance_region_id = "cn-beijing"
+}
+`, name, acctest.ConfigAlternateRegionProvider("cn-beijing"))
+}
+
+func testAccCheckCenBandwidthLimitAttributes(n string, v *cbn.CenInterRegionBandwidthLimit) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[n]
+		if !ok {
+			return fmt.Errorf("Not found: %s", n)
+		}
+		attrs := rs.Primary.Attributes
+		local := attrs["local_region_id"]
+		opposite := attrs["opposite_region_id"]
+		if local == "" || opposite == "" {
+			return fmt.Errorf("expected non-empty local_region_id and opposite_region_id, got %q and %q", local, opposite)
+		}
+		if local != v.LocalRegionId || opposite != v.OppositeRegionId {
+			return fmt.Errorf("state local_region_id/opposite_region_id (%s/%s) do not match Describe result (%s/%s)", local, opposite, v.LocalRegionId, v.OppositeRegionId)
+		}
+		regionIds := map[string]bool{}
+		for key, value := range attrs {
+			if strings.HasPrefix(key, "region_ids.") && key != "region_ids.#" {
+				regionIds[value] = true
+			}
+		}
+		if len(regionIds) != 2 || !regionIds[local] || !regionIds[opposite] {
+			return fmt.Errorf("region_ids %v does not equal the local/opposite region pair %s/%s", regionIds, local, opposite)
+		}
+		return nil
+	}
+}
+
+func testAccCenBandwidthLimitReversedId(resourceId string) resource.ImportStateIdFunc {
+	return func(s *terraform.State) (string, error) {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return "", fmt.Errorf("not found: %s", resourceId)
+		}
+		parts := strings.Split(rs.Primary.ID, ":")
+		if len(parts) != 3 {
+			return "", fmt.Errorf("unexpected cen bandwidth limit id: %s", rs.Primary.ID)
+		}
+		return fmt.Sprintf("%s:%s:%s", parts[0], parts[2], parts[1]), nil
+	}
+}
+
+func testAccCheckCenBandwidthLimitImportState(expectedBandwidthLimit string) resource.ImportStateCheckFunc {
+	return func(states []*terraform.InstanceState) error {
+		if len(states) != 1 {
+			return fmt.Errorf("expected 1 imported resource state, got %d", len(states))
+		}
+		attrs := states[0].Attributes
+		local := attrs["local_region_id"]
+		opposite := attrs["opposite_region_id"]
+		if local == "" || opposite == "" {
+			return fmt.Errorf("expected local_region_id and opposite_region_id to be backfilled after import, got %q and %q", local, opposite)
+		}
+		if !((local == "cn-hangzhou" && opposite == "cn-beijing") || (local == "cn-beijing" && opposite == "cn-hangzhou")) {
+			return fmt.Errorf("unexpected imported local_region_id/opposite_region_id %q/%q", local, opposite)
+		}
+		if attrs["instance_id"] == "" || attrs["bandwidth_limit"] != expectedBandwidthLimit {
+			return fmt.Errorf("unexpected imported instance_id=%q bandwidth_limit=%q", attrs["instance_id"], attrs["bandwidth_limit"])
+		}
+		if !strings.HasSuffix(states[0].ID, ":cn-hangzhou:cn-beijing") {
+			return fmt.Errorf("expected import to carry the reversed region order, got id %q", states[0].ID)
+		}
+		return nil
+	}
 }

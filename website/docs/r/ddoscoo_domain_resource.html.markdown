@@ -14,6 +14,8 @@ For information about Ddos Coo Domain Resource and how to use it, see [What is D
 
 -> **NOTE:** Available since v1.123.0.
 
+-> **NOTE:** Upgrading the provider adds calls to additional `yundun-ddoscoo:Describe*`, `yundun-ddoscoo:Config*`, `yundun-ddoscoo:Modify*`, `yundun-ddoscoo:Enable*` and `yundun-ddoscoo:Disable*` actions, including `yundun-ddoscoo:ModifyWebIpSetSwitch`, `yundun-ddoscoo:EnableWebCC`, `yundun-ddoscoo:DisableWebCC`, `yundun-ddoscoo:EnableWebAccessLogConfig` and `yundun-ddoscoo:DisableWebAccessLogConfig`. Make sure that the RAM role used by Terraform has these permissions.
+
 ## Example Usage
 
 Basic Usage
@@ -52,7 +54,7 @@ resource "alicloud_ddoscoo_domain_resource" "default" {
   rs_type      = 0
   instance_ids = [alicloud_ddoscoo_instance.default.id]
   real_servers = ["177.167.32.11"]
-  https_ext    = <<EOF
+  https_ext    = <<-EOF
     {
     "Http2": 1,
     "Http2https": 0,
@@ -121,7 +123,7 @@ The following arguments are supported:
 
   - `Http2`: specifies whether to turn on Enable HTTP/2. This field is optional. Data type: integer. Valid values: `0` and `1`. The value 0 indicates that Enable HTTP/2 is turned off. The value 1 indicates that Enable HTTP/2 is turned on. The default value is 0.
 
-    After you turn on the switch, HTTP/2 is used.
+    After you turn on the switch, HTTP/2 is used. When `http2_enable` is configured, `http2_enable` takes precedence over this field.
 * `instance_ids` - (Required, Set) InstanceIds
 * `key` - (Optional, Sensitive, String) The globally unique ID of the certificate. The value is in the "Certificate ID-cn-hangzhou" format. For example, if the ID of the certificate is 123, the value of the CertIdentifier parameter is 123-cn-hangzhou.
 
@@ -153,6 +155,19 @@ The following arguments are supported:
   - `tls1.2`: Sets the minimum supported version to TLS 1.2.
 * `tls13_custom_ciphers` - (Optional, Set, Available since v1.281.0) A custom list of cipher suites for TLS 1.3.
 * `white_list` - (Optional, Set, Available since v1.270.0) IP whitelist list.
+* `access_mode` - (Optional, Computed, Int, Available since v2.9.0) The access mode of the website business. Valid values: `0` (A record), `1` (Anti-DDoS Pro mode) and `2` (origin mode).
+* `ai_rule_enable` - (Optional, Computed, Int, Available since v2.9.0) Specifies whether to enable the AI intelligent protection switch. Valid values: `0` (disabled) and `1` (enabled).
+* `area_block` - (Optional, Computed, Set, Available since v2.9.0) The regions that are blocked for the domain. Valid values are region codes such as `CN-310000` and `OVERSEAS-US`. An empty set disables region blocking for the domain.
+* `area_block_enable` - (Optional, Computed, Int, Available since v2.9.0) Specifies whether to enable region blocking for the domain. Valid values: `0` (disabled) and `1` (enabled).
+* `cc_enable` - (Optional, Computed, Int, Available since v2.9.0) Specifies whether to enable frequency control (CC protection) for the domain. Valid values: `0` (disabled) and `1` (enabled). This is different from `cc_global_switch`.
+* `cname_reuse` - (Optional, Computed, List, Available since v2.9.0) The CNAME reuse configuration for the domain. This feature is available only for non-China-mainland sites. To disable CNAME reuse, set `enable` to `0`; removing the block leaves the remote setting unchanged. See [`cname_reuse`](#cname_reuse) below.
+* `downstream_keepalive` - (Optional, Computed, Int, Available since v2.9.0) The idle timeout of the keep-alive connection between clients and Anti-DDoS Pro, in seconds.
+* `http2_enable` - (Optional, Computed, Int, Available since v2.9.0) Specifies whether to enable HTTP/2 for the domain. Valid values: `0` (disabled) and `1` (enabled). This feature is available only in China mainland. When both `http2_enable` and the `Http2` field of `https_ext` are configured, `http2_enable` takes precedence and the `Http2` value in `https_ext` is ignored.
+* `l7_rs_policy` - (Optional, Computed, List, Available since v2.9.0) The origin load balancing policy for the domain. See [`l7_rs_policy`](#l7_rs_policy) below.
+* `precise_access_enable` - (Optional, Computed, Int, Available since v2.9.0) Specifies whether to enable precise access control for the domain. Valid values: `0` (disabled) and `1` (enabled).
+* `upstream_keepalive` - (Optional, Computed, List, Available since v2.9.0) The upstream keep-alive settings. See [`upstream_keepalive`](#upstream_keepalive) below.
+* `upstream_retry` - (Optional, Computed, Int, Available since v2.9.0) Specifies whether to enable origin retry. Valid values: `0` (disabled) and `1` (enabled).
+* `web_access_log_enable` - (Optional, Computed, Int, Available since v2.9.0) Specifies whether to enable full log analysis for the domain. Valid values: `0` (disabled) and `1` (enabled).
 
 ---
 
@@ -167,6 +182,49 @@ The proxy_types supports the following:
   - `https`
   - `websocket`
   - `websockets`
+
+---
+
+### `cname_reuse`
+
+The `cname_reuse` object supports the following:
+
+* `cname` - (Optional, Computed, String, Available since v2.9.0) The CNAME value that you want to reuse.
+* `enable` - (Optional, Computed, Int, Available since v2.9.0) Specifies whether to enable CNAME reuse. Valid values: `0` (disabled) and `1` (enabled).
+
+---
+
+### `l7_rs_policy`
+
+The `l7_rs_policy` object supports the following:
+
+* `attributes` - (Optional, Computed, Set, Available since v2.9.0) The origin server parameter settings. See [`attributes`](#l7_rs_policy-attributes) below.
+* `proxy_mode` - (Required, String, Available since v2.9.0) The origin load balancing algorithm. Valid values: `ip_hash` (IP hash), `rr` (round robin) and `least_time` (least time). The API may return `weight_ip_hash` for `ip_hash`.
+
+---
+
+### `l7_rs_policy-attributes`
+
+The `l7_rs_policy-attributes` object supports the following:
+
+* `connect_timeout` - (Optional, Int, Available since v2.9.0) The connection timeout in seconds. Valid values: `1` to `10`. Default value: `5`.
+* `fail_timeout` - (Optional, Int, Available since v2.9.0) The failover time in seconds. Valid values: `1` to `3600`. Default value: `10`.
+* `max_fails` - (Optional, Int, Available since v2.9.0) The maximum number of failures. Valid values: `1` to `10`. Default value: `3`.
+* `mode` - (Optional, String, Available since v2.9.0) The active or backup flag of the origin server. Valid values: `active` (primary) and `backup` (secondary). Default value: `active`.
+* `read_timeout` - (Optional, Int, Available since v2.9.0) The read timeout in seconds. Valid values: `10` to `300`. Default value: `120`.
+* `real_server` - (Required, String, Available since v2.9.0) The origin server address.
+* `send_timeout` - (Optional, Int, Available since v2.9.0) The write timeout in seconds. Valid values: `10` to `300`. Default value: `120`.
+* `weight` - (Optional, Int, Available since v2.9.0) The weight of the origin server. Valid values: `1` to `100`. Default value: `100`. This parameter takes effect only when `proxy_mode` is set to `rr` or `ip_hash`.
+
+---
+
+### `upstream_keepalive`
+
+The `upstream_keepalive` object supports the following:
+
+* `enabled` - (Required, Bool, Available since v2.9.0) Specifies whether to enable upstream keep-alive.
+* `keepalive_requests` - (Required, Int, Available since v2.9.0) The number of requests that can be reused on a keep-alive connection.
+* `keepalive_timeout` - (Required, Int, Available since v2.9.0) The idle timeout of keep-alive connections in seconds.
 
 ## Attributes Reference
 

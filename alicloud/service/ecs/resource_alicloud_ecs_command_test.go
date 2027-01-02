@@ -2,6 +2,7 @@ package ecs_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 	"time"
 
@@ -31,7 +32,8 @@ func TestAccAliCloudECSCommand_basic(t *testing.T) {
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testAcc%sAlicloudEcsCommand%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AlicloudEcsCommandBasicDependence)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AlicloudEcsCommandBasicDependenceWithResourceGroup)
+	var commandId string
 	var commandIdBeforeReplace string
 	captureCommandId := func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources[resourceId]
@@ -78,13 +80,64 @@ func TestAccAliCloudECSCommand_basic(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"command_content": "bHMK",
-						"description":     "For Terraform Test",
-						"name":            name,
-						"type":            "RunShellScript",
-						"working_dir":     "/root",
+						"command_content":   "bHMK",
+						"content_encoding":  "Base64",
+						"description":       "For Terraform Test",
+						"name":              name,
+						"resource_group_id": CHECKSET,
+						"type":              "RunShellScript",
+						"working_dir":       "/root",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "data.alicloud_resource_manager_resource_groups.account_default", "ids.0"),
+					resource.TestCheckResourceAttrWith(resourceId, "id", func(value string) error {
+						commandId = value
+						return nil
 					}),
 					captureCommandId,
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${alicloud_resource_manager_resource_group.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"resource_group_id": CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default", "id"),
+					resource.TestCheckResourceAttrWith(resourceId, "id", func(value string) error {
+						if value != commandId {
+							return fmt.Errorf("command id changed during initial resource group assignment: %s -> %s", commandId, value)
+						}
+						return nil
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${alicloud_resource_manager_resource_group.default2.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"resource_group_id": CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default2", "id"),
+					resource.TestCheckResourceAttrWith(resourceId, "id", func(value string) error {
+						if value != commandId {
+							return fmt.Errorf("command id changed during resource group move: %s -> %s", commandId, value)
+						}
+						return nil
+					}),
 				),
 			},
 			{
@@ -153,6 +206,32 @@ func TestAccAliCloudECSCommand_basic(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "",
+				}),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`expected "resource_group_id" to not be an empty string`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"content_encoding":  "PlainText",
+					"resource_group_id": "${alicloud_resource_manager_resource_group.default2.id}",
+				}),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`expected content_encoding to be one of \["Base64"\], got PlainText`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"content_encoding":  "Base64",
+					"resource_group_id": "${alicloud_resource_manager_resource_group.default2.id}",
+				}),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
 		},
 	})
 }
@@ -168,7 +247,8 @@ func TestAccAliCloudECSCommand_basic1(t *testing.T) {
 	testAccCheck := rac.resourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testAcc%sAlicloudEcsCommand%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AlicloudEcsCommandBasicDependence)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, AlicloudEcsCommandBasicDependenceWithResourceGroup)
+	var commandId string
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -179,23 +259,93 @@ func TestAccAliCloudECSCommand_basic1(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"command_content":  "ZWNobyBoZWxsbyx7e25hbWV9fQ==",
-					"description":      "For Terraform Test",
-					"enable_parameter": "true",
-					"name":             name,
-					"type":             "RunShellScript",
-					"working_dir":      "/root",
-					"timeout":          "60",
+					"command_content":   "ZWNobyBoZWxsbyx7e25hbWV9fQ==",
+					"content_encoding":  "Base64",
+					"description":       "For Terraform Test",
+					"enable_parameter":  "true",
+					"name":              name,
+					"resource_group_id": "${alicloud_resource_manager_resource_group.default.id}",
+					"type":              "RunShellScript",
+					"working_dir":       "/root",
+					"timeout":           "60",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"command_content":  "ZWNobyBoZWxsbyx7e25hbWV9fQ==",
-						"description":      "For Terraform Test",
-						"enable_parameter": "true",
-						"name":             name,
-						"type":             "RunShellScript",
-						"working_dir":      "/root",
-						"timeout":          "60",
+						"command_content":   "ZWNobyBoZWxsbyx7e25hbWV9fQ==",
+						"content_encoding":  "Base64",
+						"description":       "For Terraform Test",
+						"enable_parameter":  "true",
+						"name":              name,
+						"resource_group_id": CHECKSET,
+						"type":              "RunShellScript",
+						"working_dir":       "/root",
+						"timeout":           "60",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default", "id"),
+					resource.TestCheckResourceAttrWith(resourceId, "id", func(value string) error {
+						commandId = value
+						return nil
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionNoop),
+					},
+				},
+				Config: testAccConfig(map[string]interface{}{
+					"content_encoding": REMOVEKEY,
+				}),
+				Check: testAccCheck(map[string]string{
+					"content_encoding": "Base64",
+				}),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionNoop),
+					},
+				},
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"resource_group_id": CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default", "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${alicloud_resource_manager_resource_group.default2.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"resource_group_id": CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default2", "id"),
+					resource.TestCheckResourceAttrWith(resourceId, "id", func(value string) error {
+						if value != commandId {
+							return fmt.Errorf("command id changed during resource group reconfiguration after removal: %s -> %s", commandId, value)
+						}
+						return nil
 					}),
 				),
 			},
@@ -362,6 +512,29 @@ func AlicloudEcsCommandBasicDependence(name string) string {
 	return ""
 }
 
+func AlicloudEcsCommandBasicDependenceWithResourceGroup(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_resource_manager_resource_groups" "account_default" {
+  name_regex = "^default$"
+  status     = "OK"
+}
+
+resource "alicloud_resource_manager_resource_group" "default" {
+  resource_group_name = "rg${substr(var.name, length(var.name) - 6, 6)}"
+  display_name        = "rg${substr(var.name, length(var.name) - 6, 6)}"
+}
+
+resource "alicloud_resource_manager_resource_group" "default2" {
+  resource_group_name = "rg2${substr(var.name, length(var.name) - 6, 6)}"
+  display_name        = "rg2${substr(var.name, length(var.name) - 6, 6)}"
+}
+`, name)
+}
+
 func AlicloudEcsCommandWorkingDirOmittedDependence(name string) string {
 	return fmt.Sprintf(`
 variable "name" {
@@ -374,7 +547,7 @@ data "alicloud_zones" "default" {
 }
 
 data "alicloud_images" "default" {
-  name_regex  = "^ubuntu_[0-9]+_[0-9]+_x64*"
+  name_regex  = "^ubuntu_2[0-9]_[0-9]+_x64_20G_alibase"
   most_recent = true
   owners      = "system"
 }

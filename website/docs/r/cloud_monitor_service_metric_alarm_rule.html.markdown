@@ -106,7 +106,7 @@ You can specify a new alarm rule ID or use an existing alarm rule ID from CloudM
   - `INSUFFICIENT_DATA`: The alert status is set to "Insufficient Data."
   - `OK`: The alert status is set to "OK."
 * `no_effective_interval` - (Optional, Computed, String) The time range during which the alarm rule is inactive.
-* `period` - (Optional, Computed, String) The statistical period of the metric. Unit: seconds. By default, this is the original reporting period of the metric.
+* `period` - (Optional, Computed, String) The statistical period of the metric. Unit: seconds. The default is the original reporting period of the metric.
 
   -> **NOTE:**  For information about how to query the statistical period of a metric, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 

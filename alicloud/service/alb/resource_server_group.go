@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net"
 	"sync"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -160,10 +162,16 @@ func ResourceServerGroup() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"ip_version_affinity_mode": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validators.StringInSlice([]string{"NonAffinity", "Affinity"}, false),
+			},
 			"ipv6_enabled": {
 				Type:     schema.TypeBool,
 				Optional: true,
-				ForceNew: true,
+				Computed: true,
 			},
 			"protocol": {
 				Type:         schema.TypeString,
@@ -336,6 +344,10 @@ func ResourceServerGroup() *schema.Resource {
 
 func resourceServerGroupCreate(d *schema.ResourceData, meta interface{}) error {
 
+	if err := validateServerGroupAffinityMode(d, true); err != nil {
+		return err
+	}
+
 	client := meta.(*client.AliyunClient)
 
 	action := "CreateServerGroup"
@@ -503,6 +515,11 @@ func resourceServerGroupCreate(d *schema.ResourceData, meta interface{}) error {
 	if v, ok := d.GetOkExists("ipv6_enabled"); ok {
 		request["Ipv6Enabled"] = v
 	}
+	if serverGroupAffinityConfiguredInRawConfig(d.GetRawConfig()) {
+		if v, ok := d.GetOk("ip_version_affinity_mode"); ok {
+			request["IpVersionAffinityMode"] = v
+		}
+	}
 	if v, ok := d.GetOk("vpc_id"); ok {
 		request["VpcId"] = v
 	}
@@ -552,10 +569,20 @@ func resourceServerGroupRead(d *schema.ResourceData, meta interface{}) error {
 // is a successful response), so callers that persist the refreshed state must
 // not treat the swallowed read as "no servers".
 func resourceServerGroupReadEx(d *schema.ResourceData, meta interface{}, serversReadErr *error) error {
+	return resourceServerGroupReadExWithContext(d, meta, nil, serversReadErr)
+}
+
+func resourceServerGroupReadExWithContext(d *schema.ResourceData, meta interface{}, opCtx context.Context, serversReadErr *error) error {
 	client := meta.(*client.AliyunClient)
 	albServiceV2 := AlbServiceV2{client}
 
-	objectRaw, err := albServiceV2.DescribeAlbServerGroup(d.Id())
+	var objectRaw map[string]interface{}
+	var err error
+	if opCtx == nil {
+		objectRaw, err = albServiceV2.DescribeAlbServerGroup(d.Id())
+	} else {
+		objectRaw, err = albServiceV2.DescribeAlbServerGroupWithContext(opCtx, d.Id())
+	}
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_alb_server_group DescribeAlbServerGroup Failed!!! %s", err)
@@ -568,6 +595,7 @@ func resourceServerGroupReadEx(d *schema.ResourceData, meta interface{}, servers
 	d.Set("create_time", objectRaw["CreateTime"])
 	d.Set("cross_zone_enabled", objectRaw["CrossZoneEnabled"])
 	d.Set("ipv6_enabled", objectRaw["Ipv6Enabled"])
+	d.Set("ip_version_affinity_mode", objectRaw["IpVersionAffinityMode"])
 	d.Set("protocol", objectRaw["Protocol"])
 	d.Set("resource_group_id", objectRaw["ResourceGroupId"])
 	d.Set("scheduler", objectRaw["Scheduler"])
@@ -673,7 +701,11 @@ func resourceServerGroupReadEx(d *schema.ResourceData, meta interface{}, servers
 		return err
 	}
 
-	objectRaw, err = albServiceV2.DescribeServerGroupListServerGroupServers(d.Id())
+	if opCtx == nil {
+		objectRaw, err = albServiceV2.DescribeServerGroupListServerGroupServers(d.Id())
+	} else {
+		objectRaw, err = albServiceV2.DescribeServerGroupListServerGroupServersWithContext(opCtx, d.Id())
+	}
 	if err != nil {
 		if errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_alb_server_group ListServerGroupServers Failed!!! %s", err)
@@ -713,6 +745,105 @@ func resourceServerGroupReadEx(d *schema.ResourceData, meta interface{}, servers
 		return err
 	}
 
+	return nil
+}
+
+type serverGroupConfigGetter interface {
+	Get(string) interface{}
+	GetRawConfig() cty.Value
+	HasChange(string) bool
+}
+
+func serverGroupRawConfigAttr(rawConfig cty.Value, name string) cty.Value {
+	if rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute(name) {
+		return cty.NullVal(cty.String)
+	}
+	return rawConfig.GetAttr(name)
+}
+
+func serverGroupAffinityConfiguredInRawConfig(rawConfig cty.Value) bool {
+	affinity := serverGroupRawConfigAttr(rawConfig, "ip_version_affinity_mode")
+	if affinity.IsNull() {
+		return false
+	}
+	if !affinity.IsKnown() {
+		return true
+	}
+	return affinity.AsString() != ""
+}
+
+func validateServerGroupAffinityMode(config serverGroupConfigGetter, isNewResource bool) error {
+	ipv6Enabled, _ := config.Get("ipv6_enabled").(bool)
+	if isNewResource {
+		if !serverGroupAffinityConfiguredInRawConfig(config.GetRawConfig()) || ipv6Enabled {
+			return nil
+		}
+		return fmt.Errorf("Mismatch.IpVersionAffinityModeAndIpv6Enabled: ip_version_affinity_mode cannot be set while ipv6_enabled is false; enable IPv6 before setting the affinity mode")
+	}
+	if !config.HasChange("ip_version_affinity_mode") || ipv6Enabled {
+		return nil
+	}
+	return fmt.Errorf("Mismatch.IpVersionAffinityModeAndIpv6Enabled: ip_version_affinity_mode cannot be changed while ipv6_enabled is false; re-enable IPv6 before changing the retained mode")
+}
+
+func serverGroupRequiresReplace(diff *schema.ResourceDiff) bool {
+	for _, key := range []string{"protocol", "server_group_type", "vpc_id"} {
+		if diff.HasChange(key) || !diff.NewValueKnown(key) {
+			return true
+		}
+	}
+	return false
+}
+
+// SDKv2 destroys the old resource before Create on a replacement, so configured affinity that Create would refuse is rejected at plan time.
+func validateServerGroupAffinityModeOnPlan(diff *schema.ResourceDiff) error {
+	rawConfig := diff.GetRawConfig()
+	if !serverGroupAffinityConfiguredInRawConfig(rawConfig) {
+		return nil
+	}
+	ipv6Raw := serverGroupRawConfigAttr(rawConfig, "ipv6_enabled")
+	ipv6RawKnown := !ipv6Raw.IsNull() && ipv6Raw.IsKnown()
+	if ipv6RawKnown && ipv6Raw.True() {
+		return nil
+	}
+	if diff.Id() == "" {
+		if ipv6Raw.IsNull() {
+			return fmt.Errorf("Mismatch.IpVersionAffinityModeAndIpv6Enabled: ip_version_affinity_mode is set while ipv6_enabled is not true; set ipv6_enabled to true explicitly, or remove ip_version_affinity_mode")
+		}
+		if ipv6RawKnown {
+			return validateServerGroupAffinityMode(diff, true)
+		}
+		return nil
+	}
+	if serverGroupRequiresReplace(diff) {
+		if ipv6Raw.IsNull() {
+			return fmt.Errorf("Mismatch.IpVersionAffinityModeAndIpv6Enabled: ip_version_affinity_mode is set while ipv6_enabled is not configured; set ipv6_enabled to true before replacing, or omit ip_version_affinity_mode")
+		}
+		return fmt.Errorf("Mismatch.IpVersionAffinityModeAndIpv6Enabled: ip_version_affinity_mode is set while ipv6_enabled is not true; replacing this server group would destroy the existing server group before creation is rejected; set ipv6_enabled to true before replacing, or omit ip_version_affinity_mode")
+	}
+	if !diff.HasChange("ip_version_affinity_mode") || !diff.NewValueKnown("ipv6_enabled") {
+		return nil
+	}
+	return validateServerGroupAffinityMode(diff, false)
+}
+
+func validateServerGroupSlowStartScheduler(config serverGroupConfigGetter) error {
+	if !config.HasChange("slow_start_config") {
+		return nil
+	}
+	scheduler, _ := config.Get("scheduler").(string)
+	configs, ok := config.Get("slow_start_config").([]interface{})
+	if !ok || len(configs) == 0 || configs[0] == nil {
+		return nil
+	}
+	slowStart, ok := configs[0].(map[string]interface{})
+	if !ok {
+		return nil
+	}
+	enabled, _ := slowStart["slow_start_enabled"].(bool)
+	if enabled && scheduler != "" && scheduler != "Wrr" {
+		return fmt.Errorf("Mismatch.ServerGroupSchedulerAndSlowStartEnable: slow_start_config.slow_start_enabled can be true only when scheduler is Wrr")
+	}
 	return nil
 }
 
@@ -789,20 +920,13 @@ func (t *serverBatchAttemptTracker) join(deadline time.Time, response map[string
 	return response, false
 }
 
-// refreshServerGroupOnBatchError re-reads the server group before a
-// server-batching error is returned, so batches that already succeeded or
-// completed during the grace never leave the persisted state behind the
-// remote. The read's values are only kept when the read succeeded and saw the
-// resource; a not-found read restores the original ID instead of removing a
-// resource that may still exist. When the servers list itself could not be
-// read (a not-found error the read semantics swallow into an empty list) the
-// refresh is not persisted either: partial mode stays on, so the failed read
-// is not degraded to a persisted servers=[] that would re-add every server on
-// the next apply. Best effort: a read failure never masks the batch error.
-func refreshServerGroupOnBatchError(d *schema.ResourceData, meta interface{}, batchErr error) error {
+// The outer update failure handler decides whether a complete reconciliation
+// can be persisted. Partial mode stays enabled here so a later read failure
+// still returns the pre-update state.
+func refreshServerGroupOnBatchError(d *schema.ResourceData, meta interface{}, opCtx context.Context, batchErr error) error {
 	originalID := d.Id()
 	var serversReadErr error
-	if err := resourceServerGroupReadEx(d, meta, &serversReadErr); err != nil {
+	if err := resourceServerGroupReadExWithContext(d, meta, opCtx, &serversReadErr); err != nil {
 		log.Printf("[DEBUG] Resource alicloud_alb_server_group refresh after server batch error failed: %s", err)
 		if d.Id() == "" {
 			d.SetId(originalID)
@@ -817,10 +941,6 @@ func refreshServerGroupOnBatchError(d *schema.ResourceData, meta interface{}, ba
 		log.Printf("[DEBUG] Resource alicloud_alb_server_group refresh after server batch error kept the pre-update state: %s", serversReadErr)
 		return batchErr
 	}
-	// Partial(true) makes State() read the pre-update state and discard the
-	// values set by the refresh; leave partial mode so the refreshed remote
-	// view is persisted with the batch error.
-	d.Partial(false)
 	return batchErr
 }
 
@@ -922,7 +1042,8 @@ func splitServerGroupServersChange(oldEntrySet, newEntrySet *schema.Set) (remove
 // deadline cancels a request still in flight instead of leaving it running
 // unobserved, and a request still on the wire when the budget expires is
 // joined within serverBatchCancelGrace. A failure is returned only after
-// refreshServerGroupOnBatchError persisted the remote state.
+// refreshServerGroupOnBatchError attempted reconciliation while preserving
+// partial state for the outer failure handler.
 func applyServerGroupServerBatches(d *schema.ResourceData, meta interface{}, opCtx context.Context, deadline time.Time, action string, retryPolicy helper.RetryPolicy, batchSize int, serversMapsArray []interface{}) error {
 	client := meta.(*client.AliyunClient)
 	for start := 0; start < len(serversMapsArray); start += batchSize {
@@ -932,7 +1053,7 @@ func applyServerGroupServerBatches(d *schema.ResourceData, meta interface{}, opC
 		}
 		remaining := time.Until(deadline)
 		if remaining <= 0 {
-			return refreshServerGroupOnBatchError(d, meta, fmt.Errorf("update timeout exceeded while processing server batches for %s", d.Id()))
+			return refreshServerGroupOnBatchError(d, meta, opCtx, fmt.Errorf("update timeout exceeded while processing server batches for %s", d.Id()))
 		}
 		request := make(map[string]interface{})
 		request["ServerGroupId"] = d.Id()
@@ -940,7 +1061,7 @@ func applyServerGroupServerBatches(d *schema.ResourceData, meta interface{}, opC
 		request["Servers"] = serversMapsArray[start:end]
 
 		if ctxErr := opCtx.Err(); ctxErr != nil {
-			return refreshServerGroupOnBatchError(d, meta, errs.WrapErrorf(ctxErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
+			return refreshServerGroupOnBatchError(d, meta, opCtx, errs.WrapErrorf(ctxErr, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
 		}
 		tracker := newServerBatchAttemptTracker(deadline)
 		// Each batch carries its own ClientToken, so retries within a batch are
@@ -963,7 +1084,7 @@ func applyServerGroupServerBatches(d *schema.ResourceData, meta interface{}, opC
 		tracker.close()
 		logs.AddDebug(action, response, request)
 		if err != nil {
-			return refreshServerGroupOnBatchError(d, meta, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
+			return refreshServerGroupOnBatchError(d, meta, opCtx, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
 		}
 		waitDeadline := deadline
 		if lateSuccess {
@@ -971,7 +1092,7 @@ func applyServerGroupServerBatches(d *schema.ResourceData, meta interface{}, opC
 		}
 		waitRemaining := time.Until(waitDeadline)
 		if waitRemaining <= 0 {
-			return refreshServerGroupOnBatchError(d, meta, fmt.Errorf("update timeout exceeded while waiting for server group %s to become available", d.Id()))
+			return refreshServerGroupOnBatchError(d, meta, opCtx, fmt.Errorf("update timeout exceeded while waiting for server group %s to become available", d.Id()))
 		}
 		waitCtx := opCtx
 		var cancelWait context.CancelFunc
@@ -979,25 +1100,47 @@ func applyServerGroupServerBatches(d *schema.ResourceData, meta interface{}, opC
 			waitCtx, cancelWait = context.WithDeadline(context.Background(), waitDeadline)
 		}
 		albServiceV2 := AlbServiceV2{client}
-		stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, waitRemaining, 5*time.Second, albServiceV2.AlbServerGroupStateRefreshFunc(d.Id(), "ServerGroupStatus", []string{}))
+		stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, waitRemaining, 5*time.Second, albServiceV2.AlbServerGroupStateRefreshFuncWithContext(waitCtx, d.Id(), "ServerGroupStatus", []string{}))
 		_, waitErr := stateConf.WaitForStateContext(waitCtx)
 		if cancelWait != nil {
 			cancelWait()
 		}
 		if waitErr != nil {
-			return refreshServerGroupOnBatchError(d, meta, errs.WrapErrorf(waitErr, errs.IdMsg, d.Id()))
+			return refreshServerGroupOnBatchError(d, meta, opCtx, errs.WrapErrorf(waitErr, errs.IdMsg, d.Id()))
 		}
 	}
 	return nil
 }
 
 func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
+	d.Partial(true)
+	if err := validateServerGroupSlowStartScheduler(d); err != nil {
+		return err
+	}
+	if err := validateServerGroupAffinityMode(d, d.IsNewResource()); err != nil {
+		return err
+	}
 	client := meta.(*client.AliyunClient)
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
 	update := false
-	d.Partial(true)
+
+	opCtx, cancel := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+
+	serversHandled := false
+	if oldServers, newServers := d.GetChange("servers"); !d.IsNewResource() && d.HasChange("ipv6_enabled") && !d.Get("ipv6_enabled").(bool) && d.HasChange("servers") && serverGroupHasIpv6Backend(oldServers) && !serverGroupPlannedHasIpv6Backend(oldServers, newServers) {
+		// UpdateServerGroupAttribute rejects disabling IPv6 while IPv6 backend servers still exist,
+		// so remove the existing IPv6 backends first only when the planned servers drop the last
+		// IPv6 backend; otherwise the attribute update must run first so a rejected request does
+		// not leave remote server mutations behind an unchanged state.
+		if err := resourceServerGroupSyncServers(d, meta, opCtx, deadline); err != nil {
+			return resourceServerGroupUpdateFailure(d, meta, opCtx, err)
+		}
+		serversHandled = true
+	}
 
 	var err error
 	action := "UpdateServerGroupAttribute"
@@ -1170,27 +1313,31 @@ func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 		request["CrossZoneEnabled"] = d.Get("cross_zone_enabled")
 	}
 
+	if !d.IsNewResource() && d.HasChange("ipv6_enabled") {
+		update = true
+		request["Ipv6Enabled"] = d.Get("ipv6_enabled")
+	}
+
+	if !d.IsNewResource() && (d.HasChange("ip_version_affinity_mode") || (d.HasChange("ipv6_enabled") && d.Get("ipv6_enabled").(bool))) {
+		if v, ok := d.GetOk("ip_version_affinity_mode"); ok {
+			update = true
+			request["IpVersionAffinityMode"] = v
+		}
+	}
+
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Alb", "2020-06-16", action, query, request, true)
-			if err != nil {
-				if errs.IsExpectedErrors(err, []string{"SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup"}) || helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		policy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup")
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(opCtx, "Alb", "2020-06-16", action, query, request)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			return resourceServerGroupUpdateFailure(d, meta, opCtx, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
 		}
 		albServiceV2 := AlbServiceV2{client}
-		stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, albServiceV2.AlbServerGroupStateRefreshFunc(d.Id(), "ServerGroupStatus", []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
-			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, time.Until(deadline), 5*time.Second, albServiceV2.AlbServerGroupStateRefreshFuncWithContext(opCtx, d.Id(), "ServerGroupStatus", []string{}))
+		if _, err := stateConf.WaitForStateContext(opCtx); err != nil {
+			return resourceServerGroupUpdateFailure(d, meta, opCtx, errs.WrapErrorf(err, errs.IdMsg, d.Id()))
 		}
 	}
 	update = false
@@ -1205,21 +1352,13 @@ func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 	request["NewResourceGroupId"] = d.Get("resource_group_id")
 	request["ResourceType"] = "servergroup"
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Alb", "2020-06-16", action, query, request, true)
-			if err != nil {
-				if errs.IsExpectedErrors(err, []string{"NotExist.ResourceGroup"}) || helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		policy := helper.DefaultWritePolicy().WithExtraCodes("NotExist.ResourceGroup")
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), policy, func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(opCtx, "Alb", "2020-06-16", action, query, request)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			return resourceServerGroupUpdateFailure(d, meta, opCtx, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
 		}
 	}
 	update = false
@@ -1234,157 +1373,214 @@ func resourceServerGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 	request["HealthCheckTemplateId"] = d.Get("health_check_template_id")
 	if update {
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Alb", "2020-06-16", action, query, request, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		response, err = helper.RetryWithPolicy(opCtx, client.GetRetryTimeout(time.Until(deadline)), helper.DefaultWritePolicy().WithExtraCodes("IncorrectStatus.ServerGroup"), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(opCtx, "Alb", "2020-06-16", action, query, request)
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			return resourceServerGroupUpdateFailure(d, meta, opCtx, errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR))
 		}
 	}
 
-	if d.HasChange("servers") {
-		oldEntry, newEntry := d.GetChange("servers")
-		oldEntrySet := oldEntry.(*schema.Set)
-		newEntrySet := newEntry.(*schema.Set)
-		removed, added, updated := splitServerGroupServersChange(oldEntrySet, newEntrySet)
-
-		// Each server stage runs within its own full update timeout, so time
-		// spent on earlier stages or attribute updates cannot cut the budget
-		// of later ones. Within a stage the batches share that timeout, so a
-		// large change stays bounded by the configured update timeout instead
-		// of running batch-count times over it.
-
-		if removed.Len() > 0 {
-			action := "RemoveServersFromServerGroup"
-			localData := removed.List()
-			serversMapsArray := make([]interface{}, 0)
-			for _, dataLoop := range localData {
-				dataLoopTmp := dataLoop.(map[string]interface{})
-				dataLoopMap := make(map[string]interface{})
-				if dataLoopTmp["port"].(int) > 0 {
-					dataLoopMap["Port"] = dataLoopTmp["port"]
-				}
-				dataLoopMap["ServerId"] = dataLoopTmp["server_id"]
-				dataLoopMap["ServerIp"] = dataLoopTmp["server_ip"]
-				dataLoopMap["ServerType"] = dataLoopTmp["server_type"]
-				serversMapsArray = append(serversMapsArray, dataLoopMap)
-			}
-
-			stageCtx, cancelStage := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
-			stageDeadline, _ := stageCtx.Deadline()
-			// The ALB busy/status-conflict codes stay textually inside this
-			// stage, after the action literal above, so the compatibility
-			// checker attributes them to RemoveServersFromServerGroup.
-			stagePolicy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup", "ResourceInConfiguring", "ResourceInConfiguring.BackendServer")
-			stageErr := applyServerGroupServerBatches(d, meta, stageCtx, stageDeadline, action, stagePolicy, albServerGroupServersAPIMaxItems, serversMapsArray)
-			cancelStage()
-			if stageErr != nil {
-				return stageErr
-			}
+	if d.HasChange("servers") && !serversHandled {
+		if err := resourceServerGroupSyncServers(d, meta, opCtx, deadline); err != nil {
+			return resourceServerGroupUpdateFailure(d, meta, opCtx, err)
 		}
-
-		if added.Len() > 0 {
-			action := "AddServersToServerGroup"
-			localData := added.List()
-			serversMapsArray := make([]interface{}, 0)
-			for _, dataLoop := range localData {
-				dataLoopTmp := dataLoop.(map[string]interface{})
-				dataLoopMap := make(map[string]interface{})
-
-				dataLoopMap["ServerId"] = dataLoopTmp["server_id"]
-				dataLoopMap["RemoteIpEnabled"] = dataLoopTmp["remote_ip_enabled"]
-				if dataLoopTmp["description"] != "" {
-					dataLoopMap["Description"] = dataLoopTmp["description"]
-				}
-				dataLoopMap["ServerType"] = dataLoopTmp["server_type"]
-
-				if fmt.Sprint(dataLoopMap["ServerType"]) != "Fc" {
-					if dataLoopTmp["port"].(int) > 0 {
-						dataLoopMap["Port"] = dataLoopTmp["port"]
-					}
-
-					dataLoopMap["Weight"] = dataLoopTmp["weight"]
-					dataLoopMap["ServerIp"] = dataLoopTmp["server_ip"]
-				}
-
-				serversMapsArray = append(serversMapsArray, dataLoopMap)
-			}
-
-			stageCtx, cancelStage := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
-			stageDeadline, _ := stageCtx.Deadline()
-			// The ALB busy/status-conflict codes stay textually inside this
-			// stage, after the action literal above, so the compatibility
-			// checker attributes them to AddServersToServerGroup.
-			stagePolicy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup", "ResourceInConfiguring", "ResourceInConfiguring.BackendServer")
-			stageErr := applyServerGroupServerBatches(d, meta, stageCtx, stageDeadline, action, stagePolicy, albServerGroupServersAPIMaxItems, serversMapsArray)
-			cancelStage()
-			if stageErr != nil {
-				return stageErr
-			}
-		}
-
-		if len(updated) > 0 {
-			// The entries in updated changed only their weight or description,
-			// so they are updated in place instead of being removed from the
-			// server group and re-added; identity arguments cannot change in
-			// place and stay on the remove/add paths.
-			action := "UpdateServerGroupServersAttribute"
-			serversMapsArray := make([]interface{}, 0)
-			for _, dataLoop := range updated {
-				dataLoopMap := make(map[string]interface{})
-				dataLoopMap["ServerId"] = dataLoop["server_id"]
-				dataLoopMap["ServerType"] = dataLoop["server_type"]
-
-				if fmt.Sprint(dataLoopMap["ServerType"]) != "Fc" {
-					if dataLoop["port"].(int) > 0 {
-						dataLoopMap["Port"] = dataLoop["port"]
-					}
-
-					dataLoopMap["Weight"] = dataLoop["weight"]
-					dataLoopMap["ServerIp"] = dataLoop["server_ip"]
-				}
-
-				if dataLoop["description"] != "" {
-					dataLoopMap["Description"] = dataLoop["description"]
-				}
-
-				serversMapsArray = append(serversMapsArray, dataLoopMap)
-			}
-
-			stageCtx, cancelStage := context.WithTimeout(context.Background(), d.Timeout(schema.TimeoutUpdate))
-			stageDeadline, _ := stageCtx.Deadline()
-			// The ALB busy/status-conflict codes stay textually inside this
-			// stage, after the action literal above, so the compatibility
-			// checker attributes them to UpdateServerGroupServersAttribute.
-			stagePolicy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup", "ResourceInConfiguring", "ResourceInConfiguring.BackendServer")
-			// UpdateServerGroupServersAttribute accepts only 40 servers per
-			// call, so the attribute-update stage batches at the lower limit.
-			stageErr := applyServerGroupServerBatches(d, meta, stageCtx, stageDeadline, action, stagePolicy, albServerGroupServersAttributeUpdateMaxItems, serversMapsArray)
-			cancelStage()
-			if stageErr != nil {
-				return stageErr
-			}
-		}
-
 	}
 	if d.HasChange("tags") {
 		albServiceV2 := AlbServiceV2{client}
-		if err := albServiceV2.SetResourceTags(d, "servergroup"); err != nil {
-			return errs.WrapError(err)
+		if err := albServiceV2.SetResourceTagsWithContext(opCtx, deadline, d, "servergroup"); err != nil {
+			return resourceServerGroupUpdateFailure(d, meta, opCtx, errs.WrapError(err))
+		}
+	}
+	// All writes have completed; a failed confirmatory refresh must not fail the applied update or drop the new state.
+	var serversReadErr error
+	if err := resourceServerGroupReadExWithContext(d, meta, opCtx, &serversReadErr); err != nil {
+		log.Printf("[WARN] alicloud_alb_server_group %s state refresh after completed update failed: %s", d.Id(), err)
+	} else if serversReadErr != nil {
+		log.Printf("[WARN] alicloud_alb_server_group %s servers refresh after completed update failed: %s", d.Id(), serversReadErr)
+	}
+	d.Partial(false)
+	return nil
+}
+
+func resourceServerGroupUpdateFailure(d *schema.ResourceData, meta interface{}, opCtx context.Context, updateErr error) error {
+	var serversReadErr error
+	readErr := resourceServerGroupReadExWithContext(d, meta, opCtx, &serversReadErr)
+	if readErr == nil {
+		readErr = serversReadErr
+	}
+	if readErr != nil {
+		return fmt.Errorf("%w; failed to refresh alicloud_alb_server_group state after update failure: %v", updateErr, readErr)
+	}
+	if d.HasChange("health_check_template_id") {
+		oldTemplateID, _ := d.GetChange("health_check_template_id")
+		if err := d.Set("health_check_template_id", oldTemplateID); err != nil {
+			return fmt.Errorf("%w; failed to preserve health_check_template_id after update failure: %v", updateErr, err)
 		}
 	}
 	d.Partial(false)
-	return resourceServerGroupRead(d, meta)
+	return updateErr
+}
+
+func serverGroupHasIpv6Backend(raw interface{}) bool {
+	servers, ok := raw.(*schema.Set)
+	if !ok || servers == nil {
+		return false
+	}
+	for _, entry := range servers.List() {
+		server, ok := entry.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if ip := net.ParseIP(serverGroupServerString(server, "server_ip")); ip != nil && ip.To4() == nil {
+			return true
+		}
+	}
+	return false
+}
+
+func serverGroupPlannedHasIpv6Backend(oldRaw, newRaw interface{}) bool {
+	newServers, ok := newRaw.(*schema.Set)
+	if !ok || newServers == nil {
+		return false
+	}
+	oldServerIps := make(map[string][]string)
+	if oldServers, ok := oldRaw.(*schema.Set); ok && oldServers != nil {
+		for _, entry := range oldServers.List() {
+			server, ok := entry.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			key := serverGroupBackendKey(server)
+			oldServerIps[key] = append(oldServerIps[key], serverGroupServerString(server, "server_ip"))
+		}
+	}
+	for _, entry := range newServers.List() {
+		server, ok := entry.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		serverIp := serverGroupServerString(server, "server_ip")
+		if serverIp == "" {
+			oldIps := oldServerIps[serverGroupBackendKey(server)]
+			if len(oldIps) > 1 {
+				// A computed address cannot be matched reliably when an ENI has multiple old
+				// addresses at the same port; treat it as possibly IPv6 and forbid pre-sync.
+				return true
+			}
+			if len(oldIps) == 1 {
+				serverIp = oldIps[0]
+			}
+		}
+		if ip := net.ParseIP(serverIp); ip != nil {
+			if ip.To4() == nil {
+				return true
+			}
+			continue
+		}
+		if serverGroupServerString(server, "server_type") == "Ip" {
+			if ip := net.ParseIP(serverGroupServerString(server, "server_id")); ip != nil {
+				if ip.To4() == nil {
+					return true
+				}
+				continue
+			}
+		}
+		// server_ip is computed by the API and may be unknown in the planned set; treat an
+		// entry without a usable IPv4 address as possibly IPv6 so it never triggers a pre-sync.
+		return true
+	}
+	return false
+}
+
+func serverGroupServerString(server map[string]interface{}, key string) string {
+	value, _ := server[key].(string)
+	return value
+}
+
+func serverGroupBackendKey(server map[string]interface{}) string {
+	return fmt.Sprintf("%v|%v|%v", server["server_id"], server["server_type"], server["port"])
+}
+
+func resourceServerGroupSyncServers(d *schema.ResourceData, meta interface{}, opCtx context.Context, deadline time.Time) error {
+	oldEntry, newEntry := d.GetChange("servers")
+	oldEntrySet := oldEntry.(*schema.Set)
+	newEntrySet := newEntry.(*schema.Set)
+	removed, added, updated := splitServerGroupServersChange(oldEntrySet, newEntrySet)
+
+	if removed.Len() > 0 {
+		action := "RemoveServersFromServerGroup"
+		serversMapsArray := make([]interface{}, 0)
+		for _, dataLoop := range removed.List() {
+			dataLoopTmp := dataLoop.(map[string]interface{})
+			dataLoopMap := make(map[string]interface{})
+			if dataLoopTmp["port"].(int) > 0 {
+				dataLoopMap["Port"] = dataLoopTmp["port"]
+			}
+			dataLoopMap["ServerId"] = dataLoopTmp["server_id"]
+			dataLoopMap["ServerIp"] = dataLoopTmp["server_ip"]
+			dataLoopMap["ServerType"] = dataLoopTmp["server_type"]
+			serversMapsArray = append(serversMapsArray, dataLoopMap)
+		}
+		policy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup", "ResourceInConfiguring", "ResourceInConfiguring.BackendServer")
+		if err := applyServerGroupServerBatches(d, meta, opCtx, deadline, action, policy, albServerGroupServersAPIMaxItems, serversMapsArray); err != nil {
+			return err
+		}
+	}
+
+	if added.Len() > 0 {
+		action := "AddServersToServerGroup"
+		serversMapsArray := make([]interface{}, 0)
+		for _, dataLoop := range added.List() {
+			dataLoopTmp := dataLoop.(map[string]interface{})
+			dataLoopMap := make(map[string]interface{})
+			dataLoopMap["ServerId"] = dataLoopTmp["server_id"]
+			dataLoopMap["RemoteIpEnabled"] = dataLoopTmp["remote_ip_enabled"]
+			if dataLoopTmp["description"] != "" {
+				dataLoopMap["Description"] = dataLoopTmp["description"]
+			}
+			dataLoopMap["ServerType"] = dataLoopTmp["server_type"]
+			if fmt.Sprint(dataLoopMap["ServerType"]) != "Fc" {
+				if dataLoopTmp["port"].(int) > 0 {
+					dataLoopMap["Port"] = dataLoopTmp["port"]
+				}
+				dataLoopMap["Weight"] = dataLoopTmp["weight"]
+				dataLoopMap["ServerIp"] = dataLoopTmp["server_ip"]
+			}
+			serversMapsArray = append(serversMapsArray, dataLoopMap)
+		}
+		policy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup", "ResourceInConfiguring", "ResourceInConfiguring.BackendServer")
+		if err := applyServerGroupServerBatches(d, meta, opCtx, deadline, action, policy, albServerGroupServersAPIMaxItems, serversMapsArray); err != nil {
+			return err
+		}
+	}
+
+	if len(updated) > 0 {
+		action := "UpdateServerGroupServersAttribute"
+		serversMapsArray := make([]interface{}, 0)
+		for _, dataLoop := range updated {
+			dataLoopMap := make(map[string]interface{})
+			dataLoopMap["ServerId"] = dataLoop["server_id"]
+			dataLoopMap["ServerType"] = dataLoop["server_type"]
+			if fmt.Sprint(dataLoopMap["ServerType"]) != "Fc" {
+				if dataLoop["port"].(int) > 0 {
+					dataLoopMap["Port"] = dataLoop["port"]
+				}
+				dataLoopMap["Weight"] = dataLoop["weight"]
+				dataLoopMap["ServerIp"] = dataLoop["server_ip"]
+			}
+			if dataLoop["description"] != "" {
+				dataLoopMap["Description"] = dataLoop["description"]
+			}
+			serversMapsArray = append(serversMapsArray, dataLoopMap)
+		}
+		policy := helper.DefaultWritePolicy().WithExtraCodes("SystemBusy", "IdempotenceProcessing", "IncorrectStatus.ServerGroup", "ResourceInConfiguring", "ResourceInConfiguring.BackendServer")
+		if err := applyServerGroupServerBatches(d, meta, opCtx, deadline, action, policy, albServerGroupServersAttributeUpdateMaxItems, serversMapsArray); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func resourceServerGroupDelete(d *schema.ResourceData, meta interface{}) error {
@@ -1443,5 +1639,9 @@ func resourceAlbServerGroupCustomizeDiff(ctx context.Context, diff *schema.Resou
 		}
 	}
 
-	return nil
+	if err := validateServerGroupAffinityModeOnPlan(diff); err != nil {
+		return err
+	}
+
+	return validateServerGroupSlowStartScheduler(diff)
 }

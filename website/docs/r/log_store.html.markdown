@@ -201,6 +201,8 @@ The encrypt_conf-user_cmk_info supports the following:
 * `cmk_key_id` - (Optional, ForceNew, Computed, String) User master key id.
 * `region_id` - (Optional, ForceNew, Computed, String) Region id where the user master key id is located.
 
+---
+
 ### `ingest_processor`
 
 * `processor_id` - (Required, String) The short name of a write processor in the same project, not its Terraform resource ID (`<project_name>:<processor_name>`). Set it to `""` to detach the processor without replacing the Logstore. Omit or remove the entire block to leave the association unmanaged, including on import.
@@ -214,6 +216,8 @@ ingest_processor {
 ```
 
 The processor must exist before the Logstore is created or updated. Changes to the association on an existing Logstore require `log:UpdateLogStoreProcessor`. A processor can transform or drop incoming logs; review its configuration before attaching it.
+
+---
 
 ### `sharding_policy`
 

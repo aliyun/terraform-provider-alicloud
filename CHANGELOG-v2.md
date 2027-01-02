@@ -1,4 +1,4 @@
-## 2.9.0 (December 30, 2026)
+## 2.9.0 (January 2, 2027)
 
 NOTES:
 
@@ -6,19 +6,28 @@ NOTES:
 - Use `chart_namespace_name` instead of `namespace_name` on `alicloud_cr_chart_namespace`, and `ssl_vpn_client_cert_name` instead of `name` on `alicloud_ssl_vpn_client_cert`.
 - Use `acl_uuid` to identify the target policy on `alicloud_cloud_firewall_vpc_firewall_control_policy_order`. The `old_order` argument is deprecated.
 - Changing `description` on `alicloud_alikafka_instance_allowed_ip_attachment` forces replacement.
+- On `alicloud_threat_detection_check_config`, omitting `selected_checks` preserves the current selection. Set `clear_selected_checks = true` to clear it explicitly.
 
 FEATURES:
 
 - **New Resource:** `alicloud_apig_consumer`
 - **New Resource:** `alicloud_apig_consumer_authorization_rule`
+- **New Resource:** `alicloud_apig_consumer_group_consumer`
+- **New Resource:** `alicloud_apig_gateway_elastic_policy`
+- **New Resource:** `alicloud_apig_gateway_feature`
+- **New Resource:** `alicloud_apig_gateway_quota_rule`
 - **New Resource:** `alicloud_auto_scaling_alarm_task`
 - **New Resource:** `alicloud_bastionhost_policy`
 - **New Resource:** `alicloud_bss_open_api_fund_account_alarm`
 - **New Resource:** `alicloud_cdn_preload_object_cache`
+- **New Resource:** `alicloud_cr_private_link_endpoint_service`
+- **New Resource:** `alicloud_eci_data_cache`
 - **New Resource:** `alicloud_ecs_instance_public_ip_to_eip`
 - **New Resource:** `alicloud_ecs_service_settings`
 - **New Resource:** `alicloud_eflo_vcc_grant_rule`
 - **New Resource:** `alicloud_epg_egress_proxy_configuration`
+- **New Resource:** `alicloud_epg_egress_proxy_configuration_rule_group_attachment`
+- **New Resource:** `alicloud_epg_egress_proxy_gateway`
 - **New Resource:** `alicloud_epg_egress_proxy_rule`
 - **New Resource:** `alicloud_epg_egress_proxy_rule_group`
 - **New Resource:** `alicloud_esa_edge_container_app_image_secret`
@@ -28,6 +37,7 @@ FEATURES:
 - **New Resource:** `alicloud_kvstore_parameter_group`
 - **New Resource:** `alicloud_live_live_a_i_studio`
 - **New Resource:** `alicloud_live_live_a_i_subtitle`
+- **New Resource:** `alicloud_live_live_snapshot_notify_config`
 - **New Resource:** `alicloud_live_playlist`
 - **New Resource:** `alicloud_live_record_notify_config`
 - **New Resource:** `alicloud_nas_agentic_space`
@@ -43,18 +53,27 @@ FEATURES:
 - **New Resource:** `alicloud_ssl_certificates_service_warehouse`
 - **New Resource:** `alicloud_threat_detection_product`
 - **New Resource:** `alicloud_threat_detection_unknown_threat_detect_strategy`
+- **New Resource:** `alicloud_threat_detection_vendor`
 - **New Resource:** `alicloud_threat_detection_vul_auto_config`
 - **New Resource:** `alicloud_threat_detection_web_lock_bind`
 - **New Data Source:** `alicloud_apig_consumer_authorization_rules`
 - **New Data Source:** `alicloud_apig_consumers`
+- **New Data Source:** `alicloud_apig_gateway_elastic_policy`
+- **New Data Source:** `alicloud_apig_gateway_features`
+- **New Data Source:** `alicloud_apig_gateway_quota_rules`
 - **New Data Source:** `alicloud_apig_policy_class`
 - **New Data Source:** `alicloud_bastionhost_policies`
 - **New Data Source:** `alicloud_bss_open_api_fund_account_alarm`
 - **New Data Source:** `alicloud_cas_server_certificate` (alias for `alicloud_ssl_certificates_service_pca_server_certificate`)
 - **New Data Source:** `alicloud_cdn_preload_object_caches`
+- **New Data Source:** `alicloud_cen_cen_vpc_related_transit_router_attachment`
+- **New Data Source:** `alicloud_cms_alert_metric`
+- **New Data Source:** `alicloud_cr_private_link_endpoint_services`
 - **New Data Source:** `alicloud_ebs_list_replica_edge_supported`
+- **New Data Source:** `alicloud_eci_data_cache`
 - **New Data Source:** `alicloud_eflo_er_route_entries`
 - **New Data Source:** `alicloud_epg_egress_proxy_configurations`
+- **New Data Source:** `alicloud_epg_egress_proxy_gateways`
 - **New Data Source:** `alicloud_epg_egress_proxy_rule_groups`
 - **New Data Source:** `alicloud_esa_error_pages_redirect_rules` ([#11658](https://github.com/aliyun/terraform-provider-alicloud/pull/11658))
 - **New Data Source:** `alicloud_esa_routine_environment_variables`
@@ -63,12 +82,16 @@ FEATURES:
 - **New Data Source:** `alicloud_ess_scaling_activities`
 - **New Data Source:** `alicloud_kvstore_parameter_groups`
 - **New Data Source:** `alicloud_live_playlist`
+- **New Data Source:** `alicloud_max_compute_function`
 - **New Data Source:** `alicloud_nas_agentic_spaces`
 - **New Data Source:** `alicloud_pai_llm_trace_evaluation_templates`
 - **New Data Source:** `alicloud_polardb_license_orders`
 - **New Data Source:** `alicloud_rds_db_instance_i_p_array`
 - **New Data Source:** `alicloud_ssl_certificates_service_pca_server_certificate`
+- **New Data Source:** `alicloud_threat_detection_incident_investigation`
+- **New Data Source:** `alicloud_threat_detection_normalization_rule_version`
 - **New Data Source:** `alicloud_threat_detection_products`
+- **New Data Source:** `alicloud_threat_detection_vendors`
 - **New Action:** `alicloud_adb_db_cluster_lake_version_ssl_certificate_renew`
 - **New Action:** `alicloud_ecs_system_event_modify_attribute`
 - **New Action:** `alicloud_msc_sub_contact_verification_message`
@@ -92,6 +115,19 @@ ENHANCEMENTS:
 - Support SQL Server managed certificates and expose the current minor engine version on RDS instances.
 - Support template IDs on ROS stacks and resource groups and validation options on ROS templates.
 - Support ingestion processors and sharding policies on SLS log and metric stores, index TTL and telemetry configurations for Logtail.
+- Support consumer group grants, endpoint security groups and plaintext plugin configuration on APIG. Read policy attachments on import and allow separate attachment resources to manage additional targets.
+- Support API visibility, signature methods, backend parameters and response examples on `alicloud_api_gateway_api`.
+- Support IP version affinity and in-place IPv6 updates on ALB server groups, multi-region ECMP on CEN transit router route tables and cross-account grants through `child_instance_owner_id`.
+- Support service zones and service modes on Cloud Firewall NAT firewalls, website protection settings on Anti-DDoS Pro domains and rule positioning on ESA WAF rules.
+- Support alert periods and selectors in CMS metric rule templates, inactive intervals for process alerts and agent installation and event subscription settings for dynamic tag groups.
+- Support `origin_target_id` on CloudSSO access assignments and access configuration provisioning. Expose additional user attributes on CloudSSO users and the corresponding data source.
+- Support disabling ECS activation codes and specifying command content encoding. Add resource group support for ECS activations, commands and prefix lists, and image, security and import options for image pipelines.
+- Support tags on ECD network packages and expose billing and directory types. Expose the default PAI workspace ID and support `server_certificate_name` on SLB server certificates.
+- Support `enable_automatic_rotation` and `key_storage_mechanism` on KMS keys and expose the billing type.
+- Support deletion protection, user data and reboot options on RDS Custom instances. Manage deployment set membership with `rc_instance_ids`.
+- Support coupons, order types and endpoint types on Tair instances. Allow in-place changes to ESSD storage size and performance level.
+- Support templates, resource imports, parallelism and tags on ROS change sets.
+- Support Resource Directory account IDs on Security Center resources, conditional asset binding updates and language selection for data set records.
 
 BUG FIXES:
 
@@ -101,6 +137,10 @@ BUG FIXES:
 - Wait for RDS storage and instance class changes to become visible and reconcile PostgreSQL TDE keys after updates.
 - Avoid clearing unchanged optional fields when updating Realtime Compute SQL files. Ignore server-generated timestamps in Logtail configurations.
 - Report permission errors when importing an inaccessible VPC and return endpoint errors instead of panicking on SLB listeners.
+- Avoid spurious APIG policy changes caused by JSON formatting. Allow policy attachments without an environment ID for environment-independent targets.
+- Retry API Gateway group deletion while dependencies are being released and correct pagination for Cloud Firewall NAT firewall queries.
+- Reconcile PolarDB endpoint configuration after updates and pass the cluster ID when updating MSE engine namespaces.
+- Preserve large IDs on Security Center unknown threat detection strategies and normalize ESA WAF ruleset status values.
 
 ## 2.8.0 (December 23, 2026)
 

@@ -18,6 +18,8 @@ Provides a Threat Detection custom check item resource. The resource manages the
 
 -> **NOTE:** Updating a custom check item validates `check_rule` against the cloud asset data registered in Cloud Security Posture Management (CSPM) for the account. If the account has no matching asset data, UpdateCheckItem fails with a rule verification error.
 
+-> **NOTE:** `resource_directory_account_id` is a member-account scope selector that is sent on create, update, read and delete requests but is not returned by `ListCheckItems`. The configured value is kept in state; changing or removing it forces a new resource. Importing a member-account-scoped custom check item requires the composite ID `<id>:<resource_directory_account_id>`.
+
 ## Example Usage
 
 ```terraform
@@ -82,6 +84,7 @@ The following arguments are supported:
 * `status` - (Required, String) The status of the custom check item. Valid values: `EDIT`, `RELEASE`. UpdateCheckItem only accepts changes while the current status is `EDIT`, so modifying a released item requires setting `status = "EDIT"` first; changing the status from `RELEASE` to `EDIT` clears all check history of the custom check item.
 * `remark` - (Optional, String) The remark of the custom check item. Removing this argument clears the remark.
 * `check_rule` - (Required, String) The rule definition of the custom check item as a JSON string, for example `{"MatchProperty":{"Operator":"AND","MatchProperties":[]}}`. Whitespace and key-order differences are compared semantically, so a formatted JSON rule converges to the compact form stored by the service.
+* `resource_directory_account_id` - (Optional, ForceNew, String, Available since v2.9.0) The ID of the member account in the resource directory (Alibaba Cloud account), for example `1276085894171234`. When configured, the provider sends this value as `ResourceDirectoryAccountId` on `CreateCheckItem`, `UpdateCheckItem`, `ListCheckItems`, and `DeleteCheckItem` requests so the custom check item is created and managed in the monitored member account scope; `DescribeMonitorAccounts` returns the monitored member accounts. `ListCheckItems` does not return this value, so the configured value is kept in state and no diff is produced on refresh; changing or removing this argument forces a new resource. When omitted, the requests run in the current account without the `ResourceDirectoryAccountId` parameter.
 * `description` - (List) The description text block. At most one block is supported. See [`description`](#description) below.
 * `assist_info` - (List) The help information text block. At most one block is supported. See [`assist_info`](#assist_info) below.
 * `solution` - (List) The solution text block. At most one block is supported. See [`solution`](#solution) below.
@@ -130,3 +133,11 @@ $ terraform import alicloud_threat_detection_custom_check_item.example <id>
 ```
 
 When the imported state carries no `section_ids`, the provider derives the unique section IDs from `CheckPolicies[].SectionId` in ascending order. Configure `section_ids` in the desired order if you want a different ordering.
+
+A custom check item created in a member account scope cannot be located without the account scope, so import it using the composite ID `<id>:<resource_directory_account_id>`, e.g.
+
+```shell
+$ terraform import alicloud_threat_detection_custom_check_item.example 1000000002284:1276085894171234
+```
+
+Both segments must be non-empty; the first segment must be a decimal `CheckId` and the second segment must be a positive canonical decimal 64-bit integer. Malformed IDs are rejected. Importing with the plain ID leaves `resource_directory_account_id` unset in state, which targets the current account only.

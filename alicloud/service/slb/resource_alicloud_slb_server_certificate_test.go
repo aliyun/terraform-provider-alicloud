@@ -171,6 +171,154 @@ func TestAccAliCloudSLBServerCertificate_basic(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudSLBServerCertificate_serverCertificateName(t *testing.T) {
+	var v *slbsdk.ServerCertificate
+	resourceId := "alicloud_slb_server_certificate.default"
+	name := fmt.Sprintf("tf-testAccSlbServerCertificateName%d", tfacctest.RandInt())
+	updatedName := fmt.Sprintf("tf-testAccSlbServerCertificateNameUpdate%d", tfacctest.RandInt())
+	ra := acctest.ResourceAttrInit(resourceId, map[string]string{
+		"name":                    name,
+		"server_certificate_name": name,
+	})
+	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
+		return slb.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	})
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceServerCertificateBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { acctest.PreCheck(t) },
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_certificate_name": name,
+					"server_certificate":      testAccSlbServerCertificateBoundCert,
+					"private_key":             testAccSlbServerCertificateBoundKey,
+					"resource_group_id":       "${data.alicloud_resource_manager_resource_groups.default.groups.0.id}",
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "acceptance test123",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"name":                    name,
+						"server_certificate_name": name,
+						"tags.%":                  "2",
+						"tags.Created":            "TF",
+						"tags.For":                "acceptance test123",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"server_certificate", "private_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_certificate_name": updatedName,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"name":                    updatedName,
+						"server_certificate_name": updatedName,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"server_certificate", "private_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_certificate_name": REMOVEKEY,
+					"tags": map[string]string{
+						"Created": "TF",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"name":                    updatedName,
+						"server_certificate_name": updatedName,
+						"tags.%":                  "1",
+						"tags.Created":            "TF",
+						"tags.For":                NOSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"server_certificate", "private_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"name":                    name,
+					"server_certificate_name": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"name":                    name,
+						"server_certificate_name": name,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"server_certificate", "private_key"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"name":                    REMOVEKEY,
+					"server_certificate_name": updatedName,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"name":                    updatedName,
+						"server_certificate_name": updatedName,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"server_certificate", "private_key"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudSLBServerCertificate_serverCertificateNameConflict(t *testing.T) {
+	resourceId := "alicloud_slb_server_certificate.default"
+	name := fmt.Sprintf("tf-testAccSlbServerCertificateNameConflict%d", tfacctest.RandInt())
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceServerCertificateBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { acctest.PreCheck(t) },
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"name":                    name,
+					"server_certificate_name": name + "-other",
+					"server_certificate":      testAccSlbServerCertificateBoundCert,
+					"private_key":             testAccSlbServerCertificateBoundKey,
+				}),
+				ExpectError: regexp.MustCompile(`configure only one of them`),
+			},
+		},
+	})
+}
+
 // There is an unknown error for the testcase
 func SkipTestAccAlicloudSLBServerCertificate_aliCloud_server_certificate(t *testing.T) {
 	var v *slbsdk.ServerCertificate

@@ -127,9 +127,9 @@ The data supports the following:
 * `fingerprint` - (Optional, String) The public key fingerprint of the record. This parameter is required when you add a SSHFP record.
 * `flag` - (Optional, Int) The flag bit of the record. The Flag for a CAA record indicates its priority and how it is processed, specified within the range of 0 to 255. This parameter is required when you add a CAA record.
 * `key_tag` - (Optional, Int) The public key identification for the record, specified within the range of 0 to 65,535. This parameter is required when you add a CAA record.
-* `matching_type` - (Optional, Int) The algorithm policy used to match or validate the certificate, specified within the range 0 to 255. This parameter is required when you add SMIMEA or TLSA records.
+* `matching_type` - (Optional, Int) The algorithm policy used to match or validate the certificate. Valid values: `0` to `255`. This parameter is required when you add SMIMEA or TLSA records.
 * `port` - (Optional, Int) The port of the record, specified within the range of 0 to 65,535. This parameter is required when you add an SRV record.
-* `priority` - (Optional, Int) The priority of the record, specified within the range of 0 to 65,535. A smaller value indicates a higher priority. This parameter is required when you add MX, SRV, and URI records.
+* `priority` - (Optional, Int) The priority of the record. Valid values: `0` to `65,535`. A smaller value indicates a higher priority. This parameter is required when you add MX, SRV, and URI records.
 * `selector` - (Optional, Int) The type of certificate or public key, specified within the range of 0 to 255. This parameter is required when you add SMIMEA or TLSA records.
 * `tag` - (Optional, String) The label of the record. The Tag of a CAA record indicate its specific type and usage. This parameter is required when you add a CAA record. Valid values:
   - `issue`: indicates that a CA is authorized to issue a certificate for the domain name. This is usually followed by the domain name of the CA.

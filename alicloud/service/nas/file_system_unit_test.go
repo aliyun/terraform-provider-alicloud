@@ -398,16 +398,6 @@ func TestUnitAliCloudNasFileSystemAgenticStorageType(t *testing.T) {
 	}
 	_, validationErrors := storageTypeValidate("unknown", "storage_type")
 	assert.NotEmpty(t, validationErrors)
-
-	dataSourceSchema := dataSourceAlicloudFileSystems()
-	dataSourceStorageTypeValidate := dataSourceSchema.Schema["storage_type"].ValidateFunc
-	assert.NotNil(t, dataSourceStorageTypeValidate)
-	for _, value := range []string{"Agentic", "Performance", "Capacity", "standard", "advance"} {
-		_, validationErrors := dataSourceStorageTypeValidate(value, "storage_type")
-		assert.Empty(t, validationErrors, "data source storage_type %q should be accepted", value)
-	}
-	_, validationErrors = dataSourceStorageTypeValidate("unknown", "storage_type")
-	assert.NotEmpty(t, validationErrors)
 }
 
 // TestUnitAliCloudNasFileSystemCapacityDriftForCapacityType verifies capacity

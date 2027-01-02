@@ -82,7 +82,31 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<directory_id>:<user_id>`.
 * `create_time` - (String, Available since v1.262.1) The time when the user was created.
+* `external_id` - (List, Available since v2.9.0) The external identity information of the user. It is exported only when the user is provisioned by an external identity provider. See [`external_id`](#external_id) below.
+* `mfa_devices` - (List, Available since v2.9.0) The list of MFA devices of the user. See [`mfa_devices`](#mfa_devices) below.
+* `provision_type` - (String, Available since v2.9.0) The type of the user. Valid values: `Manual`, `Synchronized`.
+* `update_time` - (String, Available since v2.9.0) The time when the user was last modified.
 * `user_id` - (String) The ID of the user.
+
+---
+
+### `external_id`
+
+The external_id supports the following attributes:
+
+* `external_id` - (String, Available since v2.9.0) The user identifier of the external identity provider.
+* `issuer` - (String, Available since v2.9.0) The external identity synchronization channel. Only `SCIM` synchronization is supported.
+
+---
+
+### `mfa_devices`
+
+The mfa_devices supports the following attributes:
+
+* `device_id` - (String, Available since v2.9.0) The ID of the MFA device.
+* `device_name` - (String, Available since v2.9.0) The name of the MFA device.
+* `device_type` - (String, Available since v2.9.0) The type of the MFA device. Valid values: `TOTP`, `CrossPlatformPasskey`, `PlatformPasskey`.
+* `effective_time` - (String, Available since v2.9.0) The time when the MFA device took effect.
 
 ## Timeouts
 

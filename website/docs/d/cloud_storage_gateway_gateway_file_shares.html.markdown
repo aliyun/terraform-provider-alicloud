@@ -74,7 +74,7 @@ The shares supports the following attributes:
 * `client_side_encryption` - (Bool) Whether to enabled to client-side encryption of the gateway file share. Defaults to `false`.
 
   -> **NOTE:** need to contact us open whitelist before you can the settings, and only supports enhanced more than online gateway, at the same time, server-side encryption and to client-side encryption can not simultaneously configuration.
-* `direct_io` - (Bool) Whether directio (direct I/O data transfer) is enabled for file share. Default: `false`.
+* `direct_io` - (Bool) Whether directio (direct I/O data transfer) is enabled for file share. Defaults to `false`.
 * `disk_id` - (String) The ID of the disk.
 * `disk_type` - (String) The cache disk type. Valid values: `cloud_efficiency`: Ultra cloud disk. `cloud_ssd`:SSD cloud disk.
 * `download_limit` - (Int) The set up gateway file share maximum download speed. Unit: `MB/s`. `0` means unlimited. Value range: `0` ~ `1280`.

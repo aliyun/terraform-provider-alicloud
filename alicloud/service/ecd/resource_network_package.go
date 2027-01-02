@@ -10,6 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -33,6 +34,11 @@ func ResourceNetworkPackage() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"pay_type": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"tags": tags.TagsSchemaForceNewWithElements(),
 			"internet_charge_type": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -56,6 +62,15 @@ func resourceNetworkPackageCreate(d *schema.ResourceData, meta interface{}) erro
 	request["Bandwidth"] = d.Get("bandwidth")
 
 	request["OfficeSiteId"] = d.Get("office_site_id")
+
+	if v, ok := d.GetOk("tags"); ok {
+		count := 1
+		for key, value := range v.(map[string]interface{}) {
+			request[fmt.Sprintf("Tag.%d.Key", count)] = key
+			request[fmt.Sprintf("Tag.%d.Value", count)] = value
+			count++
+		}
+	}
 
 	request["RegionId"] = client.RegionId
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
@@ -104,7 +119,9 @@ func resourceNetworkPackageRead(d *schema.ResourceData, meta interface{}) error 
 	}
 	d.Set("internet_charge_type", object["InternetChargeType"])
 	d.Set("office_site_id", object["OfficeSiteId"])
+	d.Set("pay_type", object["PayType"])
 	d.Set("status", object["NetworkPackageStatus"])
+	d.Set("tags", tags.TagsToMap(object["Tags"]))
 	return nil
 }
 func resourceNetworkPackageUpdate(d *schema.ResourceData, meta interface{}) error {

@@ -208,7 +208,7 @@ Removed params
 The addons supports the following:
 
 * `name` - (Optional, String) Name of the ACK add-on. The name must match one of the names returned by [DescribeAddons](https://help.aliyun.com/document_detail/171524.html).
-* `config` - (Optional, String) The ACK add-on configurations. For more config information, see [`cs_kubernetes_addon_metadata`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_kubernetes_addon_metadata).
+* `config` - (Optional, String) The ACK add-on configurations. For more details, see [`cs_kubernetes_addon_metadata`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_kubernetes_addon_metadata).
 * `version` - (Optional, String) It specifies the version of the component.
 * `disabled` - (Optional, Bool) Disables the automatic installation of a component. Default is `false`.
 
@@ -247,7 +247,7 @@ The worker_data_disks supports the following:
 
 The log_config supports the following:
 
-* `type` - (Required, String) Type of collecting logs, only `SLS` are supported currently.
+* `type` - (Required, String) Type of collecting logs. Valid values: `SLS`.
 * `project` - (Optional, String) Log Service project name, cluster logs will output to this project.
 
 ---

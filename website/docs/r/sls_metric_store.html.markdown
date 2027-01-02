@@ -96,6 +96,8 @@ The encrypt_conf-user_cmk_info supports the following:
 * `arn` - (Optional, Computed, String) The ARN of the RAM role that is authorized to use the CMK.
 * `region_id` - (Optional, ForceNew, Computed, String) The region ID of the CMK.
 
+---
+
 ### `ingest_processor`
 
 * `processor_id` - (Required, String) The short name of a write processor in the same project, not its Terraform resource ID (`<project_name>:<processor_name>`). Set it to `""` to detach the processor without replacing the MetricStore. Omit or remove the entire block to leave the association unmanaged, including on import.
@@ -109,6 +111,8 @@ ingest_processor {
 ```
 
 Terraform uses `log:UpdateMetricStoreProcessor` to set the association after creating the MetricStore or when it changes, and `log:GetMetricStore` to read it. A processor can transform or drop incoming data; review its configuration before attaching it.
+
+---
 
 ### `sharding_policy`
 

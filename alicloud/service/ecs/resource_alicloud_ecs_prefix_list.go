@@ -62,6 +62,12 @@ func resourceEcsPrefixList() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"resource_group_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
 		},
 	}
 }
@@ -81,6 +87,10 @@ func resourceEcsPrefixListCreate(d *schema.ResourceData, meta interface{}) error
 
 	if v, ok := d.GetOk("description"); ok {
 		request["Description"] = v
+	}
+
+	if v, ok := d.GetOk("resource_group_id"); ok {
+		request["ResourceGroupId"] = v
 	}
 
 	if v, ok := d.GetOk("entry"); ok {
@@ -115,6 +125,7 @@ func resourceEcsPrefixListCreate(d *schema.ResourceData, meta interface{}) error
 func resourceEcsPrefixListRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	ecsService := Service{client}
+	deadline := time.Now().Add(d.Timeout(schema.TimeoutRead))
 	object, err := ecsService.DescribeEcsPrefixList(d.Id())
 	if err != nil {
 		if errs.NotFoundError(err) {
@@ -149,6 +160,26 @@ func resourceEcsPrefixListRead(d *schema.ResourceData, meta interface{}) error {
 		d.Set("max_entries", max_entriesVal)
 	}
 	d.Set("prefix_list_name", object["PrefixListName"])
+	// ResourceGroupId is only returned by DescribePrefixLists. Once known (configured or
+	// read back), skip the list call because the immutable value cannot change in place.
+	if _, ok := d.GetOk("resource_group_id"); !ok {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return errs.WrapErrorf(errs.Error("read timeout exhausted before DescribePrefixLists"), errs.DefaultErrorMsg, d.Id(), "DescribePrefixLists", errs.ProviderERROR)
+		}
+		resourceGroupId, err := ecsService.DescribeEcsPrefixListResourceGroupId(d.Id(), remaining)
+		if err != nil {
+			if errs.IsProviderNotFound(err) {
+				// DescribePrefixListAttributes already confirmed the prefix list exists; an
+				// eventual-consistency miss in the list API must not clear the resource state.
+				return nil
+			}
+			return errs.WrapError(err)
+		}
+		if resourceGroupId != "" {
+			d.Set("resource_group_id", resourceGroupId)
+		}
+	}
 	return nil
 }
 func resourceEcsPrefixListUpdate(d *schema.ResourceData, meta interface{}) error {

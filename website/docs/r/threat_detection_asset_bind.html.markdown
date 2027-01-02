@@ -56,6 +56,7 @@ Terraform cannot destroy resource `alicloud_threat_detection_asset_bind`. Terraf
 The following arguments are supported:
 
 * `auth_version` - (Optional, Int) Bind version.
+* `update_if_necessary` - (Optional, Bool) Whether to forcibly upgrade the protection version of the bound asset. Defaults to `false`. When it is omitted at creation, the parameter is not sent and the API default (`false`) applies. For a flag-only update, where `update_if_necessary` changes but `auth_version` does not, setting it to `false` or removing it after it was set to `true` sends `false`; `Version` is sent only when `auth_version` is present in the raw configuration and is omitted otherwise. If only `auth_version` changes, a configured `true` is still sent; an unchanged `false` or an omitted argument does not send `true`. This parameter is not returned by the API, so after `terraform import` it has no configured value and is treated as `false` until it is configured again. Available since v2.9.0.
 * `uuid` - (Optional, ForceNew, Computed, String) The first ID of the resource
 
 ## Attributes Reference

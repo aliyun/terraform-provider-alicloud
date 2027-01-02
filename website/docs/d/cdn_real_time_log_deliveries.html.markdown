@@ -51,4 +51,4 @@ The deliveries supports the following attributes:
 * `logstore` - (String) The name of the Logstore that collects log data from Alibaba Cloud Content Delivery Network (CDN) in real time.
 * `project` - (String) The name of the Log Service project that is used for real-time log delivery.
 * `sls_region` - (String) The region where the Log Service project is deployed.
-* `status` -(String) The status of the real-time log delivery feature. Valid Values: `online` and `offline`.
+* `status` -(String) The status of the real-time log delivery feature. Valid values: `online` and `offline`.

@@ -31,7 +31,7 @@ func TestAccAliCloudALBServerGroup_basic0(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -40,7 +40,7 @@ func TestAccAliCloudALBServerGroup_basic0(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"service_name":      name,
 					"server_group_name": name,
-					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"vpc_id":            "${alicloud_vpc.default.id}",
 					"sticky_session_config": []map[string]interface{}{
 						{
 							"sticky_session_enabled": "true",
@@ -387,7 +387,7 @@ func TestAccAliCloudALBServerGroup_basic0_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -397,7 +397,7 @@ func TestAccAliCloudALBServerGroup_basic0_twin(t *testing.T) {
 					"server_group_name": name,
 					"server_group_type": "Instance",
 					"protocol":          "HTTP",
-					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"vpc_id":            "${alicloud_vpc.default.id}",
 					"scheduler":         "Wlc",
 					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.groups.1.id}",
 					"sticky_session_config": []map[string]interface{}{
@@ -480,7 +480,7 @@ func TestAccAliCloudALBServerGroup_basic1(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -489,7 +489,7 @@ func TestAccAliCloudALBServerGroup_basic1(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"server_group_name": name,
 					"server_group_type": "Ip",
-					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"vpc_id":            "${alicloud_vpc.default.id}",
 					"sticky_session_config": []map[string]interface{}{
 						{
 							"sticky_session_enabled": "false",
@@ -614,9 +614,9 @@ func TestAccAliCloudALBServerGroup_basic1(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"servers": []map[string]interface{}{
 						{
-							"server_id":         "${cidrhost(data.alicloud_vpcs.default.vpcs.0.cidr_block, 2)}",
+							"server_id":         "${cidrhost(alicloud_vpc.default.cidr_block, 2)}",
 							"server_type":       "Ip",
-							"server_ip":         "${cidrhost(data.alicloud_vpcs.default.vpcs.0.cidr_block, 2)}",
+							"server_ip":         "${cidrhost(alicloud_vpc.default.cidr_block, 2)}",
 							"port":              "80",
 							"remote_ip_enabled": "false",
 							"weight":            "10",
@@ -669,7 +669,7 @@ func TestAccAliCloudALBServerGroup_basic1_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -679,7 +679,7 @@ func TestAccAliCloudALBServerGroup_basic1_twin(t *testing.T) {
 					"server_group_name": name,
 					"server_group_type": "Ip",
 					"protocol":          "HTTP",
-					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"vpc_id":            "${alicloud_vpc.default.id}",
 					"scheduler":         "Wlc",
 					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.groups.1.id}",
 					"sticky_session_config": []map[string]interface{}{
@@ -707,9 +707,9 @@ func TestAccAliCloudALBServerGroup_basic1_twin(t *testing.T) {
 					},
 					"servers": []map[string]interface{}{
 						{
-							"server_id":         "${cidrhost(data.alicloud_vpcs.default.vpcs.0.cidr_block, 2)}",
+							"server_id":         "${cidrhost(alicloud_vpc.default.cidr_block, 2)}",
 							"server_type":       "Ip",
-							"server_ip":         "${cidrhost(data.alicloud_vpcs.default.vpcs.0.cidr_block, 2)}",
+							"server_ip":         "${cidrhost(alicloud_vpc.default.cidr_block, 2)}",
 							"port":              "80",
 							"remote_ip_enabled": "false",
 							"weight":            "10",
@@ -762,7 +762,7 @@ func TestAccAliCloudALBServerGroup_basic2(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -811,7 +811,7 @@ func TestAccAliCloudALBServerGroup_basic2(t *testing.T) {
 						{
 							"health_check_enabled":      "true",
 							"health_check_connect_port": "80",
-							"health_check_host":         "${data.alicloud_account.default.id}." + "cn-hangzhou.fc.aliyuncs.com",
+							"health_check_host":         "${data.alicloud_account.default.id}." + "cn-shanghai.fc.aliyuncs.com",
 							"health_check_http_version": "HTTP1.1",
 							"health_check_interval":     "2",
 							"health_check_method":       "HEAD",
@@ -881,7 +881,7 @@ func TestAccAliCloudALBServerGroup_basic2_twin(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -895,7 +895,7 @@ func TestAccAliCloudALBServerGroup_basic2_twin(t *testing.T) {
 						{
 							"health_check_enabled":      "true",
 							"health_check_connect_port": "80",
-							"health_check_host":         "${data.alicloud_account.default.id}." + "cn-hangzhou.fc.aliyuncs.com",
+							"health_check_host":         "${data.alicloud_account.default.id}." + "cn-shanghai.fc.aliyuncs.com",
 							"health_check_http_version": "HTTP1.1",
 							"health_check_interval":     "2",
 							"health_check_method":       "HEAD",
@@ -950,14 +950,16 @@ func AliCloudALBServerGroupBasicDependence0(name string) string {
 	data "alicloud_resource_manager_resource_groups" "default" {
 	}
 
-	data "alicloud_zones" "default" {
-  		available_disk_category     = "cloud_efficiency"
-  		available_resource_creation = "VSwitch"
+	data "alicloud_instance_types" "default" {
+		image_id       = data.alicloud_images.default.images.0.id
+		cpu_core_count = 2
+		memory_size    = 8
 	}
 
-	data "alicloud_instance_types" "default" {
-  		availability_zone    = data.alicloud_zones.default.zones.0.id
-  		instance_type_family = "ecs.sn1ne"
+	data "alicloud_zones" "default" {
+		available_resource_creation = "Instance"
+		available_instance_type     = data.alicloud_instance_types.default.instance_types.0.id
+		available_disk_category     = "cloud_efficiency"
 	}
 
 	data "alicloud_images" "default" {
@@ -966,31 +968,34 @@ func AliCloudALBServerGroupBasicDependence0(name string) string {
   		owners      = "system"
 	}
 
-	data "alicloud_vpcs" "default" {
-  		name_regex = "default-NODELETING"
+	resource "alicloud_vpc" "default" {
+		vpc_name   = var.name
+		cidr_block = "192.168.0.0/16"
 	}
 
-	data "alicloud_vswitches" "default" {
-  		vpc_id  = data.alicloud_vpcs.default.ids.0
-  		zone_id = data.alicloud_zones.default.zones.0.id
+	resource "alicloud_vswitch" "default" {
+		vswitch_name = var.name
+		vpc_id       = alicloud_vpc.default.id
+		cidr_block   = "192.168.0.0/24"
+		zone_id      = data.alicloud_zones.default.zones.0.id
 	}
 
 	resource "alicloud_security_group" "default" {
   		name   = var.name
-  		vpc_id = data.alicloud_vpcs.default.ids.0
+		vpc_id = alicloud_vpc.default.id
 	}
 
 	resource "alicloud_instance" "default" {
   		image_id                   = data.alicloud_images.default.images.0.id
-  		instance_type              = data.alicloud_instance_types.default.instance_types.0.id
+		instance_type              = data.alicloud_instance_types.default.instance_types.0.id
   		instance_name              = var.name
   		security_groups            = alicloud_security_group.default.*.id
   		internet_charge_type       = "PayByTraffic"
   		internet_max_bandwidth_out = "10"
-  		availability_zone          = data.alicloud_zones.default.zones.0.id
+		availability_zone          = data.alicloud_zones.default.zones.0.id
   		instance_charge_type       = "PostPaid"
   		system_disk_category       = "cloud_efficiency"
-  		vswitch_id                 = data.alicloud_vswitches.default.ids.0
+		vswitch_id                 = alicloud_vswitch.default.id
 	}
 
 	resource "alicloud_alb_health_check_template" "default" {
@@ -1045,7 +1050,7 @@ func TestAccAliCloudALBServerGroup_basic3(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1110,14 +1115,16 @@ func AliCloudALBServerGroupBasicDependence3(name string) string {
 	data "alicloud_resource_manager_resource_groups" "default" {
 	}
 
-	data "alicloud_zones" "default" {
-  		available_disk_category     = "cloud_efficiency"
-  		available_resource_creation = "VSwitch"
+	data "alicloud_instance_types" "default" {
+		image_id       = data.alicloud_images.default.images.0.id
+		cpu_core_count = 2
+		memory_size    = 8
 	}
 
-	data "alicloud_instance_types" "default" {
-  		availability_zone    = data.alicloud_zones.default.zones.0.id
-  		instance_type_family = "ecs.sn1ne"
+	data "alicloud_zones" "default" {
+		available_resource_creation = "Instance"
+		available_instance_type     = data.alicloud_instance_types.default.instance_types.0.id
+		available_disk_category     = "cloud_efficiency"
 	}
 
 	data "alicloud_images" "default" {
@@ -1135,27 +1142,27 @@ func AliCloudALBServerGroupBasicDependence3(name string) string {
 	resource "alicloud_vswitch" "default" {
 	  vpc_id = "${alicloud_vpc.default.id}"
 	  cidr_block = "172.16.0.0/21"
-	  zone_id = "${data.alicloud_zones.default.zones.0.id}"
+	  zone_id = data.alicloud_zones.default.zones.0.id
 	  vswitch_name = "${var.name}"
 	}
 
 	resource "alicloud_security_group" "default" {
   		name   = var.name
-  		vpc_id = alicloud_vpc.default.id
+		vpc_id = alicloud_vpc.default.id
 	}
 
 	resource "alicloud_instance" "default" {
         count = 25
   		image_id                   = data.alicloud_images.default.images.0.id
-  		instance_type              = data.alicloud_instance_types.default.instance_types.0.id
+		instance_type              = data.alicloud_instance_types.default.instance_types.0.id
   		instance_name              = var.name
   		security_groups            = alicloud_security_group.default.*.id
   		internet_charge_type       = "PayByTraffic"
   		internet_max_bandwidth_out = "10"
-  		availability_zone          = data.alicloud_zones.default.zones.0.id
+		availability_zone          = data.alicloud_zones.default.zones.0.id
   		instance_charge_type       = "PostPaid"
   		system_disk_category       = "cloud_efficiency"
-  		vswitch_id                 = alicloud_vswitch.default.id
+		vswitch_id                 = alicloud_vswitch.default.id
 	}
 
 	resource "alicloud_alb_health_check_template" "default" {
@@ -1178,7 +1185,7 @@ func TestAccAliCloudALBServerGroup_basic4(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependence4)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
@@ -1254,8 +1261,9 @@ func AliCloudALBServerGroupBasicDependenceSticky(name string) string {
 		default = "%s"
 	}
 
-	data "alicloud_vpcs" "default" {
-		name_regex = "default-NODELETING"
+	resource "alicloud_vpc" "default" {
+		vpc_name   = var.name
+		cidr_block = "192.168.0.0/16"
 	}
 `, name)
 }
@@ -1278,7 +1286,7 @@ func TestAccAliCloudALBServerGroup_stickySessionOmittedInstance(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1286,7 +1294,7 @@ func TestAccAliCloudALBServerGroup_stickySessionOmittedInstance(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"server_group_name": name,
-					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"vpc_id":            "${alicloud_vpc.default.id}",
 					"health_check_config": []map[string]interface{}{
 						{
 							"health_check_enabled": "false",
@@ -1366,7 +1374,7 @@ func TestAccAliCloudALBServerGroup_stickySessionOmittedIp(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1375,7 +1383,7 @@ func TestAccAliCloudALBServerGroup_stickySessionOmittedIp(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"server_group_name": name,
 					"server_group_type": "Ip",
-					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"vpc_id":            "${alicloud_vpc.default.id}",
 					"health_check_config": []map[string]interface{}{
 						{
 							"health_check_enabled": "false",
@@ -1419,7 +1427,7 @@ func TestAccAliCloudALBServerGroup_stickySessionServerWithoutCookie(t *testing.T
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1427,7 +1435,7 @@ func TestAccAliCloudALBServerGroup_stickySessionServerWithoutCookie(t *testing.T
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"server_group_name": name,
-					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"vpc_id":            "${alicloud_vpc.default.id}",
 					"sticky_session_config": []map[string]interface{}{
 						{
 							"sticky_session_enabled": "true",
@@ -1470,6 +1478,1074 @@ func TestAccAliCloudALBServerGroup_stickySessionServerWithoutCookie(t *testing.T
 	})
 }
 
+func TestAccAliCloudALBServerGroup_ipv6AffinityCreate(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceIpv6)
+	var resourceUID string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Instance",
+					"vpc_id":            "${alicloud_vpc.default.id}",
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "false",
+						},
+					},
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"ipv6_enabled":             "true",
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name":        name,
+						"server_group_type":        "Instance",
+						"ipv6_enabled":             "true",
+						"ip_version_affinity_mode": "Affinity",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudALBServerGroup_ipv6AffinityCreateRejected(t *testing.T) {
+	resourceId := "alicloud_alb_server_group.default"
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceNameOnly)
+	rejected := regexp.MustCompile(`Mismatch\.IpVersionAffinityModeAndIpv6Enabled`)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"ip_version_affinity_mode": "NonAffinity",
+				}),
+				ExpectError: rejected,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				ExpectError: rejected,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled":             "false",
+					"ip_version_affinity_mode": "NonAffinity",
+				}),
+				ExpectError: rejected,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				ExpectError: rejected,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudALBServerGroup_ipv6AffinityReplaceGuard(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceIpv6)
+	rejected := regexp.MustCompile(`Mismatch\.IpVersionAffinityModeAndIpv6Enabled`)
+	var resourceUID, replacedUID, enabledUID string
+	replacementVpc := `
+resource "alicloud_vpc" "replacement" {
+  vpc_name    = "${var.name}-replacement"
+  cidr_block  = "192.169.0.0/16"
+  enable_ipv6 = true
+}
+`
+	retainedAffinity := func(uid *string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(resourceId, "ipv6_enabled", "false"),
+			resource.TestCheckResourceAttr(resourceId, "ip_version_affinity_mode", "Affinity"),
+			testAccAliCloudALBServerGroupCheckResourceID(resourceId, uid),
+		)
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Instance",
+					"protocol":          "HTTP",
+					"vpc_id":            "${alicloud_vpc.default.id}",
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "false",
+						},
+					},
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"ipv6_enabled":             "true",
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "protocol", "HTTP"),
+					resource.TestCheckResourceAttr(resourceId, "ipv6_enabled", "true"),
+					resource.TestCheckResourceAttr(resourceId, "ip_version_affinity_mode", "Affinity"),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+				}),
+				Check: retainedAffinity(&resourceUID),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name + "-guard",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "server_group_name", name+"-guard"),
+					retainedAffinity(&resourceUID),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"protocol":                 "HTTPS",
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				ExpectError: rejected,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"protocol":                 "HTTP",
+					"ipv6_enabled":             "false",
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				Check: retainedAffinity(&resourceUID),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"protocol":                 "HTTPS",
+					"ipv6_enabled":             acctest.REMOVEKEY,
+					"ip_version_affinity_mode": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "protocol", "HTTPS"),
+					resource.TestCheckResourceAttr(resourceId, "ipv6_enabled", "false"),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &replacedUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"protocol":                 "HTTP",
+					"ipv6_enabled":             "true",
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "protocol", "HTTP"),
+					resource.TestCheckResourceAttr(resourceId, "ipv6_enabled", "true"),
+					resource.TestCheckResourceAttr(resourceId, "ip_version_affinity_mode", "Affinity"),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &enabledUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+				}),
+				Check: retainedAffinity(&enabledUID),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_type":        "Ip",
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				ExpectError: rejected,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_type":        "Instance",
+					"vpc_id":                   "${alicloud_vpc.default.id}",
+					"ipv6_enabled":             "false",
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				Check: retainedAffinity(&enabledUID),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_id":                   "${alicloud_vpc.replacement.id}",
+					"ip_version_affinity_mode": "Affinity",
+				}) + replacementVpc,
+				ExpectError: rejected,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"vpc_id":                   "${alicloud_vpc.default.id}",
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				Check: retainedAffinity(&enabledUID),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudALBServerGroup_ipv6DisabledReplace(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceIpv4Only)
+	var resourceUID, replacedUID string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Instance",
+					"protocol":          "HTTP",
+					"vpc_id":            "${alicloud_vpc.default.id}",
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "false",
+						},
+					},
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"ipv6_enabled": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "protocol", "HTTP"),
+					resource.TestCheckResourceAttr(resourceId, "ipv6_enabled", "false"),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"protocol": "HTTPS",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "protocol", "HTTPS"),
+					resource.TestCheckResourceAttr(resourceId, "ipv6_enabled", "false"),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &replacedUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudALBServerGroup_ipv6AndAffinityMode(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceIpv6)
+	var resourceUID string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Instance",
+					"vpc_id":            "${alicloud_vpc.default.id}",
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "false",
+						},
+					},
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"ipv6_enabled":             "true",
+					"ip_version_affinity_mode": "NonAffinity",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name":        name,
+						"server_group_type":        "Instance",
+						"ipv6_enabled":             "true",
+						"ip_version_affinity_mode": "NonAffinity",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ipv6_enabled":             "true",
+						"ip_version_affinity_mode": "Affinity",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Disabling IPv6 while explicitly retaining the configured affinity value must be allowed.
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ipv6_enabled":             "false",
+						"ip_version_affinity_mode": "Affinity",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_version_affinity_mode": "NonAffinity",
+				}),
+				ExpectError: regexp.MustCompile("Mismatch.IpVersionAffinityModeAndIpv6Enabled"),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_version_affinity_mode": "Affinity",
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ipv6_enabled":             "true",
+						"ip_version_affinity_mode": "Affinity",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Optional+Computed: removing the attribute from configuration must keep the current value.
+				Config: testAccConfig(map[string]interface{}{
+					"ip_version_affinity_mode": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name":        name,
+						"ipv6_enabled":             "true",
+						"ip_version_affinity_mode": "Affinity",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name + "-update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name":        name + "-update",
+						"ipv6_enabled":             "true",
+						"ip_version_affinity_mode": "Affinity",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled":             "${alicloud_vswitch.affinity_unknown.ipv6_cidr_block != \"\"}",
+					"ip_version_affinity_mode": "NonAffinity",
+				}) + `
+data "alicloud_zones" "affinity_unknown" {
+  available_resource_creation = "VSwitch"
+}
+
+resource "alicloud_vswitch" "affinity_unknown" {
+  vswitch_name         = "${var.name}-unknown"
+  vpc_id               = alicloud_vpc.default.id
+  cidr_block           = "192.168.0.0/24"
+  zone_id              = data.alicloud_zones.affinity_unknown.zones.0.id
+  ipv6_cidr_block_mask = "1"
+}
+`,
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled":             "true",
+					"ip_version_affinity_mode": "NonAffinity",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name":        name + "-update",
+						"ipv6_enabled":             "true",
+						"ip_version_affinity_mode": "NonAffinity",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudALBServerGroup_ipv6EnabledUpdate(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceIpv6)
+	var resourceUID string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Instance",
+					"vpc_id":            "${alicloud_vpc.default.id}",
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "false",
+						},
+					},
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"ipv6_enabled": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"ipv6_enabled":      "false",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"ipv6_enabled":      "true",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"ipv6_enabled":      "false",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"ipv6_enabled":      "true",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Optional+Computed: removing the attribute from configuration retains the current value.
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"ipv6_enabled":      "true",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name + "-update",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name + "-update",
+						"ipv6_enabled":      "true",
+						"servers.#":         "0",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name + "-update",
+						"ipv6_enabled":      "false",
+						"servers.#":         "0",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudALBServerGroup_ipv6EnabledVpcNotSupportIpv6(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceIpv4Only)
+	var resourceUID string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Instance",
+					"vpc_id":            "${alicloud_vpc.default.id}",
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "false",
+						},
+					},
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"ipv6_enabled": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"ipv6_enabled":      "false",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "true",
+				}),
+				ExpectError: regexp.MustCompile(`OperationDenied\.VpcNotSupportIpv6`),
+			},
+			{
+				// The rejected update must keep the existing object and its IPv4 state.
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"ipv6_enabled":      "false",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudALBServerGroup_ipv6ServerExistsOnDisable(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_alb_server_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudALBServerGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return alb.NewAlbService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeAlbServerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%salbservergroup%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudALBServerGroupBasicDependenceIpv6VSwitch)
+	var resourceUID string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_group_name": name,
+					"server_group_type": "Ip",
+					"vpc_id":            "${alicloud_vpc.default.id}",
+					"sticky_session_config": []map[string]interface{}{
+						{
+							"sticky_session_enabled": "false",
+						},
+					},
+					"health_check_config": []map[string]interface{}{
+						{
+							"health_check_enabled": "false",
+						},
+					},
+					"ipv6_enabled": "true",
+					"servers": []map[string]interface{}{
+						{
+							"server_id":         "${cidrhost(alicloud_vswitch.default.ipv6_cidr_block, 128)}",
+							"server_ip":         "${cidrhost(alicloud_vswitch.default.ipv6_cidr_block, 128)}",
+							"server_type":       "Ip",
+							"port":              "80",
+							"remote_ip_enabled": "false",
+							"weight":            "10",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"server_group_type": "Ip",
+						"ipv6_enabled":      "true",
+						"servers.#":         "1",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+				}),
+				ExpectError: regexp.MustCompile(`OperationDenied\.Ipv6ServerExists`),
+			},
+			{
+				// The rejected downgrade must keep the existing object, dual-stack mode and IPv6 backend.
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"server_group_type": "Ip",
+						"ipv6_enabled":      "true",
+						"servers.#":         "1",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// A rejected IPv6 downgrade combined with a server change that keeps the IPv6 backend must not mutate remote servers first.
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+					"servers": []map[string]interface{}{
+						{
+							"server_id":         "${cidrhost(alicloud_vswitch.default.ipv6_cidr_block, 128)}",
+							"server_ip":         "${cidrhost(alicloud_vswitch.default.ipv6_cidr_block, 128)}",
+							"server_type":       "Ip",
+							"port":              "80",
+							"remote_ip_enabled": "false",
+							"weight":            "20",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`OperationDenied\.Ipv6ServerExists`),
+			},
+			{
+				// The rejected apply must leave the remote server weight unchanged.
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "true",
+					"servers": []map[string]interface{}{
+						{
+							"server_id":         "${cidrhost(alicloud_vswitch.default.ipv6_cidr_block, 128)}",
+							"server_ip":         "${cidrhost(alicloud_vswitch.default.ipv6_cidr_block, 128)}",
+							"server_type":       "Ip",
+							"port":              "80",
+							"remote_ip_enabled": "false",
+							"weight":            "10",
+						},
+					},
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				// The same rejection must hold when server_ip is omitted from config and computed from the API.
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+					"servers": []map[string]interface{}{
+						{
+							"server_id":         "${cidrhost(alicloud_vswitch.default.ipv6_cidr_block, 128)}",
+							"server_type":       "Ip",
+							"port":              "80",
+							"remote_ip_enabled": "false",
+							"weight":            "20",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`OperationDenied\.Ipv6ServerExists`),
+			},
+			{
+				// The rejected apply must leave the remote server weight unchanged when server_ip is computed.
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "true",
+					"servers": []map[string]interface{}{
+						{
+							"server_id":         "${cidrhost(alicloud_vswitch.default.ipv6_cidr_block, 128)}",
+							"server_ip":         "${cidrhost(alicloud_vswitch.default.ipv6_cidr_block, 128)}",
+							"server_type":       "Ip",
+							"port":              "80",
+							"remote_ip_enabled": "false",
+							"weight":            "10",
+						},
+					},
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				// Disabling IPv6 together with removing the IPv6 backend in one apply must converge.
+				Config: testAccConfig(map[string]interface{}{
+					"ipv6_enabled": "false",
+					"servers":      acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_group_name": name,
+						"server_group_type": "Ip",
+						"ipv6_enabled":      "false",
+						"servers.#":         "0",
+					}),
+					testAccAliCloudALBServerGroupCheckResourceID(resourceId, &resourceUID),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccAliCloudALBServerGroupCheckResourceID(resourceId string, expected *string) resource.TestCheckFunc {
+	return resource.TestCheckResourceAttrWith(resourceId, "id", func(value string) error {
+		if value == "" {
+			return fmt.Errorf("resource %s has an empty id", resourceId)
+		}
+		if *expected == "" {
+			*expected = value
+			return nil
+		}
+		if value != *expected {
+			return fmt.Errorf("resource %s id changed from %s to %s", resourceId, *expected, value)
+		}
+		return nil
+	})
+}
+
+func AliCloudALBServerGroupBasicDependenceNameOnly(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+`, name)
+}
+
+func AliCloudALBServerGroupBasicDependenceIpv6(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name    = var.name
+  cidr_block  = "192.168.0.0/16"
+  enable_ipv6 = true
+}
+`, name)
+}
+
+func AliCloudALBServerGroupBasicDependenceIpv4Only(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
+}
+`, name)
+}
+
+func AliCloudALBServerGroupBasicDependenceIpv6VSwitch(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name    = var.name
+  cidr_block  = "192.168.0.0/16"
+  enable_ipv6 = true
+}
+
+resource "alicloud_vswitch" "default" {
+  vswitch_name         = var.name
+  vpc_id               = alicloud_vpc.default.id
+  cidr_block           = "192.168.0.0/24"
+  zone_id              = data.alicloud_zones.default.zones.0.id
+  ipv6_cidr_block_mask = "1"
+}
+`, name)
+}
+
 func TestAccAliCloudALBServerGroup_serversBatching(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_alb_server_group.default"
@@ -1488,7 +2564,7 @@ func TestAccAliCloudALBServerGroup_serversBatching(t *testing.T) {
 	var servers []map[string]interface{}
 	var changedServers []map[string]interface{}
 	for i := 2; i < 203; i++ {
-		serverIp := fmt.Sprintf("${cidrhost(data.alicloud_vpcs.default.vpcs.0.cidr_block, %d)}", i)
+		serverIp := fmt.Sprintf("${cidrhost(alicloud_vpc.default.cidr_block, %d)}", i)
 		servers = append(servers, map[string]interface{}{
 			"server_id":         serverIp,
 			"server_type":       "Ip",
@@ -1514,7 +2590,7 @@ func TestAccAliCloudALBServerGroup_serversBatching(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-shanghai"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1523,7 +2599,7 @@ func TestAccAliCloudALBServerGroup_serversBatching(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"server_group_name": name,
 					"server_group_type": "Ip",
-					"vpc_id":            "${data.alicloud_vpcs.default.vpcs.0.id}",
+					"vpc_id":            "${alicloud_vpc.default.id}",
 					"sticky_session_config": []map[string]interface{}{
 						{
 							"sticky_session_enabled": "false",

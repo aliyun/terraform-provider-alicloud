@@ -58,6 +58,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_threat_detection_web_lock_bind",
 				Factory:  NewWebLockBindResource,
 			},
+			{
+				TypeName: "alicloud_threat_detection_vendor",
+				Factory:  NewVendorResource,
+			},
 		},
 		DataSources: []conns.DataSource{
 			{
@@ -95,6 +99,18 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_threat_detection_normalization_rules",
 				Factory:  NewNormalizationRulesDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_normalization_rule_version",
+				Factory:  NewNormalizationRuleVersionDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_incident_investigation",
+				Factory:  NewIncidentInvestigationDataSource,
+			},
+			{
+				TypeName: "alicloud_threat_detection_vendors",
+				Factory:  NewVendorsDataSource,
 			},
 		},
 		SDKResources: []conns.SDKResource{

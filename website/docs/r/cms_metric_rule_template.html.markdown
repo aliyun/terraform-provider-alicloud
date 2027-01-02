@@ -92,6 +92,8 @@ The alert_templates supports the following:
 
   -> **NOTE:** To obtain the abbreviation of an Alibaba Cloud service name, call the [DescribeProjectMeta](https://www.alibabacloud.com/help/en/cms/developer-reference/api-cms-2019-01-01-describeprojectmeta) operation. The metricCategory tag in the Labels response parameter indicates the abbreviation of the Alibaba Cloud service name.
 * `webhook` - (Optional, String) The callback URL to which a POST request is sent when an alert is triggered based on the alert rule.
+* `period` - (Optional, Int, Available since v2.9.0) The statistical period of the metric. Unit: seconds. The default is the minimum statistical period of the metric, and you usually do not need to set this parameter. For example, `60` means that the metric is aggregated every 60 seconds. This parameter is not returned by the read API, so the value is not restored after import.
+* `selector` - (Optional, String, Available since v2.9.0) The option of the extended dimension field, for example, `{"disk":"/"}`. When the alert template is applied to an application group, the option selects the dimension values of the instances in the group. For more information about the option values, see `DescribeSystemEventMetaList`.
 * `escalations` - (Optional, Set) The information about the trigger condition based on the alert level. See [`escalations`](#alert_templates-escalations) below.
 
 ---

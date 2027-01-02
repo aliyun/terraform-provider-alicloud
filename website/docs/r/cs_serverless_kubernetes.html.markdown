@@ -185,7 +185,7 @@ operation_policy {
 The addons supports the following:
 
 * `name` - (Optional, String) Name of the ACK add-on. The name must match one of the names returned by [DescribeAddons](https://help.aliyun.com/document_detail/171524.html).
-* `config` - (Optional, String) The ACK add-on configurations. For more config information, see [`cs_kubernetes_addon_metadata`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_kubernetes_addon_metadata).
+* `config` - (Optional, String) The ACK add-on configurations. For more details, see [`cs_kubernetes_addon_metadata`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_kubernetes_addon_metadata).
 * `version` - (Optional, String, Available since v1.229.1) It specifies the version of the component.
 * `disabled` - (Optional, Bool) Disables the automatic installation of a component. Default is `false`.
 

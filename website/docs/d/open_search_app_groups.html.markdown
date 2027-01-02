@@ -89,7 +89,7 @@ The groups supports the following attributes:
 * `second_rank_algo_deployment_id` - (Int) Refine deployment ID.
 * `status` - (String) The status of the resource. Valid values: `producing`,`review_pending`,`config_pending`,`normal`,`frozen`.
 * `switched_time` - (Int) The Switched time.
-* `type` - (String) Application type. Valid Values: `standard`, `enhanced`.
+* `type` - (String) Application type. Valid values: `standard`, `enhanced`.
 
 ---
 

@@ -43,10 +43,11 @@ resource "alicloud_ecs_prefix_list" "default" {
 
 The following arguments are supported:
 
-* `address_family` - (Required, ForceNew, String) The IP address family. Valid values: `IPv4`,`IPv6`.
+* `address_family` - (Required, ForceNew, String) The address family of the prefix list. Valid values: `IPv4` and `IPv6`.
 * `max_entries` - (Required, ForceNew, Int) The maximum number of entries that the prefix list can contain.  Valid values: `1` to `200`.
-* `prefix_list_name` - (Required, String) The name of the prefix. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with `http://`, `https://`, `com.aliyun`, or `com.alibabacloud`. It can contain letters, digits, colons (:), underscores (_), periods (.), and hyphens (-).
+* `prefix_list_name` - (Required, String) The name of the prefix list. The name must be 2 to 128 characters in length. It must start with a letter or Chinese character and cannot start with `http://`, `https://`, `com.aliyun`, or `com.alibabacloud`. It can contain Chinese characters, letters, digits, colons (:), underscores (_), periods (.), and hyphens (-).
 * `description` - (Optional, String) The description of the prefix list. The description must be 2 to 256 characters in length and cannot start with `http://` or `https://`.
+* `resource_group_id` - (Optional, Computed, ForceNew, String, Available since v2.9.0) The ID of the resource group to which the prefix list belongs. If not specified, the default resource group is used; the API omits the value for the default resource group, so this attribute stays empty in that case. Changing this value causes the prefix list to be recreated.
 * `entry` - (Required, List) The Entry. See [`entry`](#entry) below.
 
 ---

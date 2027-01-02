@@ -82,6 +82,7 @@ The following arguments are supported:
 
 * `access_configuration_id` - (Required, ForceNew, String) The Access configuration ID.
 * `directory_id` - (Required, ForceNew, String) The ID of the Directory.
+* `origin_target_id` - (Optional, Computed, ForceNew, String, Available since v2.9.0) The ID of the cloud account to which the deployment target belongs. When omitted, the value returned by the service is stored in the state; removing the argument keeps the value already stored. Changing the configured value forces a new resource to be created. For an existing deployment, the value is returned as `OriginTargetId` by the `ListAccessConfigurationProvisionings` operation.
 * `target_id` - (Required, ForceNew, String) The ID of the target to create the resource range.
 * `target_type` - (Required, ForceNew, String) The type of the resource range target to be accessed. Valid values: `RD-Account`.
 * `status` - (Optional, Computed, String) The status of the resource. Valid values: `Provisioned`.

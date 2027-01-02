@@ -25,6 +25,7 @@ func ServicePackage() conns.ServicePackage {
 		DataSources: []conns.DataSource{
 			{TypeName: "alicloud_max_compute_quotas", Factory: NewQuotasDataSource},
 			{TypeName: "alicloud_max_compute_job", Factory: NewJobDataSource},
+			{TypeName: "alicloud_max_compute_function", Factory: NewFunctionDataSource},
 		},
 	}
 }

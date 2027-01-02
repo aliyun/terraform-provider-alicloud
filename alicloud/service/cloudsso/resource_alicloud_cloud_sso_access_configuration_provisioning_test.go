@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 func testSweepCloudSsoDirectoryAccessConfigurationProvisioning(region, directoryId string) error {
@@ -152,6 +153,120 @@ func TestAccAliCloudCloudSSOAccessConfigurationProvisioning_basic0(t *testing.T)
 		},
 	})
 }
+
+func TestAccAliCloudCloudSSOAccessConfigurationProvisioning_originTargetId(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_cloud_sso_access_configuration_provisioning.default"
+	acctest.CheckoutSupportedRegions(t, true, config.CloudSsoSupportRegions)
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudCloudSSOAccessConfigurationProvisioningOriginTargetIdMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cloudsso.NewCloudssoService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeCloudSsoAccessConfigurationProvisioning")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccconfig%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCloudSSOAccessConfigurationProvisioningBasicDependence0)
+	targetId := "${data.alicloud_resource_manager_resource_directories.default.directories.0.master_account_id}"
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"directory_id":            "${local.directory_id}",
+					"access_configuration_id": "${alicloud_cloud_sso_access_configuration.default.access_configuration_id}",
+					"target_type":             "RD-Account",
+					"target_id":               targetId,
+					"origin_target_id":        targetId,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"directory_id":            acctest.CHECKSET,
+						"access_configuration_id": acctest.CHECKSET,
+						"target_type":             "RD-Account",
+						"target_id":               acctest.CHECKSET,
+						"origin_target_id":        acctest.CHECKSET,
+					}),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"directory_id":            "${local.directory_id}",
+					"access_configuration_id": "${alicloud_cloud_sso_access_configuration.default.access_configuration_id}",
+					"target_type":             "RD-Account",
+					"target_id":               targetId,
+					"origin_target_id":        acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"origin_target_id": acctest.CHECKSET,
+					}),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status": "Provisioned",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":           "Provisioned",
+						"origin_target_id": acctest.CHECKSET,
+					}),
+				),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"origin_target_id": "1000000000000000",
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionReplace),
+					},
+				},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"origin_target_id": targetId,
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+		},
+	})
+}
+
+var AlicloudCloudSSOAccessConfigurationProvisioningOriginTargetIdMap = map[string]string{}
 
 var AlicloudCloudSSOAccessConfigurationProvisioningMap0 = map[string]string{}
 

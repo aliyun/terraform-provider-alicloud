@@ -40,6 +40,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - (String) The ID of the default workspace, which is its `WorkspaceId`.
+* `workspace_id` - (Computed, String, Available since v2.9.0) The ID of the default workspace, which is the `WorkspaceId` returned by the API and has the same value as `id`.
 * `description` - (Computed, String) The description of the default workspace.
 
   -> **NOTE:** The service assigns this read-only attribute when the default workspace is created.

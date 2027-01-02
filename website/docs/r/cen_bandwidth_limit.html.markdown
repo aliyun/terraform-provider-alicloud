@@ -73,8 +73,8 @@ resource "alicloud_cen_instance_attachment" "example2" {
 resource "alicloud_cen_bandwidth_package" "example" {
   bandwidth                  = 5
   cen_bandwidth_package_name = "tf_example"
-  geographic_region_a_id     = "Europe"
-  geographic_region_b_id     = "Asia-Pacific"
+  geographic_region_a_id     = "Asia-Pacific"
+  geographic_region_b_id     = "Europe"
 }
 
 resource "alicloud_cen_bandwidth_package_attachment" "example" {
@@ -102,6 +102,16 @@ The following arguments are supported:
 * `region_ids` - (Required, ForceNew, Set) List of the two regions to interconnect. Must be two different regions.
 * `bandwidth_limit` - (Required, Int) The bandwidth configured for the interconnected regions communication.
 
+## Attributes Reference
+
+The following attributes are exported:
+
+* `id` - ID of the resource, formatted as `<instance_id>:<region_id_1>:<region_id_2>`.
+
+  -> **NOTE:** The region_id_1 and region_id_2 are sorted lexicographically.
+* `local_region_id` - (Computed, String, Available since v2.9.0) The ID of the local region of the interconnected regions.
+* `opposite_region_id` - (Computed, String, Available since v2.9.0) The ID of the opposite region of the interconnected regions.
+
 ## Timeouts
 
 -> **NOTE:** Available since v1.48.0.
@@ -110,14 +120,6 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 * `update` - (Defaults to 10 mins) Used when activating the cen bandwidth limit when necessary during update - when changing bandwidth limit.
 * `delete` - (Defaults to 10 mins) Used when terminating the cen bandwidth limit.
-
-## Attributes Reference
-
-The following attributes are exported:
-
-* `id` - ID of the resource, formatted as `<instance_id>:<region_id_1>:<region_id_2>`.
-
-  -> **NOTE:** The region_id_1 and region_id_2 are sorted lexicographically.
 
 ## Import
 

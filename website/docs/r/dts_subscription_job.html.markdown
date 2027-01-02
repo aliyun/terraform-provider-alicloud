@@ -135,7 +135,7 @@ The following arguments were support:
 * `dts_instance_id` - (Optional, ForceNew, Computed, String) The ID of subscription instance.
 * `dts_job_name` - (Optional, String) The name of subscription task.
 * `checkpoint` - (Optional, Computed, OtherParam, String) Subscription start time in Unix timestamp format.
-* `compute_unit` - (Optional, OtherParam, Int) [ETL specifications](https://help.aliyun.com/document_detail/212324.html). The unit is the computing unit ComputeUnit (CU), 1CU=1vCPU+4 GB memory. The value range is an integer greater than or equal to 2.
+* `compute_unit` - (Optional, OtherParam, Int) [ETL specifications](https://help.aliyun.com/document_detail/212324.html). The unit is the computing unit ComputeUnit (CU), 1CU=1vCPU+4 GB memory. Supported values are integers greater than or equal to `2`.
 * `database_count` - (Optional, OtherParam, Int) The number of private customized RDS instances under PolarDB-X. The default value is 1. This parameter needs to be passed only when `source_endpoint_engine_name` equals `drds`.
 * `db_list` - (Optional, String) Subscription object, in the format of JSON strings. For detailed definitions, please refer to the description of migration, synchronization or subscription objects [document](https://help.aliyun.com/document_detail/209545.html).
 * `delay_notice` - (Optional, Bool) This parameter decides whether to monitor the delay status. Valid values: `true`, `false`.

@@ -86,7 +86,7 @@ The following arguments are supported:
 
 * `alias` - (Optional, ForceNew, String) Backup account alias. It is required when `cross_account_type` is `CROSS_ACCOUNT` and must not be set when `cross_account_type` is `CROSS_ACCOUNT_BY_RD`.
 * `cross_account_role_name` - (Optional, ForceNew, Computed, String) The name of the RAM role that the backup account authorizes the management account to manage its resources. It is required when `cross_account_type` is `CROSS_ACCOUNT` and must not be set when `cross_account_type` is `CROSS_ACCOUNT_BY_RD`.
-* `cross_account_type` - (Optional, ForceNew, Computed, String, Available since 待发布) The cross-account mode. Valid values: `CROSS_ACCOUNT` (RAM-role based) and `CROSS_ACCOUNT_BY_RD` (resource-directory based). Defaults to `CROSS_ACCOUNT`.
+* `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.295.0) The cross-account mode. Valid values: `CROSS_ACCOUNT` (RAM-role based) and `CROSS_ACCOUNT_BY_RD` (resource-directory based). Defaults to `CROSS_ACCOUNT`.
 * `cross_account_user_id` - (Required, ForceNew, Int) The uid of the backup account.
 
 ## Attributes Reference

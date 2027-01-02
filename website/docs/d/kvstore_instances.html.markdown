@@ -66,7 +66,7 @@ The instances supports the following attributes:
 * `name` - (String) It has been deprecated from provider version 1.101.0 and `db_instance_name` instead.
 * `db_instance_name` - (String) The name of the instance.
 * `charge_type` - (String) It has been deprecated from provider version 1.101.0 and `payment_type` instead.
-* `payment_type` - (String) Billing method. Valid Values: `PostPaid` for  Pay-As-You-Go and `PrePaid` for subscription.
+* `payment_type` - (String) Billing method. Valid values: `PostPaid` for  Pay-As-You-Go and `PrePaid` for subscription.
 * `expire_time` - (String) It has been deprecated from provider version 1.101.0 and `end_time` instead.
 * `end_time` - (String) Expiration time. Pay-As-You-Go instances are never expire.
 * `availability_zone` - (String) It has been deprecated from provider version 1.101.0 and `zone_id` instead.
@@ -74,7 +74,7 @@ The instances supports the following attributes:
 * `connections` - (Int) IIt has been deprecated from provider version 1.101.0 and `max_connections` instead.
 * `max_connections` - (Int) Instance connection quantity limit. Unit: count.
 * `status` - (String) Status of the instance.
-* `instance_type` - (String) Database type. Valid Values: `Memcache`, `Redis`. If no value is specified, all types are returned.
+* `instance_type` - (String) Database type. Valid values: `Memcache`, `Redis`. If no value is specified, all types are returned.
 * `instance_class`- (String) Type of the applied Tair (Redis OSS-Compatible) And Memcached (KVStore) Classic Instance. For more information, see [Instance type table](https://www.alibabacloud.com/help/en/redis/product-overview/overview-4).
 * `vpc_id` - (String) VPC ID the instance belongs to.
 * `vswitch_id` - (String) VSwitch ID the instance belongs to.

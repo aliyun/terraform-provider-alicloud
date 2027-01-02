@@ -2,6 +2,7 @@
 package kms
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -24,6 +26,20 @@ func resourceAliCloudKmsKey() *schema.Resource {
 		Read:   resourceAliCloudKmsKeyRead,
 		Update: resourceAliCloudKmsKeyUpdate,
 		Delete: resourceAliCloudKmsKeyDelete,
+		CustomizeDiff: func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+			rawConfig := d.GetRawConfig()
+			if !rawConfig.IsKnown() || rawConfig.IsNull() || !rawConfig.Type().IsObjectType() {
+				return nil
+			}
+			automatic := rawConfig.GetAttr("automatic_rotation")
+			enable := rawConfig.GetAttr("enable_automatic_rotation")
+			if automatic.IsKnown() && !automatic.IsNull() && enable.IsKnown() && !enable.IsNull() {
+				if automatic.AsString() == "Enabled" && !enable.True() || automatic.AsString() == "Disabled" && enable.True() {
+					return kmsKeyAutomaticRotationConsistencyError()
+				}
+			}
+			return validateKmsKeyRotationPlan(d, rawConfig)
+		},
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -34,10 +50,16 @@ func resourceAliCloudKmsKey() *schema.Resource {
 		},
 		Schema: map[string]*schema.Schema{
 			"automatic_rotation": {
-				Type:         schema.TypeString,
-				Optional:     true,
-				Computed:     true,
-				ValidateFunc: validators.StringInSlice([]string{"Enabled", "Disabled"}, false),
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				ValidateFunc:     validators.StringInSlice([]string{"Enabled", "Disabled"}, false),
+				DiffSuppressFunc: suppressKmsKeyDeferredRotationDiff,
+			},
+			"enable_automatic_rotation": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
 			},
 			"deletion_protection": {
 				Type:         schema.TypeString,
@@ -73,12 +95,22 @@ func resourceAliCloudKmsKey() *schema.Resource {
 				ForceNew:     true,
 				ValidateFunc: validators.StringInSlice([]string{"ENCRYPT/DECRYPT", "SIGN/VERIFY"}, false),
 			},
+			"key_storage_mechanism": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: validators.StringInSlice([]string{"HsmInternal", "HsmEncryptedDatabase"}, false),
+			},
 			"origin": {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
 				ForceNew:     true,
 				ValidateFunc: validators.StringInSlice([]string{"Aliyun_KMS", "EXTERNAL"}, false),
+			},
+			"payment_type": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"pending_window_in_days": {
 				Type:          schema.TypeInt,
@@ -103,8 +135,9 @@ func resourceAliCloudKmsKey() *schema.Resource {
 				ValidateFunc: validators.StringInSlice([]string{"SOFTWARE", "HSM"}, false),
 			},
 			"rotation_interval": {
-				Type:     schema.TypeString,
-				Optional: true,
+				Type:             schema.TypeString,
+				Optional:         true,
+				DiffSuppressFunc: suppressKmsKeyDisabledRotationIntervalDiff,
 			},
 			"status": {
 				Type:          schema.TypeString,
@@ -173,6 +206,9 @@ func resourceAliCloudKmsKey() *schema.Resource {
 func resourceAliCloudKmsKeyCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
+	if err := validateKmsKeyRotationRequest(d); err != nil {
+		return err
+	}
 
 	action := "CreateKey"
 	var request map[string]interface{}
@@ -202,11 +238,16 @@ func resourceAliCloudKmsKeyCreate(d *schema.ResourceData, meta interface{}) erro
 	if v, ok := d.GetOk("policy"); ok {
 		request["Policy"] = v
 	}
-	if v, ok := d.GetOk("automatic_rotation"); ok {
-		request["EnableAutomaticRotation"] = convertKmsKeyAutomaticRotationRequest(v.(string))
+	if v, ok, err := kmsKeyAutomaticRotationRequest(d); err != nil {
+		return err
+	} else if ok {
+		request["EnableAutomaticRotation"] = v
 	}
 	if v, ok := d.GetOk("dkms_instance_id"); ok {
 		request["DKMSInstanceId"] = v
+	}
+	if v, ok := d.GetOk("key_storage_mechanism"); ok {
+		request["KeyStorageMechanism"] = v
 	}
 
 	if v, ok := d.GetOk("tags"); ok {
@@ -262,6 +303,8 @@ func resourceAliCloudKmsKeyRead(d *schema.ResourceData, meta interface{}) error 
 
 	if objectRaw["AutomaticRotation"] != nil {
 		d.Set("automatic_rotation", objectRaw["AutomaticRotation"])
+		keyState, _ := objectRaw["KeyState"].(string)
+		d.Set("enable_automatic_rotation", kmsKeyAutomaticRotationState(d, objectRaw["AutomaticRotation"].(string), keyState))
 	}
 	if objectRaw["DeletionProtection"] != nil {
 		d.Set("deletion_protection", objectRaw["DeletionProtection"])
@@ -295,6 +338,7 @@ func resourceAliCloudKmsKeyRead(d *schema.ResourceData, meta interface{}) error 
 	if objectRaw["Origin"] != nil {
 		d.Set("origin", objectRaw["Origin"])
 	}
+	d.Set("payment_type", "PayAsYouGo")
 	if objectRaw["ProtectionLevel"] != nil {
 		d.Set("protection_level", objectRaw["ProtectionLevel"])
 	}
@@ -339,6 +383,9 @@ func resourceAliCloudKmsKeyRead(d *schema.ResourceData, meta interface{}) error 
 
 func resourceAliCloudKmsKeyUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
+	if err := validateKmsKeyRotationRequest(d); err != nil {
+		return err
+	}
 	kmsServiceV2 := KmsServiceV2{client}
 
 	var request map[string]interface{}
@@ -478,21 +525,41 @@ func resourceAliCloudKmsKeyUpdate(d *schema.ResourceData, meta interface{}) erro
 	query = make(map[string]interface{})
 	request["KeyId"] = d.Id()
 
-	if !d.IsNewResource() && d.HasChange("automatic_rotation") {
+	rotationConfigDeclared := kmsKeyRotationConfigDeclared(d)
+	if !d.IsNewResource() && rotationConfigDeclared && (d.HasChange("automatic_rotation") || d.HasChange("enable_automatic_rotation")) {
 		update = true
 	}
-	if v, ok := d.GetOk("automatic_rotation"); ok {
-		request["EnableAutomaticRotation"] = convertKmsKeyAutomaticRotationRequest(v)
+	if v, ok, err := kmsKeyAutomaticRotationRequest(d); err != nil {
+		return err
+	} else if ok && (d.IsNewResource() || rotationConfigDeclared) {
+		request["EnableAutomaticRotation"] = v
 	}
 
-	if !d.IsNewResource() && d.HasChange("rotation_interval") {
+	if !d.IsNewResource() && rotationConfigDeclared && d.HasChange("rotation_interval") {
 		update = true
 	}
-	if v, ok := d.GetOk("rotation_interval"); ok {
-		request["RotationInterval"] = v
+	if enabled, _ := request["EnableAutomaticRotation"].(bool); enabled {
+		if v, ok := d.GetOk("rotation_interval"); ok {
+			request["RotationInterval"] = v
+		}
+	}
+	previousStatus, _ := d.GetChange("status")
+	previousAutomaticRotation, _ := d.GetChange("automatic_rotation")
+	desiredRotation, _ := request["EnableAutomaticRotation"].(bool)
+	if rotationConfigDeclared && statusTarget == "Enabled" && previousStatus == "Disabled" && (previousAutomaticRotation == "Suspended" && !desiredRotation || previousAutomaticRotation == "Disabled" && desiredRotation || kmsKeyAutomaticRotationConfigured(d)) {
+		update = true
+	}
+	if kmsKeyEffectiveStatus(d) == "Disabled" {
+		update = false
+	}
+	if update && request["EnableAutomaticRotation"] == nil {
+		return fmt.Errorf("automatic_rotation must be configured when updating automatic rotation")
 	}
 
 	if update {
+		if enabled, _ := request["EnableAutomaticRotation"].(bool); enabled && request["RotationInterval"] == nil {
+			return fmt.Errorf("rotation_interval must be configured when automatic rotation is enabled")
+		}
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Kms", "2016-01-20", action, query, request, true)
@@ -528,6 +595,9 @@ func resourceAliCloudKmsKeyUpdate(d *schema.ResourceData, meta interface{}) erro
 	}
 	if v, ok := d.GetOk("deletion_protection"); ok {
 		request["EnableDeletionProtection"] = convertKmsKeyDeletionProtectionRequest(v)
+	}
+	if v, ok := d.GetOk("dkms_instance_id"); ok {
+		request["KmsInstanceId"] = v
 	}
 
 	if update {
@@ -631,6 +701,267 @@ func resourceAliCloudKmsKeyDelete(d *schema.ResourceData, meta interface{}) erro
 	}
 
 	return nil
+}
+
+func kmsKeyAutomaticRotationRequest(d *schema.ResourceData) (interface{}, bool, error) {
+	rawConfig := d.GetRawConfig()
+	if rawConfig.IsKnown() && !rawConfig.IsNull() && rawConfig.Type().IsObjectType() {
+		if rawConfig.Type().HasAttribute("enable_automatic_rotation") {
+			value := rawConfig.GetAttr("enable_automatic_rotation")
+			if value.IsKnown() && !value.IsNull() && rawConfig.Type().HasAttribute("automatic_rotation") {
+				automatic := rawConfig.GetAttr("automatic_rotation")
+				if automatic.IsKnown() && !automatic.IsNull() && automatic.AsString() == "Enabled" && !value.True() || automatic.IsKnown() && !automatic.IsNull() && automatic.AsString() == "Disabled" && value.True() {
+					return nil, false, kmsKeyAutomaticRotationConsistencyError()
+				}
+			}
+			if value.IsKnown() && !value.IsNull() {
+				return d.Get("enable_automatic_rotation"), true, nil
+			}
+		}
+		if rawConfig.Type().HasAttribute("automatic_rotation") {
+			value := rawConfig.GetAttr("automatic_rotation")
+			if value.IsKnown() && !value.IsNull() {
+				return convertKmsKeyAutomaticRotationRequest(value.AsString()), true, nil
+			}
+		}
+	}
+	if !d.IsNewResource() && (d.Get("automatic_rotation").(string) == "Suspended" || d.Get("automatic_rotation").(string) == "Disabled") {
+		return kmsKeyLegacyRotationBoolean(d, d.Get("automatic_rotation").(string)), true, nil
+	}
+	if v, ok := d.GetOk("automatic_rotation"); ok {
+		return convertKmsKeyAutomaticRotationRequest(v), true, nil
+	}
+	if !d.IsNewResource() {
+		return d.Get("enable_automatic_rotation"), true, nil
+	}
+	return false, false, nil
+}
+
+func kmsKeyAutomaticRotationState(d *schema.ResourceData, automaticRotation, keyState string) bool {
+	if keyState != "Disabled" {
+		return automaticRotation == "Enabled"
+	}
+	rawConfig := d.GetRawConfig()
+	if rawConfig.IsKnown() && !rawConfig.IsNull() && rawConfig.Type().IsObjectType() && rawConfig.Type().HasAttribute("enable_automatic_rotation") {
+		value := rawConfig.GetAttr("enable_automatic_rotation")
+		if value.IsKnown() && !value.IsNull() {
+			return value.True()
+		}
+	}
+	return kmsKeyLegacyRotationBoolean(d, automaticRotation)
+}
+
+func kmsKeyLegacyRotationBoolean(d *schema.ResourceData, automaticRotation string) bool {
+	rawState := d.GetRawState()
+	if rawState.IsKnown() && !rawState.IsNull() && rawState.Type().IsObjectType() && rawState.Type().HasAttribute("enable_automatic_rotation") {
+		value := rawState.GetAttr("enable_automatic_rotation")
+		if value.IsKnown() && !value.IsNull() {
+			return value.True()
+		}
+	}
+	return automaticRotation == "Suspended"
+}
+
+func kmsKeyAutomaticRotationConfigured(d *schema.ResourceData) bool {
+	rawConfig := d.GetRawConfig()
+	if !rawConfig.IsKnown() || rawConfig.IsNull() || !rawConfig.Type().IsObjectType() {
+		return false
+	}
+	for _, key := range []string{"enable_automatic_rotation", "automatic_rotation"} {
+		if rawConfig.Type().HasAttribute(key) {
+			value := rawConfig.GetAttr(key)
+			if value.IsKnown() && !value.IsNull() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func kmsKeyRotationConfigDeclared(d *schema.ResourceData) bool {
+	rawConfig := d.GetRawConfig()
+	if !rawConfig.IsKnown() || rawConfig.IsNull() || !rawConfig.Type().IsObjectType() {
+		return true
+	}
+	for _, key := range []string{"enable_automatic_rotation", "automatic_rotation", "rotation_interval"} {
+		if rawConfig.Type().HasAttribute(key) && !rawConfig.GetAttr(key).IsNull() {
+			return true
+		}
+	}
+	return false
+}
+
+func suppressKmsKeyDeferredRotationDiff(_, old, new string, d *schema.ResourceData) bool {
+	if new != "Enabled" && new != "Disabled" {
+		return false
+	}
+	return old == "Suspended" || d != nil && kmsKeyEffectiveStatus(d) == "Disabled"
+}
+
+func suppressKmsKeyDisabledRotationIntervalDiff(_, _, _ string, d *schema.ResourceData) bool {
+	if d == nil || d.Id() == "" {
+		return false
+	}
+	if !kmsKeyRotationConfigDeclared(d) {
+		return true
+	}
+	for _, key := range []string{"status", "key_state", "is_enabled"} {
+		if !kmsKeyPlanValueKnown(d, key) {
+			return false
+		}
+	}
+	if kmsKeyEffectiveStatus(d) == "Disabled" {
+		return true
+	}
+	for _, key := range []string{"enable_automatic_rotation", "automatic_rotation"} {
+		if !kmsKeyPlanValueKnown(d, key) {
+			return false
+		}
+	}
+	value, ok, err := kmsKeyAutomaticRotationRequest(d)
+	if err != nil || !ok {
+		return false
+	}
+	enabled, ok := value.(bool)
+	return ok && !enabled
+}
+
+func kmsKeyEffectiveStatus(d *schema.ResourceData) string {
+	rawConfig := d.GetRawConfig()
+	if rawConfig.IsKnown() && !rawConfig.IsNull() && rawConfig.Type().IsObjectType() {
+		for _, key := range []string{"status", "key_state"} {
+			if rawConfig.Type().HasAttribute(key) {
+				value := rawConfig.GetAttr(key)
+				if value.IsKnown() && !value.IsNull() {
+					return value.AsString()
+				}
+			}
+		}
+		if rawConfig.Type().HasAttribute("is_enabled") {
+			value := rawConfig.GetAttr("is_enabled")
+			if value.IsKnown() && !value.IsNull() {
+				return convertKmsKeyIsEnabledRequest(value.True())
+			}
+		}
+	}
+	if value, ok := d.GetOk("status"); ok {
+		return value.(string)
+	}
+	if value, ok := d.GetOk("key_state"); ok {
+		return value.(string)
+	}
+	return convertKmsKeyIsEnabledRequest(d.Get("is_enabled"))
+}
+
+func kmsKeyPlanValueKnown(d *schema.ResourceData, key string) bool {
+	rawConfig := d.GetRawConfig()
+	if !rawConfig.IsKnown() || rawConfig.IsNull() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute(key) {
+		return true
+	}
+	return rawConfig.GetAttr(key).IsKnown()
+}
+
+func validateKmsKeyRotationPlan(d *schema.ResourceDiff, rawConfig cty.Value) error {
+	enabled := false
+	enabledKnown := false
+	for _, key := range []string{"enable_automatic_rotation", "automatic_rotation"} {
+		value := rawConfig.GetAttr(key)
+		if value.IsKnown() && !value.IsNull() {
+			if key == "enable_automatic_rotation" {
+				enabled = value.True()
+			} else {
+				enabled = value.AsString() == "Enabled"
+			}
+			enabledKnown = true
+		}
+	}
+	if !enabledKnown || !enabled {
+		return nil
+	}
+	keySpec := rawConfig.GetAttr("key_spec")
+	if keySpec.IsKnown() && !keySpec.IsNull() {
+		switch keySpec.AsString() {
+		case "Aliyun_AES_256", "Aliyun_AES_128", "Aliyun_AES_192", "Aliyun_SM4":
+		default:
+			return fmt.Errorf("automatic rotation is not supported for asymmetric key_spec %s", keySpec.AsString())
+		}
+	}
+	origin := rawConfig.GetAttr("origin")
+	if origin.IsKnown() && !origin.IsNull() && origin.AsString() == "EXTERNAL" {
+		return fmt.Errorf("automatic rotation is not supported when origin is EXTERNAL")
+	}
+	storage := rawConfig.GetAttr("key_storage_mechanism")
+	if storage.IsKnown() && !storage.IsNull() && storage.AsString() == "HsmInternal" {
+		return fmt.Errorf("automatic rotation is not supported when key_storage_mechanism is HsmInternal")
+	}
+	if d.Id() != "" && kmsKeyPlanRequiresReplace(d) {
+		interval := rawConfig.GetAttr("rotation_interval")
+		if interval.IsKnown() && (interval.IsNull() || interval.AsString() == "") {
+			return fmt.Errorf("rotation_interval must be configured when automatic rotation is enabled")
+		}
+		return nil
+	}
+	if d.Id() != "" && kmsKeyPlanEffectiveStatus(d, rawConfig) == "Disabled" {
+		return nil
+	}
+	interval := rawConfig.GetAttr("rotation_interval")
+	if !interval.IsKnown() {
+		return nil
+	}
+	if d.Get("rotation_interval").(string) == "" {
+		return fmt.Errorf("rotation_interval must be configured when automatic rotation is enabled")
+	}
+	return nil
+}
+
+var kmsKeyForceNewAttributes = []string{"dkms_instance_id", "key_spec", "key_usage", "key_storage_mechanism", "origin", "protection_level"}
+
+func kmsKeyPlanRequiresReplace(d *schema.ResourceDiff) bool {
+	return d.HasChanges(kmsKeyForceNewAttributes...)
+}
+
+func kmsKeyPlanEffectiveStatus(d *schema.ResourceDiff, rawConfig cty.Value) string {
+	if rawConfig.IsKnown() && !rawConfig.IsNull() && rawConfig.Type().IsObjectType() {
+		for _, key := range []string{"status", "key_state"} {
+			if rawConfig.Type().HasAttribute(key) {
+				value := rawConfig.GetAttr(key)
+				if value.IsKnown() && !value.IsNull() {
+					return value.AsString()
+				}
+			}
+		}
+		if rawConfig.Type().HasAttribute("is_enabled") {
+			value := rawConfig.GetAttr("is_enabled")
+			if value.IsKnown() && !value.IsNull() {
+				return convertKmsKeyIsEnabledRequest(value.True())
+			}
+		}
+	}
+	if value, ok := d.GetOk("status"); ok {
+		return value.(string)
+	}
+	if value, ok := d.GetOk("key_state"); ok {
+		return value.(string)
+	}
+	return convertKmsKeyIsEnabledRequest(d.Get("is_enabled"))
+}
+
+func validateKmsKeyRotationRequest(d *schema.ResourceData) error {
+	if !kmsKeyRotationConfigDeclared(d) {
+		return nil
+	}
+	enabled, ok, err := kmsKeyAutomaticRotationRequest(d)
+	if err != nil {
+		return err
+	}
+	if ok && enabled.(bool) && (d.IsNewResource() || kmsKeyEffectiveStatus(d) != "Disabled") && d.Get("rotation_interval").(string) == "" {
+		return fmt.Errorf("rotation_interval must be configured when automatic rotation is enabled")
+	}
+	return nil
+}
+
+func kmsKeyAutomaticRotationConsistencyError() error {
+	return fmt.Errorf("automatic_rotation and enable_automatic_rotation must have consistent values: Enabled with true, or Disabled with false")
 }
 
 func convertKmsKeyAutomaticRotationRequest(source interface{}) interface{} {

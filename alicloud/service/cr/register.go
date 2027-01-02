@@ -55,5 +55,11 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewAuthorizationTokenEphemeralResource,
 			},
 		},
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_cr_private_link_endpoint_service", Factory: NewPrivateLinkEndpointServiceResource},
+		},
+		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_cr_private_link_endpoint_services", Factory: NewPrivateLinkEndpointServicesDataSource},
+		},
 	}
 }

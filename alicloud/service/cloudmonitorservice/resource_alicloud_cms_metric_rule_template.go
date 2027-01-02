@@ -1,8 +1,11 @@
 package cloudmonitorservice
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
@@ -15,7 +18,7 @@ import (
 )
 
 func resourceAliCloudCmsMetricRuleTemplate() *schema.Resource {
-	return &schema.Resource{
+	resource := &schema.Resource{
 		Create: resourceAliCloudCmsMetricRuleTemplateCreate,
 		Read:   resourceAliCloudCmsMetricRuleTemplateRead,
 		Update: resourceAliCloudCmsMetricRuleTemplateUpdate,
@@ -92,6 +95,20 @@ func resourceAliCloudCmsMetricRuleTemplate() *schema.Resource {
 						"webhook": {
 							Type:     schema.TypeString,
 							Optional: true,
+						},
+						"period": {
+							Type:     schema.TypeInt,
+							Optional: true,
+						},
+						"selector": {
+							Type:     schema.TypeString,
+							Optional: true,
+							DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+								if old == "" || new == "" {
+									return false
+								}
+								return canonicalCmsMetricRuleTemplateSelector(old) == canonicalCmsMetricRuleTemplateSelector(new)
+							},
 						},
 						// lintignore: S018
 						"escalations": {
@@ -190,6 +207,14 @@ func resourceAliCloudCmsMetricRuleTemplate() *schema.Resource {
 			},
 		},
 	}
+
+	alertTemplates := resource.Schema["alert_templates"]
+	alertTemplateResource := alertTemplates.Elem.(*schema.Resource)
+	alertTemplates.Set = func(v interface{}) int {
+		return hashCmsMetricRuleTemplateAlertTemplate(v, alertTemplateResource)
+	}
+
+	return resource
 }
 
 func resourceAliCloudCmsMetricRuleTemplateCreate(d *schema.ResourceData, meta interface{}) error {
@@ -210,12 +235,23 @@ func resourceAliCloudCmsMetricRuleTemplateCreate(d *schema.ResourceData, meta in
 		for _, alertTemplates := range v.(*schema.Set).List() {
 			alertTemplatesMap := map[string]interface{}{}
 			alertTemplatesArg := alertTemplates.(map[string]interface{})
+			if isEmptyCmsMetricRuleTemplateEntry(alertTemplatesArg) {
+				continue
+			}
 
 			alertTemplatesMap["RuleName"] = alertTemplatesArg["rule_name"]
 			alertTemplatesMap["MetricName"] = alertTemplatesArg["metric_name"]
 			alertTemplatesMap["Namespace"] = alertTemplatesArg["namespace"]
 			alertTemplatesMap["Category"] = alertTemplatesArg["category"]
 			alertTemplatesMap["Webhook"] = alertTemplatesArg["webhook"]
+
+			if period, ok := alertTemplatesArg["period"]; ok && period.(int) > 0 {
+				alertTemplatesMap["Period"] = period
+			}
+
+			if selector, ok := alertTemplatesArg["selector"]; ok && selector.(string) != "" {
+				alertTemplatesMap["Selector"] = selector
+			}
 
 			if escalations, ok := alertTemplatesArg["escalations"]; ok {
 				escalationsMap := map[string]interface{}{}
@@ -244,7 +280,9 @@ func resourceAliCloudCmsMetricRuleTemplateCreate(d *schema.ResourceData, meta in
 							}
 						}
 
-						escalationsMap["Critical"] = criticalMap
+						if len(criticalMap) > 0 {
+							escalationsMap["Critical"] = criticalMap
+						}
 					}
 
 					if info, ok := escalationsArg["info"]; ok {
@@ -269,7 +307,9 @@ func resourceAliCloudCmsMetricRuleTemplateCreate(d *schema.ResourceData, meta in
 							}
 						}
 
-						escalationsMap["Info"] = infoMap
+						if len(infoMap) > 0 {
+							escalationsMap["Info"] = infoMap
+						}
 					}
 
 					if warn, ok := escalationsArg["warn"]; ok {
@@ -294,11 +334,15 @@ func resourceAliCloudCmsMetricRuleTemplateCreate(d *schema.ResourceData, meta in
 							}
 						}
 
-						escalationsMap["Warn"] = warnMap
+						if len(warnMap) > 0 {
+							escalationsMap["Warn"] = warnMap
+						}
 					}
 				}
 
-				alertTemplatesMap["Escalations"] = escalationsMap
+				if len(escalationsMap) > 0 {
+					alertTemplatesMap["Escalations"] = escalationsMap
+				}
 			}
 
 			alertTemplatesMaps = append(alertTemplatesMaps, alertTemplatesMap)
@@ -352,6 +396,17 @@ func resourceAliCloudCmsMetricRuleTemplateRead(d *schema.ResourceData, meta inte
 	d.Set("description", object["Description"])
 	d.Set("rest_version", object["RestVersion"])
 
+	// DescribeMetricRuleTemplateAttribute does not return Period, so keep the configured value from state.
+	configuredPeriods := make(map[string]int)
+	if v, ok := d.GetOk("alert_templates"); ok {
+		for _, alertTemplates := range v.(*schema.Set).List() {
+			alertTemplatesArg := alertTemplates.(map[string]interface{})
+			if period, ok := alertTemplatesArg["period"].(int); ok && period > 0 {
+				configuredPeriods[alertTemplateLookupKey(alertTemplatesArg["rule_name"], alertTemplatesArg["metric_name"], alertTemplatesArg["namespace"], alertTemplatesArg["category"])] = period
+			}
+		}
+	}
+
 	if alertTemplates, ok := object["AlertTemplates"]; ok {
 		if alertTemplateList, ok := alertTemplates.(map[string]interface{})["AlertTemplate"]; ok {
 			alertTemplateMaps := make([]map[string]interface{}, 0)
@@ -378,6 +433,10 @@ func resourceAliCloudCmsMetricRuleTemplateRead(d *schema.ResourceData, meta inte
 				if webhook, ok := alertTemplateArg["Webhook"]; ok {
 					alertTemplateMap["webhook"] = webhook
 				}
+
+				selectorValue, _ := flattenCmsMetricRuleTemplateSelector(alertTemplateArg["Selector"])
+				alertTemplateMap["selector"] = selectorValue
+				alertTemplateMap["period"] = configuredPeriods[alertTemplateLookupKey(alertTemplateArg["RuleName"], alertTemplateArg["MetricName"], alertTemplateArg["Namespace"], alertTemplateArg["Category"])]
 
 				if escalations, ok := alertTemplateArg["Escalations"]; ok {
 					escalationsMaps := make([]map[string]interface{}, 0)
@@ -470,7 +529,9 @@ func resourceAliCloudCmsMetricRuleTemplateRead(d *schema.ResourceData, meta inte
 				alertTemplateMaps = append(alertTemplateMaps, alertTemplateMap)
 			}
 
-			d.Set("alert_templates", alertTemplateMaps)
+			if err := d.Set("alert_templates", alertTemplateMaps); err != nil {
+				return errs.WrapError(err)
+			}
 		}
 	}
 
@@ -504,12 +565,23 @@ func resourceAliCloudCmsMetricRuleTemplateUpdate(d *schema.ResourceData, meta in
 		for _, alertTemplates := range v.(*schema.Set).List() {
 			alertTemplatesMap := map[string]interface{}{}
 			alertTemplatesArg := alertTemplates.(map[string]interface{})
+			if isEmptyCmsMetricRuleTemplateEntry(alertTemplatesArg) {
+				continue
+			}
 
 			alertTemplatesMap["RuleName"] = alertTemplatesArg["rule_name"]
 			alertTemplatesMap["MetricName"] = alertTemplatesArg["metric_name"]
 			alertTemplatesMap["Namespace"] = alertTemplatesArg["namespace"]
 			alertTemplatesMap["Category"] = alertTemplatesArg["category"]
 			alertTemplatesMap["Webhook"] = alertTemplatesArg["webhook"]
+
+			if period, ok := alertTemplatesArg["period"]; ok && period.(int) > 0 {
+				alertTemplatesMap["Period"] = period
+			}
+
+			if selector, ok := alertTemplatesArg["selector"]; ok && selector.(string) != "" {
+				alertTemplatesMap["Selector"] = selector
+			}
 
 			if escalations, ok := alertTemplatesArg["escalations"]; ok {
 				escalationsMap := map[string]interface{}{}
@@ -538,7 +610,9 @@ func resourceAliCloudCmsMetricRuleTemplateUpdate(d *schema.ResourceData, meta in
 							}
 						}
 
-						escalationsMap["Critical"] = criticalMap
+						if len(criticalMap) > 0 {
+							escalationsMap["Critical"] = criticalMap
+						}
 					}
 
 					if info, ok := escalationsArg["info"]; ok {
@@ -563,7 +637,9 @@ func resourceAliCloudCmsMetricRuleTemplateUpdate(d *schema.ResourceData, meta in
 							}
 						}
 
-						escalationsMap["Info"] = infoMap
+						if len(infoMap) > 0 {
+							escalationsMap["Info"] = infoMap
+						}
 					}
 
 					if warn, ok := escalationsArg["warn"]; ok {
@@ -588,11 +664,15 @@ func resourceAliCloudCmsMetricRuleTemplateUpdate(d *schema.ResourceData, meta in
 							}
 						}
 
-						escalationsMap["Warn"] = warnMap
+						if len(warnMap) > 0 {
+							escalationsMap["Warn"] = warnMap
+						}
 					}
 				}
 
-				alertTemplatesMap["Escalations"] = escalationsMap
+				if len(escalationsMap) > 0 {
+					alertTemplatesMap["Escalations"] = escalationsMap
+				}
 			}
 
 			alertTemplatesMaps = append(alertTemplatesMaps, alertTemplatesMap)
@@ -761,4 +841,86 @@ func resourceAliCloudCmsMetricRuleTemplateDelete(d *schema.ResourceData, meta in
 	}
 
 	return nil
+}
+
+func alertTemplateLookupKey(ruleName, metricName, namespace, category interface{}) string {
+	return fmt.Sprintf("%v\x00%v\x00%v\x00%v", ruleName, metricName, namespace, category)
+}
+
+// hashCmsMetricRuleTemplateAlertTemplate hashes selector by its canonical JSON
+// form because DescribeMetricRuleTemplateAttribute returns Selector as a JSON
+// object whose key order and whitespace differ from the configured string.
+func hashCmsMetricRuleTemplateAlertTemplate(v interface{}, resource *schema.Resource) int {
+	element, ok := v.(map[string]interface{})
+	if !ok {
+		return schema.HashString(fmt.Sprintf("%v", v))
+	}
+	normalized := make(map[string]interface{}, len(element))
+	for key, value := range element {
+		normalized[key] = value
+	}
+	if selector, ok := normalized["selector"].(string); ok {
+		normalized["selector"] = canonicalCmsMetricRuleTemplateSelector(selector)
+	}
+	return schema.HashResource(resource)(normalized)
+}
+
+func canonicalCmsMetricRuleTemplateSelector(value string) string {
+	if value == "" {
+		return value
+	}
+	decoder := json.NewDecoder(strings.NewReader(value))
+	decoder.UseNumber()
+	var parsed interface{}
+	if err := decoder.Decode(&parsed); err != nil {
+		return value
+	}
+	var trailing interface{}
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		return value
+	}
+	canonical, err := json.Marshal(parsed)
+	if err != nil {
+		return value
+	}
+	switch string(canonical) {
+	case "{}", "[]", "null", `""`:
+		return ""
+	}
+	return string(canonical)
+}
+
+func flattenCmsMetricRuleTemplateSelector(value interface{}) (string, bool) {
+	if value == nil {
+		return "", false
+	}
+	raw, ok := value.(string)
+	if !ok {
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return "", false
+		}
+		raw = string(encoded)
+	}
+	return canonicalCmsMetricRuleTemplateSelector(raw), true
+}
+
+// isEmptyCmsMetricRuleTemplateEntry drops the all-empty placeholder element the
+// SDK set diff can surface for a replaced alert_templates entry.
+func isEmptyCmsMetricRuleTemplateEntry(element map[string]interface{}) bool {
+	for _, key := range []string{"rule_name", "metric_name", "namespace", "category", "webhook"} {
+		if value, ok := element[key].(string); ok && value != "" {
+			return false
+		}
+	}
+	if escalations, ok := element["escalations"].(*schema.Set); ok && escalations.Len() > 0 {
+		return false
+	}
+	if period, ok := element["period"].(int); ok && period > 0 {
+		return false
+	}
+	if selector, ok := element["selector"].(string); ok && selector != "" {
+		return false
+	}
+	return true
 }

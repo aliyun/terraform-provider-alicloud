@@ -151,12 +151,12 @@ The rules supports the following attributes:
 * `labels` - (Map) Labels.
 * `notify_config` - Unified notification configuration.
 * `notify_strategy_id` - (String) Notification policy ID (read-only, derived).
-* `observe_resource_config` - (List, Available since 待发布) Observed resource configuration. See [`observe_resource_config`](#rules-observe_resource_config) below.
+* `observe_resource_config` - (List, Available since v1.295.0) Observed resource configuration. See [`observe_resource_config`](#rules-observe_resource_config) below.
 * `observe_resource_global_scope` - (Bool) Indicates whether the rule applies to all resources of this resource type (read-only, derived).
 * `observe_resource_type` - (String) Observable resource type (read-only, derived).
 * `partition_key` - (String) The partition key.
 * `query_config` - (List) Unified query configuration. See [`query_config`](#rules-query_config) below.
-* `rca_config` - (List, Available since 待发布) Root-cause analysis configuration. See [`rca_config`](#rules-rca_config) below.
+* `rca_config` - (List, Available since v1.295.0) Root-cause analysis configuration. See [`rca_config`](#rules-rca_config) below.
 * `schedule_config` - Unified scheduling configuration.
 * `severity_levels` - (String) The severity levels covered by this rule, separated by commas (read-only derived).
 * `status` - (String) Alert status (read-only).
@@ -187,35 +187,35 @@ The arms_integration_config supports the following attributes:
 
 The condition_config supports the following attributes:
 
-* `abs_deviation` - (Float, Available since 待发布) Minimum absolute deviation for a dynamic baseline condition.
+* `abs_deviation` - (Float, Available since v1.295.0) Minimum absolute deviation for a dynamic baseline condition.
 * `aggregate` - (String) Aggregation function used by an APM simple condition.
-* `baseline_period` - (String, Available since 待发布) Dynamic baseline period.
+* `baseline_period` - (String, Available since v1.295.0) Dynamic baseline period.
 * `compare_list` - Comparison condition list (type=APM_COMPOSITE).
 * `composite_escalation` - The multi-metric composite trigger configuration.
 * `duration_secs` - (Int) Duration in seconds.
-* `enable_severity_suppression` - (Bool, Available since 待发布) Whether highest-severity suppression is enabled for a UModel metric-set multi or Prometheus multi condition.
+* `enable_severity_suppression` - (Bool, Available since v1.295.0) Whether highest-severity suppression is enabled for a UModel metric-set multi or Prometheus multi condition.
 * `escalation_type` - (String) The escalation policy type for a Cloud Monitoring condition.
 * `express_escalation` - Expression trigger configuration.
 * `legacy_raw` - (String) The original V1 condition JSON string returned when `type = "UNKNOWN_CONDITION"` and parsing fails.
 * `legacy_type` - (String) Returned when `type = "UNKNOWN_CONDITION"`, indicating that this rule cannot be edited through the new API.
-* `alert_count` - (Int, Available since 待发布) Consecutive SLS trigger count.
-* `count_operator` - (String, Available since 待发布) Log count comparison operator.
-* `count_threshold` - (Int, Available since 待发布) Log count threshold.
-* `match_field` - (String, Available since 待发布) Log match field.
-* `match_operator` - (String, Available since 待发布) Log match operator.
-* `match_value` - (String, Available since 待发布) Log match value.
-* `no_data_alert_level` - (String, Available since 待发布) SLS no-data alert level.
-* `no_data_alert_severity` - (String, Available since 待发布) Prometheus no-data alert severity.
-* `no_data_append_value` - (Float, Available since 待发布) APM no-data append value.
-* `no_data_duration_secs` - (Int, Available since 待发布) Reserved no-data duration.
+* `alert_count` - (Int, Available since v1.295.0) Consecutive SLS trigger count.
+* `count_operator` - (String, Available since v1.295.0) Log count comparison operator.
+* `count_threshold` - (Int, Available since v1.295.0) Log count threshold.
+* `match_field` - (String, Available since v1.295.0) Log match field.
+* `match_operator` - (String, Available since v1.295.0) Log match operator.
+* `match_value` - (String, Available since v1.295.0) Log match value.
+* `no_data_alert_level` - (String, Available since v1.295.0) SLS no-data alert level.
+* `no_data_alert_severity` - (String, Available since v1.295.0) Prometheus no-data alert severity.
+* `no_data_append_value` - (Float, Available since v1.295.0) APM no-data append value.
+* `no_data_duration_secs` - (Int, Available since v1.295.0) Reserved no-data duration.
 * `no_data_policy` - (String) No-data processing policy.
-* `triggers` - (List, Available since 待发布) Trigger cases for SLS, UModel metric-set multi, and Prometheus multi conditions. See [`triggers`](#rules-condition_config-triggers) below.
-* `max` - (Float, Available since 待发布) Upper range bound for a UModel metric-set range condition.
-* `min` - (Float, Available since 待发布) Lower range bound for a UModel metric-set range condition.
+* `triggers` - (List, Available since v1.295.0) Trigger cases for SLS, UModel metric-set multi, and Prometheus multi conditions. See [`triggers`](#rules-condition_config-triggers) below.
+* `max` - (Float, Available since v1.295.0) Upper range bound for a UModel metric-set range condition.
+* `min` - (Float, Available since v1.295.0) Lower range bound for a UModel metric-set range condition.
 * `operator` - (String) The comparison operator.
 * `prometheus` - The PromQL trigger configuration.
 * `relation` - (String) The logical relationship between conditions in an APM composite condition.
-* `sensitivity` - (String, Available since 待发布) Dynamic baseline sensitivity.
+* `sensitivity` - (String, Available since v1.295.0) Dynamic baseline sensitivity.
 * `severity` - (String) The severity level.
 * `simple_escalation` - Single-metric trigger configuration (Required when type=CLOUD_MONITORING and escalationType=simple).
 * `threshold` - (Float) Comparison threshold.
@@ -318,23 +318,23 @@ The threshold_list supports the following attributes:
 
 The triggers supports the following attributes:
 
-* `expression_type` - (String, Available since 待发布) Multi-condition expression model: `SIMPLE` or `COMPOSITE`.
-* `query_name` - (String, Available since 待发布) Referenced query name for a multi `SIMPLE` trigger.
-* `operator` - (String, Available since 待发布) Trigger comparison or SLS operation type.
-* `threshold` - (Float, Available since 待发布) Numeric threshold for a multi `SIMPLE` trigger.
-* `min` - (Float, Available since 待发布) Lower range bound for a multi `SIMPLE` trigger.
-* `max` - (Float, Available since 待发布) Upper range bound for a multi `SIMPLE` trigger.
-* `logic_operator` - (String, Available since 待发布) Logical operator for a multi `COMPOSITE` trigger.
-* `conditions` - (List, Available since 待发布) Child conditions for a multi `COMPOSITE` trigger. See [`conditions`](#rules-condition_config-triggers-conditions) below.
-* `condition` - (String, Available since 待发布) SLS match expression.
-* `count_condition` - (String, Available since 待发布) Count match expression used by SLS trigger cases.
-* `match_field` - (String, Available since 待发布) Deprecated SLS match field returned for compatibility.
-* `match_operator` - (String, Available since 待发布) Deprecated SLS match operator returned for compatibility.
-* `match_value` - (String, Available since 待发布) Deprecated SLS match value returned for compatibility.
-* `count_operator` - (String, Available since 待发布) Deprecated SLS count comparison operator returned for compatibility.
-* `count_threshold` - (Int, Available since 待发布) Optional SLS match-count threshold.
-* `duration_secs` - (Int, Available since 待发布) Trigger duration in seconds.
-* `severity` - (String, Available since 待发布) Trigger severity level.
+* `expression_type` - (String, Available since v1.295.0) Multi-condition expression model: `SIMPLE` or `COMPOSITE`.
+* `query_name` - (String, Available since v1.295.0) Referenced query name for a multi `SIMPLE` trigger.
+* `operator` - (String, Available since v1.295.0) Trigger comparison or SLS operation type.
+* `threshold` - (Float, Available since v1.295.0) Numeric threshold for a multi `SIMPLE` trigger.
+* `min` - (Float, Available since v1.295.0) Lower range bound for a multi `SIMPLE` trigger.
+* `max` - (Float, Available since v1.295.0) Upper range bound for a multi `SIMPLE` trigger.
+* `logic_operator` - (String, Available since v1.295.0) Logical operator for a multi `COMPOSITE` trigger.
+* `conditions` - (List, Available since v1.295.0) Child conditions for a multi `COMPOSITE` trigger. See [`conditions`](#rules-condition_config-triggers-conditions) below.
+* `condition` - (String, Available since v1.295.0) SLS match expression.
+* `count_condition` - (String, Available since v1.295.0) Count match expression used by SLS trigger cases.
+* `match_field` - (String, Available since v1.295.0) Deprecated SLS match field returned for compatibility.
+* `match_operator` - (String, Available since v1.295.0) Deprecated SLS match operator returned for compatibility.
+* `match_value` - (String, Available since v1.295.0) Deprecated SLS match value returned for compatibility.
+* `count_operator` - (String, Available since v1.295.0) Deprecated SLS count comparison operator returned for compatibility.
+* `count_threshold` - (Int, Available since v1.295.0) Optional SLS match-count threshold.
+* `duration_secs` - (Int, Available since v1.295.0) Trigger duration in seconds.
+* `severity` - (String, Available since v1.295.0) Trigger severity level.
 
 ---
 
@@ -342,15 +342,15 @@ The triggers supports the following attributes:
 
 The conditions supports the following attributes:
 
-* `expression_type` - (String, Available since 待发布) Child expression model, normally `SIMPLE`.
-* `query_name` - (String, Available since 待发布) Query name referenced by the child condition.
-* `operator` - (String, Available since 待发布) Child comparison operator.
-* `threshold` - (Float, Available since 待发布) Child numeric threshold.
-* `min` - (Float, Available since 待发布) Child lower range bound.
-* `max` - (Float, Available since 待发布) Child upper range bound.
-* `sensitivity` - (String, Available since 待发布) Child dynamic-baseline sensitivity.
-* `abs_deviation` - (Float, Available since 待发布) Child dynamic-baseline absolute deviation dead zone.
-* `baseline_period` - (String, Available since 待发布) Child dynamic-baseline period.
+* `expression_type` - (String, Available since v1.295.0) Child expression model, normally `SIMPLE`.
+* `query_name` - (String, Available since v1.295.0) Query name referenced by the child condition.
+* `operator` - (String, Available since v1.295.0) Child comparison operator.
+* `threshold` - (Float, Available since v1.295.0) Child numeric threshold.
+* `min` - (Float, Available since v1.295.0) Child lower range bound.
+* `max` - (Float, Available since v1.295.0) Child upper range bound.
+* `sensitivity` - (String, Available since v1.295.0) Child dynamic-baseline sensitivity.
+* `abs_deviation` - (Float, Available since v1.295.0) Child dynamic-baseline absolute deviation dead zone.
+* `baseline_period` - (String, Available since v1.295.0) Child dynamic-baseline period.
 
 ---
 
@@ -362,8 +362,8 @@ The datasource_config supports the following attributes:
 * `legacy_raw` - (String) The original V1 datasource JSON string returned when type=UNKNOWN and parsing fails.
 * `legacy_type` - (String) Returned when type=UNKNOWN, indicating that this rule cannot be edited by using the new API.
 * `product_category` - (String) The cloud service category.
-* `project` - (String, Available since 待发布) SLS project name.
-* `stores` - (List, Available since 待发布) Ordered SLS stores. See [`stores`](#rules-datasource_config-stores) below.
+* `project` - (String, Available since v1.295.0) SLS project name.
+* `stores` - (List, Available since v1.295.0) Ordered SLS stores. See [`stores`](#rules-datasource_config-stores) below.
 * `region_id` - (String) The region ID.
 * `type` - (String) The data source type.
 
@@ -373,8 +373,8 @@ The datasource_config supports the following attributes:
 
 The stores supports the following attributes:
 
-* `store` - (String, Available since 待发布) SLS store name.
-* `store_type` - (String, Available since 待发布) SLS store type. Valid values: `LOG` and `METRIC`.
+* `store` - (String, Available since v1.295.0) SLS store name.
+* `store_type` - (String, Available since v1.295.0) SLS store type. Valid values: `LOG` and `METRIC`.
 
 ---
 
@@ -406,12 +406,12 @@ The channels supports the following attributes:
 
 The observe_resource_config supports the following attributes:
 
-* `entity_domain` - (String, Available since 待发布) Observed entity domain.
-* `entity_type` - (String, Available since 待发布) Observed entity type.
-* `resources` - (List, Available since 待发布) Ordered observed resource IDs.
-* `relation_type` - (String, Available since 待发布) Resource relation type.
-* `namespace` - (String, Available since 待发布) Observed resource namespace.
-* `product_category` - (String, Available since 待发布) Observed resource product category.
+* `entity_domain` - (String, Available since v1.295.0) Observed entity domain.
+* `entity_type` - (String, Available since v1.295.0) Observed entity type.
+* `resources` - (List, Available since v1.295.0) Ordered observed resource IDs.
+* `relation_type` - (String, Available since v1.295.0) Resource relation type.
+* `namespace` - (String, Available since v1.295.0) Observed resource namespace.
+* `product_category` - (String, Available since v1.295.0) Observed resource product category.
 
 ---
 
@@ -421,7 +421,7 @@ The query_config supports the following attributes:
 
 The current service returns `ParameterInvalid` for `aggregate`, `window_secs`, and `offset_secs` with `UMODEL_METRICSET_MULTI_QUERY`; these fields are therefore not applicable to that type.
 
-* `aggregate` - (String, Available since 待发布) UModel metric-set or log-set aggregation function.
+* `aggregate` - (String, Available since v1.295.0) UModel metric-set or log-set aggregation function.
 * `dimensions` - (List) The dimension list (type=CLOUD_MONITORING_QUERY).
 * `enable_data_complete_check` - (Bool) Whether the data completeness check is enabled for `PROMETHEUS_SINGLE_QUERY` or `PROMETHEUS_MULTI_QUERY`.
 * `entity_domain` - (String) Domain to which the entity belongs (type=UMODEL_METRICSET_QUERY).
@@ -431,24 +431,24 @@ The current service returns `ParameterInvalid` for `aggregate`, `window_secs`, a
 * `expr` - (String) Prometheus, SLS, UModel metric-set, or UModel log-set query expression.
 * `filter_list` - The APM filter condition list (type=APM_MULTI_QUERY).
 * `group_id` - (String) Resource group ID (used when type=CLOUD_MONITORING_QUERY and relationType=GROUP).
-* `group_type` - (String, Available since 待发布) SLS query grouping type.
-* `group_field_list` - (List, Available since 待发布) Ordered SLS custom grouping field names returned when `group_type = "custom"`.
-* `joinings` - (List, Available since 待发布) Positional SLS query joins. Index `0` joins queries `0` and `1`; index `1` joins queries `1` and `2`. See [`joinings`](#rules-query_config-joinings) below.
+* `group_type` - (String, Available since v1.295.0) SLS query grouping type.
+* `group_field_list` - (List, Available since v1.295.0) Ordered SLS custom grouping field names returned when `group_type = "custom"`.
+* `joinings` - (List, Available since v1.295.0) Positional SLS query joins. Index `0` joins queries `0` and `1`; index `1` joins queries `1` and `2`. See [`joinings`](#rules-query_config-joinings) below.
 * `label_filters` - List of label filter conditions (type=UMODEL_METRICSET_QUERY).
 * `legacy_raw` - (String) The raw V1 query JSON string returned when type=UNKNOWN_QUERY and parsing fails.
 * `legacy_type` - (String) Returned when type=UNKNOWN_QUERY, indicating that this rule cannot be edited through the new API.
-* `log_set` - (String, Available since 待发布) UModel log-set name.
+* `log_set` - (String, Available since v1.295.0) UModel log-set name.
 * `measure_list` - APM measure configuration list (type=APM_MULTI_QUERY).
 * `metric` - (String) Metric name (type=UMODEL_METRICSET_QUERY).
 * `metric_set` - (String) Metric set name (type=UMODEL_METRICSET_QUERY).
 * `namespace` - (String) CloudMonitor namespace (cloud service name, type=CLOUD_MONITORING_QUERY).
-* `offset_secs` - (Int, Available since 待发布) UModel query window offset in seconds.
+* `offset_secs` - (Int, Available since v1.295.0) UModel query window offset in seconds.
 * `prom_ql` - (String) [Deprecated] Legacy PromQL field.
-* `queries` - (List, Available since 待发布) SLS positional subqueries or named Prometheus/UModel metric-set multi queries. See [`queries`](#rules-query_config-queries) below.
+* `queries` - (List, Available since v1.295.0) SLS positional subqueries or named Prometheus/UModel metric-set multi queries. See [`queries`](#rules-query_config-queries) below.
 * `relation_type` - (String) Resource association type (type=CLOUD_MONITORING_QUERY).
 * `service_id_list` - (List) Application Service ID List (type=APM_MULTI_QUERY).
 * `type` - (String) Query type.
-* `window_secs` - (Int, Available since 待发布) UModel query window in seconds.
+* `window_secs` - (Int, Available since v1.295.0) UModel query window in seconds.
 
 ---
 
@@ -495,8 +495,8 @@ The label_filters supports the following attributes:
 
 The joinings supports the following attributes:
 
-* `type` - (String, Available since 待发布) Join type, such as `InnerJoin`, `LeftJoin`, or `CrossJoin`.
-* `conditions` - (List, Available since 待发布) Join conditions. See [`conditions`](#rules-query_config-joinings-conditions) below.
+* `type` - (String, Available since v1.295.0) Join type, such as `InnerJoin`, `LeftJoin`, or `CrossJoin`.
+* `conditions` - (List, Available since v1.295.0) Join conditions. See [`conditions`](#rules-query_config-joinings-conditions) below.
 
 ---
 
@@ -504,9 +504,9 @@ The joinings supports the following attributes:
 
 The conditions supports the following attributes:
 
-* `lhs_field` - (String, Available since 待发布) Left-hand field in `$<query_index>.<field>` format.
-* `rhs_field` - (String, Available since 待发布) Right-hand field in `$<query_index>.<field>` format.
-* `operator` - (String, Available since 待发布) Join comparison operator, such as `==` or `!=`.
+* `lhs_field` - (String, Available since v1.295.0) Left-hand field in `$<query_index>.<field>` format.
+* `rhs_field` - (String, Available since v1.295.0) Right-hand field in `$<query_index>.<field>` format.
+* `operator` - (String, Available since v1.295.0) Join comparison operator, such as `==` or `!=`.
 
 ---
 
@@ -514,15 +514,15 @@ The conditions supports the following attributes:
 
 The queries supports the following attributes:
 
-* `name` - (String, Available since 待发布) Query name used by Prometheus and UModel metric-set multi queries.
-* `expr` - (String, Available since 待发布) SLS or Prometheus multi-query expression.
-* `metric_set` - (String, Available since 待发布) UModel metric-set name for a multi query.
-* `metric` - (String, Available since 待发布) UModel metric name for a multi query.
-* `label_filters` - (List, Available since 待发布) Label filters for a UModel metric-set multi query. See [`label_filters`](#rules-query_config-queries-label_filters) below.
-* `time_unit` - (String, Available since 待发布) SLS subquery time unit: `day`, `hour`, `minute`, or `second`.
-* `start` - (Int, Available since 待发布) Integer SLS start offset in the selected time unit.
-* `end` - (Int, Available since 待发布) Integer SLS end offset in the selected time unit.
-* `window` - (Int, Available since 待发布) Integer relative SLS query window, mutually exclusive with `start` and `end`.
+* `name` - (String, Available since v1.295.0) Query name used by Prometheus and UModel metric-set multi queries.
+* `expr` - (String, Available since v1.295.0) SLS or Prometheus multi-query expression.
+* `metric_set` - (String, Available since v1.295.0) UModel metric-set name for a multi query.
+* `metric` - (String, Available since v1.295.0) UModel metric name for a multi query.
+* `label_filters` - (List, Available since v1.295.0) Label filters for a UModel metric-set multi query. See [`label_filters`](#rules-query_config-queries-label_filters) below.
+* `time_unit` - (String, Available since v1.295.0) SLS subquery time unit: `day`, `hour`, `minute`, or `second`.
+* `start` - (Int, Available since v1.295.0) Integer SLS start offset in the selected time unit.
+* `end` - (Int, Available since v1.295.0) Integer SLS end offset in the selected time unit.
+* `window` - (Int, Available since v1.295.0) Integer relative SLS query window, mutually exclusive with `start` and `end`.
 
 ---
 
@@ -530,9 +530,9 @@ The queries supports the following attributes:
 
 The label_filters supports the following attributes:
 
-* `name` - (String, Available since 待发布) Label name.
-* `operator` - (String, Available since 待发布) Label comparison operator.
-* `value` - (String, Available since 待发布) Label value.
+* `name` - (String, Available since v1.295.0) Label name.
+* `operator` - (String, Available since v1.295.0) Label comparison operator.
+* `value` - (String, Available since v1.295.0) Label value.
 
 ---
 
@@ -550,8 +550,8 @@ The measure_list supports the following attributes:
 
 The rca_config supports the following attributes:
 
-* `enable_rca` - (Bool, Available since 待发布) Whether root-cause analysis is enabled.
-* `digital_employee_name` - (String, Available since 待发布) Digital employee name.
+* `enable_rca` - (Bool, Available since v1.295.0) Whether root-cause analysis is enabled.
+* `digital_employee_name` - (String, Available since v1.295.0) Digital employee name.
 
 ---
 

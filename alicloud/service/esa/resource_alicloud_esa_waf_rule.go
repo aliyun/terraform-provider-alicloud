@@ -1,6 +1,7 @@
 package esa
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -13,6 +14,7 @@ import (
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	helper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -25,6 +27,11 @@ func resourceAliCloudEsaWafRule() *schema.Resource {
 		Delete: resourceAliCloudEsaWafRuleDelete,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
+		},
+		// phase is ForceNew: a configured position with a batch phase is rejected
+		// before replacement plan destroys the existing rule.
+		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
+			return esaWafRuleValidatePositionPhasePlan(d)
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
@@ -466,6 +473,11 @@ func resourceAliCloudEsaWafRule() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"position": {
+				Type:     schema.TypeInt,
+				Optional: true,
+				Computed: true,
+			},
 			"ruleset_id": {
 				Type:     schema.TypeInt,
 				Optional: true,
@@ -611,6 +623,10 @@ func resourceAliCloudEsaWafRule() *schema.Resource {
 func resourceAliCloudEsaWafRuleCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*client.AliyunClient)
+	createDeadline := time.Now().Add(d.Timeout(schema.TimeoutCreate))
+	if esaWafRulePositionConfigured(d) && helper.InArray(fmt.Sprint(d.Get("phase")), []string{"http_anti_scan", "http_bot"}) {
+		return errs.WrapErrorf(fmt.Errorf("position cannot be set for rules in phase %s, which are managed through BatchCreateWafRules", fmt.Sprint(d.Get("phase"))), errs.DefaultErrorMsg, "alicloud_esa_waf_rule", "UpdateWafRule", errs.AlibabaCloudSdkGoERROR)
+	}
 	if v, ok := d.GetOk("phase"); ok && helper.InArray(fmt.Sprint(v), []string{"http_anti_scan", "http_bot"}) {
 		action := "BatchCreateWafRules"
 		var request map[string]interface{}
@@ -1552,6 +1568,33 @@ func resourceAliCloudEsaWafRuleCreate(d *schema.ResourceData, meta interface{}) 
 
 		d.SetId(fmt.Sprintf("%v:%v", request["SiteId"], response["Id"]))
 
+		if esaWafRulePositionConfigured(d) {
+			positionAction := "UpdateWafRule"
+			positionRequest := make(map[string]interface{})
+			positionRequest["SiteId"] = request["SiteId"]
+			positionRequest["Id"] = response["Id"]
+			positionRequest["Position"] = d.Get("position")
+			if v, ok := request["SiteVersion"]; ok {
+				positionRequest["SiteVersion"] = v
+			}
+			remaining := time.Until(createDeadline)
+			if remaining <= 0 {
+				return errs.WrapErrorf(fmt.Errorf("create timeout exceeded before applying position"), errs.DefaultErrorMsg, "alicloud_esa_waf_rule", positionAction, errs.AlibabaCloudSdkGoERROR)
+			}
+			opCtx, cancel := context.WithTimeout(context.Background(), remaining)
+			defer cancel()
+			positionPolicy := helper.DefaultWritePolicy().WithExtraCodes("Site.ServiceBusy", "TooManyRequests", "InternalException")
+			positionResponse, err := helper.RetryWithPolicy(opCtx, remaining, positionPolicy, func() (map[string]interface{}, error) {
+				if err := opCtx.Err(); err != nil {
+					return nil, err
+				}
+				return client.RpcPostWithContext(opCtx, "ESA", "2024-09-10", positionAction, map[string]interface{}{}, positionRequest)
+			})
+			logs.AddDebug(positionAction, positionResponse, positionRequest)
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_esa_waf_rule", positionAction, errs.AlibabaCloudSdkGoERROR)
+			}
+		}
 	}
 
 	return resourceAliCloudEsaWafRuleRead(d, meta)
@@ -1574,6 +1617,9 @@ func resourceAliCloudEsaWafRuleRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("phase", objectRaw["Phase"])
 	d.Set("ruleset_id", objectRaw["RulesetId"])
 	d.Set("waf_rule_id", objectRaw["Id"])
+	if v, ok := objectRaw["Position"]; ok && v != nil {
+		d.Set("position", v)
+	}
 
 	configMaps := make([]map[string]interface{}, 0)
 	configMap := make(map[string]interface{})
@@ -1915,14 +1961,17 @@ func resourceAliCloudEsaWafRuleUpdate(d *schema.ResourceData, meta interface{}) 
 	d.Partial(true)
 
 	esaServiceV2 := EsaServiceV2{client}
-	objectRaw, _ := esaServiceV2.DescribeEsaWafRule(d.Id())
-
-	var err error
-	objectRaw, _ = esaServiceV2.DescribeEsaWafRule(d.Id())
+	objectRaw, err := esaServiceV2.DescribeEsaWafRule(d.Id())
+	if err != nil {
+		return errs.WrapError(err)
+	}
 	enableBatchUpdateWafRules1 := false
 	checkValue00 := objectRaw["Phase"]
 	if helper.InArray(fmt.Sprint(checkValue00), []string{"http_anti_scan", "http_bot"}) {
 		enableBatchUpdateWafRules1 = true
+	}
+	if d.HasChange("position") && enableBatchUpdateWafRules1 {
+		return errs.WrapErrorf(fmt.Errorf("position cannot be updated for rules in phase %s, which are managed through BatchUpdateWafRules", fmt.Sprint(objectRaw["Phase"])), errs.DefaultErrorMsg, d.Id(), "UpdateWafRule", errs.AlibabaCloudSdkGoERROR)
 	}
 	parts := strings.Split(d.Id(), ":")
 	action := "BatchUpdateWafRules"
@@ -2884,6 +2933,11 @@ func resourceAliCloudEsaWafRuleUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
+	if d.HasChange("position") {
+		update = true
+		request["Position"] = d.Get("position")
+	}
+
 	if update && enableUpdateWafRule1 {
 		wait := helper.IncrementalWait(5*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -2968,4 +3022,72 @@ func mergeEsaWafRuleBatchUpdateConfigs(existingRules []interface{}, ruleId strin
 		merged = append(merged, rule)
 	}
 	return merged
+}
+
+func esaWafRulePositionConfigured(d *schema.ResourceData) bool {
+	rawConfig := d.GetRawConfig()
+	if rawConfig != cty.NilVal && rawConfig.IsKnown() && !rawConfig.IsNull() {
+		rawType := rawConfig.Type()
+		if rawType.IsObjectType() && rawType.HasAttribute("position") {
+			value := rawConfig.GetAttr("position")
+			return value.IsKnown() && !value.IsNull()
+		}
+	}
+	_, ok := d.GetOk("position")
+	return ok
+}
+
+func esaWafRulePlanRawAttr(d *schema.ResourceDiff, name string) (cty.Value, bool) {
+	rawConfig := d.GetRawConfig()
+	if rawConfig != cty.NilVal && rawConfig.IsKnown() && !rawConfig.IsNull() {
+		rawType := rawConfig.Type()
+		if rawType.IsObjectType() && rawType.HasAttribute(name) {
+			return rawConfig.GetAttr(name), true
+		}
+	}
+	return cty.NilVal, false
+}
+
+func esaWafRulePositionPlanState(d *schema.ResourceDiff) (configured bool, unknown bool) {
+	if value, ok := esaWafRulePlanRawAttr(d, "position"); ok {
+		if !value.IsKnown() {
+			return false, true
+		}
+		return !value.IsNull(), false
+	}
+	_, ok := d.GetOk("position")
+	return ok, false
+}
+
+func esaWafRulePhasePlanValue(d *schema.ResourceDiff) (string, bool) {
+	if value, ok := esaWafRulePlanRawAttr(d, "phase"); ok {
+		if !value.IsKnown() {
+			return "", false
+		}
+		if !value.IsNull() && value.Type() == cty.String {
+			return value.AsString(), true
+		}
+	}
+	if v, ok := d.GetOk("phase"); ok {
+		return fmt.Sprint(v), true
+	}
+	return "", false
+}
+
+func esaWafRuleValidatePositionPhasePlan(d *schema.ResourceDiff) error {
+	phase, phaseKnown := esaWafRulePhasePlanValue(d)
+	positionConfigured, positionUnknown := esaWafRulePositionPlanState(d)
+	if !phaseKnown {
+		if positionConfigured || positionUnknown {
+			return fmt.Errorf("position cannot be applied when phase is unknown at plan time; specify a non-batch phase or remove position")
+		}
+		return nil
+	}
+	if !helper.InArray(phase, []string{"http_anti_scan", "http_bot"}) {
+		return nil
+	}
+	if positionConfigured || positionUnknown {
+		return fmt.Errorf("position cannot be set for rules in phase %s, which are managed through BatchCreateWafRules", phase)
+	}
+	return nil
 }

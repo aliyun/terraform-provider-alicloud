@@ -3,6 +3,7 @@ package polardb
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"regexp"
 	"strings"
 	"time"
@@ -14,9 +15,123 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
+
+func polarDBEndpointRawConfigKeys(d *schema.ResourceData) (map[string]struct{}, bool) {
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || !rawConfig.IsKnown() || rawConfig.IsNull() || !rawConfig.Type().IsObjectType() || !rawConfig.Type().HasAttribute("endpoint_config") {
+		return nil, false
+	}
+	rawEndpointConfig := rawConfig.GetAttr("endpoint_config")
+	if !rawEndpointConfig.IsKnown() || rawEndpointConfig.IsNull() || (!rawEndpointConfig.Type().IsMapType() && !rawEndpointConfig.Type().IsObjectType()) {
+		return nil, false
+	}
+	keys := make(map[string]struct{})
+	iterator := rawEndpointConfig.ElementIterator()
+	for iterator.Next() {
+		key, _ := iterator.Element()
+		keys[key.AsString()] = struct{}{}
+	}
+	return keys, true
+}
+
+func suppressPolarDBEndpointUnmanagedConfigDiff(k, oldValue, newValue string, d *schema.ResourceData) bool {
+	keys, ok := polarDBEndpointRawConfigKeys(d)
+	if !ok {
+		return false
+	}
+	if k == "endpoint_config.%" {
+		return true
+	}
+	if !strings.HasPrefix(k, "endpoint_config.") {
+		return false
+	}
+	_, managed := keys[strings.TrimPrefix(k, "endpoint_config.")]
+	if !managed {
+		return true
+	}
+	if k == "endpoint_config.NodesWeight" {
+		if _, ok := decodePolarDBEndpointJSONObject(oldValue); !ok {
+			return false
+		}
+		if _, ok := decodePolarDBEndpointJSONObject(newValue); !ok {
+			return false
+		}
+		oldConfig, oldErr := normalizePolarDBEndpointConfigJSON(`{"NodesWeight":` + oldValue + `}`)
+		newConfig, newErr := normalizePolarDBEndpointConfigJSON(`{"NodesWeight":` + newValue + `}`)
+		if oldErr != nil || newErr != nil {
+			return false
+		}
+		equivalent, err := helper.CompareJsonTemplateAreEquivalent(oldConfig, newConfig)
+		return err == nil && equivalent
+	}
+	return false
+}
+
+func flattenPolarDBEndpointConfig(config map[string]interface{}) (map[string]interface{}, error) {
+	flattened := make(map[string]interface{}, len(config))
+	for key, value := range config {
+		if _, ok := value.(string); ok {
+			flattened[key] = value
+			continue
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return nil, err
+		}
+		flattened[key] = string(encoded)
+	}
+	return flattened, nil
+}
+
+func decodePolarDBEndpointJSON(value string, target interface{}) error {
+	decoder := json.NewDecoder(strings.NewReader(value))
+	decoder.UseNumber()
+	if err := decoder.Decode(target); err != nil {
+		return err
+	}
+	var trailing interface{}
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return fmt.Errorf("unexpected trailing JSON value")
+		}
+		return err
+	}
+	return nil
+}
+
+func decodePolarDBEndpointJSONObject(value string) (map[string]interface{}, bool) {
+	var decoded interface{}
+	if err := decodePolarDBEndpointJSON(value, &decoded); err != nil {
+		return nil, false
+	}
+	object, ok := decoded.(map[string]interface{})
+	return object, ok
+}
+
+func expandPolarDBEndpointConfig(config map[string]interface{}) (map[string]interface{}, error) {
+	expanded := make(map[string]interface{}, len(config))
+	for key, value := range config {
+		if key != "NodesWeight" {
+			expanded[key] = value
+			continue
+		}
+		text, ok := value.(string)
+		if !ok {
+			expanded[key] = value
+			continue
+		}
+		if nodesWeight, ok := decodePolarDBEndpointJSONObject(text); ok {
+			expanded[key] = nodesWeight
+			continue
+		}
+		expanded[key] = value
+	}
+	return expanded, nil
+}
 
 func ResourceEndpoint() *schema.Resource {
 	return &schema.Resource{
@@ -61,9 +176,10 @@ func ResourceEndpoint() *schema.Resource {
 			},
 			// lintignore: S006
 			"endpoint_config": {
-				Type:     schema.TypeMap,
-				Optional: true,
-				Computed: true,
+				Type:             schema.TypeMap,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: suppressPolarDBEndpointUnmanagedConfigDiff,
 			},
 			"scc_mode": {
 				Type:         schema.TypeString,
@@ -144,11 +260,15 @@ func resourceEndpointCreate(d *schema.ResourceData, meta interface{}) error {
 		request.AutoAddNewNodes = autoAddNewNodes.(string)
 	}
 	if endpointConfig, ok := d.GetOk("endpoint_config"); ok {
-		endpointConfig, err := json.Marshal(endpointConfig)
+		expanded, err := expandPolarDBEndpointConfig(endpointConfig.(map[string]interface{}))
 		if err != nil {
 			return errs.WrapError(err)
 		}
-		request.EndpointConfig = string(endpointConfig)
+		encoded, err := json.Marshal(expanded)
+		if err != nil {
+			return errs.WrapError(err)
+		}
+		request.EndpointConfig = string(encoded)
 	}
 	if sccMode, ok := d.GetOk("scc_mode"); ok {
 		request.SccMode = strings.ToLower(sccMode.(string))
@@ -234,7 +354,53 @@ func resourceEndpointRead(d *schema.ResourceData, meta interface{}) error {
 		return errs.WrapError(err)
 	}
 
-	if err = polarDBService.RefreshEndpointConfig(d); err != nil {
+	managedKeys := make(map[string]struct{})
+	hasManagedConfig := false
+	documentedConfig := make(map[string]interface{})
+	if documented, ok := d.GetOk("endpoint_config"); ok {
+		hasManagedConfig = true
+		documentedConfig = documented.(map[string]interface{})
+		for key := range documentedConfig {
+			managedKeys[key] = struct{}{}
+		}
+	}
+	rawKeys, hasRawConfig := polarDBEndpointRawConfigKeys(d)
+	if hasRawConfig {
+		hasManagedConfig = true
+		for key := range rawKeys {
+			managedKeys[key] = struct{}{}
+		}
+	}
+	endpointConfig := make(map[string]interface{})
+	if object.EndpointConfig != "" {
+		if err := decodePolarDBEndpointJSON(object.EndpointConfig, &endpointConfig); err != nil {
+			if hasRawConfig && len(rawKeys) > 0 {
+				return errs.WrapError(err)
+			}
+			hasManagedConfig = false
+			endpointConfig = make(map[string]interface{}, len(documentedConfig))
+			for key, value := range documentedConfig {
+				endpointConfig[key] = value
+			}
+		}
+	}
+	if endpointConfig == nil {
+		endpointConfig = make(map[string]interface{})
+	}
+	if hasManagedConfig && len(managedKeys) > 0 {
+		managedConfig := make(map[string]interface{})
+		for key := range managedKeys {
+			if value, ok := endpointConfig[key]; ok {
+				managedConfig[key] = value
+			}
+		}
+		endpointConfig = managedConfig
+	}
+	flattenedEndpointConfig, err := flattenPolarDBEndpointConfig(endpointConfig)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if err := d.Set("endpoint_config", flattenedEndpointConfig); err != nil {
 		return errs.WrapError(err)
 	}
 
@@ -326,7 +492,22 @@ func resourceEndpointUpdate(d *schema.ResourceData, meta interface{}) error {
 			configItem["AutoAddNewNodes"] = d.Get("auto_add_new_nodes").(string)
 		}
 		if d.HasChange("endpoint_config") {
-			endpointConfig, err := json.Marshal(d.Get("endpoint_config"))
+			endpointConfigValue := d.Get("endpoint_config")
+			if keys, ok := polarDBEndpointRawConfigKeys(d); ok {
+				currentConfig := endpointConfigValue.(map[string]interface{})
+				managedConfig := make(map[string]interface{})
+				for key := range keys {
+					if value, exists := currentConfig[key]; exists {
+						managedConfig[key] = value
+					}
+				}
+				endpointConfigValue = managedConfig
+			}
+			expandedEndpointConfig, err := expandPolarDBEndpointConfig(endpointConfigValue.(map[string]interface{}))
+			if err != nil {
+				return errs.WrapError(err)
+			}
+			endpointConfig, err := json.Marshal(expandedEndpointConfig)
 			if err != nil {
 				return errs.WrapError(err)
 			}

@@ -232,17 +232,23 @@ The following arguments are supported:
 * `workspace_filter_setting` - (List) The workspace filter applied when the subscription spans multiple workspaces. At most one block is supported. See [`workspace_filter_setting`](#workspace_filter_setting) below.
 * `agent_config` - (List) The AI agent routing configuration of an agent subscription. At most one block is supported. See [`agent_config`](#agent_config) below.
 
+---
+
 ### `filter_setting`
 
 * `conditions` - (List) The event conditions. At most 100 conditions are supported. The order is significant: `expression` refers to a condition by its one-based position in this list. See [`conditions`](#filter_setting-conditions) below.
 * `expression` - (Optional, String) The boolean expression over the conditions, for example `1 and 2 or 3`. Must not be set together with `relation`: the service ignores `relation` when `expression` is set, and the combination is rejected during `terraform plan` when both values are known there.
 * `relation` - (Optional, String) The logical relation applied to all conditions when `expression` is empty. Valid values: `AND`, `OR`. The service echoes the relation it stores, so a configuration that omits this argument keeps the value read back from the service. A request that omits it still carries `AND`, the service default, so the filter is stored.
 
+---
+
 ### `filter_setting-conditions`
 
 * `field` - (Required, String) The JSON path of the event field, dot-notation is supported, for example `labels.alertname`.
 * `op` - (Required, String) The comparison operator. The published Cms enum for this member is `IN`, `CONTAIN` and `EQ`; the parameter description also mentions `NOT_IN`, which the published enum does not list.
 * `value` - (Required, String) The value to match. Multiple values are separated by commas when `op` is `IN`.
+
+---
 
 ### `pushing_setting`
 
@@ -251,19 +257,27 @@ The following arguments are supported:
 * `template_uuid` - (Optional, String) The UUID of the message template configured in the Cms 2.0 console for the same workspace. Cms does not expose a Terraform resource for message templates, so obtain the UUID from the console or the OpenAPI.
 * `response_plan_id` - (Optional, String) The ID of the response plan to trigger for the subscription. The response plan belongs to the workspace notification policy, and the policy must belong to the same workspace as the subscription. Reference the exported `alicloud_cms_event_notify_policy.<name>.response_plan_id` attribute instead of copying an ID by hand, so the policy and its response plan are created and destroyed together with the subscription dependency.
 
+---
+
 ### `workspace_filter_setting`
 
 * `workspace_uuids` - (Optional, List) The other workspaces whose events this global subscription also receives. Although the API member is named `workspaceUuids`, the Subscription API accepts and returns workspace names in this list. Pass `alicloud_cms_workspace.<name>.workspace_name`, not a notification-policy UUID. The top-level `workspace` argument also uses the workspace name. Leave it unset to receive only the events of the subscription's own workspace. When set, configure at least one non-empty value; the order of the values is not significant.
+
+---
 
 ### `agent_config`
 
 * `agent_uuid` - (Optional, String) The identifier of the agent that handles the subscription events. Cms does not expose an OpenAPI action or a Terraform resource that creates or lists agents, so the value cannot be looked up. The Cms 2.0 console currently offers two preset agents: `agent-nis`, the Network Intelligence Service (NIS) agent, and `polardbx-agent`, the PolarDB-X intelligent diagnostics agent. More agents may be added, so these values are not an exhaustive list and the provider does not validate the value locally. Whether an agent is available to your account, region and workspace, and whether it requires an instance of the product it belongs to, depends on that agent. Configure `agent_uuid`, at least one `routes` block, or both; a subscription configured with `agent_uuid` reads back with `subscription_type` set to `AI_AGENT`.
 * `routes` - (List) The routing configuration of the agent. At most 64 routes are supported. See [`routes`](#agent_config-routes) below. The order of the routes is not significant.
 
+---
+
 ### `agent_config-routes`
 
 * `channels` - (List) The notification channels. At most 32 channels are supported per route. See [`channels`](#agent_config-routes-channels) below. The order of the channels is not significant.
 * `effect_time_range` - (List) The time window in which the route is effective. At most one block is supported. See [`effect_time_range`](#agent_config-routes-effect_time_range) below.
+
+---
 
 ### `agent_config-routes-channels`
 
@@ -274,6 +288,8 @@ The following arguments are supported:
   - `TEAMS`: create a Teams robot with `CreateAlertRobot` using `type=TEAMS` and use the returned `alertRobotId` as the receiver. The `types` filter of `ListAlertRobots` does not accept `TEAMS`, so do not use that filter to look up the ID.
   - `CONTACT`: the contact ID listed by `ListContacts`. `GROUP`: the contact group ID listed by `ListContactGroups`. `DUTY`: the `oncallScheduleId` of an on-call schedule listed by `ListOncallSchedules`, which accepts an optional `workspace` filter.
 * `enabled_sub_channels` - (Optional, List) The enabled sub channels of a `CONTACT`, `GROUP` or `DUTY` channel, for example `EMAIL`, `SMS`, `VOICE`, `DING`, `WEIXIN`, `FEISHU` or `WEBHOOK`. Required when `channel_type` is `CONTACT`, `GROUP` or `DUTY`; the configuration is rejected locally when it is omitted. The order of the sub channels is not significant.
+
+---
 
 ### `agent_config-routes-effect_time_range`
 

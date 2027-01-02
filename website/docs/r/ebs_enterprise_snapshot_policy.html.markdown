@@ -133,13 +133,13 @@ The special_retain_rules supports the following:
 The special_retain_rules-rules supports the following:
 
 * `special_period_unit` - (Optional, String) The cycle unit of the special reserved snapshot. If the value is set to WEEKS, the first snapshot of each week is reserved. The retention time is determined by TimeUnit and TimeInterval. The value range is:
-  - WEEKS
-  - MONTHS
-  - YEARS.
+  - `WEEKS`
+  - `MONTHS`
+  - `YEARS`.
 * `time_interval` - (Optional, Int) Retention time value. The value range is greater than 1.
 * `time_unit` - (Optional, String) The retention time unit for a particular snapshot. Value range:
-  - DAYS
-  - WEEKS.
+  - `DAYS`
+  - `WEEKS`.
 
 ---
 
