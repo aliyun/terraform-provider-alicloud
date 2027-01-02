@@ -44,6 +44,7 @@ func TestAccAliCloudESAWafRulesetresource_WafRuleset_test(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "status", "on"),
 				),
 			},
 			{
@@ -53,6 +54,7 @@ func TestAccAliCloudESAWafRulesetresource_WafRuleset_test(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "status", "off"),
 				),
 			},
 			{
@@ -62,12 +64,41 @@ func TestAccAliCloudESAWafRulesetresource_WafRuleset_test(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "status", "on"),
 				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status":       "off",
+					"site_version": "0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "status", "off"),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status":       "on",
+					"site_version": "0",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "status", "on"),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status":       "on",
+					"site_version": "0",
+				}),
+				PlanOnly: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "status", "on"),
 				),
 			},
 			{

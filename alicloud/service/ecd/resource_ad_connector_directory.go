@@ -35,6 +35,10 @@ func ResourceAdConnectorDirectory() *schema.Resource {
 				ForceNew:     true,
 				ValidateFunc: validation.All(validation.StringDoesNotMatch(regexp.MustCompile(`(^http://.*)|(^https://.*)`), "It cannot begin with \"http://\", \"https://\"."), validation.StringMatch(regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_:-]{1,254}$`), "It must be `2` to `255` characters in length, The name must start with a letter, and can contain letters, digits, colons (:), underscores (_), and hyphens (-).")),
 			},
+			"directory_type": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"desktop_access_type": {
 				Type:         schema.TypeString,
 				Optional:     true,
@@ -172,6 +176,7 @@ func resourceAdConnectorDirectoryRead(d *schema.ResourceData, meta interface{}) 
 		return errs.WrapError(err)
 	}
 	d.Set("directory_name", object["Name"])
+	d.Set("directory_type", object["DirectoryType"])
 	d.Set("desktop_access_type", object["DesktopAccessType"])
 	d.Set("dns_address", object["DnsAddress"])
 	d.Set("domain_name", object["DomainName"])

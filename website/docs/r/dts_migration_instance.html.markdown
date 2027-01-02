@@ -52,7 +52,7 @@ The following arguments are supported:
 * `destination_endpoint_region` - (Required, ForceNew, String) The region of destination instance. List of [supported regions](https://help.aliyun.com/document_detail/141033.html).
 * `destination_endpoint_engine_name` - (Required, ForceNew, String) The type of destination engine. Valid values: `ADS`, `ADB30`, `DB2`, `DRDS`, `DataHub`, `Greenplum`, `MSSQL`, `MySQL`, `PolarDB`, `PostgreSQL`, `Redis`, `Tablestore`, `as400`, `clickhouse`, `kafka`, `mariadb`, `mongodb`, `odps`, `oracle`, `polardb_o`, `polardb_pg`, `tidb`. For the correspondence between the supported source and target libraries, see [Supported Databases, Synchronization Initialization Types and Synchronization Topologies](https://help.aliyun.com/document_detail/130744.html), [Supported Databases and Migration Types](https://help.aliyun.com/document_detail/26618.html).
 * `sync_architecture` - (Optional, ForceNew, String) The sync architecture. Valid values: `oneway`.
-* `compute_unit` - (Optional, Int) [ETL specifications](https://help.aliyun.com/document_detail/212324.html). The unit is the computing unit ComputeUnit (CU), 1CU=1vCPU+4 GB memory. The value range is an integer greater than or equal to 2.
+* `compute_unit` - (Optional, Int) [ETL specifications](https://help.aliyun.com/document_detail/212324.html). The unit is the computing unit ComputeUnit (CU), 1CU=1vCPU+4 GB memory. Supported values are integers greater than or equal to `2`.
 * `database_count` - (Optional, Int) The number of private customized RDS instances under PolarDB-X. The default value is 1. This parameter needs to be passed only when `source_endpoint_engine_name` equals `drds`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 

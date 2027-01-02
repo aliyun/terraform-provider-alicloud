@@ -1,12 +1,20 @@
 package threatdetection
 
 import (
+	"context"
 	"encoding/json"
 	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 func customCheckItemUnitList(ids ...int64) types.List {
@@ -182,5 +190,199 @@ func TestUnitCustomCheckItemUpdateReleaseGuard(t *testing.T) {
 	plan.Status = types.StringValue("RELEASE")
 	if customCheckItemUpdateBlockedByRelease(plan, state) {
 		t.Fatalf("EDIT to RELEASE update must be allowed")
+	}
+}
+
+func TestUnitCustomCheckItemResourceDirectoryAccountIDValidation(t *testing.T) {
+	cases := []struct {
+		value   string
+		wantErr bool
+	}{
+		{value: "1276085894171234"},
+		{value: "2147483648"},
+		{value: "9223372036854775807"},
+		{value: "9223372036854775808", wantErr: true},
+		{value: "", wantErr: true},
+		{value: "0", wantErr: true},
+		{value: "-1", wantErr: true},
+		{value: "01", wantErr: true},
+		{value: "+1", wantErr: true},
+		{value: "not-a-number", wantErr: true},
+		{value: "1.5", wantErr: true},
+		{value: " 12", wantErr: true},
+	}
+	v := customCheckItemResourceDirectoryAccountIDValidator{}
+	for _, tc := range cases {
+		t.Run(tc.value, func(t *testing.T) {
+			resp := &validator.StringResponse{}
+			v.ValidateString(context.Background(), validator.StringRequest{
+				Path:        path.Root("resource_directory_account_id"),
+				ConfigValue: types.StringValue(tc.value),
+			}, resp)
+			if resp.Diagnostics.HasError() != tc.wantErr {
+				t.Fatalf("validation errors = %v, wantErr %t", resp.Diagnostics, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestUnitCustomCheckItemResourceDirectoryAccountIDSchemaWiring(t *testing.T) {
+	r := &customCheckItemResource{}
+	var schemaResp resource.SchemaResponse
+	r.Schema(context.Background(), resource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("schema diagnostics: %v", schemaResp.Diagnostics)
+	}
+	attribute, ok := schemaResp.Schema.Attributes["resource_directory_account_id"].(schema.StringAttribute)
+	if !ok {
+		t.Fatalf("resource_directory_account_id attribute is missing or not a string attribute")
+	}
+	if !attribute.Optional || attribute.Computed || attribute.Required {
+		t.Fatalf("resource_directory_account_id must be optional and not computed/required")
+	}
+	if len(attribute.PlanModifiers) == 0 {
+		t.Fatalf("resource_directory_account_id must carry a replacement plan modifier")
+	}
+	if len(attribute.Validators) == 0 {
+		t.Fatalf("resource_directory_account_id must carry a value validator")
+	}
+	cases := []struct {
+		name        string
+		state       types.String
+		plan        types.String
+		wantReplace bool
+	}{
+		{name: "value change", state: types.StringValue("1276085894171234"), plan: types.StringValue("1276085894171235"), wantReplace: true},
+		{name: "removed value", state: types.StringValue("1276085894171234"), plan: types.StringNull(), wantReplace: true},
+		{name: "added value", state: types.StringNull(), plan: types.StringValue("1276085894171234"), wantReplace: true},
+		{name: "unchanged value", state: types.StringValue("1276085894171234"), plan: types.StringValue("1276085894171234"), wantReplace: false},
+	}
+	nonNullObject := tftypes.NewValue(tftypes.Object{AttributeTypes: map[string]tftypes.Type{}}, map[string]tftypes.Value{})
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			requiresReplace := false
+			for _, modifier := range attribute.PlanModifiers {
+				resp := &planmodifier.StringResponse{}
+				modifier.PlanModifyString(context.Background(), planmodifier.StringRequest{
+					Path:        path.Root("resource_directory_account_id"),
+					State:       tfsdk.State{Raw: nonNullObject},
+					Plan:        tfsdk.Plan{Raw: nonNullObject},
+					StateValue:  tc.state,
+					PlanValue:   tc.plan,
+					ConfigValue: tc.plan,
+				}, resp)
+				if resp.RequiresReplace {
+					requiresReplace = true
+				}
+			}
+			if requiresReplace != tc.wantReplace {
+				t.Fatalf("schema plan modifiers reported RequiresReplace=%v, want %v", requiresReplace, tc.wantReplace)
+			}
+		})
+	}
+}
+
+func TestUnitCustomCheckItemResourceDirectoryAccountIDRequests(t *testing.T) {
+	ctx := context.Background()
+	const accountID = "1276085894171234"
+	for _, tc := range []struct {
+		name      string
+		accountId types.String
+	}{
+		{name: "configured", accountId: types.StringValue(accountID)},
+		{name: "omitted", accountId: types.StringNull()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			plan := customCheckItemUnitModel()
+			plan.ResourceDirectoryAccountId = tc.accountId
+
+			createRequest, createDiags := customCheckItemCreateRequest(ctx, plan)
+			if createDiags.HasError() {
+				t.Fatalf("customCheckItemCreateRequest diagnostics: %v", createDiags)
+			}
+			updateRequest, updateDiags := customCheckItemUpdateRequest(ctx, plan, plan, 1000000002284)
+			if updateDiags.HasError() {
+				t.Fatalf("customCheckItemUpdateRequest diagnostics: %v", updateDiags)
+			}
+			for name, request := range map[string]map[string]interface{}{
+				"CreateCheckItem": createRequest,
+				"UpdateCheckItem": updateRequest,
+			} {
+				raw, present := request["ResourceDirectoryAccountId"]
+				if tc.accountId.IsNull() {
+					if present {
+						t.Fatalf("%s sent ResourceDirectoryAccountId=%v when omitted", name, raw)
+					}
+					continue
+				}
+				if !present {
+					t.Fatalf("%s omitted ResourceDirectoryAccountId when configured", name)
+				}
+				accountId, ok := raw.(int64)
+				if !ok || strconv.FormatInt(accountId, 10) != accountID {
+					t.Fatalf("%s ResourceDirectoryAccountId = %#v, want int64 %s", name, raw, accountID)
+				}
+			}
+
+			object := map[string]interface{}{
+				"CheckId":         json.Number("1000000002284"),
+				"Vendor":          "ALIYUN",
+				"InstanceType":    "ECS",
+				"InstanceSubType": "DISK",
+				"CheckShowName":   "tfacc",
+				"RiskLevel":       "HIGH",
+				"Status":          "EDIT",
+				"CheckRule":       `{"a":1}`,
+			}
+			state, stateDiags := customCheckItemStateFromObject(object, &plan)
+			if stateDiags.HasError() {
+				t.Fatalf("customCheckItemStateFromObject diagnostics: %v", stateDiags)
+			}
+			if !state.ResourceDirectoryAccountId.Equal(tc.accountId) {
+				t.Fatalf("state ResourceDirectoryAccountId = %v, want preserved %v", state.ResourceDirectoryAccountId, tc.accountId)
+			}
+		})
+	}
+}
+
+func TestUnitCustomCheckItemResourceDirectoryAccountIDImportID(t *testing.T) {
+	cases := []struct {
+		raw      string
+		wantId   string
+		wantAcct string
+		wantHas  bool
+		wantErr  bool
+	}{
+		{raw: "1000000002284", wantId: "1000000002284"},
+		{raw: "1000000002284:1276085894171234", wantId: "1000000002284", wantAcct: "1276085894171234", wantHas: true},
+		{raw: ":1276085894171234", wantErr: true},
+		{raw: "1000000002284:", wantErr: true},
+		{raw: "1000000002284:abc", wantErr: true},
+		{raw: "1000000002284:01", wantErr: true},
+		{raw: "1000000002284:+1", wantErr: true},
+		{raw: "1000000002284:0", wantErr: true},
+		{raw: "1000000002284:-1", wantErr: true},
+		{raw: "1000000002284:9223372036854775808", wantErr: true},
+		{raw: "1000000002284:1276085894171234:1", wantErr: true},
+		{raw: "abc:1276085894171234", wantErr: true},
+		{raw: "abc", wantErr: true},
+		{raw: "", wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.raw, func(t *testing.T) {
+			resourceId, accountId, hasAccountId, err := customCheckItemParseImportID(tc.raw)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("customCheckItemParseImportID(%q) accepted with id=%q account=%q", tc.raw, resourceId, accountId)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("customCheckItemParseImportID(%q) unexpected error: %v", tc.raw, err)
+			}
+			if resourceId != tc.wantId || accountId != tc.wantAcct || hasAccountId != tc.wantHas {
+				t.Fatalf("customCheckItemParseImportID(%q) = (%q, %q, %v), want (%q, %q, %v)", tc.raw, resourceId, accountId, hasAccountId, tc.wantId, tc.wantAcct, tc.wantHas)
+			}
+		})
 	}
 }

@@ -24,6 +24,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -46,7 +47,7 @@ const (
 	dataSetRecordAPIVersion = "2024-12-12"
 
 	// ListDataSetRecords rejects a request without Lang (400 "The specified Lang
-	// can not be empty."), so every call pins the model default.
+	// can not be empty."), so an unset lang argument uses this default.
 	dataSetRecordLang = "zh"
 
 	// ListDataSetRecords caps PageSize at 100.
@@ -84,6 +85,7 @@ type dataSetRecordResourceModel struct {
 	DataSetId           types.String             `tfsdk:"data_set_id"`
 	DataSetRecordId     types.String             `tfsdk:"data_set_record_id"`
 	DataSetRecordValues dataSetRecordValuesValue `tfsdk:"data_set_record_values"`
+	Lang                types.String             `tfsdk:"lang"`
 }
 
 // dataSetRecordValuesType is the custom string type of data_set_record_values.
@@ -324,6 +326,17 @@ func (r *dataSetRecordResource) Schema(ctx context.Context, req resource.SchemaR
 				Computed:    true,
 				Description: "The ID of the record, which is the primary-key value of the record.",
 			},
+			"lang": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "The language of the API response messages. Valid values: `zh` and `en`. Defaults to `zh`. It is sent as `Lang` on the create, read and delete requests. Removing the argument keeps the previously configured value.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("zh", "en"),
+				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
 		},
 	}
 }
@@ -371,9 +384,10 @@ func (r *dataSetRecordResource) Create(ctx context.Context, req resource.CreateR
 	defer cancel()
 
 	dataSetId := plan.DataSetId.ValueString()
+	lang := dataSetRecordEffectiveLang(plan.Lang)
 	action := "CreateDataSetRecord"
 	request := map[string]interface{}{
-		"Lang":                dataSetRecordLang,
+		"Lang":                lang,
 		"DataSetId":           dataSetId,
 		"DataSetRecordValues": plan.DataSetRecordValues.ValueString(),
 		"ClientToken":         helper.BuildClientToken(action),
@@ -424,7 +438,7 @@ func (r *dataSetRecordResource) Create(ctx context.Context, req resource.CreateR
 	// identity, so the state is written even if the listing lags. A refresh then
 	// uses the listing and fills the canonical values.
 	model := dataSetRecordStateFromPlan(plan, dataSetId, recordId)
-	if object, findErr := dataSetRecordFind(opCtx, r.Meta(), dataSetId, recordId); findErr == nil {
+	if object, findErr := dataSetRecordFindWithLang(opCtx, r.Meta(), dataSetId, recordId, lang); findErr == nil {
 		model = dataSetRecordState(object, dataSetId, recordId, &plan)
 	} else if !errs.IsProviderNotFound(findErr) {
 		// The create response already returned the record identity, so keep the
@@ -515,7 +529,8 @@ func (r *dataSetRecordResource) Read(ctx context.Context, req resource.ReadReque
 
 	readCtx, cancel := context.WithTimeout(ctx, dataSetRecordReadTimeout)
 	defer cancel()
-	object, err := dataSetRecordFind(readCtx, r.Meta(), dataSetId, recordId)
+	lang := dataSetRecordEffectiveLang(state.Lang)
+	object, err := dataSetRecordFindWithLang(readCtx, r.Meta(), dataSetId, recordId, lang)
 	if err != nil {
 		if errs.IsProviderNotFound(err) {
 			resp.State.RemoveResource(ctx)
@@ -539,9 +554,9 @@ func (r *dataSetRecordResource) Update(ctx context.Context, req resource.UpdateR
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// Both configurable arguments force a new record, so the only planned change
-	// that reaches Update is a timeouts edit. Computed identity can be unknown in
-	// this plan, so use the immutable prior-state identity for the read-back.
+	// The record data arguments force a new record, so Update only handles
+	// timeouts and lang edits. Computed identity can be unknown in this plan,
+	// so use the immutable prior-state identity for the read-back.
 	dataSetId, recordId, err := dataSetRecordIdParts(state.Id.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -552,7 +567,8 @@ func (r *dataSetRecordResource) Update(ctx context.Context, req resource.UpdateR
 	}
 	readCtx, cancel := context.WithTimeout(ctx, dataSetRecordReadTimeout)
 	defer cancel()
-	object, err := dataSetRecordFind(readCtx, r.Meta(), dataSetId, recordId)
+	lang := dataSetRecordEffectiveLang(plan.Lang)
+	object, err := dataSetRecordFindWithLang(readCtx, r.Meta(), dataSetId, recordId, lang)
 	if err != nil {
 		if errs.IsProviderNotFound(err) {
 			resp.Diagnostics.AddError(
@@ -603,9 +619,10 @@ func (r *dataSetRecordResource) Delete(ctx context.Context, req resource.DeleteR
 		)
 		return
 	}
+	lang := dataSetRecordEffectiveLang(state.Lang)
 	action := "DeleteDataSetRecord"
 	request := map[string]interface{}{
-		"Lang":             dataSetRecordLang,
+		"Lang":             lang,
 		"DataSetId":        dataSetId,
 		"DataSetRecordIds": string(recordIds),
 		"RegionId":         dataSetRecordRegion(r.Meta().RegionId),
@@ -615,7 +632,7 @@ func (r *dataSetRecordResource) Delete(ctx context.Context, req resource.DeleteR
 		// no-permission error instead of a not-found error, so confirm the
 		// record is really gone before treating the delete as complete. A
 		// genuine permission failure leaves the record visible and is reported.
-		exists, verifyErr := dataSetRecordExists(opCtx, r.Meta(), dataSetId, recordId)
+		exists, verifyErr := dataSetRecordExists(opCtx, r.Meta(), dataSetId, recordId, lang)
 		if verifyErr != nil {
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Deleting %s: calling %s", dataSetRecordTypeName, action),
@@ -641,7 +658,7 @@ func (r *dataSetRecordResource) Delete(ctx context.Context, req resource.DeleteR
 		if err := opCtx.Err(); err != nil {
 			return err
 		}
-		_, err := dataSetRecordFind(opCtx, r.Meta(), dataSetId, recordId)
+		_, err := dataSetRecordFindWithLang(opCtx, r.Meta(), dataSetId, recordId, lang)
 		if err != nil {
 			if errs.IsProviderNotFound(err) {
 				return nil
@@ -710,10 +727,14 @@ func dataSetRecordCall(ctx context.Context, client *tfclient.AliyunClient, actio
 // reported as an error instead of a not-found so Read never drops a record that
 // may still exist.
 func dataSetRecordFind(ctx context.Context, client *tfclient.AliyunClient, dataSetId, recordId string) (map[string]interface{}, error) {
+	return dataSetRecordFindWithLang(ctx, client, dataSetId, recordId, dataSetRecordLang)
+}
+
+func dataSetRecordFindWithLang(ctx context.Context, client *tfclient.AliyunClient, dataSetId, recordId, lang string) (map[string]interface{}, error) {
 	if dataSetId == "" || recordId == "" {
 		return nil, fmt.Errorf("the dataset record identity is incomplete: data set %q, record %q", dataSetId, recordId)
 	}
-	items, err := dataSetRecordList(ctx, client, dataSetId, recordId)
+	items, err := dataSetRecordListWithLang(ctx, client, dataSetId, recordId, lang)
 	if err != nil {
 		// A dataset deleted outside Terraform also removes every record in it; the
 		// list call reports DataSet.Not.Exist as not-found for Read, while Update
@@ -735,8 +756,8 @@ func dataSetRecordFind(ctx context.Context, client *tfclient.AliyunClient, dataS
 
 // dataSetRecordExists reports whether the record is still visible. A missing
 // record, or a missing parent dataset, is reported as (false, nil).
-func dataSetRecordExists(ctx context.Context, client *tfclient.AliyunClient, dataSetId, recordId string) (bool, error) {
-	_, err := dataSetRecordFind(ctx, client, dataSetId, recordId)
+func dataSetRecordExists(ctx context.Context, client *tfclient.AliyunClient, dataSetId, recordId, lang string) (bool, error) {
+	_, err := dataSetRecordFindWithLang(ctx, client, dataSetId, recordId, lang)
 	if err == nil {
 		return true, nil
 	}
@@ -756,9 +777,13 @@ type pageFetcher func(ctx context.Context, page int, timeout time.Duration) (map
 // caller read only the first page. A listing that does not finish within the page
 // guard is an error, not an empty result.
 func dataSetRecordList(ctx context.Context, client *tfclient.AliyunClient, dataSetId, recordId string) ([]map[string]interface{}, error) {
+	return dataSetRecordListWithLang(ctx, client, dataSetId, recordId, dataSetRecordLang)
+}
+
+func dataSetRecordListWithLang(ctx context.Context, client *tfclient.AliyunClient, dataSetId, recordId, lang string) ([]map[string]interface{}, error) {
 	fetch := func(pageCtx context.Context, page int, timeout time.Duration) (map[string]interface{}, error) {
 		request := map[string]interface{}{
-			"Lang":       dataSetRecordLang,
+			"Lang":       lang,
 			"RegionId":   dataSetRecordRegion(client.RegionId),
 			"DataSetId":  dataSetId,
 			"PageNumber": page,
@@ -919,6 +944,7 @@ func dataSetRecordState(object map[string]interface{}, dataSetId, recordId strin
 	model.Id = types.StringValue(dataSetRecordId(dataSetId, recordId))
 	model.DataSetId = types.StringValue(dataSetId)
 	model.DataSetRecordId = types.StringValue(recordId)
+	model.Lang = types.StringValue(dataSetRecordPriorLang(prior))
 	values := ""
 	if v, ok := object["DataSetRecordValues"].(string); ok {
 		values = v
@@ -942,7 +968,22 @@ func dataSetRecordStateFromPlan(plan dataSetRecordResourceModel, dataSetId, reco
 		DataSetId:           types.StringValue(dataSetId),
 		DataSetRecordId:     types.StringValue(recordId),
 		DataSetRecordValues: plan.DataSetRecordValues,
+		Lang:                types.StringValue(dataSetRecordEffectiveLang(plan.Lang)),
 	}
+}
+
+func dataSetRecordEffectiveLang(value types.String) string {
+	if !value.IsNull() && !value.IsUnknown() {
+		return value.ValueString()
+	}
+	return dataSetRecordLang
+}
+
+func dataSetRecordPriorLang(prior *dataSetRecordResourceModel) string {
+	if prior == nil {
+		return dataSetRecordLang
+	}
+	return dataSetRecordEffectiveLang(prior.Lang)
 }
 
 func dataSetRecordId(dataSetId, recordId string) string {

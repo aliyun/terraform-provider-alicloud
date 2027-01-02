@@ -1,10 +1,12 @@
 package apigateway
 
 import (
+	"context"
 	"encoding/json"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
@@ -225,17 +227,17 @@ func ResourceGroupUpdate(d *schema.ResourceData, meta interface{}) error {
 func ResourceGroupDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	cloudApiService := CloudApiService{client}
-	request := cloudapi.CreateDeleteApiGroupRequest()
-	request.RegionId = client.RegionId
-	request.GroupId = d.Id()
-
-	raw, err := client.WithCloudApiClient(func(cloudApiClient *cloudapi.Client) (interface{}, error) {
-		return cloudApiClient.DeleteApiGroup(request)
+	_, err := helper.RetryWithPolicy(context.Background(), time.Minute, helper.DefaultWritePolicy().WithExtraCodes("DependencyViolationApiGroup"), func() (map[string]interface{}, error) {
+		response, err := client.RpcPost("CloudAPI", "2016-07-14", "DeleteApiGroup", nil, map[string]interface{}{"GroupId": d.Id()}, false)
+		if err != nil {
+			return nil, err
+		}
+		logs.AddDebug("DeleteApiGroup", response, map[string]interface{}{"GroupId": d.Id()})
+		return response, nil
 	})
 	if err != nil {
-		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "DeleteApiGroup", errs.AlibabaCloudSdkGoERROR)
 	}
-	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	return errs.WrapError(cloudApiService.WaitForApiGatewayGroup(d.Id(), Deleted, DefaultTimeout))
 
 }

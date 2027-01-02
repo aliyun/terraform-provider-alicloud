@@ -139,6 +139,22 @@ func testAccDefaultWorkspaceCheckEnvTypes(envTypes []string) resource.TestCheckF
 	return resource.ComposeTestCheckFunc(checks...)
 }
 
+func testAccDefaultWorkspaceCheckWorkspaceId(s *terraform.State) error {
+	rs, ok := s.RootModule().Resources[defaultWorkspaceTestResourceId]
+	if !ok {
+		return fmt.Errorf("resource %s not found in state", defaultWorkspaceTestResourceId)
+	}
+	id := rs.Primary.Attributes["id"]
+	workspaceId := rs.Primary.Attributes["workspace_id"]
+	if workspaceId == "" {
+		return fmt.Errorf("resource %s has no workspace_id in state", defaultWorkspaceTestResourceId)
+	}
+	if workspaceId != id {
+		return fmt.Errorf("resource %s workspace_id = %q, want the same value as id %q", defaultWorkspaceTestResourceId, workspaceId, id)
+	}
+	return nil
+}
+
 func testAccDefaultWorkspaceAlternativeEnvTypes(actual []string) []string {
 	for _, value := range actual {
 		if value == "dev" {
@@ -175,6 +191,8 @@ func TestAccAliCloudPaiWorkspaceDefaultWorkspace_basic(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "description"),
 					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "id"),
+					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "workspace_id"),
+					testAccDefaultWorkspaceCheckWorkspaceId,
 					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "workspace_name"),
 					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "display_name"),
 					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "creator"),
@@ -215,6 +233,8 @@ func TestAccAliCloudPaiWorkspaceDefaultWorkspace_adoptionMismatch(t *testing.T) 
 				Config: testAccDefaultWorkspaceConfig(defaultWorkspaceTestEnvTypes),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(defaultWorkspaceTestResourceId, "status", "ENABLED"),
+					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "workspace_id"),
+					testAccDefaultWorkspaceCheckWorkspaceId,
 				),
 			},
 			{
@@ -260,6 +280,8 @@ func TestAccAliCloudPaiWorkspaceDefaultWorkspace_unknownEnvTypes(t *testing.T) {
 				Config: testAccDefaultWorkspaceConfig(defaultWorkspaceTestEnvTypes),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(defaultWorkspaceTestResourceId, "status", "ENABLED"),
+					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "workspace_id"),
+					testAccDefaultWorkspaceCheckWorkspaceId,
 				),
 			},
 			{
@@ -288,6 +310,8 @@ func TestAccAliCloudPaiWorkspaceDefaultWorkspace_unknownEnvTypes(t *testing.T) {
 				Config: testAccDefaultWorkspaceConfig(defaultWorkspaceTestEnvTypes),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(defaultWorkspaceTestResourceId, "status", "ENABLED"),
+					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "workspace_id"),
+					testAccDefaultWorkspaceCheckWorkspaceId,
 				),
 			},
 			{
@@ -334,6 +358,8 @@ func TestAccAliCloudPaiWorkspaceDefaultWorkspace_externalSwitch(t *testing.T) {
 				Config: testAccDefaultWorkspaceConfigInRegion(defaultWorkspaceSwitchTestRegion, switchEnvTypes),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(defaultWorkspaceTestResourceId, "status", "ENABLED"),
+					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "workspace_id"),
+					testAccDefaultWorkspaceCheckWorkspaceId,
 					func(s *terraform.State) error {
 						rs, ok := s.RootModule().Resources[defaultWorkspaceTestResourceId]
 						if !ok {
@@ -376,6 +402,8 @@ func TestAccAliCloudPaiWorkspaceDefaultWorkspace_externalSwitch(t *testing.T) {
 				Config: testAccDefaultWorkspaceConfigInRegion(defaultWorkspaceSwitchTestRegion, switchEnvTypes),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(defaultWorkspaceTestResourceId, "status", "ENABLED"),
+					resource.TestCheckResourceAttrSet(defaultWorkspaceTestResourceId, "workspace_id"),
+					testAccDefaultWorkspaceCheckWorkspaceId,
 					func(s *terraform.State) error {
 						rs, ok := s.RootModule().Resources[defaultWorkspaceTestResourceId]
 						if !ok {

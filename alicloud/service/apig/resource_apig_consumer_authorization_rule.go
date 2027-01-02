@@ -8,6 +8,7 @@ import (
 	stderrors "errors"
 	"fmt"
 	"net"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -99,7 +100,7 @@ const (
 	consumerAuthorizationRuleCreateEvidenceSkew = time.Minute
 	// consumerAuthorizationRuleRefreshRechecks bounds how many times the
 	// refresh and the update read-back re-run a listing walk that completed
-	// without the rule. The listing filters by consumerId only, so it can lag
+	// without the rule. The listing filters by principal, so it can lag
 	// behind a fresh write; one re-check rides out that window while keeping
 	// the cost of confirming a genuinely deleted rule at two completed walks
 	// — the read budget alone would keep re-walking a large listing for its
@@ -149,6 +150,7 @@ type consumerAuthorizationRuleResourceModel struct {
 	Timeouts         timeouts.Value `tfsdk:"timeouts"`
 	Id               types.String   `tfsdk:"id"`
 	ConsumerId       types.String   `tfsdk:"consumer_id"`
+	ConsumerGroupId  types.String   `tfsdk:"consumer_group_id"`
 	PrincipalType    types.String   `tfsdk:"principal_type"`
 	ResourceType     types.String   `tfsdk:"resource_type"`
 	ResourceId       types.String   `tfsdk:"resource_id"`
@@ -185,15 +187,22 @@ func (r *consumerAuthorizationRuleResource) Schema(ctx context.Context, req reso
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
-				Description: "The ID of the Consumer Authorization Rule. The value is formatted as `<consumer_id>:<consumer_authorization_rule_id>`.",
+				Description: "The rule ID prefixed by `<consumer_id>:` for consumers or `group:<consumer_group_id>:` for consumer groups.",
 			},
 			"consumer_id": schema.StringAttribute{
-				Required: true,
-				Description: "The ID of the consumer that the authorization rule belongs to. " +
-					"Changes to this field trigger replacement.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+				Optional:    true,
+				Description: "ID of the individual consumer. Specify exactly one of `consumer_id` and `consumer_group_id`. Changes trigger replacement.",
+				Validators: []validator.String{
+					stringvalidator.ExactlyOneOf(path.MatchRoot("consumer_group_id")),
+					consumerGroupConsumerIdentifierValidator{},
 				},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
+			"consumer_group_id": schema.StringAttribute{
+				Optional:      true,
+				Description:   "ID of the consumer group to authorize. Mutually exclusive with `consumer_id`. Changes trigger replacement.",
+				Validators:    []validator.String{consumerGroupConsumerIdentifierValidator{}},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"principal_type": schema.StringAttribute{
 				Computed:    true,
@@ -374,7 +383,7 @@ func (r *consumerAuthorizationRuleResource) Schema(ctx context.Context, req reso
 // attributes — environment_id, parent_resource_id, resources and expire_mode
 // — carry UseStateForUnknown, which copies the prior state
 // into every plan, a replacement plan included: a rule replaced because any
-// RequiresReplace attribute changed — the identity triple consumer_id/
+// RequiresReplace attribute changed — the identity triple principal/
 // resource_type/resource_id, or environment_id, parent_resource_id or
 // expire_mode — would then carry the old rule's derived
 // environment into the CreateConsumerAuthorizationRules body, and the
@@ -416,7 +425,7 @@ func (r *consumerAuthorizationRuleResource) ModifyPlan(ctx context.Context, req 
 
 // consumerAuthorizationRuleResetDerivedForReplacement resets the
 // service-derived attributes the configuration leaves unset when any of the
-// schema's RequiresReplace attributes — consumer_id, resource_type,
+// schema's RequiresReplace attributes — consumer_id, consumer_group_id, resource_type,
 // resource_id, environment_id, parent_resource_id or expire_mode — changes
 // between the plan and the state, which is what triggers the replacement.
 // The identity triple alone is not the whole trigger: a replacement raised
@@ -428,7 +437,10 @@ func (r *consumerAuthorizationRuleResource) ModifyPlan(ctx context.Context, req 
 // has no configured value to reset. It is a pure function of its inputs so
 // the reset semantics stay unit-testable without a client.
 func consumerAuthorizationRuleResetDerivedForReplacement(config, plan, state consumerAuthorizationRuleResourceModel) (consumerAuthorizationRuleResourceModel, bool) {
-	if !consumerAuthorizationRuleAttrReplaced(config.ConsumerId, plan.ConsumerId, state.ConsumerId) &&
+	if plan.ConsumerId.IsNull() == state.ConsumerId.IsNull() &&
+		plan.ConsumerGroupId.IsNull() == state.ConsumerGroupId.IsNull() &&
+		!consumerAuthorizationRuleAttrReplaced(config.ConsumerId, plan.ConsumerId, state.ConsumerId) &&
+		!consumerAuthorizationRuleAttrReplaced(config.ConsumerGroupId, plan.ConsumerGroupId, state.ConsumerGroupId) &&
 		!consumerAuthorizationRuleAttrReplaced(config.ResourceType, plan.ResourceType, state.ResourceType) &&
 		!consumerAuthorizationRuleAttrReplaced(config.ResourceId, plan.ResourceId, state.ResourceId) &&
 		!consumerAuthorizationRuleAttrReplaced(config.EnvironmentId, plan.EnvironmentId, state.EnvironmentId) &&
@@ -541,7 +553,11 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 		return
 	}
 
-	consumerId := plan.ConsumerId.ValueString()
+	principal, err := newAuthorizationPrincipal(plan.ConsumerId.ValueString(), plan.ConsumerGroupId.ValueString())
+	if err != nil || plan.ConsumerId.IsUnknown() || plan.ConsumerGroupId.IsUnknown() {
+		resp.Diagnostics.AddError("Invalid authorization principal", "Exactly one of consumer_id and consumer_group_id must be known and non-empty at apply.")
+		return
+	}
 
 	// CreateConsumerAuthorizationRules posts an array of rules; one terraform
 	// resource maps to a single entry of that array.
@@ -558,8 +574,8 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 		identifier["resources"] = planResources
 	}
 	rule := map[string]interface{}{
-		"consumerId":         consumerId,
-		"principalType":      "Consumer",
+		principal.apiKey():   principal.id,
+		"principalType":      principal.kind(),
 		"resourceType":       plan.ResourceType.ValueString(),
 		"resourceIdentifier": identifier,
 	}
@@ -611,7 +627,13 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 	// the side the flags guard).
 	var requestAttempted atomic.Bool
 	var unknownOutcomeAttempt atomic.Bool
-	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, consumerAuthorizationRuleCreatePolicy, func() (map[string]interface{}, error) {
+	createPolicy := consumerAuthorizationRuleCreatePolicy
+	if principal.group {
+		// No client token identifies the creator of a group rule. Do not replay
+		// ambiguous writes or infer ownership from a concurrent grant.
+		createPolicy = helper.NonIdempotentWritePolicy()
+	}
+	response, err := helper.RetryWithPolicy(opCtx, r.Meta().GetRetryTimeout(operationTimeout), createPolicy, func() (map[string]interface{}, error) {
 		// The context check runs before the dispatch flag is stored, so a
 		// loop-top context error observes requestAttempted=false — the
 		// classifier reads that as a definite never-dispatched failure.
@@ -619,7 +641,7 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 			return nil, ctxErr
 		}
 		requestAttempted.Store(true)
-		resp, callErr := r.Meta().RoaPost("APIG", "2024-03-27", action, map[string]*string{}, nil, body, false)
+		resp, callErr := r.Meta().RoaWithContext(opCtx, "POST", "APIG", "2024-03-27", action, nil, nil, body)
 		// The call was dispatched, so this attempt's error is classified
 		// with requestAttempted=true.
 		if callErr != nil && consumerAuthorizationRuleIsWriteOutcomeUnknown(callErr, true) {
@@ -628,6 +650,13 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 		return resp, callErr
 	})
 	logs.AddDebug(action, response, body)
+	if principal.group && err == nil {
+		err = consumerGroupConsumerResponseError(response, action)
+	}
+	if principal.group && err != nil {
+		resp.Diagnostics.AddError("Creating consumer group authorization rule", fmt.Sprintf("CreateConsumerAuthorizationRules failed: %s. Check the group rules before retrying. To adopt an existing rule use terraform import with %s:<rule_id>.", err, principal))
+		return
+	}
 	ruleId := ""
 	// The typed 409 the deployed service answers a duplicate create with —
 	// the consumer is already authorized for the resource. Most often it is
@@ -694,13 +723,21 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 		if jsonpathErr == nil {
 			switch v := rawRuleIds.(type) {
 			case []interface{}:
-				if len(v) > 0 {
+				if principal.group {
+					if len(v) == 1 {
+						ruleId, _ = v[0].(string)
+					}
+				} else if len(v) > 0 {
 					ruleId = fmt.Sprint(v[0])
 				}
 			case string:
 				ruleId = v
 			}
 		}
+	}
+	if principal.group && (consumerGroupConsumerIdentifierError(ruleId) != nil || ruleId == "<nil>" || ruleId == consumerAuthorizationRuleUnresolvedId) {
+		resp.Diagnostics.AddError("Unconfirmed consumer group authorization rule", fmt.Sprintf("CreateConsumerAuthorizationRules returned no usable rule ID. Check the group rules and import any grant created using %s:<rule_id>.", principal))
+		return
 	}
 	if ruleId == "" || ruleId == "<nil>" {
 		// A create that ends without a usable id must not orphan the rule it
@@ -732,7 +769,7 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 		recoveredResult, recoverErr := helper.RetryWithPolicy(opCtx, operationTimeout, consumerAuthorizationRuleReadPolicy.WithExtraRetryable(func(err error) bool {
 			return recoverBudget.retryable(err, recoverDeadline)
 		}), func() (consumerAuthorizationRuleResolved, error) {
-			recovered, object, recoverErr := r.recoverConsumerAuthorizationRuleId(opCtx, consumerId, rule["resourceType"].(string), identifier)
+			recovered, object, recoverErr := r.recoverConsumerAuthorizationRuleId(opCtx, principal, rule["resourceType"].(string), identifier)
 			recoverBudget.record(recoverErr)
 			return consumerAuthorizationRuleResolved{ruleId: recovered, object: object}, recoverErr
 		})
@@ -755,13 +792,13 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 					resp.Diagnostics.Append(diag.NewWarningDiagnostic(
 						fmt.Sprintf("Creating %s: taking over the conflicting consumer authorization rule", consumerAuthorizationRuleTypeName),
 						fmt.Sprintf("CreateConsumerAuthorizationRules was rejected with the conflict the service answers when the consumer is already authorized for the resource — most often the committed write of an earlier create attempt whose response was lost; the id %q was recovered from QueryConsumerAuthorizationRules by matching the create identifier %v of resourceType %s, and its createTimestamp falls inside this apply's dispatch window, so this resource takes the existing rule over and tracks it with the composite id %s:%s.",
-							recovered, identifier, rule["resourceType"], consumerId, recovered),
+							recovered, identifier, rule["resourceType"], principal, recovered),
 					))
 				} else {
 					resp.Diagnostics.AddError(
 						fmt.Sprintf("Creating %s: refusing to take over a pre-existing consumer authorization rule", consumerAuthorizationRuleTypeName),
 						fmt.Sprintf("CreateConsumerAuthorizationRules was rejected with the conflict the service answers when the consumer is already authorized for the resource, and a rule matching the create identifier %v of resourceType %s was found in QueryConsumerAuthorizationRules, but its createTimestamp shows the rule existed before this apply was dispatched, so this apply did not create it and the rule is not taken over: nothing was changed; remove the rule on the server, or adopt it into this resource's state with terraform import using the composite id %s:%s (see the import section) and apply again. Original error: %s",
-							identifier, rule["resourceType"], consumerId, recovered, err.Error()),
+							identifier, rule["resourceType"], principal, recovered, err.Error()),
 					)
 					return
 				}
@@ -776,13 +813,13 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 					resp.Diagnostics.Append(diag.NewWarningDiagnostic(
 						fmt.Sprintf("Creating %s: taking over the rule committed by the failed write", consumerAuthorizationRuleTypeName),
 						fmt.Sprintf("CreateConsumerAuthorizationRules ended with %s while an attempt of this apply had an unknown write outcome, and a rule matching the create identifier %v of resourceType %s was found in QueryConsumerAuthorizationRules with a createTimestamp inside this apply's dispatch window, so the rule that attempt committed is taken over and tracked with the composite id %s:%s instead of being left untracked.",
-							err.Error(), identifier, rule["resourceType"], consumerId, recovered),
+							err.Error(), identifier, rule["resourceType"], principal, recovered),
 					))
 				} else {
 					resp.Diagnostics.AddError(
 						fmt.Sprintf("Creating %s: refusing to take over a pre-existing consumer authorization rule", consumerAuthorizationRuleTypeName),
 						fmt.Sprintf("CreateConsumerAuthorizationRules ended with %s while an attempt of this apply had an unknown write outcome, and QueryConsumerAuthorizationRules found a rule matching the create identifier %v of resourceType %s, but its createTimestamp shows the rule existed before this apply was dispatched, so this apply may not have created it and the rule is not taken over: nothing was tracked. Remove the rule on the server, or adopt it into this resource's state with terraform import using the composite id %s:%s (see the import section) and apply again. Original error: %s",
-							err.Error(), identifier, rule["resourceType"], consumerId, recovered, err.Error()),
+							err.Error(), identifier, rule["resourceType"], principal, recovered, err.Error()),
 					)
 					return
 				}
@@ -790,7 +827,7 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 				resp.Diagnostics.Append(diag.NewWarningDiagnostic(
 					fmt.Sprintf("Creating %s: recovering the consumer authorization rule id", consumerAuthorizationRuleTypeName),
 					fmt.Sprintf("The CreateConsumerAuthorizationRules response carried no usable consumerAuthorizationRuleId (got %v); the id %q was recovered from QueryConsumerAuthorizationRules by matching the create identifier %v of resourceType %s, so the rule is tracked with the composite id %s:%s and stays manageable.",
-						rawRuleIds, recovered, identifier, rule["resourceType"], consumerId, recovered),
+						rawRuleIds, recovered, identifier, rule["resourceType"], principal, recovered),
 				))
 			}
 		} else {
@@ -836,8 +873,8 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 			// fails the apply, and Terraform taints the recorded resource:
 			// the next apply destroys it (Delete resolves the sentinel and
 			// removes the rule) and recreates in place.
-			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(fmt.Sprintf("%s:%s", consumerId, consumerAuthorizationRuleUnresolvedId)))...)
-			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("consumer_id"), types.StringValue(consumerId))...)
+			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(fmt.Sprintf("%s:%s", principal, consumerAuthorizationRuleUnresolvedId)))...)
+			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("consumer_id"), plan.ConsumerId)...)
 			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("resource_type"), plan.ResourceType)...)
 			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("resource_id"), plan.ResourceId)...)
 			if v := plan.EnvironmentId; !v.IsNull() && !v.IsUnknown() && v.ValueString() != "" {
@@ -870,9 +907,9 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 			return
 		}
 	}
-	id := fmt.Sprintf("%s:%s", consumerId, ruleId)
+	id := fmt.Sprintf("%s:%s", principal, ruleId)
 
-	// The read-back walks a listing filtered by consumerId, so a freshly
+	// The read-back walks a listing filtered by principal, so a freshly
 	// created rule can be absent from it for a while (eventual consistency) —
 	// unlike the sibling consumer_group read, which GETs the id directly. A
 	// plain not-found here would taint a rule that exists remotely, and the
@@ -888,7 +925,7 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 	object, err := helper.RetryWithPolicy(opCtx, operationTimeout, consumerAuthorizationRuleReadPolicy.WithExtraRetryable(func(err error) bool {
 		return readBackBudget.retryable(err, readBackDeadline)
 	}), func() (map[string]interface{}, error) {
-		object, walkErr := r.describeConsumerAuthorizationRule(opCtx, consumerId, ruleId)
+		object, walkErr := r.describeConsumerAuthorizationRule(opCtx, principal, ruleId)
 		readBackBudget.record(walkErr)
 		return object, walkErr
 	})
@@ -903,7 +940,7 @@ func (r *consumerAuthorizationRuleResource) Create(ctx context.Context, req reso
 		return
 	}
 
-	model, diags := consumerAuthorizationRuleState(ctx, object, consumerId, ruleId, &plan)
+	model, diags := consumerAuthorizationRuleState(ctx, object, principal, ruleId, &plan)
 	resp.Diagnostics.Append(diags...)
 	if diags.HasError() {
 		// The rule already exists remotely: keep the composite id in state so it
@@ -938,7 +975,7 @@ func (r *consumerAuthorizationRuleResource) Read(ctx context.Context, req resour
 		return
 	}
 
-	consumerId, ruleId, err := consumerAuthorizationRuleParseId(id)
+	principal, ruleId, err := consumerAuthorizationRuleParseId(id)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: parsing id", consumerAuthorizationRuleTypeName),
@@ -946,14 +983,8 @@ func (r *consumerAuthorizationRuleResource) Read(ctx context.Context, req resour
 		)
 		return
 	}
-	// A plain import populates only the composite id, and the id is the source
-	// of truth for the consumer either way.
-	if state.ConsumerId.IsNull() || state.ConsumerId.ValueString() == "" {
-		state.ConsumerId = types.StringValue(consumerId)
-	}
-
 	// The refresh deserves bounded patience (269456735): the listing filters
-	// by consumerId only, so it can lag behind a just-created or
+	// by principal, so it can lag behind a just-created or
 	// just-deleted rule, and a single un-retried miss would remove the state
 	// of a rule that exists remotely. The re-check is bounded three over
 	// (consumerAuthorizationRuleNotFoundBudget): the API-level not-found is
@@ -992,7 +1023,7 @@ func (r *consumerAuthorizationRuleResource) Read(ctx context.Context, req resour
 		resolvedResult, resolveErr := helper.RetryWithPolicy(opCtx, readTimeout, consumerAuthorizationRuleReadPolicy.WithExtraRetryable(func(err error) bool {
 			return resolveBudget.retryable(err, readDeadline)
 		}), func() (consumerAuthorizationRuleResolved, error) {
-			resolvedId, object, resolveErr := r.resolveUnresolvedConsumerAuthorizationRuleId(opCtx, state, consumerId)
+			resolvedId, object, resolveErr := r.resolveUnresolvedConsumerAuthorizationRuleId(opCtx, state, principal)
 			resolveBudget.record(resolveErr)
 			return consumerAuthorizationRuleResolved{ruleId: resolvedId, object: object}, resolveErr
 		})
@@ -1008,7 +1039,7 @@ func (r *consumerAuthorizationRuleResource) Read(ctx context.Context, req resour
 			return
 		}
 		ruleId = resolvedResult.ruleId
-		model, diags := consumerAuthorizationRuleState(ctx, resolvedResult.object, consumerId, ruleId, &state)
+		model, diags := consumerAuthorizationRuleState(ctx, resolvedResult.object, principal, ruleId, &state)
 		resp.Diagnostics.Append(diags...)
 		if resp.Diagnostics.HasError() {
 			return
@@ -1020,7 +1051,7 @@ func (r *consumerAuthorizationRuleResource) Read(ctx context.Context, req resour
 	object, err := helper.RetryWithPolicy(opCtx, readTimeout, consumerAuthorizationRuleReadPolicy.WithExtraRetryable(func(err error) bool {
 		return readBudget.retryable(err, readDeadline)
 	}), func() (map[string]interface{}, error) {
-		object, walkErr := r.describeConsumerAuthorizationRule(opCtx, consumerId, ruleId)
+		object, walkErr := r.describeConsumerAuthorizationRule(opCtx, principal, ruleId)
 		readBudget.record(walkErr)
 		return object, walkErr
 	})
@@ -1039,7 +1070,7 @@ func (r *consumerAuthorizationRuleResource) Read(ctx context.Context, req resour
 	// Build and validate the complete model before writing state: a
 	// contract-drifted response must fail the refresh instead of replacing the
 	// configured ForceNew values with empty ones.
-	model, diags := consumerAuthorizationRuleState(ctx, object, consumerId, ruleId, &state)
+	model, diags := consumerAuthorizationRuleState(ctx, object, principal, ruleId, &state)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -1072,7 +1103,7 @@ func (r *consumerAuthorizationRuleResource) Update(ctx context.Context, req reso
 	}
 
 	id := state.Id.ValueString()
-	consumerId, ruleId, err := consumerAuthorizationRuleParseId(id)
+	principal, ruleId, err := consumerAuthorizationRuleParseId(id)
 	if err != nil {
 		// The framework persists the planned state when an update errors, and
 		// the plan's pure Computed attributes normalize to null; the prior
@@ -1170,7 +1201,7 @@ func (r *consumerAuthorizationRuleResource) Update(ctx context.Context, req reso
 			if ctxErr := opCtx.Err(); ctxErr != nil {
 				return consumerAuthorizationRuleResolved{}, ctxErr
 			}
-			resolvedId, object, resolveErr := r.resolveUnresolvedConsumerAuthorizationRuleId(opCtx, state, consumerId)
+			resolvedId, object, resolveErr := r.resolveUnresolvedConsumerAuthorizationRuleId(opCtx, state, principal)
 			resolveBudget.record(resolveErr)
 			return consumerAuthorizationRuleResolved{ruleId: resolvedId, object: object}, resolveErr
 		})
@@ -1180,7 +1211,7 @@ func (r *consumerAuthorizationRuleResource) Update(ctx context.Context, req reso
 				resp.Diagnostics.AddError(
 					fmt.Sprintf("Updating %s: unresolved rule not found", consumerAuthorizationRuleTypeName),
 					fmt.Sprintf("The rule of consumer %s recorded by the failed create (id %s) is no longer found in QueryConsumerAuthorizationRules, so the update cannot address it; the prior state is kept and the next refresh removes it once Read confirms it is gone.",
-						consumerId, id),
+						principal, id),
 				)
 				return
 			}
@@ -1192,7 +1223,7 @@ func (r *consumerAuthorizationRuleResource) Update(ctx context.Context, req reso
 			return
 		}
 		ruleId = resolvedResult.ruleId
-		id = fmt.Sprintf("%s:%s", consumerId, ruleId)
+		id = fmt.Sprintf("%s:%s", principal, ruleId)
 	}
 
 	// The PUT is dispatched on an actual change, not on the plan merely
@@ -1205,16 +1236,16 @@ func (r *consumerAuthorizationRuleResource) Update(ctx context.Context, req reso
 	// prior value) or still unknown (omitted above) is likewise not a change.
 	resourcesChanged := !plan.Resources.IsNull() && !plan.Resources.IsUnknown() && !plan.Resources.Equal(state.Resources)
 	if resourcesChanged {
-		action := fmt.Sprintf("/v1/authorization-rules/%s", ruleId)
+		action := fmt.Sprintf("/v1/authorization-rules/%s", url.PathEscape(ruleId))
 		// UpdateAuthorizationRule is idempotent, so the default write policy
 		// applies and the SDK autoRetry stays off: the policy — not the SDK —
 		// owns the retry decision.
 		body := map[string]interface{}{"resources": planResources}
-		response, err := helper.RetryWithPolicy(opCtx, operationTimeout, consumerAuthorizationRuleWritePolicy, func() (map[string]interface{}, error) {
+		response, err := helper.RetryWithPolicy(opCtx, r.Meta().GetRetryTimeout(operationTimeout), consumerAuthorizationRuleWritePolicy, func() (map[string]interface{}, error) {
 			if ctxErr := opCtx.Err(); ctxErr != nil {
 				return nil, ctxErr
 			}
-			return r.Meta().RoaPut("APIG", "2024-03-27", action, map[string]*string{}, nil, body, false)
+			return r.Meta().RoaWithContext(opCtx, "PUT", "APIG", "2024-03-27", action, nil, nil, body)
 		})
 		logs.AddDebug(action, response, body)
 		if err != nil {
@@ -1247,7 +1278,7 @@ func (r *consumerAuthorizationRuleResource) Update(ctx context.Context, req reso
 	object, err := helper.RetryWithPolicy(opCtx, operationTimeout, consumerAuthorizationRuleReadPolicy.WithExtraRetryable(func(err error) bool {
 		return updateBudget.retryable(err, updateDeadline)
 	}), func() (map[string]interface{}, error) {
-		object, walkErr := r.describeConsumerAuthorizationRule(opCtx, consumerId, ruleId)
+		object, walkErr := r.describeConsumerAuthorizationRule(opCtx, principal, ruleId)
 		updateBudget.record(walkErr)
 		return object, walkErr
 	})
@@ -1264,7 +1295,7 @@ func (r *consumerAuthorizationRuleResource) Update(ctx context.Context, req reso
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Updating %s: rule not found during read-back", consumerAuthorizationRuleTypeName),
 				fmt.Sprintf("UpdateAuthorizationRule succeeded for rule %s of consumer %s (id %s), but the follow-up QueryConsumerAuthorizationRules no longer finds the rule; it may have been deleted concurrently. The prior state is kept so the rule stays trackable, and the next refresh will remove it once Read confirms it is gone.",
-					ruleId, consumerId, id),
+					ruleId, principal, id),
 			)
 			return
 		}
@@ -1280,7 +1311,7 @@ func (r *consumerAuthorizationRuleResource) Update(ctx context.Context, req reso
 	// timestamps): without UseStateForUnknown they stay unknown in an update
 	// plan, so a plan-sourced fallback would never fire and those attributes
 	// would normalize to null whenever the response omits them (271065976).
-	model, diags := consumerAuthorizationRuleState(ctx, object, consumerId, ruleId, &state)
+	model, diags := consumerAuthorizationRuleState(ctx, object, principal, ruleId, &state)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -1319,7 +1350,7 @@ func (r *consumerAuthorizationRuleResource) Delete(ctx context.Context, req reso
 	}
 	// RemoveConsumerAuthorizationRule addresses the rule directly rather than
 	// through the consumer-scoped path.
-	consumerId, ruleId, err := consumerAuthorizationRuleParseId(id)
+	principal, ruleId, err := consumerAuthorizationRuleParseId(id)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: parsing id", consumerAuthorizationRuleTypeName),
@@ -1350,21 +1381,21 @@ func (r *consumerAuthorizationRuleResource) Delete(ctx context.Context, req reso
 	// consumerAuthorizationRuleNotFoundBudget within the delete timeout, so a
 	// real 5xx or transport failure still fails the delete as-is instead of
 	// re-walking the listing for the whole budget.
+	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
 	if ruleId == consumerAuthorizationRuleUnresolvedId {
-		resolveCtx, cancelResolve := context.WithTimeout(ctx, operationTimeout)
-		defer cancelResolve()
 		resolveBudget := consumerAuthorizationRuleNotFoundBudget{}
-		resolveDeadline := time.Now().Add(operationTimeout)
-		resolvedResult, resolveErr := helper.RetryWithPolicy(resolveCtx, operationTimeout, consumerAuthorizationRuleReadPolicy.WithExtraRetryable(func(err error) bool {
-			return resolveBudget.retryable(err, resolveDeadline)
+		resolvedResult, resolveErr := helper.RetryWithPolicy(opCtx, operationTimeout, consumerAuthorizationRuleReadPolicy.WithExtraRetryable(func(err error) bool {
+			return resolveBudget.retryable(err, deadline)
 		}), func() (consumerAuthorizationRuleResolved, error) {
 			// The guard keeps the resolver from dispatching a walk on a
 			// context the caller already cancelled (the delete it paves the
 			// way for must not be attempted either way).
-			if ctxErr := resolveCtx.Err(); ctxErr != nil {
+			if ctxErr := opCtx.Err(); ctxErr != nil {
 				return consumerAuthorizationRuleResolved{}, ctxErr
 			}
-			resolvedId, object, resolveErr := r.resolveUnresolvedConsumerAuthorizationRuleId(resolveCtx, state, consumerId)
+			resolvedId, object, resolveErr := r.resolveUnresolvedConsumerAuthorizationRuleId(opCtx, state, principal)
 			resolveBudget.record(resolveErr)
 			return consumerAuthorizationRuleResolved{ruleId: resolvedId, object: object}, resolveErr
 		})
@@ -1381,17 +1412,17 @@ func (r *consumerAuthorizationRuleResource) Delete(ctx context.Context, req reso
 		ruleId = resolvedResult.ruleId
 	}
 
-	action := fmt.Sprintf("/v1/authorization-rules/%s", ruleId)
+	action := fmt.Sprintf("/v1/authorization-rules/%s", url.PathEscape(ruleId))
 	// RemoveConsumerAuthorizationRule is idempotent; a NotFound verdict — the
 	// typed 404 or either business code the not-found mapping accepts — means
 	// the rule is already gone, so the closure maps it to success and the
 	// delete finishes without dispatching further requests. The listing walk
 	// otherwise only backs the read side and the sentinel resolution above.
-	response, err := helper.RetryWithPolicy(ctx, operationTimeout, consumerAuthorizationRuleWritePolicy, func() (map[string]interface{}, error) {
-		if ctxErr := ctx.Err(); ctxErr != nil {
+	response, err := helper.RetryWithPolicy(opCtx, r.Meta().GetRetryTimeout(time.Until(deadline)), consumerAuthorizationRuleWritePolicy, func() (map[string]interface{}, error) {
+		if ctxErr := opCtx.Err(); ctxErr != nil {
 			return nil, ctxErr
 		}
-		resp, callErr := r.Meta().RoaDelete("APIG", "2024-03-27", action, map[string]*string{}, nil, nil, false)
+		resp, callErr := r.Meta().RoaWithContext(opCtx, "DELETE", "APIG", "2024-03-27", action, nil, nil, nil)
 		if consumerAuthorizationRuleIsNotFound(callErr) {
 			// The authorization rule is already gone: treat the delete as done.
 			return resp, nil
@@ -1413,13 +1444,13 @@ func (r *consumerAuthorizationRuleResource) Delete(ctx context.Context, req reso
 
 // ImportState accepts two forms.
 //
-// The plain form is the composite id `<consumerId>:<ruleId>`. The post-import refresh recovers environment_id, parent_resource_id and resources from the QueryConsumerAuthorizationRules response, so a configuration that then sets those ForceNew fields keeps the adopted rule in place.
+// The plain form is `<consumerId>:<ruleId>` or `group:<consumerGroupId>:<ruleId>`. The post-import refresh recovers environment_id, parent_resource_id and resources from the QueryConsumerAuthorizationRules response, so a configuration that then sets those ForceNew fields keeps the adopted rule in place.
 //
 // The JSON form restores context that the response omits explicitly:
 //
 //	{"consumer_id":"...","rule_id":"...","environment_id":"...","parent_resource_id":"...","resources":["..."]}
 //
-// consumer_id and rule_id are required; the remaining keys are optional. Every key is validated — unknown keys are rejected so a typo cannot silently drop context, string keys must be strings and resources must be a list of strings without duplicates, matching the set semantics of the attribute. The rule's existence is still verified by the post-import refresh, and the refresh keeps the environmentId the API returns ahead of the imported one.
+// One principal ID and rule_id are required; the remaining keys are optional. Every key is validated — unknown keys are rejected so a typo cannot silently drop context, string keys must be strings and resources must be a list of strings without duplicates, matching the set semantics of the attribute. The rule's existence is still verified by the post-import refresh, and the refresh keeps the environmentId the API returns ahead of the imported one.
 func (r *consumerAuthorizationRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	if strings.HasPrefix(strings.TrimSpace(req.ID), "{") {
 		importInfo, importDiags := consumerAuthorizationRuleImportInfoFromID(req.ID)
@@ -1427,12 +1458,17 @@ func (r *consumerAuthorizationRuleResource) ImportState(ctx context.Context, req
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		id := fmt.Sprintf("%s:%s", importInfo.ConsumerId, importInfo.RuleId)
+		principal, err := newAuthorizationPrincipal(importInfo.ConsumerId, importInfo.ConsumerGroupId)
+		if err != nil || consumerGroupConsumerIdentifierError(importInfo.RuleId) != nil || importInfo.RuleId == consumerAuthorizationRuleUnresolvedId {
+			resp.Diagnostics.AddError("Invalid authorization rule import", "Specify a valid consumer_id or consumer_group_id and a valid rule_id.")
+			return
+		}
+		id := fmt.Sprintf("%s:%s", principal, importInfo.RuleId)
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("consumer_id"), importInfo.ConsumerId)...)
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root(principal.attribute()), principal.id)...)
 		if importInfo.EnvironmentId != "" {
 			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("environment_id"), importInfo.EnvironmentId)...)
 		}
@@ -1459,7 +1495,7 @@ func (r *consumerAuthorizationRuleResource) ImportState(ctx context.Context, req
 	}
 	// The plain form validates the composite id here so a malformed import id
 	// fails at the boundary instead of inside the first refresh.
-	consumerId, ruleId, err := consumerAuthorizationRuleParseId(req.ID)
+	principal, ruleId, err := consumerAuthorizationRuleParseId(req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Importing %s", consumerAuthorizationRuleTypeName),
@@ -1467,7 +1503,12 @@ func (r *consumerAuthorizationRuleResource) ImportState(ctx context.Context, req
 		)
 		return
 	}
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), fmt.Sprintf("%s:%s", consumerId, ruleId))...)
+	if ruleId == consumerAuthorizationRuleUnresolvedId {
+		resp.Diagnostics.AddError("Invalid authorization rule import", "The internal unresolved marker is not a rule ID.")
+		return
+	}
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), fmt.Sprintf("%s:%s", principal, ruleId))...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root(principal.attribute()), principal.id)...)
 }
 
 // consumerAuthorizationRuleWalkNotFound is the sentinel a completed listing
@@ -1493,7 +1534,7 @@ func (e *consumerAuthorizationRuleWalkNotFound) Error() string {
 
 // walkConsumerAuthorizationRules walks the QueryConsumerAuthorizationRules
 // pages of the consumer and returns the first item match accepts. The read
-// filters by consumerId only — not by resourceId or resourceType — so the
+// filters by principal — not by resourceId or resourceType — so the
 // returned item also backs the drift detection of the ForceNew attributes.
 //
 // The scan distinguishes proof from absence of proof. A short page is the
@@ -1515,8 +1556,9 @@ func (e *consumerAuthorizationRuleWalkNotFound) Error() string {
 // full past the scan limit fails it too — an unscannable listing fails both
 // sides, so the data source never returns a partial result as the whole list,
 // exactly as this lookup never reports a live rule as deleted.
-func (r *consumerAuthorizationRuleResource) walkConsumerAuthorizationRules(ctx context.Context, consumerId, target string, match func(item map[string]interface{}) bool) (map[string]interface{}, error) {
+func (r *consumerAuthorizationRuleResource) walkConsumerAuthorizationRules(ctx context.Context, principal authorizationPrincipal, target string, match func(item map[string]interface{}) bool) (map[string]interface{}, error) {
 	action := "/v1/authorization-rules"
+	deadline, _ := ctx.Deadline()
 	// The walk stays bounded: a server that ignores pageSize or keeps
 	// returning full pages cannot turn the lookup into an infinite loop, but
 	// reaching the bound fails the lookup instead of reporting the rule as
@@ -1531,21 +1573,22 @@ func (r *consumerAuthorizationRuleResource) walkConsumerAuthorizationRules(ctx c
 		// proves the listing spans more than the bound and is unscannable.
 		if pageNumber > consumerAuthorizationRulesScanLimitPages+1 {
 			return nil, fmt.Errorf("the authorization rules of consumer %s span more than %d pages of %d rules (page %d was still full), which is beyond the scan limit, so the existence of %s cannot be confirmed and the scan refuses to report it as deleted",
-				consumerId, consumerAuthorizationRulesScanLimitPages, consumerAuthorizationRulesPageSize, consumerAuthorizationRulesScanLimitPages+1, target)
+				principal, consumerAuthorizationRulesScanLimitPages, consumerAuthorizationRulesPageSize, consumerAuthorizationRulesScanLimitPages+1, target)
 		}
 		query := map[string]*string{
-			"consumerId": helper.StringPointer(consumerId),
-			"pageNumber": helper.StringPointer(strconv.Itoa(pageNumber)),
-			"pageSize":   helper.StringPointer(strconv.Itoa(consumerAuthorizationRulesPageSize)),
+			principal.apiKey(): helper.StringPointer(principal.id),
+			"pageNumber":       helper.StringPointer(strconv.Itoa(pageNumber)),
+			"pageSize":         helper.StringPointer(strconv.Itoa(consumerAuthorizationRulesPageSize)),
 		}
-		// Each page dispatches through RoaGetNoRetry so the shared read policy —
+		query["principalType"] = helper.StringPointer(principal.kind())
+		// Each page dispatches through RoaWithContext so the shared read policy —
 		// not the SDK — owns the retry decision, and the page response is
 		// returned by the closure instead of leaking through a shared variable.
-		response, err := helper.RetryWithPolicy(ctx, consumerAuthorizationRuleTimeout, consumerAuthorizationRuleReadPolicy, func() (map[string]interface{}, error) {
+		response, err := helper.RetryWithPolicy(ctx, r.Meta().GetRetryTimeout(time.Until(deadline)), consumerAuthorizationRuleReadPolicy, func() (map[string]interface{}, error) {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return nil, ctxErr
 			}
-			return r.Meta().RoaGetNoRetry("APIG", "2024-03-27", action, query, nil, nil)
+			return r.Meta().RoaWithContext(ctx, "GET", "APIG", "2024-03-27", action, query, nil, nil)
 		})
 		logs.AddDebug(action, response, query)
 		if err != nil {
@@ -1572,12 +1615,12 @@ func (r *consumerAuthorizationRuleResource) walkConsumerAuthorizationRules(ctx c
 			object, ok := raw.(map[string]interface{})
 			if !ok {
 				return nil, fmt.Errorf("data.items entry %d of the authorization rules of consumer %s is not an object (%T), so the listing contract is broken and the scan refuses to treat %s as deleted",
-					index, consumerId, raw, target)
+					index, principal, raw, target)
 			}
 			pageRuleId := fmt.Sprint(object["consumerAuthorizationRuleId"])
 			if pageRuleId == "" || pageRuleId == "<nil>" {
 				return nil, fmt.Errorf("data.items entry %d of the authorization rules of consumer %s carries no usable consumerAuthorizationRuleId (got %v), so the rule cannot be identified and the scan refuses to treat %s as deleted",
-					index, consumerId, object["consumerAuthorizationRuleId"], target)
+					index, principal, object["consumerAuthorizationRuleId"], target)
 			}
 			if seen[pageRuleId] {
 				continue
@@ -1585,6 +1628,9 @@ func (r *consumerAuthorizationRuleResource) walkConsumerAuthorizationRules(ctx c
 			seen[pageRuleId] = true
 			fresh++
 			if match(object) {
+				if !principal.matches(object) {
+					return nil, fmt.Errorf("QueryConsumerAuthorizationRules returned rule %s outside the requested principal %s", pageRuleId, principal)
+				}
 				return object, nil
 			}
 		}
@@ -1597,17 +1643,17 @@ func (r *consumerAuthorizationRuleResource) walkConsumerAuthorizationRules(ctx c
 		// pagination is not advancing, so the listing cannot be completed.
 		if fresh == 0 {
 			return nil, fmt.Errorf("the server pagination for the authorization rules of consumer %s is not advancing: page %d is full yet holds no rule the scan has not already seen, so the existence of %s cannot be confirmed and the scan refuses to report it as deleted",
-				consumerId, pageNumber, target)
+				principal, pageNumber, target)
 		}
 	}
-	return nil, &consumerAuthorizationRuleWalkNotFound{consumerId: consumerId, target: target}
+	return nil, &consumerAuthorizationRuleWalkNotFound{consumerId: principal.String(), target: target}
 }
 
 // describeConsumerAuthorizationRule walks the consumer's authorization rules
 // and returns the item whose consumerAuthorizationRuleId matches. A completed
 // walk without the rule reports the shared not-found sentinel.
-func (r *consumerAuthorizationRuleResource) describeConsumerAuthorizationRule(ctx context.Context, consumerId, ruleId string) (map[string]interface{}, error) {
-	return r.walkConsumerAuthorizationRules(ctx, consumerId, fmt.Sprintf("rule id %s", ruleId), func(item map[string]interface{}) bool {
+func (r *consumerAuthorizationRuleResource) describeConsumerAuthorizationRule(ctx context.Context, principal authorizationPrincipal, ruleId string) (map[string]interface{}, error) {
+	return r.walkConsumerAuthorizationRules(ctx, principal, fmt.Sprintf("rule id %s", ruleId), func(item map[string]interface{}) bool {
 		return fmt.Sprint(item["consumerAuthorizationRuleId"]) == ruleId
 	})
 }
@@ -1622,8 +1668,8 @@ func (r *consumerAuthorizationRuleResource) describeConsumerAuthorizationRule(ct
 // recovers the ForceNew context from the item. The item itself is returned so
 // the caller can gate the takeover on the rule's createTimestamp — a matching
 // rule alone does not prove this apply created it (R-ERR-03/F-07).
-func (r *consumerAuthorizationRuleResource) recoverConsumerAuthorizationRuleId(ctx context.Context, consumerId, resourceType string, identifier map[string]interface{}) (string, map[string]interface{}, error) {
-	object, err := r.walkConsumerAuthorizationRules(ctx, consumerId,
+func (r *consumerAuthorizationRuleResource) recoverConsumerAuthorizationRuleId(ctx context.Context, principal authorizationPrincipal, resourceType string, identifier map[string]interface{}) (string, map[string]interface{}, error) {
+	object, err := r.walkConsumerAuthorizationRules(ctx, principal,
 		fmt.Sprintf("the create identifier %v of resourceType %s", identifier, resourceType),
 		func(item map[string]interface{}) bool {
 			return consumerAuthorizationRuleMatchesIdentifier(item, resourceType, identifier)
@@ -1634,7 +1680,7 @@ func (r *consumerAuthorizationRuleResource) recoverConsumerAuthorizationRuleId(c
 	ruleId := fmt.Sprint(object["consumerAuthorizationRuleId"])
 	if ruleId == "" || ruleId == "<nil>" {
 		return "", nil, fmt.Errorf("the authorization rule of consumer %s matching the create identifier %v carries no usable consumerAuthorizationRuleId (got %v)",
-			consumerId, identifier, object["consumerAuthorizationRuleId"])
+			principal, identifier, object["consumerAuthorizationRuleId"])
 	}
 	return ruleId, object, nil
 }
@@ -1655,12 +1701,12 @@ type consumerAuthorizationRuleResolved struct {
 // the sentinel and returns the matched rule's id and item. A completed walk
 // without a match reports the shared walk not-found sentinel, which Read maps
 // to state removal and Delete maps to success.
-func (r *consumerAuthorizationRuleResource) resolveUnresolvedConsumerAuthorizationRuleId(ctx context.Context, state consumerAuthorizationRuleResourceModel, consumerId string) (string, map[string]interface{}, error) {
+func (r *consumerAuthorizationRuleResource) resolveUnresolvedConsumerAuthorizationRuleId(ctx context.Context, state consumerAuthorizationRuleResourceModel, principal authorizationPrincipal) (string, map[string]interface{}, error) {
 	var resources []string
 	if !state.Resources.IsNull() && !state.Resources.IsUnknown() {
 		elements, diags := consumerAuthorizationRuleResourcesValues(ctx, state.Resources)
 		if diags.HasError() {
-			return "", nil, fmt.Errorf("the stored resources of the unresolved authorization rule of consumer %s cannot be read back", consumerId)
+			return "", nil, fmt.Errorf("the stored resources of the unresolved authorization rule of consumer %s cannot be read back", principal)
 		}
 		resources = elements
 	}
@@ -1677,7 +1723,7 @@ func (r *consumerAuthorizationRuleResource) resolveUnresolvedConsumerAuthorizati
 		identifier["resources"] = resources
 	}
 	resourceType := state.ResourceType.ValueString()
-	return r.recoverConsumerAuthorizationRuleId(ctx, consumerId, resourceType, identifier)
+	return r.recoverConsumerAuthorizationRuleId(ctx, principal, resourceType, identifier)
 }
 
 // consumerAuthorizationRuleMatchesIdentifier reports whether one listing item
@@ -1764,14 +1810,87 @@ func consumerAuthorizationRuleSameElements(want, got []string) bool {
 	return true
 }
 
-// consumerAuthorizationRuleParseId splits the composite terraform id
-// `<consumerId>:<ruleId>` into its parts.
-func consumerAuthorizationRuleParseId(id string) (string, string, error) {
-	parts := strings.SplitN(id, ":", 2)
-	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		return "", "", fmt.Errorf("invalid ConsumerAuthorizationRule id %q, expected format <consumerId>:<ruleId>", id)
+// Preserve <consumer_id>:<rule_id> for existing state. The explicit group
+// tag also identifies the query scope on import and after a failed read-back.
+type authorizationPrincipal struct {
+	id    string
+	group bool
+}
+
+func newAuthorizationPrincipal(consumerID, groupID string) (authorizationPrincipal, error) {
+	if (consumerID == "") == (groupID == "") {
+		return authorizationPrincipal{}, fmt.Errorf("specify exactly one of consumer_id and consumer_group_id")
 	}
-	return parts[0], parts[1], nil
+	p := authorizationPrincipal{id: consumerID}
+	if groupID != "" {
+		p = authorizationPrincipal{id: groupID, group: true}
+	}
+	return p, consumerGroupConsumerIdentifierError(p.id)
+}
+
+func (p authorizationPrincipal) String() string {
+	if p.group {
+		return "group:" + p.id
+	}
+	return p.id
+}
+
+func (p authorizationPrincipal) apiKey() string {
+	if p.group {
+		return "consumerGroupId"
+	}
+	return "consumerId"
+}
+
+func (p authorizationPrincipal) attribute() string {
+	if p.group {
+		return "consumer_group_id"
+	}
+	return "consumer_id"
+}
+
+func (p authorizationPrincipal) kind() string {
+	if p.group {
+		return "ConsumerGroup"
+	}
+	return "Consumer"
+}
+
+func (p authorizationPrincipal) matches(item map[string]interface{}) bool {
+	if kind, _ := item["principalType"].(string); kind != "" && kind != p.kind() {
+		return false
+	}
+	// QueryConsumerAuthorizationRules can return the principal only in
+	// consumerGroupInfo or consumerInfo. Never let a nested ID override a
+	// conflicting top-level ID, including during individual grant recovery.
+	group, _ := item["consumerGroupInfo"].(map[string]interface{})
+	groupID, _ := item["consumerGroupId"].(string)
+	nestedGroupID, _ := group["consumerGroupId"].(string)
+	if p.group {
+		return (groupID == p.id || nestedGroupID == p.id) &&
+			(groupID == "" || groupID == p.id) && (nestedGroupID == "" || nestedGroupID == p.id)
+	}
+	// Older individual listings may omit the consumer identity entirely.
+	consumer, _ := item["consumerInfo"].(map[string]interface{})
+	id, _ := item["consumerId"].(string)
+	nestedID, _ := consumer["consumerId"].(string)
+	return groupID == "" && nestedGroupID == "" && (id == "" || id == p.id) && (nestedID == "" || nestedID == p.id)
+}
+
+func consumerAuthorizationRuleParseId(id string) (authorizationPrincipal, string, error) {
+	parts := strings.Split(id, ":")
+	var p authorizationPrincipal
+	var ruleID string
+	switch {
+	case len(parts) == 2:
+		p.id, ruleID = parts[0], parts[1]
+	case len(parts) == 3 && parts[0] == "group":
+		p, ruleID = authorizationPrincipal{id: parts[1], group: true}, parts[2]
+	}
+	if consumerGroupConsumerIdentifierError(p.id) != nil || consumerGroupConsumerIdentifierError(ruleID) != nil || (p.group && ruleID == consumerAuthorizationRuleUnresolvedId) {
+		return authorizationPrincipal{}, "", fmt.Errorf("invalid ConsumerAuthorizationRule id %q, expected <consumer_id>:<rule_id> or group:<consumer_group_id>:<rule_id>", id)
+	}
+	return p, ruleID, nil
 }
 
 // consumerAuthorizationRuleImportInfo carries the import context of the JSON
@@ -1782,6 +1901,7 @@ func consumerAuthorizationRuleParseId(id string) (string, string, error) {
 // of the state.
 type consumerAuthorizationRuleImportInfo struct {
 	ConsumerId       string
+	ConsumerGroupId  string
 	RuleId           string
 	EnvironmentId    string
 	ParentResourceId string
@@ -1792,6 +1912,7 @@ type consumerAuthorizationRuleImportInfo struct {
 // any other key is rejected so a typo cannot silently drop import context.
 var consumerAuthorizationRuleImportKeys = map[string]struct{}{
 	"consumer_id":        {},
+	"consumer_group_id":  {},
 	"rule_id":            {},
 	"environment_id":     {},
 	"parent_resource_id": {},
@@ -1812,11 +1933,19 @@ func consumerAuthorizationRuleImportInfoFromID(id string) (consumerAuthorization
 	for key := range raw {
 		if _, ok := consumerAuthorizationRuleImportKeys[key]; !ok {
 			return info, append(diags, consumerAuthorizationRuleImportErrorDiagf(
-				"unknown import key %q; expected consumer_id, rule_id, environment_id, parent_resource_id or resources", key))
+				"unknown import key %q; expected consumer_id, consumer_group_id, rule_id, environment_id, parent_resource_id or resources", key))
 		}
 	}
 
-	info.ConsumerId = consumerAuthorizationRuleImportString(raw, "consumer_id", true, &diags)
+	_, group := raw["consumer_group_id"]
+	if _, consumer := raw["consumer_id"]; group && consumer {
+		return info, append(diags, consumerAuthorizationRuleImportErrorDiagf("specify exactly one of consumer_id and consumer_group_id"))
+	}
+	if group {
+		info.ConsumerGroupId = consumerAuthorizationRuleImportString(raw, "consumer_group_id", true, &diags)
+	} else {
+		info.ConsumerId = consumerAuthorizationRuleImportString(raw, "consumer_id", true, &diags)
+	}
 	info.RuleId = consumerAuthorizationRuleImportString(raw, "rule_id", true, &diags)
 	if diags.HasError() {
 		return info, diags
@@ -1845,7 +1974,7 @@ func consumerAuthorizationRuleImportInfoFromID(id string) (consumerAuthorization
 }
 
 // consumerAuthorizationRuleImportString extracts one string import key.
-// consumer_id and rule_id are required and must not be empty; the optional
+// One principal ID and rule_id are required and must not be empty; the optional
 // keys accept absent, null or empty values, all of which read as unset.
 func consumerAuthorizationRuleImportString(raw map[string]interface{}, key string, required bool, diags *diag.Diagnostics) string {
 	value, ok := raw[key]
@@ -1962,7 +2091,7 @@ func consumerAuthorizationRuleIsWalkNotFound(err error) bool {
 // completedMisses — the number of completed walks that already missed the
 // rule — may not exceed consumerAuthorizationRuleRefreshRechecks, and the
 // remaining budget must still cover the read policy's first backoff. The
-// listing filters by consumerId only, so it can lag behind a fresh write no
+// listing filters by principal, so it can lag behind a fresh write no
 // matter how many pages the completed walk visited, and a single un-retried
 // miss would remove the state of a rule that exists remotely; but the
 // re-check budget alone would keep re-walking a large listing for the whole
@@ -2437,7 +2566,7 @@ func consumerAuthorizationRuleResponseResources(raw interface{}) (types.Set, dia
 // the plan — as the fallback source, and a response that omits them must not
 // null them out — that would fail the apply with an inconsistent-result
 // error (271065976).
-func consumerAuthorizationRuleState(ctx context.Context, object map[string]interface{}, consumerId, ruleId string, source *consumerAuthorizationRuleResourceModel) (consumerAuthorizationRuleResourceModel, diag.Diagnostics) {
+func consumerAuthorizationRuleState(ctx context.Context, object map[string]interface{}, principal authorizationPrincipal, ruleId string, source *consumerAuthorizationRuleResourceModel) (consumerAuthorizationRuleResourceModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	resourceType := consumerAuthorizationRuleString(object["resourceType"])
@@ -2452,9 +2581,9 @@ func consumerAuthorizationRuleState(ctx context.Context, object map[string]inter
 	}
 
 	model := consumerAuthorizationRuleResourceModel{
-		Timeouts:     timeouts.Value{Object: types.ObjectNull(consumerAuthorizationRuleTimeoutAttrTypes)},
-		Id:           types.StringValue(fmt.Sprintf("%s:%s", consumerId, ruleId)),
-		ConsumerId:   types.StringValue(consumerId),
+		Timeouts: timeouts.Value{Object: types.ObjectNull(consumerAuthorizationRuleTimeoutAttrTypes)},
+		Id:       types.StringValue(fmt.Sprintf("%s:%s", principal, ruleId)),
+
 		ResourceType: resourceType,
 		ResourceId:   resourceId,
 	}
@@ -2462,7 +2591,15 @@ func consumerAuthorizationRuleState(ctx context.Context, object map[string]inter
 		model.Timeouts = source.Timeouts
 	}
 
+	if principal.group {
+		model.ConsumerGroupId = types.StringValue(principal.id)
+	} else {
+		model.ConsumerId = types.StringValue(principal.id)
+	}
 	model.PrincipalType = consumerAuthorizationRuleString(object["principalType"])
+	if principal.group && model.PrincipalType.IsNull() {
+		model.PrincipalType = types.StringValue(principal.kind())
+	}
 	if model.PrincipalType.IsNull() && source != nil && !source.PrincipalType.IsNull() && !source.PrincipalType.IsUnknown() {
 		model.PrincipalType = source.PrincipalType
 	}

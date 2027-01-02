@@ -45,6 +45,12 @@ func resourceAliCloudCloudSSOAccessAssignment() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"origin_target_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
 			"principal_id": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -93,6 +99,9 @@ func resourceAliCloudCloudSSOAccessAssignmentCreate(d *schema.ResourceData, meta
 	request["PrincipalType"] = d.Get("principal_type")
 	request["TargetId"] = d.Get("target_id")
 	request["TargetType"] = d.Get("target_type")
+	if v, ok := d.GetOk("origin_target_id"); ok {
+		request["OriginTargetId"] = v
+	}
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -154,6 +163,7 @@ func resourceAliCloudCloudSSOAccessAssignmentRead(d *schema.ResourceData, meta i
 	d.Set("principal_type", objectRaw["PrincipalType"])
 	d.Set("target_id", objectRaw["TargetId"])
 	d.Set("target_type", objectRaw["TargetType"])
+	d.Set("origin_target_id", objectRaw["OriginTargetId"])
 
 	parts := strings.Split(d.Id(), ":")
 	d.Set("directory_id", parts[0])
@@ -187,6 +197,9 @@ func resourceAliCloudCloudSSOAccessAssignmentDelete(d *schema.ResourceData, meta
 		request["DeprovisionStrategy"] = v
 	} else {
 		request["DeprovisionStrategy"] = "DeprovisionForLastAccessAssignmentOnAccount"
+	}
+	if v, ok := d.GetOk("origin_target_id"); ok {
+		request["OriginTargetId"] = v
 	}
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)

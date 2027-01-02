@@ -52,6 +52,10 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewConsumerGroupResource,
 			},
 			{
+				TypeName: "alicloud_apig_consumer_group_consumer",
+				Factory:  NewConsumerGroupConsumerResource,
+			},
+			{
 				TypeName: "alicloud_apig_policy_attachment",
 				Factory:  NewPolicyAttachmentResource,
 			},
@@ -60,6 +64,9 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewPluginAttachmentResource,
 			},
 			{TypeName: "alicloud_apig_operation", Factory: NewOperationResource},
+			{TypeName: "alicloud_apig_gateway_elastic_policy", Factory: NewGatewayElasticPolicyResource},
+			{TypeName: "alicloud_apig_gateway_quota_rule", Factory: NewGatewayQuotaRuleResource},
+			{TypeName: "alicloud_apig_gateway_feature", Factory: NewGatewayFeatureResource},
 		},
 		DataSources: []conns.DataSource{
 			{
@@ -87,6 +94,9 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  NewPluginAttachmentsDataSource,
 			},
 			{TypeName: "alicloud_apig_operations", Factory: NewOperationsDataSource},
+			{TypeName: "alicloud_apig_gateway_elastic_policy", Factory: NewGatewayElasticPolicyDataSource},
+			{TypeName: "alicloud_apig_gateway_quota_rules", Factory: NewGatewayQuotaRulesDataSource},
+			{TypeName: "alicloud_apig_gateway_features", Factory: NewGatewayFeaturesDataSource},
 		},
 	}
 }

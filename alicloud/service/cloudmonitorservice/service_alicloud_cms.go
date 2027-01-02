@@ -601,13 +601,18 @@ func (s *CmsService) DescribeCmsMetricRuleTemplate(id string) (object map[string
 	return object, nil
 }
 
-func (s *CmsService) DescribeCmsDynamicTagGroup(id string) (object map[string]interface{}, err error) {
+func (s *CmsService) DescribeCmsDynamicTagGroup(id string, tagRegionId ...string) (object map[string]interface{}, err error) {
 	var response map[string]interface{}
 	action := "DescribeDynamicTagRuleList"
 	client := s.client
 
+	regionId := s.client.RegionId
+	if len(tagRegionId) > 0 && tagRegionId[0] != "" {
+		regionId = tagRegionId[0]
+	}
+
 	request := map[string]interface{}{
-		"TagRegionId":      s.client.RegionId,
+		"TagRegionId":      regionId,
 		"DynamicTagRuleId": id,
 		"PageSize":         helper.PageSizeLarge,
 		"PageNumber":       1,
@@ -995,9 +1000,9 @@ func (s *CmsService) CmsMetricRuleBlackListStateRefreshFunc(d *schema.ResourceDa
 	}
 }
 
-func (s *CmsService) CmsDynamicTagGroupStateRefreshFunc(id string, failStates []string) retry.StateRefreshFunc {
+func (s *CmsService) CmsDynamicTagGroupStateRefreshFunc(id string, failStates []string, tagRegionId ...string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeCmsDynamicTagGroup(id)
+		object, err := s.DescribeCmsDynamicTagGroup(id, tagRegionId...)
 		if err != nil {
 			if errs.NotFoundError(err) {
 				// Set this to nil as if we didn't find anything.

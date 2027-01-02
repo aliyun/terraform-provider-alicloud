@@ -1,17 +1,22 @@
 package cloudsso_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
@@ -21,6 +26,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudsso"
 	sweep "github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -556,7 +562,226 @@ func AliCloudCloudSsoUserBasicDependence10696(name string) string {
 }
 
 var AliCloudCloudSsoUserMap10696 = map[string]string{
-	"create_time": acctest.CHECKSET,
-	"user_id":     acctest.CHECKSET,
-	"status":      acctest.CHECKSET,
+	"create_time":    acctest.CHECKSET,
+	"user_id":        acctest.CHECKSET,
+	"status":         acctest.CHECKSET,
+	"provision_type": "Manual",
+	"update_time":    acctest.CHECKSET,
+	"external_id.#":  "0",
+	"mfa_devices.#":  "0",
+}
+
+var cloudSSOUserExpectedMFADevices = []map[string]interface{}{
+	{
+		"device_id":      "mfa-device-1",
+		"device_name":    "unit-totp",
+		"device_type":    "TOTP",
+		"effective_time": "2026-01-03T03:04:05Z",
+	},
+	{
+		"device_id":      "mfa-device-2",
+		"device_name":    "unit-passkey",
+		"device_type":    "PlatformPasskey",
+		"effective_time": "2026-01-04T03:04:05Z",
+	},
+}
+
+func cloudSSOUserReadOnlyAttributesResource(t *testing.T) *schema.Resource {
+	t.Helper()
+	for _, registered := range cloudsso.ServicePackage().SDKResources {
+		if registered.TypeName == "alicloud_cloud_sso_user" {
+			return registered.Factory()
+		}
+	}
+	t.Fatal("alicloud_cloud_sso_user is not registered in SDKResources")
+	return nil
+}
+
+func cloudSSOUserReadOnlyAttributesClient(t *testing.T, wantDirectoryID, wantUserID string) *client.AliyunClient {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse cloudsso test request: %v", err)
+			http.Error(w, "bad form", http.StatusBadRequest)
+			return
+		}
+		response := map[string]interface{}{"RequestId": "test-request-id"}
+		switch r.Form.Get("Action") {
+		case "GetUser":
+			if got := r.Form.Get("DirectoryId"); got != wantDirectoryID {
+				t.Errorf("GetUser DirectoryId = %q, want %q", got, wantDirectoryID)
+			}
+			if got := r.Form.Get("UserId"); got != wantUserID {
+				t.Errorf("GetUser UserId = %q, want %q", got, wantUserID)
+			}
+			response["User"] = map[string]interface{}{
+				"UserId":        wantUserID,
+				"UserName":      "u-unit",
+				"DirectoryId":   wantDirectoryID,
+				"DisplayName":   "unit-user",
+				"Status":        "Enabled",
+				"ProvisionType": "Synchronized",
+				"UpdateTime":    "2026-01-02T03:04:05Z",
+				"ExternalId": map[string]interface{}{
+					"Id":     "ext-user-1",
+					"Issuer": "SCIM",
+				},
+			}
+		case "GetUserMFAAuthenticationSettings":
+			if got := r.Form.Get("DirectoryId"); got != wantDirectoryID {
+				t.Errorf("GetUserMFAAuthenticationSettings DirectoryId = %q, want %q", got, wantDirectoryID)
+			}
+			if got := r.Form.Get("UserId"); got != wantUserID {
+				t.Errorf("GetUserMFAAuthenticationSettings UserId = %q, want %q", got, wantUserID)
+			}
+			response["UserMFAAuthenticationSettings"] = "Enabled"
+		case "ListMFADevicesForUser":
+			if got := r.Form.Get("DirectoryId"); got != wantDirectoryID {
+				t.Errorf("ListMFADevicesForUser DirectoryId = %q, want %q", got, wantDirectoryID)
+			}
+			if got := r.Form.Get("UserId"); got != wantUserID {
+				t.Errorf("ListMFADevicesForUser UserId = %q, want %q", got, wantUserID)
+			}
+			devices := make([]interface{}, 0, len(cloudSSOUserExpectedMFADevices))
+			for _, device := range cloudSSOUserExpectedMFADevices {
+				devices = append(devices, map[string]interface{}{
+					"DeviceId":      device["device_id"],
+					"DeviceName":    device["device_name"],
+					"DeviceType":    device["device_type"],
+					"EffectiveTime": device["effective_time"],
+				})
+			}
+			response["MFADevices"] = devices
+		default:
+			t.Errorf("unexpected cloudsso API action %q", r.Form.Get("Action"))
+			http.Error(w, "unexpected action", http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			t.Errorf("encode cloudsso test response: %v", err)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints := new(sync.Map)
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	cfg := &config.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+		ClientConnectTimeout: 5000, ClientReadTimeout: 5000,
+	}
+	testClient, err := client.NewClient(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints.Store("cloudsso", endpoint)
+	return testClient
+}
+
+func assertCloudSSOUserNonEmptyExternalID(t *testing.T, externalID interface{}) {
+	t.Helper()
+	values, ok := externalID.([]interface{})
+	if !ok || len(values) != 1 {
+		t.Fatalf("external_id = %#v, want a single non-empty item", externalID)
+	}
+	item, ok := values[0].(map[string]interface{})
+	if !ok {
+		t.Fatalf("external_id item = %#v, want an object", values[0])
+	}
+	if item["external_id"] != "ext-user-1" || item["issuer"] != "SCIM" {
+		t.Fatalf("external_id item = %#v, want external_id=ext-user-1 issuer=SCIM", item)
+	}
+}
+
+func assertCloudSSOUserNonEmptyMFADevices(t *testing.T, mfaDevices interface{}) {
+	t.Helper()
+	values, ok := mfaDevices.([]interface{})
+	if !ok || len(values) != len(cloudSSOUserExpectedMFADevices) {
+		t.Fatalf("mfa_devices = %#v, want %d items", mfaDevices, len(cloudSSOUserExpectedMFADevices))
+	}
+	for i, want := range cloudSSOUserExpectedMFADevices {
+		item, ok := values[i].(map[string]interface{})
+		if !ok {
+			t.Fatalf("mfa_devices.%d = %#v, want an object", i, values[i])
+		}
+		for key, wantValue := range want {
+			if item[key] != wantValue {
+				t.Fatalf("mfa_devices.%d.%s = %v, want %v", i, key, item[key], wantValue)
+			}
+		}
+	}
+}
+
+func TestUnitAliCloudCloudSSOUserReadOnlyAttributesRefresh(t *testing.T) {
+	r := cloudSSOUserReadOnlyAttributesResource(t)
+	testClient := cloudSSOUserReadOnlyAttributesClient(t, "d-unit", "u-unit")
+	d := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+		"directory_id": "d-unit",
+		"user_name":    "u-unit",
+	})
+	d.SetId("d-unit:u-unit")
+	for key, value := range map[string]interface{}{
+		"provision_type": "Manual",
+		"external_id": []interface{}{map[string]interface{}{
+			"external_id": "stale-external-id",
+			"issuer":      "STALE",
+		}},
+		"mfa_devices": []interface{}{map[string]interface{}{
+			"device_id":      "stale-device",
+			"device_name":    "stale-name",
+			"device_type":    "TOTP",
+			"effective_time": "2025-01-01T00:00:00Z",
+		}},
+	} {
+		if err := d.Set(key, value); err != nil {
+			t.Fatalf("set prior state %s: %v", key, err)
+		}
+	}
+	if err := r.Read(d, testClient); err != nil {
+		t.Fatalf("read failed: %v", err)
+	}
+	assertCloudSSOUserNonEmptyExternalID(t, d.Get("external_id"))
+	assertCloudSSOUserNonEmptyMFADevices(t, d.Get("mfa_devices"))
+	if got := d.Get("provision_type"); got != "Synchronized" {
+		t.Fatalf("provision_type = %v, want Synchronized", got)
+	}
+	if got := d.Get("update_time"); got != "2026-01-02T03:04:05Z" {
+		t.Fatalf("update_time = %v, want 2026-01-02T03:04:05Z", got)
+	}
+}
+
+func TestUnitAliCloudCloudSSOUserReadOnlyAttributesImport(t *testing.T) {
+	r := cloudSSOUserReadOnlyAttributesResource(t)
+	testClient := cloudSSOUserReadOnlyAttributesClient(t, "d-unit", "u-unit")
+	d := r.Data(nil)
+	d.SetId("d-unit:u-unit")
+	imported, err := r.Importer.State(d, testClient)
+	if err != nil {
+		t.Fatalf("import state failed: %v", err)
+	}
+	if len(imported) != 1 || imported[0].Id() != "d-unit:u-unit" {
+		t.Fatalf("imported states = %#v, want the passthrough resource id", imported)
+	}
+	if err := r.Read(imported[0], testClient); err != nil {
+		t.Fatalf("read after import failed: %v", err)
+	}
+	assertCloudSSOUserNonEmptyExternalID(t, imported[0].Get("external_id"))
+	assertCloudSSOUserNonEmptyMFADevices(t, imported[0].Get("mfa_devices"))
+	if got := imported[0].Get("directory_id"); got != "d-unit" {
+		t.Fatalf("directory_id = %v, want d-unit", got)
+	}
+	if got := imported[0].Get("provision_type"); got != "Synchronized" {
+		t.Fatalf("provision_type = %v, want Synchronized", got)
+	}
+	if got := imported[0].Get("update_time"); got != "2026-01-02T03:04:05Z" {
+		t.Fatalf("update_time = %v, want 2026-01-02T03:04:05Z", got)
+	}
 }

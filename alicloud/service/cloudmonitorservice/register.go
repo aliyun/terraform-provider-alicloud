@@ -268,6 +268,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_cms_alert_metric_groups",
 				Factory:  NewAlertMetricGroupsDataSource,
 			},
+			{
+				TypeName: "alicloud_cms_alert_metric",
+				Factory:  NewAlertMetricsDataSource,
+			},
 		},
 	}
 }

@@ -118,6 +118,7 @@ type defaultWorkspaceResource struct {
 
 type defaultWorkspaceResourceModel struct {
 	Id              types.String   `tfsdk:"id"`
+	WorkspaceId     types.String   `tfsdk:"workspace_id"`
 	Timeouts        timeouts.Value `tfsdk:"timeouts"`
 	Description     types.String   `tfsdk:"description"`
 	EnvTypes        types.Set      `tfsdk:"env_types"`
@@ -163,6 +164,13 @@ func (r *defaultWorkspaceResource) Schema(ctx context.Context, req resource.Sche
 			"id": schema.StringAttribute{
 				Computed:    true,
 				Description: "The ID of the default workspace, which is its `WorkspaceId`.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"workspace_id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The ID of the default workspace, which is the `WorkspaceId` returned by the API and has the same value as `id`.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
@@ -641,6 +649,7 @@ func defaultWorkspaceState(ctx context.Context, object map[string]interface{}, p
 	model := defaultWorkspaceResourceModel{
 		Timeouts:        prior.Timeouts,
 		Id:              types.StringValue(defaultWorkspaceString(object["WorkspaceId"])),
+		WorkspaceId:     types.StringValue(defaultWorkspaceString(object["WorkspaceId"])),
 		Description:     types.StringValue(defaultWorkspaceString(object["Description"])),
 		EnvTypes:        envTypes,
 		WorkspaceName:   defaultWorkspaceOptionalString(object["WorkspaceName"]),

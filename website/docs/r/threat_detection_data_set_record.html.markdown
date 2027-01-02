@@ -14,6 +14,8 @@ A record stores one row in a threat analysis dataset.
 
 For information about Threat Detection Data Set Record and how to use it, see [What is Data Set Record](https://www.alibabacloud.com/help/en/security-center/developer-reference/api-cloud-siem-2024-12-12-createdatasetrecord).
 
+-> **NOTE:** `ListDataSetRecords` does not return `Lang`, so an imported record uses the default `lang` (`zh`).
+
 -> **NOTE:** Available since v2.8.0.
 
 -> **NOTE:** The example discovers the preset dataset through `alicloud_threat_detection_data_sets`. This provider does not create datasets; create a custom dataset in the Threat Detection console and use its ID when needed.
@@ -47,6 +49,7 @@ The following arguments are supported:
 
 * `data_set_id` - (Required, String, ForceNew) The ID of the dataset that contains the record. Changing this value creates a new record.
 * `data_set_record_values` - (Required, String, ForceNew) The record values, as a JSON object string matching the target dataset fields. The service validates the primary-key field during creation. Changing the values creates a new record: the old record is deleted and a new record is created, because the primary-key value identifies the record.
+* `lang` - (Optional, Computed, String, Available since v2.9.0) The language of the API response messages. Valid values: `zh` and `en`. Defaults to `zh`. It is sent as `Lang` on the create, read and delete requests. Removing the argument keeps the previously configured value.
 
 ## Attributes Reference
 

@@ -93,7 +93,22 @@ The following arguments are supported:
 
   -> **NOTE:**   You can use resource groups to manage resources within your Alibaba Cloud account by group. This helps you resolve issues such as resource grouping and permission management for your Alibaba Cloud account. For more information, see [What is resource management?](https://www.alibabacloud.com/help/en/doc-detail/94475.html)
 
-* `ipv6_enabled` - (Optional, ForceNew, Bool, Available since v1.243.0) Enable Ipv6
+* `ip_version_affinity_mode` - (Optional, Computed, String, Available since v2.9.0) The IP version affinity mode for the server group. Defaults to `NonAffinity`. Valid values:
+  - `NonAffinity`: No affinity.
+  - `Affinity`: Affinity mode.
+
+  -> **NOTE:** This parameter takes effect only when `ipv6_enabled` is set to `true`. When IPv6 is disabled, the configured affinity value is retained but inactive; it takes effect again when IPv6 is re-enabled. Creating a server group with `ip_version_affinity_mode` explicitly set while `ipv6_enabled` is not `true`, or changing `ip_version_affinity_mode` while `ipv6_enabled` is `false`, is rejected (`Mismatch.IpVersionAffinityModeAndIpv6Enabled`); the provider reports this error before sending the request. Keeping an already configured affinity value while disabling IPv6 is allowed, including when the value is explicitly configured. An `ipv6_enabled` expression that is unknown at plan time is verified during apply.
+
+  -> **NOTE:** `NonAffinity` is the service-side default for a new server group. Because this attribute is `Computed`, removing `ip_version_affinity_mode` from an existing configuration retains the current value. To change the mode, configure the desired value while `ipv6_enabled` is `true`; explicitly setting it on a new server group whose `ipv6_enabled` is not `true` is rejected.
+
+  -> **NOTE:** `vpc_id`, `protocol`, and `server_group_type` replace the server group. When one of these changes plans a replacement, configuring `ip_version_affinity_mode` requires `ipv6_enabled` to be explicitly set to `true` in the configuration (`Mismatch.IpVersionAffinityModeAndIpv6Enabled`), before the existing server group is destroyed; otherwise set `ipv6_enabled = true` before replacing or omit `ip_version_affinity_mode`. Because this attribute is `Computed`, omitting `ip_version_affinity_mode` is not treated as configured on replacement: the new server group is created with the service default `NonAffinity`, while retaining the current value applies to in-place updates only. A forced replacement such as `terraform apply -replace` or a tainted resource is planned without the prior state, so the same configuration rule applies; if `ipv6_enabled` is an unknown expression at plan time, set `ipv6_enabled = true` explicitly before replacing, because a forced replacement whose unknown `ipv6_enabled` resolves to `false` during apply is rejected during apply.
+* `ipv6_enabled` - (Optional, Computed, Bool, Available since v1.243.0) Specifies whether the Application Load Balancer (ALB) instance supports IPv6 when it forwards requests to the backend server group. Defaults to `false`. Valid values:
+  - `false`: IPv6 is not supported. An IPv4 server group supports only IPv4 backend servers.
+  - `true`: Dual-stack. Both IPv4 and IPv6 backend servers can be added.
+
+  -> **NOTE:** You can update `ipv6_enabled` on an existing server group. Setting it to `false` is rejected while the server group contains IPv6 backend servers; when the same configuration also removes those IPv6 backend servers and they can be identified as IPv6 from the current state, the provider removes them first and then disables IPv6. If the removed backends cannot be identified as IPv6, the attribute update is sent first and may be rejected by the service.
+
+  -> **NOTE:** Because this attribute is `Computed`, removing `ipv6_enabled` from an existing configuration retains the current value (for example, an explicitly configured `ip_version_affinity_mode` remains valid while the retained value is `true`). To disable IPv6, explicitly set `ipv6_enabled` to `false`.
 * `protocol` - (Optional, ForceNew, Computed, String) The backend protocol. Valid values:
 
   - `HTTP`: allows you to associate an HTTPS, HTTP, or QUIC listener with the server group. This is the default value.
@@ -301,6 +316,8 @@ The slow_start_config supports the following:
 
   - `true`
   - `false`
+
+  -> **NOTE:** When `slow_start_config` changes, `slow_start_enabled` can be `true` only when `scheduler` is `Wrr`. Other combinations are rejected before any backend server changes; unrelated updates do not revalidate existing settings.
 
 ---
 

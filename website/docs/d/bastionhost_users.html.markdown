@@ -70,7 +70,7 @@ The users supports the following attributes:
 * `instance_id` - (String) You Want to Query the User the Bastion Host ID of.
 * `mobile` - (String) Specify the New of the User That Created a Different Mobile Phone Number from Your.
 * `mobile_country_code` - (String) Specify the New Create User Mobile Phone Number of the International Domain Name. The Default Value Is the CN Value: CN: Mainland China (+86) HK: hong Kong, China (+852) Mo: Macau, China (+853) TW: Taiwan, China (+886) ru: Russian (+7) SG: Singapore (+65) My: malaysia (+60) ID: Indonesia (+62) De: Germany (+49) AU: Australia (+61) US: United States (+1) AE: dubai (+971) JP: Japan (+81) Introducing the Long-Range GB: United Kingdom (+44) in: India (+91) KR: South Korea (+82) Ph: philippines (+63) Ch: Switzerland (+41) Se: Sweden (+46).
-* `source` - (String) Specify the New of the User That Created the Source. Valid Values: `Local`: Local User RAM: Ram User.
+* `source` - (String) Specify the New of the User That Created the Source. Valid values: `Local`: Local User RAM: Ram User.
 * `source_user_id` - (String) Specify the Newly Created User Is Uniquely Identified. Indicates That the Parameter Is a Bastion Host Corresponding to the User with the Ram User's Unique Identifier. The Newly Created User Source Grant Permission to a RAM User (That Is, Source Used as a Ram), this Parameter Is Required. You Can Call Access Control of Listusers Interface from the Return Data Userid to Obtain the Parameters.
 * `status` - (String) The status of the resource.
 * `user_id` - (String) The User ID.

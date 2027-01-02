@@ -88,7 +88,7 @@ The following arguments are supported:
 * `gpu_amount` - (Optional, Int, Available since v1.69.0) The GPU amount of an instance type.
 * `gpu_spec` - (Optional, String, Available since v1.69.0) The GPU spec of an instance type.
 * `instance_type_family` - (Optional, String) Filter the results based on their family name. For example: `ecs.n4`.
-* `instance_type` - (Optional, String, Available since v1.222.0) Instance specifications. For more information, see instance Specification Family, or you can call the describe instance types interface to get the latest specification table.
+* `instance_type` - (Optional, String, Available since v1.222.0) Instance specifications. For more details, see instance Specification Family, or you can call the describe instance types interface to get the latest specification table.
 * `instance_charge_type` - (Optional, String) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PostPaid`.
 * `network_type` - (Optional, String) Filter the results by network type. Valid values: `Classic` and `Vpc`.
 * `spot_strategy` - (Optional, String) Filter the results by ECS spot type. Valid values: `NoSpot`, `SpotWithPriceLimit` and `SpotAsPriceGo`. Default to `NoSpot`.

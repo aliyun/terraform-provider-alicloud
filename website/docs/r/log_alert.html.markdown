@@ -306,7 +306,7 @@ The following arguments are supported:
 * `join_configurations` - (Optional, List, Available in 1.161.0+) Join configuration for different queries. See [`join_configurations`](#join_configurations) below.
 * `template_configuration` - (Optional, List, Available in 1.203.0+) Template configuration for alert, when `type` is `tpl`. See [`template_configuration`](#template_configuration) below.
 * `schedule_interval` - (Optional, Deprecated, String) Execution interval. 60 seconds minimum, such as 60s, 1h. Deprecated from 1.176.0+. use interval in schedule. This parameter conflicts with `schedule`.
-* `schedule_type` - (Optional, Deprecated, String)  Default FixedRate. No need to configure this parameter. Deprecated from 1.176.0+. use type in schedule. This parameter conflicts with `schedule`.
+* `schedule_type` - (Optional, Deprecated, String)  Defaults to `FixedRate`. No need to configure this parameter. Deprecated from 1.176.0+. use type in schedule. This parameter conflicts with `schedule`.
 * `schedule` - (Optional, List, Available in 1.176.0+) schedule for alert. See [`schedule`](#schedule) below. This parameter conflicts with `schedule_type`, `schedule_interval`.
 
 ---
@@ -324,7 +324,7 @@ The following arguments are supported:
 * `query` - (Required, String) Query corresponding to chart. example: * AND aliyun.
 * `start` - (Required, String) Begin time. example: -60s.
 * `end` - (Required, String) End time. example: 20s.
-* `time_span_type` - (Optional, String) default Custom. No need to configure this parameter.
+* `time_span_type` - (Optional, String) Defaults to `Custom`. No need to configure this parameter.
 * `power_sql_mode` - (Optional, String, Available in 1.164.0+) default disable, whether to use power sql. support auto, enable, disable. Valid values: `auto`, `enable`, `disable`.
 
 ---

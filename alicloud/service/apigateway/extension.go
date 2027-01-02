@@ -1,11 +1,13 @@
 package apigateway
 
 type ApiGatewayRequestConfig struct {
-	Protocol   string `json:"requestProtocol"`
-	Method     string `json:"requestHttpMethod"`
-	Path       string `json:"requestPath"`
-	Mode       string `json:"requestMode"`
-	BodyFormat string `json:"bodyFormat"`
+	Protocol            string `json:"requestProtocol"`
+	Method              string `json:"requestHttpMethod"`
+	Path                string `json:"requestPath"`
+	Mode                string `json:"requestMode"`
+	BodyFormat          string `json:"bodyFormat"`
+	PostBodyDescription string `json:"postBodyDescription,omitempty"`
+	BodyModel           string `json:"bodyModel,omitempty"`
 }
 
 type ApiGatewayFunctionComputeConfig struct {
@@ -53,13 +55,38 @@ type ApiGatewayRequestParam struct {
 	In               string `json:"location"`
 	Required         string `json:"required"`
 	DefualtValue     string `json:"defaultValue"`
+	DemoValue        string `json:"demoValue,omitempty"`
+	EnumValue        string `json:"enumValue,omitempty"`
+	// Pointer types keep an explicit 0 boundary on the wire: with plain
+	// int64 and omitempty, a configured bound of 0 (a valid value) is
+	// indistinguishable from an unset one and silently dropped, so it can
+	// never be applied or updated.
+	MinValue  *int64 `json:"minValue,omitempty"`
+	MaxValue  *int64 `json:"maxValue,omitempty"`
+	MaxLength *int64 `json:"maxLength,omitempty"`
 }
 
 type ApiGatewayServiceParam struct {
-	Name    string `json:"serviceParameterName"`
-	In      string `json:"location"`
-	Type    string `json:"parameterType"`
-	Catalog string `json:"parameterCatalog"`
+	Name        string `json:"serviceParameterName"`
+	In          string `json:"location"`
+	Type        string `json:"parameterType"`
+	Catalog     string `json:"parameterCatalog"`
+	DemoValue   string `json:"demoValue,omitempty"`
+	Description string `json:"description,omitempty"`
+}
+
+type ApiGatewayOpenIdConnectConfig struct {
+	OpenIdApiType    string `json:"openIdApiType,omitempty"`
+	IdTokenParamName string `json:"idTokenParamName,omitempty"`
+	PublicKeyId      string `json:"publicKeyId,omitempty"`
+	PublicKey        string `json:"publicKey,omitempty"`
+}
+
+type ApiGatewayErrorCodeSample struct {
+	Code        string `json:"Code"`
+	Message     string `json:"Message"`
+	Description string `json:"Description,omitempty"`
+	Model       string `json:"Model,omitempty"`
 }
 
 type ApiGatewayParameterMap struct {
@@ -81,7 +108,6 @@ const (
 	CatalogConstant          = "CONSTANT"
 	CatalogSystem            = "SYSTEM"
 	ResultType               = "JSON"
-	ResultSample             = "Result Sample"
 	Visibility               = "PRIVATE"
 	AllowSignatureMethod     = "HmacSHA256"
 	WebSocketApiType         = "COMMON"

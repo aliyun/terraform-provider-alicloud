@@ -2,7 +2,11 @@
 package cloudfirewall
 
 import (
+	"encoding/json"
 	"fmt"
+	"math"
+	"strconv"
+	"strings"
 	"time"
 
 	jsonpath "github.com/PaesslerAG/jsonpath"
@@ -149,6 +153,18 @@ func DataSourceCloudFirewallNatFirewalls() *schema.Resource {
 	}
 }
 
+func natFirewallListTotalCount(response map[string]interface{}) (int, bool) {
+	raw, ok := response["TotalCount"]
+	if !ok || raw == nil {
+		return 0, false
+	}
+	value, err := strconv.ParseFloat(strings.TrimSpace(fmt.Sprint(raw)), 64)
+	if err != nil || value < 0 || value != math.Trunc(value) || value > math.MaxInt32 {
+		return 0, false
+	}
+	return int(value), true
+}
+
 func dataSourceNatFirewallRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 
@@ -193,7 +209,11 @@ func dataSourceNatFirewallRead(d *schema.ResourceData, meta interface{}) error {
 	runtime := util.RuntimeOptions{}
 	runtime.SetAutoretry(true)
 	request["PageSize"] = helper.PageSizeLarge
-	request["PageNumber"] = 1
+	request["PageNo"] = 1
+	seenPages := make(map[string]int)
+	previousPageKey := ""
+	seenItems := make(map[string]struct{})
+	totalCount := 0
 	for {
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -213,11 +233,58 @@ func dataSourceNatFirewallRead(d *schema.ResourceData, meta interface{}) error {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 
-		resp, _ := jsonpath.Get("$.NatFirewallList[*]", response)
+		parsedTotal, totalOK := natFirewallListTotalCount(response)
+		if !totalOK {
+			return errs.WrapErrorf(
+				fmt.Errorf("incomplete DescribeNatFirewallList pagination for %s: missing or invalid TotalCount", d.Id()),
+				errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if parsedTotal > totalCount {
+			totalCount = parsedTotal
+		}
 
+		resp, _ := jsonpath.Get("$.NatFirewallList[*]", response)
 		result, _ := resp.([]interface{})
+		if len(result) == 0 {
+			if len(seenItems) < totalCount {
+				return errs.WrapErrorf(
+					fmt.Errorf("incomplete DescribeNatFirewallList pagination for %s: empty page %d after %d of %d reported items", d.Id(), request["PageNo"], len(seenItems), totalCount),
+					errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
+			break
+		}
+		page := request["PageNo"].(int)
+		pageKey := natFirewallPageKey(result)
+		if pageKey != "" {
+			if previousPage, seen := seenPages[pageKey]; seen {
+				if pageKey == previousPageKey && len(seenItems) == totalCount {
+					break
+				}
+				return errs.WrapErrorf(
+					fmt.Errorf("incomplete DescribeNatFirewallList pagination for %s: page %d repeats page %d", d.Id(), page, previousPage),
+					errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
+			seenPages[pageKey] = page
+		}
 		for _, v := range result {
-			item := v.(map[string]interface{})
+			item, ok := v.(map[string]interface{})
+			if !ok {
+				return errs.WrapErrorf(fmt.Errorf("unexpected NatFirewallList element type %T", v), errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+			}
+			itemKey := strings.TrimSpace(fmt.Sprint(item["ProxyId"]))
+			if itemKey == "" || itemKey == "<nil>" {
+				if itemBytes, marshalErr := json.Marshal(item); marshalErr == nil {
+					itemKey = "raw:" + string(itemBytes)
+				} else {
+					itemKey = ""
+				}
+			}
+			if itemKey != "" {
+				if _, seen := seenItems[itemKey]; seen {
+					continue
+				}
+				seenItems[itemKey] = struct{}{}
+			}
 			if len(idsMap) > 0 {
 				if _, ok := idsMap[fmt.Sprint(item["ProxyId"])]; !ok {
 					continue
@@ -225,11 +292,13 @@ func dataSourceNatFirewallRead(d *schema.ResourceData, meta interface{}) error {
 			}
 			objects = append(objects, item)
 		}
-
-		if len(result) < helper.PageSizeLarge {
-			break
+		if page >= maxCloudFirewallNatFirewallListPages {
+			return errs.WrapErrorf(
+				fmt.Errorf("incomplete DescribeNatFirewallList pagination for %s: page limit %d reached after %d items", d.Id(), page, len(seenItems)),
+				errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		request["PageNumber"] = request["PageNumber"].(int) + 1
+		previousPageKey = pageKey
+		request["PageNo"] = page + 1
 	}
 
 	ids := make([]string, 0)

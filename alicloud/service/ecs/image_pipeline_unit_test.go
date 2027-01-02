@@ -257,3 +257,96 @@ func TestUnitAlicloudEcsImagePipeline(t *testing.T) {
 		}
 	}
 }
+
+func TestUnitAliCloudEcsImagePipelineOptionBlockExpansion(t *testing.T) {
+	expanders := []func(map[string]interface{}, interface{}){
+		expandImagePipelineAdvancedOptions,
+		expandImagePipelineImageOptions,
+		expandImagePipelineImageSecurityOptions,
+		expandImagePipelineImportImageOptions,
+	}
+	for _, expand := range expanders {
+		request := map[string]interface{}{}
+		expand(request, nil)
+		expand(request, map[string]interface{}{})
+		if len(request) != 0 {
+			t.Fatalf("empty option block produced request entries: %v", request)
+		}
+	}
+
+	request := map[string]interface{}{}
+	expandImagePipelineAdvancedOptions(request, map[string]interface{}{
+		"retain_cloud_assistant": false,
+		"image_name_suffix":      "",
+	})
+	if len(request) != 0 {
+		t.Fatalf("zero-valued advanced options produced request entries: %v", request)
+	}
+	expandImagePipelineAdvancedOptions(request, map[string]interface{}{
+		"retain_cloud_assistant": true,
+		"image_name_suffix":      "disable",
+	})
+	if request["AdvancedOptions.RetainCloudAssistant"] != true {
+		t.Fatalf("expected retain cloud assistant true, got %v", request["AdvancedOptions.RetainCloudAssistant"])
+	}
+	if request["AdvancedOptions.ImageNameSuffix"] != "disable" {
+		t.Fatalf("expected image name suffix disable, got %v", request["AdvancedOptions.ImageNameSuffix"])
+	}
+
+	request = map[string]interface{}{}
+	expandImagePipelineImageSecurityOptions(request, map[string]interface{}{"security_scan_mode": "agentless"})
+	if request["ImageSecurityOptions.SecurityScanMode"] != "agentless" {
+		t.Fatalf("expected security scan mode agentless, got %v", request["ImageSecurityOptions.SecurityScanMode"])
+	}
+
+	request = map[string]interface{}{}
+	expandImagePipelineImageOptions(request, map[string]interface{}{
+		"image_name":     "image-name",
+		"image_features": []interface{}{nil},
+		"image_tags":     nil,
+	})
+	if request["ImageOptions.ImageName"] != "image-name" {
+		t.Fatalf("expected image name image-name, got %v", request["ImageOptions.ImageName"])
+	}
+	if len(request) != 1 {
+		t.Fatalf("expected only image name request entry, got %v", request)
+	}
+
+	request = map[string]interface{}{}
+	expandImagePipelineImportImageOptions(request, map[string]interface{}{
+		"disk_device_mappings": []interface{}{nil, map[string]interface{}{
+			"disk_image_size": 40,
+			"oss_bucket":      "bucket",
+			"oss_object":      "object",
+			"format":          "RAW",
+		}},
+		"features":              []interface{}{nil},
+		"import_image_tags":     nil,
+		"retain_imported_image": false,
+		"retention_strategy":    "RetainNever",
+		"role_name":             "role-name",
+	})
+	if request["ImportImageOptions.DiskDeviceMappings.1.DiskImageSize"] != 40 {
+		t.Fatalf("expected disk image size 40, got %v", request["ImportImageOptions.DiskDeviceMappings.1.DiskImageSize"])
+	}
+	if request["ImportImageOptions.DiskDeviceMappings.1.OSSBucket"] != "bucket" {
+		t.Fatalf("expected oss bucket, got %v", request["ImportImageOptions.DiskDeviceMappings.1.OSSBucket"])
+	}
+	if request["ImportImageOptions.RoleName"] != "role-name" {
+		t.Fatalf("expected role name, got %v", request["ImportImageOptions.RoleName"])
+	}
+	if request["ImportImageOptions.RetentionStrategy"] != "RetainNever" {
+		t.Fatalf("expected retention strategy, got %v", request["ImportImageOptions.RetentionStrategy"])
+	}
+	if _, ok := request["ImportImageOptions.RetainImportedImage"]; ok {
+		t.Fatalf("expected retain imported image false to be omitted")
+	}
+
+	request = map[string]interface{}{}
+	expandImagePipelineImportImageOptions(request, map[string]interface{}{
+		"retain_imported_image": true,
+	})
+	if request["ImportImageOptions.RetainImportedImage"] != true {
+		t.Fatalf("expected retain imported image true, got %v", request["ImportImageOptions.RetainImportedImage"])
+	}
+}

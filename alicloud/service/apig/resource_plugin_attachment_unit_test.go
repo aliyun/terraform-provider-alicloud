@@ -2,6 +2,8 @@ package apig
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -23,6 +25,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -416,6 +419,8 @@ func TestUnitAliCloudApigPluginAttachmentPluginConfigEmptyRoundTrip(t *testing.T
 // enable, plugin_config and target set match the planned values is accepted.
 func TestUnitAliCloudApigPluginAttachmentObjectSettled(t *testing.T) {
 	targets := pluginAttachmentListValue(context.Background(), []string{"api-a", "api-b"})
+	plaintextText := "timeout: 5000"
+	plaintextEncoded := base64.StdEncoding.EncodeToString([]byte(plaintextText))
 	plan := pluginAttachmentResourceModel{
 		Enable:            types.BoolValue(false),
 		PluginConfig:      types.StringValue(""),
@@ -454,6 +459,18 @@ func TestUnitAliCloudApigPluginAttachmentObjectSettled(t *testing.T) {
 			PluginConfig:      types.StringUnknown(),
 			AttachResourceIds: types.ListUnknown(types.StringType),
 		}, object(true, "YQ==", "api-other"), true},
+		{"plaintext plan matches the encoded read-back", pluginAttachmentResourceModel{
+			Enable:                types.BoolValue(false),
+			PluginConfig:          types.StringValue("b2xk"),
+			PluginConfigPlaintext: types.StringValue(plaintextText),
+			AttachResourceIds:     targets,
+		}, object(false, plaintextEncoded, "api-a", "api-b"), true},
+		{"plaintext plan rejects a stale encoded read-back", pluginAttachmentResourceModel{
+			Enable:                types.BoolValue(false),
+			PluginConfig:          types.StringValue(plaintextEncoded),
+			PluginConfigPlaintext: types.StringValue(plaintextText),
+			AttachResourceIds:     targets,
+		}, object(false, "YQ==", "api-a", "api-b"), false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -942,4 +959,490 @@ func TestUnitAliCloudApigPluginAttachmentNonCreateCallsBindLifecycleContext(t *t
 			t.Error("Delete must report the lifecycle deadline failure")
 		}
 	})
+}
+
+func TestUnitAliCloudApigPluginAttachmentSchemaContract(t *testing.T) {
+	r := &pluginAttachmentResource{}
+	var schemaResp fwresource.SchemaResponse
+	r.Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+
+	configAttr, ok := schemaResp.Schema.Attributes["plugin_config"].(fwschema.StringAttribute)
+	if !ok {
+		t.Fatalf("plugin_config attribute is %T, want fwschema.StringAttribute", schemaResp.Schema.Attributes["plugin_config"])
+	}
+	if !configAttr.Sensitive {
+		t.Fatal("plugin_config must stay sensitive so secrets never appear in the plan")
+	}
+	plaintextAttr, ok := schemaResp.Schema.Attributes["plugin_config_plaintext"].(fwschema.StringAttribute)
+	if !ok {
+		t.Fatalf("plugin_config_plaintext attribute is %T, want fwschema.StringAttribute", schemaResp.Schema.Attributes["plugin_config_plaintext"])
+	}
+	if plaintextAttr.Sensitive {
+		t.Fatal("plugin_config_plaintext must not be sensitive")
+	}
+	if !plaintextAttr.Optional || plaintextAttr.Computed || plaintextAttr.Required {
+		t.Fatalf("plugin_config_plaintext must be optional only, got optional=%v computed=%v required=%v", plaintextAttr.Optional, plaintextAttr.Computed, plaintextAttr.Required)
+	}
+
+	typeAttr, ok := schemaResp.Schema.Attributes["attach_resource_type"].(fwschema.StringAttribute)
+	if !ok {
+		t.Fatalf("attach_resource_type attribute is %T, want fwschema.StringAttribute", schemaResp.Schema.Attributes["attach_resource_type"])
+	}
+	validValues := []string{"HttpApi", "Operation", "GatewayRoute", "Gateway", "GatewayDomain"}
+	for _, value := range validValues {
+		resp := &validator.StringResponse{}
+		for _, v := range typeAttr.Validators {
+			v.ValidateString(context.Background(), validator.StringRequest{
+				Path:        path.Root("attach_resource_type"),
+				ConfigValue: types.StringValue(value),
+			}, resp)
+		}
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("attach_resource_type %q must be accepted, got: %v", value, resp.Diagnostics)
+		}
+	}
+	invalid := &validator.StringResponse{}
+	for _, v := range typeAttr.Validators {
+		v.ValidateString(context.Background(), validator.StringRequest{
+			Path:        path.Root("attach_resource_type"),
+			ConfigValue: types.StringValue("Domain"),
+		}, invalid)
+	}
+	if !invalid.Diagnostics.HasError() {
+		t.Fatal(`attach_resource_type "Domain" must be rejected: it is a policy attachment value, not a plugin attachment value`)
+	}
+	detail := invalid.Diagnostics.Errors()[0].Detail()
+	for _, value := range validValues {
+		if !strings.Contains(detail, `"`+value+`"`) {
+			t.Fatalf("the rejection detail must list %q, got: %s", value, detail)
+		}
+	}
+
+	validators := r.ConfigValidators(context.Background())
+	if len(validators) != 1 {
+		t.Fatalf("ConfigValidators returned %d validators, want 1", len(validators))
+	}
+	description := validators[0].MarkdownDescription(context.Background())
+	for _, name := range []string{"plugin_config", "plugin_config_plaintext"} {
+		if !strings.Contains(description, name) {
+			t.Fatalf("the config validator must name %s, got: %s", name, description)
+		}
+	}
+}
+
+func TestUnitAliCloudApigPluginAttachmentPlannedConfig(t *testing.T) {
+	const plaintext = "timeout: 5000\nendpoint: /graphql"
+	encoded := base64.StdEncoding.EncodeToString([]byte(plaintext))
+	cases := []struct {
+		name   string
+		plan   pluginAttachmentResourceModel
+		want   string
+		wantOk bool
+	}{
+		{
+			name:   "plaintext only",
+			plan:   pluginAttachmentResourceModel{PluginConfigPlaintext: types.StringValue(plaintext), PluginConfig: types.StringUnknown()},
+			want:   encoded,
+			wantOk: true,
+		},
+		{
+			name:   "explicit empty plaintext clears",
+			plan:   pluginAttachmentResourceModel{PluginConfigPlaintext: types.StringValue("")},
+			want:   "",
+			wantOk: true,
+		},
+		{
+			name:   "plaintext wins over a stored base64 value",
+			plan:   pluginAttachmentResourceModel{PluginConfigPlaintext: types.StringValue(plaintext), PluginConfig: types.StringValue("b2xk")},
+			want:   encoded,
+			wantOk: true,
+		},
+		{
+			name:   "base64 only",
+			plan:   pluginAttachmentResourceModel{PluginConfig: types.StringValue("YQ==")},
+			want:   "YQ==",
+			wantOk: true,
+		},
+		{
+			name:   "nothing configured",
+			plan:   pluginAttachmentResourceModel{PluginConfig: types.StringNull()},
+			want:   "",
+			wantOk: false,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := pluginAttachmentPlannedConfig(tc.plan)
+			if ok != tc.wantOk || got != tc.want {
+				t.Fatalf("pluginAttachmentPlannedConfig = (%q, %v), want (%q, %v)", got, ok, tc.want, tc.wantOk)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudApigPluginAttachmentPluginConfigPlanModifier(t *testing.T) {
+	r := &pluginAttachmentResource{}
+	var schemaResp fwresource.SchemaResponse
+	r.Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+	objType, ok := schemaResp.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("schema type is %T, want tftypes.Object", schemaResp.Schema.Type())
+	}
+
+	const plaintext = "timeout: 5000\nendpoint: /graphql"
+	encoded := base64.StdEncoding.EncodeToString([]byte(plaintext))
+	cases := []struct {
+		name        string
+		configValue types.String
+		planValue   types.String
+		plaintext   tftypes.Value
+		want        types.String
+		wantErr     bool
+	}{
+		{
+			name:        "resolved conflicting configuration is rejected",
+			configValue: types.StringValue("YQ=="),
+			planValue:   types.StringValue("YQ=="),
+			plaintext:   tftypes.NewValue(tftypes.String, plaintext),
+			want:        types.StringValue("YQ=="),
+			wantErr:     true,
+		},
+		{
+			name:        "matching resolved plugin_config is accepted",
+			configValue: types.StringValue(encoded),
+			planValue:   types.StringValue(encoded),
+			plaintext:   tftypes.NewValue(tftypes.String, plaintext),
+			want:        types.StringValue(encoded),
+		},
+		{
+			name:        "plaintext replaces the proposed prior value",
+			configValue: types.StringNull(),
+			planValue:   types.StringValue("b2xk"),
+			plaintext:   tftypes.NewValue(tftypes.String, plaintext),
+			want:        types.StringValue(encoded),
+		},
+		{
+			name:        "configured plugin_config without plaintext is kept",
+			configValue: types.StringValue("YQ=="),
+			planValue:   types.StringValue("YQ=="),
+			plaintext:   tftypes.NewValue(tftypes.String, nil),
+			want:        types.StringValue("YQ=="),
+		},
+		{
+			name:        "plaintext supplies the planned config",
+			configValue: types.StringNull(),
+			planValue:   types.StringNull(),
+			plaintext:   tftypes.NewValue(tftypes.String, plaintext),
+			want:        types.StringValue(encoded),
+		},
+		{
+			name:        "unknown plaintext keeps the plan unknown",
+			configValue: types.StringNull(),
+			planValue:   types.StringUnknown(),
+			plaintext:   tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			want:        types.StringUnknown(),
+		},
+		{
+			name:        "absent plaintext keeps the use-state plan",
+			configValue: types.StringNull(),
+			planValue:   types.StringValue("YQ=="),
+			plaintext:   tftypes.NewValue(tftypes.String, nil),
+			want:        types.StringValue("YQ=="),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			planRaw := pluginAttachmentCreateUnitValueWithOverrides(t, objType, false, map[string]tftypes.Value{
+				"plugin_config_plaintext": tc.plaintext,
+			})
+			resp := &planmodifier.StringResponse{PlanValue: tc.planValue}
+			pluginConfigPlanModifier{}.PlanModifyString(context.Background(), planmodifier.StringRequest{
+				Path:        path.Root("plugin_config"),
+				ConfigValue: tc.configValue,
+				PlanValue:   tc.planValue,
+				Plan:        tfsdk.Plan{Schema: schemaResp.Schema, Raw: planRaw},
+			}, resp)
+			if tc.wantErr {
+				if !resp.Diagnostics.HasError() {
+					t.Fatal("conflicting plugin_config and plugin_config_plaintext must be rejected")
+				}
+				var detail strings.Builder
+				for _, d := range resp.Diagnostics.Errors() {
+					detail.WriteString(d.Detail())
+				}
+				if !strings.Contains(detail.String(), "resolve to different configuration values") {
+					t.Fatalf("rejection must explain the conflicting attributes, got: %s", detail.String())
+				}
+				for _, secret := range []string{"YQ==", encoded, plaintext} {
+					if strings.Contains(detail.String(), secret) {
+						t.Fatalf("rejection must not disclose the plugin configuration, got: %s", detail.String())
+					}
+				}
+				return
+			}
+			if resp.Diagnostics.HasError() {
+				t.Fatalf("plan modifier diagnostics: %v", resp.Diagnostics)
+			}
+			if !resp.PlanValue.Equal(tc.want) {
+				t.Fatalf("planned plugin_config = %v, want %v", resp.PlanValue, tc.want)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudApigPluginAttachmentUpdateRejectsConflictingConfig(t *testing.T) {
+	const (
+		oldPlaintext = "timeout: 1000\nendpoint: /graphql"
+		newPlaintext = "timeout: 2000\nendpoint: /graphql"
+	)
+	oldEncoded := base64.StdEncoding.EncodeToString([]byte(oldPlaintext))
+
+	var (
+		mu       sync.Mutex
+		requests int
+	)
+	client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests++
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"code":"NotFound","message":"unexpected request"}`))
+	})
+	r, schema, objType := newPluginAttachmentCreateUnitResource(t, client)
+
+	stateRaw := pluginAttachmentCreateUnitValueWithOverrides(t, objType, false, map[string]tftypes.Value{
+		"id":                      tftypes.NewValue(tftypes.String, "pa-unit"),
+		"enable":                  tftypes.NewValue(tftypes.Bool, true),
+		"plugin_config":           tftypes.NewValue(tftypes.String, oldEncoded),
+		"plugin_config_plaintext": tftypes.NewValue(tftypes.String, oldPlaintext),
+	})
+	planRaw := pluginAttachmentCreateUnitValueWithOverrides(t, objType, false, map[string]tftypes.Value{
+		"id":                      tftypes.NewValue(tftypes.String, "pa-unit"),
+		"enable":                  tftypes.NewValue(tftypes.Bool, true),
+		"plugin_config":           tftypes.NewValue(tftypes.String, oldEncoded),
+		"plugin_config_plaintext": tftypes.NewValue(tftypes.String, newPlaintext),
+	})
+	configRaw := pluginAttachmentCreateUnitValueWithOverrides(t, objType, false, map[string]tftypes.Value{
+		"plugin_config_plaintext": tftypes.NewValue(tftypes.String, newPlaintext),
+	})
+	resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: schema, Raw: tftypes.NewValue(objType, nil)}}
+	r.Update(context.Background(), fwresource.UpdateRequest{
+		Config: tfsdk.Config{Schema: schema, Raw: configRaw},
+		Plan:   tfsdk.Plan{Schema: schema, Raw: planRaw},
+		State:  tfsdk.State{Schema: schema, Raw: stateRaw},
+	}, resp)
+	if !resp.Diagnostics.HasError() {
+		t.Fatal("an update whose planned plugin_config differs from the encoded plugin_config_plaintext must be rejected")
+	}
+	var detail strings.Builder
+	for _, d := range resp.Diagnostics.Errors() {
+		detail.WriteString(d.Detail())
+	}
+	if !strings.Contains(detail.String(), "resolve to different configuration values") {
+		t.Fatalf("rejection must explain the conflicting attributes, got: %s", detail.String())
+	}
+	encodedNew := base64.StdEncoding.EncodeToString([]byte(newPlaintext))
+	for _, secret := range []string{oldEncoded, oldPlaintext, encodedNew, newPlaintext} {
+		if strings.Contains(detail.String(), secret) {
+			t.Fatalf("rejection must not disclose the plugin configuration, got: %s", detail.String())
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if requests != 0 {
+		t.Fatalf("rejected update sent %d requests, want 0", requests)
+	}
+}
+
+func TestUnitAliCloudApigPluginAttachmentCreatePlaintextConfig(t *testing.T) {
+	const plaintext = "timeout: 5000\nendpoint: /graphql"
+	encoded := base64.StdEncoding.EncodeToString([]byte(plaintext))
+
+	var (
+		mu     sync.Mutex
+		bodies []map[string]interface{}
+	)
+	client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/plugin-attachments":
+			payload, readErr := io.ReadAll(r.Body)
+			var body map[string]interface{}
+			if readErr != nil || json.Unmarshal(payload, &body) != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(`{"code":"BadRequest","message":"unreadable request body"}`))
+				return
+			}
+			mu.Lock()
+			bodies = append(bodies, body)
+			mu.Unlock()
+			_, _ = w.Write([]byte(`{"code":"Ok","message":"success","requestId":"r","data":{"pluginAttachmentId":"pa-unit"}}`))
+		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/v1/plugin-attachments/"):
+			_, _ = w.Write([]byte(`{"code":"Ok","message":"success","requestId":"r","data":` + pluginAttachmentPlaintextUnitObjectBody(encoded) + `}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"code":"NotFound","message":"unexpected request"}`))
+		}
+	})
+
+	r, schema, objType := newPluginAttachmentCreateUnitResource(t, client)
+	configRaw := pluginAttachmentCreateUnitValueWithOverrides(t, objType, false, map[string]tftypes.Value{
+		"plugin_config_plaintext": tftypes.NewValue(tftypes.String, plaintext),
+	})
+	planRaw := pluginAttachmentCreateUnitValueWithOverrides(t, objType, true, map[string]tftypes.Value{
+		"plugin_config":           tftypes.NewValue(objType.AttributeTypes["plugin_config"], tftypes.UnknownValue),
+		"plugin_config_plaintext": tftypes.NewValue(tftypes.String, plaintext),
+	})
+	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: schema, Raw: tftypes.NewValue(objType, nil)}}
+	r.Create(context.Background(), fwresource.CreateRequest{
+		Config: tfsdk.Config{Schema: schema, Raw: configRaw},
+		Plan:   tfsdk.Plan{Schema: schema, Raw: planRaw},
+	}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("creating with plugin_config_plaintext failed: %s", pluginAttachmentCreateUnitDetail(resp))
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(bodies) != 1 {
+		t.Fatalf("create requests = %d, want 1", len(bodies))
+	}
+	if got, _ := bodies[0]["pluginConfig"].(string); got != encoded {
+		t.Fatalf("request pluginConfig = %q, want %q", got, encoded)
+	}
+
+	var storedConfig types.String
+	if diags := resp.State.GetAttribute(context.Background(), path.Root("plugin_config"), &storedConfig); diags.HasError() {
+		t.Fatalf("reading state plugin_config: %v", diags)
+	}
+	if storedConfig.ValueString() != encoded {
+		t.Fatalf("state plugin_config = %q, want %q", storedConfig.ValueString(), encoded)
+	}
+	var storedPlaintext types.String
+	if diags := resp.State.GetAttribute(context.Background(), path.Root("plugin_config_plaintext"), &storedPlaintext); diags.HasError() {
+		t.Fatalf("reading state plugin_config_plaintext: %v", diags)
+	}
+	if storedPlaintext.ValueString() != plaintext {
+		t.Fatalf("state plugin_config_plaintext = %q, want %q", storedPlaintext.ValueString(), plaintext)
+	}
+}
+
+func pluginAttachmentPlaintextUnitObjectBody(encoded string) string {
+	return strings.Replace(pluginAttachmentUnitObjectBody, `"pluginConfig":"YQ=="`, `"pluginConfig":"`+encoded+`"`, 1)
+}
+
+func pluginAttachmentCreateUnitValueWithOverrides(t *testing.T, objType tftypes.Object, plan bool, overrides map[string]tftypes.Value) tftypes.Value {
+	t.Helper()
+	values := make(map[string]tftypes.Value, len(objType.AttributeTypes))
+	for name, attrType := range objType.AttributeTypes {
+		values[name] = tftypes.NewValue(attrType, nil)
+	}
+	values["plugin_id"] = tftypes.NewValue(tftypes.String, "pl-unit")
+	values["gateway_id"] = tftypes.NewValue(tftypes.String, "gw-unit")
+	values["attach_resource_type"] = tftypes.NewValue(tftypes.String, "HttpApi")
+	values["environment_id"] = tftypes.NewValue(tftypes.String, "env-unit")
+	values["attach_resource_ids"] = tftypes.NewValue(objType.AttributeTypes["attach_resource_ids"], []tftypes.Value{
+		tftypes.NewValue(tftypes.String, "api-unit"),
+	})
+	if plan {
+		for _, name := range []string{"id", "plugin_config", "enable", "attach_resource_id", "attach_resource_names", "attach_resource_parent_ids", "plugin_class_info"} {
+			values[name] = tftypes.NewValue(objType.AttributeTypes[name], tftypes.UnknownValue)
+		}
+	}
+	for name, value := range overrides {
+		values[name] = value
+	}
+	return tftypes.NewValue(objType, values)
+}
+
+func TestUnitAliCloudApigPluginAttachmentUpdatePlaintextConfig(t *testing.T) {
+	const (
+		oldPlaintext = "timeout: 1000\nendpoint: /graphql"
+		newPlaintext = "timeout: 2000\nendpoint: /graphql"
+	)
+	oldEncoded := base64.StdEncoding.EncodeToString([]byte(oldPlaintext))
+	newEncoded := base64.StdEncoding.EncodeToString([]byte(newPlaintext))
+
+	var (
+		mu     sync.Mutex
+		bodies []map[string]interface{}
+	)
+	client := newPluginAttachmentUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPut && r.URL.Path == "/v1/plugin-attachments/pa-unit":
+			payload, readErr := io.ReadAll(r.Body)
+			var body map[string]interface{}
+			if readErr != nil || json.Unmarshal(payload, &body) != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(`{"code":"BadRequest","message":"unreadable request body"}`))
+				return
+			}
+			mu.Lock()
+			bodies = append(bodies, body)
+			mu.Unlock()
+			_, _ = w.Write([]byte(`{"code":"Ok","message":"success","requestId":"r","data":{}}`))
+		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/v1/plugin-attachments/"):
+			_, _ = w.Write([]byte(`{"code":"Ok","message":"success","requestId":"r","data":` + pluginAttachmentPlaintextUnitObjectBody(newEncoded) + `}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"code":"NotFound","message":"unexpected request"}`))
+		}
+	})
+	r, schema, objType := newPluginAttachmentCreateUnitResource(t, client)
+
+	stateRaw := pluginAttachmentCreateUnitValueWithOverrides(t, objType, false, map[string]tftypes.Value{
+		"id":                      tftypes.NewValue(tftypes.String, "pa-unit"),
+		"enable":                  tftypes.NewValue(tftypes.Bool, true),
+		"plugin_config":           tftypes.NewValue(tftypes.String, oldEncoded),
+		"plugin_config_plaintext": tftypes.NewValue(tftypes.String, oldPlaintext),
+	})
+	planRaw := pluginAttachmentCreateUnitValueWithOverrides(t, objType, false, map[string]tftypes.Value{
+		"id":                      tftypes.NewValue(tftypes.String, "pa-unit"),
+		"enable":                  tftypes.NewValue(tftypes.Bool, true),
+		"plugin_config":           tftypes.NewValue(tftypes.String, newEncoded),
+		"plugin_config_plaintext": tftypes.NewValue(tftypes.String, newPlaintext),
+	})
+	configRaw := pluginAttachmentCreateUnitValueWithOverrides(t, objType, false, map[string]tftypes.Value{
+		"plugin_config_plaintext": tftypes.NewValue(tftypes.String, newPlaintext),
+	})
+	resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: schema, Raw: tftypes.NewValue(objType, nil)}}
+	r.Update(context.Background(), fwresource.UpdateRequest{
+		Config: tfsdk.Config{Schema: schema, Raw: configRaw},
+		Plan:   tfsdk.Plan{Schema: schema, Raw: planRaw},
+		State:  tfsdk.State{Schema: schema, Raw: stateRaw},
+	}, resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("updating with an updated plugin_config_plaintext failed: %v", resp.Diagnostics)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(bodies) != 1 {
+		t.Fatalf("update requests = %d, want 1", len(bodies))
+	}
+	if got, _ := bodies[0]["pluginConfig"].(string); got != newEncoded {
+		t.Fatalf("request pluginConfig = %q, want %q", got, newEncoded)
+	}
+	var storedConfig types.String
+	if diags := resp.State.GetAttribute(context.Background(), path.Root("plugin_config"), &storedConfig); diags.HasError() {
+		t.Fatalf("reading state plugin_config: %v", diags)
+	}
+	if storedConfig.ValueString() != newEncoded {
+		t.Fatalf("state plugin_config = %q, want %q", storedConfig.ValueString(), newEncoded)
+	}
+	var storedPlaintext types.String
+	if diags := resp.State.GetAttribute(context.Background(), path.Root("plugin_config_plaintext"), &storedPlaintext); diags.HasError() {
+		t.Fatalf("reading state plugin_config_plaintext: %v", diags)
+	}
+	if storedPlaintext.ValueString() != newPlaintext {
+		t.Fatalf("state plugin_config_plaintext = %q, want %q", storedPlaintext.ValueString(), newPlaintext)
+	}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/tidwall/sjson"
@@ -37,6 +38,10 @@ func resourceAliCloudThreatDetectionAssetBind() *schema.Resource {
 				Type:     schema.TypeInt,
 				Optional: true,
 			},
+			"update_if_necessary": {
+				Type:     schema.TypeBool,
+				Optional: true,
+			},
 			"uuid": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -45,6 +50,21 @@ func resourceAliCloudThreatDetectionAssetBind() *schema.Resource {
 			},
 		},
 	}
+}
+
+func threatDetectionAssetBindResultError(action string, response map[string]interface{}) error {
+	value, ok := response["ResultCode"]
+	if !ok {
+		return nil
+	}
+	resultCode, err := convert.FormatInt(value)
+	if err != nil {
+		return err
+	}
+	if resultCode != 0 {
+		return fmt.Errorf("%s returned business failure ResultCode=%d (RequestId: %s)", action, resultCode, fmt.Sprint(response["RequestId"]))
+	}
+	return nil
 }
 
 func resourceAliCloudThreatDetectionAssetBindCreate(d *schema.ResourceData, meta interface{}) error {
@@ -72,6 +92,10 @@ func resourceAliCloudThreatDetectionAssetBindCreate(d *schema.ResourceData, meta
 	BindActionMap = append(BindActionMap, objectDataLocalMap)
 	request["BindAction"] = BindActionMap
 
+	if v, ok := d.GetOkExists("update_if_necessary"); ok {
+		request["UpdateIfNecessary"] = v
+	}
+
 	jsonString := convert.ConvertObjectToJsonString(request)
 	jsonString, _ = sjson.Set(jsonString, "BindAction.0.UuidList.0", d.Get("uuid"))
 	_ = json.Unmarshal([]byte(jsonString), &request)
@@ -91,6 +115,9 @@ func resourceAliCloudThreatDetectionAssetBindCreate(d *schema.ResourceData, meta
 	logs.AddDebug(action, response, request)
 
 	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_threat_detection_asset_bind", action, errs.AlibabaCloudSdkGoERROR)
+	}
+	if err := threatDetectionAssetBindResultError(action, response); err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_threat_detection_asset_bind", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
@@ -146,6 +173,23 @@ func resourceAliCloudThreatDetectionAssetBindUpdate(d *schema.ResourceData, meta
 		objectDataLocalMap["UuidList"] = d.Get("uuid")
 	}
 
+	if d.HasChange("update_if_necessary") {
+		update = true
+		if _, exists := objectDataLocalMap["Version"]; !exists {
+			if rawValue, diags := d.GetRawConfigAt(cty.GetAttrPath("auth_version")); !diags.HasError() && rawValue.IsKnown() && !rawValue.IsNull() {
+				objectDataLocalMap["Version"] = d.Get("auth_version")
+			}
+		}
+	}
+
+	if update {
+		if d.HasChange("update_if_necessary") {
+			request["UpdateIfNecessary"] = d.Get("update_if_necessary")
+		} else if rawValue, diags := d.GetRawConfigAt(cty.GetAttrPath("update_if_necessary")); !diags.HasError() && rawValue.IsKnown() && !rawValue.IsNull() && rawValue.True() {
+			request["UpdateIfNecessary"] = true
+		}
+	}
+
 	BindActionMap := make([]interface{}, 0)
 	BindActionMap = append(BindActionMap, objectDataLocalMap)
 	request["BindAction"] = BindActionMap
@@ -169,6 +213,9 @@ func resourceAliCloudThreatDetectionAssetBindUpdate(d *schema.ResourceData, meta
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		if err := threatDetectionAssetBindResultError(action, response); err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
 	}

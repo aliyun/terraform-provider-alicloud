@@ -145,8 +145,8 @@ The following arguments are supported:
 * `cross_role_name` - (Optional, ForceNew, Computed, String) The name of the RAM role that is backed up across Alibaba cloud accounts.
 * `database_region` - (Optional, String) The database region.
 * `database_type` - (Required, ForceNew, String) Database type. Valid values: `DRDS`, `FIle`, `MSSQL`, `MariaDB`, `MongoDB`, `MySQL`, `Oracle`, `PPAS`, `PostgreSQL`, `Redis`.
-* `duplication_archive_period` - (Optional, ForceNew, Computed, Int) The storage time for conversion to archive cold standby is 365 days by default.
-* `duplication_infrequent_access_period` - (Optional, ForceNew, Computed, Int) The storage time is converted to low-frequency access. The default time is 180 days.
+* `duplication_archive_period` - (Optional, ForceNew, Computed, Int) The storage time for conversion to archive cold standby. Defaults to `365` days.
+* `duplication_infrequent_access_period` - (Optional, ForceNew, Computed, Int) The storage time is converted to low-frequency access. Defaults to `180` days.
 * `enable_backup_log` - (Optional, ForceNew, Computed, Bool) Whether to enable incremental log Backup.
 * `instance_class` - (Required, ForceNew, String) The instance class. Valid values: `large`, `medium`, `micro`, `small`, `xlarge`.
 * `instance_type` - (Optional, String) The instance type. Valid values: `RDS`, `PolarDB`, `DDS`, `Kvstore`, `Other`.

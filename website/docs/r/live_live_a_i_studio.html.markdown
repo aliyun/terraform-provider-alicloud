@@ -121,6 +121,8 @@ The `media_layout` supports the following:
 * `position_y` - (Required, Float) The vertical position of the media material as a value from `0` to `1`, relative to the top-left corner of the background.
 * `height_normalized` - (Required, Float) The normalized height of the media material, that is, the ratio of the material height to the background height, as a value from `0` to `1`.
 
+---
+
 ### `timeouts`
 
 The `timeouts` block supports the following duration strings, parsed with Go duration syntax such as `30s`, `5m` or `1h`:

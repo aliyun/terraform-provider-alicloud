@@ -137,7 +137,7 @@ The sub_quota_info_list supports the following:
   -> **NOTE:** -- Subscription: If you enter partNickName, the first-level QuotaNickName created is os_partNickName_p. Each first-level Quota has a default second-level Quota whose QuotaNickName is os_partNickName . -- The first-level quotanicname created by PayAsYouGo is os_PayAsYouGoQuota_p  by default, the second-level quotanicname is os_PayAsYouGoQuota
 
 * `parameter` - (Optional, Computed, List) Parameter See [`parameter`](#sub_quota_info_list-parameter) below.
-* `type` - (Optional, Computed, String) The secondary Quota type. The default value is: FUXI_OFFLINE
+* `type` - (Optional, Computed, String) The secondary Quota type. Defaults to `FUXI_OFFLINE`.
 
 ---
 

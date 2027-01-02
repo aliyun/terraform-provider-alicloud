@@ -7,8 +7,11 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nas"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestAccAliCloudNASFileSystem_DataSource(t *testing.T) {
@@ -288,4 +291,27 @@ data "alicloud_nas_file_systems" "none" {
   description_regex = "^${alicloud_nas_file_system.default.description}-missing$"
 }
 `, name)
+}
+
+func nasFileSystemsUnitDataSource(t *testing.T) *schema.Resource {
+	t.Helper()
+	for _, ds := range nas.ServicePackage().SDKDataSources {
+		if ds.TypeName == "alicloud_nas_file_systems" {
+			return ds.Factory()
+		}
+	}
+	t.Fatal("alicloud_nas_file_systems data source is not registered in nas.ServicePackage")
+	return nil
+}
+
+func TestUnitAliCloudNasFileSystemsAgenticStorageType(t *testing.T) {
+	dataSourceSchema := nasFileSystemsUnitDataSource(t)
+	dataSourceStorageTypeValidate := dataSourceSchema.Schema["storage_type"].ValidateFunc
+	assert.NotNil(t, dataSourceStorageTypeValidate)
+	for _, value := range []string{"Agentic", "Performance", "Capacity", "standard", "advance"} {
+		_, validationErrors := dataSourceStorageTypeValidate(value, "storage_type")
+		assert.Empty(t, validationErrors, "data source storage_type %q should be accepted", value)
+	}
+	_, validationErrors := dataSourceStorageTypeValidate("unknown", "storage_type")
+	assert.NotEmpty(t, validationErrors)
 }

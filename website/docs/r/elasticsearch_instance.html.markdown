@@ -193,7 +193,7 @@ The client_node_configuration supports the following:
 * `amount` - (Optional, Int, Available since v1.267.0) Number of nodes.
 * `disk` - (Optional, ForceNew, Computed, Int, Available since v1.267.0) Node storage capacity, in GB.
 * `disk_type` - (Optional, ForceNew, String, Available since v1.267.0) Storage type of the node. Only ultra disk (`cloud_efficiency`) is supported. Valid values: `cloud_efficiency`.
-* `spec` - (Optional, String) Node specification. You can view specification details in [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
+* `spec` - (Optional, String) Node specification. Refer to [Product Specifications](https://help.aliyun.com/document_detail/271718.html) for details.
 
 ---
 
@@ -220,7 +220,7 @@ The index_node_configuration supports the following:
 
 * `amount` - (Optional, Computed, Int, Available since v1.295.0) Number of index nodes.
 * `disk` - (Optional, Computed, Int, Available since v1.295.0) Storage capacity per node, in GB.
-* `disk_type` - (Optional, ForceNew, Computed, String, Available since v1.295.0) Storage type of the node. ESSD (`cloud_essd`) is supported. Changing this forces recreation.
+* `disk_type` - (Optional, ForceNew, Computed, String, Available since v1.295.0) Storage type of the node. Valid values: `cloud_essd`. Changing this forces recreation.
 * `performance_level` - (Optional, Computed, String, Available since v1.295.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to `cloud_essd`. Supported values: PL1, PL2, PL3.
 * `spec` - (Required, String, Available since v1.295.0) Node specification. **Note: The parameter is immutable after resource creation.** For more information about specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
@@ -242,7 +242,7 @@ The master_configuration supports the following:
 
 * `amount` - (Optional, ForceNew, Int, Available since v1.267.0) Number of nodes.
 * `disk` - (Optional, ForceNew, Int, Available since v1.267.0) Node storage capacity, in GB.
-* `disk_type` - (Optional, ForceNew, String, Available since v1.267.0) Node storage type. Only `cloud_ssd` (SSD cloud disk) is supported.
+* `disk_type` - (Optional, ForceNew, String, Available since v1.267.0) Node storage type. Supported values are `cloud_ssd` (SSD cloud disk).
 * `spec` - (Optional, String, Available since v1.267.0) Node specification. For specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
 ---
@@ -253,7 +253,7 @@ The search_node_configuration supports the following:
 
 * `amount` - (Optional, Computed, Int, Available since v1.295.0) Number of search (query) nodes.
 * `disk` - (Optional, Computed, Int, Available since v1.295.0) Storage capacity per node, in GB.
-* `disk_type` - (Optional, ForceNew, Computed, String, Available since v1.295.0) Storage type of the node. ESSD (`cloud_essd`) is supported. Changing this forces recreation.
+* `disk_type` - (Optional, ForceNew, Computed, String, Available since v1.295.0) Storage type of the node. Valid values: `cloud_essd`. Changing this forces recreation.
 * `performance_level` - (Optional, Computed, String, Available since v1.295.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to `cloud_essd`. Supported values: PL1, PL2, PL3.
 * `spec` - (Required, String, Available since v1.295.0) Node specification. **Note: The parameter is immutable after resource creation.** For more information about specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
@@ -268,7 +268,7 @@ The warm_node_configuration supports the following:
 * `disk_encryption` - (Optional, ForceNew, Bool, Available since v1.267.0) Whether to enable disk encryption. The values are as follows:
   - `true`: Enabled.
   - `false`: Disabled.
-* `disk_type` - (Optional, ForceNew, String, Available since v1.267.0) Storage type for the node. Only `cloud_efficiency` (ultra disk) is supported.
+* `disk_type` - (Optional, ForceNew, String, Available since v1.267.0) Storage type for the node. Valid values: `cloud_efficiency` (ultra disk).
 * `spec` - (Optional, String, Available since v1.267.0) Node specification. For specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
 ## Attributes Reference

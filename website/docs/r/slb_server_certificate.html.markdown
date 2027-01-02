@@ -58,7 +58,8 @@ resource "alicloud_slb_server_certificate" "foo" {
 
 The following arguments are supported:
 
-* `name` - (Optional, String) Name of the Server Certificate.
+* `name` - (Optional, Computed, String) The name of the server certificate. It is an alias of `server_certificate_name`: both arguments refer to the same `ServerCertificateName` field. Configure only one of them, or configure the same value for both; different values fail the plan. Changing the value renames the certificate in place.
+* `server_certificate_name` - (Optional, Computed, String, Available since v2.9.0) The name of the server certificate. It is sent to `UploadServerCertificate`, returned by `DescribeServerCertificates` and updated in place by `SetServerCertificateName`, and it is an alias of `name`: configure only one of them, or configure the same value for both; different values fail the plan. The name must be 1 to 80 characters long and can contain Chinese characters, letters, digits, hyphens (`-`), forward slashes (`/`), periods (`.`), underscores (`_`) and asterisks (`*`). When you upload a certificate with `server_certificate` and `private_key`, the name is required. When the argument is omitted, the name returned by the service is kept in state, so removing it from the configuration retains the current remote name.
 * `server_certificate` - (Optional, ForceNew, String) the content of the ssl certificate. where `alicloud_certificate_id` is null, it is required, otherwise it is ignored.
 * `private_key` - (Optional, ForceNew, String) the content of privat key of the ssl certificate specified by `server_certificate`. where `alicloud_certificate_id` is null, it is required, otherwise it is ignored.
 * `alicloud_certifacte_id` - (Optional, ForceNew, Deprecated from v1.68.0, String) Field `alicloud_certifacte_id` has been deprecated from provider version 1.68.0. Use `alicloud_certificate_id` replaces it.

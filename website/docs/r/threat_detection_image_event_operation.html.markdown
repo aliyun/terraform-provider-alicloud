@@ -72,6 +72,7 @@ The following arguments are supported:
 * `event_type` - (Required, ForceNew, String) The alert type. Valid values: `sensitiveFile`, `maliciousFile`, `buildRisk`.
 * `note` - (Optional, String, Available since v1.255.0) The remarks.
 * `operation_code` - (Required, ForceNew, String) The operation code. Valid values: `whitelist`.
+* `resource_directory_account_id` - (Optional, ForceNew, String, Available since v2.9.0) The ID of the member account in the resource directory (Alibaba Cloud account), as a canonical decimal integer string. You can call `DescribeMonitorAccounts` to obtain this value. The API does not return this value, so it is not refreshed from the remote resource. It is sent as the `ResourceDirectoryAccountId` request parameter for the create, read, update and delete operations so that a member-account-scoped rule can be located. Setting or changing this argument forces replacement.
 * `scenarios` - (Optional, Computed, String) The application scope of the rule.
 * `source` - (Optional, ForceNew, Computed, String, Available since v1.255.0) The source of the whitelist. Valid values:
 
@@ -99,3 +100,11 @@ Threat Detection Image Event Operation can be imported using the id, e.g.
 ```shell
 $ terraform import alicloud_threat_detection_image_event_operation.example <id>
 ```
+
+For a resource created with `resource_directory_account_id`, append the member account ID to the resource ID separated by a colon:
+
+```shell
+$ terraform import alicloud_threat_detection_image_event_operation.example <id>:<resource_directory_account_id>
+```
+
+Keep the same `resource_directory_account_id` value in the configuration after importing; changing or removing it forces replacement.

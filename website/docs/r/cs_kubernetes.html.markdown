@@ -140,7 +140,7 @@ Global params:
 * `rds_instances` - (Optional, List, Available since v1.103.2) RDS instance list, You can choose which RDS instances whitelist to add instances to.
 * `security_group_id` - (Optional, ForceNew, Computed, String, Available since v1.91.0) The ID of the security group to which the ECS instances in the cluster belong. If it is not specified, a new Security group will be built.
 * `is_enterprise_security_group` - (Optional, ForceNew, Computed, Bool, Available since v1.91.0) Enable to create advanced security group. default: `false`. See [Advanced security group](https://www.alibabacloud.com/help/doc-detail/120621.htm). Only works for **Create** Operation. It conflicts with `security_group_id`.
-* `proxy_mode` - (Optional, ForceNew, String) kube-proxy proxy mode. Default: `ipvs`. Options: `iptables`, `ipvs`, `nftables`.
+* `proxy_mode` - (Optional, ForceNew, String) kube-proxy proxy mode. Defaults to `ipvs`. Options: `iptables`, `ipvs`, `nftables`.
   - `iptables`: A mature and stable kube-proxy mode. Kubernetes Service discovery and load balancing use iptables rules. Performance is moderate and scales poorly with large numbers of Services. Suitable for clusters with few Services.
   - `ipvs`: A high-performance kube-proxy mode. Kubernetes Service discovery and load balancing use the Linux IPVS module. Suitable for clusters with many Services requiring high-performance load balancing.
   - `nftables`: A next-generation kube-proxy mode based on Linux nftables for Service discovery and load balancing. It is a modern replacement for iptables, offering better network performance, rule update efficiency, and scalability for large Service counts.
@@ -212,7 +212,7 @@ The following parameters have been removed from the resource. Use `alicloud_cs_k
 The addons supports the following:
 
 * `name` - (Optional, String) Name of the ACK add-on. The name must match one of the names returned by [DescribeAddons](https://help.aliyun.com/document_detail/171524.html).
-* `config` - (Optional, String) The ACK add-on configurations. For more config information, see [`cs_kubernetes_addon_metadata`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_kubernetes_addon_metadata).
+* `config` - (Optional, String) The ACK add-on configurations. For more details, see [`cs_kubernetes_addon_metadata`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_kubernetes_addon_metadata).
 * `version` - (Optional, String) The version of the component.
 * `disabled` - (Optional, Bool) Disables the automatic installation of a component. Default is `false`.
 

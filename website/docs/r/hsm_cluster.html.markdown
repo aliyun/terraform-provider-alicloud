@@ -88,12 +88,16 @@ The following attributes are exported in addition to the arguments listed above:
 * `zones` - The vSwitches and availability zones of the cluster. See [`zones`](#zones) below.
 * `instances` - The HSM instances deployed in the cluster. See [`instances`](#instances) below.
 
+---
+
 ### `zones`
 
 The `zones` supports the following:
 
 * `vswitch_id` - The id of the vSwitch.
 * `zone_id` - The id of the availability zone.
+
+---
 
 ### `instances`
 

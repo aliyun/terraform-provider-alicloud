@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "ead69cb095d8b853bb1b678c59cd89b44073fc316fb3efb2036edf5dc9ab773a",
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nvariable \"name\" {\n  default = \"terraform-example\"\n}\n\nprovider \"alicloud\" {\n  region = \"cn-shanghai\"\n}\n\ndata \"alicloud_cloud_sso_directories\" \"default\" {\n}\n\nresource \"random_integer\" \"default\" {\n  min = 10000\n  max = 99999\n}\n\nresource \"alicloud_cloud_sso_directory\" \"default\" {\n  count          = 1\n  directory_name = var.name\n}\n\nresource \"alicloud_cloud_sso_user\" \"default\" {\n  directory_id = local.directory_id\n  user_name    = \"${var.name}-${random_integer.default.result}\"\n}\n\nlocals {\n  directory_id = length(data.alicloud_cloud_sso_directories.default.ids) > 0 ? data.alicloud_cloud_sso_directories.default.ids[0] : concat(alicloud_cloud_sso_directory.default.*.id, [\"\"])[0]\n}\n",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

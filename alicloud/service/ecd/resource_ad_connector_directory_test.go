@@ -117,6 +117,9 @@ func testSweepEcdAdConnectorDirectory(region string) error {
 	return nil
 }
 
+// collection-order: bypass dns_address -- pre-existing ForceNew TypeList attribute outside this change; reordering it would force directory replacement and is out of scope.
+// collection-order: bypass sub_domain_dns_address -- pre-existing ForceNew TypeList attribute outside this change; reordering it would force directory replacement and is out of scope.
+// collection-order: bypass vswitch_ids -- pre-existing ForceNew TypeList attribute outside this change; reordering it would force directory replacement and is out of scope.
 func TestAccAliCloudECDAdConnectorDirectory_basic0(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_ecd_ad_connector_directory.default"
@@ -227,9 +230,10 @@ func TestAccAliCloudECDAdConnectorDirectory_basic1(t *testing.T) {
 }
 
 var AliCloudECDAdConnectorDirectoryMap0 = map[string]string{
-	"dns_address.#": acctest.CHECKSET,
-	"status":        acctest.CHECKSET,
-	"vswitch_ids.#": acctest.CHECKSET,
+	"dns_address.#":  acctest.CHECKSET,
+	"directory_type": "AD_CONNECTOR",
+	"status":         acctest.CHECKSET,
+	"vswitch_ids.#":  acctest.CHECKSET,
 }
 
 func AliCloudECDAdConnectorDirectoryBasicDependence0(name string) string {
@@ -264,6 +268,7 @@ func TestUnitAliCloudECDAdConnectorDirectory(t *testing.T) {
 		"domain_password":        "CreateEcdAdConnectorDirectoryValue",
 		"domain_user_name":       "CreateEcdAdConnectorDirectoryValue",
 		"directory_name":         "CreateEcdAdConnectorDirectoryValue",
+		"directory_type":         "CreateEcdAdConnectorDirectoryValue",
 		"specification":          1,
 		"sub_domain_dns_address": []string{"CreateEcdAdConnectorDirectoryValue"},
 		"sub_domain_name":        "CreateEcdAdConnectorDirectoryValue",

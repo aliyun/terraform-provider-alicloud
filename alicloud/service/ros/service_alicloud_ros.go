@@ -54,26 +54,6 @@ func (s *RosService) DescribeRosChangeSet(id string) (object map[string]interfac
 	return object, nil
 }
 
-func (s *RosService) RosChangeSetStateRefreshFunc(id string, failStates []string) retry.StateRefreshFunc {
-	return func() (interface{}, string, error) {
-		object, err := s.DescribeRosChangeSet(id)
-		if err != nil {
-			if errs.NotFoundError(err) {
-				// Set this to nil as if we didn't find anything.
-				return nil, "", nil
-			}
-			return nil, "", errs.WrapError(err)
-		}
-
-		for _, failState := range failStates {
-			if object["Status"].(string) == failState {
-				return object, object["Status"].(string), errs.WrapError(errs.Error(errs.FailedToReachTargetStatus, object["Status"].(string)))
-			}
-		}
-		return object, object["Status"].(string), nil
-	}
-}
-
 func (s *RosService) DescribeRosChangeSetWithContext(ctx context.Context, id string) (map[string]interface{}, error) {
 	action := "GetChangeSet"
 	request := map[string]interface{}{
@@ -85,7 +65,7 @@ func (s *RosService) DescribeRosChangeSetWithContext(ctx context.Context, id str
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, ctxErr
 		}
-		return s.client.RpcPostWithContext(ctx, "ROS", "2019-09-10", action, nil, request)
+		return rosChangeSetRpcPostWithContext(s.client, ctx, "ROS", "2019-09-10", action, nil, request)
 	})
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {

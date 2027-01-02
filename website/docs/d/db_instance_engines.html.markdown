@@ -65,4 +65,4 @@ The instance_engines supports the following attributes:
 The zone_ids supports the following attributes:
 
 * `id` - (String) The Zone to launch the DB instance
-* `sub_zone_ids` - (List) A list of sub zone ids which in the id - e.g If `id` is `cn-beijing-MAZ5(a,b)`, `sub_zone_ids` will be `["cn-beijing-a", "cn-beijing-b"]`.
+* `sub_zone_ids` - (List) A list of sub zone ids which in the id - e.g If `id` is `cn-beijing-MAZ7(g,h)`, `sub_zone_ids` will be `["cn-beijing-g", "cn-beijing-h"]`.

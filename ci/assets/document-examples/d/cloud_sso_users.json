@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "a5f21179f35ae525ef2dc0881fd7004c5d217239b52ce3caf5148afac34e40c8",
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-shanghai\"\n}\n\nvariable \"name\" {\n  default = \"tf-cloudsso-users-doc\"\n}\n\ndata \"alicloud_cloud_sso_directories\" \"default\" {\n}\n\nresource \"random_integer\" \"default\" {\n  min = 10000\n  max = 99999\n}\n\nresource \"alicloud_cloud_sso_directory\" \"default\" {\n  count          = 1\n  directory_name = var.name\n}\n\nresource \"alicloud_cloud_sso_user\" \"default\" {\n  directory_id = local.directory_id\n  user_name    = \"${var.name}-${random_integer.default.result}\"\n}\n\nlocals {\n  directory_id = length(data.alicloud_cloud_sso_directories.default.ids) > 0 ? data.alicloud_cloud_sso_directories.default.ids[0] : concat(alicloud_cloud_sso_directory.default.*.id, [\"\"])[0]\n}\n\ndata \"alicloud_cloud_sso_users\" \"ids\" {\n  directory_id = local.directory_id\n  ids          = [alicloud_cloud_sso_user.default.id]\n}\noutput \"cloud_sso_user_id_1\" {\n  value = data.alicloud_cloud_sso_users.ids.users.0.id\n}\n\ndata \"alicloud_cloud_sso_users\" \"nameRegex\" {\n  directory_id = local.directory_id\n  name_regex   = alicloud_cloud_sso_user.default.user_name\n}\noutput \"cloud_sso_user_id_2\" {\n  value = data.alicloud_cloud_sso_users.nameRegex.users.0.id\n}\n\ndata \"alicloud_cloud_sso_users\" \"provisionType\" {\n  directory_id   = local.directory_id\n  ids            = [alicloud_cloud_sso_user.default.id]\n  provision_type = \"Manual\"\n}\noutput \"cloud_sso_user_id_3\" {\n  value = data.alicloud_cloud_sso_users.provisionType.users.0.id\n}\n\ndata \"alicloud_cloud_sso_users\" \"status\" {\n  directory_id = local.directory_id\n  ids          = [alicloud_cloud_sso_user.default.id]\n  status       = \"Enabled\"\n}\noutput \"cloud_sso_user_id_4\" {\n  value = data.alicloud_cloud_sso_users.status.users.0.id\n}\n\ncheck \"cloud_sso_users_contract\" {\n  assert {\n    condition = (\n      length(data.alicloud_cloud_sso_users.ids.users) == 1 &&\n      data.alicloud_cloud_sso_users.ids.users[0].id == alicloud_cloud_sso_user.default.id &&\n      length(data.alicloud_cloud_sso_users.nameRegex.users) == 1 &&\n      data.alicloud_cloud_sso_users.nameRegex.users[0].user_name == alicloud_cloud_sso_user.default.user_name &&\n      length(data.alicloud_cloud_sso_users.provisionType.users) == 1 &&\n      data.alicloud_cloud_sso_users.provisionType.users[0].provision_type == \"Manual\" &&\n      length(data.alicloud_cloud_sso_users.status.users) == 1\n    )\n    error_message = \"The CloudSSO users data source filters did not return the created user.\"\n  }\n}\n",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

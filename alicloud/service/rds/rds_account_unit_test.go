@@ -65,6 +65,7 @@ func rdsAccountTestClient(t *testing.T, handler http.HandlerFunc) *client.Aliyun
 	}
 	endpoints.Store("rds", endpoint)
 	endpoints.Store("kms", endpoint)
+	endpoints.Store("bssopenapi", endpoint)
 	return client
 }
 

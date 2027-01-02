@@ -1883,6 +1883,274 @@ func (s *Service) DescribeApigPolicy(id string) (object map[string]interface{}, 
 	return v.(map[string]interface{}), nil
 }
 
+// maxPolicyListPages bounds the ListPolicies pagination: a server that keeps
+// returning full pages while ignoring pageNumber, without a usable totalSize,
+// must not turn the lookup into an unbounded scan.
+const maxPolicyListPages = 200
+
+// apigPolicyAttachmentState classifies how the ListPolicies lookups resolved
+// a policy's attachment state, so the resource Read only clears its ForceNew
+// attachment fields on positive evidence.
+type apigPolicyAttachmentState int
+
+const (
+	// apigPolicyAttachmentsRead: the withAttachments variant listed the
+	// policy and its attachment entries were readable.
+	apigPolicyAttachmentsRead apigPolicyAttachmentState = iota
+	// apigPolicyAttachmentsNone: the policy was positively established to
+	// exist without attachments.
+	apigPolicyAttachmentsNone
+	// apigPolicyAttachmentsUnknown: the lookups support neither conclusion;
+	// the caller keeps the current state instead of acting on absence.
+	apigPolicyAttachmentsUnknown
+)
+
+// DescribeApigPolicyAttachments returns the attachment entries of a policy
+// read from ListPolicies, because GetPolicy does not return the attachment
+// fields. The policy is located by matching policyId across pages. The scan is
+// always unfiltered: a gateway filter would hide the attachment entries of the
+// policy that live on another gateway.
+//
+// withAttachments only lists policies that still have attachments, so the
+// policy missing from a completed withAttachments enumeration while the
+// plain list still returns it is the positive evidence that the policy
+// exists without attachments (for example after an out-of-band detach).
+// The filter semantics were verified read-only on 2026-11-30: for a policy
+// that exists without attachments, ListPolicies with withAttachments=true
+// returns an empty page (requestId 01A22C56-1325-56CA-A2BF-33BB32D9E6CC,
+// also with withSystemPolicy=true, 01A22C56-AEA4-5EBD-9E60-BBEEB1F04BC3)
+// while the plain list still returns the policy (requestId
+// 01A22C56-3F14-5B20-ACAC-F5B8BFB93E47); the TestAccAliCloudApigPolicy_
+// detachDrift case pins the same behavior end-to-end.
+// Anything weaker — a matched item whose attachments field cannot be read,
+// an enumeration truncated by the page cap or by a page that stopped
+// covering the reported totalSize (whatever it already matched), a policy
+// missing from both variants — resolves to apigPolicyAttachmentsUnknown, and
+// the caller keeps the current state instead of acting on a partial or
+// unverified result. The listing may report one item per attachment record of
+// the policy, so the entries of every matching item are collected and
+// deduplicated by their policyAttachmentId.
+func (s *Service) DescribeApigPolicyAttachments(id string) (attachments []interface{}, state apigPolicyAttachmentState, err error) {
+	items, complete, err := s.listApigPolicyItems(id, true)
+	if err != nil {
+		return nil, apigPolicyAttachmentsUnknown, err
+	}
+	if !complete {
+		// A truncated enumeration supports no conclusion about the policy's
+		// attachments, even when it already matched the policy: a partial
+		// entry list would produce a partial import or a wrong replacement.
+		return nil, apigPolicyAttachmentsUnknown, nil
+	}
+	if len(items) > 0 {
+		// The withAttachments listing reports the policy — once per matching
+		// item, which can be one item per attachment record — and every item
+		// must carry readable attachment entries. An unreadable or empty
+		// attachments field is an API anomaly that must not read as "no
+		// attachments" (that would clear the state of an attached policy and
+		// force its replacement).
+		attachments, ok := apigPolicyAttachmentsFromItems(items)
+		if !ok {
+			return nil, apigPolicyAttachmentsUnknown, nil
+		}
+		return attachments, apigPolicyAttachmentsRead, nil
+	}
+	plainItems, _, err := s.listApigPolicyItems(id, false)
+	if err != nil || len(plainItems) == 0 {
+		return nil, apigPolicyAttachmentsUnknown, err
+	}
+	return nil, apigPolicyAttachmentsNone, nil
+}
+
+// apigPolicyAttachmentsFromItems collects the attachment entries of every
+// matching ListPolicies item, deduplicated by policyAttachmentId. It reports
+// false when an item carries no readable attachments array, an entry is not an
+// object, or an entry carries no resource id.
+func apigPolicyAttachmentsFromItems(items []map[string]interface{}) ([]interface{}, bool) {
+	attachments := make([]interface{}, 0)
+	seen := make(map[string]struct{})
+	for _, item := range items {
+		raw, gerr := jsonpath.Get("$.attachments", item)
+		if gerr != nil || raw == nil {
+			return nil, false
+		}
+		entries := convert.ConvertToInterfaceArray(raw)
+		if len(entries) == 0 {
+			return nil, false
+		}
+		for _, v := range entries {
+			entry, ok := v.(map[string]interface{})
+			if !ok {
+				return nil, false
+			}
+			if !apigPolicyAttachmentEntryHasResourceId(entry) {
+				return nil, false
+			}
+			key := fmt.Sprint(entry["policyAttachmentId"])
+			if key != "" && key != "<nil>" {
+				if _, duplicate := seen[key]; duplicate {
+					continue
+				}
+				seen[key] = struct{}{}
+			}
+			attachments = append(attachments, entry)
+		}
+	}
+	if len(attachments) == 0 {
+		return nil, false
+	}
+	return attachments, true
+}
+
+// apigPolicyAttachmentEntryHasResourceId reports whether an attachment entry
+// covers at least one non-empty resource id through either the singular or the
+// list form. An entry without one is contract drift and must not read as an
+// empty attachment set.
+func apigPolicyAttachmentEntryHasResourceId(entry map[string]interface{}) bool {
+	ids := policyAttachmentEntryResourceIds(entry)
+	if len(ids) == 0 {
+		return false
+	}
+	for _, id := range ids {
+		if id == "" || id == "<nil>" {
+			return false
+		}
+	}
+	return true
+}
+
+// apigPolicyAttachmentLookupPermissionDenied reports the ListPolicies
+// failures that mean the caller may not read the attachment list at all. A
+// plain refresh keeps its current attachment state on those instead of
+// failing the resource over a permission its own fields do not need; every
+// other error stays a failed refresh.
+func apigPolicyAttachmentLookupPermissionDenied(err error) bool {
+	for err != nil {
+		wrapped, ok := err.(*errs.ComplexError)
+		if !ok {
+			break
+		}
+		err = wrapped.Cause
+	}
+	sdkErr, ok := err.(*tea.SDKError)
+	if !ok {
+		return false
+	}
+	switch code := tea.StringValue(sdkErr.Code); {
+	case strings.HasPrefix(code, "Forbidden."):
+		return true
+	case code == "NoPermission", code == "Unauthorized", code == "NotAuthorized", code == "InvalidOwner":
+		return true
+	}
+	return sdkErr.StatusCode != nil && (*sdkErr.StatusCode == 401 || *sdkErr.StatusCode == 403)
+}
+
+// apigPolicyListTotalSize reads the reported totalSize of a ListPolicies
+// response. The field is optional in the contract: absent, null, unparsable
+// or non-positive values report usable=false so the scan keeps following the
+// returned page sizes instead of treating the page as the last one.
+func apigPolicyListTotalSize(response map[string]interface{}) (int, bool) {
+	var data map[string]interface{}
+	if responseData, ok := response["data"].(map[string]interface{}); ok {
+		data = responseData
+	}
+	total, ok := operationInt64(data["totalSize"])
+	if !ok || total <= 0 {
+		return 0, false
+	}
+	return int(total), true
+}
+
+// apigPolicyListPageVerdict decides whether a ListPolicies page closes the
+// scan: stop ends the scan, and complete reports whether the page proves the
+// enumeration ended. A reported totalSize is the primary completeness signal:
+// while scanned items remain below it the scan keeps paging even across a page
+// shorter than the requested size (the server may clamp pageSize below it),
+// and a page without any item stops the scan as incomplete. Without a usable
+// totalSize a short page ends the list per the paging contract and a full page
+// keeps paging.
+func apigPolicyListPageVerdict(itemsLen, scanned int, response map[string]interface{}) (stop, complete bool) {
+	if total, hasTotal := apigPolicyListTotalSize(response); hasTotal {
+		if scanned >= total {
+			return true, true
+		}
+		return itemsLen == 0, false
+	}
+	if itemsLen < helper.PageSizeLarge {
+		return true, true
+	}
+	return false, false
+}
+
+// listApigPolicyItems pages through ListPolicies and returns every item whose
+// policyId matches id: the attachment-bearing listing can report a policy once
+// per attachment record, so all matching items belong to the lookup.
+// withAttachments selects the attachment-bearing variant of the list. complete
+// reports whether the enumeration finished (the reported totalSize covered, or
+// a short page at the end of the list without a usable totalSize) rather than
+// being cut off by the page cap or by a page that stopped making progress, so
+// a miss from a complete scan can be trusted as absence.
+func (s *Service) listApigPolicyItems(id string, withAttachments bool) (matches []map[string]interface{}, complete bool, err error) {
+	client := s.client
+	var response map[string]interface{}
+	var query map[string]*string
+	query = make(map[string]*string)
+
+	action := fmt.Sprintf("/v1/policies")
+	if withAttachments {
+		query["withAttachments"] = helper.StringPointer("true")
+	}
+	query["pageSize"] = helper.StringPointer(strconv.Itoa(helper.PageSizeLarge))
+	query["pageNumber"] = helper.StringPointer("1")
+	scanned := 0
+	pageNumber := 1
+	for pageNumber <= maxPolicyListPages {
+		response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RoaGetNoRetry("APIG", "2024-03-27", action, query, nil, nil)
+		})
+		logs.AddDebug(action, response, query)
+		if err != nil {
+			return nil, false, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		resp, gerr := jsonpath.Get("$.data.items", response)
+		if gerr != nil {
+			return nil, false, errs.WrapErrorf(gerr, errs.FailedGetAttributeMsg, id, "$.data.items", response)
+		}
+		if resp == nil {
+			// A null items field is not the empty page that ends the list; the
+			// page supports no conclusion.
+			return matches, false, nil
+		}
+		items, ok := resp.([]interface{})
+		if !ok {
+			return nil, false, errs.WrapErrorf(fmt.Errorf("unexpected items type %T", resp), errs.FailedGetAttributeMsg, id, "$.data.items", response)
+		}
+		scanned += len(items)
+		for _, v := range items {
+			candidate, ok := v.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if fmt.Sprint(candidate["policyId"]) == id {
+				matches = append(matches, candidate)
+			}
+		}
+		// The reported totalSize is checked on every page (a short page alone
+		// is an unreliable stop signal when the server clamps pageSize below
+		// the requested size), and the page cap bounds a server that ignores
+		// pageNumber without a usable totalSize. The scan stops when the
+		// reported totalSize is covered; a totalSize that is absent, null,
+		// unparsable or contradicts the returned page is not a completeness
+		// signal, so the scan keeps following the returned page sizes.
+		if stop, complete := apigPolicyListPageVerdict(len(items), scanned, response); stop {
+			return matches, complete, nil
+		}
+		pageNumber++
+		query["pageNumber"] = helper.StringPointer(strconv.Itoa(pageNumber))
+	}
+	// The page cap cut the scan short; a miss is not evidence of absence.
+	return matches, false, nil
+}
+
 func (s *Service) ApigPolicyStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
 	return s.ApigPolicyStateRefreshFuncWithApi(id, field, failStates, s.DescribeApigPolicy)
 }
@@ -2155,6 +2423,17 @@ func (s *Service) ListApigGatewayFeatures(gatewayId string) ([]interface{}, erro
 // remaining budget instead of a private 1-minute window on a background
 // context, so the read cannot outlive a shared update deadline.
 func (s *Service) listApigGatewayFeaturesWithTimeout(gatewayId string, retryTimeout time.Duration) ([]interface{}, error) {
+	return s.listApigGatewayFeatures(gatewayId, retryTimeout, false)
+}
+
+// listApigGatewayFeaturesStrictWithTimeout rejects a response that omits the
+// items array instead of projecting it as an empty list, so a resource never
+// mistakes an incomplete answer for absence.
+func (s *Service) listApigGatewayFeaturesStrictWithTimeout(gatewayId string, retryTimeout time.Duration) ([]interface{}, error) {
+	return s.listApigGatewayFeatures(gatewayId, retryTimeout, true)
+}
+
+func (s *Service) listApigGatewayFeatures(gatewayId string, retryTimeout time.Duration, requireItems bool) ([]interface{}, error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -2176,13 +2455,10 @@ func (s *Service) listApigGatewayFeaturesWithTimeout(gatewayId string, retryTime
 	logs.AddDebug(action, response, request)
 
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"NotFound.GatewayNotFound", "Conflict.GatewayIsDeleted"}) || errs.NotFoundError(err) {
-			return nil, errs.WrapErrorf(errs.NotFoundErr("Gateway", gatewayId), errs.NotFoundMsg, err)
-		}
-		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, gatewayId, action, errs.AlibabaCloudSdkGoERROR)
+		return nil, gatewayApigFeatureListError(gatewayId, action, err)
 	}
 	if response == nil {
-		return nil, errs.WrapErrorf(errs.NotFoundErr("Gateway", gatewayId), errs.NotFoundMsg, response)
+		return nil, errs.WrapErrorf(errs.Error("the gateway feature list response was empty"), errs.DefaultErrorMsg, gatewayId, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	code, _ := jsonpath.Get("$.code", response)
 	if helper.InArray(fmt.Sprint(code), []string{"NotFound.GatewayNotFound", "Conflict.GatewayIsDeleted"}) {
@@ -2198,8 +2474,10 @@ func (s *Service) listApigGatewayFeaturesWithTimeout(gatewayId string, retryTime
 		return nil, errs.WrapErrorf(errs.Error("gateway feature response data is not an object"), errs.FailedGetAttributeMsg, gatewayId, "$.data", response)
 	}
 	itemsRaw, ok := data["items"]
-	// The contract defines items as an array; an omitted or null items is handled as an empty list.
 	if !ok || itemsRaw == nil {
+		if requireItems {
+			return nil, errs.WrapErrorf(errs.Error("the gateway feature list response did not carry the items array"), errs.FailedGetAttributeMsg, gatewayId, "$.data.items", response)
+		}
 		return nil, nil
 	}
 	items, ok := itemsRaw.([]interface{})
@@ -2208,6 +2486,17 @@ func (s *Service) listApigGatewayFeaturesWithTimeout(gatewayId string, retryTime
 	}
 
 	return items, nil
+}
+
+// gatewayApigFeatureListError classifies a gateway feature list failure with
+// the same strict absence predicate as the gateway read, so a plain Conflict,
+// a validation error mentioning NotFound or a transport failure stays a real
+// error instead of removing a live feature from state.
+func gatewayApigFeatureListError(gatewayId, action string, err error) error {
+	if gatewayApigNotFoundError(err) {
+		return errs.WrapErrorf(errs.NotFoundErr("Gateway", gatewayId), errs.NotFoundMsg, err)
+	}
+	return errs.WrapErrorf(err, errs.DefaultErrorMsg, gatewayId, action, errs.AlibabaCloudSdkGoERROR)
 }
 
 // UpdateApigGatewayFeature <<< Encapsulated update interface for Apig Gateway Feature.
@@ -2254,6 +2543,39 @@ func (s *Service) updateApigGatewayFeatureWithTimeout(gatewayId string, name str
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, gatewayId, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	return nil
+}
+
+// ListApigGatewayFeaturesWithDeadline lists the gateway features within the
+// caller's remaining budget; it reuses the shared list path so the response
+// and NotFound guards stay in one place.
+func (s *Service) ListApigGatewayFeaturesWithDeadline(gatewayId string, deadline time.Time) ([]interface{}, error) {
+	return s.listApigGatewayFeaturesStrictWithTimeout(gatewayId, time.Until(deadline))
+}
+
+// GetApigGatewayFeatureItemWithDeadline returns the raw gateway-feature item of
+// one feature, including its definition and current value, or nil when the
+// feature is not part of the gateway. It keeps the value as the API returns it
+// instead of decoding it, so non-JSON feature values are supported.
+func (s *Service) GetApigGatewayFeatureItemWithDeadline(gatewayId string, name string, deadline time.Time) (map[string]interface{}, error) {
+	items, err := s.listApigGatewayFeaturesStrictWithTimeout(gatewayId, time.Until(deadline))
+	if err != nil {
+		return nil, err
+	}
+	for _, itemRaw := range items {
+		item, ok := itemRaw.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		definition, ok := item["definition"].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		featureName, _ := definition["name"].(string)
+		if featureName == name {
+			return item, nil
+		}
+	}
+	return nil, nil
 }
 
 // DescribeApigGatewayFeature >>> Encapsulated.

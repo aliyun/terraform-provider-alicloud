@@ -92,11 +92,11 @@ The following arguments are supported:
 * `protocols` - (Required, List) List of API access protocols. Valid values: `HTTP`, `HTTPS`.
 * `resource_group_id` - (Optional, Computed, String) The ID of the resource group. It can be modified to migrate the resource to another resource group.
 * `type` - (Required, ForceNew, String) The type of the HTTP API. Multiple types are supported and must be separated by commas (,).
-  - Http
-  - Rest
-  - LLM
-  - WebSocket
-  - HttpIngress
+  - `Http`
+  - `Rest`
+  - `LLM`
+  - `WebSocket`
+  - `HttpIngress`
 
 ## Attributes Reference
 

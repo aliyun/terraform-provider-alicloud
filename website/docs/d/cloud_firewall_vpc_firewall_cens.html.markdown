@@ -81,7 +81,7 @@ The local_vpc supports the following attributes:
 * `manual_vswitch_id` - (String) The ID of the vSwitch specified when the routing mode is manual mode.
 * `network_instance_id` - (String) The ID of the VPC instance that created the VPC firewall.
 * `network_instance_name` - (String) The name of the network instance.
-* `network_instance_type` - (String) The type of the network instance. Value: **VPC**.
+* `network_instance_type` - (String) The type of the network instance. Valid values: `VPC`.
 * `owner_id` - (String) The UID of the Alibaba Cloud account to which the VPC belongs.
 * `region_no` - (String) The region ID of the VPC.
 * `route_mode` - (String) Routing mode,. Value:-auto: indicates automatic mode.-manual: indicates manual mode.

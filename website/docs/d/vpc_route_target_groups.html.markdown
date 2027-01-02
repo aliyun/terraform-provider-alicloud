@@ -191,7 +191,7 @@ In active/standby mode, the following restrictions apply to route target group m
 The route_target_member_list supports the following:
 
 * `member_id` - (Required, String) The instance ID of the route target member. Used to filter route target groups that contain the specified member.
-* `member_type` - (Required, String) The instance type of the route target configuration. The following type is currently supported: GatewayLoadBalancerEndpoint.
+* `member_type` - (Required, String) The instance type of the route target configuration. Valid values: `GatewayLoadBalancerEndpoint`.
 * `enable_status` - (Computed, String) Indicates the enable status of the current route target configuration. Valid values: `Enable`, `Disable`.
 * `health_check_status` - (Computed, String) The health check status of the current route target configuration.
 * `weight` - (Required, Int) Sets the weight attribute for the current route target configuration.

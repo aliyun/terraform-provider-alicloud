@@ -121,16 +121,18 @@ func TestAccAliCloudKmsKey_basic8855(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAcc%sKmsKey%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8855)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8856)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"dkms_instance_id":       "${alicloud_kms_instance.default.id}",
 					"pending_window_in_days": "7",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -140,28 +142,87 @@ func TestAccAliCloudKmsKey_basic8855(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
-					"automatic_rotation": "Enabled",
-					"rotation_interval":  "605800s",
+					"enable_automatic_rotation": "true",
+					"rotation_interval":         "605800s",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"automatic_rotation": "Enabled",
-						"rotation_interval":  "605800s",
+						"enable_automatic_rotation": "true",
+						"automatic_rotation":        "Enabled",
+						"rotation_interval":         "605800s",
 					}),
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
-					"automatic_rotation": "Disabled",
-					"rotation_interval":  acctest.REMOVEKEY,
+					"status": "Disabled",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"automatic_rotation": "Disabled",
-						"rotation_interval":  acctest.REMOVEKEY,
+						"status":                    "Disabled",
+						"enable_automatic_rotation": "true",
+						"automatic_rotation":        "Suspended",
+						"rotation_interval":         "605800s",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism", "enable_automatic_rotation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"enable_automatic_rotation": acctest.REMOVEKEY,
+					"rotation_interval":         "1209600s",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                    "Disabled",
+						"enable_automatic_rotation": "true",
+						"automatic_rotation":        "Suspended",
+						"rotation_interval":         "605800s",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism", "enable_automatic_rotation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status": "Enabled",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                    "Enabled",
+						"enable_automatic_rotation": "true",
+						"automatic_rotation":        "Enabled",
+						"rotation_interval":         "1209600s",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -201,9 +262,18 @@ func TestAccAliCloudKmsKey_basic8855(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"status": "Disabled",
+						"status":                    "Disabled",
+						"automatic_rotation":        "Suspended",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         acctest.CHECKSET,
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -211,9 +281,18 @@ func TestAccAliCloudKmsKey_basic8855(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"status": "Enabled",
+						"status":                    "Enabled",
+						"automatic_rotation":        "Enabled",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         acctest.CHECKSET,
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -261,7 +340,7 @@ func TestAccAliCloudKmsKey_basic8855(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days"},
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 		},
 	})
@@ -278,10 +357,11 @@ func TestAccAliCloudKmsKey_basic8855_twin(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAcc%sKmsKey%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8855)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8856)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -291,8 +371,10 @@ func TestAccAliCloudKmsKey_basic8855_twin(t *testing.T) {
 					"key_usage":                       "ENCRYPT/DECRYPT",
 					"origin":                          "Aliyun_KMS",
 					"key_spec":                        "Aliyun_AES_256",
+					"dkms_instance_id":                "${alicloud_kms_instance.default.id}",
 					"protection_level":                "SOFTWARE",
 					"automatic_rotation":              "Enabled",
+					"enable_automatic_rotation":       "true",
 					"rotation_interval":               "605800s",
 					"description":                     name,
 					"status":                          "Enabled",
@@ -310,6 +392,7 @@ func TestAccAliCloudKmsKey_basic8855_twin(t *testing.T) {
 						"origin":                          "Aliyun_KMS",
 						"key_spec":                        "Aliyun_AES_256",
 						"protection_level":                "SOFTWARE",
+						"enable_automatic_rotation":       "true",
 						"automatic_rotation":              "Enabled",
 						"rotation_interval":               "605800s",
 						"description":                     name,
@@ -321,6 +404,12 @@ func TestAccAliCloudKmsKey_basic8855_twin(t *testing.T) {
 						"tags.For":                        "Test",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -338,7 +427,124 @@ func TestAccAliCloudKmsKey_basic8855_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days"},
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status": "Disabled",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                    "Disabled",
+						"automatic_rotation":        "Suspended",
+						"enable_automatic_rotation": "true",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism", "enable_automatic_rotation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"automatic_rotation":        "Disabled",
+					"enable_automatic_rotation": "false",
+					"rotation_interval":         acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                    "Disabled",
+						"automatic_rotation":        "Suspended",
+						"enable_automatic_rotation": "false",
+						"rotation_interval":         "605800s",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism", "enable_automatic_rotation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status": "Enabled",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                    "Enabled",
+						"automatic_rotation":        "Disabled",
+						"enable_automatic_rotation": "false",
+						"rotation_interval":         "",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status": "Disabled",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                    "Disabled",
+						"automatic_rotation":        "Disabled",
+						"enable_automatic_rotation": "false",
+						"rotation_interval":         "",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"automatic_rotation":        "Enabled",
+					"enable_automatic_rotation": "true",
+					"rotation_interval":         "1209600s",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                    "Disabled",
+						"automatic_rotation":        "Disabled",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism", "enable_automatic_rotation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"status": "Enabled",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"status":                    "Enabled",
+						"automatic_rotation":        "Enabled",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "1209600s",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 		},
 	})
@@ -379,27 +585,58 @@ func TestAccAliCloudKmsKey_basic8856(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"automatic_rotation": "Enabled",
-					"rotation_interval":  "605800s",
+					"enable_automatic_rotation": "true",
+					"rotation_interval":         "605800s",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"automatic_rotation": "Enabled",
-						"rotation_interval":  "605800s",
+						"enable_automatic_rotation": "true",
+						"automatic_rotation":        "Enabled",
+						"rotation_interval":         "605800s",
 					}),
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
-					"automatic_rotation": "Disabled",
-					"rotation_interval":  acctest.REMOVEKEY,
+					"enable_automatic_rotation": "false",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"automatic_rotation": "Disabled",
-						"rotation_interval":  acctest.REMOVEKEY,
+						"enable_automatic_rotation": "false",
+						"automatic_rotation":        "Disabled",
+						"rotation_interval":         "",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"enable_automatic_rotation": "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_automatic_rotation": "true",
+						"automatic_rotation":        "Enabled",
+						"rotation_interval":         "605800s",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -459,9 +696,18 @@ func TestAccAliCloudKmsKey_basic8856(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"status": "Disabled",
+						"status":                    "Disabled",
+						"automatic_rotation":        "Suspended",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         acctest.CHECKSET,
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -469,9 +715,18 @@ func TestAccAliCloudKmsKey_basic8856(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"status": "Enabled",
+						"status":                    "Enabled",
+						"automatic_rotation":        "Enabled",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         acctest.CHECKSET,
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -519,7 +774,7 @@ func TestAccAliCloudKmsKey_basic8856(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days"},
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 		},
 	})
@@ -601,7 +856,7 @@ func TestAccAliCloudKmsKey_basic8856_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days"},
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 		},
 	})
@@ -619,16 +874,18 @@ func TestAccAliCloudKmsKey_basic8857(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAcc%sKmsKey%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8855)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8856)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"dkms_instance_id":       "${alicloud_kms_instance.default.id}",
 					"pending_window_in_days": "7",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -636,6 +893,12 @@ func TestAccAliCloudKmsKey_basic8857(t *testing.T) {
 						"pending_window_in_days": "7",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -650,6 +913,12 @@ func TestAccAliCloudKmsKey_basic8857(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"automatic_rotation": "Disabled",
 					"rotation_interval":  acctest.REMOVEKEY,
@@ -657,9 +926,15 @@ func TestAccAliCloudKmsKey_basic8857(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"automatic_rotation": "Disabled",
-						"rotation_interval":  acctest.REMOVEKEY,
+						"rotation_interval":  "",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -705,13 +980,61 @@ func TestAccAliCloudKmsKey_basic8857(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"automatic_rotation": "Enabled",
+					"rotation_interval":  "605800s",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"key_state":                 "Enabled",
+						"automatic_rotation":        "Enabled",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "605800s",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"key_state": "Disabled",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"key_state": "Disabled",
+						"key_state":                 "Disabled",
+						"automatic_rotation":        "Suspended",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "605800s",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism", "enable_automatic_rotation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"rotation_interval": "1209600s",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"key_state":                 "Disabled",
+						"automatic_rotation":        "Suspended",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "605800s",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism", "enable_automatic_rotation"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -719,9 +1042,18 @@ func TestAccAliCloudKmsKey_basic8857(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"key_state": "Enabled",
+						"key_state":                 "Enabled",
+						"automatic_rotation":        "Enabled",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "1209600s",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -769,7 +1101,7 @@ func TestAccAliCloudKmsKey_basic8857(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days"},
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 		},
 	})
@@ -786,10 +1118,11 @@ func TestAccAliCloudKmsKey_basic8857_twin(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAcc%sKmsKey%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8855)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8856)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -799,6 +1132,7 @@ func TestAccAliCloudKmsKey_basic8857_twin(t *testing.T) {
 					"key_usage":                       "ENCRYPT/DECRYPT",
 					"origin":                          "Aliyun_KMS",
 					"key_spec":                        "Aliyun_AES_256",
+					"dkms_instance_id":                "${alicloud_kms_instance.default.id}",
 					"protection_level":                "SOFTWARE",
 					"automatic_rotation":              "Enabled",
 					"rotation_interval":               "605800s",
@@ -831,6 +1165,12 @@ func TestAccAliCloudKmsKey_basic8857_twin(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"deletion_protection":             "Disabled",
 					"deletion_protection_description": acctest.REMOVEKEY,
@@ -846,7 +1186,7 @@ func TestAccAliCloudKmsKey_basic8857_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days"},
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 		},
 	})
@@ -864,16 +1204,18 @@ func TestAccAliCloudKmsKey_basic8858(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAcc%sKmsKey%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8855)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8856)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"dkms_instance_id":        "${alicloud_kms_instance.default.id}",
 					"deletion_window_in_days": "7",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -883,28 +1225,48 @@ func TestAccAliCloudKmsKey_basic8858(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
-					"automatic_rotation": "Enabled",
-					"rotation_interval":  "605800s",
+					"enable_automatic_rotation": "true",
+					"rotation_interval":         "605800s",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"automatic_rotation": "Enabled",
-						"rotation_interval":  "605800s",
+						"enable_automatic_rotation": "true",
+						"automatic_rotation":        "Enabled",
+						"rotation_interval":         "605800s",
 					}),
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
-					"automatic_rotation": "Disabled",
-					"rotation_interval":  acctest.REMOVEKEY,
+					"enable_automatic_rotation": "false",
+					"rotation_interval":         acctest.REMOVEKEY,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"automatic_rotation": "Disabled",
-						"rotation_interval":  acctest.REMOVEKEY,
+						"enable_automatic_rotation": "false",
+						"automatic_rotation":        "Disabled",
+						"rotation_interval":         "",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -950,13 +1312,61 @@ func TestAccAliCloudKmsKey_basic8858(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"enable_automatic_rotation": "true",
+					"rotation_interval":         "605800s",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"is_enabled":                "true",
+						"automatic_rotation":        "Enabled",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "605800s",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"is_enabled": "false",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"is_enabled": "false",
+						"is_enabled":                "false",
+						"automatic_rotation":        "Suspended",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "605800s",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism", "enable_automatic_rotation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"rotation_interval": "1209600s",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"is_enabled":                "false",
+						"automatic_rotation":        "Suspended",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "605800s",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism", "enable_automatic_rotation"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -964,9 +1374,18 @@ func TestAccAliCloudKmsKey_basic8858(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"is_enabled": "true",
+						"is_enabled":                "true",
+						"automatic_rotation":        "Enabled",
+						"enable_automatic_rotation": "true",
+						"rotation_interval":         "1209600s",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -1014,7 +1433,7 @@ func TestAccAliCloudKmsKey_basic8858(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days"},
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
 			},
 		},
 	})
@@ -1031,10 +1450,11 @@ func TestAccAliCloudKmsKey_basic8858_twin(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAcc%sKmsKey%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8855)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8856)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
@@ -1044,6 +1464,7 @@ func TestAccAliCloudKmsKey_basic8858_twin(t *testing.T) {
 					"key_usage":                       "ENCRYPT/DECRYPT",
 					"origin":                          "Aliyun_KMS",
 					"key_spec":                        "Aliyun_AES_256",
+					"dkms_instance_id":                "${alicloud_kms_instance.default.id}",
 					"protection_level":                "SOFTWARE",
 					"automatic_rotation":              "Enabled",
 					"rotation_interval":               "605800s",
@@ -1076,6 +1497,12 @@ func TestAccAliCloudKmsKey_basic8858_twin(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"deletion_protection":             "Disabled",
 					"deletion_protection_description": acctest.REMOVEKEY,
@@ -1091,41 +1518,70 @@ func TestAccAliCloudKmsKey_basic8858_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days"},
+				ImportStateVerifyIgnore: []string{"pending_window_in_days", "deletion_window_in_days", "key_storage_mechanism"},
+			},
+		},
+	})
+}
+
+// Hardware KMS instances cannot be provisioned publicly; this plan checks schema wiring without claiming cloud coverage.
+func TestAccAliCloudKmsKey_keyStorageMechanismPlan(t *testing.T) {
+	resourceId := "alicloud_kms_key.default"
+	name := fmt.Sprintf("tf-testAcc%sKmsKeyHardwarePlan", acctest.DefaultRegionToTest)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudKmsKeyBasicDependence8855)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"dkms_instance_id":       "hardware-kms-instance",
+					"key_storage_mechanism":  "HsmInternal",
+					"pending_window_in_days": "7",
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
 			},
 		},
 	})
 }
 
 var AliCloudKmsKeyMap0 = map[string]string{
-	"key_usage":           acctest.CHECKSET,
-	"origin":              acctest.CHECKSET,
-	"key_spec":            acctest.CHECKSET,
-	"automatic_rotation":  acctest.CHECKSET,
-	"status":              acctest.CHECKSET,
-	"arn":                 acctest.CHECKSET,
-	"primary_key_version": acctest.CHECKSET,
-	"last_rotation_date":  acctest.CHECKSET,
-	"creator":             acctest.CHECKSET,
-	"creation_date":       acctest.CHECKSET,
-	"key_state":           acctest.CHECKSET,
-	"is_enabled":          acctest.CHECKSET,
+	"key_usage":                 acctest.CHECKSET,
+	"origin":                    acctest.CHECKSET,
+	"key_spec":                  acctest.CHECKSET,
+	"automatic_rotation":        acctest.CHECKSET,
+	"enable_automatic_rotation": acctest.CHECKSET,
+	"payment_type":              "PayAsYouGo",
+	"status":                    acctest.CHECKSET,
+	"arn":                       acctest.CHECKSET,
+	"primary_key_version":       acctest.CHECKSET,
+	"last_rotation_date":        acctest.CHECKSET,
+	"creator":                   acctest.CHECKSET,
+	"creation_date":             acctest.CHECKSET,
+	"key_state":                 acctest.CHECKSET,
+	"is_enabled":                acctest.CHECKSET,
 }
 
 var AliCloudKmsKeyMap1 = map[string]string{
-	"key_usage":           acctest.CHECKSET,
-	"origin":              acctest.CHECKSET,
-	"key_spec":            acctest.CHECKSET,
-	"automatic_rotation":  acctest.CHECKSET,
-	"policy":              acctest.CHECKSET,
-	"status":              acctest.CHECKSET,
-	"arn":                 acctest.CHECKSET,
-	"primary_key_version": acctest.CHECKSET,
-	"last_rotation_date":  acctest.CHECKSET,
-	"creator":             acctest.CHECKSET,
-	"creation_date":       acctest.CHECKSET,
-	"key_state":           acctest.CHECKSET,
-	"is_enabled":          acctest.CHECKSET,
+	"key_usage":                 acctest.CHECKSET,
+	"origin":                    acctest.CHECKSET,
+	"key_spec":                  acctest.CHECKSET,
+	"automatic_rotation":        acctest.CHECKSET,
+	"enable_automatic_rotation": acctest.CHECKSET,
+	"payment_type":              "PayAsYouGo",
+	"policy":                    acctest.CHECKSET,
+	"status":                    acctest.CHECKSET,
+	"arn":                       acctest.CHECKSET,
+	"primary_key_version":       acctest.CHECKSET,
+	"last_rotation_date":        acctest.CHECKSET,
+	"creator":                   acctest.CHECKSET,
+	"creation_date":             acctest.CHECKSET,
+	"key_state":                 acctest.CHECKSET,
+	"is_enabled":                acctest.CHECKSET,
 }
 
 func AliCloudKmsKeyBasicDependence8855(name string) string {
@@ -1135,39 +1591,49 @@ func AliCloudKmsKeyBasicDependence8855(name string) string {
 func AliCloudKmsKeyBasicDependence8856(name string) string {
 	return fmt.Sprintf(`
 	variable "name" {
-    	default = "%s"
+		default = "%s"
 	}
 
 	data "alicloud_account" "default" {
 	}
 
-	data "alicloud_vpcs" "default" {
-  		name_regex = "^default-NODELETING$"
+	resource "alicloud_vpc" "default" {
+		cidr_block = "172.16.0.0/12"
+		vpc_name   = var.name
 	}
 
-	data "alicloud_vswitches" "default" {
-  		vpc_id  = data.alicloud_vpcs.default.ids.0
-  		zone_id = "cn-hangzhou-k"
+	resource "alicloud_vswitch" "default" {
+		vpc_id     = alicloud_vpc.default.id
+		zone_id    = "cn-hangzhou-k"
+		cidr_block = "172.16.1.0/24"
+	}
+
+	resource "alicloud_vswitch" "peer" {
+		vpc_id     = alicloud_vpc.default.id
+		zone_id    = "cn-hangzhou-j"
+		cidr_block = "172.16.2.0/24"
 	}
 
 	resource "alicloud_kms_instance" "default" {
-  		product_version = "3"
-  		vpc_num         = "1"
-  		key_num         = "1000"
-  		secret_num      = "0"
-  		spec            = "1000"
-  		vpc_id          = data.alicloud_vpcs.default.ids.0
+		product_version = "3"
+		vpc_num         = "1"
+		key_num         = "1000"
+		secret_num      = "0"
+		spec            = "1000"
+		vpc_id          = alicloud_vpc.default.id
 		payment_type    = "PayAsYouGo"
-  		vswitch_ids = [
-    		data.alicloud_vswitches.default.ids.0
-  		]
-  		zone_ids = [
-    		"cn-hangzhou-k",
-    		"cn-hangzhou-j"
-  		]
-  		timeouts {
-    		delete = "60m"
-  		}
+		force_delete_without_backup = "true"
+		vswitch_ids = [
+			alicloud_vswitch.default.id,
+			alicloud_vswitch.peer.id
+		]
+		zone_ids = [
+			"cn-hangzhou-k",
+			"cn-hangzhou-j"
+		]
+		timeouts {
+			delete = "60m"
+		}
 	}
 `, name)
 }

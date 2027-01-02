@@ -107,7 +107,7 @@ The following arguments are supported:
 * `project` - (Required, ForceNew, String) The name of the project where the etl job is located.
 * `display_name` - (Required, String) Log service etl job alias.
 * `schedule` - (Optional, String) Job scheduling type, the default value is Resident.
-* `etl_type` - (Optional, String) Log service etl type, the default value is `ETL`.
+* `etl_type` - (Optional, String) Log service ETL type. Defaults to `ETL`.
 * `status` - (Optional, Computed, String) Log project tags. the default value is RUNNING, Only 4 values are supported: `STARTING`，`RUNNING`，`STOPPING`，`STOPPED`.
 * `create_time` - (Optional, Computed, Int) The etl job create time.
 * `last_modified_time` - (Optional, Computed, Int) ETL job last modified time.
@@ -146,7 +146,7 @@ The etl_sinks supports the following:
 * `project` - (Required, String) The project where the target logstore is delivered.
 * `logstore` - (Required, String) Delivery target logstore.
 * `role_arn` - (Optional, String) Sts role info under delivery target logstore. `role_arn` and `(access_key_id, access_key_secret)` fill in at most one. If you do not fill in both, then you must fill in `(kms_encrypted_access_key_id, kms_encrypted_access_key_secret)` to use KMS to get the key pair.
-* `type` - (Optional, String)  ETL sinks type, the default value is AliyunLOG.
+* `type` - (Optional, String)  ETL sinks type. Defaults to `AliyunLOG`.
 * `datasets` - (Optional, List, Available since v1.261.0) LogETL datasets.
 
 ## Attributes Reference

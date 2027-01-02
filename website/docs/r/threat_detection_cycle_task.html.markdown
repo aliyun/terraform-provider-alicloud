@@ -65,6 +65,7 @@ The following arguments are supported:
 * `period_unit` - (Required, String) Unit of scan cycle, value:
   - `day`: day.
   - `hour`: hours.
+* `resource_directory_account_id` - (Optional, ForceNew, String, Available since v2.9.0) The ID of the member account in the resource directory (Alibaba Cloud account), as a canonical decimal integer string. You can call `DescribeMonitorAccounts` to obtain this value. The API does not return this value, so it is not refreshed from the remote resource. It is sent as the `ResourceDirectoryAccountId` request parameter for the create, read, update and delete operations so that a member-account-scoped task can be located. When this argument is omitted, the requests are sent without `ResourceDirectoryAccountId` and operate in the current account scope. Setting or changing this argument forces replacement.
 * `source` - (Optional, String) Added the source of the task.
 * `target_end_time` - (Required, Int) Task end time (hours).
 * `target_start_time` - (Required, Int) Task start time (hours).
@@ -95,3 +96,11 @@ Threat Detection Cycle Task can be imported using the id, e.g.
 ```shell
 $ terraform import alicloud_threat_detection_cycle_task.example <id>
 ```
+
+For a task created with `resource_directory_account_id`, append the member account ID to the task ID separated by a colon:
+
+```shell
+$ terraform import alicloud_threat_detection_cycle_task.example <id>:<resource_directory_account_id>
+```
+
+Keep the same `resource_directory_account_id` value in the configuration after importing; changing or removing it forces replacement.

@@ -78,6 +78,22 @@ func dataSourceAlicloudCloudSsoUsers() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"external_id": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"external_id": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"issuer": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+								},
+							},
+						},
 						"first_name": {
 							Type:     schema.TypeString,
 							Computed: true,
@@ -127,6 +143,10 @@ func dataSourceAlicloudCloudSsoUsers() *schema.Resource {
 							Computed: true,
 						},
 						"user_name": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"update_time": {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
@@ -220,12 +240,20 @@ func dataSourceAlicloudCloudSsoUsersRead(d *schema.ResourceData, meta interface{
 	names := make([]interface{}, 0)
 	s := make([]map[string]interface{}, 0)
 	for _, object := range objects {
+		externalIds := make([]interface{}, 0)
+		if externalId, ok := object["ExternalId"].(map[string]interface{}); ok && len(externalId) > 0 {
+			externalIds = append(externalIds, map[string]interface{}{
+				"external_id": externalId["Id"],
+				"issuer":      externalId["Issuer"],
+			})
+		}
 		mapping := map[string]interface{}{
 			"create_time":    object["CreateTime"],
 			"description":    object["Description"],
 			"directory_id":   request["DirectoryId"],
 			"display_name":   object["DisplayName"],
 			"email":          object["Email"],
+			"external_id":    externalIds,
 			"first_name":     object["FirstName"],
 			"last_name":      object["LastName"],
 			"provision_type": object["ProvisionType"],
@@ -233,6 +261,7 @@ func dataSourceAlicloudCloudSsoUsersRead(d *schema.ResourceData, meta interface{
 			"id":             fmt.Sprint(request["DirectoryId"], ":", object["UserId"]),
 			"user_id":        fmt.Sprint(object["UserId"]),
 			"user_name":      object["UserName"],
+			"update_time":    object["UpdateTime"],
 		}
 		ids = append(ids, fmt.Sprint(mapping["id"]))
 		names = append(names, object["UserName"])

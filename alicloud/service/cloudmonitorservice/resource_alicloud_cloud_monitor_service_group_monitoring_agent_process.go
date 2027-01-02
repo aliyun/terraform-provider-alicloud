@@ -113,6 +113,10 @@ func resourceAliCloudCloudMonitorServiceGroupMonitoringAgentProcess() *schema.Re
 							Type:     schema.TypeString,
 							Optional: true,
 						},
+						"no_effective_interval": {
+							Type:     schema.TypeString,
+							Optional: true,
+						},
 						"silence_time": {
 							Type:         schema.TypeInt,
 							Optional:     true,
@@ -206,6 +210,10 @@ func resourceAliCloudCloudMonitorServiceGroupMonitoringAgentProcessCreate(d *sch
 
 		if effectiveInterval, ok := alertConfigArg["effective_interval"]; ok {
 			alertConfigMap["EffectiveInterval"] = effectiveInterval
+		}
+
+		if noEffectiveInterval, ok := alertConfigArg["no_effective_interval"]; ok && fmt.Sprint(noEffectiveInterval) != "" {
+			alertConfigMap["NoEffectiveInterval"] = noEffectiveInterval
 		}
 
 		if silenceTime, ok := alertConfigArg["silence_time"]; ok {
@@ -328,10 +336,11 @@ func resourceAliCloudCloudMonitorServiceGroupMonitoringAgentProcessRead(d *schem
 		}
 	}
 
+	alertConfigBefore, _ := d.Get("alert_config").([]interface{})
 	if alertConfig, ok := object["AlertConfig"]; ok {
 		if alertConfigList, ok := alertConfig.(map[string]interface{})["AlertConfig"]; ok {
 			alertConfigMaps := make([]map[string]interface{}, 0)
-			for _, alertConfigs := range alertConfigList.([]interface{}) {
+			for alertConfigIndex, alertConfigs := range alertConfigList.([]interface{}) {
 				alertConfigArg := alertConfigs.(map[string]interface{})
 				alertConfigMap := map[string]interface{}{}
 
@@ -357,6 +366,16 @@ func resourceAliCloudCloudMonitorServiceGroupMonitoringAgentProcessRead(d *schem
 
 				if effectiveInterval, ok := alertConfigArg["EffectiveInterval"]; ok {
 					alertConfigMap["effective_interval"] = effectiveInterval
+				}
+
+				if noEffectiveInterval, ok := alertConfigArg["NoEffectiveInterval"]; ok && fmt.Sprint(noEffectiveInterval) != "" {
+					alertConfigMap["no_effective_interval"] = noEffectiveInterval
+				} else if alertConfigIndex < len(alertConfigBefore) {
+					if before, ok := alertConfigBefore[alertConfigIndex].(map[string]interface{}); ok {
+						if previous, ok := before["no_effective_interval"]; ok && fmt.Sprint(previous) != "" {
+							alertConfigMap["no_effective_interval"] = previous
+						}
+					}
 				}
 
 				if silenceTime, ok := alertConfigArg["SilenceTime"]; ok {
@@ -439,6 +458,10 @@ func resourceAliCloudCloudMonitorServiceGroupMonitoringAgentProcessUpdate(d *sch
 
 		if effectiveInterval, ok := alertConfigArg["effective_interval"]; ok {
 			alertConfigMap["EffectiveInterval"] = effectiveInterval
+		}
+
+		if noEffectiveInterval, ok := alertConfigArg["no_effective_interval"]; ok && fmt.Sprint(noEffectiveInterval) != "" {
+			alertConfigMap["NoEffectiveInterval"] = noEffectiveInterval
 		}
 
 		if silenceTime, ok := alertConfigArg["silence_time"]; ok {

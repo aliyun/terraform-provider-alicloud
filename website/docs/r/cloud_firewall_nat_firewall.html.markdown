@@ -14,6 +14,8 @@ For information about Cloud Firewall Nat Firewall and how to use it, see [What i
 
 -> **NOTE:** Available since v1.224.0.
 
+-> **NOTE:** Create the NAT gateway's EIP association and SNAT entry before the NAT firewall. Cloud Firewall needs 1-2 minutes to sync a new NAT gateway's EIP and SNAT entries: create retries only the exact codes `-360838` and `ErrorNatEipNotBind`, at most 20 retries within `timeouts.create`, while the new entries are not visible yet, and does not retry `ErrorProxySnatIpEmpty` or the legacy undocumented codes. The example below references the EIP association and the SNAT entry from the firewall so that Terraform creates both before the firewall.
+
 ## Example Usage
 
 Basic Usage
@@ -71,13 +73,13 @@ resource "alicloud_eip_association" "defaults2MTuO" {
 }
 
 resource "alicloud_snat_entry" "defaultAKE43g" {
-  snat_ip           = alicloud_eip_address.defaultyiRwgs.ip_address
-  snat_table_id     = alicloud_nat_gateway.default2iRZpC.snat_table_ids
-  source_vswitch_id = alicloud_vswitch.defaultp4O7qi.id
+  snat_ip       = alicloud_eip_address.defaultyiRwgs.ip_address
+  snat_table_id = alicloud_nat_gateway.default2iRZpC.snat_table_ids
+  source_cidr   = "172.16.5.0/24"
 }
 
 resource "alicloud_cloud_firewall_nat_firewall" "default" {
-  nat_gateway_id = alicloud_nat_gateway.default2iRZpC.id
+  nat_gateway_id = alicloud_eip_association.defaults2MTuO.instance_id
   nat_route_entry_list {
     nexthop_type     = "NatGateway"
     route_table_id   = alicloud_vpc.defaultikZ0gD.route_table_id
@@ -91,10 +93,10 @@ resource "alicloud_cloud_firewall_nat_firewall" "default" {
   region_no       = "cn-shenzhen"
   lang            = "zh"
   proxy_name      = "CFW-example"
-  vswitch_id      = alicloud_snat_entry.defaultAKE43g.source_vswitch_id
+  vswitch_id      = alicloud_vswitch.defaultp4O7qi.id
   strict_mode     = "0"
   vpc_id          = alicloud_vpc.defaultikZ0gD.id
-  vswitch_cidr    = "172.16.5.0/24"
+  vswitch_cidr    = alicloud_snat_entry.defaultAKE43g.source_cidr
 }
 ```
 
@@ -105,6 +107,11 @@ resource "alicloud_cloud_firewall_nat_firewall" "default" {
 The following arguments are supported:
 
 * `firewall_switch` - (Optional, String) Safety protection switch. Valid values: `open`: open, `close`: close.
+* `firewall_service_mode` - (Optional, Computed, ForceNew, String, Available since v2.9.0) The deployment mode of the NAT firewall service. Valid values: `PrimaryStandby`, `MultiPrimary`. Changing the configured value replaces the firewall because the API does not modify the deployment mode in place. Omit the argument to let the service choose the mode when the firewall is created or replaced; while the argument stays omitted on an existing firewall that is not replaced, the recorded value is kept. Removing the argument from the configuration keeps the recorded value.
+* `firewall_service_zones` - (Optional, Computed, ForceNew, List, Available since v2.9.0) The zones used by the NAT firewall service, as returned by the service. Configuring a single zone keeps the recorded list while its first zone matches the configured zone; the service owns any additional recorded zone. Changing the first zone, reordering a recorded list, or configuring a list whose first zone differs from the recorded list replaces the firewall because the API does not modify service zone placement in place. Omitting the argument or setting an empty list keeps the recorded zones; when the firewall is created or replaced with the service zone arguments omitted or empty, the service selects the mode and zones. `DescribeNatFirewallList` returns the effective mode and zones for an existing firewall.
+* `fw_vswitch_zone_id` - (Optional, Computed, String, Available since v2.9.0) The zone ID of the NAT firewall vSwitch. The value is sent only when the resource is created; the API does not return it on read. Removing the argument from the configuration keeps the recorded value.
+
+  ~> **NOTE:** Because the API cannot return this argument, import records an internal marker in state. If the configuration sets `fw_vswitch_zone_id` at import time, the first plan adopts the configured value without replacing the imported firewall. If the argument stays unset, the first plan shows a one-time in-place update that clears the marker, and applying it only reads the resource without sending a create, update, or delete request to the API. Adding `fw_vswitch_zone_id` in a later plan proposes replacement. For a Terraform-managed resource, adding this argument to a null or empty state or changing its value also proposes replacement, because only Create can send it. On a Terraform-managed resource that does not hold the import marker, a configured value that is unknown during planning is planned as a replacement and the resolved value is recorded after create; if the value is still unknown when the firewall is created, the resource records an internal pending marker and a later configured value proposes replacement so that the value can be sent.
 * `lang` - (Optional, String) Lang.
 * `nat_gateway_id` - (Required, ForceNew, String) NAT gateway ID.
 * `nat_route_entry_list` - (Required, ForceNew, List) The list of routes to be switched by the NAT gateway. See [`nat_route_entry_list`](#nat_route_entry_list) below.

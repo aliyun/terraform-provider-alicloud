@@ -377,7 +377,8 @@ func testAccCheckApigConsumerAuthorizationRuleDestroy(s *terraform.State) error 
 			continue
 		}
 
-		parts := strings.SplitN(rs.Primary.ID, ":", 2)
+		scope := strings.HasPrefix(rs.Primary.ID, "group:")
+		parts := strings.SplitN(strings.TrimPrefix(rs.Primary.ID, "group:"), ":", 2)
 		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 			return fmt.Errorf("invalid ConsumerAuthorizationRule id %q", rs.Primary.ID)
 		}
@@ -395,6 +396,12 @@ func testAccCheckApigConsumerAuthorizationRuleDestroy(s *terraform.State) error 
 				"consumerId": &parts[0],
 				"pageNumber": &pageNumberValue,
 				"pageSize":   &pageSize,
+			}
+			if scope {
+				delete(query, "consumerId")
+				query["consumerGroupId"] = &parts[0]
+				kind := "ConsumerGroup"
+				query["principalType"] = &kind
 			}
 			response, err := client.RoaGet("APIG", "2024-03-27", action, query, nil, nil)
 			if err != nil {

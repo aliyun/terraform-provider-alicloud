@@ -14,6 +14,8 @@ For information about ECD Network Package and how to use it, see [What is Networ
 
 -> **NOTE:** Available since v1.142.0.
 
+-> **NOTE:** This resource manages pay-as-you-go (`PostPaid`) network packages. Subscription (`PrePaid`) network packages are not supported by this resource: they cannot be deleted through the `DeleteNetworkPackages` API and stop billing only after they are unsubscribed in the console.
+
 ## Example Usage
 
 Basic Usage
@@ -55,6 +57,7 @@ The following arguments are supported:
 
 * `bandwidth` - (Required, Int) The bandwidth of package public network bandwidth peak. Valid values: `1~200`. Unit:Mbps.
 * `office_site_id` - (Required, ForceNew, String) The ID of office site.
+* `tags` - (Optional, ForceNew, Map, Available since v2.9.0) A mapping of tags to assign to the network package. Up to 20 tags are supported; a tag key cannot be empty, supports up to 128 characters and cannot start with `aliyun` or `acs:` or contain `http://` or `https://`; a tag value supports up to 128 characters and cannot start with `acs:` or contain `http://` or `https://`. Tags are returned by the describe API. Network packages have no separate tag update API, so changing or removing `tags` forces a new resource to be created.
 
 ## Attributes Reference
 
@@ -63,6 +66,7 @@ The following attributes are exported:
 * `id` - The resource ID in terraform of Network Package.
 * `status` - (String) The status of network package. Valid values: `Creating`, `InUse`, `Releasing`,`Released`.
 * `internet_charge_type` - (Computed, String) The internet charge type  of  package.
+* `pay_type` - (Computed, String, Available since v2.9.0) The payment type of the network package returned by the API, such as `PostPaid` or `PrePaid`.
 
 ## Import
 

@@ -135,7 +135,7 @@ The content-port_rule_list supports the following:
 
 * `dst_port_end` - (Required, Int) End of destination port 0-65535.
 * `dst_port_start` - (Required, Int) Destination Port start 0-65535.
-* `match_action` - (Required, ForceNew, String) Action. Currently, only drop is supported.
+* `match_action` - (Required, ForceNew, String) Action. Valid values: `drop`.
 * `port_rule_id` - (Optional, String) Rule UUID is required to be deleted and modified, and is not required to be created.
 * `protocol` - (Required, String) Protocol, tcp or udp.
 * `seq_no` - (Required, Int) Serial number 1-100 ● Affects the order issued by the bottom layer ● The larger the number, the lower it is.

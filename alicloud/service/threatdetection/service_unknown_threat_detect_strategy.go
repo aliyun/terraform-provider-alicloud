@@ -57,7 +57,7 @@ func (s *Service) unknownThreatDetectStrategyCall(ctx context.Context, action st
 		mu.Lock()
 		launched++
 		mu.Unlock()
-		response, err := s.client.RpcPostWithContext(ctx, "Sas", unknownThreatDetectStrategyAPIVersion, action, nil, request)
+		response, err := s.client.RpcPostWithContextUseNumber(ctx, "Sas", unknownThreatDetectStrategyAPIVersion, action, nil, request)
 		mu.Lock()
 		completed++
 		lastErr = err
@@ -97,11 +97,9 @@ const maxExactFloatInteger = 1 << 53
 // unknownThreatDetectStrategyId converts a strategy Id from
 // CreateUnknownThreatDetectStrategy or ListUnknownThreatDetectStrategy into the
 // canonical decimal identity used in state, list filters and delete requests.
-// The published response contract declares Id as type integer/format int64 while
-// JSON decoding yields float64; some accounts return a numeric string, so both
-// are accepted. Containers, fractional numbers, non-finite values and numbers
-// outside the lossless integer range are contract drift and are rejected instead
-// of being stringified into an id.
+// The published response contract declares Id as type integer/format int64.
+// Containers, fractional numbers, non-finite values, non-positive values and
+// lossy float64 inputs are rejected instead of being stringified into an id.
 func unknownThreatDetectStrategyId(raw interface{}) (string, error) {
 	switch v := raw.(type) {
 	case string:

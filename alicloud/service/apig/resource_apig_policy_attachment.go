@@ -53,6 +53,7 @@ var policyAttachmentTimeoutAttrTypes = map[string]attr.Type{
 var (
 	_ resource.Resource                = &policyAttachmentResource{}
 	_ resource.ResourceWithImportState = &policyAttachmentResource{}
+	_ resource.ResourceWithModifyPlan  = &policyAttachmentResource{}
 )
 
 // NewPolicyAttachmentResource is referenced from the ServicePackage registration.
@@ -113,10 +114,19 @@ func (r *policyAttachmentResource) Schema(ctx context.Context, req resource.Sche
 				},
 			},
 			"environment_id": schema.StringAttribute{
-				Required:    true,
-				Description: "The environment ID. Changes to this field trigger replacement.",
+				Optional: true,
+				Computed: true,
+				Description: "The environment ID. Omit this argument when creating an environment-independent mount (for example a whole Gateway): the create request then carries no environmentId, the service assigns the mount scope, and the value it reports is recorded in the state. " +
+					"On an existing attachment the omitted argument keeps the recorded value while the attachment is not replaced; when another change replaces the attachment, the create request again omits environmentId and the service assigns the new mount scope. A changed value triggers replacement.",
 				PlanModifiers: []planmodifier.String{
+					// An omitted Optional+Computed value plans as unknown on update;
+					// carrying the recorded scope over keeps a timeouts-only change
+					// in place instead of tripping RequiresReplace.
+					stringplanmodifier.UseStateForUnknown(),
 					stringplanmodifier.RequiresReplace(),
+				},
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
 				},
 			},
 			"attach_resource_id": schema.StringAttribute{
@@ -138,8 +148,9 @@ func (r *policyAttachmentResource) Schema(ctx context.Context, req resource.Sche
 			},
 			"attach_resource_type": schema.StringAttribute{
 				Required: true,
-				Description: "The type of the resource to which the policy is attached. Valid values: `Domain`, `Gateway`, `GatewayRoute`, " +
-					"`GatewayService`, `HttpApi`, `Operation`, `Route`, `Service`, `ServicePort`, `LLMApi`. " +
+				Description: "The type of the resource to which the policy is attached. Common values accepted by `CreatePolicyAttachment` are " +
+					"`Domain`, `Gateway`, `GatewayRoute`, `GatewayService`, `HttpApi`, `Operation`, `Route`, `Service`, `ServicePort`, `LLMApi`; " +
+					"the API also accepts and returns other values such as `AgentApi`, so the field is not restricted at plan time. " +
 					"Changes to this field trigger replacement.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
@@ -153,6 +164,56 @@ func (r *policyAttachmentResource) Schema(ctx context.Context, req resource.Sche
 	}
 }
 
+func (r *policyAttachmentResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+
+	var plan, state, config policyAttachmentResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	reset, changed := policyAttachmentResetEnvironmentForReplacement(config, plan, state)
+	if !changed {
+		return
+	}
+	resp.Diagnostics.Append(resp.Plan.Set(ctx, reset)...)
+}
+
+// policyAttachmentResetEnvironmentForReplacement resets the omitted
+// environment_id to unknown when another RequiresReplace attribute triggers a
+// replacement: UseStateForUnknown otherwise carries the old mount scope into
+// the replacement plan, and Create would send it as the declared environment
+// instead of omitting environmentId for the server to assign.
+func policyAttachmentResetEnvironmentForReplacement(config, plan, state policyAttachmentResourceModel) (policyAttachmentResourceModel, bool) {
+	if !policyAttachmentAttrReplaced(config.PolicyId, plan.PolicyId, state.PolicyId) &&
+		!policyAttachmentAttrReplaced(config.GatewayId, plan.GatewayId, state.GatewayId) &&
+		!policyAttachmentAttrReplaced(config.EnvironmentId, plan.EnvironmentId, state.EnvironmentId) &&
+		!policyAttachmentAttrReplaced(config.AttachResourceId, plan.AttachResourceId, state.AttachResourceId) &&
+		!policyAttachmentAttrReplaced(config.AttachResourceType, plan.AttachResourceType, state.AttachResourceType) {
+		return plan, false
+	}
+	if !config.EnvironmentId.IsNull() {
+		return plan, false
+	}
+	plan.EnvironmentId = types.StringUnknown()
+	return plan, true
+}
+
+func policyAttachmentAttrReplaced(config, plan, state types.String) bool {
+	if plan.IsNull() {
+		return false
+	}
+	if !plan.IsUnknown() {
+		return !plan.Equal(state)
+	}
+	return !config.IsNull() && !state.IsNull() && !state.IsUnknown()
+}
+
 func (r *policyAttachmentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan policyAttachmentResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -163,9 +224,15 @@ func (r *policyAttachmentResource) Create(ctx context.Context, req resource.Crea
 	body := map[string]interface{}{
 		"policyId":           plan.PolicyId.ValueString(),
 		"gatewayId":          plan.GatewayId.ValueString(),
-		"environmentId":      plan.EnvironmentId.ValueString(),
 		"attachResourceId":   plan.AttachResourceId.ValueString(),
 		"attachResourceType": plan.AttachResourceType.ValueString(),
+	}
+	// environmentId is deprecated and optional in CreatePolicyAttachment: an
+	// omitted environment_id must be left out of the request so the service
+	// assigns the mount scope (an environment-independent target such as a
+	// Gateway is then mounted across every environment).
+	if environment := policyAttachmentDeclaredEnvironment(plan.EnvironmentId); environment != "" {
+		body["environmentId"] = environment
 	}
 
 	operationTimeout, timeoutDiagnostics := plan.Timeouts.Create(ctx, policyAttachmentTimeout)
@@ -330,23 +397,23 @@ func (r *policyAttachmentResource) Create(ctx context.Context, req resource.Crea
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
 		return
 	}
-	if policyAttachmentWildcardReadback(model.EnvironmentId.ValueString(), plan.EnvironmentId.ValueString()) {
-		// Writing the wildcard into the state would diverge from the planned
-		// environment and leave the apply inconsistent ("provider produced
-		// inconsistent result after apply"), while writing the planned value
-		// would diverge from the server. Keep the created ID trackable like
-		// the read-error branches above and fail with an explicit error:
-		// the resource is tainted, so redeclaring the attach point with
-		// environment_id "*" and applying again destroys and recreates it
-		// with the scope the server reports.
+	if policyAttachmentWildcardReadback(model.EnvironmentId.ValueString(), policyAttachmentDeclaredEnvironment(plan.EnvironmentId)) {
+		// Writing the server-reported mount into the state would diverge from
+		// the concrete environment the configuration declared and leave the
+		// apply inconsistent ("provider produced inconsistent result after
+		// apply"), while writing the declared value would diverge from the
+		// server. Keep the created ID trackable like the read-error branches
+		// above and fail with an explicit error: the resource is tainted, so
+		// removing environment_id from the configuration and applying again
+		// destroys and recreates it with the environment-independent scope
+		// the server reports.
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: the created attachment reads back environment-independent", policyAttachmentTypeName),
-			fmt.Sprintf("the attachment of policy %s to %s %s on gateway %s was created with environment %s (id %s), but GetPolicyAttachment reports its environmentId as %q, which ListPolicies documents as an environment-independent mount covering every environment; %s models a single environment, so recording the declared environment would diverge from the server and recording %q would report a replacement on the next plan, and neither keeps the apply consistent; the created attachment stays recorded in the state and the resource is tainted, so redeclaring this attach point with environment_id %q and applying again destroys and recreates it with the scope the server reports, or remove the attachment on the server and use a policy class and attach target whose attachment reports the declared environment",
+			fmt.Sprintf("the attachment of policy %s to %s %s on gateway %s was created with environment %s (id %s), but GetPolicyAttachment reports its environmentId as %q, which ListPolicies documents as an environment-independent mount covering every environment; %s models a single environment, so recording the declared environment would diverge from the server while recording the server-reported mount would report a replacement on the next plan, and neither keeps the apply consistent; the created attachment stays recorded in the state and the resource is tainted, so remove environment_id from the configuration and apply again to destroy and recreate the attachment with the environment-independent scope the server reports, or remove the attachment on the server and attach the policy to a target whose attachment reports the declared environment",
 				plan.PolicyId.ValueString(), plan.AttachResourceType.ValueString(), plan.AttachResourceId.ValueString(),
 				plan.GatewayId.ValueString(), plan.EnvironmentId.ValueString(), id,
-				policyAttachmentWildcardEnvironment, policyAttachmentTypeName, policyAttachmentWildcardEnvironment,
-				policyAttachmentWildcardEnvironment),
+				policyAttachmentWildcardEnvironment, policyAttachmentTypeName),
 		)
 		return
 	}
@@ -633,6 +700,15 @@ type policyAttachmentConflict struct {
 	// name the conflicting attachment.
 	scopeMismatch   bool
 	scopeMismatchId string
+	// environmentScoped reports that the plan omits environment_id and the
+	// conflict comes from an attachment that covers exactly the planned
+	// resource in a concrete environment: the server-assigned scope cannot
+	// be compared locally, so the entry is named in the unresolved errors
+	// instead of being adopted, keeping its id and environment so the user
+	// can import or remove it.
+	environmentScoped            bool
+	environmentScopedId          string
+	environmentScopedEnvironment string
 }
 
 // policyAttachmentEntryId returns the policyAttachmentId a ListPolicies
@@ -664,10 +740,11 @@ func policyAttachmentConflictIdNote(id string) string {
 // conflicting attachment is never adopted:
 //
 //   - an attachment that does not cover exactly the declared scope — a
-//     wildcard environment entry or a scope mismatch — would let a later
-//     destroy remove bindings this configuration never declared or never
-//     converge, so it fails with its explicit error, regardless of the
-//     create response provenance;
+//     wildcard environment entry, a scope mismatch, or an entry that covers
+//     exactly the declared resource in a concrete environment while the
+//     plan omits environment_id — would let a later destroy remove bindings
+//     this configuration never declared or never converge, so it fails with
+//     its explicit error, regardless of the create response provenance;
 //   - an exact-match attachment fails too, whether or not a create request
 //     of this apply lost its response: a lost response proves the request
 //     was dispatched, not that the server applied it, and the service
@@ -692,7 +769,7 @@ func policyAttachmentResolveConflict(plan *policyAttachmentResourceModel, lookup
 			fmt.Sprintf("Creating %s: resolving the conflicting attachment", policyAttachmentTypeName),
 			errs.WrapErrorf(lookupErr, "creating the attachment of policy %s to %s %s (gateway %s, environment %s) was rejected by a conflicting attachment on the server, but resolving the existing attachment id failed; the remote attachment was left untouched, remove it on the server or import it before retrying",
 				plan.PolicyId.ValueString(), plan.AttachResourceType.ValueString(), plan.AttachResourceId.ValueString(),
-				plan.GatewayId.ValueString(), plan.EnvironmentId.ValueString()).Error(),
+				plan.GatewayId.ValueString(), policyAttachmentPlanEnvironment(plan)).Error(),
 		)
 		return diags
 	}
@@ -702,7 +779,7 @@ func policyAttachmentResolveConflict(plan *policyAttachmentResourceModel, lookup
 				fmt.Sprintf("Creating %s: resolving the conflicting attachment", policyAttachmentTypeName),
 				fmt.Sprintf("the policy %s is already attached to %s %s on gateway %s by an environment-independent attachment (%s): ListPolicies reports its environmentId as %q, which the service documents as covering every environment, so it also conflicts with the requested environment %s; GetPolicyAttachment does not document what such an attachment reads back, so it cannot be adopted into %s, which models a single environment; the remote attachment was left untouched, remove it on the server or manage it with a resource whose environment_id matches its actual scope, then retry",
 					plan.PolicyId.ValueString(), plan.AttachResourceType.ValueString(), plan.AttachResourceId.ValueString(),
-					plan.GatewayId.ValueString(), policyAttachmentConflictIdNote(lookup.environmentIndependentId), policyAttachmentWildcardEnvironment, plan.EnvironmentId.ValueString(), policyAttachmentTypeName),
+					plan.GatewayId.ValueString(), policyAttachmentConflictIdNote(lookup.environmentIndependentId), policyAttachmentWildcardEnvironment, policyAttachmentPlanEnvironment(plan), policyAttachmentTypeName),
 			)
 			return diags
 		}
@@ -711,7 +788,22 @@ func policyAttachmentResolveConflict(plan *policyAttachmentResourceModel, lookup
 				fmt.Sprintf("Creating %s: resolving the conflicting attachment", policyAttachmentTypeName),
 				fmt.Sprintf("the policy %s is already attached to %s %s on gateway %s (environment %s) by an attachment (%s) that covers a different set of resources than the declared attach_resource_id %q: DeletePolicyAttachment removes the whole attachment, so managing it here would remove the policy bindings of every resource the attachment covers instead of only the declared ones, and the GetPolicyAttachment read-back would report an attach_resource_id the plan does not declare; the remote attachment was left untouched, remove it on the server or import it into a resource whose attach_resource_id matches its full scope, then retry",
 					plan.PolicyId.ValueString(), plan.AttachResourceType.ValueString(), plan.AttachResourceId.ValueString(),
-					plan.GatewayId.ValueString(), plan.EnvironmentId.ValueString(), policyAttachmentConflictIdNote(lookup.scopeMismatchId), plan.AttachResourceId.ValueString()),
+					plan.GatewayId.ValueString(), policyAttachmentPlanEnvironment(plan), policyAttachmentConflictIdNote(lookup.scopeMismatchId), plan.AttachResourceId.ValueString()),
+			)
+			return diags
+		}
+		if lookup.environmentScoped {
+			recovery := "the remote attachment was left untouched: remove it on the server, then apply again, or import it once its id is known"
+			if lookup.environmentScopedId != "" {
+				recovery = fmt.Sprintf("the remote attachment was left untouched: import it with `terraform import %s.<name> %s` to manage it in this configuration, or remove it on the server, then apply again",
+					policyAttachmentTypeName, lookup.environmentScopedId)
+			}
+			diags.AddError(
+				fmt.Sprintf("Creating %s: resolving the conflicting attachment", policyAttachmentTypeName),
+				fmt.Sprintf("the policy %s is already attached to %s %s on gateway %s by an attachment (%s) scoped to environment %q, and this plan omits environment_id, so the mount scope is the server's to assign and cannot be compared with that attachment's environment; %s",
+					plan.PolicyId.ValueString(), plan.AttachResourceType.ValueString(), plan.AttachResourceId.ValueString(),
+					plan.GatewayId.ValueString(), policyAttachmentConflictIdNote(lookup.environmentScopedId), lookup.environmentScopedEnvironment,
+					recovery),
 			)
 			return diags
 		}
@@ -719,7 +811,7 @@ func policyAttachmentResolveConflict(plan *policyAttachmentResourceModel, lookup
 			fmt.Sprintf("Creating %s: resolving the conflicting attachment", policyAttachmentTypeName),
 			fmt.Sprintf("creating the attachment of policy %s to %s %s (gateway %s, environment %s) was rejected by a conflicting attachment on the server, but its id could not be resolved: ListPolicies withAttachments returned no attachment matching the requested attach point; the remote attachment was left untouched, remove it on the server or import it once its id is known, then retry",
 				plan.PolicyId.ValueString(), plan.AttachResourceType.ValueString(), plan.AttachResourceId.ValueString(),
-				plan.GatewayId.ValueString(), plan.EnvironmentId.ValueString()),
+				plan.GatewayId.ValueString(), policyAttachmentPlanEnvironment(plan)),
 		)
 		return diags
 	}
@@ -735,7 +827,7 @@ func policyAttachmentResolveConflict(plan *policyAttachmentResourceModel, lookup
 			fmt.Sprintf("Creating %s: the conflicting attachment cannot be attributed to this apply", policyAttachmentTypeName),
 			fmt.Sprintf("creating the attachment of policy %s to %s %s (gateway %s, environment %s) was rejected by a conflicting attachment (id %s) that ListPolicies withAttachments reports as covering exactly the declared attach point, and a create request of this apply lost its response, so the write result is unknown: the attachment may have been created by that lost request or may have pre-existed it, and the service offers no way to tell — CreatePolicyAttachment carries no idempotency token and the attachment entries report no creation timestamp or request attribution — so %s does not take it over automatically: adopting an attachment this apply did not create would put its lifecycle under this resource and a later destroy would remove policy bindings this configuration never declared; the remote attachment was left untouched: import it with `terraform import %s.<name> %s` to manage it in this configuration, or remove it on the server, then apply again",
 				plan.PolicyId.ValueString(), plan.AttachResourceType.ValueString(), plan.AttachResourceId.ValueString(),
-				plan.GatewayId.ValueString(), plan.EnvironmentId.ValueString(), lookup.adoptableId, policyAttachmentTypeName, policyAttachmentTypeName, lookup.adoptableId),
+				plan.GatewayId.ValueString(), policyAttachmentPlanEnvironment(plan), lookup.adoptableId, policyAttachmentTypeName, policyAttachmentTypeName, lookup.adoptableId),
 		)
 		return diags
 	}
@@ -749,7 +841,7 @@ func policyAttachmentResolveConflict(plan *policyAttachmentResourceModel, lookup
 		fmt.Sprintf("Creating %s: the attachment already exists", policyAttachmentTypeName),
 		fmt.Sprintf("creating the attachment of policy %s to %s %s (gateway %s, environment %s) failed with Conflict.PolicyAttachConflict, and no create request of this apply lost its response, so the conflicting attachment (id %s) already existed on the server and was not created by this apply; %s does not take over pre-existing attachments because a later destroy of an adopted attachment would remove policy bindings this configuration never declared; the remote attachment was left untouched: import it with `terraform import %s.<name> %s` to manage it in this configuration, or remove it on the server, then apply again",
 			plan.PolicyId.ValueString(), plan.AttachResourceType.ValueString(), plan.AttachResourceId.ValueString(),
-			plan.GatewayId.ValueString(), plan.EnvironmentId.ValueString(), lookup.adoptableId, policyAttachmentTypeName, policyAttachmentTypeName, lookup.adoptableId),
+			plan.GatewayId.ValueString(), policyAttachmentPlanEnvironment(plan), lookup.adoptableId, policyAttachmentTypeName, policyAttachmentTypeName, lookup.adoptableId),
 	)
 	return diags
 }
@@ -779,6 +871,9 @@ func policyAttachmentUnresolvedLookupNote(lookup policyAttachmentConflict, looku
 	case lookup.scopeMismatch:
 		return fmt.Sprintf("ListPolicies withAttachments reports the attachment (%s) as covering a different set of resources than the declared attach point",
 			policyAttachmentConflictIdNote(lookup.scopeMismatchId))
+	case lookup.environmentScoped:
+		return fmt.Sprintf("ListPolicies withAttachments reports the attachment (%s) scoped to environment %q, and this plan omits environment_id, so the server-assigned mount scope cannot be compared with that attachment's environment",
+			policyAttachmentConflictIdNote(lookup.environmentScopedId), lookup.environmentScopedEnvironment)
 	}
 	return "ListPolicies withAttachments returned no attachment covering exactly the declared attach point"
 }
@@ -791,12 +886,14 @@ func policyAttachmentUnresolvedLookupNote(lookup policyAttachmentConflict, looku
 // attachments data source. The returned conflict carries the id of an
 // attachment covering exactly the planned attach point when one exists;
 // otherwise it classifies the conflicting entry as environment-independent
-// (ListPolicies environmentId is the wildcard) or as a scope mismatch (the
+// (ListPolicies environmentId is the wildcard), as a scope mismatch (the
 // entry targets the plan resource in the planned environment without
-// covering exactly the declared resource), keeping the entry's id so the
-// Create error can name the conflicting attachment. Neither shape is
+// covering exactly the declared resource), or as environment-scoped (the
+// plan omits environment_id and the entry covers exactly the declared
+// resource in a concrete environment), keeping the entry's id so the Create
+// error can name the conflicting attachment. None of these shapes is
 // adopted (see policyAttachmentMatchesPlan), and an attach point nothing
-// matches leaves both classifications unset, so Create can explain the
+// matches leaves every classification unset, so Create can explain the
 // conflict accurately instead of guessing an attach scope.
 func (r *policyAttachmentResource) lookupPolicyAttachmentConflict(ctx context.Context, plan *policyAttachmentResourceModel, timeout time.Duration) (policyAttachmentConflict, error) {
 	query := map[string]*string{
@@ -829,6 +926,7 @@ func (r *policyAttachmentResource) lookupPolicyAttachmentConflict(ctx context.Co
 			return policyAttachmentConflict{}, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, policyAttachmentTypeName, "$.data.items[*]", response)
 		}
 		page := convert.ConvertToInterfaceArray(pageRaw)
+		plannedEnvironment := policyAttachmentDeclaredEnvironment(plan.EnvironmentId)
 		for _, raw := range page {
 			object, ok := raw.(map[string]interface{})
 			if !ok || fmt.Sprint(object["policyId"]) != plan.PolicyId.ValueString() {
@@ -847,17 +945,27 @@ func (r *policyAttachmentResource) lookupPolicyAttachmentConflict(ctx context.Co
 				switch {
 				case hasEnvironment && environment == policyAttachmentWildcardEnvironment &&
 					policyAttachmentTargetsPlanResource(attachment, plan):
-					// The exact match above missed, so the plan targets a
-					// concrete environment and this entry conflicts without
-					// covering exactly the declared attach point; keep walking
-					// in case a later page still holds an exact match, which
-					// wins over the wildcard. Keep the entry's id so the error
+					// The exact match above missed. When the plan declares a
+					// concrete environment this entry conflicts without
+					// covering exactly the declared attach point; when the
+					// plan omits the environment the wildcard scope agrees
+					// with the server-assigned environment, so the mismatch
+					// is the covered resource set. Either way keep walking in
+					// case a later page still holds an exact match, which
+					// wins over this entry. Keep the entry's id so the error
 					// can name the attachment.
+					if plannedEnvironment == "" {
+						conflict.scopeMismatch = true
+						if conflict.scopeMismatchId == "" {
+							conflict.scopeMismatchId = policyAttachmentEntryId(attachment)
+						}
+						continue
+					}
 					conflict.environmentIndependent = true
 					if conflict.environmentIndependentId == "" {
 						conflict.environmentIndependentId = policyAttachmentEntryId(attachment)
 					}
-				case hasEnvironment && environment == plan.EnvironmentId.ValueString() &&
+				case hasEnvironment && plannedEnvironment != "" && environment == plannedEnvironment &&
 					policyAttachmentTargetsPlanResource(attachment, plan):
 					// The entry mounts the policy on the planned resource in
 					// the planned environment, but does not cover exactly
@@ -870,6 +978,28 @@ func (r *policyAttachmentResource) lookupPolicyAttachmentConflict(ctx context.Co
 					if conflict.scopeMismatchId == "" {
 						conflict.scopeMismatchId = policyAttachmentEntryId(attachment)
 					}
+				case hasEnvironment && plannedEnvironment == "" &&
+					policyAttachmentTargetsPlanResource(attachment, plan):
+					// The plan omits environment_id, so the server assigns
+					// the mount scope and the entry's environment cannot be
+					// compared locally. An entry covering exactly the
+					// planned resource is the attachment this create
+					// conflicts with; an entry that also covers other
+					// resources is a scope mismatch. Keep the entry's id
+					// (and environment) for the unresolved error; neither is
+					// adopted.
+					if policyAttachmentCoversPlanResources(attachment, plan) {
+						conflict.environmentScoped = true
+						if conflict.environmentScopedId == "" {
+							conflict.environmentScopedId = policyAttachmentEntryId(attachment)
+							conflict.environmentScopedEnvironment = environment
+						}
+					} else {
+						conflict.scopeMismatch = true
+						if conflict.scopeMismatchId == "" {
+							conflict.scopeMismatchId = policyAttachmentEntryId(attachment)
+						}
+					}
 				}
 			}
 		}
@@ -879,16 +1009,39 @@ func (r *policyAttachmentResource) lookupPolicyAttachmentConflict(ctx context.Co
 	}
 }
 
+// policyAttachmentDeclaredEnvironment returns the environment the
+// configuration declares, or empty when the plan leaves the mount scope to
+// the API: environment_id is Optional+Computed, so an omitted value reaches
+// Create as null or unknown.
+func policyAttachmentDeclaredEnvironment(value types.String) string {
+	if value.IsNull() || value.IsUnknown() {
+		return ""
+	}
+	return value.ValueString()
+}
+
+// policyAttachmentPlanEnvironment renders the environment a failure message
+// names for the planned scope, covering the omitted (server-assigned) case.
+func policyAttachmentPlanEnvironment(plan *policyAttachmentResourceModel) string {
+	if environment := policyAttachmentDeclaredEnvironment(plan.EnvironmentId); environment != "" {
+		return environment
+	}
+	return "assigned by the service"
+}
+
 // policyAttachmentWildcardReadback reports whether a GetPolicyAttachment
-// read-back reports the wildcard environment while the plan declared a
-// concrete environment. Recording such an attachment is not possible without
-// diverging from one side: writing the planned environment leaves the apply
-// inconsistent, writing the wildcard reports a replacement on the next plan.
-// A plan that itself declares the wildcard is unaffected, and so is a
-// read-back that confirms the declared environment; the Create read-back
-// fails explicitly on this case instead of writing an inconsistent state.
+// read-back reports the environment-independent wildcard while the plan
+// declared a concrete environment. Recording such an attachment is not
+// possible without diverging from one side: writing the declared environment
+// leaves the apply inconsistent, writing the server-reported mount reports a
+// replacement on the next plan. An omitted environment_id (empty planned
+// value) accepts the server-assigned mount, a plan that itself declares the
+// wildcard is unaffected, and so is a read-back that confirms the declared
+// environment; the Create read-back fails explicitly on this case instead of
+// writing an inconsistent state.
 func policyAttachmentWildcardReadback(readbackEnvironment, plannedEnvironment string) bool {
 	return readbackEnvironment == policyAttachmentWildcardEnvironment &&
+		plannedEnvironment != "" &&
 		plannedEnvironment != policyAttachmentWildcardEnvironment
 }
 
@@ -898,14 +1051,14 @@ func policyAttachmentWildcardReadback(readbackEnvironment, plannedEnvironment st
 // the entry never match, so a contract-drifted projection is reported
 // rather than silently adopted.
 //
-// The environment is compared for exact equality. ListPolicies documents
-// environmentId "*" as an environment-independent mount, but neither
-// CreatePolicyAttachment nor GetPolicyAttachment documents the wildcard, so
-// what such an attachment reads back is unknown: adopting one into a
-// resource that models a concrete environment cannot be verified to
-// converge (a "*" read-back would plan a replacement, an empty one would
-// fail validation). Environment-independent conflicts therefore fall back
-// to the explicit error in Create instead of being adopted here.
+// A declared environment is compared for exact equality. When the plan
+// omits environment_id the mount scope is the server's to assign, so an
+// environment-independent entry (ListPolicies environmentId "*", documented
+// as covering every environment) is the entry the corresponding create
+// produces and matches; a concrete-environment entry does not. The match is
+// only used to name a candidate or the conflicting attachment in an error,
+// never to take an attachment over. Conflicts that do not match exactly fall
+// back to the explicit error in Create instead of being adopted here.
 //
 // The attach scope must also match exactly. The resource models a single
 // binding — CreatePolicyAttachment accepts exactly one attach resource ID,
@@ -924,7 +1077,14 @@ func policyAttachmentWildcardReadback(readbackEnvironment, plannedEnvironment st
 // adopted here.
 func policyAttachmentMatchesPlan(attachment map[string]interface{}, plan *policyAttachmentResourceModel) bool {
 	environment, ok := attachment["environmentId"].(string)
-	if !ok || environment == "" || environment != plan.EnvironmentId.ValueString() {
+	if !ok || environment == "" {
+		return false
+	}
+	if planned := policyAttachmentDeclaredEnvironment(plan.EnvironmentId); planned != "" {
+		if environment != planned {
+			return false
+		}
+	} else if environment != policyAttachmentWildcardEnvironment {
 		return false
 	}
 	return policyAttachmentCoversPlanResources(attachment, plan)

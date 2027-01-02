@@ -45,5 +45,17 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  ResourceEciVirtualNode,
 			},
 		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_eci_data_cache",
+				Factory:  NewDataCacheResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_eci_data_cache",
+				Factory:  NewDataCachesDataSource,
+			},
+		},
 	}
 }

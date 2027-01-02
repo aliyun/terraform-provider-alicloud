@@ -154,7 +154,7 @@ func (d *egressProxyRuleGroupsDataSource) Read(ctx context.Context, req datasour
 				chunkRequest[key] = value
 			}
 			chunkRequest["EgressProxyRuleGroupIds"] = idsFilter[start:end]
-			chunkItems, err := listAll(ctx, d.Meta(), egressProxyRuleGroupsDataSourceTypeName, "ListEgressProxyRuleGroups", "EgressProxyRuleGroups", chunkRequest)
+			chunkItems, listWarning, err := listAll(ctx, d.Meta(), egressProxyRuleGroupsDataSourceTypeName, "ListEgressProxyRuleGroups", "EgressProxyRuleGroups", chunkRequest)
 			if err != nil {
 				resp.Diagnostics.AddError(
 					fmt.Sprintf("Reading %s: calling ListEgressProxyRuleGroups", egressProxyRuleGroupsDataSourceTypeName),
@@ -162,16 +162,22 @@ func (d *egressProxyRuleGroupsDataSource) Read(ctx context.Context, req datasour
 				)
 				return
 			}
+			if listWarning != "" {
+				resp.Diagnostics.AddWarning(fmt.Sprintf("Reading %s: incomplete ListEgressProxyRuleGroups result", egressProxyRuleGroupsDataSourceTypeName), listWarning)
+			}
 			items = append(items, chunkItems...)
 		}
 	} else {
-		allItems, err := listAll(ctx, d.Meta(), egressProxyRuleGroupsDataSourceTypeName, "ListEgressProxyRuleGroups", "EgressProxyRuleGroups", request)
+		allItems, listWarning, err := listAll(ctx, d.Meta(), egressProxyRuleGroupsDataSourceTypeName, "ListEgressProxyRuleGroups", "EgressProxyRuleGroups", request)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Reading %s: calling ListEgressProxyRuleGroups", egressProxyRuleGroupsDataSourceTypeName),
 				err.Error(),
 			)
 			return
+		}
+		if listWarning != "" {
+			resp.Diagnostics.AddWarning(fmt.Sprintf("Reading %s: incomplete ListEgressProxyRuleGroups result", egressProxyRuleGroupsDataSourceTypeName), listWarning)
 		}
 		items = allItems
 	}

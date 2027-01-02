@@ -1,6 +1,8 @@
 package cloudfirewall
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -90,9 +92,26 @@ func (s *Service) CloudFirewallNatFirewallControlPolicyStateRefreshFunc(id strin
 
 // DescribeCloudFirewallNatFirewallControlPolicy >>> Encapsulated.
 
+const maxCloudFirewallNatFirewallListPages = 1000
+
+func natFirewallPageKey(items []interface{}) string {
+	data, err := json.Marshal(items)
+	if err != nil {
+		return ""
+	}
+	return string(data)
+}
+
 // DescribeCloudFirewallNatFirewall <<< Encapsulated get interface for CloudFirewall NatFirewall.
 
 func (s *Service) DescribeCloudFirewallNatFirewall(id string) (object map[string]interface{}, err error) {
+	return s.DescribeCloudFirewallNatFirewallContext(context.Background(), id, 1*time.Minute)
+}
+
+func (s *Service) DescribeCloudFirewallNatFirewallContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	deadline, _ := ctx.Deadline()
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -100,37 +119,68 @@ func (s *Service) DescribeCloudFirewallNatFirewall(id string) (object map[string
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["ProxyId"] = id
+	request["PageSize"] = helper.PageSizeLarge
+	request["PageNo"] = 1
 
 	action := "DescribeNatFirewallList"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Cloudfw", "2017-12-07", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	seenPages := make(map[string]int)
+	inconclusivePagination := ""
+	for {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return object, errs.WrapErrorf(ctxErr, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		return nil
-	})
-	logs.AddDebug(action, response, request)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-	}
+		response, err = helper.RetryWithPolicy(ctx, time.Until(deadline), helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(ctx, "Cloudfw", "2017-12-07", action, query, request)
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return object, errs.WrapErrorf(ctxErr, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+			}
+			return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
 
-	v, err := jsonpath.Get("$.NatFirewallList[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.NatFirewallList[*]", response)
+		v, lookupErr := jsonpath.Get("$.NatFirewallList[*]", response)
+		if lookupErr != nil {
+			return object, errs.WrapErrorf(lookupErr, errs.FailedGetAttributeMsg, id, "$.NatFirewallList[*]", response)
+		}
+		items, ok := v.([]interface{})
+		if !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("unexpected NatFirewallList type %T", v), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		for _, item := range items {
+			candidate, ok := item.(map[string]interface{})
+			if !ok {
+				return object, errs.WrapErrorf(fmt.Errorf("unexpected NatFirewallList element type %T", item), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+			}
+			if fmt.Sprint(candidate["ProxyId"]) == id {
+				return candidate, nil
+			}
+		}
+		if len(items) == 0 {
+			break
+		}
+		page := request["PageNo"].(int)
+		if pageKey := natFirewallPageKey(items); pageKey != "" {
+			if _, seen := seenPages[pageKey]; seen {
+				inconclusivePagination = fmt.Sprintf("page %d repeated previously seen page content", page)
+				break
+			}
+			seenPages[pageKey] = page
+		}
+		if page >= maxCloudFirewallNatFirewallListPages {
+			inconclusivePagination = fmt.Sprintf("page limit %d reached", page)
+			break
+		}
+		request["PageNo"] = page + 1
 	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("NatFirewall", id), errs.NotFoundMsg, response)
+	if inconclusivePagination != "" {
+		return object, errs.WrapErrorf(
+			fmt.Errorf("inconclusive DescribeNatFirewallList pagination for %s: %s", id, inconclusivePagination),
+			errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("NatFirewall", id), errs.NotFoundMsg, response)
 }
 
 func (s *Service) CloudFirewallNatFirewallStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

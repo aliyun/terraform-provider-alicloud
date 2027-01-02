@@ -224,7 +224,7 @@ The clusters supports the following attributes:
 * `meta_store_type` - (String) Metadata type.
 * `net_type` - (String) Cluster network type.
 * `payment_type` - (String) The payment type of the resource.
-* `period` - (Int) The package year and month time of the machine group. The Valid Values: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `12`, `24`, `36`.
+* `period` - (Int) The package year and month time of the machine group. The Valid values: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `12`, `24`, `36`.
 * `relate_cluster_info` - The information of the primary cluster associated with the Gateway.
 * `resize_disk_enable` - (Bool) Whether to allow disk expansion.
 * `running_time` - (Int) The time (in seconds) that has been running.

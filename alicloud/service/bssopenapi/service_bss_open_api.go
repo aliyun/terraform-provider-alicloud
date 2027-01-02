@@ -98,20 +98,7 @@ func (s *BssOpenApiService) QueryAvailableInstances(id, instanceRegion, productC
 }
 
 func (s *BssOpenApiService) QueryAvailableInstancesWithoutProductType(id, instanceRegion, productCode, productCodeIntl string) (object map[string]interface{}, err error) {
-	wait := tfhelper.IncrementalWait(3*time.Second, 3*time.Second)
-	return s.queryAvailableInstancesWithoutProductType(
-		context.Background(),
-		id,
-		productCode,
-		productCodeIntl,
-		func(ctx context.Context, request map[string]interface{}, endpoint string) (map[string]interface{}, error) {
-			return s.client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", "QueryAvailableInstances", nil, request, true, endpoint) // retry-guard:ignore unchanged legacy call kept verbatim for the existing product callers of this shared helper
-		},
-		func() bool {
-			wait()
-			return true
-		},
-	)
+	return s.QueryAvailableInstancesWithoutProductTypeContext(context.Background(), 5*time.Minute, id, instanceRegion, productCode, productCodeIntl)
 }
 
 // QueryAvailableInstancesWithoutProductTypeWithContext is
@@ -208,6 +195,74 @@ func (s *BssOpenApiService) queryAvailableInstancesWithoutProductType(ctx contex
 		}
 	}
 	object = v.([]interface{})[0].(map[string]interface{})
+	return object, nil
+}
+
+func (s *BssOpenApiService) QueryAvailableInstancesWithoutProductTypeContext(ctx context.Context, timeout time.Duration, id, instanceRegion, productCode, productCodeIntl string) (object map[string]interface{}, err error) {
+	client := s.client
+	var response map[string]interface{}
+	var endpoint string
+	action := "QueryAvailableInstances"
+	request := map[string]interface{}{
+		"InstanceIDs": id,
+		"ProductCode": productCode,
+	}
+	if client.IsInternationalAccount() {
+		request["ProductCode"] = productCodeIntl
+	}
+	// Region is intentionally not set: QueryAvailableInstances is a global billing
+	// API keyed by InstanceIDs.
+
+	siteCorrected := false
+	policy := tfhelper.DefaultReadPolicy().WithExtraCodes("SystemBusyError").WithExtraRetryable(func(err error) bool {
+		if siteCorrected || client.IsInternationalAccount() || !tferrs.IsExpectedErrors(err, []string{"NotApplicable"}) {
+			return false
+		}
+		siteCorrected = true
+		request["ProductCode"] = productCodeIntl
+		endpoint = config.BssOpenAPIEndpointInternational
+		return true
+	})
+	response, err = tfhelper.RetryWithPolicy(ctx, timeout, policy, func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		currentResponse, requestErr := client.RpcPostWithEndpoint("BssOpenApi", "2017-12-14", action, nil, request, false, endpoint)
+		if requestErr != nil {
+			return currentResponse, requestErr
+		}
+		if _, pathErr := jsonpath.Get("$.Data.InstanceList", currentResponse); pathErr != nil {
+			return currentResponse, pathErr
+		}
+		return currentResponse, nil
+	})
+	tflogs.AddDebug(action, response, request)
+	if err != nil {
+		return object, tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, id, action, tferrs.AlibabaCloudSdkGoERROR)
+	}
+
+	v, err := jsonpath.Get("$.Data.InstanceList", response)
+	if err != nil {
+		return object, tferrs.WrapErrorf(err, tferrs.FailedGetAttributeMsg, id, "$.Data.InstanceList", response)
+	}
+	if v == nil {
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr(productCode+"Instance", id), tferrs.NotFoundWithResponse, response)
+	}
+	instanceList, ok := v.([]interface{})
+	if !ok {
+		return object, tferrs.WrapError(fmt.Errorf("unexpected QueryAvailableInstances response shape for instance %s: $.Data.InstanceList must be an array", id))
+	}
+	if len(instanceList) < 1 {
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr(productCode+"Instance", id), tferrs.NotFoundWithResponse, response)
+	}
+	firstInstance, ok := instanceList[0].(map[string]interface{})
+	if !ok {
+		return object, tferrs.WrapError(fmt.Errorf("unexpected QueryAvailableInstances response shape for instance %s: $.Data.InstanceList[0] must be an object", id))
+	}
+	if fmt.Sprint(firstInstance["InstanceID"]) != id {
+		return object, tferrs.WrapErrorf(tferrs.NotFoundErr(productCode+"Instance", id), tferrs.NotFoundWithResponse, response)
+	}
+	object = firstInstance
 	return object, nil
 }
 

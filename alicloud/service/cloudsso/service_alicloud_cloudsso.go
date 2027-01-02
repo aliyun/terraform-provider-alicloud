@@ -761,7 +761,7 @@ func (s *CloudssoService) CloudssoServiceAccessConfigurationProvisioningStateRef
 	return s.taskStateRefreshFunc(directoryId, taskId, fixedTaskStatusWindow, failStates)
 }
 
-func (s *CloudssoService) CloudssoServicAccessConfigurationProvisioning(directoryId, accessConfigurationId, targetType, targetId string) (err error) {
+func (s *CloudssoService) CloudssoServicAccessConfigurationProvisioning(directoryId, accessConfigurationId, targetType, targetId string, originTargetId ...string) (err error) {
 	var response map[string]interface{}
 	action := "ProvisionAccessConfiguration"
 	request := make(map[string]interface{})
@@ -771,6 +771,9 @@ func (s *CloudssoService) CloudssoServicAccessConfigurationProvisioning(director
 	request["AccessConfigurationId"] = accessConfigurationId
 	request["TargetType"] = targetType
 	request["TargetId"] = targetId
+	if len(originTargetId) > 0 && originTargetId[0] != "" {
+		request["OriginTargetId"] = originTargetId[0]
+	}
 
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {

@@ -2,6 +2,7 @@ package apig
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +21,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -59,9 +62,14 @@ func pluginAttachmentNullTimeouts() timeouts.Value {
 	return timeouts.Value{Object: types.ObjectNull(pluginAttachmentTimeoutAttrTypes)}
 }
 
+// pluginAttachmentAttachResourceTypes is the attachResourceType value set of
+// CreatePluginAttachment.
+var pluginAttachmentAttachResourceTypes = []string{"HttpApi", "Operation", "GatewayRoute", "Gateway", "GatewayDomain"}
+
 var (
-	_ resource.Resource                = (*pluginAttachmentResource)(nil)
-	_ resource.ResourceWithImportState = (*pluginAttachmentResource)(nil)
+	_ resource.Resource                     = (*pluginAttachmentResource)(nil)
+	_ resource.ResourceWithImportState      = (*pluginAttachmentResource)(nil)
+	_ resource.ResourceWithConfigValidators = (*pluginAttachmentResource)(nil)
 )
 
 func NewPluginAttachmentResource() resource.Resource {
@@ -77,6 +85,7 @@ type pluginAttachmentResourceModel struct {
 	Id                      types.String   `tfsdk:"id"`
 	PluginId                types.String   `tfsdk:"plugin_id"`
 	PluginConfig            types.String   `tfsdk:"plugin_config"`
+	PluginConfigPlaintext   types.String   `tfsdk:"plugin_config_plaintext"`
 	GatewayId               types.String   `tfsdk:"gateway_id"`
 	AttachResourceType      types.String   `tfsdk:"attach_resource_type"`
 	EnvironmentId           types.String   `tfsdk:"environment_id"`
@@ -99,6 +108,15 @@ func pluginAttachmentClassInfoObjectType() types.ObjectType {
 
 func (r *pluginAttachmentResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = pluginAttachmentTypeName
+}
+
+func (r *pluginAttachmentResource) ConfigValidators(ctx context.Context) []resource.ConfigValidator {
+	return []resource.ConfigValidator{
+		resourcevalidator.Conflicting(
+			path.MatchRoot("plugin_config"),
+			path.MatchRoot("plugin_config_plaintext"),
+		),
+	}
 }
 
 func (r *pluginAttachmentResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -140,10 +158,13 @@ func (r *pluginAttachmentResource) Schema(ctx context.Context, req resource.Sche
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+				Validators: []validator.String{
+					stringvalidator.OneOf(pluginAttachmentAttachResourceTypes...),
+				},
 			},
 			"environment_id": schema.StringAttribute{
 				Required:    true,
-				Description: "The ID of the APIG environment the attachment belongs to.",
+				Description: "The ID of the APIG environment the attachment belongs to. The API read-back does not report the environment of `Gateway` and `GatewayDomain` attachments, so an imported attachment of those types carries no stored `environment_id`.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
@@ -160,15 +181,20 @@ func (r *pluginAttachmentResource) Schema(ctx context.Context, req resource.Sche
 				Optional:    true,
 				Computed:    true,
 				Sensitive:   true,
-				Description: "The base64-encoded plugin configuration. Omit it to use the plugin class default or keep the stored configuration; the value reported by the API is stored in the state. Set it to an explicit empty string to clear the remote configuration; the empty value is preserved in the state so the write/read round trip stays stable.",
+				Description: "The base64-encoded plugin configuration. Mutually exclusive with `plugin_config_plaintext`. Omit both to use the plugin class default or keep the stored configuration; the value reported by the API is stored in the state. Set it to an explicit empty string to clear the remote configuration; the empty value is preserved in the state so the write/read round trip stays stable.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
+					pluginConfigPlanModifier{},
 				},
+			},
+			"plugin_config_plaintext": schema.StringAttribute{
+				Optional:    true,
+				Description: "The plugin configuration in plain text, mutually exclusive with `plugin_config`. The provider base64-encodes the value into the `pluginConfig` field of the API request, and the encoded value reported by the API is stored in `plugin_config`, so the plan shows the configuration changes in plain text while `plugin_config` keeps holding the masked value. Use this attribute instead of `plugin_config` only when the configuration carries no secret: the plain text is stored in the Terraform state and shown in the plan. Removing the attribute from the configuration keeps the stored configuration; set it to an explicit empty string to clear the remote configuration. The provider never populates this attribute from the API read-back, so declare it again after an import to keep managing the configuration through this attribute.",
 			},
 			"enable": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "Whether the plugin attachment is enabled. Defaults to `false` on the server when omitted. Removing the attribute from the configuration keeps the stored value unchanged.",
+				Description: "Whether the plugin attachment is enabled. Defaults to `false` on the server when omitted, so an attachment created without this attribute is disabled and the plugin rules do not take effect on the attached resources. Set it to `true` to enable the attachment. Removing the attribute from the configuration keeps the stored value unchanged.",
 				PlanModifiers: []planmodifier.Bool{
 					boolplanmodifier.UseStateForUnknown(),
 				},
@@ -206,6 +232,10 @@ func (r *pluginAttachmentResource) Create(ctx context.Context, req resource.Crea
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid configuration", pluginAttachmentTypeName), err.Error())
 		return
 	}
+	if err := pluginAttachmentValidateResolvedConfig(plan); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid configuration", pluginAttachmentTypeName), err.Error())
+		return
+	}
 	operationTimeout, timeoutDiagnostics := plan.Timeouts.Create(ctx, pluginAttachmentTimeout)
 	resp.Diagnostics.Append(timeoutDiagnostics...)
 	if resp.Diagnostics.HasError() {
@@ -236,8 +266,8 @@ func (r *pluginAttachmentResource) Create(ctx context.Context, req resource.Crea
 		"environmentId":      plan.EnvironmentId.ValueString(),
 		"attachResourceIds":  attachResourceIds,
 	}
-	if !plan.PluginConfig.IsNull() && !plan.PluginConfig.IsUnknown() {
-		body["pluginConfig"] = plan.PluginConfig.ValueString()
+	if config, ok := pluginAttachmentPlannedConfig(plan); ok {
+		body["pluginConfig"] = config
 	}
 	if !plan.Enable.IsNull() && !plan.Enable.IsUnknown() {
 		body["enable"] = plan.Enable.ValueBool()
@@ -454,6 +484,10 @@ func (r *pluginAttachmentResource) Update(ctx context.Context, req resource.Upda
 		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s: invalid configuration", pluginAttachmentTypeName), err.Error())
 		return
 	}
+	if err := pluginAttachmentValidateResolvedConfig(plan); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s: invalid configuration", pluginAttachmentTypeName), err.Error())
+		return
+	}
 	operationTimeout, timeoutDiagnostics := plan.Timeouts.Update(ctx, pluginAttachmentTimeout)
 	resp.Diagnostics.Append(timeoutDiagnostics...)
 	if resp.Diagnostics.HasError() {
@@ -478,8 +512,8 @@ func (r *pluginAttachmentResource) Update(ctx context.Context, req resource.Upda
 	if !plan.Enable.IsNull() && !plan.Enable.IsUnknown() {
 		body["enable"] = plan.Enable.ValueBool()
 	}
-	if !plan.PluginConfig.IsNull() && !plan.PluginConfig.IsUnknown() {
-		body["pluginConfig"] = plan.PluginConfig.ValueString()
+	if config, ok := pluginAttachmentPlannedConfig(plan); ok {
+		body["pluginConfig"] = config
 	}
 
 	action := fmt.Sprintf("%s/%s", pluginAttachmentPath, id)
@@ -601,12 +635,84 @@ func pluginAttachmentStringList(ctx context.Context, value types.List) ([]string
 	return result, diags
 }
 
+func pluginAttachmentEncodePlaintextConfig(plaintext string) string {
+	return base64.StdEncoding.EncodeToString([]byte(plaintext))
+}
+
+// pluginAttachmentPlannedConfig returns the pluginConfig value a write sends
+// and a read-back must report: the encoded plugin_config_plaintext when that
+// attribute declares the configuration, otherwise the stored or configured
+// base64 value of plugin_config.
+func pluginAttachmentPlannedConfig(plan pluginAttachmentResourceModel) (string, bool) {
+	if !plan.PluginConfigPlaintext.IsNull() && !plan.PluginConfigPlaintext.IsUnknown() {
+		return pluginAttachmentEncodePlaintextConfig(plan.PluginConfigPlaintext.ValueString()), true
+	}
+	if !plan.PluginConfig.IsNull() && !plan.PluginConfig.IsUnknown() {
+		return plan.PluginConfig.ValueString(), true
+	}
+	return "", false
+}
+
+// pluginAttachmentValidateResolvedConfig rejects a resolved plan whose
+// plugin_config and plugin_config_plaintext both carry known but different
+// configurations, for example when lifecycle.ignore_changes pins plugin_config
+// while plugin_config_plaintext changes. The write is refused before any
+// request is sent instead of diverging from the planned configuration.
+func pluginAttachmentValidateResolvedConfig(plan pluginAttachmentResourceModel) error {
+	if plan.PluginConfig.IsNull() || plan.PluginConfig.IsUnknown() ||
+		plan.PluginConfigPlaintext.IsNull() || plan.PluginConfigPlaintext.IsUnknown() {
+		return nil
+	}
+	if plan.PluginConfig.ValueString() != pluginAttachmentEncodePlaintextConfig(plan.PluginConfigPlaintext.ValueString()) {
+		return fmt.Errorf("`plugin_config` and `plugin_config_plaintext` resolve to different configuration values; remove `plugin_config` (or its `ignore_changes` entry) or align it with `plugin_config_plaintext`")
+	}
+	return nil
+}
+
+type pluginConfigPlanModifier struct{}
+
+func (m pluginConfigPlanModifier) Description(_ context.Context) string {
+	return "Sets the planned plugin_config to the base64-encoded plugin_config_plaintext when that attribute supplies the configuration."
+}
+
+func (m pluginConfigPlanModifier) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (m pluginConfigPlanModifier) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	resp.PlanValue = req.PlanValue
+	var plaintext types.String
+	diags := req.Plan.GetAttribute(ctx, path.Root("plugin_config_plaintext"), &plaintext)
+	resp.Diagnostics.Append(diags...)
+	if diags.HasError() || plaintext.IsNull() {
+		return
+	}
+	if plaintext.IsUnknown() {
+		if req.ConfigValue.IsNull() {
+			resp.PlanValue = types.StringUnknown()
+		}
+		return
+	}
+	encoded := pluginAttachmentEncodePlaintextConfig(plaintext.ValueString())
+	if !req.ConfigValue.IsNull() && !req.ConfigValue.IsUnknown() && req.ConfigValue.ValueString() != encoded {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Invalid %s configuration", pluginAttachmentTypeName),
+			"`plugin_config` and `plugin_config_plaintext` resolve to different configuration values; remove `plugin_config` (or its `ignore_changes` entry) or align it with `plugin_config_plaintext`",
+		)
+		return
+	}
+	resp.PlanValue = types.StringValue(encoded)
+}
+
 // pluginAttachmentSettlePlanUnknowns settles the attributes a plan cannot know
 // yet to their known null so a state persisted without a read-back carries no
 // unknown values; the next refresh fills them.
 func pluginAttachmentSettlePlanUnknowns(plan pluginAttachmentResourceModel) pluginAttachmentResourceModel {
 	if plan.PluginConfig.IsUnknown() {
 		plan.PluginConfig = types.StringNull()
+	}
+	if plan.PluginConfigPlaintext.IsUnknown() {
+		plan.PluginConfigPlaintext = types.StringNull()
 	}
 	if plan.Enable.IsUnknown() {
 		plan.Enable = types.BoolNull()
@@ -1047,9 +1153,9 @@ func pluginAttachmentObjectSettled(ctx context.Context, object map[string]interf
 			return false
 		}
 	}
-	if !plan.PluginConfig.IsNull() && !plan.PluginConfig.IsUnknown() {
-		config, _ := object["pluginConfig"].(string)
-		if config != plan.PluginConfig.ValueString() {
+	if config, ok := pluginAttachmentPlannedConfig(plan); ok {
+		actual, _ := object["pluginConfig"].(string)
+		if actual != config {
 			return false
 		}
 	}

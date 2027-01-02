@@ -40,6 +40,10 @@ func resourceAliCloudCenTransitRouterGrantAttachment() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"child_instance_owner_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"instance_id": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -132,7 +136,24 @@ func resourceAliCloudCenTransitRouterGrantAttachmentRead(d *schema.ResourceData,
 	d.Set("instance_type", parts[0])
 	d.Set("instance_id", parts[1])
 
+	if childInstanceOwnerId, err := cenTransitRouterGrantAttachmentChildInstanceOwnerId(client); err != nil {
+		log.Printf("[WARN] Resource alicloud_cen_transit_router_grant_attachment: unable to resolve the network instance owner account, keeping the current state value: %s", err)
+	} else {
+		d.Set("child_instance_owner_id", childInstanceOwnerId)
+	}
+
 	return nil
+}
+
+func cenTransitRouterGrantAttachmentChildInstanceOwnerId(apiClient *client.AliyunClient) (string, error) {
+	identity, err := apiClient.GetCallerIdentity()
+	if err != nil {
+		return "", err
+	}
+	if identity == nil || identity.AccountId == "" {
+		return "", fmt.Errorf("caller identity doesn't contain any AccountId")
+	}
+	return identity.AccountId, nil
 }
 
 func resourceAliCloudCenTransitRouterGrantAttachmentUpdate(d *schema.ResourceData, meta interface{}) error {

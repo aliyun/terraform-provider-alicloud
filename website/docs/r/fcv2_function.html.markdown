@@ -323,7 +323,7 @@ The following arguments are supported:
 * `custom_runtime_config` - (Optional, List) Detailed configuration of Custom Runtime function. See [`custom_runtime_config`](#custom_runtime_config) below.
 * `description` - (Optional, String) description of function.
 * `disk_size` - (Optional, Int) The disk specification of the function. The unit is MB. The optional value is 512 MB or 10240MB.
-* `environment_variables` - (Optional, Map) The environment variable set for the function can get the value of the environment variable in the function. For more information, see [Environment Variables](~~ 69777 ~~).
+* `environment_variables` - (Optional, Map) The environment variable set for the function can get the value of the environment variable in the function. For more details, see [Environment Variables](~~ 69777 ~~).
 * `function_name` - (Required, ForceNew, String) function name.
 * `gpu_memory_size` - (Optional, Int) The GPU memory specification of the function, in MB, is a multiple of 1024MB.
 * `handler` - (Required, String) entry point of function.
@@ -365,7 +365,7 @@ The custom_container_config supports the following:
 * `args` - (Optional, String) Container startup parameters.
 * `command` - (Optional, String) Container start command, equivalent to Docker ENTRYPOINT.
 * `image` - (Optional, String) Container Image address. Example value: registry-vpc.cn-hangzhou.aliyuncs.com/fc-demo/helloworld:v1beta1.
-* `web_server_mode` - (Optional, Bool) Whether the image is run in Web Server mode. The value of true needs to implement the Web Server in the container image to listen to the port and process the request. The value of false needs to actively exit the process after the container runs, and the ExitCode needs to be 0. Default true.
+* `web_server_mode` - (Optional, Bool) Whether the image is run in Web Server mode. The value of `true` needs to implement the Web Server in the container image to listen to the port and process the request. The value of `false` needs to actively exit the process after the container runs, and the ExitCode needs to be 0. Default true.
 
 ---
 

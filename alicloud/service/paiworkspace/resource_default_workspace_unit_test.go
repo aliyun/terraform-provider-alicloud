@@ -305,6 +305,9 @@ func TestUnitDefaultWorkspaceCreatesIdentityAfterExpiredCreate(t *testing.T) {
 	if got := model.Id.ValueString(); got != "ws-1" {
 		t.Fatalf("expected the recovered state to track ws-1, got %q", got)
 	}
+	if got := model.WorkspaceId.ValueString(); got != "ws-1" {
+		t.Fatalf("expected the recovered state workspace_id to be ws-1, got %q", got)
+	}
 }
 
 func TestUnitDefaultWorkspaceUpdateRejectsExternalSwitch(t *testing.T) {
@@ -362,6 +365,12 @@ func TestUnitDefaultWorkspaceStateMapsOwnerAndConditions(t *testing.T) {
 	model, diagnostics := defaultWorkspaceState(context.Background(), object, &defaultWorkspaceResourceModel{})
 	if diagnostics.HasError() {
 		t.Fatalf("mapping the default workspace response: %v", diagnostics)
+	}
+	if got := model.WorkspaceId.ValueString(); got != "ws-1" {
+		t.Errorf("model.workspace_id = %q, want ws-1", got)
+	}
+	if got := model.Id.ValueString(); got != model.WorkspaceId.ValueString() {
+		t.Errorf("model.id = %q, want the same value as workspace_id %q", got, model.WorkspaceId.ValueString())
 	}
 
 	owners := model.Owner.Elements()
@@ -448,5 +457,100 @@ func TestUnitDefaultWorkspaceCreateRejectsInvalidSuccessfulResponse(t *testing.T
 	}
 	if got := postCount.Load(); got != 0 {
 		t.Fatalf("expected no create request after an invalid pre-read response, got %d", got)
+	}
+}
+
+func TestUnitDefaultWorkspaceReadBackfillsWorkspaceId(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"WorkspaceId":"ws-1","WorkspaceName":"ws","DisplayName":"ws","Description":"defaultWorkspace","EnvTypes":["prod"],"Status":"ENABLED","Owner":{"UserId":"1","UserName":"user"},"Conditions":[]}`))
+	}))
+	defer server.Close()
+
+	ctx := context.Background()
+	s := testUnitDefaultWorkspaceSchema(t)
+	res := testUnitDefaultWorkspaceResource(t, testUnitDefaultWorkspaceClient(t, server.URL))
+	stateRaw := testUnitDefaultWorkspaceRaw(t, s, []string{"prod"}, "ws-1", "")
+	req := resource.ReadRequest{State: tfsdk.State{Raw: stateRaw, Schema: s}}
+	resp := resource.ReadResponse{State: tfsdk.State{Raw: stateRaw, Schema: s}}
+	res.Read(ctx, req, &resp)
+
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("reading the default workspace: %v", resp.Diagnostics)
+	}
+	var model defaultWorkspaceResourceModel
+	if diags := resp.State.Get(ctx, &model); diags.HasError() {
+		t.Fatalf("decoding the refreshed state: %v", diags)
+	}
+	if got := model.WorkspaceId.ValueString(); got != "ws-1" {
+		t.Fatalf("expected workspace_id ws-1 after refresh, got %q", got)
+	}
+	if got := model.Id.ValueString(); got != model.WorkspaceId.ValueString() {
+		t.Fatalf("expected id %q to equal workspace_id %q", got, model.WorkspaceId.ValueString())
+	}
+}
+
+func TestUnitDefaultWorkspaceReadDropsSwitchedIdentity(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"WorkspaceId":"ws-2","WorkspaceName":"ws","DisplayName":"ws","Description":"defaultWorkspace","EnvTypes":["prod"],"Status":"ENABLED","Owner":{"UserId":"1","UserName":"user"},"Conditions":[]}`))
+	}))
+	defer server.Close()
+
+	ctx := context.Background()
+	s := testUnitDefaultWorkspaceSchema(t)
+	res := testUnitDefaultWorkspaceResource(t, testUnitDefaultWorkspaceClient(t, server.URL))
+	stateRaw := testUnitDefaultWorkspaceRaw(t, s, []string{"prod"}, "ws-1", "")
+	req := resource.ReadRequest{State: tfsdk.State{Raw: stateRaw, Schema: s}}
+	resp := resource.ReadResponse{State: tfsdk.State{Raw: stateRaw, Schema: s}}
+	res.Read(ctx, req, &resp)
+
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("refreshing the switched default workspace must not fail: %v", resp.Diagnostics)
+	}
+	if !resp.State.Raw.IsNull() {
+		t.Fatalf("expected the stale identity ws-1 to be dropped after the default switched to ws-2, got %v", resp.State.Raw)
+	}
+}
+
+func TestUnitDefaultWorkspaceImportSeedsIdAndReadBackfillsWorkspaceId(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"WorkspaceId":"ws-1","WorkspaceName":"ws","DisplayName":"ws","Description":"defaultWorkspace","EnvTypes":["prod"],"Status":"ENABLED","Owner":{"UserId":"1","UserName":"user"},"Conditions":[]}`))
+	}))
+	defer server.Close()
+
+	ctx := context.Background()
+	s := testUnitDefaultWorkspaceSchema(t)
+	res := testUnitDefaultWorkspaceResource(t, testUnitDefaultWorkspaceClient(t, server.URL))
+
+	importResp := resource.ImportStateResponse{State: tfsdk.State{Raw: tftypes.NewValue(testUnitDefaultWorkspaceType(t, s), nil), Schema: s}}
+	res.ImportState(ctx, resource.ImportStateRequest{ID: "ws-1"}, &importResp)
+	if importResp.Diagnostics.HasError() {
+		t.Fatalf("importing the default workspace: %v", importResp.Diagnostics)
+	}
+	var imported defaultWorkspaceResourceModel
+	if diags := importResp.State.Get(ctx, &imported); diags.HasError() {
+		t.Fatalf("decoding the imported state: %v", diags)
+	}
+	if got := imported.Id.ValueString(); got != "ws-1" {
+		t.Fatalf("expected the import to seed id ws-1, got %q", got)
+	}
+
+	readReq := resource.ReadRequest{State: importResp.State}
+	readResp := resource.ReadResponse{State: importResp.State}
+	res.Read(ctx, readReq, &readResp)
+	if readResp.Diagnostics.HasError() {
+		t.Fatalf("reading after import: %v", readResp.Diagnostics)
+	}
+	var refreshed defaultWorkspaceResourceModel
+	if diags := readResp.State.Get(ctx, &refreshed); diags.HasError() {
+		t.Fatalf("decoding the state refreshed after import: %v", diags)
+	}
+	if got := refreshed.WorkspaceId.ValueString(); got != "ws-1" {
+		t.Fatalf("expected workspace_id ws-1 after import refresh, got %q", got)
+	}
+	if got := refreshed.Id.ValueString(); got != refreshed.WorkspaceId.ValueString() {
+		t.Fatalf("expected id %q to equal workspace_id %q after import refresh", got, refreshed.WorkspaceId.ValueString())
 	}
 }

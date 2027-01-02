@@ -385,7 +385,7 @@ The mesh_config-kiali-open_id_config supports the following:
 
 * `client_id` - (Optional, String, Available since v1.232.0) The client id provided by the OIDC application
 * `client_secret` - (Optional, String, Available since v1.232.0) The client secret provided by the OIDC application
-* `issuer_uri` - (Optional, String, Available since v1.232.0) OIDC应用的Issuer URI
+* `issuer_uri` - (Optional, String, Available since v1.232.0) The issuer URI of the OIDC application.
 * `scopes` - (Optional, List, Available since v1.232.0) The scope of the mesh topology request to the OIDC application
 
 ---

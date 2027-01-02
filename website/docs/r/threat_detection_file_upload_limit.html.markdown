@@ -50,6 +50,7 @@ Terraform cannot destroy resource `alicloud_threat_detection_file_upload_limit`.
 The following arguments are supported:
 
 * `limit` - (Required, Int) File Upload Threshold.
+* `resource_directory_account_id` - (Optional, ForceNew, String, Available since v2.9.0) The ID of the member account in the resource directory (Alibaba Cloud account), as a canonical decimal integer string. You can call `DescribeMonitorAccounts` to obtain this value; the caller must be the resource directory management account or a delegated administrator, and the member account must be monitored by Threat Detection. When omitted, the file upload limit of the provider account is managed. The API does not return this value, so it is not refreshed from the remote resource. It is sent as the `ResourceDirectoryAccountId` request parameter for the create, read and update operations so that a member-account-scoped limit can be located. Setting, changing or removing this argument forces replacement.
 
 ## Attributes Reference
 
@@ -72,3 +73,11 @@ Threat Detection File Upload Limit can be imported using the id, e.g.
 ```shell
 $ terraform import alicloud_threat_detection_file_upload_limit.example
 ```
+
+For a resource created with `resource_directory_account_id`, append the member account ID to the resource ID separated by a colon:
+
+```shell
+$ terraform import alicloud_threat_detection_file_upload_limit.example <id>:<resource_directory_account_id>
+```
+
+`<id>` is the resource ID recorded in state (the provider account ID at creation). Keep the same `resource_directory_account_id` value in the configuration after importing; changing or removing it forces replacement.

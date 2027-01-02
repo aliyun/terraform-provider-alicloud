@@ -295,5 +295,11 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  dataSourceAlicloudCenTransitRouteTableAggregations,
 			},
 		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_cen_cen_vpc_related_transit_router_attachment",
+				Factory:  NewCenVpcRelatedTransitRouterAttachmentDataSource,
+			},
+		},
 	}
 }

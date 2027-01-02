@@ -112,10 +112,10 @@ The following arguments are supported:
 
 * `cen_id` - (Required, ForceNew, String) The ID of the CEN instance.
 * `cen_region_id` - (Required, String) The ID of the region to which the CEN instance belongs.
-* `priority` - (Required, Int) The priority of the route map. Value range: 1 to 100. A lower value indicates a higher priority.
+* `priority` - (Required, Int) The priority of the route map. Valid values: `1` to `100`. A lower value indicates a higher priority.
 * `transmit_direction` - (Required, ForceNew, String) The direction in which the route map is applied. Valid values: `RegionIn`, `RegionOut`.
 * `map_result` - (Required, String) The action that is performed to a route if the route matches all the match conditions. Valid values: `Permit`, `Deny`.
-* `next_priority` - (Optional, Int) The priority of the next route map that is associated with the current route map. Value range: 1 to 100.
+* `next_priority` - (Optional, Int) The priority of the next route map that is associated with the current route map. Valid values: `1` to `100`.
 * `description` - (Optional, String) The description of the route map.
 * `source_region_ids` - (Optional, Set) A match statement that indicates the list of IDs of the source regions. You can enter a maximum of 32 region IDs.
 * `source_instance_ids` - (Optional, Set) A match statement that indicates the list of IDs of the source instances.

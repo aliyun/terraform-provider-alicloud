@@ -3166,6 +3166,13 @@ func (client *AliyunClient) RpcPostWithContext(ctx context.Context, apiProductCo
 	return client.rpcRequestWithContext(ctx, "POST", apiProductCode, apiVersion, apiName, query, body)
 }
 
+// RpcPostWithContextStatus invokes an RPC POST request like RpcPostWithContext
+// and also returns the HTTP status code of the response. A documented HTTP 201
+// empty-body response is accepted as an empty success.
+func (client *AliyunClient) RpcPostWithContextStatus(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, int, error) {
+	return client.rpcRequestWithContextNumberStatus(ctx, "POST", apiProductCode, apiVersion, apiName, query, body, false, "", true)
+}
+
 // RpcPostWithContextAndEndpoint is RpcPostWithContext with an explicit endpoint
 // override, for callers that switch to a product-specific endpoint for one
 // request. An empty endpoint uses the product endpoint, exactly like
@@ -3744,11 +3751,16 @@ func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method st
 // endpointOverride routes this one request to a product-specific endpoint,
 // exactly like the endpoint argument of RpcPostWithEndpoint.
 func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, useNumber bool, endpointOverride string) (map[string]interface{}, error) {
+	result, _, err := client.rpcRequestWithContextNumberStatus(ctx, method, apiProductCode, apiVersion, apiName, query, body, useNumber, endpointOverride, false)
+	return result, err
+}
+
+func (client *AliyunClient) rpcRequestWithContextNumberStatus(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, useNumber bool, endpointOverride string, allowEmptyCreated bool) (map[string]interface{}, int, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
+		return nil, 0, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
 	}
 	signProduct := apiProductCode
 	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
@@ -3759,20 +3771,20 @@ func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, met
 		endpoint, err = client.loadApiEndpointWithContext(ctx, endpointProduct)
 		if err != nil {
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-				return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
+				return nil, 0, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
 			}
-			return nil, err
+			return nil, 0, err
 		}
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
+		return nil, 0, fmt.Errorf("%w: %w", ErrRpcRequestNotSent, err)
 	}
 	request := tea.NewRequest()
 	request.Protocol = util.DefaultString(client.teaSdkConfig.Protocol, tea.String("HTTPS"))
 	request.Method = tea.String(method)
 	request.Pathname = tea.String("/")
 	if err := validateRpcEndpointURL(tea.StringValue(request.Protocol), endpoint); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if client.useV4ForProduct(apiProductCode) {
 		err = client.signContextRPCV4(signProduct, endpoint, apiVersion, apiName, request, query, body)
@@ -3780,7 +3792,7 @@ func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, met
 		err = client.signContextRPCV1(apiProductCode, endpoint, apiVersion, apiName, request, query, body)
 	}
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	// Keep signed credentials out of SDK debug logs and preserve cancellation.
 	response, err := executeSignedRpcRequestWithTimeouts(
@@ -3790,13 +3802,14 @@ func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, met
 		time.Duration(client.config.ClientReadTimeout)*time.Millisecond,
 	)
 	if err != nil {
-		return nil, sanitizeRpcError(err)
+		return nil, 0, sanitizeRpcError(err)
 	}
-	result, err := decodeRpcResponseWithNumberAndEmptyBody(response, useNumber, endpointProduct == "foasconsole")
+	statusCode := tea.IntValue(response.StatusCode)
+	result, err := decodeRpcResponseWithNumberAndEmptyBody(response, useNumber, endpointProduct == "foasconsole" || (allowEmptyCreated && statusCode == http.StatusCreated))
 	if err != nil {
-		return nil, sanitizeRpcError(err)
+		return nil, statusCode, sanitizeRpcError(err)
 	}
-	return result, sanitizeRpcError(formatContextRpcError(redactLogValue(result, false).(map[string]interface{})))
+	return result, statusCode, sanitizeRpcError(formatContextRpcError(redactLogValue(result, false).(map[string]interface{})))
 }
 
 func (client *AliyunClient) signContextRPCV1(apiProductCode, endpoint, apiVersion, apiName string, request *tea.Request, query, body map[string]interface{}) error {

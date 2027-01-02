@@ -101,7 +101,8 @@ func TestAccAliCloudPolarDBPrimaryEndpointConfigUpdate(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"net_type"},
+				ImportStateVerifyIgnore: []string{"net_type", "ssl_expire_time"},
+				ImportStateCheck:        testAccCheckPolarDBEndpointSslExpiry,
 			},
 		},
 	})

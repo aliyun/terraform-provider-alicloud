@@ -2,6 +2,7 @@ package esa_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -15,6 +16,9 @@ import (
 
 // Test ESA WafRule. >>> Resource test cases, automatically generated.
 // Case resource_wafrule_custom_test
+// collection-order: bypass shared.match.criteria -- pre-existing attribute outside this change
+// collection-order: bypass shared.match.criteria.criteria -- pre-existing attribute outside this change
+// collection-order: bypass shared.match.criteria.criteria.criteria -- pre-existing attribute outside this change
 func TestAccAliCloudESAWafRuleresource_wafrule_custom_test(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_esa_waf_rule.default"
@@ -41,6 +45,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_custom_test(t *testing.T) {
 					"site_id":    "${data.alicloud_esa_sites.default.sites.0.site_id}",
 					"ruleset_id": "${alicloud_esa_waf_ruleset.default.ruleset_id}",
 					"phase":      "http_custom",
+					"position":   "1",
 					"config": []map[string]interface{}{
 						{
 							"status":     "on",
@@ -63,6 +68,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_custom_test(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "position", "1"),
 				),
 			},
 			{
@@ -70,6 +76,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_custom_test(t *testing.T) {
 					"site_id":    "${data.alicloud_esa_sites.default.sites.0.site_id}",
 					"ruleset_id": "${alicloud_esa_waf_ruleset.default.ruleset_id}",
 					"phase":      "http_custom",
+					"position":   "2",
 					"config": []map[string]interface{}{
 						{
 							"status":     "on",
@@ -92,6 +99,16 @@ func TestAccAliCloudESAWafRuleresource_wafrule_custom_test(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "position", "2"),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"position": "#REMOVEKEY",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "position", "2"),
 				),
 			},
 			{
@@ -164,7 +181,8 @@ func TestAccAliCloudESAWafRuleresource_wafrule_custom_test(t *testing.T) {
 }
 
 var AliCloudESAWafRuleresource_wafrule_custom_testMap = map[string]string{
-	"id": acctest.CHECKSET,
+	"id":       acctest.CHECKSET,
+	"position": acctest.CHECKSET,
 }
 
 func AliCloudESAWafRuleresource_wafrule_custom_testBasicDependence(name string) string {
@@ -182,6 +200,20 @@ resource "alicloud_esa_waf_ruleset" "default" {
   site_id      = data.alicloud_esa_sites.default.sites.0.site_id
   phase        = "http_custom"
   site_version = "0"
+}
+
+resource "alicloud_esa_waf_rule" "sibling" {
+  site_id      = data.alicloud_esa_sites.default.sites.0.site_id
+  ruleset_id   = alicloud_esa_waf_ruleset.default.ruleset_id
+  phase        = "http_custom"
+  site_version = "0"
+
+  config {
+    status     = "on"
+    action     = "deny"
+    expression = "(http.host in {\"sibling.maqi0415.top\"})"
+    name       = "sibling"
+  }
 }
 
 `, name)
@@ -216,89 +248,16 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_anti_scan_test(t *testing.T)
 					"phase":      "http_anti_scan",
 					"config": []map[string]interface{}{
 						{
-							"status": "on",
-							"rate_limit": []map[string]interface{}{
-								{
-									"characteristics": []map[string]interface{}{
-										{
-											"criteria": []map[string]interface{}{
-
-												{
-													"match_type": "http.request.session",
-												},
-											},
-											"logic": "and",
-										},
-									},
-									"ttl": "1800",
-									"threshold": []map[string]interface{}{
-										{
-											"response_status": []map[string]interface{}{
-												{
-													"ratio": "70",
-													"count": "50",
-													"code":  "404",
-												},
-											},
-											"request": "50",
-										},
-									},
-									"interval": "10",
-								},
-							},
-							"type": "http_directory_traversal",
+							"status":       "on",
+							"type":         "http_scan_tools",
+							"managed_list": "intelligence_scan_tools",
 						},
 					},
 					"shared": []map[string]interface{}{
 						{
 							"action":     "deny",
 							"expression": "(ip.src eq 1.1.1.1)",
-							"actions": []map[string]interface{}{
-								{
-									"response": []map[string]interface{}{
-										{
-											"id":   "0",
-											"code": "403",
-										},
-									},
-								},
-							},
-							"name": "tttt",
-							"match": []map[string]interface{}{
-								{
-									"criteria": []map[string]interface{}{
-
-										{
-											"match_type": "ip.src",
-										},
-
-										{
-											"criteria": []map[string]interface{}{
-
-												{
-													"match_type": "ip.src",
-												},
-
-												{
-													"criteria": []map[string]interface{}{
-
-														{
-															"match_type": "ip.src",
-														},
-
-														{
-															"match_type": "ip.src",
-														},
-													},
-													"logic": "and",
-												},
-											},
-											"logic": "and",
-										},
-									},
-									"logic": "and",
-								},
-							},
+							"name":       "tttt",
 						},
 					},
 				}),
@@ -319,7 +278,6 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_anti_scan_test(t *testing.T)
 									"characteristics": []map[string]interface{}{
 										{
 											"criteria": []map[string]interface{}{
-
 												{
 													"match_type": "ip.src",
 												},
@@ -354,46 +312,44 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_anti_scan_test(t *testing.T)
 								{
 									"response": []map[string]interface{}{
 										{
-											"id":   "0",
-											"code": "403",
+											"id":   "10",
+											"code": "401",
 										},
 									},
 								},
 							},
-							"name": "tttt1",
+							"name":          "tttt1",
+							"target":        "app",
+							"mode":          "manual",
+							"cross_site_id": "${data.alicloud_esa_sites.default.sites.1.site_id}",
 							"match": []map[string]interface{}{
 								{
+									"match_type": "ip.src",
 									"criteria": []map[string]interface{}{
-
 										{
-											"match_type": "ip.src",
+											"match_type": "http.host",
 										},
-
 										{
 											"criteria": []map[string]interface{}{
-
 												{
-													"match_type": "ip.src",
+													"match_type": "http.host",
 												},
-
 												{
 													"criteria": []map[string]interface{}{
-
 														{
-															"match_type": "ip.src",
+															"match_type": "http.host",
 														},
-
 														{
-															"match_type": "ip.src",
+															"match_type": "http.host",
 														},
 													},
-													"logic": "and",
+													"logic": "or",
 												},
 											},
-											"logic": "and",
+											"logic": "or",
 										},
 									},
-									"logic": "and",
+									"logic": "or",
 								},
 							},
 						},
@@ -559,7 +515,7 @@ func TestAccAliCloudESAWafRuleresource_wafrule_ratelimit_test(t *testing.T) {
 															"logic": "or",
 														},
 													},
-													"logic": "and",
+													"logic": "or",
 												},
 											},
 											"logic": "and",
@@ -2171,9 +2127,36 @@ func TestAccAliCloudESAWafRuleresource_wafrule_http_scan_tools_test(t *testing.T
 					"phase":      "http_anti_scan",
 					"config": []map[string]interface{}{
 						{
-							"status":       "on",
-							"type":         "http_scan_tools",
-							"managed_list": "intelligence_scan_tools",
+							"status": "on",
+							"rate_limit": []map[string]interface{}{
+								{
+									"characteristics": []map[string]interface{}{
+										{
+											"criteria": []map[string]interface{}{
+												{
+													"match_type": "ip.src",
+												},
+											},
+											"logic": "and",
+										},
+									},
+									"ttl": "1800",
+									"threshold": []map[string]interface{}{
+										{
+											"response_status": []map[string]interface{}{
+												{
+													"ratio": "70",
+													"count": "50",
+													"code":  "404",
+												},
+											},
+											"request": "50",
+										},
+									},
+									"interval": "10",
+								},
+							},
+							"type": "http_directory_traversal",
 						},
 					},
 					"shared": []map[string]interface{}{
@@ -3171,3 +3154,103 @@ func testAccCheckESAWafRuleBatchUpdateDestroy(s *terraform.State) error {
 }
 
 // Test ESA WafRule. <<< Resource test cases, automatically generated.
+
+func TestAccAliCloudESAWafRule_positionBatchPhaseRejected(t *testing.T) {
+	resourceId := "alicloud_esa_waf_rule.default"
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sESAWafRule%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudESAWafRuleresource_wafrule_http_anti_scan_testBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"site_id":    "${data.alicloud_esa_sites.default.sites.0.site_id}",
+					"ruleset_id": "${alicloud_esa_waf_ruleset.default.ruleset_id}",
+					"phase":      "http_anti_scan",
+					"position":   "0",
+					"config": []map[string]interface{}{
+						{
+							"status": "on",
+							"type":   "http_directory_traversal",
+						},
+					},
+					"shared": []map[string]interface{}{
+						{
+							"action":     "deny",
+							"expression": "(ip.src eq 1.1.1.1)",
+							"name":       "tttt",
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile("position cannot be set for rules in phase http_anti_scan"),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudESAWafRule_positionPhaseChangePlanRejected(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_esa_waf_rule.default"
+	ra := acctest.ResourceAttrInit(resourceId, map[string]string{"id": acctest.CHECKSET, "position": acctest.CHECKSET})
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return esa.NewService(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeEsaWafRule")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sESAWafRule%d", acctest.DefaultRegionToTest, rand)
+
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudESAWafRuleresource_wafrule_custom_testBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"site_id":      "${data.alicloud_esa_sites.default.sites.0.site_id}",
+					"ruleset_id":   "${alicloud_esa_waf_ruleset.default.ruleset_id}",
+					"phase":        "http_custom",
+					"position":     "1",
+					"site_version": "0",
+					"config": []map[string]interface{}{
+						{
+							"status":     "on",
+							"action":     "deny",
+							"expression": "(http.host in {\\\"123.maqi0415.top\\\"})",
+							"name":       "111",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "position", "1"),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"phase": "http_anti_scan",
+				}),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile("position cannot be set for rules in phase http_anti_scan"),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"phase": "http_custom",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttr(resourceId, "position", "1"),
+				),
+			},
+		},
+	})
+}

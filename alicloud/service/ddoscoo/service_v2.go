@@ -1,6 +1,7 @@
 package ddoscoo
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -147,28 +148,26 @@ func (s *Service) DdosCooPortStateRefreshFunc(id string, field string, failState
 
 // DescribeDdosCooDomainResource <<< Encapsulated get interface for DdosCoo DomainResource.
 
+func ddosCooDomainResourceReadPolicy() helper.RetryPolicy {
+	return helper.DefaultReadPolicy().WithExtraCodes("SelbCallFailed", "ServerError")
+}
+
 func (s *Service) DescribeDdosCooDomainResource(id string) (object map[string]interface{}, err error) {
+	return s.DescribeDdosCooDomainResourceWithContext(context.Background(), id)
+}
+
+func (s *Service) DescribeDdosCooDomainResourceWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["Domain"] = id
+	request := map[string]interface{}{
+		"Domain":             id,
+		"QueryDomainPattern": "exact",
+	}
 	action := "DescribeDomainResource"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("ddoscoo", "2020-01-01", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+	defer cancel()
+	response, err := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -179,35 +178,27 @@ func (s *Service) DescribeDdosCooDomainResource(id string) (object map[string]in
 	if err != nil {
 		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.WebRules[*]", response)
 	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+	items, _ := v.([]interface{})
+	for _, itemRaw := range items {
+		item, ok := itemRaw.(map[string]interface{})
+		if ok && fmt.Sprint(item["Domain"]) == id {
+			return item, nil
+		}
 	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
 }
-func (s *Service) DescribeDomainResourceDescribeWebRules(id string) (object map[string]interface{}, err error) {
+func (s *Service) DescribeDomainResourceDescribeWebRules(ctx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["Domain"] = id
+	request := map[string]interface{}{
+		"Domain":             id,
+		"QueryDomainPattern": "exact",
+	}
 	action := "DescribeWebRules"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("ddoscoo", "2020-01-01", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+	defer cancel()
+	response, err := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -218,36 +209,27 @@ func (s *Service) DescribeDomainResourceDescribeWebRules(id string) (object map[
 	if err != nil {
 		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.WebRules[*]", response)
 	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+	items, _ := v.([]interface{})
+	for _, itemRaw := range items {
+		item, ok := itemRaw.(map[string]interface{})
+		if ok && fmt.Sprint(item["Domain"]) == id {
+			return item, nil
+		}
 	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
 }
-func (s *Service) DescribeDomainResourceDescribeDomainCcProtectSwitch(id string) (object map[string]interface{}, err error) {
+func (s *Service) DescribeDomainResourceDescribeDomainCcProtectSwitch(ctx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["Domains.1"] = id
-	request["RegionId"] = client.RegionId
+	request := map[string]interface{}{
+		"Domains.1": id,
+		"RegionId":  client.RegionId,
+	}
 	action := "DescribeDomainCcProtectSwitch"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("ddoscoo", "2020-01-01", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+	defer cancel()
+	response, err := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -261,36 +243,27 @@ func (s *Service) DescribeDomainResourceDescribeDomainCcProtectSwitch(id string)
 	if err != nil {
 		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.ProtectSwitchList[*]", response)
 	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+	items, _ := v.([]interface{})
+	for _, itemRaw := range items {
+		item, ok := itemRaw.(map[string]interface{})
+		if ok && fmt.Sprint(item["Domain"]) == id {
+			return item, nil
+		}
 	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
 }
-func (s *Service) DescribeDomainResourceDescribeHeaders(id string) (object map[string]interface{}, err error) {
+func (s *Service) DescribeDomainResourceDescribeHeaders(ctx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	request["Domain"] = id
-	request["RegionId"] = client.RegionId
+	request := map[string]interface{}{
+		"Domain":   id,
+		"RegionId": client.RegionId,
+	}
 	action := "DescribeHeaders"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("ddoscoo", "2020-01-01", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+	defer cancel()
+	response, err := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -306,6 +279,192 @@ func (s *Service) DescribeDomainResourceDescribeHeaders(id string) (object map[s
 	}
 
 	return v.(map[string]interface{}), nil
+}
+func (s *Service) DescribeDomainResourceDescribeL7RsPolicy(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	request := map[string]interface{}{
+		"Domain": id,
+	}
+	action := "DescribeL7RsPolicy"
+
+	opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+	defer cancel()
+	response, err := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"DomainNotExist"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	return response, nil
+}
+
+func (s *Service) DescribeDomainResourceDescribeL7UsKeepalive(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	request := map[string]interface{}{
+		"Domain": id,
+	}
+	action := "DescribeL7UsKeepalive"
+
+	opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+	defer cancel()
+	response, err := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"DomainNotExist"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	return response, nil
+}
+
+func (s *Service) DescribeDomainResourceDescribeCnameReuses(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	request := map[string]interface{}{
+		"Domains.1": id,
+	}
+	action := "DescribeCnameReuses"
+
+	opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+	defer cancel()
+	response, err := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"DomainNotExist"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	v, err := jsonpath.Get("$.CnameReuses[*]", response)
+	if err != nil {
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.CnameReuses[*]", response)
+	}
+	items, _ := v.([]interface{})
+	for _, itemRaw := range items {
+		item, ok := itemRaw.(map[string]interface{})
+		if ok && fmt.Sprint(item["Domain"]) == id {
+			return item, nil
+		}
+	}
+	return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+}
+
+func (s *Service) DescribeDomainResourceDescribeWebAccessMode(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	request := map[string]interface{}{
+		"Domains.1": id,
+	}
+	action := "DescribeWebAccessMode"
+
+	opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+	defer cancel()
+	response, err := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"DomainNotExist"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	v, err := jsonpath.Get("$.DomainModes[*]", response)
+	if err != nil {
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.DomainModes[*]", response)
+	}
+	items, _ := v.([]interface{})
+	for _, itemRaw := range items {
+		item, ok := itemRaw.(map[string]interface{})
+		if ok && fmt.Sprint(item["Domain"]) == id {
+			return item, nil
+		}
+	}
+	return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+}
+
+func (s *Service) DescribeDomainResourceDescribeWebAreaBlockConfigs(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	request := map[string]interface{}{
+		"Domains.1": id,
+	}
+	action := "DescribeWebAreaBlockConfigs"
+
+	opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+	defer cancel()
+	response, err := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"DomainNotExist"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	v, err := jsonpath.Get("$.AreaBlockConfigs[*]", response)
+	if err != nil {
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.AreaBlockConfigs[*]", response)
+	}
+	items, _ := v.([]interface{})
+	for _, itemRaw := range items {
+		item, ok := itemRaw.(map[string]interface{})
+		if ok && fmt.Sprint(item["Domain"]) == id {
+			return item, nil
+		}
+	}
+	return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, response)
+}
+
+func (s *Service) DescribeDomainResourceDescribeWebAccessLogDispatchStatus(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	action := "DescribeWebAccessLogDispatchStatus"
+	pageNumber := 1
+	pageSize := 500
+	for {
+		request := map[string]interface{}{
+			"PageNumber": pageNumber,
+			"PageSize":   pageSize,
+		}
+		opCtx, cancel := context.WithTimeout(ctx, 1*time.Minute)
+		response, callErr := helper.RetryWithPolicy(opCtx, 1*time.Minute, ddosCooDomainResourceReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPostWithContext(opCtx, "ddoscoo", "2020-01-01", action, nil, request)
+		})
+		cancel()
+		logs.AddDebug(action, response, request)
+		if callErr != nil {
+			return object, errs.WrapErrorf(callErr, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		}
+
+		v, jsonErr := jsonpath.Get("$.SlsConfigStatus[*]", response)
+		if jsonErr != nil {
+			return object, errs.WrapErrorf(jsonErr, errs.FailedGetAttributeMsg, id, "$.SlsConfigStatus[*]", response)
+		}
+		items, _ := v.([]interface{})
+		for _, itemRaw := range items {
+			item, ok := itemRaw.(map[string]interface{})
+			if ok && fmt.Sprint(item["Domain"]) == id {
+				return item, nil
+			}
+		}
+		if len(items) < pageSize {
+			break
+		}
+		pageNumber++
+	}
+	return object, errs.WrapErrorf(errs.NotFoundErr("DomainResource", id), errs.NotFoundMsg, map[string]interface{}{})
 }
 
 func (s *Service) DdosCooDomainResourceStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

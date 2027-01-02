@@ -176,13 +176,16 @@ func (s *Service) UpdateCustomCheckItem(ctx context.Context, request map[string]
 	return err
 }
 
-func (s *Service) DeleteCustomCheckItem(ctx context.Context, id string) error {
+func (s *Service) DeleteCustomCheckItem(ctx context.Context, id string, resourceDirectoryAccountId ...int64) error {
 	checkId, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
 		return fmt.Errorf("invalid custom check item ID %q: %w", id, err)
 	}
 	request := map[string]interface{}{
 		"CheckIds": []int64{checkId},
+	}
+	if len(resourceDirectoryAccountId) > 0 {
+		request["ResourceDirectoryAccountId"] = resourceDirectoryAccountId[0]
 	}
 	_, err = customCheckItemCall(ctx, s.client, http.MethodPost, "DeleteCheckItem", request, helper.DefaultWritePolicy())
 	return err
@@ -252,7 +255,7 @@ func customCheckItemMatchID(requested int64, candidate interface{}) bool {
 // nil without an error when the item does not exist. The CheckId filter is
 // verified against each returned object identity, and pages are read until a
 // short or empty page so a listing that ignores the filter cannot hide the item.
-func (s *Service) DescribeCustomCheckItem(ctx context.Context, id string) (map[string]interface{}, error) {
+func (s *Service) DescribeCustomCheckItem(ctx context.Context, id string, resourceDirectoryAccountId ...int64) (map[string]interface{}, error) {
 	opCtx, cancel := customCheckItemReadContext(ctx)
 	defer cancel()
 	checkId, err := strconv.ParseInt(id, 10, 64)
@@ -262,6 +265,9 @@ func (s *Service) DescribeCustomCheckItem(ctx context.Context, id string) (map[s
 	request := map[string]interface{}{
 		"CheckId":  checkId,
 		"PageSize": customCheckItemListPageSize,
+	}
+	if len(resourceDirectoryAccountId) > 0 {
+		request["ResourceDirectoryAccountId"] = resourceDirectoryAccountId[0]
 	}
 	for page := 1; page <= customCheckItemListMaxPages; page++ {
 		if err := opCtx.Err(); err != nil {

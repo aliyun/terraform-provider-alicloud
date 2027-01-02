@@ -232,8 +232,8 @@ The following arguments are supported:
 * `password_wo_version` - (Optional, Int, Available since v2.2.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes. This parameter must be specified together with `password_wo`.
 * `kms_encrypted_password` - (Optional, String, Available since v1.57.1) An KMS encrypts password used to an instance. If the `password` is filled in, this field will be ignored.
 * `kms_encryption_context` - (Optional, MapString, Available since v1.57.1) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating instance with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
-* `instance_class` - (Optional, String) Type of the applied Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance. It can be retrieved by data source [`alicloud_kvstore_instance_classes`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/kvstore_instance_classes)
-  or referring to help-docs [Instance type table](https://www.alibabacloud.com/help/doc-detail/26350.htm).
+* `instance_class` - (Optional, String) Type of the applied Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance. You can retrieve it by data source [`alicloud_kvstore_instance_classes`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/kvstore_instance_classes)
+  or refer to the [Instance type table](https://www.alibabacloud.com/help/doc-detail/26350.htm).
 * `capacity` - (Optional, ForceNew, Computed, Int, Available since v1.101.0) The storage capacity of the KVStore DBInstance. Unit: MB.
 * `availability_zone` - (Deprecated since v1.101.0, String) It has been deprecated from provider version 1.101.0 and `zone_id` instead. This parameter conflicts with `zone_id`.
 * `zone_id` - (Optional, Computed, String, Available since v1.101.0) The ID of the zone.

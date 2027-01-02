@@ -66,6 +66,22 @@ func resourceAliCloudCloudSsoUser() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"external_id": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"external_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"issuer": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+					},
+				},
+			},
 			"first_name": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -84,10 +100,38 @@ func resourceAliCloudCloudSsoUser() *schema.Resource {
 				Optional: true,
 				Computed: true,
 			},
+			"mfa_devices": {
+				Type:     schema.TypeList,
+				Computed: true,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"device_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"device_name": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"device_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"effective_time": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+					},
+				},
+			},
 			"password": {
 				Type:      schema.TypeString,
 				Optional:  true,
 				Sensitive: true,
+			},
+			"provision_type": {
+				Type:     schema.TypeString,
+				Computed: true,
 			},
 			"require_password_reset_for_next_login": {
 				Type:     schema.TypeBool,
@@ -100,6 +144,10 @@ func resourceAliCloudCloudSsoUser() *schema.Resource {
 				ValidateFunc: validators.StringInSlice([]string{"Disabled", "Enabled"}, false),
 			},
 			"tags": tags.TagsSchema(),
+			"update_time": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"user_id": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -253,9 +301,19 @@ func resourceAliCloudCloudSsoUserRead(d *schema.ResourceData, meta interface{}) 
 	d.Set("description", objectRaw["Description"])
 	d.Set("display_name", objectRaw["DisplayName"])
 	d.Set("email", objectRaw["Email"])
+	externalIds := make([]interface{}, 0)
+	if externalId, ok := objectRaw["ExternalId"].(map[string]interface{}); ok && len(externalId) > 0 {
+		externalIds = append(externalIds, map[string]interface{}{
+			"external_id": externalId["Id"],
+			"issuer":      externalId["Issuer"],
+		})
+	}
+	d.Set("external_id", externalIds)
 	d.Set("first_name", objectRaw["FirstName"])
 	d.Set("last_name", objectRaw["LastName"])
+	d.Set("provision_type", objectRaw["ProvisionType"])
 	d.Set("status", objectRaw["Status"])
+	d.Set("update_time", objectRaw["UpdateTime"])
 	d.Set("user_name", objectRaw["UserName"])
 	d.Set("user_id", objectRaw["UserId"])
 
@@ -268,6 +326,29 @@ func resourceAliCloudCloudSsoUserRead(d *schema.ResourceData, meta interface{}) 
 	}
 
 	d.Set("mfa_authentication_settings", objectRaw["UserMFAAuthenticationSettings"])
+
+	mFADevices := make([]map[string]interface{}, 0)
+	cloudssoService := CloudssoService{client}
+	getResp, err := cloudssoService.ListMFADevicesForUser(d.Id())
+	if err != nil && !errs.NotFoundError(err) {
+		return errs.WrapError(err)
+	}
+	if getResp != nil {
+		if mFADevicesList, ok := getResp["MFADevices"].([]interface{}); ok {
+			for _, v := range mFADevicesList {
+				if m1, ok := v.(map[string]interface{}); ok {
+					temp1 := map[string]interface{}{
+						"device_id":      m1["DeviceId"],
+						"device_name":    m1["DeviceName"],
+						"device_type":    m1["DeviceType"],
+						"effective_time": m1["EffectiveTime"],
+					}
+					mFADevices = append(mFADevices, temp1)
+				}
+			}
+		}
+	}
+	d.Set("mfa_devices", mFADevices)
 
 	parts := strings.Split(d.Id(), ":")
 	d.Set("directory_id", parts[0])

@@ -35,6 +35,12 @@ func resourceAlicloudCloudSsoAccessConfigurationProvisioning() *schema.Resource 
 				Required: true,
 				ForceNew: true,
 			},
+			"origin_target_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
 			"target_id": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -59,7 +65,7 @@ func resourceAlicloudCloudSsoAccessConfigurationProvisioning() *schema.Resource 
 func resourceAlicloudCloudSsoAccessConfigurationProvisioningCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	cloudssoService := CloudssoService{client}
-	err := cloudssoService.CloudssoServicAccessConfigurationProvisioning(fmt.Sprint(d.Get("directory_id")), fmt.Sprint(d.Get("access_configuration_id")), fmt.Sprint(d.Get("target_type")), fmt.Sprint(d.Get("target_id")))
+	err := cloudssoService.CloudssoServicAccessConfigurationProvisioning(fmt.Sprint(d.Get("directory_id")), fmt.Sprint(d.Get("access_configuration_id")), fmt.Sprint(d.Get("target_type")), fmt.Sprint(d.Get("target_id")), fmt.Sprint(d.Get("origin_target_id")))
 	if err != nil {
 		return errs.WrapError(err)
 	}
@@ -89,6 +95,7 @@ func resourceAlicloudCloudSsoAccessConfigurationProvisioningRead(d *schema.Resou
 	d.Set("target_id", parts[3])
 	d.Set("target_type", parts[2])
 	d.Set("status", object["Status"])
+	d.Set("origin_target_id", object["OriginTargetId"])
 	return nil
 }
 func resourceAlicloudCloudSsoAccessConfigurationProvisioningUpdate(d *schema.ResourceData, meta interface{}) error {
@@ -108,7 +115,7 @@ func resourceAlicloudCloudSsoAccessConfigurationProvisioningUpdate(d *schema.Res
 
 		if v, ok := object["Status"]; !ok || fmt.Sprint(v) != "Provisioned" {
 			cloudssoService := CloudssoService{client}
-			err := cloudssoService.CloudssoServicAccessConfigurationProvisioning(fmt.Sprint(parts[0]), fmt.Sprint(parts[1]), fmt.Sprint(parts[2]), fmt.Sprint(parts[3]))
+			err := cloudssoService.CloudssoServicAccessConfigurationProvisioning(fmt.Sprint(parts[0]), fmt.Sprint(parts[1]), fmt.Sprint(parts[2]), fmt.Sprint(parts[3]), fmt.Sprint(d.Get("origin_target_id")))
 			if err != nil {
 				return errs.WrapError(err)
 			}
@@ -130,6 +137,9 @@ func resourceAlicloudCloudSsoAccessConfigurationProvisioningDelete(d *schema.Res
 		"DirectoryId":           parts[0],
 		"TargetId":              parts[3],
 		"TargetType":            parts[2],
+	}
+	if v, ok := d.GetOk("origin_target_id"); ok {
+		request["OriginTargetId"] = v
 	}
 
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)

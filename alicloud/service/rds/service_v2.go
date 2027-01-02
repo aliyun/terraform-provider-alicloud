@@ -1,8 +1,11 @@
 package rds
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -20,9 +23,28 @@ type RdsServiceV2 struct {
 	client *client.AliyunClient
 }
 
+var customDeploymentSetRetryWithPolicy = helper.RetryWithPolicy[map[string]interface{}]
+var customDeploymentSetWaitForStateContext = (*retry.StateChangeConf).WaitForStateContext
+var customDeploymentSetRPCGetWithContext = func(ctx context.Context, client *client.AliyunClient, action string, query map[string]interface{}) (map[string]interface{}, error) {
+	return client.RpcGetWithContext(ctx, "Rds", "2014-08-15", action, query, nil)
+}
+
 // DescribeRdsCustom <<< Encapsulated get interface for Rds Custom.
 
 func (s *RdsServiceV2) DescribeRdsCustom(id string) (object map[string]interface{}, err error) {
+	return s.DescribeRdsCustomContext(context.Background(), time.Minute, id)
+}
+
+func isRdsCustomNotFoundError(err error) bool {
+	return errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{
+		"InvalidDBInstanceName.NotFound",
+		"InvalidDBInstanceId.NotFound",
+		"InvalidDBInstance.NotFound",
+		"InvalidInstanceId.NotFound",
+	})
+}
+
+func (s *RdsServiceV2) DescribeRdsCustomContext(ctx context.Context, timeout time.Duration, id string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -33,22 +55,15 @@ func (s *RdsServiceV2) DescribeRdsCustom(id string) (object map[string]interface
 	request["RegionId"] = client.RegionId
 	action := "DescribeRCInstanceAttribute"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Rds", "2014-08-15", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	response, err = helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy().WithExtraCodes("OperationDenied.ClusterNotSupport"), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		return client.RpcPost("Rds", "2014-08-15", action, query, request, false)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"InvalidDBInstanceName.NotFound", "InvalidDBInstanceId.NotFound"}) {
+		if isRdsCustomNotFoundError(err) {
 			return object, errs.WrapErrorf(errs.NotFoundErr("Custom", id), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
@@ -165,6 +180,25 @@ func (s *RdsServiceV2) RdsCustomStateRefreshFuncWithApi(id string, field string,
 	}
 }
 
+const rdsCustomDeleteNotFoundMarker = "__terraform_deleted"
+
+func (s *RdsServiceV2) RdsCustomDeleteStateRefreshFunc(id string, field string, deletedState string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		object, err := s.DescribeRdsCustom(id)
+		if err != nil {
+			if isRdsCustomNotFoundError(err) {
+				return map[string]interface{}{rdsCustomDeleteNotFoundMarker: true}, deletedState, nil
+			}
+			return nil, "", errs.WrapError(err)
+		}
+		value, err := jsonpath.Get(field, object)
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		return object, fmt.Sprint(value), nil
+	}
+}
+
 // DescribeRdsCustom >>> Encapsulated.
 
 // SetResourceTags <<< Encapsulated tag function for Rds.
@@ -255,57 +289,81 @@ func (s *RdsServiceV2) SetResourceTags(d *schema.ResourceData, resourceType stri
 
 // DescribeRdsCustomDeploymentSet <<< Encapsulated get interface for Rds CustomDeploymentSet.
 
-func (s *RdsServiceV2) DescribeRdsCustomDeploymentSet(id string) (object map[string]interface{}, err error) {
+func (s *RdsServiceV2) DescribeRdsCustomDeploymentSet(id string) (map[string]interface{}, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	return s.DescribeRdsCustomDeploymentSetWithContext(ctx, id, time.Minute)
+}
+
+func (s *RdsServiceV2) DescribeRdsCustomDeploymentSetWithContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
 	action := "DescribeRCDeploymentSets"
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
-	query["DeploymentSetIds"] = id
-	query["RegionId"] = client.RegionId
-
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcGet("Rds", "2014-08-15", action, query, nil)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	query := map[string]interface{}{
+		"DeploymentSetIds": convert.ConvertListToJsonString(convert.ExpandSingletonToList(id)),
+		"RegionId":         client.RegionId,
+	}
+	var lastErr deploymentSetLastError
+	var attemptMu sync.Mutex
+	response, err := customDeploymentSetRetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		attemptMu.Lock()
+		defer attemptMu.Unlock()
+		resp, callErr := customDeploymentSetRPCGetWithContext(ctx, client, action, query)
+		lastErr.record(callErr)
+		return resp, callErr
 	})
-	logs.AddDebug(action, response, request)
+	if err != nil && (errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)) {
+		recorded := loadDeploymentSetErrorAfterCompletion(&attemptMu, &lastErr)
+		if recorded != nil && !errors.Is(recorded, context.Canceled) && !errors.Is(recorded, context.DeadlineExceeded) {
+			err = recorded
+		}
+	}
+	logs.AddDebug(action, response, query)
 	if err != nil {
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+		if hasDeploymentSetErrorCode(err, "DeploymentSet.NotFound") {
+			return object, newDeploymentSetNotFoundError(id)
+		}
+		return object, fmt.Errorf("DescribeRCDeploymentSets for %s failed: %v", id, err)
+	}
+	if err := validateDeploymentSetBusinessEnvelope(response, action); err != nil {
+		return object, err
 	}
 
-	v, err := jsonpath.Get("$.DeploymentSets.DeploymentSet[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.DeploymentSets.DeploymentSet[*]", response)
+	container, ok := response["DeploymentSets"].(map[string]interface{})
+	if !ok {
+		return object, fmt.Errorf("DescribeRCDeploymentSets for %s returned an invalid DeploymentSets container", id)
 	}
-
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("CustomDeploymentSet", id), errs.NotFoundMsg, response)
+	rawDeploymentSets, exists := container["DeploymentSet"]
+	if !exists {
+		return object, fmt.Errorf("DescribeRCDeploymentSets for %s omitted DeploymentSet", id)
 	}
-
-	currentStatus := v.([]interface{})[0].(map[string]interface{})["DeploymentSetId"]
-	if currentStatus == "" {
-		return object, errs.WrapErrorf(errs.NotFoundErr("CustomDeploymentSet", id), errs.NotFoundMsg, response)
+	deploymentSets, ok := rawDeploymentSets.([]interface{})
+	if !ok {
+		return object, fmt.Errorf("DescribeRCDeploymentSets for %s returned an invalid DeploymentSet list", id)
 	}
-
-	return v.([]interface{})[0].(map[string]interface{}), nil
+	for i, entry := range deploymentSets {
+		deploymentSet, ok := entry.(map[string]interface{})
+		if !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("invalid deployment set entry at index %d", i), errs.FailedGetAttributeMsg, id, "$.DeploymentSets.DeploymentSet[*]", response)
+		}
+		deploymentSetId, ok := deploymentSet["DeploymentSetId"].(string)
+		if !ok || deploymentSetId == "" {
+			return object, errs.WrapErrorf(fmt.Errorf("deployment set entry at index %d has no valid DeploymentSetId", i), errs.FailedGetAttributeMsg, id, "$.DeploymentSets.DeploymentSet[*]", response)
+		}
+		if deploymentSetId == id {
+			return deploymentSet, nil
+		}
+	}
+	return object, newDeploymentSetNotFoundError(id)
 }
 
 func (s *RdsServiceV2) RdsCustomDeploymentSetStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeRdsCustomDeploymentSet(id)
 		if err != nil {
-			if errs.NotFoundError(err) {
+			if isDeploymentSetDescribeNotFoundError(err) {
 				return object, "", nil
 			}
 			return nil, "", errs.WrapError(err)

@@ -1094,6 +1094,8 @@ The following arguments are supported:
 
 * `db_param_group_id` - (Optional, String, Available since v1.222.0) Parameter template ID. Only MySQL and PostgreSQL support this parameter. If this parameter is not specified, the default parameter template is used. You can also customize a parameter template and use it here.
 
+---
+
 ### `db_instance_ip_arrays`
 
 The db_instance_ip_arrays mapping supports the following:

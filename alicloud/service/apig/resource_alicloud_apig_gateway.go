@@ -61,11 +61,14 @@ func ResourceGateway() *schema.Resource {
 			if err := checkGatewayRenewalCompanionInRawConfig(rawConfig); err != nil {
 				return err
 			}
-			return checkGatewayRenewalPeriodStatusInRawConfig(diff)
+			if err := checkGatewayRenewalPeriodStatusInRawConfig(diff); err != nil {
+				return err
+			}
+			return checkGatewayNetworkAccessPlan(diff)
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(11 * time.Minute),
-			Update: schema.DefaultTimeout(5 * time.Minute),
+			Update: schema.DefaultTimeout(10 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
@@ -216,13 +219,20 @@ func ResourceGateway() *schema.Resource {
 			"network_access_config": {
 				Type:     schema.TypeList,
 				Optional: true,
+				Computed: true,
 				MaxItems: 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"type": {
 							Type:         schema.TypeString,
 							Optional:     true,
+							Computed:     true,
 							ValidateFunc: validators.StringInSlice([]string{"Internet", "Intranet", "InternetAndIntranet"}, false),
+						},
+						"endpoint_security_group_id": {
+							Type:     schema.TypeString,
+							Optional: true,
+							Computed: true,
 						},
 					},
 				},
@@ -633,6 +643,10 @@ func resourceGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 		if type1 != nil && type1 != "" {
 			networkAccessConfig["type"] = type1
 		}
+		endpointSecurityGroupId, _ := jsonpath.Get("$[0].endpoint_security_group_id", v)
+		if endpointSecurityGroupId != nil && endpointSecurityGroupId != "" {
+			networkAccessConfig["endpointSecurityGroupId"] = endpointSecurityGroupId
+		}
 
 		request["networkAccessConfig"] = networkAccessConfig
 	}
@@ -813,6 +827,9 @@ func resourceGatewayReadWithDeadline(d *schema.ResourceData, meta interface{}, d
 		vpcMaps = append(vpcMaps, vpcMap)
 	}
 	if err := d.Set("vpc", vpcMaps); err != nil {
+		return err
+	}
+	if err := setGatewayNetworkAccessConfig(d, objectRaw); err != nil {
 		return err
 	}
 	zonesRaw := objectRaw["zones"]
@@ -1226,7 +1243,577 @@ func updateGatewayLogConfig(d *schema.ResourceData, service *Service, writeDeadl
 	})
 }
 
-func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
+// setGatewayNetworkAccessConfig writes the effective network access into state.
+// A multi-tenant gateway returns networkAccessConfig only when it has a private
+// entry, so an omitted field is its public Internet entry without a security
+// group; gateways of other editions omit the field even with a configured entry
+// and keep their configured block. While a network access operation is running
+// or has failed the effective access type decides the reported type; the target
+// security group is still unconfirmed, so an effective private entry reports the
+// security group actually bound to the private endpoint instead of the target.
+func setGatewayNetworkAccessConfig(d *schema.ResourceData, objectRaw map[string]interface{}) error {
+	operation := gatewayNetworkAccessOperation(objectRaw)
+	networkAccessConfigRaw := gatewayNetworkAccessPersistedConfig(objectRaw)
+	operationPending := operation != nil && gatewayNetworkAccessString(operation, "status") != "Succeeded"
+
+	networkType := ""
+	if operationPending {
+		networkType = gatewayNetworkAccessString(operation, "effectiveNetworkAccessType")
+	}
+	if networkType == "" {
+		networkType = gatewayNetworkAccessString(networkAccessConfigRaw, "type")
+	}
+	if networkType == "" {
+		// Other editions omit networkAccessConfig even when the entry was
+		// configured, so only a multi-tenant gateway reports the public entry
+		// through the omitted field; the configured block stays untouched there.
+		if !gatewayNetworkAccessEditionReported(objectRaw) {
+			return nil
+		}
+		networkType = "Internet"
+	}
+	securityGroupId := ""
+	if gatewayNetworkAccessPrivateEntry(networkType) {
+		if operationPending {
+			securityGroupId = gatewayNetworkAccessPrivateLinkSecurityGroup(objectRaw)
+		} else {
+			securityGroupId = gatewayNetworkAccessString(networkAccessConfigRaw, "endpointSecurityGroupId")
+		}
+	}
+	networkAccessConfigMap := map[string]interface{}{"type": networkType}
+	if securityGroupId != "" {
+		networkAccessConfigMap["endpoint_security_group_id"] = securityGroupId
+	}
+	return d.Set("network_access_config", []map[string]interface{}{networkAccessConfigMap})
+}
+
+func gatewayNetworkAccessPrivateLinkSecurityGroup(object map[string]interface{}) string {
+	privateLink, _ := gatewayNetworkAccessData(object)["privateLink"].(map[string]interface{})
+	return gatewayNetworkAccessString(privateLink, "endpointSecurityGroupId")
+}
+
+func gatewayNetworkAccessRawConfig(rawConfig cty.Value) (securityGroupConfigured bool, securityGroup string, networkTypeConfigured bool, networkType string, known bool) {
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() ||
+		!rawConfig.Type().HasAttribute("network_access_config") {
+		return false, "", false, "", false
+	}
+	list := rawConfig.GetAttr("network_access_config")
+	if !list.IsKnown() {
+		return false, "", false, "", false
+	}
+	if list.IsNull() || list.LengthInt() == 0 {
+		return false, "", false, "", true
+	}
+	block := list.Index(cty.NumberIntVal(0))
+	if !block.IsKnown() || block.IsNull() || !block.Type().IsObjectType() {
+		return false, "", false, "", false
+	}
+	if block.Type().HasAttribute("type") {
+		if value := block.GetAttr("type"); value.IsKnown() && !value.IsNull() {
+			networkTypeConfigured = true
+			networkType = value.AsString()
+		}
+	}
+	if block.Type().HasAttribute("endpoint_security_group_id") {
+		if value := block.GetAttr("endpoint_security_group_id"); value.IsKnown() && !value.IsNull() {
+			securityGroupConfigured = true
+			securityGroup = value.AsString()
+		}
+	}
+	return securityGroupConfigured, securityGroup, networkTypeConfigured, networkType, true
+}
+
+func validateGatewayNetworkAccessValues(securityGroup, networkType string) error {
+	if securityGroup == "" {
+		if gatewayNetworkAccessPrivateEntry(networkType) {
+			return fmt.Errorf("network_access_config.endpoint_security_group_id cannot be set to an empty string for network access type %q", networkType)
+		}
+		return nil
+	}
+	if networkType == "Internet" {
+		return fmt.Errorf("network_access_config.endpoint_security_group_id cannot be set when network_access_config.type is Internet")
+	}
+	if networkType == "" {
+		return fmt.Errorf("network_access_config.endpoint_security_group_id is set to %q but network_access_config.type cannot be resolved", securityGroup)
+	}
+	return nil
+}
+
+func gatewayNetworkAccessRawTypeUnknown(rawConfig cty.Value) bool {
+	if rawConfig == cty.NilVal || rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() ||
+		!rawConfig.Type().HasAttribute("network_access_config") {
+		return false
+	}
+	list := rawConfig.GetAttr("network_access_config")
+	if !list.IsKnown() || list.IsNull() || list.LengthInt() == 0 {
+		return false
+	}
+	block := list.Index(cty.NumberIntVal(0))
+	if !block.IsKnown() || block.IsNull() || !block.Type().IsObjectType() || !block.Type().HasAttribute("type") {
+		return false
+	}
+	value := block.GetAttr("type")
+	return !value.IsNull() && !value.IsKnown()
+}
+
+func gatewayNetworkAccessRawBlockValues(raw cty.Value) (string, string, bool) {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() ||
+		!raw.Type().HasAttribute("network_access_config") {
+		return "", "", false
+	}
+	list := raw.GetAttr("network_access_config")
+	if !list.IsKnown() || list.IsNull() || list.LengthInt() == 0 {
+		return "", "", false
+	}
+	block := list.Index(cty.NumberIntVal(0))
+	if !block.IsKnown() || block.IsNull() || !block.Type().IsObjectType() {
+		return "", "", false
+	}
+	networkType, securityGroupId := "", ""
+	if block.Type().HasAttribute("type") {
+		if value := block.GetAttr("type"); value.IsKnown() && !value.IsNull() {
+			networkType = value.AsString()
+		}
+	}
+	if block.Type().HasAttribute("endpoint_security_group_id") {
+		if value := block.GetAttr("endpoint_security_group_id"); value.IsKnown() && !value.IsNull() {
+			securityGroupId = value.AsString()
+		}
+	}
+	return networkType, securityGroupId, true
+}
+
+func gatewayNetworkAccessPlanChanged(diff *schema.ResourceDiff) bool {
+	stateType, stateSecurityGroupId, stateKnown := gatewayNetworkAccessRawBlockValues(diff.GetRawState())
+	planType, planSecurityGroupId, planKnown := gatewayNetworkAccessRawBlockValues(diff.GetRawPlan())
+	if stateKnown && planKnown {
+		return stateType != planType || stateSecurityGroupId != planSecurityGroupId
+	}
+	return diff.HasChange("network_access_config")
+}
+
+func checkGatewayNetworkAccessPlan(diff *schema.ResourceDiff) error {
+	rawConfig := diff.GetRawConfig()
+	if gatewayNetworkAccessRawTypeUnknown(rawConfig) {
+		return nil
+	}
+	securityGroupConfigured, securityGroup, networkTypeConfigured, networkType, known := gatewayNetworkAccessRawConfig(rawConfig)
+	if !known || !securityGroupConfigured {
+		return nil
+	}
+	if !gatewayNetworkAccessPlanChanged(diff) {
+		return nil
+	}
+	if !networkTypeConfigured {
+		if entries, ok := diff.Get("network_access_config").([]interface{}); ok && len(entries) > 0 {
+			if entry, ok := entries[0].(map[string]interface{}); ok {
+				networkType, _ = entry["type"].(string)
+			}
+		}
+	}
+	return validateGatewayNetworkAccessValues(securityGroup, networkType)
+}
+
+func validateGatewayNetworkAccessUpdate(d *schema.ResourceData) error {
+	securityGroupConfigured, securityGroup, _, _, known := gatewayNetworkAccessRawConfig(d.GetRawConfig())
+	if !known || !securityGroupConfigured {
+		return nil
+	}
+	networkType, _ := gatewayNetworkAccessTargets(d)
+	return validateGatewayNetworkAccessValues(securityGroup, networkType)
+}
+
+func restoreGatewayNetworkAccessConfig(d *schema.ResourceData) {
+	oldValue, _ := d.GetChange("network_access_config")
+	oldEntries, _ := oldValue.([]interface{})
+	restored := make([]map[string]interface{}, 0, len(oldEntries))
+	for _, raw := range oldEntries {
+		entry, _ := raw.(map[string]interface{})
+		if entry == nil {
+			continue
+		}
+		restored = append(restored, map[string]interface{}{
+			"type":                       gatewayNetworkAccessString(entry, "type"),
+			"endpoint_security_group_id": gatewayNetworkAccessString(entry, "endpoint_security_group_id"),
+		})
+	}
+	_ = d.Set("network_access_config", restored)
+}
+
+func gatewayNetworkAccessTypeRequest(source string) string {
+	switch source {
+	case "Internet":
+		return "pubnet"
+	case "Intranet":
+		return "privatenet"
+	case "InternetAndIntranet":
+		return "private&pubnet"
+	}
+	return source
+}
+
+func gatewayNetworkAccessTargets(d *schema.ResourceData) (string, string) {
+	var networkType, endpointSecurityGroupId string
+	if v := d.Get("network_access_config"); !helper.IsNil(v) {
+		if rawType, _ := jsonpath.Get("$[0].type", v); rawType != nil {
+			networkType = fmt.Sprint(rawType)
+		}
+		if rawSecurityGroupId, _ := jsonpath.Get("$[0].endpoint_security_group_id", v); rawSecurityGroupId != nil {
+			endpointSecurityGroupId = fmt.Sprint(rawSecurityGroupId)
+		}
+	}
+	return networkType, endpointSecurityGroupId
+}
+
+func gatewayNetworkAccessData(raw map[string]interface{}) map[string]interface{} {
+	if raw == nil {
+		return nil
+	}
+	if data, ok := raw["data"].(map[string]interface{}); ok {
+		return data
+	}
+	return raw
+}
+
+func gatewayNetworkAccessOperation(raw map[string]interface{}) map[string]interface{} {
+	data := gatewayNetworkAccessData(raw)
+	if data == nil {
+		return nil
+	}
+	operation, _ := data["networkAccessOperation"].(map[string]interface{})
+	return operation
+}
+
+func gatewayNetworkAccessPersistedConfig(raw map[string]interface{}) map[string]interface{} {
+	data := gatewayNetworkAccessData(raw)
+	if data == nil {
+		return nil
+	}
+	config, _ := data["networkAccessConfig"].(map[string]interface{})
+	return config
+}
+
+func gatewayNetworkAccessString(raw map[string]interface{}, key string) string {
+	value, _ := raw[key].(string)
+	return value
+}
+
+func gatewayNetworkAccessBool(raw map[string]interface{}, key string) bool {
+	value, _ := raw[key].(bool)
+	return value
+}
+
+func gatewayNetworkAccessPrivateEntry(networkType string) bool {
+	return networkType == "Intranet" || networkType == "InternetAndIntranet"
+}
+
+func gatewayNetworkAccessEditionReported(object map[string]interface{}) bool {
+	return gatewayNetworkAccessString(gatewayNetworkAccessData(object), "gatewayEdition") == "MultiTenantServerless"
+}
+
+func gatewayNetworkAccessPersistedType(raw map[string]interface{}) string {
+	return gatewayNetworkAccessString(gatewayNetworkAccessPersistedConfig(raw), "type")
+}
+
+func gatewayNetworkAccessEffectiveType(raw map[string]interface{}) string {
+	if operation := gatewayNetworkAccessOperation(raw); operation != nil && gatewayNetworkAccessString(operation, "status") != "Succeeded" {
+		if effective := gatewayNetworkAccessString(operation, "effectiveNetworkAccessType"); effective != "" {
+			return effective
+		}
+	}
+	return gatewayNetworkAccessPersistedType(raw)
+}
+
+func gatewayNetworkAccessOperationId(raw map[string]interface{}) string {
+	return gatewayNetworkAccessString(gatewayNetworkAccessOperation(raw), "operationId")
+}
+
+func gatewayNetworkAccessOperationMatches(operation map[string]interface{}, targetType, expectedSecurityGroupId string) bool {
+	if operation == nil {
+		return false
+	}
+	if gatewayNetworkAccessString(operation, "targetNetworkAccessType") != targetType {
+		return false
+	}
+	return gatewayNetworkAccessString(operation, "endpointSecurityGroupId") == expectedSecurityGroupId
+}
+
+func gatewayNetworkAccessOperationError(operation map[string]interface{}) error {
+	return fmt.Errorf("network access update failed: operationId=%s lastErrorCode=%s lastErrorMessage=%s retryable=%t",
+		gatewayNetworkAccessString(operation, "operationId"),
+		gatewayNetworkAccessString(operation, "lastErrorCode"),
+		gatewayNetworkAccessString(operation, "lastErrorMessage"),
+		gatewayNetworkAccessBool(operation, "retryable"))
+}
+
+func gatewayNetworkAccessOperationFailure(raw map[string]interface{}, activeOperationId string) error {
+	operation := gatewayNetworkAccessOperation(raw)
+	if operation == nil {
+		return nil
+	}
+	if activeOperationId != "" && gatewayNetworkAccessString(operation, "operationId") != activeOperationId {
+		return nil
+	}
+	if gatewayNetworkAccessString(operation, "status") != "Failed" {
+		return nil
+	}
+	return gatewayNetworkAccessOperationError(operation)
+}
+
+func gatewayNetworkAccessFailureForTarget(raw map[string]interface{}, activeOperationId, targetType, expectedSecurityGroupId string) error {
+	operation := gatewayNetworkAccessOperation(raw)
+	if operation == nil {
+		return nil
+	}
+	if activeOperationId != "" {
+		if gatewayNetworkAccessString(operation, "operationId") != activeOperationId {
+			return nil
+		}
+	} else if !gatewayNetworkAccessOperationMatches(operation, targetType, expectedSecurityGroupId) {
+		return nil
+	}
+	if gatewayNetworkAccessString(operation, "status") != "Failed" {
+		return nil
+	}
+	return gatewayNetworkAccessOperationError(operation)
+}
+
+func gatewayNetworkAccessConverged(raw map[string]interface{}, targetType, expectedSecurityGroupId, activeOperationId string) bool {
+	data := gatewayNetworkAccessData(raw)
+	if data == nil {
+		return false
+	}
+	if operation, ok := data["networkAccessOperation"].(map[string]interface{}); ok && len(operation) > 0 {
+		if activeOperationId != "" {
+			if gatewayNetworkAccessString(operation, "operationId") != activeOperationId {
+				return false
+			}
+		} else if !gatewayNetworkAccessOperationMatches(operation, targetType, expectedSecurityGroupId) {
+			return false
+		}
+		if gatewayNetworkAccessString(operation, "status") != "Succeeded" {
+			return false
+		}
+		if effective := gatewayNetworkAccessString(operation, "effectiveNetworkAccessType"); effective != "" && effective != targetType {
+			return false
+		}
+		if expectedSecurityGroupId != "" && gatewayNetworkAccessPrivateEntry(targetType) {
+			if gatewayNetworkAccessString(operation, "endpointSecurityGroupId") != expectedSecurityGroupId {
+				return false
+			}
+		}
+		return true
+	}
+	if activeOperationId != "" || gatewayNetworkAccessEditionReported(data) {
+		return false
+	}
+	networkAccessConfigRaw := gatewayNetworkAccessPersistedConfig(data)
+	if gatewayNetworkAccessString(networkAccessConfigRaw, "type") != targetType {
+		return false
+	}
+	if expectedSecurityGroupId != "" && gatewayNetworkAccessPrivateEntry(targetType) {
+		return gatewayNetworkAccessString(networkAccessConfigRaw, "endpointSecurityGroupId") == expectedSecurityGroupId
+	}
+	return true
+}
+
+func gatewayNetworkAccessUpdateTarget(d *schema.ResourceData, before map[string]interface{}) (string, string, string, error) {
+	gatewayID := d.Id()
+	targetType, targetSecurityGroupId := gatewayNetworkAccessTargets(d)
+	if targetType == "" {
+		if targetSecurityGroupId != "" {
+			return "", "", "", fmt.Errorf("gateway %s: endpoint_security_group_id is set to %q but network_access_config.type cannot be resolved", gatewayID, targetSecurityGroupId)
+		}
+		return "", "", "", nil
+	}
+	previousType := gatewayNetworkAccessEffectiveType(before)
+	previousSecurityGroupId := gatewayNetworkAccessString(gatewayNetworkAccessPersistedConfig(before), "endpointSecurityGroupId")
+	if previousType == "" || previousSecurityGroupId == "" {
+		oldNetworkAccessConfig, _ := d.GetChange("network_access_config")
+		if oldNetworkAccessConfig != nil {
+			if previousType == "" {
+				if oldType, _ := jsonpath.Get("$[0].type", oldNetworkAccessConfig); oldType != nil {
+					previousType = fmt.Sprint(oldType)
+				}
+			}
+			if previousSecurityGroupId == "" {
+				if oldSecurityGroupId, _ := jsonpath.Get("$[0].endpoint_security_group_id", oldNetworkAccessConfig); oldSecurityGroupId != nil {
+					previousSecurityGroupId = fmt.Sprint(oldSecurityGroupId)
+				}
+			}
+		}
+	}
+	if previousType == "" {
+		previousType = "Internet"
+	}
+	if !gatewayNetworkAccessPrivateEntry(targetType) {
+		return targetType, "", "", nil
+	}
+	if !gatewayNetworkAccessPrivateEntry(previousType) {
+		return targetType, targetSecurityGroupId, targetSecurityGroupId, nil
+	}
+	if targetSecurityGroupId != "" && targetSecurityGroupId != previousSecurityGroupId {
+		return "", "", "", fmt.Errorf("gateway %s: endpoint_security_group_id only takes effect when adding a private entry; it cannot be changed from %q to %q for the existing %s entry. Set type to Internet first and then add the private entry with the new security group", gatewayID, previousSecurityGroupId, targetSecurityGroupId, targetType)
+	}
+	expectedSecurityGroupId := targetSecurityGroupId
+	if expectedSecurityGroupId == "" {
+		expectedSecurityGroupId = previousSecurityGroupId
+	}
+	return targetType, "", expectedSecurityGroupId, nil
+}
+
+func checkGatewayNetworkAccessChange(d *schema.ResourceData, client *client.AliyunClient, writeDeadline time.Time) (map[string]interface{}, error) {
+	var before map[string]interface{}
+	if targetType, _ := gatewayNetworkAccessTargets(d); targetType != "" {
+		var err error
+		before, err = NewService(client).DescribeApigGatewayWithDeadline(d.Id(), writeDeadline)
+		if err != nil {
+			return nil, errs.WrapError(err)
+		}
+	}
+	if _, _, _, err := gatewayNetworkAccessUpdateTarget(d, before); err != nil {
+		return nil, err
+	}
+	return before, nil
+}
+
+// updateGatewayNetworkAccess applies a network_access_config change through
+// UpdateNetworkAccess. A successful response only means the change was accepted
+// (or the original operation was returned), while the multi-tenant operation
+// summary in GetGateway carries the progress; the wait therefore polls the
+// gateway until that operation reports Succeeded with the requested target and
+// fails on the terminal Failed status. An operation that already matches the
+// requested target decides the next step before the new-change capability is
+// checked: Processing keeps waiting, a retryable Failed operation is retried
+// with its original operation id, and a non-retryable Failed operation returns
+// the original service error. The security group is sent and awaited only when
+// the change adds a private entry; other directions do not change it.
+func updateGatewayNetworkAccess(d *schema.ResourceData, client *client.AliyunClient, service *Service, writeDeadline time.Time, before map[string]interface{}) error {
+	gatewayID := d.Id()
+	if targetType, _ := gatewayNetworkAccessTargets(d); targetType != "" && before == nil {
+		var err error
+		before, err = service.DescribeApigGatewayWithDeadline(gatewayID, writeDeadline)
+		if err != nil {
+			return errs.WrapError(err)
+		}
+	}
+	targetType, requestSecurityGroupId, expectedSecurityGroupId, err := gatewayNetworkAccessUpdateTarget(d, before)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if targetType == "" {
+		return nil
+	}
+	if gatewayNetworkAccessConverged(before, targetType, expectedSecurityGroupId, "") {
+		return nil
+	}
+
+	expectedOperationId := ""
+	activeOperationId := ""
+	resumeExistingOperation := false
+	if operation := gatewayNetworkAccessOperation(before); operation != nil && gatewayNetworkAccessOperationMatches(operation, targetType, expectedSecurityGroupId) {
+		switch gatewayNetworkAccessString(operation, "status") {
+		case "Processing":
+			expectedOperationId = gatewayNetworkAccessString(operation, "operationId")
+			activeOperationId = expectedOperationId
+			resumeExistingOperation = true
+		case "Failed":
+			if !gatewayNetworkAccessBool(operation, "retryable") {
+				return fmt.Errorf("gateway %s: %w", gatewayID, gatewayNetworkAccessOperationError(operation))
+			}
+			expectedOperationId = gatewayNetworkAccessString(operation, "operationId")
+		}
+	}
+
+	ctx, cancel := context.WithDeadline(context.Background(), writeDeadline)
+	defer cancel()
+	if err := ctx.Err(); err != nil {
+		return errs.WrapError(err)
+	}
+	if !resumeExistingOperation {
+		if expectedOperationId == "" && !gatewayNetworkAccessBool(before, "networkAccessMutationEnabled") {
+			return fmt.Errorf("gateway %s does not allow a new network access change: networkAccessMutationEnabled is absent or false", gatewayID)
+		}
+		action := fmt.Sprintf("/v1/gateways/%s/network-type", gatewayID)
+		query := make(map[string]*string)
+		query["networkAccessType"] = helper.StringPointer(gatewayNetworkAccessTypeRequest(targetType))
+		querySecurityGroupId := requestSecurityGroupId
+		if expectedOperationId != "" && querySecurityGroupId == "" {
+			querySecurityGroupId = expectedSecurityGroupId
+		}
+		if querySecurityGroupId != "" {
+			query["endpointSecurityGroupId"] = helper.StringPointer(querySecurityGroupId)
+		}
+		if expectedOperationId != "" {
+			query["expectedOperationId"] = helper.StringPointer(expectedOperationId)
+		}
+		policy := helper.DefaultWritePolicy()
+		response, err := helper.RetryWithPolicy(ctx, client.GetRetryTimeout(time.Until(writeDeadline)), policy, func() (map[string]interface{}, error) {
+			return client.RoaPost("APIG", "2024-03-27", action, query, nil, map[string]interface{}{}, false)
+		})
+		logs.AddDebug(action, response, map[string]interface{}{
+			"gatewayId":               gatewayID,
+			"networkAccessType":       gatewayNetworkAccessTypeRequest(targetType),
+			"endpointSecurityGroupId": querySecurityGroupId,
+			"expectedOperationId":     expectedOperationId,
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, gatewayID, action, errs.AlibabaCloudSdkGoERROR)
+		}
+		responseOperationId := gatewayNetworkAccessOperationId(response)
+		if failure := gatewayNetworkAccessOperationFailure(response, responseOperationId); failure != nil {
+			return fmt.Errorf("gateway %s: %w", gatewayID, failure)
+		}
+		if gatewayNetworkAccessOperation(response) != nil && gatewayNetworkAccessConverged(response, targetType, expectedSecurityGroupId, responseOperationId) {
+			return nil
+		}
+		if responseOperationId != "" {
+			activeOperationId = responseOperationId
+		}
+	}
+
+	unobservableReads := 0
+	stateConf := helper.BuildStateConf([]string{"pending"}, []string{"converged"}, time.Until(writeDeadline), 5*time.Second, func() (interface{}, string, error) {
+		object, err := service.DescribeApigGatewayWithDeadline(gatewayID, writeDeadline)
+		if err != nil {
+			return nil, "", errs.WrapError(err)
+		}
+		if failure := gatewayNetworkAccessFailureForTarget(object, activeOperationId, targetType, expectedSecurityGroupId); failure != nil {
+			return nil, "", failure
+		}
+		if gatewayNetworkAccessConverged(object, targetType, expectedSecurityGroupId, activeOperationId) {
+			return object, "converged", nil
+		}
+		if gatewayNetworkAccessOperation(object) == nil && gatewayNetworkAccessString(gatewayNetworkAccessPersistedConfig(object), "type") == "" {
+			// The accepted change may not be visible on the first read yet; only
+			// report an unconfirmed change after repeated reads cannot observe it.
+			unobservableReads++
+			if unobservableReads >= 3 {
+				return nil, "", fmt.Errorf("gateway %s reports neither networkAccessOperation nor networkAccessConfig; the network access change cannot be confirmed", gatewayID)
+			}
+			return object, "pending", nil
+		}
+		return object, "pending", nil
+	})
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+		return fmt.Errorf("waiting for the network access of gateway %s to converge to %s: %w", gatewayID, targetType, err)
+	}
+	return nil
+}
+
+func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) (retErr error) {
+	// SDKv2 keeps the planned values in the returned state even when Update
+	// fails, and a gateway that does not report its network access config keeps
+	// whatever state it has on the next Read. Restoring the previous network
+	// access configuration on an unapplied change keeps a failed or rejected
+	// update from leaving a planned value in state that would plan empty next.
+	restoreNetworkAccess := !d.IsNewResource() && d.HasChange("network_access_config")
+	networkAccessApplied := !restoreNetworkAccess
+	defer func() {
+		if retErr != nil && !networkAccessApplied {
+			restoreGatewayNetworkAccessConfig(d)
+		}
+	}()
 	updateTimeout := d.Timeout(schema.TimeoutUpdate)
 	updateDeadline := time.Now().Add(updateTimeout)
 	writeDeadline := updateDeadline.Add(-gatewayUpdateFinalReadReserve(updateTimeout))
@@ -1261,6 +1848,18 @@ func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 	client := meta.(*client.AliyunClient)
+	gatewayId := d.Id()
+	var networkAccessBefore map[string]interface{}
+	if restoreNetworkAccess {
+		if err := validateGatewayNetworkAccessUpdate(d); err != nil {
+			return errs.WrapError(err)
+		}
+		var err error
+		networkAccessBefore, err = checkGatewayNetworkAccessChange(d, client, writeDeadline)
+		if err != nil {
+			return errs.WrapError(err)
+		}
+	}
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]*string
@@ -1268,7 +1867,6 @@ func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
 	update := false
 
 	var err error
-	gatewayId := d.Id()
 	action := fmt.Sprintf("/v1/gateways/%s/name", gatewayId)
 	request = make(map[string]interface{})
 	query = make(map[string]*string)
@@ -1329,6 +1927,16 @@ func resourceGatewayUpdate(d *schema.ResourceData, meta interface{}) error {
 		if err := updateGatewayLogConfig(d, NewService(client), writeDeadline); err != nil {
 			return errs.WrapError(err)
 		}
+	}
+
+	// The create tail also calls this function to persist computed attributes;
+	// CreateGateway already sent the configured network access, so only a
+	// change on an existing gateway goes through UpdateNetworkAccess.
+	if !d.IsNewResource() && d.HasChange("network_access_config") {
+		if err := updateGatewayNetworkAccess(d, client, NewService(client), writeDeadline, networkAccessBefore); err != nil {
+			return errs.WrapError(err)
+		}
+		networkAccessApplied = true
 	}
 
 	// The renewal write and the tag write share writeDeadline with the other

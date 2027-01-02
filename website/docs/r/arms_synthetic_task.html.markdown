@@ -251,7 +251,7 @@ The available_assertions supports the following:
 * `expect` - (Required, String) Expected value.
 * `operator` - (Required, String) Condition: gt: greater than; gte: greater than or equal to; lt: less than; te: less than or equal to; eq: equal to; neq: not equal to; ctn: contains; nctn: does not contain; exist: exists; `n_exist`: does not exist; belong: belongs to; `reg_match`: regular matching.
 * `target` - (Optional, String) Check the target. If the target is HttpResCode, HttpResBody, or httpressetime, you do not need to specify the target. If the target is HttpResHead, you need to specify the key in the header. If the target is HttpResHead, you need to use jsonPath.
-* `type` - (Required, String) Assertion type, including: httpresead, httpresead, HttpResBody, HttpResBodyJson, httpressetime, IcmpPackLoss (packet loss rate), IcmpPackMaxLatency (maximum packet delay ms), icmppackwebscreen, fmppackavglatency (average delay rendering), TraceRouteHops (number of hops), dnsarecname, websiteOnload (full load time), see the supplement below for specific use.
+* `type` - (Required, String) Assertion type. Supported values include: httpresead, httpresead, HttpResBody, HttpResBodyJson, httpressetime, IcmpPackLoss (packet loss rate), IcmpPackMaxLatency (maximum packet delay ms), icmppackwebscreen, fmppackavglatency (average delay rendering), TraceRouteHops (number of hops), dnsarecname, websiteOnload (full load time), see the supplement below for specific use.
 
 ---
 
@@ -471,7 +471,7 @@ The monitor_conf-website supports the following:
 The monitor_conf-api_http-request_body supports the following:
 
 * `content` - (Optional, String) The request body content, in JSON string format. When the type is text/plain,application/json,application/xml,text/html, the content can be converted to a JSON string.
-* `type` - (Optional, String) The request body type. Supported parameters include text/plain, application/json, application/x-www-form-urlencoded, multipart/form-data, application/xml, and text/html.
+* `type` - (Optional, String) The request body type. Supported values include text/plain, application/json, application/x-www-form-urlencoded, multipart/form-data, application/xml, and text/html.
 
 ---
 

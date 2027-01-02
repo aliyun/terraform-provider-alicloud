@@ -2,16 +2,22 @@
 package threatdetection
 
 import (
+	"context"
 	"fmt"
 	"log"
+	"math"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func resourceAliCloudThreatDetectionCycleTask() *schema.Resource {
@@ -21,7 +27,22 @@ func resourceAliCloudThreatDetectionCycleTask() *schema.Resource {
 		Update: resourceAliCloudThreatDetectionCycleTaskUpdate,
 		Delete: resourceAliCloudThreatDetectionCycleTaskDelete,
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			StateContext: func(ctx context.Context, d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
+				parts := strings.SplitN(d.Id(), ":", 2)
+				if len(parts) == 2 {
+					if parts[0] == "" {
+						return nil, fmt.Errorf("invalid import id %q: missing resource id", d.Id())
+					}
+					if _, errs := validation.All(validation.StringIsNotEmpty, validators.ValidateNullableIntBetween(1, math.MaxInt64))(parts[1], "resource_directory_account_id"); len(errs) > 0 {
+						return nil, fmt.Errorf("invalid import id %q: %v", d.Id(), errs[0])
+					}
+					d.SetId(parts[0])
+					if err := d.Set("resource_directory_account_id", parts[1]); err != nil {
+						return nil, err
+					}
+				}
+				return []*schema.ResourceData{d}, nil
+			},
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
@@ -48,6 +69,12 @@ func resourceAliCloudThreatDetectionCycleTask() *schema.Resource {
 			"period_unit": {
 				Type:     schema.TypeString,
 				Required: true,
+			},
+			"resource_directory_account_id": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.All(validation.StringIsNotEmpty, validators.ValidateNullableIntBetween(1, math.MaxInt64)),
 			},
 			"source": {
 				Type:     schema.TypeString,
@@ -100,6 +127,13 @@ func resourceAliCloudThreatDetectionCycleTaskCreate(d *schema.ResourceData, meta
 	request["Enable"] = d.Get("enable")
 	request["IntervalPeriod"] = d.Get("interval_period")
 	request["TaskName"] = d.Get("task_name")
+	accountId, hasAccountId, err := cycleTaskResourceDirectoryAccountID(d)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if hasAccountId {
+		request["ResourceDirectoryAccountId"] = accountId
+	}
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Sas", "2018-12-03", action, query, request, true)
@@ -123,11 +157,29 @@ func resourceAliCloudThreatDetectionCycleTaskCreate(d *schema.ResourceData, meta
 	return resourceAliCloudThreatDetectionCycleTaskRead(d, meta)
 }
 
+func cycleTaskResourceDirectoryAccountID(d *schema.ResourceData) (int64, bool, error) {
+	value, ok := d.GetOk("resource_directory_account_id")
+	if !ok {
+		return 0, false, nil
+	}
+	accountId, err := strconv.ParseInt(value.(string), 10, 64)
+	if err != nil {
+		return 0, false, err
+	}
+	return accountId, true, nil
+}
+
 func resourceAliCloudThreatDetectionCycleTaskRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*client.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
-	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionCycleTask(d.Id())
+	var objectRaw map[string]interface{}
+	var err error
+	if accountIdValue, ok := d.GetOk("resource_directory_account_id"); ok {
+		objectRaw, err = threatDetectionServiceV2.DescribeThreatDetectionCycleTask(d.Id(), accountIdValue.(string))
+	} else {
+		objectRaw, err = threatDetectionServiceV2.DescribeThreatDetectionCycleTask(d.Id())
+	}
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_threat_detection_cycle_task DescribeThreatDetectionCycleTask Failed!!! %s", err)
@@ -162,6 +214,13 @@ func resourceAliCloudThreatDetectionCycleTaskUpdate(d *schema.ResourceData, meta
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["ConfigId"] = d.Id()
+	accountId, hasAccountId, err := cycleTaskResourceDirectoryAccountID(d)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if hasAccountId {
+		request["ResourceDirectoryAccountId"] = accountId
+	}
 
 	if d.HasChange("period_unit") {
 		update = true
@@ -224,6 +283,13 @@ func resourceAliCloudThreatDetectionCycleTaskDelete(d *schema.ResourceData, meta
 	var err error
 	request = make(map[string]interface{})
 	request["ConfigId"] = d.Id()
+	accountId, hasAccountId, err := cycleTaskResourceDirectoryAccountID(d)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if hasAccountId {
+		request["ResourceDirectoryAccountId"] = accountId
+	}
 
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {

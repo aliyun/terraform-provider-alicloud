@@ -171,6 +171,203 @@ func TestAccAliCloudCenTransitRouterRouteTable_basic1(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudCenTransitRouterRouteTable_basic2(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_cen_transit_router_route_table.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterRouteTableMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cen.NewCbnService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeCenTransitRouterRouteTable")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%scentransitrouterroutetable%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenTransitRouterRouteTableBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.CenTRSupportRegions)
+		},
+
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"transit_router_id":                      "${alicloud_cen_transit_router.default.transit_router_id}",
+					"transit_router_route_table_name":        name,
+					"transit_router_route_table_description": "description",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"transit_router_id":                       acctest.CHECKSET,
+						"transit_router_route_table_name":         name,
+						"transit_router_route_table_description":  "description",
+						"route_table_options.#":                   "1",
+						"route_table_options.0.multi_region_ecmp": "disable",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"route_table_options": []map[string]interface{}{
+						{
+							"multi_region_ecmp": "enable",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"route_table_options.#":                   "1",
+						"route_table_options.0.multi_region_ecmp": "enable",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"route_table_options": []map[string]interface{}{
+						{
+							"multi_region_ecmp": "disable",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"route_table_options.#":                   "1",
+						"route_table_options.0.multi_region_ecmp": "disable",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudCenTransitRouterRouteTable_basic3(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_cen_transit_router_route_table.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudCenTransitRouterRouteTableMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cen.NewCbnService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeCenTransitRouterRouteTable")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%scentransitrouterroutetable%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudCenTransitRouterRouteTableBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, config.CenTRSupportRegions)
+		},
+
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"transit_router_id":                      "${alicloud_cen_transit_router.default.transit_router_id}",
+					"transit_router_route_table_name":        name,
+					"transit_router_route_table_description": "description",
+					"route_table_options": []map[string]interface{}{
+						{
+							"multi_region_ecmp": "enable",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"transit_router_id":                       acctest.CHECKSET,
+						"transit_router_route_table_name":         name,
+						"transit_router_route_table_description":  "description",
+						"route_table_options.#":                   "1",
+						"route_table_options.0.multi_region_ecmp": "enable",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"route_table_options": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"route_table_options.#":                   "1",
+						"route_table_options.0.multi_region_ecmp": "enable",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"transit_router_route_table_description": "description-updated",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"transit_router_route_table_description":  "description-updated",
+						"route_table_options.#":                   "1",
+						"route_table_options.0.multi_region_ecmp": "enable",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"route_table_options": []map[string]interface{}{
+						{
+							"multi_region_ecmp": "disable",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"route_table_options.#":                   "1",
+						"route_table_options.0.multi_region_ecmp": "disable",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+		},
+	})
+}
+
 var AlicloudCenTransitRouterRouteTableMap = map[string]string{
 	"dry_run":                                acctest.NOSET,
 	"status":                                 acctest.CHECKSET,

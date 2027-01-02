@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -263,6 +264,27 @@ func TestUnitAliCloudApigPolicyAttachmentMatchesPlan(t *testing.T) {
 		t.Errorf("policyAttachmentMatchesPlan(wildcard entry, wildcard plan) = false, want true")
 	}
 
+	// An omitted environment_id leaves the mount scope to the server, which
+	// reports an environment-independent mount as "*": that entry is what
+	// the corresponding create produces and matches, while a concrete
+	// environment entry cannot be the attachment the omitted plan creates.
+	for _, omitted := range []types.String{types.StringNull(), types.StringUnknown()} {
+		omittedPlan := *plan
+		omittedPlan.EnvironmentId = omitted
+		if !policyAttachmentMatchesPlan(wildcardEntry, &omittedPlan) {
+			t.Errorf("policyAttachmentMatchesPlan(wildcard entry, omitted plan %v) = false, want true", omitted)
+		}
+		concreteEntry := map[string]interface{}{
+			"gatewayId":          "gw-test",
+			"environmentId":      "env-test",
+			"attachResourceId":   "api-test",
+			"attachResourceType": "HttpApi",
+		}
+		if policyAttachmentMatchesPlan(concreteEntry, &omittedPlan) {
+			t.Errorf("policyAttachmentMatchesPlan(concrete entry, omitted plan %v) = true, want false", omitted)
+		}
+	}
+
 	// The plan value is validated to carry no comma, so a comma-joined value
 	// reaching the comparison could only originate from a state an older
 	// revision recorded. It is one opaque resource id no entry covers — not
@@ -292,10 +314,11 @@ func TestUnitAliCloudApigPolicyAttachmentMatchesPlan(t *testing.T) {
 
 // TestUnitAliCloudApigPolicyAttachmentWildcardReadback covers the Create
 // read-back guard for attachments whose GetPolicyAttachment read-back
-// reports the environment-independent environmentId "*" while the plan
-// declared a concrete environment. Recording such an attachment diverges
-// from the plan or from the server, so Create must fail explicitly instead
-// of writing an inconsistent state.
+// reports the environment-independent environmentId "*". A plan that
+// declared a concrete environment diverges from the server on either side,
+// so Create must fail explicitly; a plan that omitted environment_id
+// accepts the server-assigned mount, as does a plan that itself declares the
+// wildcard.
 func TestUnitAliCloudApigPolicyAttachmentWildcardReadback(t *testing.T) {
 	testCases := []struct {
 		name                string
@@ -305,6 +328,7 @@ func TestUnitAliCloudApigPolicyAttachmentWildcardReadback(t *testing.T) {
 	}{
 		{"wildcard read-back for a concrete plan names the divergence", "*", "env-test", true},
 		{"wildcard read-back for a wildcard plan", "*", "*", false},
+		{"wildcard read-back for an omitted plan environment is accepted", "*", "", false},
 		{"concrete read-back confirms the declared environment", "env-test", "env-test", false},
 		{"concrete read-back for a different environment", "env-other", "env-test", false},
 		{"empty read-back", "", "env-test", false},
@@ -716,6 +740,15 @@ func TestUnitAliCloudApigPolicyAttachmentUnresolvedLookupNote(t *testing.T) {
 			wantSubstr: "covering a different set of resources",
 		},
 		{
+			name: "environment-scoped entry renders the attachment id and its environment",
+			lookup: policyAttachmentConflict{
+				environmentScoped:            true,
+				environmentScopedId:          "pr-4",
+				environmentScopedEnvironment: "env-x",
+			},
+			wantSubstr: "scoped to environment \"env-x\", and this plan omits environment_id",
+		},
+		{
 			name:       "no matching entry reports the generic note",
 			lookup:     policyAttachmentConflict{},
 			wantSubstr: "no attachment covering exactly the declared attach point",
@@ -872,6 +905,23 @@ func TestUnitAliCloudApigPolicyAttachmentResolveConflict(t *testing.T) {
 			},
 			createResponseLost: true,
 			wantErrSubstr:      "covers a different set of resources",
+		},
+		{
+			name: "environment-scoped conflict renders the attachment id, its environment and the import recovery path",
+			lookup: policyAttachmentConflict{
+				environmentScoped:            true,
+				environmentScopedId:          "pr-4",
+				environmentScopedEnvironment: "env-x",
+			},
+			wantErrSubstr: "scoped to environment \"env-x\"",
+		},
+		{
+			name: "environment-scoped conflict without a reported id keeps a usable recovery path",
+			lookup: policyAttachmentConflict{
+				environmentScoped:            true,
+				environmentScopedEnvironment: "env-x",
+			},
+			wantErrSubstr: "import it once its id is known",
 		},
 		{
 			name:          "unresolved conflict reports the full attach point",
@@ -1310,5 +1360,279 @@ func TestUnitAliCloudApigPolicyAttachmentCreateInTimeLostResponseControl(t *test
 	}
 	if !strings.Contains(detail, "calling ListPolicies withAttachments failed") {
 		t.Fatalf("the lookup against the unreachable endpoint must fail into the note, got detail: %s", detail)
+	}
+}
+
+// TestUnitAliCloudApigPolicyAttachmentResetEnvironmentForReplacement pins the
+// replacement reset: an omitted environment_id is carried over from the prior
+// state by UseStateForUnknown, so when another RequiresReplace attribute
+// changes the replacement plan must send it back to unknown; Create then
+// omits environmentId and the server assigns the new mount scope. A
+// timeouts-only update keeps the recorded value, and a configured
+// environment_id is never touched.
+func TestUnitAliCloudApigPolicyAttachmentResetEnvironmentForReplacement(t *testing.T) {
+	omittedConfig := policyAttachmentResourceModel{
+		PolicyId:           types.StringValue("policy-old"),
+		GatewayId:          types.StringValue("gw-1"),
+		EnvironmentId:      types.StringNull(),
+		AttachResourceId:   types.StringValue("gw-1"),
+		AttachResourceType: types.StringValue("Gateway"),
+	}
+	state := policyAttachmentResourceModel{
+		PolicyId:           types.StringValue("policy-old"),
+		GatewayId:          types.StringValue("gw-1"),
+		EnvironmentId:      types.StringValue("*"),
+		AttachResourceId:   types.StringValue("gw-1"),
+		AttachResourceType: types.StringValue("Gateway"),
+	}
+	planFromState := state
+
+	testCases := []struct {
+		name        string
+		config      policyAttachmentResourceModel
+		plan        policyAttachmentResourceModel
+		state       policyAttachmentResourceModel
+		wantChanged bool
+		wantEnv     types.String
+	}{
+		{
+			name:    "timeouts-only update keeps the recorded environment",
+			config:  omittedConfig,
+			plan:    planFromState,
+			state:   state,
+			wantEnv: types.StringValue("*"),
+		},
+		{
+			name: "policy replacement resets an omitted environment",
+			config: func() policyAttachmentResourceModel {
+				config := omittedConfig
+				config.PolicyId = types.StringValue("policy-new")
+				return config
+			}(),
+			plan: func() policyAttachmentResourceModel {
+				plan := planFromState
+				plan.PolicyId = types.StringValue("policy-new")
+				return plan
+			}(),
+			state:       state,
+			wantChanged: true,
+			wantEnv:     types.StringUnknown(),
+		},
+		{
+			name: "gateway replacement resets an omitted environment",
+			config: func() policyAttachmentResourceModel {
+				config := omittedConfig
+				config.GatewayId = types.StringValue("gw-2")
+				config.AttachResourceId = types.StringValue("gw-2")
+				return config
+			}(),
+			plan: func() policyAttachmentResourceModel {
+				plan := planFromState
+				plan.GatewayId = types.StringValue("gw-2")
+				plan.AttachResourceId = types.StringValue("gw-2")
+				return plan
+			}(),
+			state:       state,
+			wantChanged: true,
+			wantEnv:     types.StringUnknown(),
+		},
+		{
+			name: "attach resource type replacement resets an omitted environment",
+			config: func() policyAttachmentResourceModel {
+				config := omittedConfig
+				config.AttachResourceType = types.StringValue("HttpApi")
+				return config
+			}(),
+			plan: func() policyAttachmentResourceModel {
+				plan := planFromState
+				plan.AttachResourceType = types.StringValue("HttpApi")
+				return plan
+			}(),
+			state:       state,
+			wantChanged: true,
+			wantEnv:     types.StringUnknown(),
+		},
+		{
+			name: "configured environment is kept on replacement",
+			config: func() policyAttachmentResourceModel {
+				config := omittedConfig
+				config.EnvironmentId = types.StringValue("env-1")
+				config.PolicyId = types.StringValue("policy-new")
+				return config
+			}(),
+			plan: func() policyAttachmentResourceModel {
+				plan := planFromState
+				plan.EnvironmentId = types.StringValue("env-1")
+				plan.PolicyId = types.StringValue("policy-new")
+				return plan
+			}(),
+			state:   state,
+			wantEnv: types.StringValue("env-1"),
+		},
+		{
+			name: "configured environment change is kept",
+			config: func() policyAttachmentResourceModel {
+				config := omittedConfig
+				config.EnvironmentId = types.StringValue("env-2")
+				return config
+			}(),
+			plan: func() policyAttachmentResourceModel {
+				plan := planFromState
+				plan.EnvironmentId = types.StringValue("env-2")
+				return plan
+			}(),
+			state:   state,
+			wantEnv: types.StringValue("env-2"),
+		},
+		{
+			name: "upstream attribute planned unknown triggers the reset",
+			config: func() policyAttachmentResourceModel {
+				config := omittedConfig
+				config.GatewayId = types.StringUnknown()
+				return config
+			}(),
+			plan: func() policyAttachmentResourceModel {
+				plan := planFromState
+				plan.GatewayId = types.StringUnknown()
+				return plan
+			}(),
+			state:       state,
+			wantChanged: true,
+			wantEnv:     types.StringUnknown(),
+		},
+		{
+			name:   "unknown environment with null configuration is not a change",
+			config: omittedConfig,
+			plan: func() policyAttachmentResourceModel {
+				plan := planFromState
+				plan.EnvironmentId = types.StringUnknown()
+				return plan
+			}(),
+			state: func() policyAttachmentResourceModel {
+				state := state
+				state.EnvironmentId = types.StringNull()
+				return state
+			}(),
+			wantChanged: false,
+			wantEnv:     types.StringUnknown(),
+		},
+		{
+			name: "policy replacement with a null prior environment resets it",
+			config: func() policyAttachmentResourceModel {
+				config := omittedConfig
+				config.PolicyId = types.StringValue("policy-new")
+				return config
+			}(),
+			plan: func() policyAttachmentResourceModel {
+				plan := planFromState
+				plan.PolicyId = types.StringValue("policy-new")
+				plan.EnvironmentId = types.StringUnknown()
+				return plan
+			}(),
+			state: func() policyAttachmentResourceModel {
+				state := state
+				state.EnvironmentId = types.StringNull()
+				return state
+			}(),
+			wantChanged: true,
+			wantEnv:     types.StringUnknown(),
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, changed := policyAttachmentResetEnvironmentForReplacement(tc.config, tc.plan, tc.state)
+			if changed != tc.wantChanged {
+				t.Fatalf("changed = %v, want %v", changed, tc.wantChanged)
+			}
+			if !got.EnvironmentId.Equal(tc.wantEnv) {
+				t.Fatalf("environment_id = %v, want %v", got.EnvironmentId, tc.wantEnv)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudApigPolicyAttachmentAttachResourceTypeOpenValues(t *testing.T) {
+	r := &policyAttachmentResource{}
+	var schemaResp fwresource.SchemaResponse
+	r.Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+	typeAttr, ok := schemaResp.Schema.Attributes["attach_resource_type"].(fwschema.StringAttribute)
+	if !ok {
+		t.Fatalf("attach_resource_type attribute is %T, want fwschema.StringAttribute", schemaResp.Schema.Attributes["attach_resource_type"])
+	}
+	acceptedValues := []string{
+		"AgentApi", "GatewayServicePort",
+		"Domain", "Gateway", "GatewayRoute", "GatewayService", "HttpApi",
+		"Operation", "Route", "Service", "ServicePort", "LLMApi",
+	}
+	for _, value := range acceptedValues {
+		resp := &validator.StringResponse{}
+		for _, v := range typeAttr.Validators {
+			v.ValidateString(context.Background(), validator.StringRequest{
+				Path:        path.Root("attach_resource_type"),
+				ConfigValue: types.StringValue(value),
+			}, resp)
+		}
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("attach_resource_type %q must pass schema validation, got: %v", value, resp.Diagnostics)
+		}
+	}
+
+	objType, ok := schemaResp.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("schema type is %T, want tftypes.Object", schemaResp.Schema.Type())
+	}
+	objectValue := func(attachResourceType string) tftypes.Value {
+		values := make(map[string]tftypes.Value, len(objType.AttributeTypes))
+		for name, attrType := range objType.AttributeTypes {
+			values[name] = tftypes.NewValue(attrType, nil)
+		}
+		values["id"] = tftypes.NewValue(tftypes.String, "pr-agent-api")
+		values["policy_id"] = tftypes.NewValue(tftypes.String, "policy-unit")
+		values["gateway_id"] = tftypes.NewValue(tftypes.String, "gw-unit")
+		values["environment_id"] = tftypes.NewValue(tftypes.String, "env-unit")
+		values["attach_resource_id"] = tftypes.NewValue(tftypes.String, "api-unit")
+		values["attach_resource_type"] = tftypes.NewValue(tftypes.String, attachResourceType)
+		values["config"] = tftypes.NewValue(tftypes.String, "{}")
+		timeoutsType, ok := objType.AttributeTypes["timeouts"].(tftypes.Object)
+		if !ok {
+			t.Fatalf("timeouts attribute type is %T, want tftypes.Object", objType.AttributeTypes["timeouts"])
+		}
+		values["timeouts"] = tftypes.NewValue(timeoutsType, map[string]tftypes.Value{
+			"create": tftypes.NewValue(tftypes.String, nil),
+			"delete": tftypes.NewValue(tftypes.String, nil),
+		})
+		return tftypes.NewValue(objType, values)
+	}
+
+	planResp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: schemaResp.Schema, Raw: objectValue("AgentApi")}}
+	r.ModifyPlan(context.Background(), fwresource.ModifyPlanRequest{
+		Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: objectValue("AgentApi")},
+		Plan:   tfsdk.Plan{Schema: schemaResp.Schema, Raw: objectValue("AgentApi")},
+		State:  tfsdk.State{Schema: schemaResp.Schema, Raw: objectValue("AgentApi")},
+	}, planResp)
+	if planResp.Diagnostics.HasError() {
+		t.Fatalf("planning an existing attachment with attach_resource_type %q: %v", "AgentApi", planResp.Diagnostics)
+	}
+	var planned policyAttachmentResourceModel
+	if diags := planResp.Plan.Get(context.Background(), &planned); diags.HasError() {
+		t.Fatalf("reading the plan: %v", diags)
+	}
+	if planned.AttachResourceType.ValueString() != "AgentApi" {
+		t.Fatalf("planned attach_resource_type = %q, want %q", planned.AttachResourceType.ValueString(), "AgentApi")
+	}
+
+	nullObject := tftypes.NewValue(objType, nil)
+	destroyResp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: schemaResp.Schema, Raw: nullObject}}
+	r.ModifyPlan(context.Background(), fwresource.ModifyPlanRequest{
+		Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: nullObject},
+		Plan:   tfsdk.Plan{Schema: schemaResp.Schema, Raw: nullObject},
+		State:  tfsdk.State{Schema: schemaResp.Schema, Raw: objectValue("AgentApi")},
+	}, destroyResp)
+	if destroyResp.Diagnostics.HasError() {
+		t.Fatalf("destroy plan for attach_resource_type %q: %v", "AgentApi", destroyResp.Diagnostics)
 	}
 }

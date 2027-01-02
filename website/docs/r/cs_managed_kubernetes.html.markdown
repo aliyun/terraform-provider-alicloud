@@ -461,7 +461,7 @@ Global params
   - During security group updates, the cluster control plane and managed components (e.g., terway-controlplane) will restart briefly. Perform this operation during off-peak hours.
   - After updating the control plane security group, the Elastic Network Interfaces (ENIs) used by the control plane and managed components will automatically join the new security group.
 * `is_enterprise_security_group` - (Optional, Computed, Bool, Available since v1.91.0) Enable to create advanced security group. default: `false`. Only works for **Create** Operation. See [Advanced security group](https://www.alibabacloud.com/help/doc-detail/120621.htm). It conflicts with `security_group_id`.
-* `proxy_mode` - (Optional, ForceNew, String) kube-proxy proxy mode. Default: `ipvs`. Options: `iptables`, `ipvs`, `nftables`.
+* `proxy_mode` - (Optional, ForceNew, String) kube-proxy proxy mode. Defaults to `ipvs`. Options: `iptables`, `ipvs`, `nftables`.
   - `iptables`: A mature and stable kube-proxy mode. Kubernetes Service discovery and load balancing use iptables rules. Performance is moderate and scales poorly with large numbers of Services. Suitable for clusters with few Services.
   - `ipvs`: A high-performance kube-proxy mode. Kubernetes Service discovery and load balancing use the Linux IPVS module. Suitable for clusters with many Services requiring high-performance load balancing.
   - `nftables`: A next-generation kube-proxy mode based on Linux nftables for Service discovery and load balancing. It is a modern replacement for iptables, offering better network performance, rule update efficiency, and scalability for large Service counts.
@@ -653,7 +653,7 @@ for example:
 The following arguments are supported in the `addons` configuration block:
 
 * `name` - (Optional, String) This parameter specifies the name of the component.
-* `config` - (Optional, String) If this parameter is left empty, no configurations are required. For more config information, see [`cs_kubernetes_addon_metadata`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_kubernetes_addon_metadata).
+* `config` - (Optional, String) If this parameter is left empty, no configurations are required. For more details, see [`cs_kubernetes_addon_metadata`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_kubernetes_addon_metadata).
 * `version` - (Optional, String) It specifies the version of the component.
 * `disabled` - (Optional, Bool) It specifies whether to disable automatic installation.
 

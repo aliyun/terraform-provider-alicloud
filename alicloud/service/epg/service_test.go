@@ -3,6 +3,7 @@ package epg
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -177,7 +178,7 @@ func TestUnitEpgListAllPagination(t *testing.T) {
 				epgUnitWriteJSON(t, w, map[string]interface{}{"EgressProxyRuleGroups": []interface{}{}})
 			}
 		})
-		items, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", newRequest())
+		items, _, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", newRequest())
 		if err != nil {
 			t.Fatalf("listAll: %v", err)
 		}
@@ -211,7 +212,7 @@ func TestUnitEpgListAllPagination(t *testing.T) {
 				epgUnitWriteJSON(t, w, map[string]interface{}{"EgressProxyRuleGroups": []interface{}{}})
 			}
 		})
-		items, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", newRequest())
+		items, _, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", newRequest())
 		if err != nil {
 			t.Fatalf("listAll: %v", err)
 		}
@@ -233,7 +234,7 @@ func TestUnitEpgListAllPagination(t *testing.T) {
 				"EgressProxyRuleGroups": []interface{}{},
 			})
 		})
-		_, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", newRequest())
+		_, _, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", newRequest())
 		if err == nil || !strings.Contains(err.Error(), "repeated NextToken") {
 			t.Fatalf("listAll error = %v, want repeated NextToken error", err)
 		}
@@ -252,7 +253,7 @@ func TestUnitEpgListAllPagination(t *testing.T) {
 				"EgressProxyRuleGroups": []interface{}{},
 			})
 		})
-		_, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", newRequest())
+		_, _, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", newRequest())
 		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("page limit %d reached", listMaxPages)) {
 			t.Fatalf("listAll error = %v, want page limit error", err)
 		}
@@ -483,5 +484,161 @@ func TestUnitEpgSharedNotFoundSurvivesEarlierUnknown(t *testing.T) {
 	}
 	if calls != 2 {
 		t.Fatalf("read calls = %d, want two", calls)
+	}
+}
+
+func TestUnitEpgListAllTotalCountGuard(t *testing.T) {
+	const listAction = "ListEgressProxyRuleGroups"
+	response := func(totalCount int) map[string]interface{} {
+		return map[string]interface{}{
+			"TotalCount":            totalCount,
+			"EgressProxyRuleGroups": []interface{}{map[string]interface{}{"EgressProxyRuleGroupId": "eprg-1"}},
+		}
+	}
+	t.Run("total_count_mismatch_warns_without_failing", func(t *testing.T) {
+		cli := epgUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+			epgUnitForm(t, r)
+			epgUnitWriteJSON(t, w, response(3))
+		})
+		items, warning, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", map[string]interface{}{})
+		if err != nil {
+			t.Fatalf("listAll must not fail on TotalCount drift: %v", err)
+		}
+		if len(items) != 1 {
+			t.Fatalf("listAll items = %d, want the delivered item", len(items))
+		}
+		if !strings.Contains(warning, "TotalCount is 3") || !strings.Contains(warning, "may be incomplete") {
+			t.Fatalf("listAll warning = %q, want a non-fatal completeness notice", warning)
+		}
+	})
+	t.Run("total_count_match_has_no_warning", func(t *testing.T) {
+		cli := epgUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+			epgUnitForm(t, r)
+			epgUnitWriteJSON(t, w, response(1))
+		})
+		items, warning, err := listAll(context.Background(), cli, egressProxyRuleGroupsDataSourceTypeName, listAction, "EgressProxyRuleGroups", map[string]interface{}{})
+		if err != nil {
+			t.Fatalf("listAll: %v", err)
+		}
+		if len(items) != 1 {
+			t.Fatalf("listAll items = %d, want 1", len(items))
+		}
+		if warning != "" {
+			t.Fatalf("listAll warning = %q, want none when TotalCount matches", warning)
+		}
+	})
+}
+
+func TestUnitEpgGatewayCreateReplayKeepsPriorUnknownState(t *testing.T) {
+	cases := []struct {
+		name   string
+		second error
+	}{
+		{
+			name:   "rejected response after unknown outcome",
+			second: fmt.Errorf("%w: status 400: undecodable response", tfclient.ErrRpcRejectedResponse),
+		},
+		{
+			name:   "not sent after unknown outcome",
+			second: fmt.Errorf("%w: %v", tfclient.ErrRpcRequestNotSent, context.Canceled),
+		},
+		{
+			name:   "explicit quota rejection after unknown outcome",
+			second: &tea.SDKError{Code: tea.String("QuotaExceeded.GatewayNum"), Message: tea.String("code: 400, quota exceeded"), StatusCode: tea.Int(400)},
+		},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			originalRPC := rpcPostWithContext
+			t.Cleanup(func() { rpcPostWithContext = originalRPC })
+			calls := 0
+			rpcPostWithContext = func(_ context.Context, _ *tfclient.AliyunClient, _, _, _ string, _, _ map[string]interface{}) (map[string]interface{}, error) {
+				calls++
+				if calls == 1 {
+					return nil, &tea.SDKError{Code: tea.String("InternalError"), Message: tea.String("temporary server error"), StatusCode: tea.Int(500)}
+				}
+				return nil, tt.second
+			}
+			_, _, err := egressProxyGatewayCreateWithReplay(context.Background(), nil, map[string]interface{}{"ClientToken": "token-unit"})
+			if err == nil || !epgCreateErrorIs(err, errRequestOutcomeUnknown) {
+				t.Fatalf("error = %v, want an unknown-outcome error after a prior unknown attempt", err)
+			}
+			if calls != 2 {
+				t.Fatalf("CreateEgressProxyGateway calls = %d, want 2", calls)
+			}
+		})
+	}
+}
+
+func TestUnitEpgGatewayCreateReplayNotSentBeforeAnyAttemptStaysDefinitive(t *testing.T) {
+	originalRPC := rpcPostWithContext
+	t.Cleanup(func() { rpcPostWithContext = originalRPC })
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	calls := 0
+	rpcPostWithContext = func(_ context.Context, _ *tfclient.AliyunClient, _, _, _ string, _, _ map[string]interface{}) (map[string]interface{}, error) {
+		calls++
+		cancel()
+		return nil, fmt.Errorf("%w: %w", tfclient.ErrRpcRequestNotSent, context.Canceled)
+	}
+	_, _, err := egressProxyGatewayCreateWithReplay(ctx, nil, map[string]interface{}{"ClientToken": "token-unit"})
+	if err == nil || !epgCreateErrorIs(err, tfclient.ErrRpcRequestNotSent) {
+		t.Fatalf("error = %v, want the definitive not-sent error", err)
+	}
+	if epgCreateOutcomeUnknown(err) {
+		t.Fatalf("error %v must not be classified as an unknown outcome when no request was sent", err)
+	}
+	if calls != 1 {
+		t.Fatalf("CreateEgressProxyGateway calls = %d, want 1", calls)
+	}
+}
+
+func TestUnitEpgGatewayCreateReplayStartWindowAfterUnknownStaysAmbiguous(t *testing.T) {
+	originalRetry := retryWithPolicy
+	originalRPC := rpcPostWithContext
+	t.Cleanup(func() { retryWithPolicy = originalRetry; rpcPostWithContext = originalRPC })
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	retryWithPolicy = func(_ context.Context, _ time.Duration, _ helper.RetryPolicy, call func() (map[string]interface{}, error)) (map[string]interface{}, error) {
+		if _, err := call(); err == nil {
+			t.Fatal("the first attempt must fail")
+		}
+		cancel()
+		return call()
+	}
+	calls := 0
+	rpcPostWithContext = func(_ context.Context, _ *tfclient.AliyunClient, _, _, _ string, _, _ map[string]interface{}) (map[string]interface{}, error) {
+		calls++
+		return nil, &tea.SDKError{Code: tea.String("InternalError"), Message: tea.String("temporary server error"), StatusCode: tea.Int(500)}
+	}
+	_, _, err := egressProxyGatewayCreateWithReplay(ctx, nil, map[string]interface{}{"ClientToken": "token-unit"})
+	if err == nil || !epgCreateErrorIs(err, errRequestOutcomeUnknown) {
+		t.Fatalf("error = %v, want an unknown-outcome error when the context ends before the replay starts", err)
+	}
+	if calls != 1 {
+		t.Fatalf("CreateEgressProxyGateway calls = %d, want 1 (the second start must not send a request)", calls)
+	}
+}
+
+func TestUnitEpgRPCPostPreCancelIsNotSent(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	response, err := rpcPost(ctx, nil, egressProxyConfigurationRuleGroupAttachmentTypeName, "AttachEgressProxyRuleGroupsToConfiguration", map[string]interface{}{}, true)
+	if response != nil {
+		t.Fatalf("response = %v, want nil", response)
+	}
+	cause := err
+	for {
+		complex, ok := cause.(*errs.ComplexError)
+		if !ok || complex.Cause == nil {
+			break
+		}
+		cause = complex.Cause
+	}
+	if !errors.Is(cause, tfclient.ErrRpcRequestNotSent) || !errors.Is(cause, context.Canceled) {
+		t.Fatalf("error = %v, want ErrRpcRequestNotSent wrapping context.Canceled", err)
+	}
+	if tfclient.RpcWriteOutcomeUnknown(ctx, err) {
+		t.Fatalf("pre-send cancellation must not be classified as an unknown write: %v", err)
 	}
 }

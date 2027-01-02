@@ -70,7 +70,7 @@ The following arguments are supported:
 * `db_cluster_category` - (Required, String) The db cluster category. Valid values: `Basic`, `Cluster`, `MixedStorage`.
 * `db_cluster_class` - (Deprecated since v1.121.2, String) It duplicates with attribute `db_node_class` and is deprecated from 1.121.2.
 * `db_cluster_version` - (Optional, ForceNew, String) The db cluster version. Defaults to `3.0`. Valid values: `3.0`.
-* `db_node_class` - (Optional, Computed, String) The db node class. For more information, see [DBClusterClass](https://help.aliyun.com/document_detail/190519.html)
+* `db_node_class` - (Optional, Computed, String) The db node class. For more details, see [DBClusterClass](https://help.aliyun.com/document_detail/190519.html)
 * `db_node_count` - (Optional, Computed, Int) The db node count.
 * `db_node_storage` - (Optional, Computed, Int) The db node storage.
 * `description` - (Optional, Computed, String) The description of DBCluster.

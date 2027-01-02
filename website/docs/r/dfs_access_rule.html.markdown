@@ -53,7 +53,7 @@ The following arguments are supported:
 * `access_group_id` - (Required, ForceNew, String) Permission group resource ID. You must specify the permission group ID when creating a permission rule.
 * `description` - (Optional, String) Permission rule description.  No more than 32 characters in length.
 * `network_segment` - (Required, ForceNew, String) The IP address or network segment of the authorized object.
-* `priority` - (Required, Int) Permission rule priority. When the same authorization object matches multiple rules, the high-priority rule takes effect. Value range: 1~100,1 is the highest priority.
+* `priority` - (Required, Int) Permission rule priority. When the same authorization object matches multiple rules, the high-priority rule takes effect. Valid values: `1` to `100`. A value of `1` indicates the highest priority.
 * `rw_access_type` - (Required, String) The read and write permissions of the authorized object on the file system. Valid values: `RDWR` (readable and writable), `RDONLY` (Read only).
 
 ## Attributes Reference

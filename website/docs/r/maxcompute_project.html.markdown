@@ -80,7 +80,7 @@ The ip_white_list supports the following:
 
 The properties supports the following:
 
-* `allow_full_scan` - (Optional, Bool) Whether to allow full table scan. Default: `false`.
+* `allow_full_scan` - (Optional, Bool) Whether to allow full table scan. Defaults to `false`.
 * `enable_dr` - (Optional, Bool, Available since v1.253.0) Enable multi-AZ storage disaster tolerance. Valid values: `true`, `false`.
 * `enable_decimal2` - (Optional, Bool) Whether to turn on Decimal2.0.
 * `encryption` - (Optional, List) Storage encryption. For details, see [Storage Encryption](https://www.alibabacloud.com/help/en/maxcompute/security-and-compliance/storage-encryption)
@@ -124,9 +124,9 @@ The properties-encryption supports the following:
 
 The properties-table_lifecycle supports the following:
 
-* `type` - (Optional, Computed, String) Optional: When creating a table, the Lifecycle clause is optional. If the Lifecycle of the table is not set, the table is permanently valid.
-mandatory: the Lifecycle clause is required. You must set the Lifecycle of the table.
-inherit: If you do not set the lifecycle of the table when creating a table, the lifecycle of the table is the value of ODPS. table.lifecycle.value, and the ODPS. table.lifecycle.value attribute sets the lifecycle of the table.
+* `type` - (Optional, Computed, String) `optional`: When creating a table, the Lifecycle clause is optional. If the Lifecycle of the table is not set, the table is permanently valid.
+`mandatory`: the Lifecycle clause is required. You must set the Lifecycle of the table.
+`inherit`: If you do not set the lifecycle of the table when creating a table, the lifecycle of the table is the value of ODPS. table.lifecycle.value, and the ODPS. table.lifecycle.value attribute sets the lifecycle of the table.
 * `value` - (Optional, Computed, String) The value of the life cycle, in days. The value range is 1~37231, and the default value is 37231.
 
 ---
@@ -140,8 +140,8 @@ The security_properties supports the following:
 * `object_creator_has_access_permission` - (Optional, Bool) Sets whether to allow the creator of the object to have access to the object, I .e. sets the attribute. The default is the allowed state.
 * `object_creator_has_grant_permission` - (Optional, Bool) The ObjectCreatorHasGrantPermission attribute is set to allow the object creator to have the authorization permission on the object. The default is the allowed state.
 * `project_protection` - (Optional, List) Project protection See [`project_protection`](#security_properties-project_protection) below.
-* `using_acl` - (Optional, Bool) Set whether to use the [ACL permission control function](https://www.alibabacloud.com/help/en/maxcompute/user-guide/maxcompute-permissions), that is, set the CheckPermissionUsingACL attribute, which is in use by default.
-* `using_policy` - (Optional, Bool) Set whether to use the [Policy permission control function](https://www.alibabacloud.com/help/en/maxcompute/user-guide/policy-based-access-control-1), that is, set the CheckPermissionUsingACL attribute, which is in use by default.
+* `using_acl` - (Optional, Bool) Set whether to use the [ACL permission control function](https://www.alibabacloud.com/help/en/maxcompute/user-guide/maxcompute-permissions), that is, set the `CheckPermissionUsingACL` attribute, which is `true` by default.
+* `using_policy` - (Optional, Bool) Set whether to use the [Policy permission control function](https://www.alibabacloud.com/help/en/maxcompute/user-guide/policy-based-access-control-1), that is, set the `CheckPermissionUsingACL` attribute, which is `true` by default.
 
 ---
 
@@ -149,7 +149,7 @@ The security_properties supports the following:
 
 The security_properties-project_protection supports the following:
 
-* `exception_policy` - (Optional, String) Set [Exceptions or Trusted Items](https://www.alibabacloud.com/help/en/maxcompute/security-and-compliance/project-data-protection)
+* `exception_policy` - (Optional, String) Refer to [Exceptions or Trusted Items](https://www.alibabacloud.com/help/en/maxcompute/security-and-compliance/project-data-protection)
 * `protected` - (Optional, Bool) Whether enabled, value:(true/false)
 
 ## Attributes Reference

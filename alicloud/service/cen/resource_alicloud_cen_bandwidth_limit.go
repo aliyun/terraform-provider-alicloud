@@ -49,6 +49,14 @@ func resourceAlicloudCenBandwidthLimit() *schema.Resource {
 				Required:     true,
 				ValidateFunc: validation.IntAtLeast(1),
 			},
+			"local_region_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"opposite_region_id": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 		},
 	}
 }
@@ -91,6 +99,8 @@ func resourceAlicloudCenBandwidthLimitRead(d *schema.ResourceData, meta interfac
 	d.Set("region_ids", respRegionIds)
 	d.Set("instance_id", object.CenId)
 	d.Set("bandwidth_limit", object.BandwidthLimit)
+	d.Set("local_region_id", object.LocalRegionId)
+	d.Set("opposite_region_id", object.OppositeRegionId)
 
 	return nil
 }
@@ -179,16 +189,8 @@ func resourceAlicloudCenBandwidthLimitDelete(d *schema.ResourceData, meta interf
 		return errs.WrapError(err)
 	}
 
-	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
-		stateConf := helper.BuildStateConf([]string{"Active", "Modifying"}, []string{}, d.Timeout(schema.TimeoutDelete), 3*time.Second, cenService.CenBandwidthLimitStateRefreshFunc(d.Id(), []string{}))
-
-		_, err = stateConf.WaitForState()
-		if errs.IsExpectedErrors(err, []string{errs.ThrottlingUser}) {
-			return retry.RetryableError(err)
-		}
-		return retry.NonRetryableError(err)
-	})
-	if err != nil {
+	stateConf := helper.BuildStateConf([]string{"Active", "Modifying"}, []string{}, d.Timeout(schema.TimeoutDelete), 3*time.Second, cenService.CenBandwidthLimitStateRefreshFunc(d.Id(), []string{}))
+	if _, err = stateConf.WaitForState(); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil

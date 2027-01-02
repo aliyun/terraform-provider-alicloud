@@ -18,6 +18,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -91,6 +92,117 @@ func testAccCheckApigPolicyAttachmentPostUpdate() resource.TestCheckFunc {
 		resource.TestCheckResourceAttr(apigPolicyAttachmentResourceId, "attach_resource_type", "HttpApi"),
 		resource.TestCheckResourceAttrSet(apigPolicyAttachmentResourceId, "config"),
 	)
+}
+
+// TestAccAliCloudApigPolicyAttachment_gateway covers a Gateway-level mount,
+// whose attachment is environment-independent: the configuration omits
+// environment_id, the API assigns the scope, and the value the service
+// reports — "*", which ListPolicies documents as covering every environment —
+// is recorded in the state. The step after the apply proves the next plan is
+// empty, and the import step verifies the read-back maps every field. The
+// final step changes only timeouts with environment_id still omitted and
+// asserts an in-place update that keeps the attachment id.
+func TestAccAliCloudApigPolicyAttachment_gateway(t *testing.T) {
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc-apig-policy-attachment-gw-%d", rand)
+	var attachmentID string
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		IDRefreshName:            apigPolicyAttachmentResourceId,
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckApigPolicyAttachmentDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccApigPolicyAttachmentGatewayConfig(name),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet(apigPolicyAttachmentResourceId, "id"),
+					captureApigPolicyAttachmentId(&attachmentID),
+					resource.TestCheckResourceAttrPair(apigPolicyAttachmentResourceId, "policy_id", "alicloud_apig_policy.default", "id"),
+					resource.TestCheckResourceAttrPair(apigPolicyAttachmentResourceId, "gateway_id", "alicloud_apig_gateway.default", "id"),
+					resource.TestCheckResourceAttrPair(apigPolicyAttachmentResourceId, "attach_resource_id", "alicloud_apig_gateway.default", "id"),
+					resource.TestCheckResourceAttr(apigPolicyAttachmentResourceId, "attach_resource_type", "Gateway"),
+					resource.TestCheckResourceAttr(apigPolicyAttachmentResourceId, "environment_id", "*"),
+					testAccCheckApigPolicyAttachmentEnvironmentMatchesCloud(
+						apigPolicyAttachmentResourceId, "alicloud_apig_policy.default", "alicloud_apig_gateway.default"),
+				),
+			},
+			{
+				ResourceName:      apigPolicyAttachmentResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config:   testAccApigPolicyAttachmentGatewayConfig(name),
+				PlanOnly: true,
+			},
+			{
+				Config: testAccApigPolicyAttachmentGatewayConfigWithTimeouts(name, "10m"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(apigPolicyAttachmentResourceId, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					checkApigPolicyAttachmentIdUnchanged(&attachmentID),
+					resource.TestCheckResourceAttr(apigPolicyAttachmentResourceId, "environment_id", "*"),
+					resource.TestCheckResourceAttr(apigPolicyAttachmentResourceId, "timeouts.create", "10m"),
+					testAccCheckApigPolicyAttachmentEnvironmentMatchesCloud(
+						apigPolicyAttachmentResourceId, "alicloud_apig_policy.default", "alicloud_apig_gateway.default"),
+				),
+			},
+		},
+	})
+}
+
+// TestAccAliCloudApigPolicyAttachment_gatewayConcreteEnvironmentRejected
+// covers the other half of the environment contract: explicitly declaring a
+// concrete environment for an environment-independent mount must not
+// silently record a value the server does not report. The service creates the
+// attachment and reports it as environment-independent, so the create fails
+// with an identifiable error instead of writing an inconsistent state; the
+// following steps run the recovery the error describes — removing
+// environment_id and applying again — and verify the tainted attachment is
+// destroyed and recreated with the server-assigned scope.
+func TestAccAliCloudApigPolicyAttachment_gatewayConcreteEnvironmentRejected(t *testing.T) {
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc-apig-policy-attachment-gw-env-%d", rand)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckApigPolicyAttachmentDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccApigPolicyAttachmentGatewayConcreteEnvironmentConfig(name),
+				ExpectError: regexp.MustCompile(`reads back environment-independent`),
+			},
+			{
+				Config: testAccApigPolicyAttachmentGatewayConfig(name),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet(apigPolicyAttachmentResourceId, "id"),
+					resource.TestCheckResourceAttr(apigPolicyAttachmentResourceId, "environment_id", "*"),
+					testAccCheckApigPolicyAttachmentEnvironmentMatchesCloud(
+						apigPolicyAttachmentResourceId, "alicloud_apig_policy.default", "alicloud_apig_gateway.default"),
+				),
+			},
+			{
+				ResourceName:      apigPolicyAttachmentResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config:   testAccApigPolicyAttachmentGatewayConfig(name),
+				PlanOnly: true,
+			},
+		},
+	})
 }
 
 func TestAccAliCloudApigPolicyAttachment_dataSource(t *testing.T) {
@@ -363,6 +475,36 @@ func TestAccAliCloudApigPolicyAttachment_preexistingExactMatchNoAdoption(t *test
 	})
 }
 
+func captureApigPolicyAttachmentId(target *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[apigPolicyAttachmentResourceId]
+		if !ok {
+			return fmt.Errorf("resource %s not found in state", apigPolicyAttachmentResourceId)
+		}
+		if rs.Primary.ID == "" {
+			return fmt.Errorf("resource %s has an empty id", apigPolicyAttachmentResourceId)
+		}
+		*target = rs.Primary.ID
+		return nil
+	}
+}
+
+func checkApigPolicyAttachmentIdUnchanged(target *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[apigPolicyAttachmentResourceId]
+		if !ok {
+			return fmt.Errorf("resource %s not found in state", apigPolicyAttachmentResourceId)
+		}
+		if *target == "" {
+			return fmt.Errorf("attachment id was not captured by an earlier step")
+		}
+		if rs.Primary.ID != *target {
+			return fmt.Errorf("attachment id changed from %s to %s during an in-place update", *target, rs.Primary.ID)
+		}
+		return nil
+	}
+}
+
 func testAccCheckApigPolicyAttachmentDestroy(s *terraform.State) error {
 	client := acctest.Provider.Meta().(*tfclient.AliyunClient)
 
@@ -386,6 +528,78 @@ func testAccCheckApigPolicyAttachmentDestroy(s *terraform.State) error {
 		return fmt.Errorf("policy attachment %s still exists", rs.Primary.ID)
 	}
 	return nil
+}
+
+// testAccCheckApigPolicyAttachmentEnvironmentMatchesCloud ties the recorded
+// environment_id to the cloud through two independent reads: the state value
+// must equal the GetPolicyAttachment read-back, and that read-back must equal
+// the environmentId of the same attachment entry in ListPolicies (the field
+// whose "*" value the service documents as environment-independent). It is
+// what lets an omitted-environment mount assert the value the API assigned
+// instead of only a locally echoed one.
+func testAccCheckApigPolicyAttachmentEnvironmentMatchesCloud(attachmentAddress, policyAddress, gatewayAddress string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		attachmentId, err := testAccApigPolicyAttachmentStateId(s, attachmentAddress)
+		if err != nil {
+			return err
+		}
+		policyId, err := testAccApigPolicyAttachmentStateId(s, policyAddress)
+		if err != nil {
+			return err
+		}
+		gatewayId, err := testAccApigPolicyAttachmentStateId(s, gatewayAddress)
+		if err != nil {
+			return err
+		}
+		attachmentState, ok := s.RootModule().Resources[attachmentAddress]
+		if !ok {
+			return fmt.Errorf("resource %s not found in the state", attachmentAddress)
+		}
+		stateEnvironment := attachmentState.Primary.Attributes["environment_id"]
+
+		client := acctest.Provider.Meta().(*tfclient.AliyunClient)
+		action := fmt.Sprintf("/v1/policy-attachments/%s", attachmentId)
+		response, err := client.RoaGet("APIG", "2024-03-27", action, map[string]*string{}, nil, nil)
+		if err != nil {
+			return fmt.Errorf("reading attachment %s: %s", attachmentId, err)
+		}
+		data, pathErr := jsonpath.Get("$.data", response)
+		if pathErr != nil {
+			return fmt.Errorf("reading attachment %s: response carries no data: %s", attachmentId, pathErr)
+		}
+		record, ok := data.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("reading attachment %s: response data is not an object", attachmentId)
+		}
+		serverEnvironment := fmt.Sprint(record["environmentId"])
+		if stateEnvironment != serverEnvironment {
+			return fmt.Errorf("attachment %s: state environment_id %q does not match the GetPolicyAttachment read-back %q",
+				attachmentId, stateEnvironment, serverEnvironment)
+		}
+
+		records, err := testAccApigPolicyAttachmentRecordsForPolicy(client, policyId, gatewayId)
+		if err != nil {
+			return err
+		}
+		found := false
+		listEnvironment := ""
+		for _, entry := range records {
+			if fmt.Sprint(entry["policyAttachmentId"]) != attachmentId {
+				continue
+			}
+			found = true
+			listEnvironment = fmt.Sprint(entry["environmentId"])
+			break
+		}
+		if !found {
+			return fmt.Errorf("ListPolicies on gateway %s reports no attachment %s", gatewayId, attachmentId)
+		}
+		if listEnvironment != serverEnvironment {
+			return fmt.Errorf("attachment %s: GetPolicyAttachment environmentId %q does not match the ListPolicies entry %q",
+				attachmentId, serverEnvironment, listEnvironment)
+		}
+		return nil
+	}
 }
 
 // testAccCheckApigPolicyAttachmentImportState verifies the import step of
@@ -504,6 +718,30 @@ resource "alicloud_apig_policy_attachment" "default" {
 // attachments scope) and two HTTP APIs to attach policies to.
 func testAccApigPolicyAttachmentGatewayAndApis(name string) string {
 	return fmt.Sprintf(`
+%s
+
+resource "alicloud_apig_http_api" "default" {
+  http_api_name = "${var.name}api"
+  protocols     = ["HTTP"]
+  type          = "Rest"
+  description   = "policy attachment test http api"
+  base_path     = "/${var.name}"
+}
+
+resource "alicloud_apig_http_api" "attachment" {
+  http_api_name = "${var.name}api2"
+  protocols     = ["HTTP"]
+  type          = "Rest"
+  description   = "policy attachment target http api"
+  base_path     = "/${var.name}2"
+}
+`, testAccApigPolicyAttachmentGatewayOnly(name))
+}
+
+// testAccApigPolicyAttachmentGatewayOnly builds the dependency of the
+// Gateway-level mounts: a gateway whose whole instance is the attach target.
+func testAccApigPolicyAttachmentGatewayOnly(name string) string {
+	return fmt.Sprintf(`
 variable "name" {
   default = "%s"
 }
@@ -539,23 +777,76 @@ resource "alicloud_apig_gateway" "default" {
     }
   }
 }
-
-resource "alicloud_apig_http_api" "default" {
-  http_api_name = "${var.name}api"
-  protocols     = ["HTTP"]
-  type          = "Rest"
-  description   = "policy attachment test http api"
-  base_path     = "/${var.name}"
-}
-
-resource "alicloud_apig_http_api" "attachment" {
-  http_api_name = "${var.name}api2"
-  protocols     = ["HTTP"]
-  type          = "Rest"
-  description   = "policy attachment target http api"
-  base_path     = "/${var.name}2"
-}
 `, name)
+}
+
+// testAccApigPolicyAttachmentGatewayDependence is the Gateway-level
+// dependency chain minus the attachment itself: the gateway and the
+// standalone IpAccessControl policy the attachment mounts.
+func testAccApigPolicyAttachmentGatewayDependence(name string) string {
+	return fmt.Sprintf(`
+%s
+
+resource "alicloud_apig_policy" "default" {
+  policy_name       = "${var.name}policy"
+  policy_class_name = "IpAccessControl"
+  policy_config     = "{\"name\":\"${var.name}-ipacl\",\"ipAccessControlResourceName\":\"${var.name}gw\",\"ipAccessControlResourceType\":\"Gateway\",\"ipAccessControlType\":\"White\",\"ipAccessControlContent\":\"192.168.1.0/24,10.0.0.1\",\"protocolLayer\":\"L7\",\"enable\":true}"
+}
+`, testAccApigPolicyAttachmentGatewayOnly(name))
+}
+
+// testAccApigPolicyAttachmentGatewayConfig mounts the policy on the whole
+// gateway and omits environment_id: the mount is environment-independent, so
+// the API assigns the scope.
+func testAccApigPolicyAttachmentGatewayConfig(name string) string {
+	return fmt.Sprintf(`
+%s
+
+resource "alicloud_apig_policy_attachment" "default" {
+  policy_id            = alicloud_apig_policy.default.id
+  gateway_id           = alicloud_apig_gateway.default.id
+  attach_resource_id   = alicloud_apig_gateway.default.id
+  attach_resource_type = "Gateway"
+}
+`, testAccApigPolicyAttachmentGatewayDependence(name))
+}
+
+// testAccApigPolicyAttachmentGatewayConfigWithTimeouts is the Gateway mount
+// config with a timeouts block: environment_id stays omitted, so relative to
+// the plain config the only change is the create timeout.
+func testAccApigPolicyAttachmentGatewayConfigWithTimeouts(name, createTimeout string) string {
+	return fmt.Sprintf(`
+%s
+
+resource "alicloud_apig_policy_attachment" "default" {
+  policy_id            = alicloud_apig_policy.default.id
+  gateway_id           = alicloud_apig_gateway.default.id
+  attach_resource_id   = alicloud_apig_gateway.default.id
+  attach_resource_type = "Gateway"
+
+  timeouts {
+    create = "%s"
+  }
+}
+`, testAccApigPolicyAttachmentGatewayDependence(name), createTimeout)
+}
+
+// testAccApigPolicyAttachmentGatewayConcreteEnvironmentConfig declares a
+// concrete environment for the environment-independent Gateway mount, the
+// shape the create must refuse instead of recording a value the server does
+// not report.
+func testAccApigPolicyAttachmentGatewayConcreteEnvironmentConfig(name string) string {
+	return fmt.Sprintf(`
+%s
+
+resource "alicloud_apig_policy_attachment" "default" {
+  policy_id            = alicloud_apig_policy.default.id
+  gateway_id           = alicloud_apig_gateway.default.id
+  environment_id       = alicloud_apig_gateway.default.environments.0.environment_id
+  attach_resource_id   = alicloud_apig_gateway.default.id
+  attach_resource_type = "Gateway"
+}
+`, testAccApigPolicyAttachmentGatewayDependence(name))
 }
 
 // testAccApigPolicyAttachmentDependenceWithoutAttachment is the shared

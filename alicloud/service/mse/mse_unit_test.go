@@ -1149,6 +1149,74 @@ func TestUnitAlicloudMSEEngineNamespaceReadErrorContract(t *testing.T) {
 	}
 }
 
+func TestUnitAlicloudMSEEngineNamespaceUpdateRequestClusterId(t *testing.T) {
+	p := unitTestProviderResources()
+	const (
+		resourceId  = "mse-cn-hangzhou-1:ns-1"
+		instanceId  = "mse-cn-hangzhou-1"
+		namespaceId = "ns-1"
+	)
+	cases := []struct {
+		name      string
+		clusterId string
+		want      string
+	}{
+		{name: "cluster_id attribute drives the update ClusterId parameter", clusterId: "mse-cluster-1", want: "mse-cluster-1"},
+		{name: "absent cluster_id keeps the instance id fallback", clusterId: "", want: instanceId},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			diff := terraform.NewInstanceDiff()
+			diff.Attributes["namespace_show_name"] = &terraform.ResourceAttrDiff{Old: "show-ns-1", New: "show-ns-1-updated"}
+			d, err := schema.InternalMap(p["alicloud_mse_engine_namespace"].Schema).Data(nil, diff)
+			assert.Nil(t, err)
+			d.SetId(resourceId)
+			assert.Nil(t, d.Set("instance_id", instanceId))
+			assert.Nil(t, d.Set("namespace_id", namespaceId))
+			assert.Nil(t, d.Set("accept_language", "en"))
+			if tc.clusterId != "" {
+				assert.Nil(t, d.Set("cluster_id", tc.clusterId))
+			}
+
+			var captured map[string]interface{}
+			aliyunClient := newMseUnitTestClient(t)
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, query map[string]interface{}, body map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+				switch *action {
+				case "UpdateEngineNamespace":
+					captured = map[string]interface{}{}
+					for key, value := range query {
+						captured[key] = value
+					}
+					for key, value := range body {
+						captured[key] = value
+					}
+					return map[string]interface{}{"Code": "0", "Success": true}, nil
+				case "ListEngineNamespaces":
+					return mseNamespaceListResponse(namespaceId), nil
+				case "QueryClusterDetail":
+					return map[string]interface{}{
+						"Code":    "0",
+						"Success": true,
+						"Data":    map[string]interface{}{"ClusterId": "mse-cluster-1"},
+					}, nil
+				}
+				t.Fatalf("unexpected action %s", *action)
+				return nil, nil
+			})
+			defer patches.Reset()
+
+			err = resourceAlicloudMseEngineNamespaceUpdate(d, aliyunClient)
+			assert.Nil(t, err)
+			assert.Equal(t, instanceId, captured["InstanceId"])
+			assert.Equal(t, tc.want, captured["ClusterId"])
+			assert.Equal(t, namespaceId, captured["Id"])
+			assert.Equal(t, "show-ns-1-updated", captured["Name"])
+			assert.Equal(t, "en", captured["AcceptLanguage"])
+			assert.Equal(t, "mse-cluster-1", d.Get("cluster_id"))
+		})
+	}
+}
+
 func TestUnitAlicloudMSEGateway(t *testing.T) {
 	p := unitTestProviderResources()
 	d, _ := schema.InternalMap(p["alicloud_mse_gateway"].Schema).Data(nil, nil)

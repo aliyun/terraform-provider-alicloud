@@ -20,6 +20,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	clientconfig "github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func TestUnitCustomCheckItemParseListPage(t *testing.T) {
@@ -909,6 +910,94 @@ func TestUnitCustomCheckItemMatchID(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := customCheckItemMatchID(tc.requested, tc.candidate); got != tc.want {
 				t.Fatalf("customCheckItemMatchID(%d, %v) = %v, want %v", tc.requested, tc.candidate, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestUnitCustomCheckItemResourceDirectoryAccountIDWire(t *testing.T) {
+	const accountID = "1276085894171234"
+	for _, tc := range []struct {
+		name    string
+		account types.String
+	}{
+		{name: "configured", account: types.StringValue(accountID)},
+		{name: "omitted", account: types.StringNull()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sent := map[string][]string{}
+			service, closeServer := newCustomCheckItemWireService(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse form: %s", err)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				action := r.Form.Get("Action")
+				if values, ok := r.Form["ResourceDirectoryAccountId"]; ok {
+					sent[action] = values
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch action {
+				case "CreateCheckItem", "UpdateCheckItem":
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{
+						"RequestId": "test-request-id",
+						"Data":      map[string]interface{}{"CheckId": json.Number("1000000002284")},
+					})
+				case "ListCheckItems":
+					customCheckItemWireWritePage(w, 1, 1, 100, []map[string]interface{}{
+						{"CheckId": json.Number("1000000002284"), "CheckShowName": "tfacc"},
+					})
+				case "DeleteCheckItem":
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "test-request-id"})
+				default:
+					t.Errorf("unexpected Action %q", action)
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			})
+			defer closeServer()
+
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			plan := customCheckItemUnitModel()
+			plan.ResourceDirectoryAccountId = tc.account
+			createRequest, createDiags := customCheckItemCreateRequest(ctx, plan)
+			if createDiags.HasError() {
+				t.Fatalf("create request diagnostics: %v", createDiags)
+			}
+			id, err := service.CreateCustomCheckItem(ctx, createRequest)
+			if err != nil || id != "1000000002284" {
+				t.Fatalf("CreateCustomCheckItem = (%q, %v), want (1000000002284, nil)", id, err)
+			}
+			updateRequest, updateDiags := customCheckItemUpdateRequest(ctx, plan, plan, 1000000002284)
+			if updateDiags.HasError() {
+				t.Fatalf("update request diagnostics: %v", updateDiags)
+			}
+			if err := service.UpdateCustomCheckItem(ctx, updateRequest); err != nil {
+				t.Fatalf("UpdateCustomCheckItem: %v", err)
+			}
+			scope, scopeDiags := customCheckItemAccountScope(plan)
+			if scopeDiags.HasError() {
+				t.Fatalf("account scope diagnostics: %v", scopeDiags)
+			}
+			object, err := service.DescribeCustomCheckItem(ctx, "1000000002284", scope...)
+			if err != nil || object == nil {
+				t.Fatalf("DescribeCustomCheckItem = (%v, %v), want the listed object", object, err)
+			}
+			if err := service.DeleteCustomCheckItem(ctx, "1000000002284", scope...); err != nil {
+				t.Fatalf("DeleteCustomCheckItem: %v", err)
+			}
+
+			for _, action := range []string{"CreateCheckItem", "UpdateCheckItem", "ListCheckItems", "DeleteCheckItem"} {
+				values, present := sent[action]
+				if tc.account.IsNull() {
+					if present {
+						t.Fatalf("%s sent ResourceDirectoryAccountId=%v when omitted", action, values)
+					}
+					continue
+				}
+				if !present || len(values) != 1 || values[0] != accountID {
+					t.Fatalf("%s ResourceDirectoryAccountId = %v (present=%v), want [%s]", action, values, present, accountID)
+				}
 			}
 		})
 	}

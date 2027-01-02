@@ -87,7 +87,7 @@ The following arguments are supported:
 
 The rule supports the following:
 
-* `action` - (Optional, String) The operation type. Currently, only "forbid" is supported.
+* `action` - (Optional, String) The operation type. Valid values: `forbid`.
 * `id` - (Optional, String) Rule ID
 * `prefix` - (Optional, String) The prefix of the Object name, which is used to filter objects to be processed.
 * `principals` - (Optional, Set) A collection of authorized principals. The usage is similar to that of the Principal of the Bucket Policy. You can enter the primary account, sub-account, or role. If this parameter is empty or not configured, overwriting is not allowed for objects that meet the preceding and suffix conditions. See [`principals`](#rule-principals) below.

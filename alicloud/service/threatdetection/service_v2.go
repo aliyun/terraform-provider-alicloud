@@ -1,7 +1,9 @@
 package threatdetection
 
 import (
+	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -382,7 +384,7 @@ func (s *ServiceV2) ThreatDetectionClientFileProtectStateRefreshFunc(id string, 
 
 // DescribeThreatDetectionFileUploadLimit <<< Encapsulated get interface for ThreatDetection FileUploadLimit.
 
-func (s *ServiceV2) DescribeThreatDetectionFileUploadLimit(id string) (object map[string]interface{}, err error) {
+func (s *ServiceV2) DescribeThreatDetectionFileUploadLimit(id string, resourceDirectoryAccountId ...string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -394,6 +396,13 @@ func (s *ServiceV2) DescribeThreatDetectionFileUploadLimit(id string) (object ma
 	action := "GetFileUploadLimit"
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
+	if len(resourceDirectoryAccountId) > 0 && resourceDirectoryAccountId[0] != "" {
+		accountId, parseErr := strconv.ParseInt(resourceDirectoryAccountId[0], 10, 64)
+		if parseErr != nil {
+			return object, errs.WrapError(parseErr)
+		}
+		request["ResourceDirectoryAccountId"] = accountId
+	}
 
 	runtime := util.RuntimeOptions{}
 	runtime.SetAutoretry(true)
@@ -562,7 +571,7 @@ func (s *ServiceV2) ThreatDetectionMaliciousFileWhitelistConfigStateRefreshFunc(
 // DescribeThreatDetectionMaliciousFileWhitelistConfig >>> Encapsulated.
 // DescribeThreatDetectionImageEventOperation <<< Encapsulated get interface for ThreatDetection ImageEventOperation.
 
-func (s *ServiceV2) DescribeThreatDetectionImageEventOperation(id string) (object map[string]interface{}, err error) {
+func (s *ServiceV2) DescribeThreatDetectionImageEventOperation(id string, resourceDirectoryAccountId ...string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -570,6 +579,13 @@ func (s *ServiceV2) DescribeThreatDetectionImageEventOperation(id string) (objec
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["Id"] = id
+	if len(resourceDirectoryAccountId) > 0 && resourceDirectoryAccountId[0] != "" {
+		accountId, parseErr := strconv.ParseInt(resourceDirectoryAccountId[0], 10, 64)
+		if parseErr != nil {
+			return object, errs.WrapError(parseErr)
+		}
+		request["ResourceDirectoryAccountId"] = accountId
+	}
 
 	action := "GetImageEventOperation"
 
@@ -602,9 +618,9 @@ func (s *ServiceV2) DescribeThreatDetectionImageEventOperation(id string) (objec
 	return v.(map[string]interface{}), nil
 }
 
-func (s *ServiceV2) ThreatDetectionImageEventOperationStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
+func (s *ServiceV2) ThreatDetectionImageEventOperationStateRefreshFunc(id string, field string, failStates []string, resourceDirectoryAccountId ...string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeThreatDetectionImageEventOperation(id)
+		object, err := s.DescribeThreatDetectionImageEventOperation(id, resourceDirectoryAccountId...)
 		if err != nil {
 			if errs.NotFoundError(err) {
 				return object, "", nil
@@ -872,7 +888,18 @@ func (s *ServiceV2) DescribeThreatDetectionAssetSelectionConfig(id string) (obje
 	var query map[string]interface{}
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
-	request["BusinessType"] = id
+	businessType, accountId, hasAccountId, parseErr := parseThreatDetectionAssetSelectionConfigID(id)
+	if parseErr != nil {
+		return object, errs.WrapError(parseErr)
+	}
+	request["BusinessType"] = businessType
+	if hasAccountId {
+		parsedAccountId, convErr := strconv.ParseInt(accountId, 10, 64)
+		if convErr != nil {
+			return object, errs.WrapError(convErr)
+		}
+		request["ResourceDirectoryAccountId"] = parsedAccountId
+	}
 
 	action := "GetAssetSelectionConfig"
 
@@ -1008,7 +1035,7 @@ func (s *ServiceV2) ThreatDetectionAssetBindStateRefreshFunc(id string, field st
 // DescribeThreatDetectionAssetBind >>> Encapsulated.
 // DescribeThreatDetectionCycleTask <<< Encapsulated get interface for ThreatDetection CycleTask.
 
-func (s *ServiceV2) DescribeThreatDetectionCycleTask(id string) (object map[string]interface{}, err error) {
+func (s *ServiceV2) DescribeThreatDetectionCycleTask(id string, resourceDirectoryAccountId ...string) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -1016,6 +1043,13 @@ func (s *ServiceV2) DescribeThreatDetectionCycleTask(id string) (object map[stri
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["ConfigId"] = id
+	if len(resourceDirectoryAccountId) > 0 && resourceDirectoryAccountId[0] != "" {
+		accountId, parseErr := strconv.ParseInt(resourceDirectoryAccountId[0], 10, 64)
+		if parseErr != nil {
+			return object, errs.WrapError(parseErr)
+		}
+		request["ResourceDirectoryAccountId"] = accountId
+	}
 
 	action := "DescribeCycleTaskList"
 
@@ -1049,9 +1083,9 @@ func (s *ServiceV2) DescribeThreatDetectionCycleTask(id string) (object map[stri
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }
 
-func (s *ServiceV2) ThreatDetectionCycleTaskStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
+func (s *ServiceV2) ThreatDetectionCycleTaskStateRefreshFunc(id string, field string, failStates []string, resourceDirectoryAccountId ...string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeThreatDetectionCycleTask(id)
+		object, err := s.DescribeThreatDetectionCycleTask(id, resourceDirectoryAccountId...)
 		if err != nil {
 			if errs.NotFoundError(err) {
 				return object, "", nil
@@ -1312,28 +1346,36 @@ func (s *ServiceV2) ThreatDetectionCheckStructureStateRefreshFuncWithApi(id stri
 // DescribeThreatDetectionCheckStructure >>> Encapsulated.
 // DescribeThreatDetectionCheckConfig <<< Encapsulated get interface for ThreatDetection CheckConfig.
 
+// threatDetectionCheckConfigReadTimeout is the standalone read budget for
+// DescribeThreatDetectionCheckConfig callers that have no operation context
+// (test helpers and legacy refresh funcs). Lifecycle CRUD passes its own
+// remaining budget to DescribeThreatDetectionCheckConfigWithContext instead.
+const threatDetectionCheckConfigReadTimeout = 5 * time.Minute
+
 func (s *ServiceV2) DescribeThreatDetectionCheckConfig(id string) (object map[string]interface{}, err error) {
+	timeout := threatDetectionCheckConfigReadTimeout
+	if s.client != nil {
+		timeout = s.client.GetRetryTimeout(timeout)
+	}
+	return s.DescribeThreatDetectionCheckConfigWithContext(context.Background(), id, timeout)
+}
+
+// DescribeThreatDetectionCheckConfigWithContext reads the policy under the
+// caller's operation context and retry budget, so a transient error retries for
+// the remaining create/update/read lifecycle timeout instead of a fixed one
+// minute.
+func (s *ServiceV2) DescribeThreatDetectionCheckConfigWithContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
 	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-	var query map[string]interface{}
-	request = make(map[string]interface{})
-	query = make(map[string]interface{})
+	request := make(map[string]interface{})
+	query := make(map[string]interface{})
 
 	action := "GetCheckConfig"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("Sas", "2018-12-03", action, query, request, true)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		return nil
+		return client.RpcPostWithContext(ctx, "Sas", "2018-12-03", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {

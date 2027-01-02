@@ -118,12 +118,12 @@ The following arguments are supported:
   - `zh`: Chinese.
   - `en`: English.
 * `local_vpc` - (Required, ForceNew, List) The details of the VPC. See [`local_vpc`](#local_vpc) below.
-* `vswitch_id` - (Optional, Computed, ForceNew, String, Available since 待发布) The ID of the vSwitch to which the Cloud Firewall interface belongs. The firewall places its interface on this vSwitch. Read refreshes the argument from the interface vSwitch reported by the service, so remote changes are detected and import compares the authoritative per-firewall value.
-* `firewall_vpc_zone_id` - (Optional, Computed, ForceNew, String, Available since 待发布) The primary zone ID of the firewall. If you are sensitive to business latency, you can specify the same zone as the vSwitch of the business VPC. If you do not set it, the service allocates a zone automatically. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
-* `firewall_vpc_standby_zone_id` - (Optional, Computed, ForceNew, String, Available since 待发布) The standby zone ID of the firewall. The firewall switches to the standby zone only when the primary zone is unavailable. If you do not set it, the service allocates a standby zone automatically. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
-* `firewall_vpc_cidr_block` - (Optional, Computed, ForceNew, String, Available since 待发布) The CIDR block of the VPC used by the firewall. The subnet mask must not be greater than 28 bits. Defaults to `10.0.0.0/8`. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
-* `firewall_vswitch_cidr_block` - (Optional, Computed, ForceNew, String, Available since 待发布) The CIDR block of the vSwitch used by the firewall. The subnet mask must not be greater than 29 bits and the CIDR block must be a subnet of `firewall_vpc_cidr_block`. Defaults to `10.219.219.216/29`. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
-* `firewall_vswitch_zone_id` - (Optional, Computed, ForceNew, String, Available since 待发布) The zone ID of the vSwitch used by the firewall.
+* `vswitch_id` - (Optional, Computed, ForceNew, String, Available since v1.295.0) The ID of the vSwitch to which the Cloud Firewall interface belongs. The firewall places its interface on this vSwitch. Read refreshes the argument from the interface vSwitch reported by the service, so remote changes are detected and import compares the authoritative per-firewall value.
+* `firewall_vpc_zone_id` - (Optional, Computed, ForceNew, String, Available since v1.295.0) The primary zone ID of the firewall. If you are sensitive to business latency, you can specify the same zone as the vSwitch of the business VPC. If you do not set it, the service allocates a zone automatically. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
+* `firewall_vpc_standby_zone_id` - (Optional, Computed, ForceNew, String, Available since v1.295.0) The standby zone ID of the firewall. The firewall switches to the standby zone only when the primary zone is unavailable. If you do not set it, the service allocates a standby zone automatically. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
+* `firewall_vpc_cidr_block` - (Optional, Computed, ForceNew, String, Available since v1.295.0) The CIDR block of the VPC used by the firewall. The subnet mask must not be greater than 28 bits. Defaults to `10.0.0.0/8`. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
+* `firewall_vswitch_cidr_block` - (Optional, Computed, ForceNew, String, Available since v1.295.0) The CIDR block of the vSwitch used by the firewall. The subnet mask must not be greater than 29 bits and the CIDR block must be a subnet of `firewall_vpc_cidr_block`. Defaults to `10.219.219.216/29`. Only takes effect when a VPC firewall is created for the first time in the local region of the CEN.
+* `firewall_vswitch_zone_id` - (Optional, Computed, ForceNew, String, Available since v1.295.0) The zone ID of the vSwitch used by the firewall.
 
 ---
 
@@ -154,7 +154,7 @@ The local_vpc supports the following attributes:
 * `eni_list` - List of elastic network cards.
 * `manual_vswitch_id` - (String) The ID of the vSwitch specified when the routing mode is manual mode.
 * `network_instance_name` - (String) The name of the network instance.
-* `network_instance_type` - (String) The type of the network instance. Value: **VPC**.
+* `network_instance_type` - (String) The type of the network instance. Valid values: `VPC`.
 * `owner_id` - (String) The UID of the Alibaba Cloud account to which the VPC belongs.
 * `region_no` - (String) The region ID of the VPC.
 * `route_mode` - (String) Routing mode,. Value:-auto: indicates automatic mode.-manual: indicates manual mode.

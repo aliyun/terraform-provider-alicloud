@@ -1,6 +1,8 @@
 package polardb_test
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"testing"
 
@@ -8,6 +10,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client"
 	polardb "github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -165,7 +169,8 @@ func TestAccAliCloudPolarDBClusterEndpointConfigUpdate(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"net_type", "endpoint_config"},
+				ImportStateVerifyIgnore: []string{"net_type", "endpoint_config", "ssl_expire_time"},
+				ImportStateCheck:        testAccCheckPolarDBEndpointSslExpiry,
 			},
 		},
 	})
@@ -257,7 +262,8 @@ func TestAccAliCloudPolarDBClusterEndpointConfigUpdate_SslConnectionStringAndCon
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"net_type", "endpoint_config"},
+				ImportStateVerifyIgnore: []string{"net_type", "endpoint_config", "ssl_expire_time"},
+				ImportStateCheck:        testAccCheckPolarDBEndpointSslExpiry,
 			},
 		},
 	})
@@ -277,6 +283,110 @@ func TestUnitPolarDBClusterEndpointSccMode(t *testing.T) {
 	}
 }
 
+func TestUnitPolarDBClusterEndpointNestedNumericConfigUpdate(t *testing.T) {
+	fixture := newSccModeEndpointFixture(t, "pe-existing", "on", "ReadWrite")
+	fixture.created.Store(true)
+	fixture.endpointConfig = `{"NodesWeight":"{\"pi-node-a\":\"10\"}"}`
+	fixture.targetEndpointConfig = `{"NodesWeight":"{\"pi-node-a\":\"20\"}"}`
+	fixture.applyTargetAfterReads = 2
+	client := newSccModeTestClient(t, fixture.URL)
+	res := polardb.ResourceClusterEndpoint()
+	prior := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{
+		"db_cluster_id":   "pc-unit-test",
+		"scc_mode":        "on",
+		"endpoint_config": map[string]interface{}{"NodesWeight": `{"pi-node-a":10}`},
+	})
+	prior.SetId("pc-unit-test:pe-existing")
+	if err := res.Read(prior, client); err != nil {
+		t.Fatalf("read prior ClusterEndpoint state: %v", err)
+	}
+	changed := map[string]interface{}{"NodesWeight": `{"pi-node-a":20}`}
+	config := terraform.NewResourceConfigRaw(map[string]interface{}{
+		"db_cluster_id":   "pc-unit-test",
+		"scc_mode":        "on",
+		"endpoint_config": changed,
+	})
+	diff, err := res.Diff(context.Background(), prior.State(), config, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff == nil {
+		t.Fatal("expected a numeric NodesWeight update")
+	}
+	if _, diags := res.Apply(context.Background(), prior.State(), diff, client); diags.HasError() {
+		t.Fatalf("numeric NodesWeight update failed after Modify: %v", diags)
+	}
+	_, _, modifyCalls, modifyForm := fixture.requests()
+	if modifyCalls != 1 {
+		t.Fatalf("ModifyDBClusterEndpoint calls = %d, want 1", modifyCalls)
+	}
+	var sent map[string]interface{}
+	if err := json.Unmarshal([]byte(modifyForm["EndpointConfig"][0]), &sent); err != nil {
+		t.Fatal(err)
+	}
+	nodesWeight, ok := sent["NodesWeight"].(map[string]interface{})
+	if !ok || nodesWeight["pi-node-a"] != float64(20) {
+		t.Fatalf("ClusterEndpoint NodesWeight = %#v, want a nested object with numeric weight 20", sent["NodesWeight"])
+	}
+	if fixture.readsAfterModify < 2 {
+		t.Fatalf("ClusterEndpoint did not wait for the normalized response, reads=%d", fixture.readsAfterModify)
+	}
+}
+
+func TestUnitPolarDBClusterEndpointConfigValueCompatibility(t *testing.T) {
+	for index, value := range []string{"[1,2]", "10", "true", "null", "pi-a:10", "abc"} {
+		t.Run(fmt.Sprintf("value_%d", index), func(t *testing.T) {
+			fixture := newSccModeEndpointFixture(t, "pe-existing", "on", "ReadWrite")
+			fixture.created.Store(true)
+			fixture.endpointConfig = `{"NodesWeight":"{\"pi-node-a\":\"10\"}"}`
+			target, err := json.Marshal(map[string]interface{}{"NodesWeight": value})
+			if err != nil {
+				t.Fatal(err)
+			}
+			fixture.targetEndpointConfig = string(target)
+			fixture.applyTargetAfterReads = 2
+			client := newSccModeTestClient(t, fixture.URL)
+			res := polardb.ResourceClusterEndpoint()
+			prior := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{
+				"db_cluster_id":   "pc-unit-test",
+				"scc_mode":        "on",
+				"endpoint_config": map[string]interface{}{"NodesWeight": `{"pi-node-a":10}`},
+			})
+			prior.SetId("pc-unit-test:pe-existing")
+			if err := res.Read(prior, client); err != nil {
+				t.Fatalf("read prior ClusterEndpoint state: %v", err)
+			}
+			changed := map[string]interface{}{"NodesWeight": value}
+			config := terraform.NewResourceConfigRaw(map[string]interface{}{
+				"db_cluster_id":   "pc-unit-test",
+				"scc_mode":        "on",
+				"endpoint_config": changed,
+			})
+			diff, err := res.Diff(context.Background(), prior.State(), config, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff == nil {
+				t.Fatal("expected a NodesWeight update")
+			}
+			if _, diags := res.Apply(context.Background(), prior.State(), diff, client); diags.HasError() {
+				t.Fatalf("ClusterEndpoint rejected the previously forwarded value %q: %v", value, diags)
+			}
+			createCalls, _, modifyCalls, modifyForm := fixture.requests()
+			if createCalls != 0 || modifyCalls != 1 {
+				t.Fatalf("Create/Modify calls = %d/%d, want 0/1", createCalls, modifyCalls)
+			}
+			var sent map[string]interface{}
+			if err := json.Unmarshal([]byte(modifyForm["EndpointConfig"][0]), &sent); err != nil {
+				t.Fatal(err)
+			}
+			if sent["NodesWeight"] != value {
+				t.Fatalf("ClusterEndpoint NodesWeight = %#v, want original string %q", sent["NodesWeight"], value)
+			}
+		})
+	}
+}
+
 func resourcePolarDBClusterEndpointConfigDependence(name string) string {
 	return fmt.Sprintf(`
         variable "name" {
@@ -290,9 +400,16 @@ func resourcePolarDBClusterEndpointConfigDependence(name string) string {
 			category   = "Normal"
 		}
 
-		data "alicloud_vswitches" "default" {
-			zone_id = data.alicloud_polardb_node_classes.default.classes.0.zone_id
-			status  = "Available"
+		resource "alicloud_vpc" "default" {
+			vpc_name   = var.name
+			cidr_block = "172.16.0.0/16"
+		}
+
+		resource "alicloud_vswitch" "default" {
+			vpc_id       = alicloud_vpc.default.id
+			cidr_block   = "172.16.0.0/24"
+			zone_id      = data.alicloud_polardb_node_classes.default.classes.0.zone_id
+			vswitch_name = var.name
 		}
 
 		resource "alicloud_polardb_cluster" "cluster" {
@@ -301,8 +418,11 @@ func resourcePolarDBClusterEndpointConfigDependence(name string) string {
 				pay_type = "PostPaid"
 				db_node_class = "polar.mysql.x4.medium"
 				encrypt_new_tables = "OFF"
-				vswitch_id = data.alicloud_vswitches.default.ids.0
+				vswitch_id = alicloud_vswitch.default.id
 				description = "${var.name}"
+				lifecycle {
+					ignore_changes = [encrypt_new_tables]
+				}
 		}
 
 		data "alicloud_polardb_clusters" "default" {

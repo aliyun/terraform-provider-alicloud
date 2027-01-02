@@ -6063,3 +6063,1426 @@ func TestUnitApigRetryCallSkipsWriteWhenBudgetExhausted(t *testing.T) {
 		t.Fatalf("expected no issued write on a cancelled context, got %d", calls)
 	}
 }
+
+// TestAccAliCloudApigGateway_networkAccessEndpointSecurityGroup covers the
+// multi-tenant PrivateLink endpoint security group: a private entry without
+// endpoint_security_group_id is rejected by the service without leaving a
+// gateway in state; a dual entry with a user-managed security group is created,
+// imported and updated in place to the public entry (no security group sent)
+// and back to a dual entry with another security group.
+func TestAccAliCloudApigGateway_networkAccessEndpointSecurityGroup(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_apig_gateway.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudApigGatewayNetworkAccessMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return apig.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+	}, "DescribeApigGateway")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sapignetwork%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudApigGatewayNetworkAccessDependence)
+
+	var gatewayId string
+	workingDir := t.TempDir()
+	gatewayStateDetached := false
+	deleteDetachedGateway := func() error {
+		if !gatewayStateDetached || gatewayId == "" {
+			return nil
+		}
+		gatewayResource := apig.ResourceGateway()
+		gatewayData := gatewayResource.Data(nil)
+		gatewayData.SetId(gatewayId)
+		if err := gatewayData.Set("payment_type", "PayAsYouGo"); err != nil {
+			return fmt.Errorf("set payment_type for APIG Gateway %s cleanup: %w", gatewayId, err)
+		}
+		if err := gatewayResource.Delete(gatewayData, acctest.Provider.Meta()); err != nil {
+			return fmt.Errorf("delete APIG Gateway %s before dependency destroy: %w", gatewayId, err)
+		}
+		gatewayStateDetached = false
+		return nil
+	}
+	t.Cleanup(func() {
+		if err := deleteDetachedGateway(); err != nil {
+			t.Errorf("%s", err)
+		}
+	})
+	checkGatewayNotReplaced := func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource %s not found in state", resourceId)
+		}
+		if gatewayId == "" {
+			gatewayId = rs.Primary.ID
+			return nil
+		}
+		if rs.Primary.ID != gatewayId {
+			return fmt.Errorf("gateway was replaced: id changed from %s to %s", gatewayId, rs.Primary.ID)
+		}
+		return nil
+	}
+	checkNetworkAccess := func(wantType, wantSecurityGroupAttr string, expectOperation bool) resource.TestCheckFunc {
+		return func(s *terraform.State) error {
+			rs, ok := s.RootModule().Resources[resourceId]
+			if !ok {
+				return fmt.Errorf("resource %s not found in state", resourceId)
+			}
+			service := apig.NewService(acctest.Provider.Meta().(*tfclient.AliyunClient))
+			object, err := service.DescribeApigGateway(rs.Primary.ID)
+			if err != nil {
+				return fmt.Errorf("DescribeApigGateway(%s): %s", rs.Primary.ID, err)
+			}
+			networkAccessConfig, _ := object["networkAccessConfig"].(map[string]interface{})
+			effectiveType, _ := networkAccessConfig["type"].(string)
+			if expectOperation {
+				operation, _ := object["networkAccessOperation"].(map[string]interface{})
+				if operation == nil {
+					return fmt.Errorf("GetGateway reported no networkAccessOperation for gateway %s", rs.Primary.ID)
+				}
+				if status := fmt.Sprint(operation["status"]); status != "Succeeded" {
+					return fmt.Errorf("networkAccessOperation.status = %q, want Succeeded", status)
+				}
+				effectiveType, _ = operation["effectiveNetworkAccessType"].(string)
+				if effectiveType == "" {
+					effectiveType, _ = networkAccessConfig["type"].(string)
+				}
+			}
+			if effectiveType != wantType {
+				return fmt.Errorf("effective network access type = %q, want %q", effectiveType, wantType)
+			}
+			if wantSecurityGroupAttr == "" {
+				return nil
+			}
+			securityGroup, ok := s.RootModule().Resources[wantSecurityGroupAttr]
+			if !ok {
+				return fmt.Errorf("resource %s not found in state", wantSecurityGroupAttr)
+			}
+			if got, _ := networkAccessConfig["endpointSecurityGroupId"].(string); got != securityGroup.Primary.ID {
+				return fmt.Errorf("networkAccessConfig.endpointSecurityGroupId = %q, want %q", got, securityGroup.Primary.ID)
+			}
+			return nil
+		}
+	}
+	importStep := func() resource.TestStep {
+		return resource.TestStep{
+			ResourceName:            resourceId,
+			ImportState:             true,
+			ImportStateVerify:       true,
+			ImportStateVerifyIgnore: []string{"zone_config"},
+			ImportStatePersist:      true,
+			ImportStateIdFunc: func(state *terraform.State) (string, error) {
+				gatewayState, ok := state.RootModule().Resources[resourceId]
+				if !ok || gatewayState.Primary == nil || gatewayState.Primary.ID == "" {
+					return "", fmt.Errorf("APIG Gateway %s is missing from the pre-import state", resourceId)
+				}
+				gatewayId = gatewayState.Primary.ID
+				if err := testAccRemoveApigGatewayFromState(workingDir); err != nil {
+					return "", err
+				}
+				gatewayStateDetached = true
+				return gatewayId, nil
+			},
+			ImportStateCheck: func([]*terraform.InstanceState) error {
+				gatewayStateDetached = false
+				return nil
+			},
+		}
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []config.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		WorkingDir:               workingDir,
+		ErrorCheck: func(err error) error {
+			if err == nil {
+				return nil
+			}
+			if cleanupErr := deleteDetachedGateway(); cleanupErr != nil {
+				return fmt.Errorf("%w; delete detached APIG Gateway %s failed: %s", err, gatewayId, cleanupErr)
+			}
+			return err
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"gateway_name":    name,
+					"gateway_edition": "MultiTenantServerless",
+					"gateway_type":    "AI",
+					"spec":            "aigw.serverless.v2.enterprise",
+					"payment_type":    "PayAsYouGo",
+					"vpc": []map[string]interface{}{
+						{"vpc_id": "${alicloud_vpc.default.id}"},
+					},
+					"zone_config": []map[string]interface{}{
+						{"select_option": "Manual"},
+					},
+					"zones": []map[string]interface{}{
+						{"vswitch_id": "${alicloud_vswitch.j.id}", "zone_id": "cn-hangzhou-j"},
+						{"vswitch_id": "${alicloud_vswitch.k.id}", "zone_id": "cn-hangzhou-k"},
+					},
+					"network_access_config": []map[string]interface{}{
+						{"type": "Intranet"},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`(?i)(endpointSecurityGroupId|endpoint security group)`),
+			},
+			{
+				// The rejected create must leave no gateway in state: the valid
+				// configuration still starts from a create plan.
+				Config: testAccConfig(map[string]interface{}{
+					"network_access_config": []map[string]interface{}{
+						{"type": "InternetAndIntranet", "endpoint_security_group_id": "${alicloud_security_group.default.id}"},
+					},
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionCreate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"gateway_name":                 name,
+						"gateway_edition":              "MultiTenantServerless",
+						"gateway_type":                 "AI",
+						"network_access_config.#":      "1",
+						"network_access_config.0.type": "InternetAndIntranet",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "network_access_config.0.endpoint_security_group_id", "alicloud_security_group.default", "id"),
+					checkGatewayNotReplaced,
+					checkNetworkAccess("InternetAndIntranet", "alicloud_security_group.default", false),
+				),
+			},
+			importStep(),
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"network_access_config": []map[string]interface{}{
+						{"type": "Internet", "endpoint_security_group_id": ""},
+					},
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_access_config.0.type": "Internet",
+					}),
+					resource.TestCheckResourceAttr(resourceId, "network_access_config.0.endpoint_security_group_id", ""),
+					checkGatewayNotReplaced,
+					checkNetworkAccess("Internet", "", true),
+				),
+			},
+			importStep(),
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"network_access_config": []map[string]interface{}{
+						{"type": "InternetAndIntranet", "endpoint_security_group_id": "${alicloud_security_group.second.id}"},
+					},
+				}),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"network_access_config.0.type": "InternetAndIntranet",
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "network_access_config.0.endpoint_security_group_id", "alicloud_security_group.second", "id"),
+					checkGatewayNotReplaced,
+					checkNetworkAccess("InternetAndIntranet", "alicloud_security_group.second", true),
+				),
+			},
+			importStep(),
+		},
+	})
+}
+
+var AliCloudApigGatewayNetworkAccessMap = map[string]string{
+	"status":      acctest.CHECKSET,
+	"create_time": acctest.CHECKSET,
+}
+
+func AliCloudApigGatewayNetworkAccessDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+resource "alicloud_vpc" "default" {
+    vpc_name   = "${var.name}-vpc"
+    cidr_block = "192.168.0.0/16"
+}
+
+resource "alicloud_vswitch" "j" {
+    vpc_id       = alicloud_vpc.default.id
+    cidr_block   = "192.168.1.0/24"
+    zone_id      = "cn-hangzhou-j"
+    vswitch_name = "${var.name}-j"
+}
+
+resource "alicloud_vswitch" "k" {
+    vpc_id       = alicloud_vpc.default.id
+    cidr_block   = "192.168.2.0/24"
+    zone_id      = "cn-hangzhou-k"
+    vswitch_name = "${var.name}-k"
+}
+
+resource "alicloud_security_group" "default" {
+    security_group_name = "${var.name}-sg1"
+    vpc_id              = alicloud_vpc.default.id
+}
+
+resource "alicloud_security_group" "second" {
+    security_group_name = "${var.name}-sg2"
+    vpc_id              = alicloud_vpc.default.id
+}
+`, name)
+}
+
+const unitApigNetworkGatewayId = "gw-unit-network"
+
+func newUnitApigNetworkGatewayData(t *testing.T, oldType, oldSecurityGroupId, newType, newSecurityGroupId string) *schema.ResourceData {
+	t.Helper()
+	resource := apig.ResourceGateway()
+	state := &tfstate.InstanceState{ID: unitApigNetworkGatewayId, Attributes: map[string]string{
+		"gateway_name":                 "unit-gateway",
+		"payment_type":                 "PayAsYouGo",
+		"status":                       "Running",
+		"network_access_config.#":      "1",
+		"network_access_config.0.type": oldType,
+		"network_access_config.0.endpoint_security_group_id": oldSecurityGroupId,
+	}}
+	diff := &tfstate.InstanceDiff{Attributes: map[string]*tfstate.ResourceAttrDiff{
+		"network_access_config.#":                            {Old: "1", New: "1"},
+		"network_access_config.0.type":                       {Old: oldType, New: newType},
+		"network_access_config.0.endpoint_security_group_id": {Old: oldSecurityGroupId, New: newSecurityGroupId},
+	}}
+	d, err := schema.InternalMap(resource.Schema).Data(state, diff)
+	if err != nil {
+		t.Fatalf("build network access resource data: %s", err)
+	}
+	d.SetId(unitApigNetworkGatewayId)
+	return d
+}
+
+// TestUnitApigGatewayNetworkAccessUpdate covers the UpdateNetworkAccess update
+// path: the request carries the mapped query values, polling waits for the
+// asynchronous operation summary to succeed, a terminal Failed status surfaces
+// the service error code, a failed operation is retried with its operation id,
+// a disabled mutation or an unsupported security group change is rejected
+// before any write, and a gateway that reports no network access state fails
+// with an explicit error instead of reporting success.
+func TestUnitApigGatewayNetworkAccessUpdate(t *testing.T) {
+	t.Run("polls processing until succeeded", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		var postQuery url.Values
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				postQuery = r.URL.Query()
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"networkAccessOperation":{"operationId":"op-new","status":"Processing","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"Internet"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				switch read {
+				case 1:
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"Internet"}}}`))
+				case 2:
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessOperation":{"operationId":"op-new","status":"Processing","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"Internet"}}}`))
+				default:
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessOperation":{"operationId":"op-new","status":"Succeeded","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+				}
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "InternetAndIntranet", "sg-unit-new")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		query := postQuery
+		mu.Unlock()
+		if got := query.Get("networkAccessType"); got != "private&pubnet" {
+			t.Fatalf("networkAccessType = %q, want private&pubnet", got)
+		}
+		if got := query.Get("endpointSecurityGroupId"); got != "sg-unit-new" {
+			t.Fatalf("endpointSecurityGroupId = %q, want sg-unit-new", got)
+		}
+		if _, ok := query["expectedOperationId"]; ok {
+			t.Fatalf("expectedOperationId must not be sent for a fresh change, got %v", query["expectedOperationId"])
+		}
+		if got := d.Get("network_access_config.0.type").(string); got != "InternetAndIntranet" {
+			t.Fatalf("network_access_config.0.type = %q, want InternetAndIntranet", got)
+		}
+		if got := d.Get("network_access_config.0.endpoint_security_group_id").(string); got != "sg-unit-new" {
+			t.Fatalf("network_access_config.0.endpoint_security_group_id = %q, want sg-unit-new", got)
+		}
+	})
+
+	t.Run("failed operation surfaces last error", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"networkAccessOperation":{"operationId":"op-new","status":"Processing"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				if read == 1 {
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"Internet"}}}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessOperation":{"operationId":"op-new","status":"Failed","retryable":true,"lastErrorCode":"NetworkAccessNotConverged","lastErrorMessage":"entry switch not converged"}}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "InternetAndIntranet", "sg-unit-new")
+		err := apig.ResourceGateway().Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "NetworkAccessNotConverged") || !strings.Contains(err.Error(), "entry switch not converged") {
+			t.Fatalf("Update() error = %v, want the service error code and message", err)
+		}
+	})
+
+	t.Run("absent mutation capability is rejected before the write", func(t *testing.T) {
+		writes := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if r.Method == http.MethodPost {
+				writes++
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{}}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"Professional"}}`))
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Intranet", "", "InternetAndIntranet", "")
+		err := apig.ResourceGateway().Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "networkAccessMutationEnabled is absent or false") {
+			t.Fatalf("Update() error = %v, want the absent mutation capability error", err)
+		}
+		if writes != 0 {
+			t.Fatalf("expected no network access write when the mutation capability is absent, got %d", writes)
+		}
+	})
+
+	t.Run("disabled mutation is rejected before the write", func(t *testing.T) {
+		writes := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if r.Method == http.MethodPost {
+				writes++
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{}}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessMutationEnabled":false}}`))
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "InternetAndIntranet", "sg-unit-new")
+		err := apig.ResourceGateway().Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "networkAccessMutationEnabled is absent or false") {
+			t.Fatalf("Update() error = %v, want the disabled mutation error", err)
+		}
+		if writes != 0 {
+			t.Fatalf("expected no network access write when mutation is disabled, got %d", writes)
+		}
+	})
+
+	t.Run("security group change without adding a private entry is rejected", func(t *testing.T) {
+		writes := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if r.Method == http.MethodPost {
+				writes++
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{}}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-old"}}}`))
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "InternetAndIntranet", "sg-unit-old", "InternetAndIntranet", "sg-unit-new")
+		err := apig.ResourceGateway().Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "endpoint_security_group_id only takes effect when adding a private entry") {
+			t.Fatalf("Update() error = %v, want the security group change rejection", err)
+		}
+		if writes != 0 {
+			t.Fatalf("expected no network access write for an unsupported security group change, got %d", writes)
+		}
+	})
+
+	t.Run("failed operation is retried with its operation id", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		var postQuery url.Values
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				postQuery = r.URL.Query()
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"networkAccessOperation":{"operationId":"op-retry","status":"Processing"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				switch read {
+				case 1:
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"Internet"},"networkAccessOperation":{"operationId":"op-fail","status":"Failed","retryable":true,"targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"Internet","endpointSecurityGroupId":"sg-unit-new","lastErrorCode":"NetworkAccessNotConverged","lastErrorMessage":"entry switch not converged"}}}`))
+				case 2:
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessOperation":{"operationId":"op-retry","status":"Succeeded","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+				default:
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessOperation":{"operationId":"op-retry","status":"Succeeded","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+				}
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "InternetAndIntranet", "sg-unit-new")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		query := postQuery
+		mu.Unlock()
+		if got := query.Get("expectedOperationId"); got != "op-fail" {
+			t.Fatalf("expectedOperationId = %q, want op-fail", got)
+		}
+		if got := query.Get("networkAccessType"); got != "private&pubnet" {
+			t.Fatalf("networkAccessType = %q, want private&pubnet", got)
+		}
+		if got := query.Get("endpointSecurityGroupId"); got != "sg-unit-new" {
+			t.Fatalf("endpointSecurityGroupId = %q, want sg-unit-new", got)
+		}
+	})
+
+	t.Run("ordinary gateway without an operation summary confirms through the persisted config", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		var postQuery url.Values
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				postQuery = r.URL.Query()
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","message":"success"}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				if read == 1 {
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"Serverless","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"Internet"}}}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"Serverless","networkAccessConfig":{"type":"Intranet"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "Intranet", "")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		query := postQuery
+		mu.Unlock()
+		if got := query.Get("networkAccessType"); got != "privatenet" {
+			t.Fatalf("networkAccessType = %q, want privatenet", got)
+		}
+		if _, ok := query["endpointSecurityGroupId"]; ok {
+			t.Fatalf("endpointSecurityGroupId must not be sent when unset, got %v", query["endpointSecurityGroupId"])
+		}
+		if got := d.Get("network_access_config.0.type").(string); got != "Intranet" {
+			t.Fatalf("network_access_config.0.type = %q, want Intranet", got)
+		}
+	})
+
+	t.Run("multi-tenant gateway does not confirm from the persisted target before the operation summary", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				_, _ = w.Write([]byte(`{"code":"Ok","message":"success"}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				switch read {
+				case 1:
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"Internet"}}}`))
+				case 2:
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessConfig":{"type":"Intranet"}}}`))
+				default:
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessConfig":{"type":"Intranet"},"networkAccessOperation":{"operationId":"op-late-fail","status":"Failed","retryable":false,"targetNetworkAccessType":"Intranet","effectiveNetworkAccessType":"Internet","lastErrorCode":"NetworkAccessNotConverged","lastErrorMessage":"entry switch not converged"}}}`))
+				}
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "Intranet", "")
+		err := apig.ResourceGateway().Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "NetworkAccessNotConverged") {
+			t.Fatalf("Update() error = %v, want the late failed operation error", err)
+		}
+	})
+
+	t.Run("existing processing operation continues waiting without a new submission", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		writes := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				writes++
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","message":"success"}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				if read == 1 {
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessConfig":{"type":"Internet"},"networkAccessOperation":{"operationId":"op-running","status":"Processing","targetNetworkAccessType":"Intranet","effectiveNetworkAccessType":"Internet"}}}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessOperation":{"operationId":"op-running","status":"Succeeded","targetNetworkAccessType":"Intranet","effectiveNetworkAccessType":"Intranet"},"networkAccessConfig":{"type":"Intranet"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "Intranet", "")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		writeCount := writes
+		mu.Unlock()
+		if writeCount != 0 {
+			t.Fatalf("expected no new network access submission for a matching processing operation, got %d", writeCount)
+		}
+		if got := d.Get("network_access_config.0.type").(string); got != "Intranet" {
+			t.Fatalf("network_access_config.0.type = %q, want Intranet", got)
+		}
+	})
+
+	t.Run("disabled mutation still resumes a retryable failed operation", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		writes := 0
+		var postQuery url.Values
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				writes++
+				postQuery = r.URL.Query()
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"networkAccessOperation":{"operationId":"op-retry","status":"Processing","targetNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				if read == 1 {
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessMutationEnabled":false,"networkAccessConfig":{"type":"Internet"},"networkAccessOperation":{"operationId":"op-fail","status":"Failed","retryable":true,"targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"Internet","endpointSecurityGroupId":"sg-unit-new","lastErrorCode":"NetworkAccessNotConverged","lastErrorMessage":"entry switch not converged"}}}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessOperation":{"operationId":"op-retry","status":"Succeeded","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "InternetAndIntranet", "sg-unit-new")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		writeCount := writes
+		query := postQuery
+		mu.Unlock()
+		if writeCount != 1 {
+			t.Fatalf("expected the retryable failed operation to be retried once, got %d", writeCount)
+		}
+		if got := query.Get("expectedOperationId"); got != "op-fail" {
+			t.Fatalf("expectedOperationId = %q, want op-fail", got)
+		}
+		if got := query.Get("endpointSecurityGroupId"); got != "sg-unit-new" {
+			t.Fatalf("endpointSecurityGroupId = %q, want sg-unit-new", got)
+		}
+	})
+
+	t.Run("enabled mutation returns the original error for a non-retryable failed operation", func(t *testing.T) {
+		var mu sync.Mutex
+		writes := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				writes++
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","message":"success"}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"Internet"},"networkAccessOperation":{"operationId":"op-fail","status":"Failed","retryable":false,"targetNetworkAccessType":"Intranet","effectiveNetworkAccessType":"Internet","lastErrorCode":"NetworkAccessForbidden","lastErrorMessage":"entry switch is not allowed"}}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "Intranet", "")
+		err := apig.ResourceGateway().Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "NetworkAccessForbidden") || !strings.Contains(err.Error(), "entry switch is not allowed") {
+			t.Fatalf("Update() error = %v, want the original service error", err)
+		}
+		mu.Lock()
+		writeCount := writes
+		mu.Unlock()
+		if writeCount != 0 {
+			t.Fatalf("expected no network access write for a non-retryable failed operation, got %d", writeCount)
+		}
+	})
+
+	t.Run("explicit security group with an unresolvable type is rejected", func(t *testing.T) {
+		requests := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests++
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"code":"InternalError","message":"unexpected request"}`))
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "", "", "", "sg-unit-new")
+		err := apig.ResourceGateway().Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "network_access_config.type cannot be resolved") {
+			t.Fatalf("Update() error = %v, want the unresolvable type error", err)
+		}
+		if requests != 0 {
+			t.Fatalf("expected no request when the type cannot be resolved, got %d", requests)
+		}
+	})
+
+	t.Run("gateway without reported network access state fails explicitly", func(t *testing.T) {
+		var mu sync.Mutex
+		var postQuery url.Values
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				postQuery = r.URL.Query()
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","message":"success"}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessMutationEnabled":true}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Intranet", "", "InternetAndIntranet", "")
+		err := apig.ResourceGateway().Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "cannot be confirmed") {
+			t.Fatalf("Update() error = %v, want the unconfirmed network access change error", err)
+		}
+		mu.Lock()
+		query := postQuery
+		mu.Unlock()
+		if got := query.Get("networkAccessType"); got != "private&pubnet" {
+			t.Fatalf("networkAccessType = %q, want private&pubnet", got)
+		}
+		if _, ok := query["endpointSecurityGroupId"]; ok {
+			t.Fatalf("endpointSecurityGroupId must not be sent when no private entry is added, got %v", query["endpointSecurityGroupId"])
+		}
+	})
+
+	t.Run("multi-tenant gateway without an operation summary or config fails explicitly", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				_, _ = w.Write([]byte(`{"code":"Ok","message":"success"}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessMutationEnabled":true}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "Intranet", "")
+		err := apig.ResourceGateway().Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "cannot be confirmed") {
+			t.Fatalf("Update() error = %v, want the unconfirmed network access change error", err)
+		}
+	})
+
+	t.Run("retried failed operation without a response summary matches the resumed operation", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		writes := 0
+		var postQuery url.Values
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				writes++
+				postQuery = r.URL.Query()
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				if read == 1 {
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"Internet"},"networkAccessOperation":{"operationId":"op-fail","status":"Failed","retryable":true,"targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"Internet","endpointSecurityGroupId":"sg-unit-new","lastErrorCode":"NetworkAccessNotConverged","lastErrorMessage":"entry switch not converged"}}}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessOperation":{"operationId":"op-resumed","status":"Succeeded","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "InternetAndIntranet", "sg-unit-new")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		writeCount := writes
+		query := postQuery
+		mu.Unlock()
+		if writeCount != 1 {
+			t.Fatalf("expected the retryable failed operation to be retried once, got %d", writeCount)
+		}
+		if got := query.Get("expectedOperationId"); got != "op-fail" {
+			t.Fatalf("expectedOperationId = %q, want op-fail", got)
+		}
+		if got := query.Get("networkAccessType"); got != "private&pubnet" {
+			t.Fatalf("networkAccessType = %q, want private&pubnet", got)
+		}
+		if got := query.Get("endpointSecurityGroupId"); got != "sg-unit-new" {
+			t.Fatalf("endpointSecurityGroupId = %q, want sg-unit-new", got)
+		}
+		if got := d.Get("network_access_config.0.type").(string); got != "InternetAndIntranet" {
+			t.Fatalf("network_access_config.0.type = %q, want InternetAndIntranet", got)
+		}
+	})
+
+	t.Run("empty security group does not adopt a failed operation with another security group", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		writes := 0
+		var postQuery url.Values
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				writes++
+				postQuery = r.URL.Query()
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				if read == 1 {
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"Intranet"},"networkAccessOperation":{"operationId":"op-old","status":"Failed","retryable":true,"targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"Intranet","endpointSecurityGroupId":"sg-other","lastErrorCode":"NetworkAccessNotConverged","lastErrorMessage":"entry switch not converged"}}}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessOperation":{"operationId":"op-new","status":"Succeeded","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet"},"networkAccessConfig":{"type":"InternetAndIntranet"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Intranet", "", "InternetAndIntranet", "")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		writeCount := writes
+		query := postQuery
+		mu.Unlock()
+		if writeCount != 1 {
+			t.Fatalf("expected a new network access submission, got %d", writeCount)
+		}
+		if _, ok := query["expectedOperationId"]; ok {
+			t.Fatalf("expectedOperationId must not be sent for an operation with another security group, got %v", query["expectedOperationId"])
+		}
+		if got := query.Get("networkAccessType"); got != "private&pubnet" {
+			t.Fatalf("networkAccessType = %q, want private&pubnet", got)
+		}
+		if _, ok := query["endpointSecurityGroupId"]; ok {
+			t.Fatalf("endpointSecurityGroupId must not be sent when no security group is requested, got %v", query["endpointSecurityGroupId"])
+		}
+	})
+
+	t.Run("existing private entry recognizes its converged operation without a new submission", func(t *testing.T) {
+		var mu sync.Mutex
+		reads := 0
+		writes := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				writes++
+				mu.Unlock()
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = w.Write([]byte(`{"code":"InternalError","message":"unexpected write"}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				reads++
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessMutationEnabled":false,"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessOperation":{"operationId":"op-done","status":"Succeeded","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "InternetAndIntranet", "sg-unit-new")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		writeCount := writes
+		mu.Unlock()
+		if writeCount != 0 {
+			t.Fatalf("expected no submission for an already converged private entry, got %d", writeCount)
+		}
+		if got := d.Get("network_access_config.0.type").(string); got != "InternetAndIntranet" {
+			t.Fatalf("network_access_config.0.type = %q, want InternetAndIntranet", got)
+		}
+		if got := d.Get("network_access_config.0.endpoint_security_group_id").(string); got != "sg-unit-new" {
+			t.Fatalf("network_access_config.0.endpoint_security_group_id = %q, want sg-unit-new", got)
+		}
+	})
+
+	t.Run("existing private entry retries its failed operation with the fixed security group", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		writes := 0
+		var postQuery url.Values
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				writes++
+				postQuery = r.URL.Query()
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				if read == 1 {
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessMutationEnabled":false,"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessOperation":{"operationId":"op-fail","status":"Failed","retryable":true,"targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new","lastErrorCode":"NetworkAccessNotConverged","lastErrorMessage":"entry switch not converged"}}}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessOperation":{"operationId":"op-resumed","status":"Succeeded","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "InternetAndIntranet", "sg-unit-new")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		writeCount := writes
+		query := postQuery
+		mu.Unlock()
+		if writeCount != 1 {
+			t.Fatalf("expected the retryable failed operation to be retried once, got %d", writeCount)
+		}
+		if got := query.Get("expectedOperationId"); got != "op-fail" {
+			t.Fatalf("expectedOperationId = %q, want op-fail", got)
+		}
+		if got := query.Get("endpointSecurityGroupId"); got != "sg-unit-new" {
+			t.Fatalf("endpointSecurityGroupId = %q, want sg-unit-new", got)
+		}
+		if got := query.Get("networkAccessType"); got != "private&pubnet" {
+			t.Fatalf("networkAccessType = %q, want private&pubnet", got)
+		}
+	})
+
+	t.Run("existing private entry waits for its processing operation", func(t *testing.T) {
+		var mu sync.Mutex
+		gatewayReads := 0
+		writes := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/network-type":
+				mu.Lock()
+				writes++
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+				mu.Lock()
+				gatewayReads++
+				read := gatewayReads
+				mu.Unlock()
+				if read == 1 {
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessMutationEnabled":false,"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessOperation":{"operationId":"op-running","status":"Processing","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+					return
+				}
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","gatewayEdition":"MultiTenantServerless","networkAccessOperation":{"operationId":"op-running","status":"Succeeded","targetNetworkAccessType":"InternetAndIntranet","effectiveNetworkAccessType":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"},"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-new"}}}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+			default:
+				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		d := newUnitApigNetworkGatewayData(t, "Internet", "", "InternetAndIntranet", "sg-unit-new")
+		if err := apig.ResourceGateway().Update(d, client); err != nil {
+			t.Fatalf("Update() error = %s", err)
+		}
+		mu.Lock()
+		writeCount := writes
+		mu.Unlock()
+		if writeCount != 0 {
+			t.Fatalf("expected no new submission for a matching processing operation, got %d", writeCount)
+		}
+		if got := d.Get("network_access_config.0.type").(string); got != "InternetAndIntranet" {
+			t.Fatalf("network_access_config.0.type = %q, want InternetAndIntranet", got)
+		}
+	})
+
+	t.Run("security group replacement is rejected before other updates", func(t *testing.T) {
+		var mu sync.Mutex
+		reads := 0
+		writes := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId {
+				mu.Lock()
+				reads++
+				mu.Unlock()
+				_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","status":"Running","networkAccessMutationEnabled":true,"networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-old"}}}`))
+				return
+			}
+			mu.Lock()
+			writes++
+			mu.Unlock()
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"code":"InternalError","message":"unexpected write"}`))
+		}))
+		t.Cleanup(server.Close)
+		client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+		resource := apig.ResourceGateway()
+		state := &tfstate.InstanceState{ID: unitApigNetworkGatewayId, Attributes: map[string]string{
+			"gateway_name":                 "unit-gateway",
+			"payment_type":                 "PayAsYouGo",
+			"status":                       "Running",
+			"network_access_config.#":      "1",
+			"network_access_config.0.type": "InternetAndIntranet",
+			"network_access_config.0.endpoint_security_group_id": "sg-unit-old",
+		}}
+		diff := &tfstate.InstanceDiff{Attributes: map[string]*tfstate.ResourceAttrDiff{
+			"gateway_name":                                       {Old: "unit-gateway", New: "unit-gateway-renamed"},
+			"network_access_config.#":                            {Old: "1", New: "1"},
+			"network_access_config.0.type":                       {Old: "InternetAndIntranet", New: "InternetAndIntranet"},
+			"network_access_config.0.endpoint_security_group_id": {Old: "sg-unit-old", New: "sg-unit-new"},
+		}}
+		d, err := schema.InternalMap(resource.Schema).Data(state, diff)
+		if err != nil {
+			t.Fatalf("build network access resource data: %s", err)
+		}
+		d.SetId(unitApigNetworkGatewayId)
+		err = resource.Update(d, client)
+		if err == nil || !strings.Contains(err.Error(), "endpoint_security_group_id only takes effect when adding a private entry") {
+			t.Fatalf("Update() error = %v, want the security group change rejection", err)
+		}
+		mu.Lock()
+		readCount, writeCount := reads, writes
+		mu.Unlock()
+		if readCount == 0 {
+			t.Fatal("expected the rejection to read the current gateway before failing")
+		}
+		if writeCount != 0 {
+			t.Fatalf("expected no write before the security group change rejection, got %d", writeCount)
+		}
+	})
+}
+
+// TestUnitApigGatewayReadNetworkAccessConfig checks the Read backfill: the
+// persisted private entry is written into state, an omitted networkAccessConfig
+// is the public Internet entry without a security group on multi-tenant
+// gateways while other editions keep their configured block, and a failed
+// operation reports the effective type without the unconfirmed target security
+// group.
+func TestUnitApigGatewayReadNetworkAccessConfig(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		gatewayBody string
+		stateAttrs  map[string]string
+		wantType    string
+		wantGroup   string
+	}{
+		{
+			name:        "private entry is backfilled",
+			gatewayBody: `{"code":"Ok","message":"success","data":{"gatewayId":"` + unitApigGatewayId + `","name":"unit-gateway","status":"Running","networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-read"}}}`,
+			wantType:    "InternetAndIntranet",
+			wantGroup:   "sg-unit-read",
+		},
+		{
+			name:        "omitted config is the public entry on multi-tenant gateways",
+			gatewayBody: `{"code":"Ok","message":"success","data":{"gatewayId":"` + unitApigGatewayId + `","name":"unit-gateway","status":"Running","gatewayEdition":"MultiTenantServerless"}}`,
+			wantType:    "Internet",
+		},
+		{
+			name:        "failed operation reports the effective type without the target security group",
+			gatewayBody: `{"code":"Ok","message":"success","data":{"gatewayId":"` + unitApigGatewayId + `","name":"unit-gateway","status":"Running","networkAccessConfig":{"type":"InternetAndIntranet","endpointSecurityGroupId":"sg-unit-target"},"networkAccessOperation":{"operationId":"op-failed","status":"Failed","effectiveNetworkAccessType":"Internet"}}}`,
+			wantType:    "Internet",
+		},
+		{
+			name:        "failed operation keeps the bound security group of an effective private entry",
+			gatewayBody: `{"code":"Ok","message":"success","data":{"gatewayId":"` + unitApigGatewayId + `","name":"unit-gateway","status":"Running","networkAccessConfig":{"type":"Internet","endpointSecurityGroupId":"sg-unit-target"},"privateLink":{"endpointSecurityGroupId":"sg-unit-bound"},"networkAccessOperation":{"operationId":"op-failed","status":"Failed","effectiveNetworkAccessType":"Intranet"}}}`,
+			wantType:    "Intranet",
+			wantGroup:   "sg-unit-bound",
+		},
+		{
+			name:        "omitted config on other editions keeps the configured block",
+			gatewayBody: `{"code":"Ok","message":"success","data":{"gatewayId":"` + unitApigGatewayId + `","name":"unit-gateway","status":"Running","gatewayEdition":"Professional"}}`,
+			stateAttrs: map[string]string{
+				"network_access_config.#":      "1",
+				"network_access_config.0.type": "Intranet",
+			},
+			wantType: "Intranet",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/v1/gateways/" + unitApigGatewayId:
+					_, _ = w.Write([]byte(tc.gatewayBody))
+				case "/v1/gateways/" + unitApigGatewayId + "/gateway-features":
+					_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+				default:
+					w.WriteHeader(http.StatusNotFound)
+					_, _ = w.Write([]byte(`{"code":"NotFound","message":"unexpected path"}`))
+				}
+			}))
+			t.Cleanup(server.Close)
+			client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+			d := newUnitApigGatewayState(t, tc.stateAttrs)
+			if err := resourceGatewayReadForUnitTest(d, client); err != nil {
+				t.Fatalf("resourceGatewayRead() error = %s", err)
+			}
+			if got := d.Get("network_access_config.#").(int); got != 1 {
+				t.Fatalf("network_access_config.# = %d, want 1", got)
+			}
+			if got := d.Get("network_access_config.0.type").(string); got != tc.wantType {
+				t.Fatalf("network_access_config.0.type = %q, want %q", got, tc.wantType)
+			}
+			if got := d.Get("network_access_config.0.endpoint_security_group_id").(string); got != tc.wantGroup {
+				t.Fatalf("network_access_config.0.endpoint_security_group_id = %q, want %q", got, tc.wantGroup)
+			}
+		})
+	}
+}
+
+func TestUnitApigGatewayNetworkAccessFailedUpdateKeepsPreviousState(t *testing.T) {
+	resource := apig.ResourceGateway()
+	state := &tfstate.InstanceState{
+		ID: unitApigNetworkGatewayId,
+		Attributes: map[string]string{
+			"gateway_name":                 "unit-gateway",
+			"gateway_edition":              "Professional",
+			"payment_type":                 "PayAsYouGo",
+			"status":                       "Running",
+			"network_access_config.#":      "1",
+			"network_access_config.0.type": "Internet",
+			"network_access_config.0.endpoint_security_group_id": "",
+		},
+	}
+	diff := &tfstate.InstanceDiff{Attributes: map[string]*tfstate.ResourceAttrDiff{
+		"network_access_config.#":                            {Old: "1", New: "1"},
+		"network_access_config.0.type":                       {Old: "Internet", New: "Intranet"},
+		"network_access_config.0.endpoint_security_group_id": {Old: "", New: "sg-unit-new"},
+	}}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId:
+			_, _ = w.Write([]byte(`{"code":"Ok","data":{"gatewayId":"` + unitApigNetworkGatewayId + `","name":"unit-gateway","status":"Running","gatewayEdition":"Professional","chargeType":"POSTPAY"}}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/gateways/"+unitApigNetworkGatewayId+"/gateway-features":
+			_, _ = w.Write([]byte(`{"code":"Ok","data":{"items":[]}}`))
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(server.Close)
+	client := newUnitApigGatewayClientWithEndpoint(t, strings.TrimPrefix(server.URL, "http://"))
+	newState, diags := resource.Apply(context.Background(), state, diff, client)
+	if !diags.HasError() {
+		t.Fatalf("Apply() expected an error for the non-reporting gateway update, got none")
+	}
+	if got := newState.Attributes["network_access_config.0.type"]; got != "Internet" {
+		t.Fatalf("state network_access_config.0.type after the failed update = %q, want Internet", got)
+	}
+	if got := newState.Attributes["network_access_config.0.endpoint_security_group_id"]; got != "" {
+		t.Fatalf("state network_access_config.0.endpoint_security_group_id after the failed update = %q, want empty", got)
+	}
+	readData := resource.Data(newState)
+	if err := resourceGatewayReadForUnitTest(readData, client); err != nil {
+		t.Fatalf("Read() error = %s", err)
+	}
+	if got := readData.Get("network_access_config.0.type").(string); got != "Internet" {
+		t.Fatalf("network_access_config.0.type after Read = %q, want Internet", got)
+	}
+	config := tfstate.NewResourceConfigRaw(map[string]interface{}{
+		"gateway_name":    "unit-gateway",
+		"gateway_edition": "Professional",
+		"payment_type":    "PayAsYouGo",
+		"zone_config":     []interface{}{map[string]interface{}{"select_option": "Auto"}},
+		"network_access_config": []interface{}{map[string]interface{}{
+			"type":                       "Intranet",
+			"endpoint_security_group_id": "sg-unit-new",
+		}},
+	})
+	nextDiff, err := resource.Diff(context.Background(), readData.State(), config, nil)
+	if err != nil {
+		t.Fatalf("Diff() error = %s", err)
+	}
+	if nextDiff == nil || nextDiff.Empty() {
+		t.Fatalf("Diff() after the failed update is empty; the requested change would be lost")
+	}
+	if change := nextDiff.Attributes["network_access_config.0.type"]; change == nil || change.New != "Intranet" {
+		t.Fatalf("Diff() network_access_config.0.type = %#v, want the planned Intranet change", change)
+	}
+}
+
+func TestUnitApigGatewayNetworkAccessPlanValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		rawType          cty.Value
+		rawSecurityGroup cty.Value
+		wantErr          string
+	}{
+		{
+			name:             "private rejects an explicit empty security group",
+			rawType:          cty.StringVal("Intranet"),
+			rawSecurityGroup: cty.StringVal(""),
+			wantErr:          "cannot be set to an empty string",
+		},
+		{
+			name:             "Internet rejects an explicit security group",
+			rawType:          cty.StringVal("Internet"),
+			rawSecurityGroup: cty.StringVal("sg-unit-new"),
+			wantErr:          "cannot be set when network_access_config.type is Internet",
+		},
+		{
+			name:             "security group rejects an unresolvable type",
+			rawType:          cty.NullVal(cty.String),
+			rawSecurityGroup: cty.StringVal("sg-unit-new"),
+			wantErr:          "cannot be resolved",
+		},
+		{
+			name:             "unknown type defers the security group validation",
+			rawType:          cty.UnknownVal(cty.String),
+			rawSecurityGroup: cty.StringVal("sg-unit-new"),
+		},
+		{
+			name:             "private allows an explicit security group",
+			rawType:          cty.StringVal("Intranet"),
+			rawSecurityGroup: cty.StringVal("sg-unit-new"),
+		},
+		{
+			name:             "Internet allows an explicit empty security group",
+			rawType:          cty.StringVal("Internet"),
+			rawSecurityGroup: cty.StringVal(""),
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			state := &tfstate.InstanceState{
+				ID: unitApigGatewayId,
+				Attributes: map[string]string{
+					"payment_type":                "PayAsYouGo",
+					"zone_config.#":               "1",
+					"zone_config.0.select_option": "Auto",
+				},
+				RawConfig: cty.ObjectVal(map[string]cty.Value{
+					"network_access_config": cty.ListVal([]cty.Value{
+						cty.ObjectVal(map[string]cty.Value{
+							"type":                       tc.rawType,
+							"endpoint_security_group_id": tc.rawSecurityGroup,
+						}),
+					}),
+				}),
+			}
+			block := map[string]interface{}{}
+			if tc.rawType.IsKnown() && !tc.rawType.IsNull() {
+				block["type"] = tc.rawType.AsString()
+			}
+			if !tc.rawSecurityGroup.IsNull() {
+				block["endpoint_security_group_id"] = tc.rawSecurityGroup.AsString()
+			}
+			config := tfstate.NewResourceConfigRaw(map[string]interface{}{
+				"payment_type":          "PayAsYouGo",
+				"zone_config":           []interface{}{map[string]interface{}{"select_option": "Auto"}},
+				"network_access_config": []interface{}{block},
+			})
+			_, err := apig.ResourceGateway().Diff(context.Background(), state, config, nil)
+			if tc.wantErr == "" {
+				if err != nil {
+					t.Fatalf("Diff() error = %s, want no plan error", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("Diff() error = %v, want %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestUnitApigGatewayNetworkAccessUnchangedConfigSkipsPlanValidation(t *testing.T) {
+	state := &tfstate.InstanceState{
+		ID: unitApigGatewayId,
+		Attributes: map[string]string{
+			"gateway_name":                 "unit-gateway",
+			"payment_type":                 "PayAsYouGo",
+			"zone_config.#":                "1",
+			"zone_config.0.select_option":  "Auto",
+			"network_access_config.#":      "1",
+			"network_access_config.0.type": "Intranet",
+			"network_access_config.0.endpoint_security_group_id": "",
+		},
+		RawConfig: cty.ObjectVal(map[string]cty.Value{
+			"network_access_config": cty.ListVal([]cty.Value{
+				cty.ObjectVal(map[string]cty.Value{
+					"type":                       cty.StringVal("Intranet"),
+					"endpoint_security_group_id": cty.StringVal(""),
+				}),
+			}),
+		}),
+		RawState: cty.ObjectVal(map[string]cty.Value{
+			"network_access_config": cty.ListVal([]cty.Value{
+				cty.ObjectVal(map[string]cty.Value{
+					"type":                       cty.StringVal("Intranet"),
+					"endpoint_security_group_id": cty.StringVal(""),
+				}),
+			}),
+		}),
+		RawPlan: cty.ObjectVal(map[string]cty.Value{
+			"network_access_config": cty.ListVal([]cty.Value{
+				cty.ObjectVal(map[string]cty.Value{
+					"type":                       cty.StringVal("Intranet"),
+					"endpoint_security_group_id": cty.StringVal(""),
+				}),
+			}),
+		}),
+	}
+	config := tfstate.NewResourceConfigRaw(map[string]interface{}{
+		"gateway_name": "unit-gateway-renamed",
+		"payment_type": "PayAsYouGo",
+		"zone_config":  []interface{}{map[string]interface{}{"select_option": "Auto"}},
+		"network_access_config": []interface{}{map[string]interface{}{
+			"type":                       "Intranet",
+			"endpoint_security_group_id": "",
+		}},
+	})
+	diff, err := apig.ResourceGateway().Diff(context.Background(), state, config, nil)
+	if err != nil {
+		t.Fatalf("Diff() error = %s, want no plan error for an unchanged network access block", err)
+	}
+	if diff == nil || diff.Attributes["gateway_name"] == nil {
+		t.Fatal("expected the unrelated gateway_name change to remain in the plan")
+	}
+}

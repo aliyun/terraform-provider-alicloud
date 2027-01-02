@@ -313,6 +313,8 @@ The node_groups-nodes supports the following:
 * `vswitch_id` - (Optional, String) Virtual Switch ID
 * `vpc_id` - (Optional, String) VPC ID
 
+---
+
 ### `node_groups-system_disk`
 
 The node_groups-system_disk supports the following:

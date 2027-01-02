@@ -1340,14 +1340,14 @@ The rolling_policy supports the following:
 The scaling_config supports the following:
 
 * `eip_bandwidth` - (Optional, Int) Peak EIP bandwidth. Its valid value range [1~500] in Mbps. It works if `is_bond_eip=true`. Default to `5`. This parameter conflicts with `internet_charge_type`.
-* `eip_internet_charge_type` - (Optional, String) EIP billing type. `PayByBandwidth`: Charged at fixed bandwidth. `PayByTraffic`: Billed as used traffic. Default: `PayByBandwidth`. It works if `is_bond_eip=true`, conflict with `internet_charge_type`. EIP and public network IP can only choose one. Valid values: `PayByBandwidth`, `PayByTraffic`.
+* `eip_internet_charge_type` - (Optional, String) EIP billing type. `PayByBandwidth`: Charged at fixed bandwidth. `PayByTraffic`: Billed as used traffic. Defaults to `PayByBandwidth`. It works if `is_bond_eip=true`, conflict with `internet_charge_type`. EIP and public network IP can only choose one. Valid values: `PayByBandwidth`, `PayByTraffic`.
 * `enable` - (Optional, Bool) Whether to enable automatic scaling. Valid values:
   - `true`: enables the node pool auto-scaling function.
   - `false`: Auto scaling is not enabled. When the value is false, other `auto_scaling` configuration parameters do not take effect.
-* `is_bond_eip` - (Optional, Bool) Whether to bind EIP for an instance. Default: `false`. This parameter conflicts with `internet_charge_type`.
+* `is_bond_eip` - (Optional, Bool) Whether to bind EIP for an instance. Defaults to `false`. This parameter conflicts with `internet_charge_type`.
 * `max_size` - (Optional, Int) Max number of instances in a auto scaling group, its valid value range [0~1000]. `max_size` has to be greater than `min_size`.
 * `min_size` - (Optional, Int) Min number of instances in a auto scaling group, its valid value range [0~1000].
-* `type` - (Optional, String) Instance classification, not required. Vaild value: `cpu`, `gpu`, `gpushare` and `spot`. Default: `cpu`. The actual instance type is determined by `instance_types`.
+* `type` - (Optional, String) Instance classification, not required. Vaild value: `cpu`, `gpu`, `gpushare` and `spot`. Defaults to `cpu`. The actual instance type is determined by `instance_types`.
 
 ---
 

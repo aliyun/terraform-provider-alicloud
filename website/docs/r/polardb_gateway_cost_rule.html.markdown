@@ -37,9 +37,9 @@ resource "alicloud_polardb_gateway_cost_rule" "example" {
 * `gateway_id` - (Required, ForceNew, String, Available since v2.1.0) The ID of the PolarDB AI gateway.
 * `model_name` - (Required, ForceNew, String, Available since v2.1.0) The model name.
 * `model_service_id` - (Required, ForceNew, String, Available since v2.1.0) The model service ID returned by the service API, without the gateway portion of the Terraform composite ID.
-* `input_cost_points_per_million` - (Optional, String, Available since v2.1.0) Input-token cost points. Default: `0`.
-* `output_cost_points_per_million` - (Optional, String, Available since v2.1.0) Output-token cost points. Default: `0`.
-* `cache_cost_points_per_million` - (Optional, String, Available since v2.1.0) Cached-token cost points. Default: `0`.
+* `input_cost_points_per_million` - (Optional, String, Available since v2.1.0) Input-token cost points. Defaults to `0`.
+* `output_cost_points_per_million` - (Optional, String, Available since v2.1.0) Output-token cost points. Defaults to `0`.
+* `cache_cost_points_per_million` - (Optional, String, Available since v2.1.0) Cached-token cost points. Defaults to `0`.
 
 ## Attributes Reference
 

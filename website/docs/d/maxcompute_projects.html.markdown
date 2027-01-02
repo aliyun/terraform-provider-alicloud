@@ -88,7 +88,7 @@ The projects-ip_white_list supports the following:
 
 The projects-properties supports the following:
 
-* `allow_full_scan` - (Bool) Whether to allow full table scan. Default: `false`.
+* `allow_full_scan` - (Bool) Whether to allow full table scan. Defaults to `false`.
 * `enable_decimal2` - (Bool) Whether to turn on Decimal2.0.
 * `encryption` - Storage encryption. For details, see [Storage Encryption](https://www.alibabacloud.com/help/en/maxcompute/security-and-compliance/storage-encryption)->
 

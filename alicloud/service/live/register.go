@@ -39,6 +39,10 @@ func ServicePackage() conns.ServicePackage {
 				TypeName: "alicloud_live_record_notify_config",
 				Factory:  NewLiveRecordNotifyConfigResource,
 			},
+			{
+				TypeName: "alicloud_live_live_snapshot_notify_config",
+				Factory:  NewLiveLiveSnapshotNotifyConfigResource,
+			},
 		},
 		DataSources: []conns.DataSource{
 			{

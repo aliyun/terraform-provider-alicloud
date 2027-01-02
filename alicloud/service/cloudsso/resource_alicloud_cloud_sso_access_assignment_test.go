@@ -334,6 +334,58 @@ func TestAccAliCloudCloudSSOAccessAssignment_basic10355_twin(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudCloudSSOAccessAssignment_originTargetId(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_cloud_sso_access_assignment.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudCloudSSOAccessAssignmentMap10051)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cloudsso.NewCloudSSOServiceV2(acctest.Provider.Meta().(*client.AliyunClient))
+	}, "DescribeCloudSSOAccessAssignment")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfacccloudsso%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudCloudSSOAccessAssignmentBasicDependence10051)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, config.CloudSsoSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"directory_id":            "${local.directory_id}",
+					"principal_id":            "${alicloud_cloud_sso_user.default.user_id}",
+					"target_type":             "RD-Account",
+					"access_configuration_id": "${alicloud_cloud_sso_access_configuration.default.access_configuration_id}",
+					"principal_type":          "User",
+					"target_id":               "${data.alicloud_resource_manager_resource_directories.default.directories.0.master_account_id}",
+					"origin_target_id":        "${data.alicloud_resource_manager_resource_directories.default.directories.0.master_account_id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"directory_id":            acctest.CHECKSET,
+						"access_configuration_id": acctest.CHECKSET,
+						"target_type":             "RD-Account",
+						"target_id":               acctest.CHECKSET,
+						"principal_type":          "User",
+						"principal_id":            acctest.CHECKSET,
+						"origin_target_id":        acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"deprovision_strategy"},
+			},
+		},
+	})
+}
+
 var AliCloudCloudSSOAccessAssignmentMap10051 = map[string]string{
 	"create_time": acctest.CHECKSET,
 }

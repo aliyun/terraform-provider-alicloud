@@ -97,9 +97,9 @@ The source_http_event_parameters supports the following:
   - `ip`: IP segment.
   - `referer`: Security domain name.
 * `type` - (Optional, String) The protocol type supported by the generated Webhook. The value description is as follows:
-  - HTTP
-  - HTTPS
-  - HTTP&HTTPS
+  - `HTTP`
+  - `HTTPS`
+  - `HTTP&HTTPS`
 
 ---
 

@@ -100,6 +100,8 @@ The following arguments are supported:
 * `parameters` - (Optional, List) The parameters of the template, up to 200 entries. See [`parameters`](#parameters) below.
 * `output_file` - (Optional, String) The local path where the inquiry result is saved in JSON format.
 
+---
+
 ### `parameters`
 
 The parameters support the following:
@@ -114,6 +116,8 @@ The following attributes are exported:
 * `id` - The ID of the data source, a hash of the inquiry request.
 * `resources` - The inquiry results. Free resources do not appear in the results, and a reconfiguration that does not change the price returns an empty list. See [`resources`](#resources) below.
 
+---
+
 ### `resources`
 
 The inquiry results support the following:
@@ -123,6 +127,8 @@ The inquiry results support the following:
 * `success` - (Bool) Whether the inquiry of the resource succeeded.
 * `result` - The inquiry result of the resource. See [`result`](#resources-result) below.
 
+---
+
 ### `resources-result`
 
 The inquiry result supports the following:
@@ -131,6 +137,8 @@ The inquiry result supports the following:
 * `order` - The order of the resource. See [`order`](#resources-result-order) below.
 * `order_supplement` - The supplementary order information of the resource. See [`order_supplement`](#resources-result-order_supplement) below.
 * `rules` - The pricing rules of the resource. See [`rules`](#resources-result-rules) below.
+
+---
 
 ### `resources-result-order`
 
@@ -143,6 +151,8 @@ The order supports the following:
 * `tax_amount` - (Float) The tax amount of the order.
 * `rule_ids` - (List) The IDs of the pricing rules that the order applied.
 
+---
+
 ### `resources-result-order_supplement`
 
 The order supplement supports the following:
@@ -153,6 +163,8 @@ The order supplement supports the following:
 * `period_unit` - (String) The unit of the subscription period.
 * `price_type` - (String) The price type of the order.
 * `quantity` - (Int) The purchased quantity of the resource.
+
+---
 
 ### `resources-result-rules`
 

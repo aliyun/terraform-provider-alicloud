@@ -2,8 +2,12 @@
 package threatdetection
 
 import (
+	"context"
 	"fmt"
 	"log"
+	"math"
+	"strconv"
+	"strings"
 	"time"
 
 	tfclient "github.com/aliyun/terraform-provider-alicloud/alicloud/client"
@@ -13,6 +17,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func resourceAliCloudThreatDetectionFileUploadLimit() *schema.Resource {
@@ -22,7 +27,22 @@ func resourceAliCloudThreatDetectionFileUploadLimit() *schema.Resource {
 		Update: resourceAliCloudThreatDetectionFileUploadLimitUpdate,
 		Delete: resourceAliCloudThreatDetectionFileUploadLimitDelete,
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			StateContext: func(ctx context.Context, d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
+				parts := strings.SplitN(d.Id(), ":", 2)
+				if len(parts) == 2 {
+					if parts[0] == "" {
+						return nil, fmt.Errorf("invalid import id %q: missing resource id", d.Id())
+					}
+					if _, errs := validation.All(validation.StringIsNotEmpty, validators.ValidateNullableIntBetween(1, math.MaxInt64))(parts[1], "resource_directory_account_id"); len(errs) > 0 {
+						return nil, fmt.Errorf("invalid import id %q: %v", d.Id(), errs[0])
+					}
+					d.SetId(parts[0])
+					if err := d.Set("resource_directory_account_id", parts[1]); err != nil {
+						return nil, err
+					}
+				}
+				return []*schema.ResourceData{d}, nil
+			},
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(5 * time.Minute),
@@ -34,6 +54,12 @@ func resourceAliCloudThreatDetectionFileUploadLimit() *schema.Resource {
 				Type:         schema.TypeInt,
 				Required:     true,
 				ValidateFunc: validators.IntBetween(100, 10000),
+			},
+			"resource_directory_account_id": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.All(validation.StringIsNotEmpty, validators.ValidateNullableIntBetween(1, math.MaxInt64)),
 			},
 		},
 	}
@@ -51,6 +77,13 @@ func resourceAliCloudThreatDetectionFileUploadLimitCreate(d *schema.ResourceData
 	request = make(map[string]interface{})
 
 	request["Limit"] = d.Get("limit")
+	resourceDirectoryAccountId, hasResourceDirectoryAccountId, err := threatDetectionFileUploadLimitResourceDirectoryAccountID(d)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if hasResourceDirectoryAccountId {
+		request["ResourceDirectoryAccountId"] = resourceDirectoryAccountId
+	}
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Sas", "2018-12-03", action, query, request, true)
@@ -76,11 +109,29 @@ func resourceAliCloudThreatDetectionFileUploadLimitCreate(d *schema.ResourceData
 	return resourceAliCloudThreatDetectionFileUploadLimitRead(d, meta)
 }
 
+func threatDetectionFileUploadLimitResourceDirectoryAccountID(d *schema.ResourceData) (int64, bool, error) {
+	value, ok := d.GetOk("resource_directory_account_id")
+	if !ok {
+		return 0, false, nil
+	}
+	accountId, err := strconv.ParseInt(value.(string), 10, 64)
+	if err != nil {
+		return 0, false, err
+	}
+	return accountId, true, nil
+}
+
 func resourceAliCloudThreatDetectionFileUploadLimitRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*tfclient.AliyunClient)
 	threatDetectionServiceV2 := ServiceV2{client}
 
-	objectRaw, err := threatDetectionServiceV2.DescribeThreatDetectionFileUploadLimit(d.Id())
+	var objectRaw map[string]interface{}
+	var err error
+	if resourceDirectoryAccountId, ok := d.GetOk("resource_directory_account_id"); ok {
+		objectRaw, err = threatDetectionServiceV2.DescribeThreatDetectionFileUploadLimit(d.Id(), resourceDirectoryAccountId.(string))
+	} else {
+		objectRaw, err = threatDetectionServiceV2.DescribeThreatDetectionFileUploadLimit(d.Id())
+	}
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_threat_detection_file_upload_limit DescribeThreatDetectionFileUploadLimit Failed!!! %s", err)
@@ -109,6 +160,13 @@ func resourceAliCloudThreatDetectionFileUploadLimitUpdate(d *schema.ResourceData
 		update = true
 	}
 	request["Limit"] = d.Get("limit")
+	resourceDirectoryAccountId, hasResourceDirectoryAccountId, err := threatDetectionFileUploadLimitResourceDirectoryAccountID(d)
+	if err != nil {
+		return errs.WrapError(err)
+	}
+	if hasResourceDirectoryAccountId {
+		request["ResourceDirectoryAccountId"] = resourceDirectoryAccountId
+	}
 	if update {
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
